@@ -1,0 +1,9 @@
+# Native NTFS MFT mirror experiments (F19)
+
+The purpose is to establish which MFT records Windows actively mirrors during normal writes on different OS versions and volume geometries. Prior measurements: [DiscUtils interoperability notes](https://github.com/LTRData/DiscUtils/blob/385c59c7827796bb4dd939f10ca8bbf71f90b2a9/docs/ntfs-large-cluster-interoperability.md).
+
+The OS folders are initial destinations, not evidence that any experiment has already run. Under each OS, use a geometry directory such as `512n-64k`, `512e-64k`, `4kn-64k`, `512n-4k`. Record the actual OS build, logical and physical sector sizes, cluster size, MFT record size, NTFS version, virtual disk size, and tool versions. Windows 7 SP1 is intended for compatible 512-byte logical sector geometries; do not require native 4Kn support.
+
+Use globally unique stems, e.g. `win11-buildNNNNN-512n-64k-00-format.vhdx` (replace NNNNN with measured build). Suggested stages: `00-format`, `10-root-metadata`, `20-data-allocation`, `30-directory-growth`, `40-system-metadata`, optionally `90-repair-control` on a separate copy. Capture cleanly dismounted snapshots unless a test explicitly requires dirty state. Preserve each previous snapshot unchanged. Repair-tool runs must not alter ordinary-workload specimens.
+
+Include JSON evidence for each snapshot, SHA-256, actual length and parent observation identifier (not a required virtual disk parent). A companion `<stem>.manifest.json` should follow the shared dataset format when used by content tests; use a distinct JSON sidecar for experiment measurements, such as `<stem>.mirror.json`. Compare primary and mirror record changes between consecutive observations, raw equality and decoded equality; baseline equality alone is not proof of active mirror maintenance. Do not infer the final writer policy from a single snapshot.
