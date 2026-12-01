@@ -1,0 +1,38 @@
+# Test Fixtures
+
+Large, reusable test datasets for LTRData projects, initially [DiscUtils](https://github.com/LTRData/DiscUtils). This repository keeps disk images, independent expected results, and reproducibility tools separate from the library source.
+
+## Layout
+
+- `dataset/refs/` — ReFS and Windows Data Deduplication fixtures for [DiscUtils PR #100](https://github.com/LTRData/DiscUtils/pull/100).
+- `dataset/ntfs/` — NTFS fixtures, starting with the large-cluster MFT mirror investigation (F19).
+- `tools/dataset/` — dataset builders, manifest generators, inspection tools and instructions.
+
+Each provider has its own `manifest.json` inventory. See [dataset instructions](dataset/README.md) and [contribution guidance](CONTRIBUTING.md).
+
+## Obtaining fixtures
+
+Install Git LFS before cloning. Disk images are stored through LFS; manifests, scripts and documentation remain normal Git files.
+
+```sh
+git lfs install
+git clone https://github.com/LTRData/Test-Fixtures.git
+```
+
+For optional/selective downloads, clone with LFS smudging disabled and run `git lfs pull --include="dataset/refs/**"` or select the NTFS paths instead. Ensure actual image files (not LFS pointers) are present before running tests.
+
+The DiscUtils dataset loader introduced in PR #100 expects `DISCUTILS_DATASET` to point to the **dataset directory**, not the repository root or a provider folder. For example, on Linux:
+
+```sh
+export DISCUTILS_DATASET=/path/to/Test-Fixtures/dataset
+```
+
+On PowerShell:
+
+```powershell
+$env:DISCUTILS_DATASET = 'C:\src\Test-Fixtures\dataset'
+```
+
+The current directories are initially scaffolding. Do not enable a provider in a test run until its real manifest and all selected fixture files are present. Pin a commit or release when reproducing test results. Existing small fixtures in DiscUtils are not moved by this setup.
+
+Only purpose-built or otherwise redistributable test data is accepted. Do not upload personal data, credentials, production disk images or proprietary material without permission.
