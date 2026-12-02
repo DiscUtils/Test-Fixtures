@@ -1,6 +1,6 @@
 # Dataset layout
 
-This directory is the root passed to `DISCUTILS_DATASET` by DiscUtils. Each lowercase provider directory (e.g. `refs`, `ntfs`) contains its inventory `manifest.json`, disk images, and JSON expected-result manifests or scenario sidecars. Images and JSON sidecars can be grouped in subdirectories; the current loader finds listed files by **unique, case-insensitive file name**. Image stems must also be unique within a provider.
+This is the datasets folder DiscUtils reads: `DISCUTILS_DATASET` names the repository's checkout (its parent), and the tests read `dataset/<provider>` under it. Each lowercase provider directory (e.g. `refs`, `ntfs`) contains its inventory `manifest.json`, disk images, and JSON expected-result manifests or scenario sidecars. Images and JSON sidecars can be grouped in subdirectories; the current loader finds listed files by **unique, case-insensitive file name**. Image stems must also be unique within a provider.
 
 The inventory format follows [Dataset.cs in DiscUtils PR #100](https://github.com/ldy985/DiscUtils/blob/4c4f1af1c7894c1944f3db5f5ceab9ed431f7937/Tests/LibraryTests/Dataset/Dataset.cs). Example (illustrative only; replace paths and lengths with actual values):
 
@@ -18,3 +18,5 @@ Lengths are actual file sizes in bytes, not virtual disk capacities. Relative pa
 The ReFS opener supports .raw and .vhdx and other registered virtual disk formats. A per-image `<stem>.manifest.json` describes independently observed file content and metadata; scenario-specific JSON files retain their original names and schemas. See the [manifest reader](https://github.com/ldy985/DiscUtils/blob/4c4f1af1c7894c1944f3db5f5ceab9ed431f7937/Tests/LibraryTests/Dataset/DatasetManifest.cs).
 
 Additional provenance fields or sidecar documents may be kept alongside fixtures without altering the test-required schema. Do not add non-image/non-JSON files to the inventory. Store larger experiment tooling under `tools/dataset/`.
+
+The lab images of `ntfs` and `refs` (the `fixture*`, `up-*` and `w20xx-*` stems, whose `<stem>.manifest.json` records the OS build and driver version) are built by the generators in [`tools/lab`](../tools/lab/README.md) from the recipes `tools/lab/recipes/ntfs.json` and `refs.json`. The inventory is written with `lab-orchestrator manifest --path dataset/<provider>`; it lists every file but `unused\`, `logs\` and itself.
