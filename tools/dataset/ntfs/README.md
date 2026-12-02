@@ -20,7 +20,7 @@ The inspector is scoped to the measured layout. It requires a partitioned standa
 
 ## Reproduce the imported fixture survey
 
-The [independent verifier](MirrorInspect/verify_inventory.py) takes the built DLL and walks the provider manifest. It requires Git, Python 3.11+ and the ntfs-3g commands `ntfsinfo`, `ntfscluster` and `ntfscat` on PATH. The investigation used ntfs-3g 2022.10.3. Allow temporary space for one sparse partition copy at a time. Neither command needs a mount or root privileges.
+The [independent verifier](MirrorInspect/verify_inventory.py) takes the built DLL and walks the provider manifest for imported fixtures. Native checkpoints under mft-mirror are verified by the paired-run analyzer below. It requires Git, Python 3.11+ and the ntfs-3g commands `ntfsinfo`, `ntfscluster` and `ntfscat` on PATH. The investigation used ntfs-3g 2022.10.3. Allow temporary space for one sparse partition copy at a time. Neither command needs a mount or root privileges.
 
 ```sh
 python3 tools/dataset/ntfs/MirrorInspect/verify_inventory.py "$probe" > "$work/records.tsv"

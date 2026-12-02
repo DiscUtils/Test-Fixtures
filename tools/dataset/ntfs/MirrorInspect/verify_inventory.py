@@ -116,7 +116,8 @@ def survey(dll):
                      "mirror_seq", "primary_lsn", "mirror_lsn", "primary_usa", "mirror_usa"])
     for entry in load(provider / "manifest.json")["files"]:
         image = provider / entry["path"].replace("\\", "/")
-        if image.suffix.lower() != ".vhdx":
+        # Paired F19 runs carry Windows capture receipts and are checked by analyze_run.py.
+        if image.suffix.lower() != ".vhdx" or image.is_relative_to(provider / "mft-mirror"):
             continue
         manifest = check_image(image, entry["length"])
         with tempfile.TemporaryDirectory() as scratch:

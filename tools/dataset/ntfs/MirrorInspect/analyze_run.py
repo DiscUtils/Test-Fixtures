@@ -131,9 +131,16 @@ def analyze(obs, out):
             print(f"{parent} -> {stage}, slot {slot}: {target_result}")
         changes = [r["slot"] for r in report["records"] if r["primary"]["rawChanged"] or r["mirror"]["rawChanged"]]
         print(f"{parent} -> {stage}: slots with any raw delta = {changes}")
-        save(out / f"{parent}-to-{stage}.json", report)
-        with (out / f"{parent}-to-{stage}.txt").open("x", encoding="utf-8") as f, redirect_stdout(f):
-            table(report)
+        write_comparison(out, f"{parent}-to-{stage}", report)
+        if "target" in report:
+            control = report["target"]["controlStage"]
+            write_comparison(out, f"{control}-vs-{stage}", compare(obs[control][1], final))
+
+
+def write_comparison(out, name, report):
+    save(out / f"{name}.json", report)
+    with (out / f"{name}.txt").open("x", encoding="utf-8") as f, redirect_stdout(f):
+        table(report)
 
 
 if __name__ == "__main__":

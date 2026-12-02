@@ -2,6 +2,8 @@
 
 Collect seven clean, standalone dynamic VHDX observations on a disposable Server 2025 VM. Use 1 GiB virtual capacity, 512-byte logical sectors, 4096-byte physical sectors and 65,536-byte NTFS clusters. Only one small ordinary file and one small ACL workload file are needed. Allow 8 GiB on each machine for seven fully grown images plus container overhead and small reports. Actual dynamic files should usually consume less. Allow another 1 GiB of temporary Linux space if using the independent checker.
 
+[Verified results from build 26100.33822](results-26100.33822.md)
+
 ## Run on Server 2025
 
 Use elevated 64-bit Windows PowerShell with the Hyper-V VHD cmdlets, the Storage module and a .NET 10 runtime. Use a local evidence drive separate from the test disk. Keep sibling copies detached. The bundle contains the PowerShell scripts, the small Windows interop source and the framework-dependent MirrorInspect DLL with its runtime files. Copy F19-server2025.zip to C:\Temp and run the following in a fresh session. Choose new directory names on a repeat.
@@ -86,12 +88,13 @@ Windows 7 SP1 needs separate qualification of guest disk identification, DiskPar
 
 ## Transfer and inspect on Linux
 
-Expose the completed Windows output directory as a read-only share or removable transfer volume. The following commands assume it is available at /mnt/f19-output. Copy only the sealed observations into the existing provider. Existing filenames are preserved. Run the verifier immediately after transfer to detect omissions, mismatches and unsuitable captures. The provider manifest remains the inventory of previously verified fixtures.
+The verified 26100.33822 run is already present in this directory. For that run start at the dataset export and build commands below. For a new run select a separate destination containing one complete observation family and expose its Windows output directory as a read-only share or removable transfer volume. The following commands assume it is available at /mnt/f19-output. Copy only the sealed observations into the existing provider. Existing filenames are preserved. Run the verifier immediately after transfer to detect omissions, mismatches and unsuitable captures. The provider manifest remains the inventory of previously verified fixtures.
 
 ~~~bash
 cd /home/olof/src/Test-Fixtures
 dest=dataset/ntfs/mft-mirror/windows-server-2025/512e-64k
-rsync -rt --ignore-existing --include='win-build*.vhdx' --include='win-build*.mirror.json' --exclude='*' /mnt/f19-output/ "$dest/"
+# For a new capture, set dest to a new run directory before importing.
+# rsync -rt --ignore-existing --include='*.vhdx' --include='*.json' --exclude='*' /mnt/f19-output/ "$dest/"
 export DISCUTILS_DATASET=/home/olof/src/Test-Fixtures/dataset
 work=$(mktemp -d)
 src=/home/olof/src/DiscUtils
@@ -106,7 +109,7 @@ tools=tools/dataset/ntfs/MirrorInspect
 python3 -B "$tools/analyze_run.py" "$probe" "$dest" "$work/reports"
 ~~~
 
-Use matching DiscUtils binaries from revision 385c59c7 for this phase, or point probe directly at the DLL from the Windows handoff. The analysis verifies all seven lengths and SHA-256 values, source hashes and IDs, guest partition GUIDs, NTFS volume serials, geometry, initialized spans, dirty bits and journal status. It writes one .inspect.json per image, six parent-child JSON reports and six readable tables. Target summaries include the corresponding control delta. Use a fresh output directory for each analysis. For later repetitions, point the analyzer at one complete set of seven sealed pairs.
+Use matching DiscUtils binaries from revision 385c59c7 for this phase, or point probe directly at the DLL from the Windows handoff. The analysis verifies all seven lengths and SHA-256 values, source hashes and IDs, guest partition GUIDs, NTFS volume serials, geometry, initialized spans, dirty bits and journal status. It writes one .inspect.json per image, six parent-child comparisons and four direct workload/control comparisons, each as JSON and a readable table. Target summaries include the corresponding control delta. Use a fresh output directory for each analysis. For later repetitions, point the analyzer at one complete set of seven sealed pairs.
 
 ~~~bash
 # Detailed single-pair output, including changes in FILE attributes and transitions
