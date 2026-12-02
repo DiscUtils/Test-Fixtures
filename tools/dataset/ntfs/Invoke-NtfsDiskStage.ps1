@@ -13,7 +13,7 @@ if (-not ('F19Volume' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'F1
 $jobFile = Get-Item -LiteralPath $JobPath
 $job = Get-Content -Raw -LiteralPath $jobFile.FullName | ConvertFrom-Json
 if ($job.id -notmatch '^[a-f0-9]{32}$' -or $jobFile.Name -ne "$($job.id).job.json" -or
-    $job.stage -notin @('format','control','root','security','seed','seed-control','ordinary')) { throw 'Invalid F19 job.' }
+    $job.stage -notin @('format','control','root','security','seed','seed-control','ordinary','pressure','pressure-control','pressure-overwrite')) { throw 'Invalid F19 job.' }
 $req = $job.requested
 $resultPath = Join-Path $jobFile.DirectoryName "$($job.id).result.json"
 $ops = [Collections.Generic.List[object]]::new()
@@ -54,6 +54,13 @@ try {
     $result.formatLibrary = if ($formatter) { $formatter.VersionInfo.FileVersion } else { 'untfs.dll unavailable' }
     $result.windowsUpdateRevision = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name UBR).UBR
     $result.formatProvider = (Get-Command Format-Volume).Module.Version.ToString()
+    if ($job.stage -like 'pressure*' -and ($os.ProductType -eq 1 -or $os.Caption -notmatch 'Server 2025' -or
+        $os.BuildNumber -ne '26100' -or $result.windowsUpdateRevision -ne 33822 -or
+        $result.ntfsDriver -ne '10.0.26100.1 (WinBuild.160101.0800)' -or
+        $req.capacity -ne 1GB -or $req.logical -ne 512 -or $req.physical -ne 4096 -or $req.cluster -ne 65536 -or
+        $job.partitionGuid -ne '{49fbb73e-f598-4fa5-9c9a-fbc93cc848a3}' -or $job.volumeSerial -ne '0x9C7011B47011965C')) {
+        throw 'Pressure experiment build, source identity or geometry mismatch.'
+    }
     $disk = Get-F19Disk
     $result.disk = $disk | Select-Object Number, UniqueId, SerialNumber, FriendlyName, BusType, Size, LogicalSectorSize, PhysicalSectorSize
     if ($job.stage -eq 'format' -and ($disk.PartitionStyle -ne 'RAW' -or $disk.NumberOfPartitions -ne 0)) {
@@ -103,7 +110,13 @@ try {
     $result.ntfsInfo = @(& fsutil.exe fsinfo ntfsinfo $drive)
     if ($LASTEXITCODE -ne 0) { throw 'fsutil fsinfo ntfsinfo failed.' }
     $result.dirtyBefore = [F19Volume]::DirtyFlags($drive)
-    Invoke-NtfsTestWorkload $job $root $result
+    if ($job.stage -like 'pressure*') {
+        if ($result.recordSize -ne 1024 -or $result.dirtyBefore -ne 0) { throw 'Unexpected FILE size or dirty volume.' }
+        . (Join-Path $PSScriptRoot 'Invoke-F19PressureWorkload.ps1')
+        Invoke-F19PressureWorkload $job $root $result
+    } else {
+        Invoke-NtfsTestWorkload $job $root $result
+    }
     $result.dirtyBeforeDismount = [F19Volume]::DirtyFlags($drive)
     Invoke-F19Action 'Flush volume cache' { Write-VolumeCache -DriveLetter $letter }
     Invoke-F19Action 'Dismount basic volume and remove its drive letter' {

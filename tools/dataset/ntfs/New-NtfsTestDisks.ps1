@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory,ParameterSetName='New')][string]$OutputDirectory,
     [Parameter(Mandatory,ParameterSetName='New')]
-    [ValidateSet('format','control','root','security','seed','seed-control','ordinary')][string]$Workload,
+    [ValidateSet('format','control','root','security','seed','seed-control','ordinary','pressure','pressure-control','pressure-overwrite')][string]$Workload,
     [Parameter(ParameterSetName='New')][string]$SourceObservation,
     [Parameter(ParameterSetName='New')][string]$BlankVhdx,
     [Parameter(ParameterSetName='New')][switch]$PrepareExternal,
@@ -14,6 +14,7 @@ param(
     [Parameter(ParameterSetName='New')][ValidateSet(4096,8192,16384,32768,65536)][int]$ClusterSize = 65536,
     [Parameter(ParameterSetName='New')][ValidateRange(0,65536)][int]$InitializedSlots = 0,
     [Parameter(ParameterSetName='New')][ValidateRange(1,8192)][int]$SecurityCount = 512,
+    [Parameter(ParameterSetName='New')][hashtable]$PressureLimits,
     [Parameter(Mandatory,ParameterSetName='Seal')][string]$SealJob
 )
 $ErrorActionPreference = 'Stop'
@@ -46,7 +47,8 @@ function Complete-Observation([string]$Path) {
         '512/4096' { '512e' } '512/512' { '512n' } '4096/4096' { '4kn' } default { throw 'Unsupported sector geometry.' }
     }
     $stage = @{format='00-format';control='01-control';root='10-root';security='20-security';seed='30-seed'
-        'seed-control'='31-seed-control';ordinary='32-ordinary'}[$j.stage]
+        'seed-control'='31-seed-control';ordinary='32-ordinary';pressure='40-pressure'
+        'pressure-control'='41-pressure-control';'pressure-overwrite'='42-pressure-overwrite'}[$j.stage]
     if (-not $stage) { throw 'Unknown observation stage.' }
     $stem = "win-build$($result.windows.BuildNumber)-$sector-$($req.cluster / 1KB)k-$stage-$($j.id)"
     $image = Join-Path $dir "$stem.vhdx"
@@ -83,15 +85,22 @@ $path = Join-Path $dir "$id.job.json"
 $req = [ordered]@{ capacity=$Capacity; logical=$LogicalSectorSize; physical=$PhysicalSectorSize; cluster=$ClusterSize }
 $job = [ordered]@{ id=$id; stage=$Workload; requested=$req; sourceObservationId=$null; sourceSha256=$null
     partitionGuid=$null; volumeSerial=$null; sourceTarget=$null; initializedSlots=$InitializedSlots; securityCount=$SecurityCount }
+if ($Workload -like 'pressure*') {
+    if (-not $PressureLimits -or $PrepareExternal) { throw 'Use the bounded Start-F19Pressure entry point.' }
+    $job.pressureLimits = $PressureLimits
+}
 if ($SourceObservation) {
     $parentFile = Get-Item -LiteralPath $SourceObservation
     $parent = Read-Json $parentFile.FullName
-    $expected = if ($Workload -in @('ordinary','seed-control')) { 'seed' } else { 'format' }
+    $expected = if ($Workload -in @('ordinary','seed-control')) { 'seed' } elseif ($Workload -like 'pressure-*') { 'pressure' } else { 'format' }
     if ($parent.guest.stage -ne $expected -or $parent.guest.status -ne 'success' -or -not $parent.guest.cleanDismount -or
         $parentFile.Name -ne "$($parent.observationId).mirror.json" -or $parent.image -ne "$($parent.observationId).vhdx" -or
         [IO.Path]::GetFileName($parent.image) -ne $parent.image) { throw "Expected a sealed $expected observation." }
     foreach ($k in $req.Keys) {
         if ($req[$k] -ne $parent.requested.$k) { throw "Parent has a different requested $k." }
+    }
+    if ($Workload -eq 'pressure' -and $parent.imageSha256 -ne '95FA6B114622B18E3122E1A2ED98E308BF265661B45E11439D7FBDB0D19CCE39') {
+        throw 'Expected the reviewed format image.'
     }
     $source = Join-Path $parentFile.DirectoryName $parent.image
     $job.sourceObservationId = $parent.observationId

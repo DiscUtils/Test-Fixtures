@@ -6,9 +6,10 @@ using DiscUtils.Ntfs;
 using DiscUtils.Streams;
 using DiscUtils.Vhdx;
 
-if (args.Length != 1 && !(args.Length == 3 && args[1] == "--export-partition"))
+bool pressure = args.Length == 2 && args[1] == "--pressure";
+if (!pressure && args.Length != 1 && !(args.Length == 3 && args[1] == "--export-partition"))
 {
-    Console.Error.WriteLine("Usage: MirrorInspect IMAGE.vhdx [--export-partition NEW.raw]");
+    Console.Error.WriteLine("Usage: MirrorInspect IMAGE.vhdx [--pressure | --export-partition NEW.raw]");
     return 2;
 }
 
@@ -76,7 +77,42 @@ var result = new {
     journalChangedFileRecords = journal.FileRecordsChanged.Order(),
     logical, initialized, allocated, records
 };
-Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
+var options = new JsonSerializerOptions { WriteIndented = true };
+if (pressure)
+{
+    using var bitmap = fs.OpenFile(@"\$MFT::$BITMAP", FileMode.Open, FileAccess.Read);
+    var bits = ReadAt(bitmap, 0, (records.Count + 7) / 8);
+    var baseFile = new FileSlot(ReadAt(primary, 0, recordSize));
+    var references = new List<object>();
+    if (baseFile.HasAttribute(0x20))
+    {
+        using var list = fs.OpenFile(@"\$MFT::$ATTRIBUTE_LIST", FileMode.Open, FileAccess.Read);
+        if (list.Length > 1024 * 1024) throw new InvalidDataException("Unexpected MFT attribute list length.");
+        byte[] entries = ReadAt(list, 0, checked((int)list.Length));
+        for (int pos = 0; pos < entries.Length; )
+        {
+            var entry = entries.AsSpan(pos);
+            if (entry.Length < 26) throw new InvalidDataException("Truncated attribute list entry.");
+            int length = BinaryPrimitives.ReadUInt16LittleEndian(entry[4..]);
+            int nameLength = 2 * entry[6], nameStart = entry[7];
+            if (length < 26 || length > entry.Length || (nameLength > 0 && (nameStart < 26 || nameStart + nameLength > length)))
+                throw new InvalidDataException("Invalid attribute list entry.");
+            ulong reference = BinaryPrimitives.ReadUInt64LittleEndian(entry[16..]);
+            references.Add(new { type = BinaryPrimitives.ReadUInt32LittleEndian(entry),
+                name = nameLength == 0 ? "" : Encoding.Unicode.GetString(entry.Slice(nameStart, nameLength)),
+                lowestVcn = BinaryPrimitives.ReadInt64LittleEndian(entry[8..]),
+                slot = reference & 0xFFFFFFFFFFFFUL, sequence = reference >> 48,
+                id = BinaryPrimitives.ReadUInt16LittleEndian(entry[24..]) });
+            pos += length;
+        }
+    }
+    var json = JsonSerializer.SerializeToNode(result)!.AsObject();
+    json["pressure"] = JsonSerializer.SerializeToNode(new { mftLength = primary.Length,
+        bitmapLength = bitmap.Length, primaryAllocated = Enumerable.Range(0, records.Count)
+            .Select(i => (bits[i / 8] & (1 << (i % 8))) != 0), mftAttributeList = references });
+    Console.WriteLine(json.ToJsonString(options));
+}
+else Console.WriteLine(JsonSerializer.Serialize(result, options));
 return 0;
 
 static byte[] ReadAt(Stream source, long offset, int count)
@@ -152,6 +188,8 @@ sealed class FileSlot
         }
         throw new InvalidDataException("Invalid attribute list in FILE slot.");
     }
+
+    public bool HasAttribute(int type) => attributes.Any(a => I32(a, 0) == type && a[9] == 0);
 
     public byte[] Attribute(int type) =>
         attributes.Single(a => I32(a, 0) == type && a[9] == 0);
