@@ -1,0 +1,118 @@
+{
+  "note": "The NTFS test dataset: one entry per image. lab-orchestrator build --recipe ntfs builds them with the generator named in builder on the lab VMs listed under vms (the Windows build must match; the NTFS driver version, where given, is checked with a warning), and writes manifest.json in the destination. cutOffSizeMB: the disk size of cut-off images (entries with cutOff) unless they pass -SizeMB. readback: Windows replays the cut-off copy on the same VM and writes <name>-readback.manifest.json. system: the generator runs as LocalSystem (needed for EFS). slow: the entry gets a queue of its own on its VM (the kitchen variants, so WIN2025's queue is not eight builds long). See tools\\lab\\README.md.",
+  "builder": "ntfs",
+  "cutOffSizeMB": 512,
+  "vms": {
+    "WIN2016": {
+      "os": "Windows Server 2016 Datacenter",
+      "build": 14393,
+      "driver": null
+    },
+    "WIN2019": {
+      "os": "Windows Server 2019 Standard",
+      "build": 17763,
+      "driver": null
+    },
+    "WIN2025": {
+      "os": "Windows Server 2025 Datacenter",
+      "build": 26100,
+      "driver": null
+    },
+    "WIN2028PRE": {
+      "os": "Windows Server vNext Datacenter (Insider preview)",
+      "build": 29706,
+      "driver": null
+    }
+  },
+  "images": [
+    {
+      "name": "w2016-kitchen",
+      "host": "WIN2016",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2019-kitchen",
+      "host": "WIN2019",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2025-kitchen",
+      "host": "WIN2025",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2028pre-kitchen",
+      "host": "WIN2028PRE",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2025-kitchen-64k",
+      "host": "WIN2025",
+      "scenario": "kitchen",
+      "args": [
+        "-ClusterSize",
+        "65536"
+      ],
+      "system": true,
+      "slow": true
+    },
+    {
+      "name": "w2025-kitchen-512",
+      "host": "WIN2025",
+      "scenario": "kitchen",
+      "args": [
+        "-ClusterSize",
+        "512"
+      ],
+      "system": true,
+      "slow": true
+    },
+    {
+      "name": "w2025-kitchen-largefrs",
+      "host": "WIN2025",
+      "scenario": "kitchen",
+      "args": [
+        "-LargeFrs"
+      ],
+      "system": true,
+      "slow": true
+    },
+    {
+      "name": "w2025-dedup",
+      "host": "WIN2025",
+      "scenario": "dedup"
+    },
+    {
+      "name": "w2016-dirtydata",
+      "host": "WIN2016",
+      "scenario": "dirtydata",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtydata",
+      "host": "WIN2025",
+      "scenario": "dirtydata",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtynames",
+      "host": "WIN2025",
+      "scenario": "dirtynames",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtymeta",
+      "host": "WIN2025",
+      "scenario": "dirtymeta",
+      "cutOff": true,
+      "readback": true
+    }
+  ]
+}

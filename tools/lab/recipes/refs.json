@@ -1,0 +1,623 @@
+{
+  "note": "The ReFS test dataset as built (the recipe of the ReFS reader's repository, N:\\refs\\project): one entry per golden image. lab-orchestrator build --recipe refs builds them with the generator named in builder on the lab VMs listed under vms (the OS build must match; the ReFS driver version is checked with a warning), and writes manifest.json in the destination. cutOffSizeMB: the disk size of cut-off images (entries with cutOff) unless they pass -SizeMB. slow: the entry waits for its data to age before compressing, and gets its own queue on its VM. source: an upgrade, built on the source VM first. See tools\\lab\\README.md.",
+  "builder": "refs",
+  "cutOffSizeMB": 512,
+  "vms": {
+    "WIN2016": {
+      "os": "Windows Server 2016 Datacenter",
+      "build": 14393,
+      "refs": "3.1",
+      "driver": "10.0.14393.9611"
+    },
+    "WIN2019": {
+      "os": "Windows Server 2019 Standard",
+      "build": 17763,
+      "refs": "3.4",
+      "driver": "10.0.17763.9376"
+    },
+    "WIN2019PRE": {
+      "os": "Windows Server 2019 Datacenter (Insider preview)",
+      "build": 20236,
+      "refs": "3.5",
+      "driver": "10.0.20236.1000"
+    },
+    "WIN2022PRE": {
+      "os": "Windows Server 2022 Datacenter (Insider preview)",
+      "build": 25941,
+      "refs": "3.10",
+      "driver": "10.0.25941.1000"
+    },
+    "WIN2025": {
+      "os": "Windows Server 2025 Datacenter",
+      "build": 26100,
+      "refs": "3.14",
+      "driver": "10.0.26100.33822"
+    },
+    "WIN2028PRE": {
+      "os": "Windows Server vNext Datacenter (Insider preview)",
+      "build": 29706,
+      "refs": "3.14",
+      "driver": "10.0.29706.1000"
+    },
+    "WIN11": {
+      "os": "Windows 11 24H2 or later (Dev Drive)",
+      "build": 26100,
+      "refs": "3.14",
+      "driver": null
+    }
+  },
+  "images": [
+    {
+      "name": "fixture4k-none",
+      "host": "WIN2025",
+      "scenario": "fixture",
+      "args": [
+        "-SizeMB",
+        "4096"
+      ]
+    },
+    {
+      "name": "fixture64k-none",
+      "host": "WIN2025",
+      "scenario": "fixture",
+      "args": [
+        "-SizeMB",
+        "4096",
+        "-ClusterSize",
+        "65536"
+      ]
+    },
+    {
+      "name": "fixture4k-lz4",
+      "host": "WIN2025",
+      "scenario": "fixture",
+      "args": [
+        "-SizeMB",
+        "4096",
+        "-Compression",
+        "LZ4"
+      ],
+      "slow": true
+    },
+    {
+      "name": "fixture64k-lz4",
+      "host": "WIN2025",
+      "scenario": "fixture",
+      "args": [
+        "-SizeMB",
+        "4096",
+        "-ClusterSize",
+        "65536",
+        "-Compression",
+        "LZ4"
+      ],
+      "slow": true
+    },
+    {
+      "name": "fixture64k-zstd-1m",
+      "host": "WIN2025",
+      "scenario": "fixture",
+      "args": [
+        "-SizeMB",
+        "4096",
+        "-ClusterSize",
+        "65536",
+        "-Compression",
+        "ZSTD",
+        "-CompressionChunkSize",
+        "1048576"
+      ],
+      "slow": true
+    },
+    {
+      "name": "fixture4k-ea",
+      "host": "WIN2025",
+      "scenario": "fixture-ea"
+    },
+    {
+      "name": "fixture4k-devdrive",
+      "host": "WIN11",
+      "scenario": "fixture-devdrive",
+      "args": [
+        "-SizeMB",
+        "51200"
+      ]
+    },
+    {
+      "name": "fixture4k-dirty",
+      "host": "WIN2025",
+      "scenario": "fixture-dirty",
+      "cutOff": true
+    },
+    {
+      "name": "fixture4k-dirtydata",
+      "host": "WIN2025",
+      "scenario": "fixture-dirtydata",
+      "cutOff": true
+    },
+    {
+      "name": "fixture4k-dirtyextent",
+      "host": "WIN2025",
+      "scenario": "fixture-dirtyextent",
+      "cutOff": true
+    },
+    {
+      "name": "fixture4k-dirtystructure",
+      "host": "WIN2025",
+      "scenario": "fixture-dirtystructure",
+      "cutOff": true
+    },
+    {
+      "name": "fixture4k-dirtywrap",
+      "host": "WIN2025",
+      "scenario": "fixture-dirtyextent",
+      "args": [
+        "-ChurnOperations",
+        "150000"
+      ],
+      "cutOff": true
+    },
+    {
+      "name": "up-w2016-w2025",
+      "host": "WIN2025",
+      "scenario": "upgrade",
+      "source": {
+        "host": "WIN2016",
+        "scenario": "plain"
+      }
+    },
+    {
+      "name": "up-w2019-w2025",
+      "host": "WIN2025",
+      "scenario": "upgrade",
+      "source": {
+        "host": "WIN2019",
+        "scenario": "plain"
+      }
+    },
+    {
+      "name": "up-w2019pre-w2025",
+      "host": "WIN2025",
+      "scenario": "upgrade",
+      "source": {
+        "host": "WIN2019PRE",
+        "scenario": "plain"
+      }
+    },
+    {
+      "name": "up-w2022pre-w2025",
+      "host": "WIN2025",
+      "scenario": "upgrade",
+      "source": {
+        "host": "WIN2022PRE",
+        "scenario": "plain"
+      }
+    },
+    {
+      "name": "w2016-dirtyclone",
+      "host": "WIN2016",
+      "scenario": "dirtyclone",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2016-dirtyextend",
+      "host": "WIN2016",
+      "scenario": "dirtyextend",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2016-dirtyfrag",
+      "host": "WIN2016",
+      "scenario": "dirtyfrag",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2016-dirtyintegrity",
+      "host": "WIN2016",
+      "scenario": "dirtyintegrity",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2016-dirtynames",
+      "host": "WIN2016",
+      "scenario": "dirtynames",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2016-kitchen",
+      "host": "WIN2016",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2019-dirtyclone",
+      "host": "WIN2019",
+      "scenario": "dirtyclone",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019-dirtyextend",
+      "host": "WIN2019",
+      "scenario": "dirtyextend",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019-dirtyfrag",
+      "host": "WIN2019",
+      "scenario": "dirtyfrag",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019-dirtyintegrity",
+      "host": "WIN2019",
+      "scenario": "dirtyintegrity",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019-dirtynames",
+      "host": "WIN2019",
+      "scenario": "dirtynames",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019-kitchen",
+      "host": "WIN2019",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2019pre-dirtyclone",
+      "host": "WIN2019PRE",
+      "scenario": "dirtyclone",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019pre-dirtyextend",
+      "host": "WIN2019PRE",
+      "scenario": "dirtyextend",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019pre-dirtyfrag",
+      "host": "WIN2019PRE",
+      "scenario": "dirtyfrag",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019pre-dirtyintegrity",
+      "host": "WIN2019PRE",
+      "scenario": "dirtyintegrity",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019pre-dirtynames",
+      "host": "WIN2019PRE",
+      "scenario": "dirtynames",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2019pre-kitchen",
+      "host": "WIN2019PRE",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2022pre-dirtyclone",
+      "host": "WIN2022PRE",
+      "scenario": "dirtyclone",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2022pre-dirtyclonemore",
+      "host": "WIN2022PRE",
+      "scenario": "dirtyclonemore",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2022pre-dirtyclonemore2",
+      "host": "WIN2022PRE",
+      "scenario": "dirtyclonemore",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2022pre-dirtyextend",
+      "host": "WIN2022PRE",
+      "scenario": "dirtyextend",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2022pre-dirtyfrag",
+      "host": "WIN2022PRE",
+      "scenario": "dirtyfrag",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2022pre-dirtyintegrity",
+      "host": "WIN2022PRE",
+      "scenario": "dirtyintegrity",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2022pre-dirtynames",
+      "host": "WIN2022PRE",
+      "scenario": "dirtynames",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2022pre-dirtysnap",
+      "host": "WIN2022PRE",
+      "scenario": "dirtysnap",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2022pre-dirtytables",
+      "host": "WIN2022PRE",
+      "scenario": "dirtytables",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2022pre-kitchen",
+      "host": "WIN2022PRE",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2022pre-plain-64k",
+      "host": "WIN2022PRE",
+      "scenario": "plain",
+      "args": [
+        "-ClusterSize",
+        "65536"
+      ]
+    },
+    {
+      "name": "w2022pre-rich-64k",
+      "host": "WIN2022PRE",
+      "scenario": "rich",
+      "args": [
+        "-ClusterSize",
+        "65536"
+      ]
+    },
+    {
+      "name": "w2022pre-sha256-4k",
+      "host": "WIN2022PRE",
+      "scenario": "checksum",
+      "args": [
+        "-Sha256"
+      ]
+    },
+    {
+      "name": "w2025-dedup",
+      "host": "WIN2025",
+      "scenario": "dedup"
+    },
+    {
+      "name": "w2025-dirtyclone",
+      "host": "WIN2025",
+      "scenario": "dirtyclone",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtyclonemore",
+      "host": "WIN2025",
+      "scenario": "dirtyclonemore",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtyclonemore2",
+      "host": "WIN2025",
+      "scenario": "dirtyclonemore",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtyextend",
+      "host": "WIN2025",
+      "scenario": "dirtyextend",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtyextend2",
+      "host": "WIN2025",
+      "scenario": "dirtyextend",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtyfrag",
+      "host": "WIN2025",
+      "scenario": "dirtyfrag",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtyintegrity",
+      "host": "WIN2025",
+      "scenario": "dirtyintegrity",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtynames",
+      "host": "WIN2025",
+      "scenario": "dirtynames",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-dirtyopen",
+      "host": "WIN2025",
+      "scenario": "dirtyopen",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2025-kitchen",
+      "host": "WIN2025",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2025-refsdedup-shared-lz4",
+      "host": "WIN2025",
+      "scenario": "refsdedup",
+      "args": [
+        "-CompressAfterIdleMinutes",
+        "45"
+      ],
+      "slow": true
+    },
+    {
+      "name": "w2025-sha256-4k",
+      "host": "WIN2025",
+      "scenario": "checksum",
+      "args": [
+        "-Sha256"
+      ]
+    },
+    {
+      "name": "w2025-sha256-64k",
+      "host": "WIN2025",
+      "scenario": "checksum",
+      "args": [
+        "-ClusterSize",
+        "65536",
+        "-Sha256"
+      ]
+    },
+    {
+      "name": "w2028pre-crc64-kernel",
+      "host": "WIN2028PRE",
+      "scenario": "checksum",
+      "args": [
+        "-KernelFormat",
+        "CRC64"
+      ]
+    },
+    {
+      "name": "w2028pre-dirtyclone",
+      "host": "WIN2028PRE",
+      "scenario": "dirtyclone",
+      "cutOff": true
+    },
+    {
+      "name": "w2028pre-dirtyclonemore",
+      "host": "WIN2028PRE",
+      "scenario": "dirtyclonemore",
+      "cutOff": true
+    },
+    {
+      "name": "w2028pre-dirtyextend",
+      "host": "WIN2028PRE",
+      "scenario": "dirtyextend",
+      "cutOff": true
+    },
+    {
+      "name": "w2028pre-dirtyfrag",
+      "host": "WIN2028PRE",
+      "scenario": "dirtyfrag",
+      "cutOff": true
+    },
+    {
+      "name": "w2028pre-dirtynames",
+      "host": "WIN2028PRE",
+      "scenario": "dirtynames",
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2028pre-kitchen",
+      "host": "WIN2028PRE",
+      "scenario": "kitchen",
+      "system": true
+    },
+    {
+      "name": "w2028pre-up-w2025",
+      "host": "WIN2028PRE",
+      "scenario": "upgrade",
+      "source": {
+        "host": "WIN2025",
+        "scenario": "plain"
+      }
+    },
+    {
+      "name": "w2028pre-xxh64-64k",
+      "host": "WIN2028PRE",
+      "scenario": "checksum",
+      "args": [
+        "-ClusterSize",
+        "65536",
+        "-KernelFormat",
+        "XXH64"
+      ]
+    },
+    {
+      "name": "w2028pre-xxh64-dirtyintegrity",
+      "host": "WIN2028PRE",
+      "scenario": "dirtyintegrity",
+      "args": [
+        "-KernelFormat",
+        "XXH64"
+      ],
+      "cutOff": true,
+      "readback": true
+    },
+    {
+      "name": "w2028pre-xxh64-dirtysnap",
+      "host": "WIN2028PRE",
+      "scenario": "dirtysnap",
+      "args": [
+        "-KernelFormat",
+        "XXH64"
+      ],
+      "cutOff": true
+    },
+    {
+      "name": "w2028pre-xxh64-integrity",
+      "host": "WIN2028PRE",
+      "scenario": "checksum",
+      "args": [
+        "-KernelFormat",
+        "XXH64"
+      ]
+    }
+  ],
+  "samples": {
+    "optional": true,
+    "note": "forefst's sample images (not rebuildable). The dataset holds extracts of them (<name>.vhdx, only the blocks the tests read), which cannot be made again (see README); tests that need them skip when they are not listed.",
+    "files": [
+      "win11refs2tsnapshots.raw",
+      "win11refs2tspecials.raw",
+      "win11refstestmftecmd.raw",
+      "wininsiderrefs8gtest2.raw"
+    ]
+  }
+}
