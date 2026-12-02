@@ -68,7 +68,7 @@ for (int i = 0; i < logical / recordSize; i++)
 }
 var result = new {
     image = Path.GetFileName(args[0]), fileBytes = input.Length, diskBytes = disk.Capacity,
-    info.Creator, info.LogicalSectorSize, info.PhysicalSectorSize, partition.FirstSector,
+    partition.LastSector, info.Creator, info.LogicalSectorSize, info.PhysicalSectorSize, partition.FirstSector,
     volumeSerial = $"0x{BinaryPrimitives.ReadUInt64LittleEndian(boot.AsSpan(0x48)):X16}",
     fs.SectorSize, fs.ClusterSize, recordSize, indexBlockSize = RecordSize(boot[0x44], fs.ClusterSize),
     ntfsVersion = $"{volInfo[8]}.{volInfo[9]}", volumeFlags = BinaryPrimitives.ReadUInt16LittleEndian(volInfo.AsSpan(10)),
@@ -177,9 +177,50 @@ sealed class FileSlot
             flags = Fixed == null ? (int?)null : U16(Fixed, 22),
             sequence = Fixed == null ? (int?)null : U16(Fixed, 16),
             lsn = Fixed == null ? null : $"0x{BinaryPrimitives.ReadUInt64LittleEndian(Fixed.AsSpan(8)):X}",
-            usa, rawSha256 = Convert.ToHexStringLower(SHA256.HashData(Raw)),
+            usa, usedBytes = used, attributes = attributes.Select(DescribeAttribute),
+            fixedSha256 = Digest(Fixed), usedSha256 = Digest(UsedBytes()),
+            rawSha256 = Convert.ToHexStringLower(SHA256.HashData(Raw)),
             normalizedSha256 = Normalized == null ? null : Convert.ToHexStringLower(SHA256.HashData(Normalized))
         };
+    }
+
+    static string? Digest(byte[]? bytes) =>
+        bytes == null ? null : Convert.ToHexStringLower(SHA256.HashData(bytes));
+
+    // Separate resident values and nonresident descriptors from alignment padding.
+    // These are on-record values only. A mapping descriptor says nothing about bytes at its LCNs.
+    static object DescribeAttribute(byte[] attr)
+    {
+        int type = I32(attr, 0), nameLength = attr[9] * 2;
+        var name = nameLength == 0 ? "" : Encoding.Unicode.GetString(attr, U16(attr, 10), nameLength);
+        bool resident = attr[8] == 0;
+        byte[] value;
+        if (resident)
+        {
+            value = ResidentValue(attr);
+        }
+        else
+        {
+            int runs = U16(attr, 32), end = runs;
+            while (end < attr.Length && attr[end] != 0)
+            {
+                int header = attr[end++];
+                int size = header & 15, offset = header >> 4;
+                if (size == 0 || size > 8 || offset > 8)
+                    throw new InvalidDataException("Invalid nonresident mapping pair.");
+                end += size + offset;
+            }
+            // VCNs, compression unit, stream lengths and (when present) compressed size.
+            int headerEnd = (U16(attr, 12) & 0x8001) != 0 ? 72 : 64;
+            if (runs < headerEnd || end >= attr.Length)
+                throw new InvalidDataException("Unsupported nonresident descriptor.");
+            value = [.. attr.AsSpan(16, 16), .. attr.AsSpan(34, 2),
+                     .. attr.AsSpan(40, headerEnd - 40), .. attr.AsSpan(runs, end - runs + 1)];
+        }
+        return new { type, name, id = U16(attr, 14), flags = U16(attr, 12), resident,
+            indexed = resident ? (int?)attr[22] : null, valueSha256 = Digest(value),
+            standardInfoWriteTime = type == 0x10 && resident && value.Length >= 16
+                ? (long?)BinaryPrimitives.ReadInt64LittleEndian(value.AsSpan(8)) : null };
     }
 
     static int I32(byte[] bytes, int pos) => BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(pos));
