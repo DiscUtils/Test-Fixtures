@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -96,6 +97,18 @@ def assessment(row):
     return "inspect partial, divergent or pre-existing mirror contents"
 
 
+def canonical_guest_times(value):
+    # PowerShell can trim trailing fractional zeros when sealing the guest log.
+    # Preserve all significant 100 ns digits and compare every other field verbatim.
+    if isinstance(value, list):
+        return [canonical_guest_times(item) for item in value]
+    if isinstance(value, dict):
+        return {key: re.sub(r"(\.\d*?)0+Z$", r"\1Z", item).replace(".Z", "Z")
+                if key in ("utc", "startedUtc", "finishedUtc") and isinstance(item, str)
+                else canonical_guest_times(item) for key, item in value.items()}
+    return value
+
+
 def analyze(args):
     folder, out = args.capture, args.output
     require(not (args.measurements_only and args.ntfs_3g), "Independent checks require image bytes")
@@ -122,7 +135,8 @@ def analyze(args):
         require(side["sourceObservationId"] == source["observationId"] and
                 side["sourceSha256"].lower() == source["imageSha256"].lower(), "Invalid source edge")
         job = load(folder / (guest["id"] + ".job.json"))
-        require(load(folder / (guest["id"] + ".result.json")) == guest and job["id"] == guest["id"]
+        require(canonical_guest_times(load(folder / (guest["id"] + ".result.json"))) == canonical_guest_times(guest)
+                and job["id"] == guest["id"]
                 and job["stage"] == stage and job["sourceObservationId"] == source["observationId"]
                 and job["sourceSha256"].lower() == source["imageSha256"].lower() and job["pressureLimits"] == run["limits"], "Guest result or job mismatch")
         view = load(folder / (stem + ".inspect.json"))

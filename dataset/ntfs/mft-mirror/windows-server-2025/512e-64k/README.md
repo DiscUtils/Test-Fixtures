@@ -2,7 +2,7 @@
 
 Collect seven clean, standalone dynamic VHDX observations on a disposable Server 2025 VM. Use 1 GiB virtual capacity, 512-byte logical sectors, 4096-byte physical sectors and 65,536-byte NTFS clusters. Only one small ordinary file and one small ACL workload file are needed. Allow 8 GiB on each machine for seven fully grown images plus container overhead and small reports. Actual dynamic files should usually consume less. Allow another 1 GiB of temporary Linux space if using the independent checker.
 
-[Verified results from build 26100.33822](results-26100.33822.md)
+[Verified results from build 26100.33822](results-26100.33822.md) · [Final bounded pressure result](pressure-26100.33822/README.md)
 
 ## Run on Server 2025
 
