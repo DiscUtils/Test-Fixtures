@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>lab-orchestrator</AssemblyName>
+    <RootNamespace>LabFixtures.Orchestrator</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LabFixtures.Common\LabFixtures.Common.csproj" />
+  </ItemGroup>
+
+  <!--
+    The generators the orchestrator copies to the VMs: published (self-contained single files) into <output>\generators\<runtime> after
+    every build, so "dotnet run" and the build output are ready to use. -p:PublishGenerators=false skips it. A generator for another OS
+    gets its own MSBuild call with its runtime folder (generators\linux-x64 for a Linux one).
+  -->
+  <Target Name="PublishGenerators" AfterTargets="Build" Condition="'$(PublishGenerators)' != 'false'">
+    <MSBuild Projects="..\LabFixtures.Ntfs\LabFixtures.Ntfs.csproj;..\LabFixtures.ReFs\LabFixtures.ReFs.csproj"
+             Targets="Publish"
+             Properties="Configuration=$(Configuration);PublishDir=$([MSBuild]::NormalizeDirectory('$(OutDir)', 'generators', 'win-x64'))"
+             BuildInParallel="false" />
+  </Target>
+</Project>

@@ -17,4 +17,4 @@ Retain associated `*.manifest.json` files and scenario sidecars, including `fixt
 
 The NTFS integration test using the ReFS Data Deduplication sample also resolves `w2025-dedup` here. Do not duplicate it under the NTFS provider.
 
-Upload dataset builders and reproducibility instructions under `tools/dataset/`. Git LFS is configured for disk images; JSON stays in normal Git.
+The images and sidecars are built by the ReFS generator in [`tools/lab`](../../tools/lab/README.md), recipe `tools/lab/recipes/refs.json`: the `fixture*` stems are its fixture scenarios, the `w20xx-*` and `up-*` stems its lab scenarios; forefst's samples (the recipe's `samples`) cannot be rebuilt. Rebuild one with `lab-orchestrator build --recipe refs --dest <dir> --only <stem>` and compare its manifest with the one here before replacing anything. Git LFS is configured for disk images; JSON stays in normal Git.
