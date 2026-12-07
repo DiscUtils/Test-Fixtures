@@ -38,4 +38,6 @@ Without the variable, the DiscUtils tests look for `dataset/<provider>` in the D
 
 The current directories are initially scaffolding. Do not enable a provider in a test run until its real manifest and all selected fixture files are present. Pin a commit or release when reproducing test results. Existing small fixtures in DiscUtils are not moved by this setup.
 
+Most images are purpose-built for this repository. Third-party images are credited where they are stored, with their source and licence: `dataset/refs/` holds extracts of four forefst sample images by Baptiste Bonnet, licensed under CC BY 4.0 (DOI [10.5281/zenodo.24747110](https://doi.org/10.5281/zenodo.24747110)); see [Third-party images](dataset/refs/README.md#third-party-images).
+
 Only purpose-built or otherwise redistributable test data is accepted. Do not upload personal data, credentials, production disk images or proprietary material without permission.

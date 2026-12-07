@@ -17,4 +17,19 @@ Retain associated `*.manifest.json` files and scenario sidecars, including `fixt
 
 The NTFS integration test using the ReFS Data Deduplication sample also resolves `w2025-dedup` here. Do not duplicate it under the NTFS provider.
 
-The images and sidecars are built by the ReFS generator in [`tools/lab`](../../tools/lab/README.md), recipe `tools/lab/recipes/refs.json`: the `fixture*` stems are its fixture scenarios, the `w20xx-*` and `up-*` stems its lab scenarios; forefst's samples (the recipe's `samples`) cannot be rebuilt. Rebuild one with `lab-orchestrator build --recipe refs --dest <dir> --only <stem>` and compare its manifest with the one here before replacing anything. Git LFS is configured for disk images; JSON stays in normal Git.
+The images and sidecars are built by the ReFS generator in [`tools/lab`](../../tools/lab/README.md), recipe `tools/lab/recipes/refs.json`: the `fixture*` stems are its fixture scenarios, the `w20xx-*` and `up-*` stems its lab scenarios. forefst's samples (the recipe's `samples`) are third-party images that the generator cannot build; see [Third-party images](#third-party-images). Rebuild one with `lab-orchestrator build --recipe refs --dest <dir> --only <stem>` and compare its manifest with the one here before replacing anything. Git LFS is configured for disk images; JSON stays in normal Git.
+
+## Third-party images
+
+These four images are not ours. They come from the sample images of the forefst project by Baptiste Bonnet ([@xbqt](https://github.com/xbqt)), <https://github.com/xbqt/forefst>, documented at <https://xbpt.gitlab.io/forefst/>:
+
+| Image | Original image |
+|---|---|
+| `win11refs2tsnapshots.vhdx` | `win11refs2tsnapshots.raw` |
+| `win11refs2tspecials.vhdx` | `win11refs2tspecials.raw` |
+| `win11refstestmftecmd.vhdx` | `win11refstestmftecmd.raw` |
+| `wininsiderrefs8gtest2.vhdx` | `wininsiderrefs8gtest2.raw` |
+
+The originals have since been published by the author as **Bonnet, B. "ReFS test disk images (raw)", v1, Zenodo, 2026. DOI: [10.5281/zenodo.24747110](https://doi.org/10.5281/zenodo.24747110)**. The record is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). Third-party files inside the images, if any, keep their own terms. Please cite the DOI when you use these images.
+
+**Changes:** the files here are not the original images. Each `.vhdx` is a partial extract of the original sparse raw image. It holds only the 1 MiB blocks the DiscUtils tests read; the rest of the volume is left out. The extracts are stored as VHDX. The `<stem>.json` sidecar of each image records its source file name, source length and modification time, the block size and number of blocks kept, and the length and SHA-256 of the extract. The extracts were made from the samples as distributed by the forefst repository before the Zenodo publication; they have not been compared byte for byte with the Zenodo copies. Neither the author nor the forefst project endorses this dataset or DiscUtils.
