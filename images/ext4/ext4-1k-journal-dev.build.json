@@ -1,0 +1,285 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-1k-journal-dev",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T19:57:12.287Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "4M",
+        "$WORK/ext4-1k-journal-dev-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:12.289Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:12.371Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mke2fs",
+        "-q",
+        "-F",
+        "-O",
+        "journal_dev",
+        "-b",
+        "1024",
+        "-U",
+        "0d6e93b5-27a4-4c1f-b8e0-4f19c7a2d356",
+        "-L",
+        "jdev1k",
+        "$WORK/ext4-1k-journal-dev-img1.dd",
+        "2M"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:12.381Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T19:57:12.458Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "python3",
+        "$REPO/tools/corpus/common/loopdev.py",
+        "$WORK/ext4-1k-journal-dev-img1.dd",
+        "--",
+        "$TOOLS/e2fsprogs-1.47.4/sbin/mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "5a3c0f81-d29e-4b76-a0c5-8e1f47b3d962",
+        "-E",
+        "hash_seed=f61b8d24-0a7e-4c39-95d2-3c8e70a1f4b5",
+        "-L",
+        "extjrnl1k",
+        "-J",
+        "device=@LOOP@",
+        "$WORK/ext4-1k-journal-dev-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:12.562Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T19:57:12.666Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-journal-dev-img0.dd",
+        "--disk",
+        "$WORK/ext4-1k-journal-dev-img1.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "journal_path=/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:17.919Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:14.779Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "journal_path=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:14.802Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:14.930Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:14.936Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:15.098Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:15.109Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:15.268Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:15.279Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:18.178Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:18.242Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-journal-dev-img0.dd",
+        "--disk",
+        "$WORK/ext4-1k-journal-dev-img1.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "journal_path=/dev/vdb",
+        "--seed",
+        "ext4-1k-journal-dev",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:20.987Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T19:57:20.179Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "journal_path=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:20.196Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:20.352Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:20.358Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T19:57:20.518Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:20.527Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:20.676Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:20.680Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:20.829Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T19:57:20.841Z"
+    },
+    {
+      "timestamp": "2026-12-13T19:57:21.191Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

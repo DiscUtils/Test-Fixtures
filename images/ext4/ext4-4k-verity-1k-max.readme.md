@@ -1,0 +1,5 @@
+# ext4-4k-verity-1k-max
+
+**Facts** (generated from the build log and the tally): a 12 GiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, large_file, metadata_csum, metadata_csum_seed, orphan_file, resize_inode, sparse_super, verity; a journal of 16384 blocks.
+
+Verity volume with 4 KiB blocks holding the largest file fs-verity enables with 1024-byte Merkle tree blocks and SHA-256: 260046816 data blocks (i_size 266287939584), a tree of 8388608 blocks in 6 levels (8126463, 253952, 7936, 248, 8, 1), the 1<<23-block limit for a tree block size other than PAGE_SIZE; about 8 GiB of tree past i_size. The file is zeros (holes) except 12 marked data blocks at data blocks 0, 31, 32, 1023, 1024, 32767, 32768, 1048575, 1048576, 33554431, 33554432 and 260046815: the first and the last, and on each side of every point where a hash block of some tree level fills up and the next begins, so the tree is almost all repeated zero-block digests while a reader that indexes it wrongly at those points reads a mismatching digest.

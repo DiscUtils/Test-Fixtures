@@ -1,0 +1,335 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-inv-journal-023",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-14T16:47:11.297Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-inv-journal-023-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:11.299Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:11.404Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "8M",
+        "$WORK/ext4-4k-inv-journal-023-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:11.405Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:11.471Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mke2fs",
+        "-q",
+        "-F",
+        "-O",
+        "journal_dev,metadata_csum",
+        "-b",
+        "4096",
+        "-U",
+        "5c0e7a21-9d4b-4f86-b3e2-7a1d06c58f94",
+        "-L",
+        "jdev4k",
+        "$WORK/ext4-4k-inv-journal-023-img1.dd",
+        "8M"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:11.490Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:11.590Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "python3",
+        "$REPO/tools/corpus/common/loopdev.py",
+        "$WORK/ext4-4k-inv-journal-023-img1.dd",
+        "--",
+        "$TOOLS/e2fsprogs-1.47.4/sbin/mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "e3a91f6c-2b57-4d08-9c4e-81f5d27b3a60",
+        "-E",
+        "hash_seed=7f2c4b19-a6e3-4d85-b0c1-3e9d58a27f46",
+        "-L",
+        "extjrnl4k",
+        "-J",
+        "device=@LOOP@",
+        "$WORK/ext4-4k-inv-journal-023-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:11.672Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:11.752Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-inv-journal-023-img0.dd",
+        "--disk",
+        "$WORK/ext4-4k-inv-journal-023-img1.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "journal_path=/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:16.094Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:15.506Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "journal_path=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:15.536Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:15.703Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:15.710Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:15.875Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:15.894Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:16.076Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:16.098Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:16.341Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:16.422Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-inv-journal-023-img0.dd",
+        "--disk",
+        "$WORK/ext4-4k-inv-journal-023-img1.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "journal_path=/dev/vdb",
+        "--seed",
+        "ext4-4k-inv-journal-023",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:19.899Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:18.756Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "journal_path=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:18.778Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:18.948Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-006",
+        "$MOUNT/cases/EXT4-JOURNAL-007",
+        "$MOUNT/cases/EXT4-JOURNAL-064",
+        "$MOUNT/cases/EXT4-JOURNAL-065",
+        "$MOUNT/cases/EXT4-SB-055"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:18.954Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:19.120Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-007/data",
+        "--seed",
+        "ext4-4k-inv-journal-023",
+        "--identity",
+        "/cases/EXT4-JOURNAL-007/data",
+        "--size",
+        "65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:19.270Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:19.448Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:19.470Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:19.645Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:19.655Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:19.844Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:19.859Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:20.113Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-14T16:47:21.526Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-inv-journal-023.superblock-journal-dev-0x801.debugfs",
+        "$WORK/ext4-4k-inv-journal-023-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:47:21.543Z",
+      "cases_introduced": [
+        "EXT4-INV-JOURNAL-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T16:47:21.597Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-4k-inv-journal-023.superblock-journal-dev-0x801.debugfs $WORK/ext4-4k-inv-journal-023-img0.dd",
+      "cases_introduced": [
+        "EXT4-INV-JOURNAL-023"
+      ]
+    }
+  ]
+}

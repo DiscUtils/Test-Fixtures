@@ -1,0 +1,296 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-64k-blocks",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:38:20.775Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-64k-blocks-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:20.776Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:20.835Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "65536",
+        "-I",
+        "128",
+        "-N",
+        "65536",
+        "-O",
+        "^has_journal",
+        "-U",
+        "7d41e0b9-c365-4a28-b1f7-0e94a6d3c852",
+        "-E",
+        "hash_seed=e3a8205c-6f19-47d4-9b0e-d52c7a41f836",
+        "-L",
+        "blocks64k",
+        "$WORK/ext4-64k-blocks-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:20.852Z",
+      "cases_introduced": [
+        "EXT4-SB-069",
+        "EXT4-XATTR-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:20.943Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-64k-blocks-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "user_xattr"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:23.747Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:23.004Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "user_xattr",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:23.050Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:23.227Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:23.233Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:23.403Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:23.408Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:23.569Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:23.584Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:23.983Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:25.965Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-64k-blocks-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "user_xattr",
+        "--seed",
+        "ext4-64k-blocks",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:29.001Z",
+      "cases_introduced": [
+        "EXT4-GEOM-015",
+        "EXT4-SB-069",
+        "EXT4-XATTR-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:27.957Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "user_xattr",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:27.999Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:28.151Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-GEOM-015",
+        "$MOUNT/cases/EXT4-SB-069",
+        "$MOUNT/cases/EXT4-XATTR-035"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:28.158Z",
+      "cases_introduced": [
+        "EXT4-GEOM-015",
+        "EXT4-SB-069",
+        "EXT4-XATTR-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:28.333Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-035/subject",
+        "$MOUNT/cases/EXT4-XATTR-035/offs-fff8"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:28.337Z",
+      "cases_introduced": [
+        "EXT4-XATTR-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:28.490Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.k",
+        "-v",
+        "abcd",
+        "$MOUNT/cases/EXT4-XATTR-035/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:28.494Z",
+      "cases_introduced": [
+        "EXT4-XATTR-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:28.653Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.k",
+        "-v",
+        "abcdefgh",
+        "$MOUNT/cases/EXT4-XATTR-035/offs-fff8"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:28.658Z",
+      "cases_introduced": [
+        "EXT4-XATTR-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:28.829Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:28.834Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:29.028Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:29.043Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:29.223Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

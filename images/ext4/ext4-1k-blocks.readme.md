@@ -1,0 +1,5 @@
+# ext4-1k-blocks
+
+**Facts** (generated from the build log and the tally): a 40 MiB image; ext4 with 1 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, large_file, metadata_csum, metadata_csum_seed, orphan_file, resize_inode, sparse_super; a journal of 4096 blocks.
+
+The block size of 1024 puts s_first_data_block at 1 (superblock in block 1) and makes 255-byte names fill a directory block after three entries. Two directories use that: one holds four 255-byte names where two share the major hash 0xade54e8c under the pinned hash seed, and the split leaves the second root entry as 0xade54e8d (low bit set); the other holds 100 short fillers and a name whose half_md4 hash is 0xfffffffe, found by an offline search for this seed (debugfs lists it in the last leaf). The extent-length cases planned here (32767 and 32768 blocks) are not on this image: no free run of 32767 blocks exists at 1 KiB blocks with the default journal and backup superblocks.

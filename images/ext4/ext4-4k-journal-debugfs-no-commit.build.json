@@ -1,0 +1,268 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-journal-debugfs-no-commit",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-14T16:28:39.317Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "32M",
+        "$WORK/ext4-4k-journal-debugfs-no-commit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:39.318Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:39.446Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "has_journal,^metadata_csum,^64bit",
+        "-U",
+        "583300e1-fd28-5427-a6ab-159619aa92d8",
+        "-E",
+        "hash_seed=5483a823-179c-5e2a-8b52-cd2cf531c777",
+        "-L",
+        "jdbg-nocommit",
+        "$WORK/ext4-4k-journal-debugfs-no-commit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:39.460Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-041"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T16:28:39.547Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-debugfs-no-commit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:42.444Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:41.763Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:41.824Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:41.985Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:41.990Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:42.163Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:42.179Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:42.331Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:42.352Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:42.713Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:42.820Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-debugfs-no-commit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-journal-debugfs-no-commit",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:45.652Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:44.965Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:45.033Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:45.192Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-041"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:45.198Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:45.378Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:45.395Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:45.559Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:45.579Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:45.892Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:46.006Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-journal-debugfs-no-commit.two-transactions-from-sequence-16-written-by-debugfs.debugfs",
+        "$WORK/ext4-4k-journal-debugfs-no-commit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:46.023Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:28:46.136Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-journal-debugfs-no-commit.commit-block-of-sequence-17-in-journal-block-6-zeroed.debugfs",
+        "$WORK/ext4-4k-journal-debugfs-no-commit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:28:46.139Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-041"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T16:28:46.262Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-4k-journal-debugfs-no-commit.two-transactions-from-sequence-16-written-by-debugfs.debugfs $WORK/ext4-4k-journal-debugfs-no-commit-img0.dd; debugfs -w -f catalog/ext4/designs/ext4-4k-journal-debugfs-no-commit.commit-block-of-sequence-17-in-journal-block-6-zeroed.debugfs $WORK/ext4-4k-journal-debugfs-no-commit-img0.dd",
+      "cases_introduced": [
+        "EXT4-JOURNAL-041"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# ext4-4k-inode-high
+
+**Facts** (generated from the build log and the tally): a 8 TiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, large_file, metadata_csum, metadata_csum_seed, orphan_file, resize_inode, sparse_super; a journal of 262144 blocks.
+
+EXT4-INODE-008: a regular file whose inode number is above 2^31, near 2^32 (4291822082, group 131040 of 131072), for a reader's unsigned 32-bit inode numbers and its group and inode-table offset arithmetic. The driver's own allocator put it there: /cases has EXT4_TOPDIR_FL, so find_group_orlov places /cases/EXT4-INODE-008 at the flex group its name hashes to under the pinned hash seed (chosen for flex group 8190 of 8192; the hash's low bit is always clear, so 8191 is out of reach), and the file follows its parent. The stored inode count is 4292870144, not 2^32 - 1: mke2fs rounds the clamped count down to whole inode-table blocks.

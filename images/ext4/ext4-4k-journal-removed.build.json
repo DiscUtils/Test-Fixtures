@@ -1,0 +1,271 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-journal-removed",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:40:16.723Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-journal-removed-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:16.724Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:16.805Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "a16c8e52-30b7-4d94-b5f1-8e2c07d9a463",
+        "-E",
+        "hash_seed=5d3e0b97-c481-4a26-9f7d-1b68e2a05c94",
+        "-O",
+        "has_journal,orphan_file",
+        "-L",
+        "jrnlremoved4k",
+        "$WORK/ext4-4k-journal-removed-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:16.832Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-005",
+        "EXT4-JOURNAL-081",
+        "EXT4-ORPHAN-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:40:16.918Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-removed-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:19.563Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:18.999Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:19.049Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:19.200Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:19.207Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:19.377Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:19.397Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:19.607Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:19.627Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:19.798Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:19.886Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-removed-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-journal-removed",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:22.566Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-005",
+        "EXT4-JOURNAL-081",
+        "EXT4-ORPHAN-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:40:21.965Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:22.026Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:22.192Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-CONVERT-005",
+        "$MOUNT/cases/EXT4-JOURNAL-081",
+        "$MOUNT/cases/EXT4-ORPHAN-017"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:22.201Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-005",
+        "EXT4-JOURNAL-081",
+        "EXT4-ORPHAN-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:40:22.373Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:22.393Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:22.568Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:22.589Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:22.820Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:40:22.876Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-O",
+        "^has_journal",
+        "$WORK/ext4-4k-journal-removed-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:40:22.893Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-005",
+        "EXT4-JOURNAL-081",
+        "EXT4-ORPHAN-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:40:22.959Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: tune2fs -O ^has_journal $WORK/ext4-4k-journal-removed-img0.dd",
+      "cases_introduced": [
+        "EXT4-CONVERT-005",
+        "EXT4-JOURNAL-081",
+        "EXT4-ORPHAN-017"
+      ]
+    }
+  ]
+}
