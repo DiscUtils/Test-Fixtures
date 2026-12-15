@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-view-line-3.schema.json",
+  "title": "One line of a fixture view (<slug>.view.jsonl, <slug>.<reading>.view.jsonl), version 3",
+  "description": "The logical view (fixture.md section 4): what the mounted origin driver reports after loading the image read-only (files, contents, statfs, sysfs, mount options, FIEMAP and other ioctl results), one JSON object per line. Values read from the format's dump tools are not in a view: they are the tally's facts. The first line is the volume record (a filesystem) or the disk record (a container), with the fixture's slug as `fixture` beside it; then one line per entry sorted by the raw bytes of `path`, or one line per range in offset order. A key the observer never asked for is left out; a key it asked for and found nothing is null, as is a key that does not apply to the entry's type, so every entry line of a view has the same keys. Common keys are unprefixed; everything format-specific is a scoped key `<scope>:<name>`, listed in the catalog's rules.md registry. Named values are written by name, never as coded numbers. A view line names no schema: the file name says what it is.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/volumeLine"
+    },
+    {
+      "$ref": "#/$defs/diskLine"
+    },
+    {
+      "$ref": "#/$defs/rangeLine"
+    },
+    {
+      "$ref": "#/$defs/entryLine"
+    }
+  ],
+  "$defs": {
+    "scoped": {
+      "description": "A format-specific key, `<scope>:<name>` (ext4:flags, ntfs:si_crtime, vhdx:block_size).",
+      "type": "string",
+      "pattern": "^[a-z0-9]+:[a-z0-9_.-]+$"
+    },
+    "isoTime": {
+      "description": "ISO 8601 UTC at the format's full precision: 2026-01-01T00:00:00.123456789Z.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?[0-9]{4,}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "volumeLine": {
+      "description": "The first line of a filesystem's view.",
+      "type": "object",
+      "required": [
+        "fixture",
+        "volume"
+      ],
+      "properties": {
+        "fixture": {
+          "description": "The fixture this file belongs to: its slug, <catalog>-<configuration>-<content> (lowercase letters, digits and hyphens, at least three parts, at most 40 characters, starting with the catalog name). Every file of the fixture starts with it and names it, so files can be linked by it.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+){2,}$",
+          "maxLength": 40
+        },
+        "volume": {
+          "type": "object",
+          "properties": {
+            "format": {
+              "description": "The format of the image's bytes as the driver reads it (ext4, vhdx); not the catalog.",
+              "type": "string"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "uuid": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sector_size": {
+              "description": "Only where the format or its container has one; a raw filesystem image file has none.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "patternProperties": {
+            "^[a-z0-9]+:[a-z0-9_.-]+$": {}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "diskLine": {
+      "description": "The first line of a container's view: the virtual disk.",
+      "type": "object",
+      "required": [
+        "fixture",
+        "disk"
+      ],
+      "properties": {
+        "fixture": {
+          "description": "The fixture this file belongs to: its slug, <catalog>-<configuration>-<content> (lowercase letters, digits and hyphens, at least three parts, at most 40 characters, starting with the catalog name). Every file of the fixture starts with it and names it, so files can be linked by it.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+){2,}$",
+          "maxLength": 40
+        },
+        "disk": {
+          "type": "object",
+          "properties": {
+            "format": {
+              "description": "The format of the image's bytes as the driver reads it (ext4, vhdx); not the catalog.",
+              "type": "string"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sector_size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "parent_chain": {
+              "description": "The parent image files, nearest first.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "patternProperties": {
+            "^[a-z0-9]+:[a-z0-9_.-]+$": {}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "rangeLine": {
+      "description": "One range of a container's virtual disk, at a range size the format's rules name.",
+      "type": "object",
+      "required": [
+        "range"
+      ],
+      "properties": {
+        "range": {
+          "description": "[offset, length] in bytes.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "allocated": {
+          "type": "boolean"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "patternProperties": {
+        "^[a-z0-9]+:[a-z0-9_.-]+$": {}
+      },
+      "additionalProperties": false
+    },
+    "entryLine": {
+      "description": "One file, directory or other object of the volume.",
+      "type": "object",
+      "required": [
+        "path",
+        "type"
+      ],
+      "properties": {
+        "path": {
+          "description": "The path as display text.",
+          "type": "string",
+          "pattern": "^/"
+        },
+        "name_raw": {
+          "description": "The last component's bytes in hex, only for a name that is not valid UTF-8 (whose `path` cannot show it exactly); absent otherwise.",
+          "type": "string",
+          "pattern": "^([0-9a-f]{2})*$"
+        },
+        "type": {
+          "enum": [
+            "file",
+            "dir",
+            "symlink",
+            "chardev",
+            "blockdev",
+            "fifo",
+            "socket",
+            "other"
+          ]
+        },
+        "size": {
+          "description": "The size the reader reports, in bytes.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "mode_octal": {
+          "description": "The mode as an octal number in a string, file type bits included: \"0120777\".",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^0[0-7]+$"
+        },
+        "owner": {
+          "description": "{\"uid\", \"gid\"}, or {\"sddl\"} where the format has a security descriptor.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "nlink": {
+          "description": "The link count.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "object": {
+          "description": "The object id that groups hard links (inode number, MFT reference).",
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        },
+        "mtime": {
+          "$ref": "#/$defs/isoTime"
+        },
+        "atime": {
+          "$ref": "#/$defs/isoTime"
+        },
+        "ctime": {
+          "$ref": "#/$defs/isoTime"
+        },
+        "btime": {
+          "$ref": "#/$defs/isoTime"
+        },
+        "xattrs": {
+          "description": "{\"<name>\": {\"bytes\", \"sha256\"}}.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "target": {
+          "description": "The symlink target.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "content": {
+          "description": "{\"sha256\", \"holes\": [[offset, length]]}: the holes as the reader reports them (SEEK_DATA / SEEK_HOLE over [0, size), in offset order), and the SHA-256 of the bytes of the data ranges (the parts of [0, size) outside the holes), concatenated in offset order; the holes themselves are never read or hashed. A file without holes: the SHA-256 of its `size` bytes. Content made by the content generator (tools/corpus/common/content.py) is seeded by the slug of the fixture that made the image, so anyone can regenerate it and compare.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "holes": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": [
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "category": {
+          "description": "The closed world: a parser declares the categories it exposes and is held to exactly those.",
+          "enum": [
+            "ordinary",
+            "driver-created",
+            "system",
+            "orphan",
+            "deleted"
+          ]
+        },
+        "errors": {
+          "description": "{\"<operation>\": \"<errno name>\"}: every call the driver refused for this object while it was observed (getxattr, listxattr, a read: ENODATA, ERANGE, EINVAL, EIO, ...), keyed by the operation as the format's observe script names it (ext4: lstat, statx, listxattr, getxattr:<name>, readlink, open, read, seek, readdir, an ioctl's name); the values that call would have given are null, and the observation went on. A refused call is a fact a reader must reproduce. One value is the observer's, not the driver's: OVER_<N>_EXTENTS, a FIEMAP that reports more than N extents (a block map that loops), whose value is then null. Null when the driver refused nothing.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[A-Z0-9_]+$"
+          }
+        }
+      },
+      "patternProperties": {
+        "^[a-z0-9]+:[a-z0-9_.-]+$": {}
+      },
+      "additionalProperties": false
+    }
+  }
+}

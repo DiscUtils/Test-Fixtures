@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-keys-1.schema.json",
+  "title": "Fixture keys file (<slug>.keys.json), version 1",
+  "description": "The encryption keys loaded before a view was read (fixture.md section 9): the fixture's view then shows encrypted objects with their real names, contents and symlink targets. Only an unlocked fixture has one; its manifest names it in the view entry (`keys`). These are throwaway test keys derived from a slug (`seed`) by tools/corpus/common/fsop.py, never secrets: anyone can derive them again. No machine names and no timestamps.",
+  "type": "object",
+  "required": ["$schema", "fixture", "catalog", "seed", "keys"],
+  "properties": {
+    "$schema": {
+      "description": "The relative path from this file's folder to this schema file (from images/<catalog>/: ../../schemas/fixture-keys-1.schema.json), so editors find it offline. The schema's $id is its identity.",
+      "type": "string", "pattern": "^(\\.\\./)*schemas/fixture-keys-1\\.schema\\.json$"
+    },
+    "fixture": {
+      "description": "The fixture this file belongs to: its slug. Every file of the fixture starts with it and names it, so files can be linked by it.",
+      "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+){2,}$", "maxLength": 40
+    },
+    "catalog": {
+      "description": "The catalog the fixture belongs to: the name of catalog/<name>/ and of its folder images/<name>/.",
+      "type": "string", "pattern": "^[a-z0-9]+$"
+    },
+    "seed": {
+      "description": "The slug the keys were derived from: the fixture that made the image (its build ran fsop.py crypt-dir --seed <slug>). fsop.py's crypt_keys(seed) gives the same keys.",
+      "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+){2,}$", "maxLength": 40
+    },
+    "keys": {
+      "description": "One entry per key the view was read with, by policy version and key name. The same raw key may appear once per policy version.",
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["policy_version", "raw"],
+        "properties": {
+          "policy_version": {"description": "The encryption policy version that names the key: 1 (by descriptor) or 2 (by identifier).", "enum": [1, 2]},
+          "descriptor": {"description": "Version 1: the key descriptor, 8 bytes in hex (fsop: the first 8 bytes of SHA-512 of the raw key).",
+                         "type": "string", "pattern": "^[0-9a-f]{16}$"},
+          "identifier": {"description": "Version 2: the key identifier, 16 bytes in hex (the kernel's HKDF-SHA512 of the raw key, fs/crypto/keyring.c).",
+                         "type": "string", "pattern": "^[0-9a-f]{32}$"},
+          "raw": {"description": "The raw key bytes in hex, as added with FS_IOC_ADD_ENCRYPTION_KEY (64 bytes for the AES-256-XTS modes).",
+                  "type": "string", "pattern": "^([0-9a-f]{2})+$"},
+          "directories": {"description": "The directories whose policy names this key (paths as the view shows them), sorted by their bytes.",
+                          "type": "array", "items": {"type": "string", "pattern": "^/"}}
+        },
+        "allOf": [
+          {"if": {"properties": {"policy_version": {"const": 1}}}, "then": {"required": ["descriptor"], "not": {"required": ["identifier"]}}},
+          {"if": {"properties": {"policy_version": {"const": 2}}}, "then": {"required": ["identifier"], "not": {"required": ["descriptor"]}}}
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
