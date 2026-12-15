@@ -1,0 +1,94 @@
+{
+ "slug": "ext4-4k-fast-commit-area-full",
+ "purpose": "fast_commit volume with a two-block fast-commit area (one usable block) filled by one fast commit, cut by a power-off.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-J",
+   "size=4,fast_commit_size=8",
+   "-O",
+   "has_journal,fast_commit",
+   "-U",
+   "d4777e04-a6d2-5088-9c8b-583d361763a5",
+   "-E",
+   "hash_seed=71f4ec2e-30aa-5116-887f-14c2292c9129",
+   "-L",
+   "fc-full"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-009"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-009/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-009/a",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "EXT4-FC-009"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-009/a"
+   ],
+   "case": [
+    "EXT4-FC-009"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-009/subject",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "EXT4-FC-009"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-009/subject"
+   ],
+   "case": [
+    "EXT4-FC-009"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-FC-009"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+  "slug": "ext4-4k-fast-commit-journal-v1",
+  "purpose": "A fast_commit volume (without 64bit and metadata_csum) whose journal was added by tune2fs -J v1_superblock after the last mount, so the journal superblock is version 1 with a non-zero s_num_fc_blks.",
+  "configuration": {
+    "size": "16M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000004041",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004042", "-L", "fcjv14k", "-O", "fast_commit,^64bit,^metadata_csum,^has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-098"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-098"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-098"], "argv": ["tune2fs", "-O", "has_journal", "-J", "v1_superblock", "$IMG"]}
+  ]
+}

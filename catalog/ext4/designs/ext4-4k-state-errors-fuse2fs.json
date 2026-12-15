@@ -1,0 +1,15 @@
+{
+  "slug": "ext4-4k-state-errors-fuse2fs",
+  "purpose": "Error record written by fuse2fs: truncating an inline-data file through a fuse2fs mount fails in ext2fs_bmap2 (EXT2_ET_INLINE_DATA_NO_BLOCK), and fuse2fs stores that library code in the error block field and its source file name in the function field.",
+  "configuration": {
+    "size": "8M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "ead3ef26-ef67-40e7-98d2-fbf836a5a838",
+               "-E", "hash_seed=b2608e78-e9ab-4dcc-9570-05d18de35887", "-L", "fuse2fserr", "-O", "inline_data"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-STATE-008"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-STATE-008"]},
+    {"case": ["EXT4-STATE-008"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-STATE-008/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-STATE-008/subject", "--size", "10"]},
+    {"where": "host", "case": ["EXT4-STATE-008"], "argv": ["$FUSE2FS", "--", "truncate", "-s", "5", "@MNT/cases/EXT4-STATE-008/subject"]}
+  ]
+}

@@ -1,0 +1,58 @@
+{
+ "slug": "ext4-4k-fc-debug-force",
+ "purpose": "Volume without the fast_commit compat flag whose 5 MiB journal was used with the fc_debug_force mount option: a full commit set the fast commit flag in the journal superblock, a later fsync wrote a fast commit into the area, and the VM then lost power.",
+ "writers": {"linux": "7.3-debug"},
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "86f2b4d9-e51a-4c07-b3a8-7d0c92e1f4a5",
+   "-E",
+   "hash_seed=a3d60f58-1c9b-4e72-8a04-f5b2c7916d3e",
+   "-L",
+   "fcdebug4k",
+   "-J",
+   "size=5",
+   "-O",
+   "has_journal,^fast_commit,metadata_csum"
+  ],
+  "mount": [
+   "fc_debug_force",
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "steps": [
+  {
+   "case": ["EXT4-FC-008"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-008"]
+  },
+  {
+   "case": ["EXT4-FC-008"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-008/a"]
+  },
+  {
+   "case": ["EXT4-FC-008"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-008/a"]
+  },
+  {
+   "case": ["EXT4-FC-008"],
+   "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-FC-008/b", "--seed", "$SEED", "--identity", "/cases/EXT4-FC-008/b", "--size", "512"]
+  },
+  {
+   "case": ["EXT4-FC-008"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-008/b"]
+  },
+  {
+   "crash": "poweroff",
+   "case": ["EXT4-FC-008"]
+  }
+ ]
+}

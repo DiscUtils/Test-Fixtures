@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-meta-bg-resize",
+  "purpose": "Volume without resize_inode whose one descriptor block was full (16 groups of 256 KiB, 1 KiB blocks, 64-byte descriptors), grown online by the driver past it: ext4_convert_meta_bg set meta_bg with s_first_meta_bg 1, so descriptor block 0 keeps the classic layout and block 1 the meta_bg layout.",
+  "configuration": {
+    "size": "4M",
+    "exact_size": true,
+    "format": ["mkfs.ext4", "-b", "1024", "-I", "256", "-i", "16384", "-U", "a4e17c92-3d58-4b06-9f21-7c0e8d35b4a1",
+               "-E", "hash_seed=58c2f0d9-1e7a-4b63-8d4c-92f6a1e03b57", "-L", "metabgrs", "-g", "256", "-O", "^resize_inode"],
+    "mount": []
+  },
+  "steps": [
+    {"where": "host", "case": ["EXT4-BG-006"], "argv": ["truncate", "--size", "8M", "$IMG"]},
+    {"case": ["EXT4-BG-006"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-BG-006"]},
+    {"case": ["EXT4-BG-006"], "argv": ["$FSOP", "resize", "$MOUNT", "--blocks", "8192"]},
+    {"argv": ["sync", "-f", "$MOUNT"]}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "slug": "ext4-4k-edit-blockmap",
+  "purpose": "64bit volume of exactly 2^32 blocks of 4 KiB holding two block-mapped files (the extents flag cleared on empty files by debugfs) whose one direct pointer is above 2^31: 2149597184 (0x80204000, the top bit set; in group 65600, past the journal, which mke2fs puts in the middle group 65536) and 4294967295 (0xFFFFFFFF, the volume's last block). The blocks are marked in use by debugfs and e2fsck then corrects the free counts. A reader that keeps a block pointer in a signed 32-bit integer reads the wrong block. The image is sparse; its work folders are on XFS.",
+  "configuration": {
+    "size": "16T",
+    "exact_size": true,
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "1048576", "-U", "93b1e5c7-4f28-4a0d-b6e3-25d8c0a7f914",
+               "-E", "hash_seed=58c2a9e0-1d47-4b3f-9e86-a7f3b01d42c5,lazy_itable_init=1,lazy_journal_init=1", "-L", "editblockmap",
+               "-O", "64bit,extent"],
+    "mount": ["noinit_itable"]
+  },
+  "steps": [
+    {"case": ["EXT4-BLOCKMAP-008", "EXT4-BLOCKMAP-010"],
+     "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-BLOCKMAP-008", "$MOUNT/cases/EXT4-BLOCKMAP-010"]},
+    {"case": ["EXT4-BLOCKMAP-008", "EXT4-BLOCKMAP-010"],
+     "argv": ["touch", "$MOUNT/cases/EXT4-BLOCKMAP-008/subject", "$MOUNT/cases/EXT4-BLOCKMAP-010/subject"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"where": "host", "case": ["EXT4-BLOCKMAP-008", "EXT4-BLOCKMAP-010"],
+     "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-edit-blockmap.set-block-map-pointers-at-2-to-the-31-and-the-last-block.debugfs", "$IMG"]},
+    {"where": "host", "case": ["EXT4-BLOCKMAP-008", "EXT4-BLOCKMAP-010"], "may_fail": true, "argv": ["e2fsck", "-f", "-y", "$IMG"]}
+  ]
+}

@@ -1,0 +1,79 @@
+{
+ "slug": "ext4-4k-edit-fc-rereplay",
+ "purpose": "Volume with fast_commit whose file system already holds the effects of the one fast commit in its area (a file with four blocks and its directory entry), while the journal start, needs_recovery and the error and fast-commit-replay state bits mark it as an interrupted replay: a second replay sees tags that are already applied.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "b8cea019-9311-43cc-bb4c-e5260b61e387",
+   "-E",
+   "hash_seed=ba3b540c-10a2-474f-9444-40c41e374026",
+   "-L",
+   "editfcrerepl4k",
+   "-O",
+   "has_journal,fast_commit,^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-FC-053"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-053"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-053"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-053/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-053/subject",
+    "--size",
+    "16384"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-FC-053"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-edit-fc-rereplay.set-times-and-generation-of-the-subject-inode-to-the-values-in-the-tag.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-FC-053"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-edit-fc-rereplay.fast-commit-of-the-file-already-on-disk-written-by-zap-block-with-the-log-and-state-marked-dirty.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

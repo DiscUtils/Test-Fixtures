@@ -1,0 +1,16 @@
+{
+  "slug": "ext4-1k-e2fsprogs-1-42-journal-2g",
+  "purpose": "Volume formatted by mke2fs 1.42.4 with 1 KiB blocks, no large_file and a 2 GiB internal journal: write_journal_inode of that release stores i_size 0x80000000 without setting large_file (it sets the feature only when i_size_high is non-zero), so the journal inode's size has bit 31 set while the superblock does not announce large_file. The journal is not zeroed (lazy_journal_init), so the 5 GiB image stays sparse.",
+  "writers": {"e2fsprogs": "1.42.4"},
+  "configuration": {
+    "size": "5G",
+    "exact_size": true,
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "1024", "-I", "256", "-i", "65536", "-U", "8c47e2a9-1d36-4f5b-b0e8-6a93c1f74d25",
+               "-E", "lazy_itable_init=1,lazy_journal_init=1", "-L", "e2fs142j2g", "-O", "has_journal,^large_file", "-J", "size=2048"],
+    "mount": ["noinit_itable"]
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-049"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-049"]},
+    {"argv": ["sync", "-f", "$MOUNT"]}
+  ]
+}

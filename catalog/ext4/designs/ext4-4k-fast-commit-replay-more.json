@@ -1,0 +1,130 @@
+{
+ "slug": "ext4-4k-fast-commit-replay-more",
+ "purpose": "fast_commit volume cut by a power-off with unreplayed fast commits: a 128 MiB unwritten range (split ADD_RANGE tags), an INODE tag of an unlinked open file (link count 0), a CREAT tag of a name that is not valid UTF-8.",
+ "configuration": {
+  "size": "256M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "65536",
+   "-O",
+   "has_journal,fast_commit",
+   "-U",
+   "4e3b105d-b876-50e1-bf91-a80f11d8ce9b",
+   "-E",
+   "hash_seed=7735ef0a-b391-51da-9a5f-3d4fe380f161",
+   "-L",
+   "fc-more"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-021",
+    "$MOUNT/cases/EXT4-FC-027",
+    "$MOUNT/cases/EXT4-FC-047"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-021/warmup",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-021/warmup",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "EXT4-FC-021",
+    "EXT4-FC-027",
+    "EXT4-FC-047"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-021/warmup"
+   ],
+   "case": [
+    "EXT4-FC-021",
+    "EXT4-FC-027",
+    "EXT4-FC-047"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FC-021/subject"
+   ],
+   "case": [
+    "EXT4-FC-021"
+   ]
+  },
+  {
+   "argv": [
+    "fallocate",
+    "-l",
+    "128M",
+    "$MOUNT/cases/EXT4-FC-021/subject"
+   ],
+   "case": [
+    "EXT4-FC-021"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-021/subject"
+   ],
+   "case": [
+    "EXT4-FC-021"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/cases/EXT4-FC-027",
+    "--count",
+    "1",
+    "--fsync"
+   ],
+   "case": [
+    "EXT4-FC-027"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "create-raw",
+    "$MOUNT/cases/EXT4-FC-047",
+    "--name-hex",
+    "e9fffe",
+    "--fsync"
+   ],
+   "case": [
+    "EXT4-FC-047"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-FC-021",
+    "EXT4-FC-027",
+    "EXT4-FC-047"
+   ]
+  }
+ ]
+}

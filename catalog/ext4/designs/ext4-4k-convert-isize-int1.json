@@ -1,0 +1,19 @@
+{
+  "slug": "ext4-4k-convert-isize-int1",
+  "purpose": "A volume formatted with 128-byte inodes (no flex_bg, no metadata_csum) on which tune2fs -I 256 was stopped by the test_io channel right after it wrote the new inode table of group 2: groups 0 to 2 hold 256-byte inode tables, groups 3 to 7 still 128-byte ones, and the superblock still says 128.",
+  "configuration": {
+    "size": "32M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "128", "-g", "1024", "-i", "16384",
+               "-U", "7d2e91c4-3b58-4f06-a1d7-0c4e6b9a5f31",
+               "-E", "hash_seed=2f6a0b83-d5c1-4e97-8b24-71e9a3c0d856", "-L", "isizeint1",
+               "-O", "^flex_bg,^metadata_csum,^resize_inode,^has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-CONVERT-015", "EXT4-STATE-017"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CONVERT-015", "$MOUNT/cases/EXT4-STATE-017"]},
+    {"case": ["EXT4-CONVERT-015"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CONVERT-015/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-CONVERT-015/subject", "--size", "6291456"]},
+    {"case": ["EXT4-STATE-017"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-STATE-017/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-STATE-017/subject", "--size", "3145728"]},
+    {"where": "host", "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true},
+    {"where": "host", "case": ["EXT4-CONVERT-015", "EXT4-STATE-017"], "env": {"E2FSPROGS_UNDO_DIR": "none", "TEST_IO_FLAGS": "0", "TEST_IO_BLOCK": "2050", "TEST_IO_WRITE_ABORT": "1"}, "argv": ["tune2fs", "-I", "256", "$IMG"], "may_fail": true}
+  ]
+}

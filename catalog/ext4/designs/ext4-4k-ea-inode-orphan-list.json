@@ -1,0 +1,21 @@
+{
+  "slug": "ext4-4k-ea-inode-orphan-list",
+  "purpose": "The orphan list (ea_inode, no orphan_file) on disk after a crash: a held unlinked file with an external xattr block, and a held unlinked file whose large xattr value lives in an EA inode.",
+  "configuration": {
+    "size": "32",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-g", "256",
+               "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000030301",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000030302", "-L", "eaorphlist",
+               "-O", "has_journal,ea_inode,^orphan_file"],
+    "mount": []
+  },
+  "kernel_warnings_expected": true,
+  "steps": [
+    {"case": ["EXT4-ORPHAN-026"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-ORPHAN-026"]},
+    {"case": ["EXT4-ORPHAN-026"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-ORPHAN-026", "--count", "1", "--size", "9000", "--xattr", "user.big=3000", "--seed", "$SEED", "--identity-root", "/cases/EXT4-ORPHAN-026/subject"]},
+    {"argv": ["mkdir", "-p", "$MOUNT/cases/ea-inode-owner"]},
+    {"argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/ea-inode-owner", "--count", "1", "--size", "9000", "--xattr", "user.huge=16384", "--seed", "$SEED", "--identity-root", "/cases/ea-inode-owner/subject"]},
+    {"argv": ["$FSOP", "checkpoint", "$MOUNT"]},
+    {"crash": "poweroff", "case": ["EXT4-ORPHAN-026"]}
+  ]
+}

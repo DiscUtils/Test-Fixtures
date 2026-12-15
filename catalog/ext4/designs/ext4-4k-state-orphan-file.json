@@ -1,0 +1,22 @@
+{
+  "slug": "ext4-4k-state-orphan-file",
+  "purpose": "The orphan file on disk after a crash: orphan_present set and open unlinked files recorded in the orphan file, over more than one orphan block, checkpointed before the power cut.",
+  "configuration": {
+    "size": "32",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-g", "256",
+               "-U", "39c1fea7-ef6e-4245-a7d0-2e54ecd9b8d7",
+               "-E", "hash_seed=d453b251-a9dc-4803-94d7-9ecf3770f491", "-L", "orphanfile",
+               "-O", "has_journal,orphan_file"],
+    "mount": []
+  },
+  "kernel_warnings_expected": true,
+  "steps": [
+    {"case": ["EXT4-ORPHAN-014"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-ORPHAN-014"]},
+    {"case": ["EXT4-ORPHAN-014"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-ORPHAN-014", "--count", "3", "--size", "9000", "--seed", "$SEED", "--identity-root", "/cases/EXT4-ORPHAN-014/subject"]},
+    {"case": ["EXT4-ORPHAN-016"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-ORPHAN-016"]},
+    {"case": ["EXT4-ORPHAN-016"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-ORPHAN-016", "--count", "550", "--prefix", "a"]},
+    {"case": ["EXT4-ORPHAN-016"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-ORPHAN-016", "--count", "550", "--prefix", "b"]},
+    {"argv": ["$FSOP", "checkpoint", "$MOUNT"]},
+    {"crash": "poweroff", "case": ["EXT4-ORPHAN-014", "EXT4-ORPHAN-016"]}
+  ]
+}

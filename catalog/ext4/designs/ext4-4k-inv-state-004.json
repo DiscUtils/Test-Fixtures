@@ -1,0 +1,169 @@
+{
+ "slug": "ext4-4k-inv-state-004",
+ "purpose": "Break of EXT4-INV-STATE-004: ee_start_lo of the first extent of the orphan inode 18 (links 0, s_last_orphan 18, owns one block) set to 257 = s_blocks_count 256 + 1 (i_block[5]).",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "c4d81e6a-7b25-4f93-8a0e-3d95b2f61c78",
+   "-E",
+   "hash_seed=29f6b0d3-a85e-4c17-b9d2-6e41c7a0f385",
+   "-L",
+   "nojnl4k",
+   "-O",
+   "^has_journal"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-DIR-027",
+    "$MOUNT/cases/EXT4-ORPHAN-022",
+    "$MOUNT/cases/EXT4-XATTR-038"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-DIR-027/subject"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-DIR-027/stage-blocks-updated"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-ORPHAN-022/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-ORPHAN-022/subject",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-XATTR-038/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n3",
+    "-v",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$MOUNT/cases/EXT4-XATTR-038/subject"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-EXTENTS-038",
+    "$MOUNT/cases/EXT4-XATTR-039"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-038/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-038/subject",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-XATTR-039/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n3",
+    "-v",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$MOUNT/cases/EXT4-XATTR-039/subject"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-XATTR-039/stage-stale-bytes"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n3",
+    "-v",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "$MOUNT/cases/EXT4-XATTR-039/stage-stale-bytes"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-XATTR-039/stage-bad-h-blocks"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n3",
+    "-v",
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "$MOUNT/cases/EXT4-XATTR-039/stage-bad-h-blocks"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-nojournal-edit.interrupted-write-states-by-field-edits.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-STATE-004"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-state-004.orphan-extent-start-past-volume.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

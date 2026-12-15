@@ -1,0 +1,87 @@
+{
+ "slug": "ext4-4k-inv-inline-003",
+ "purpose": "Break of EXT4-INV-INLINE-003: i_flags of /cases/EXT4-INODE-043/small on a 128-byte-inode volume (inline_data feature added by the parent) becomes 0x10000000 (inline data, extents cleared).",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "128",
+   "-i",
+   "16384",
+   "-U",
+   "5b0e7c93-d2a8-4f61-9e35-c8147a60d2b9",
+   "-E",
+   "hash_seed=e3a95f17-64c0-4b8d-a2f6-0d71c8e5934b",
+   "-L",
+   "inli128-4k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INODE-043"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INODE-043/small",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INODE-043/small",
+    "--size",
+    "20"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INODE-043/medium",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INODE-043/medium",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-INODE-043/dir"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "feature inline_data",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-INLINE-003"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-inline-003.128-byte-inode-file-flags-set-to-inline.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

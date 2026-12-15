@@ -1,0 +1,52 @@
+{
+ "slug": "ext4-1k-inv-layout-025",
+ "purpose": "Break of EXT4-INV-LAYOUT-025: 1 KiB blocks, 8 blocks per group, 32-byte descriptors (no 64bit), 255 groups, so group 0 (blocks 1-8) holds the superblock at block 1 and descriptor blocks 2-9: the descriptor run spills one block into group 1. Written by mkfs.ext4 of e2fsprogs 1.47.4-gdtspill (ext2fs_initialize without the overhead refusal and the meta_bg switch, -g down to 8, summary counts and descriptor checksums recomputed before the close), since the stock mke2fs refuses the geometry (EXT2_ET_TOO_MANY_INODES, initialize.c:415-426). sparse_super2 with no backups keeps group 1 free of a backup superblock, so the image is otherwise consistent; no resize inode, no journal.",
+ "writers": {
+  "e2fsprogs": "1.47.4-gdtspill"
+ },
+ "configuration": {
+  "size": "2M",
+  "exact_size": true,
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "1024",
+   "-I",
+   "256",
+   "-g",
+   "8",
+   "-N",
+   "1024",
+   "-U",
+   "5a1b444f-c361-43b7-b0cd-0b771a34c1d5",
+   "-E",
+   "hash_seed=74be5d9d-3308-4fc7-8696-03d478181e12,num_backup_sb=0",
+   "-L",
+   "gdtspill1k",
+   "-O",
+   "^64bit,^resize_inode,^has_journal,sparse_super2"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-LAYOUT-025"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-025"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-LAYOUT-025"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-025/subject"
+   ]
+  }
+ ]
+}

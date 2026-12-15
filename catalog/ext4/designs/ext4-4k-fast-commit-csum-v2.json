@@ -1,0 +1,50 @@
+{
+ "slug": "ext4-4k-fast-commit-csum-v2",
+ "purpose": "Clean volume with fast_commit and metadata_csum whose journal superblock was switched from checksum v3 to v2 on the unmounted image (debugfs journal_open -c -v 2): the log is empty and the 16-block fast commit area is unused.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "824ec831-5955-4eb2-8ab7-dbb767a9c31c",
+   "-E",
+   "hash_seed=296ccf63-10aa-4138-aae9-b9c0a3f4f219",
+   "-L",
+   "fccsumv2-4k",
+   "-O",
+   "has_journal,fast_commit,metadata_csum"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-FC-062"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-062"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-FC-062"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-fast-commit-csum-v2.journal-reopened-with-checksum-version-2-so-debugfs-rewrites-the-journal-superblock.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

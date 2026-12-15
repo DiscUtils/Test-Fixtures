@@ -1,0 +1,58 @@
+{
+ "slug": "ext4-4k-fast-commit-i128-replay",
+ "purpose": "Volume with fast_commit and 128-byte inodes on which fsyncs wrote fast commits (INODE tags of 128 bytes) after one full commit and the VM then lost power: the journal is dirty and the fast commit area has not been replayed.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "128",
+   "-i",
+   "16384",
+   "-U",
+   "5b7e2c94-1a3d-4e68-9f05-c8d1a4b62e73",
+   "-E",
+   "hash_seed=2f8a60d1-b4c7-4953-8e1a-37d9c05f6b24",
+   "-L",
+   "fci128",
+   "-O",
+   "has_journal,fast_commit,metadata_csum"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "steps": [
+  {
+   "case": ["EXT4-FC-024"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-024"]
+  },
+  {
+   "case": ["EXT4-FC-024"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-024/warmup"]
+  },
+  {
+   "case": ["EXT4-FC-024"],
+   "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-FC-024/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-FC-024/subject", "--size", "512"]
+  },
+  {
+   "case": ["EXT4-FC-024"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-024/warmup"]
+  },
+  {
+   "case": ["EXT4-FC-024"],
+   "argv": ["chmod", "0600", "$MOUNT/cases/EXT4-FC-024/subject"]
+  },
+  {
+   "case": ["EXT4-FC-024"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-024/subject"]
+  },
+  {
+   "crash": "poweroff",
+   "case": ["EXT4-FC-024"]
+  }
+ ]
+}

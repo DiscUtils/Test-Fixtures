@@ -1,0 +1,22 @@
+{
+  "slug": "ext4-4k-edit-migrate",
+  "purpose": "Interrupted migration to extents, made by field edits on an unmounted image that was block-mapped when written: extent-mapped files whose old indirect, double-indirect and triple-indirect blocks stay allocated and counted, and unlinked temporary inodes whose own extent tree names the blocks of a still block-mapped original.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "5b2e8d41-6c73-4f0a-9d15-a3e7c4b81f62",
+               "-E", "hash_seed=e07a39c5-1d48-4b26-8f93-c52b6a17d0e4", "-L", "editmigrate4k", "-O", "^extent,^64bit"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-CONVERT-009", "EXT4-EXTENTS-036", "EXT4-EXTENTS-039"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CONVERT-009", "$MOUNT/cases/EXT4-EXTENTS-036", "$MOUNT/cases/EXT4-EXTENTS-039"]},
+    {"case": ["EXT4-CONVERT-009"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CONVERT-009/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-CONVERT-009/subject", "--size", "65536"]},
+    {"case": ["EXT4-CONVERT-009"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CONVERT-009/leaked-ind-dind", "--seed", "$SEED", "--identity", "/cases/EXT4-CONVERT-009/leaked-ind-dind", "--ranges", "0:53248,4243456:4096"]},
+    {"case": ["EXT4-CONVERT-009"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CONVERT-009/leaked-ind-dind-tind", "--seed", "$SEED", "--identity", "/cases/EXT4-CONVERT-009/leaked-ind-dind-tind", "--ranges", "0:53248,4299210752:4096"]},
+    {"case": ["EXT4-EXTENTS-036"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-036/original", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-036/original", "--ranges", "0:4096,8192:4096,16384:4096,24576:4096"]},
+    {"case": ["EXT4-EXTENTS-036"], "argv": ["touch", "$MOUNT/cases/EXT4-EXTENTS-036/subject", "$MOUNT/cases/EXT4-EXTENTS-036/stage-1-extent", "$MOUNT/cases/EXT4-EXTENTS-036/stage-2-extents", "$MOUNT/cases/EXT4-EXTENTS-036/stage-3-extents", "$MOUNT/cases/EXT4-EXTENTS-036/stage-4-extents"]},
+    {"case": ["EXT4-EXTENTS-039"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-039/original", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-039/original", "--ranges", "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"]},
+    {"case": ["EXT4-EXTENTS-039"], "argv": ["touch", "$MOUNT/cases/EXT4-EXTENTS-039/subject"]},
+    {"where": "host", "argv": ["tune2fs", "-O", "extent", "$IMG"]},
+    {"where": "host", "case": ["EXT4-CONVERT-009", "EXT4-EXTENTS-036", "EXT4-EXTENTS-039"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-edit-migrate.interrupted-migration-states-by-field-edits-on-the-unmounted-image.debugfs", "$IMG"]}
+  ]
+}

@@ -1,0 +1,87 @@
+{
+ "slug": "ext4-4k-inv-journal-022",
+ "purpose": "Break of EXT4-INV-JOURNAL-022: the filesystem's s_journal_uuid set to 11111111-2222-3333-4444-555555555555, not the journal device's UUID.",
+ "configuration": {
+  "size": "8M",
+  "journal_device": {
+   "format": [
+    "mke2fs",
+    "-O",
+    "journal_dev,metadata_csum",
+    "-b",
+    "4096",
+    "-U",
+    "5c0e7a21-9d4b-4f86-b3e2-7a1d06c58f94",
+    "-L",
+    "jdev4k"
+   ],
+   "size": "8M"
+  },
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "e3a91f6c-2b57-4d08-9c4e-81f5d27b3a60",
+   "-E",
+   "hash_seed=7f2c4b19-a6e3-4d85-b0c1-3e9d58a27f46",
+   "-L",
+   "extjrnl4k",
+   "-J",
+   "device=@LOOP@"
+  ],
+  "mount": [
+   "journal_path=/dev/vdb"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-006",
+    "$MOUNT/cases/EXT4-JOURNAL-007",
+    "$MOUNT/cases/EXT4-JOURNAL-064",
+    "$MOUNT/cases/EXT4-JOURNAL-065",
+    "$MOUNT/cases/EXT4-SB-055"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-007/data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-007/data",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-JOURNAL-022"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-022.superblock-journal-uuid-changed.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

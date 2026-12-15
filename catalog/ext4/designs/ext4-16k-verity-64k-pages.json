@@ -1,0 +1,60 @@
+{
+ "slug": "ext4-16k-verity-64k-pages",
+ "purpose": "EXT4-VERITY-010: a verity file on a 16 KiB-block volume whose Merkle tree blocks are 16384 bytes, above 4096. The tree block size is limited to the page size, so the 4 KiB-page build VM cannot make it; FS_IOC_ENABLE_VERITY runs in the arm64 guest with 64 KiB pages (linux 7.3-arm64-64k, qemu-system-aarch64) through the initramfs route (vm/oldvm.sh with the cross-built oldinit). The file's data is written on the x86 v7.3 build VM first.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "16384",
+   "-I",
+   "256",
+   "-U",
+   "8d2b6f14-3e7a-4c95-b0d8-61f4a2c7e93b",
+   "-E",
+   "hash_seed=4a7e1c03-b95d-4f26-8e3a-d07c5b2f1964",
+   "-L",
+   "verity16k",
+   "-O",
+   "verity"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VERITY-010"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VERITY-010"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-VERITY-010/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-VERITY-010/subject",
+    "--size",
+    "49152"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VERITY-010"
+   ],
+   "argv": [
+    "$OLDVM",
+    "7.3-arm64-64k",
+    "catalog/ext4/designs/ext4-16k-verity-64k-pages.enable-verity-16k-blocks.oldjob",
+    "$IMG"
+   ]
+  }
+ ]
+}

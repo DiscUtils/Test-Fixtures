@@ -1,0 +1,524 @@
+{
+ "authority": {
+  "name": "linux",
+  "class": "reference-implementation"
+ },
+ "sources": [
+  {
+   "name": "linux",
+   "kind": "git",
+   "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
+   "tag": "v7.3",
+   "commit": "c03c1a14507dfaf8b856c2608f9ac216021fc222",
+   "history_from": "v2.6.12-rc2 (root 1da177e4c3f4, committed 2005-04-16)",
+   "paths": [
+    "fs/ext4/",
+    "fs/jbd2/",
+    "include/linux/jbd2.h",
+    "include/linux/fs.h",
+    "include/linux/blkdev.h",
+    "include/uapi/linux/fs.h",
+    "include/uapi/linux/ext4.h",
+    "include/uapi/linux/fscrypt.h",
+    "include/uapi/linux/fsverity.h",
+    "include/linux/fscrypt.h",
+    "include/linux/fsverity.h",
+    "include/linux/unicode.h",
+    "include/linux/quota.h",
+    "include/uapi/linux/quota.h",
+    "include/uapi/linux/xattr.h",
+    "include/uapi/linux/posix_acl.h",
+    "include/uapi/linux/posix_acl_xattr.h",
+    "include/linux/posix_acl_xattr.h",
+    "include/uapi/linux/stat.h",
+    "include/uapi/linux/magic.h",
+    "include/trace/events/ext4.h",
+    "fs/crypto/",
+    "fs/verity/",
+    "fs/unicode/",
+    "fs/quota/",
+    "fs/xattr.c",
+    "fs/posix_acl.c",
+    "fs/readdir.c",
+    "fs/namei.c",
+    "fs/inode.c",
+    "kernel/user.c",
+    "kernel/user_namespace.c",
+    "Documentation/filesystems/ext4/",
+    "Documentation/admin-guide/ext4.rst",
+    "Documentation/filesystems/fscrypt.rst",
+    "Documentation/filesystems/fsverity.rst",
+    "include/uapi/linux/fsmap.h",
+    "fs/file_attr.c",
+    "fs/ioctl.c",
+    "include/linux/kdev_t.h",
+    "include/uapi/linux/kdev_t.h",
+    "fs/libfs.c",
+    "include/linux/highuid.h",
+    "kernel/sys.c",
+    "include/linux/uidgid.h",
+    "include/linux/fs/super_types.h",
+    "include/linux/dqblk_qtree.h",
+    "fs/open.c",
+    "fs/attr.c",
+    "mm/filemap.c",
+    "fs/dcache.c",
+    "block/bdev.c"
+   ],
+   "writer_notes": [
+    "ext4 driver (fs/ext4/)",
+    "jbd2 journal layer used by the ext4 driver (fs/jbd2/)",
+    "ext3 driver (fs/ext3/, removed in v4.3), for volumes the ext4 driver reads"
+   ]
+  },
+  {
+   "name": "quota-tools",
+   "kind": "git",
+   "repo": "https://git.kernel.org/pub/scm/utils/quota/quota-tools.git",
+   "tag": "v4.11",
+   "commit": "b3d30798d98efc5493e9f8331246561c3d7cacd9",
+   "history_from": "v4.11 only (user approved the download 2026-12-12)",
+   "paths": [
+    "quotacheck.c",
+    "quotaio.c",
+    "quotaio.h",
+    "quotaio_generic.c",
+    "quotaio_generic.h",
+    "quotaio_tree.c",
+    "quotaio_v2.c",
+    "quotaio_v2.h",
+    "quotaio_v1.c",
+    "quotaio_v1.h"
+   ],
+   "writer_notes": [
+    "quotacheck (quotacheck.c) and the quota file library it writes through (quotaio_*.c)"
+   ]
+  },
+  {
+   "name": "e2fsprogs",
+   "kind": "git",
+   "repo": "https://git.kernel.org/pub/scm/fs/ext2/e2fsprogs.git",
+   "tag": "v1.47.4",
+   "commit": "7ee1d505ef3b37831215f490411f346fe57e9053",
+   "history_from": "E2FSPROGS-0_5B (root 3839e6572377, committed 1997-04-26)",
+   "paths": [
+    "lib/ext2fs/",
+    "lib/e2p/",
+    "lib/support/",
+    "lib/blkid/",
+    "misc/",
+    "e2fsck/",
+    "debugfs/",
+    "resize/",
+    "doc/",
+    "tests/",
+    "RELEASE-NOTES",
+    "doc/RelNotes/",
+    "contrib/android/"
+   ],
+   "writer_notes": [
+    "mke2fs / mkfs.ext4 (misc/mke2fs.c)",
+    "tune2fs (misc/tune2fs.c)",
+    "resize2fs (resize/)",
+    "e2fsck (e2fsck/)",
+    "fuse2fs (misc/fuse2fs.c)",
+    "e2label, e4defrag, e2undo, mk_hugefiles and the other misc/ programs",
+    "debugfs (debugfs/), decided by the user 2026-12-06: its file and structure commands (write, mkdir, symlink, mknod, link, unlink, rm, rmdir, ea_set, ea_rm, fallocate, punch, copy_inode, expand_dir, htree, set_quota and the like) and its journal commands (journal_open, journal_write, journal_close, journal_run, logdump replay) are writers, and may write forms the kernel and the other tools never write. Raw field edits (set_super_value, set_inode_field, set_bg, set_mmp_value, modify_inode, feature, dirty, clri, freeb, setb, freei, seti) count as a writer only for a form the kernel driver reads as normal (no error, no refusal, no repair needed), even if the driver itself never writes it; a form it refuses, reports, or that e2fsck repairs goes to the invariants, where these commands are the break tool (decided by the user 2026-12-06: the line is what the driver normally supports reading, not which tool set the bytes). zap_block and any other byte-level editing are never a writer (decided by the user 2026-12-06: \"it's a binary editor\"); they are only a build method for reader-only forms and invariant breaks",
+    "e2fsdroid (contrib/android/e2fsdroid.c, the Android image tool in the e2fsprogs tree; first release e2fsprogs v1.44.0), decided by the user 2026-12-06 (\"Include it.\"): it writes the image through libext2fs, so these count as writers: populate from a source directory (-f src_dir, the same populate_fs2 as mke2fs -d), block allocation from a base image (-d basefs_in, with -f), the Android configure pass (-T fixed timestamp or source-file mtimes, -C fs_config uid/gid/mode/capabilities, -S file_contexts SELinux labels, -p product_out, -a mountpoint, -u and -g id mapping) and shared data blocks (-s, which sets shared_blocks, from e2fsprogs v1.44.3). -B block_list and -D basefs_out write text files, not the image, and do not count; ext2simg (contrib/android/ext2simg.c) opens the image read-only and writes an Android sparse file, and is not a writer"
+   ]
+  }
+ ],
+ "writers": [
+  {
+   "writer": "ext4 driver",
+   "option": "",
+   "role": "reference-writer",
+   "era": "v2.6.28",
+   "pointer": "linux:fs/ext4/super.c:7543 ext4_fs_type",
+   "paths": [
+    "fs/ext4/",
+    "fs/jbd2/"
+   ]
+  },
+  {
+   "writer": "ext4 driver",
+   "option": "reader",
+   "role": "reference-reader",
+   "era": "v2.6.28",
+   "pointer": "linux:fs/ext4/super.c:5845 ext4_fill_super",
+   "paths": [
+    "fs/ext4/",
+    "fs/jbd2/"
+   ]
+  },
+  {
+   "writer": "ext3 driver",
+   "option": "",
+   "role": "reference-writer",
+   "era": "v2.4.15",
+   "pointer": "linux:fs/ext3/super.c:3126@v4.2 ext3_fs_type",
+   "paths": [
+    "fs/ext3/"
+   ],
+   "until": "v4.3"
+  },
+  {
+   "writer": "mke2fs",
+   "option": "",
+   "role": "reference-writer",
+   "era": "E2FSPROGS-0_5B",
+   "pointer": "e2fsprogs:misc/mke2fs.c:3204 main",
+   "paths": [
+    "misc/"
+   ]
+  },
+  {
+   "writer": "tune2fs",
+   "option": "",
+   "role": "reference-writer",
+   "era": "E2FSPROGS-0_5B",
+   "pointer": "e2fsprogs:misc/tune2fs.c:3177 tune2fs_main",
+   "paths": [
+    "misc/"
+   ]
+  },
+  {
+   "writer": "e2fsck",
+   "option": "",
+   "role": "reference-writer",
+   "era": "E2FSPROGS-0_5B",
+   "pointer": "e2fsprogs:e2fsck/unix.c:1400 main",
+   "paths": [
+    "e2fsck/"
+   ]
+  },
+  {
+   "writer": "resize2fs",
+   "option": "",
+   "role": "reference-writer",
+   "era": "E2FSPROGS-1_11",
+   "pointer": "e2fsprogs:resize/main.c:247 main",
+   "paths": [
+    "resize/"
+   ]
+  },
+  {
+   "writer": "e2fsdroid",
+   "option": "",
+   "role": "reference-writer",
+   "era": "v1.44.0",
+   "pointer": "e2fsprogs:contrib/android/e2fsdroid.c:203 main",
+   "paths": [
+    "contrib/android/"
+   ]
+  },
+  {
+   "writer": "fuse2fs",
+   "option": "",
+   "role": "reference-writer",
+   "era": "v1.43",
+   "pointer": "e2fsprogs:misc/fuse2fs.c:4680 main",
+   "paths": [
+    "misc/"
+   ]
+  },
+  {
+   "writer": "e4defrag",
+   "option": "",
+   "role": "reference-writer",
+   "era": "v1.42",
+   "pointer": "e2fsprogs:misc/e4defrag.c:1671 main",
+   "paths": [
+    "misc/"
+   ]
+  },
+  {
+   "writer": "e2undo",
+   "option": "",
+   "role": "reference-writer",
+   "era": "v1.41.0",
+   "pointer": "e2fsprogs:misc/e2undo.c:301 main",
+   "paths": [
+    "misc/"
+   ]
+  },
+  {
+   "writer": "quotacheck",
+   "option": "",
+   "role": "foreign-creator",
+   "era": "quota-tools 3.0",
+   "pointer": "quota-tools:quotacheck.c main",
+   "via": "quota-tools v4.11 (not an ext4 program): creates the visible aquota.user and aquota.group files that the kernel then maintains (QUOTA-010 to QUOTA-013). Traced in traces/quotacheck.md; the kernel reader of the file is linux:fs/quota/quota_v2.c:75 v2_check_quota_file."
+  }
+ ],
+ "survey": {
+  "cutoff": {
+   "linux": "v2.6.28",
+   "e2fsprogs": "v1.41.0",
+   "decided_by": "the user (repository owner), 2026-12-05",
+   "reason": "ext4 declared stable in v2.6.28; covers the whole history of ext4 as a separate driver. e2fsprogs v1.41.0 is the first 1.41 release, chosen to cover every 1.41.x form."
+  },
+  "releases": [
+   {
+    "source": "e2fsprogs",
+    "release": "v1.41.0",
+    "why": [
+     "cutoff"
+    ],
+    "long_term": false,
+    "cutoff": true,
+    "covers": [
+     "EXT4-CP-002",
+     "EXT4-CP-007",
+     "EXT4-CP-008",
+     "EXT4-CP-009",
+     "EXT4-CP-010",
+     "EXT4-CP-016",
+     "EXT4-CP-021",
+     "EXT4-CP-023",
+     "EXT4-CP-024",
+     "EXT4-CP-032",
+     "EXT4-CP-035",
+     "EXT4-CP-040",
+     "EXT4-CP-041",
+     "EXT4-CP-051",
+     "EXT4-CP-052",
+     "EXT4-CP-053",
+     "EXT4-CP-055",
+     "EXT4-CP-056",
+     "EXT4-CP-060",
+     "EXT4-CP-064",
+     "EXT4-CP-065"
+    ],
+    "in_source_cache": false
+   },
+   {
+    "source": "e2fsprogs",
+    "release": "v1.42.4",
+    "why": [
+     "last release of the range of a change point"
+    ],
+    "long_term": false,
+    "cutoff": false,
+    "covers": [
+     "EXT4-CP-002",
+     "EXT4-CP-008",
+     "EXT4-CP-009",
+     "EXT4-CP-010",
+     "EXT4-CP-023",
+     "EXT4-CP-024",
+     "EXT4-CP-032",
+     "EXT4-CP-035",
+     "EXT4-CP-037",
+     "EXT4-CP-039",
+     "EXT4-CP-041",
+     "EXT4-CP-051",
+     "EXT4-CP-053",
+     "EXT4-CP-054",
+     "EXT4-CP-056",
+     "EXT4-CP-057",
+     "EXT4-CP-060"
+    ],
+    "in_source_cache": false
+   },
+   {
+    "source": "e2fsprogs",
+    "release": "v1.43.3",
+    "why": [
+     "last release of the range of a change point"
+    ],
+    "long_term": false,
+    "cutoff": false,
+    "covers": [
+     "EXT4-CP-001",
+     "EXT4-CP-002",
+     "EXT4-CP-009",
+     "EXT4-CP-036",
+     "EXT4-CP-038",
+     "EXT4-CP-041",
+     "EXT4-CP-045",
+     "EXT4-CP-054",
+     "EXT4-CP-056",
+     "EXT4-CP-057",
+     "EXT4-CP-058",
+     "EXT4-CP-059"
+    ],
+    "in_source_cache": false
+   },
+   {
+    "source": "e2fsprogs",
+    "release": "v1.47.3",
+    "why": [
+     "last release of the range of a change point"
+    ],
+    "long_term": false,
+    "cutoff": false,
+    "covers": [
+     "EXT4-CP-047"
+    ],
+    "in_source_cache": false
+   },
+   {
+    "source": "linux",
+    "release": "v2.6.28",
+    "why": [
+     "cutoff"
+    ],
+    "long_term": false,
+    "cutoff": true,
+    "covers": [
+     "EXT4-CP-002",
+     "EXT4-CP-003",
+     "EXT4-CP-004",
+     "EXT4-CP-005",
+     "EXT4-CP-006",
+     "EXT4-CP-015",
+     "EXT4-CP-017",
+     "EXT4-CP-018",
+     "EXT4-CP-021",
+     "EXT4-CP-022",
+     "EXT4-CP-023",
+     "EXT4-CP-025",
+     "EXT4-CP-026",
+     "EXT4-CP-029",
+     "EXT4-CP-031",
+     "EXT4-CP-043",
+     "EXT4-CP-044",
+     "EXT4-CP-045",
+     "EXT4-CP-048",
+     "EXT4-CP-050",
+     "EXT4-CP-061",
+     "EXT4-CP-062",
+     "EXT4-CP-063",
+     "EXT4-CP-066"
+    ],
+    "in_source_cache": false
+   },
+   {
+    "source": "linux",
+    "release": "v3.1",
+    "why": [
+     "last release of the range of a change point"
+    ],
+    "long_term": false,
+    "cutoff": false,
+    "covers": [
+     "EXT4-CP-002",
+     "EXT4-CP-003",
+     "EXT4-CP-004",
+     "EXT4-CP-005",
+     "EXT4-CP-015",
+     "EXT4-CP-017",
+     "EXT4-CP-022",
+     "EXT4-CP-023",
+     "EXT4-CP-029",
+     "EXT4-CP-031",
+     "EXT4-CP-033",
+     "EXT4-CP-034",
+     "EXT4-CP-043",
+     "EXT4-CP-044",
+     "EXT4-CP-045",
+     "EXT4-CP-048",
+     "EXT4-CP-049",
+     "EXT4-CP-050",
+     "EXT4-CP-061"
+    ],
+    "in_source_cache": false
+   },
+   {
+    "source": "linux",
+    "release": "v3.16",
+    "why": [
+     "last release of the range of a change point"
+    ],
+    "long_term": false,
+    "cutoff": false,
+    "covers": [
+     "EXT4-CP-002",
+     "EXT4-CP-003",
+     "EXT4-CP-015",
+     "EXT4-CP-017",
+     "EXT4-CP-023",
+     "EXT4-CP-030",
+     "EXT4-CP-031",
+     "EXT4-CP-033",
+     "EXT4-CP-042",
+     "EXT4-CP-043",
+     "EXT4-CP-044",
+     "EXT4-CP-045",
+     "EXT4-CP-049"
+    ],
+    "in_source_cache": false
+   },
+   {
+    "source": "linux",
+    "release": "v5.2",
+    "why": [
+     "last release of the range of a change point"
+    ],
+    "long_term": false,
+    "cutoff": false,
+    "covers": [
+     "EXT4-CP-002",
+     "EXT4-CP-012",
+     "EXT4-CP-015",
+     "EXT4-CP-017",
+     "EXT4-CP-027",
+     "EXT4-CP-031",
+     "EXT4-CP-042",
+     "EXT4-CP-044",
+     "EXT4-CP-045",
+     "EXT4-CP-049"
+    ],
+    "in_source_cache": false
+   },
+   {
+    "source": "linux",
+    "release": "v5.15",
+    "why": [
+     "last release of the range of a change point"
+    ],
+    "long_term": false,
+    "cutoff": false,
+    "covers": [
+     "EXT4-CP-002",
+     "EXT4-CP-017",
+     "EXT4-CP-019",
+     "EXT4-CP-020",
+     "EXT4-CP-031",
+     "EXT4-CP-042",
+     "EXT4-CP-045"
+    ],
+    "in_source_cache": false
+   }
+  ]
+ },
+ "environment": {
+  "decided": "user, 2026-12-12 (environments.md; LKL dropped); first used by ext4-4k-pilot, 2026-12-12",
+  "host": "Windows 11 with WSL2 (Ubuntu 24.04.4 LTS, WSL kernel 6.6.114.1-microsoft-standard-WSL2); the WSL kernel is not the driver",
+  "driver": {
+   "name": "linux",
+   "version": "7.3",
+   "pin": "v7.3 kernel.org tarball sha256 87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953",
+   "where": "/opt/corpus/kernels/linux-7.3 (built by .claude/skills/corpus-ext4-setup/scripts/setup-vm-kernel.sh: ext4, device mapper log-writes and flakey, gdb debug info, KASLR off)",
+   "reports": "uname -r 7.3.0 inside the VM"
+  },
+  "vm": "QEMU/KVM inside WSL (qemu-system-x86_64 8.2.2, -cpu host -smp 2 -m 2G), run by /opt/corpus/vm/vm-run.sh (.claude/skills/corpus-ext4/scripts/vm/): WSL's root shared read-only over 9p, the images as /dev/vda..., results back on stdout; --gdb for cut points",
+  "tools": {
+   "name": "e2fsprogs",
+   "version": "1.47.4",
+   "pin": "v1.47.4",
+   "where": "/opt/corpus/e2fsprogs-1.47.4 on the WSL host, MKE2FS_CONFIG pinned to its own mke2fs.conf, TZ=UTC"
+  },
+  "routes": {
+   "format": "mkfs.ext4 on the WSL host, every format-time setting explicit (packing.json configuration)",
+   "triggers": "inside the VM, the image mounted read-write with the configuration's mount options",
+   "view": "inside the VM, the image mounted -o ro,noload: statx, FS_IOC_GETFLAGS, FS_IOC_GETVERSION, FS_IOC_FSGETXATTR, FS_IOC_FIEMAP, statfs, mountinfo, /sys/fs/ext4/<dev>/",
+   "reader": "inside the VM, a read-write mount and a read of each subject; the kernel log is the reader word's evidence",
+   "checker": "e2fsck -f -y of the pinned e2fsprogs on the WSL host, on a copy",
+   "dump": "dumpe2fs and debugfs of the pinned e2fsprogs on the WSL host (the second oracle)"
+  },
+  "versions": "/opt/corpus/env.tsv (rows e2fsprogs and linux; the lkl row is from the dropped route)",
+  "setup": "once, by .claude/skills/corpus-ext4-setup (setup-wsl-tools.sh, setup-vm-kernel.sh, install-vm.sh) as root in WSL; no prompt after that"
+ }
+}

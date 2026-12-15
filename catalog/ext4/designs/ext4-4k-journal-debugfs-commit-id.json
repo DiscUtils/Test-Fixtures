@@ -1,0 +1,57 @@
+{
+ "slug": "ext4-4k-journal-debugfs-commit-id",
+ "purpose": "Journal without checksums holding one transaction written by debugfs whose commit block was turned into a descriptor header of the next commit id: the scan meets another transaction where the commit belongs. Needs recovery.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "has_journal,^metadata_csum,^64bit",
+   "-U",
+   "f33ea227-7453-51ab-ae5e-3c941e2da0e7",
+   "-E",
+   "hash_seed=f97ad051-f17d-5c2c-862a-c693d9db8807",
+   "-L",
+   "jdbg-cid"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-061"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-debugfs-commit-id.one-transaction-from-sequence-16-written-by-debugfs.debugfs",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-debugfs-commit-id.commit-block-in-journal-block-3-made-a-descriptor-of-sequence-17.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-061"
+   ],
+   "where": "host"
+  }
+ ]
+}

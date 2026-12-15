@@ -1,0 +1,24 @@
+{
+  "slug": "ext4-4k-journal-async-crash",
+  "purpose": "An async-commit journal (journal_async_commit set by a data=writeback mount) holding five committed, unreplayed transactions after a crash, the last commit block of which fails its checksum.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000003611",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000003612",
+               "-L", "async-crash", "-O", "has_journal"],
+    "mount": ["journal_async_commit", "data=writeback"]
+  },
+  "kernel_warnings_expected": true,
+  "steps": [
+    {"argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-036/subject"]},
+    {"argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-JOURNAL-036/subject/f01", "--seed", "$SEED", "--identity", "/cases/EXT4-JOURNAL-036/subject/f01", "--size", "6000"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-JOURNAL-036/subject/f02", "--seed", "$SEED", "--identity", "/cases/EXT4-JOURNAL-036/subject/f02", "--size", "6000"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-JOURNAL-036/subject/f03", "--seed", "$SEED", "--identity", "/cases/EXT4-JOURNAL-036/subject/f03", "--size", "6000"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"crash": "poweroff", "case": ["EXT4-JOURNAL-036"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-036"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-journal-async-crash.last-commit-block-checksum-overwritten-in-journal-block-40.debugfs", "$IMG"]}
+  ]
+}

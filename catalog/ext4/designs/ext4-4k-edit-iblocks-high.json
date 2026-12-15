@@ -1,0 +1,16 @@
+{
+  "slug": "ext4-4k-edit-iblocks-high",
+  "purpose": "Volume with huge_file holding one regular file without the HUGE_FILE inode flag whose i_blocks is 2^32 + 8 sectors (l_i_blocks_high 1), a 48-bit count of 512-byte units. The count is a field edit (debugfs set_inode_field, checksum recomputed) of a one-block file: a file really allocating 2 TiB is past the image size rule.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "4c7e2a90-b13d-4f58-8e06-d29a5f1c7b34",
+               "-E", "hash_seed=9a15f3c8-0e7b-4d26-a4c1-6b83e0d2f957", "-L", "iblockshigh"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-INODE-010"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-INODE-010"]},
+    {"case": ["EXT4-INODE-010"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-INODE-010/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-INODE-010/subject", "--size", "4096"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"where": "host", "case": ["EXT4-INODE-010"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-edit-iblocks-high.set-the-block-count-of-the-subject-file-to-two-to-the-32-plus-eight-sectors.debugfs", "$IMG"]}
+  ]
+}

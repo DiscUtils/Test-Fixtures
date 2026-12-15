@@ -1,0 +1,29 @@
+{
+  "slug": "ext4-4k-kernel-3-6",
+  "purpose": "Files written by the v3.6 driver: epoch bits 1 1 for a 1950 date, an unwritten extent of 14 blocks converted by zeroing, a written block split off an unwritten extent and merged into its initialized right neighbour without a transfer, and EOFBLOCKS on a file preallocated past EOF.",
+  "writers": {"linux": "3.6"},
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-U", "2b7f4e91-6c3a-4d58-b0e2-8f1a9c5d7e36",
+               "-E", "hash_seed=5d9a1c3e-7b2f-4e68-a4d0-c3e6b8f2a917", "-L", "kernel36", "-O", "^metadata_csum_seed"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-TIME-016", "EXT4-EXTENTS-029", "EXT4-EXTENTS-030", "EXT4-INODE-047"],
+     "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-TIME-016", "$MOUNT/cases/EXT4-EXTENTS-029", "$MOUNT/cases/EXT4-EXTENTS-030",
+              "$MOUNT/cases/EXT4-INODE-047"]},
+    {"case": ["EXT4-TIME-016"], "argv": ["touch", "-d", "@-616896000", "$MOUNT/cases/EXT4-TIME-016/subject"]},
+    {"case": ["EXT4-EXTENTS-029"], "argv": ["fallocate", "-l", "57344", "$MOUNT/cases/EXT4-EXTENTS-029/subject"]},
+    {"case": ["EXT4-EXTENTS-029"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-029/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-029/subject", "--ranges", "12288:4096"]},
+    {"case": ["EXT4-EXTENTS-029"], "argv": ["sync"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-030/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-030/subject", "--ranges", "0:4096,8192:4096"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["sync"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["fallocate", "--keep-size", "-o", "16384", "-l", "262144", "$MOUNT/cases/EXT4-EXTENTS-030/subject"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-030/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-030/subject", "--ranges", "274432:4096"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["sync"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-030/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-030/subject", "--ranges", "270336:4096"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["sync"]},
+    {"case": ["EXT4-INODE-047"], "argv": ["touch", "$MOUNT/cases/EXT4-INODE-047/subject"]},
+    {"case": ["EXT4-INODE-047"], "argv": ["fallocate", "-n", "-l", "1048576", "$MOUNT/cases/EXT4-INODE-047/subject"]}
+  ]
+}

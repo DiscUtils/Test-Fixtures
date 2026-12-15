@@ -1,0 +1,16 @@
+{
+ "slug": "ext4-4k-encrypt-cleared",
+ "purpose": "An encrypted directory with a file and a symlink on a volume whose encrypt feature was cleared afterwards.",
+ "configuration": {
+  "size": "auto",
+  "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "0b7e43d9-a8c5-4f21-9d60-c2f18e5a3b74", "-E", "hash_seed=d58a2f61-03e7-4b9c-a1d4-8c96e7b05f23", "-L", "crypt-cleared", "-O", "encrypt"],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-CRYPT-027"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CRYPT-027/subject"]},
+  {"case": ["EXT4-CRYPT-027"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-CRYPT-027/subject", "--seed", "$SEED", "--version", "2"]},
+  {"case": ["EXT4-CRYPT-027"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CRYPT-027/subject/file", "--seed", "$SEED", "--identity", "/cases/EXT4-CRYPT-027/subject/file", "--size", "5000"]},
+  {"case": ["EXT4-CRYPT-027"], "argv": ["ln", "-s", "file", "$MOUNT/cases/EXT4-CRYPT-027/subject/link"]},
+  {"where": "host", "case": ["EXT4-CRYPT-027"], "argv": ["debugfs", "-w", "-R", "feature ^encrypt", "$IMG"]}
+ ]
+}

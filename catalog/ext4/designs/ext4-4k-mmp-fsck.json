@@ -1,0 +1,16 @@
+{
+  "slug": "ext4-4k-mmp-fsck",
+  "purpose": "A volume with the mmp feature whose MMP block holds the fsck sequence e24d4d50, left by e2fsck -f stopped by the test_io channel right after ext2fs_mmp_start wrote it.",
+  "configuration": {
+    "size": "16M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "4c8e1a95-d703-4b2f-9e64-a1f50c3d8b72",
+               "-E", "hash_seed=e6a93d10-8b47-4f52-a0c8-5d7b2e91f364,mmp_update_interval=1", "-L", "mmpfsck",
+               "-O", "mmp"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-MMP-011"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-MMP-011"]},
+    {"where": "host", "case": ["EXT4-MMP-011"], "hostname": "corpus-host", "env": {"TEST_IO_FLAGS": "0", "TEST_IO_BLOCK": "1099", "TEST_IO_WRITE_ABORT": "2"}, "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true}
+  ]
+}

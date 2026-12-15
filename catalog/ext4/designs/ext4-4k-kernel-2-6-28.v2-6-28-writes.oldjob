@@ -1,0 +1,31 @@
+# The v2.6.28 driver's writes of ext4-4k-kernel-2-6-28, run by oldinit (corpus-ext4 vm/oldvm.sh) as the whole userspace of one boot.
+mount vda /m ext4 -
+# EXT4-ALLOC-021: online resize by one group (group 8: no backup, its metadata at its start, 512 inode table blocks);
+# setup_new_group_blocks of v2.6.28 leaves the block bitmap's padding bits (8192-32767) clear
+groupadd /m 8 65536 65537 65538 8192 0
+mkdir /m/cases/EXT4-ALLOC-021
+# EXT4-ALLOC-022: top-level directories through find_group_orlov land in INODE_UNINIT groups; ext4_init_inode_bitmap of v2.6.28
+# does not mark the bitmap's padding bits
+mkdir /m/cases/EXT4-ALLOC-022
+mkdir /m/orlov-1
+mkdir /m/orlov-2
+mkdir /m/orlov-3
+mkdir /m/orlov-4
+mkdir /m/orlov-5
+mkdir /m/orlov-6
+mkdir /m/orlov-7
+mkdir /m/orlov-8
+# EXT4-INODE-022: a regular file created in a directory with EXT4_TOPDIR_FL inherits the flag (ialloc.c:892 of v2.6.29)
+mkdir /m/cases/EXT4-INODE-022
+setflags /m/cases/EXT4-INODE-022 20000
+create /m/cases/EXT4-INODE-022/subject
+# EXT4-TIME-018: a time before 1970 stored with tv_sec >> 32 = -1 ORed into the extra words unmasked
+mkdir /m/cases/EXT4-TIME-018
+create /m/cases/EXT4-TIME-018/subject
+utime /m/cases/EXT4-TIME-018/subject -616896000
+# EXT4-EXTENTS-025: an extent covering logical block 0xFFFFFFFF (offset 4294967295 * 4096, FALLOC_FL_KEEP_SIZE)
+mkdir /m/cases/EXT4-EXTENTS-025
+create /m/cases/EXT4-EXTENTS-025/subject
+fallocate /m/cases/EXT4-EXTENTS-025/subject 1 17592186040320 4095
+sync
+umount /m

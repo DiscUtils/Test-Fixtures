@@ -1,0 +1,22 @@
+{
+  "slug": "ext4-4k-state-orphan-list",
+  "purpose": "The orphan list (no orphan_file) on disk after a crash: s_last_orphan heads a chain of open unlinked files (sized and empty), checkpointed before the power cut.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-g", "256",
+               "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000010211",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000010212", "-L", "orphans",
+               "-O", "has_journal,^orphan_file"],
+    "mount": []
+  },
+  "kernel_warnings_expected": true,
+  "steps": [
+    {"where": "host", "case": ["EXT4-STATE-012"], "argv": ["debugfs", "-w", "-R", "ssv state 5", "$IMG"]},
+    {"case": ["EXT4-ORPHAN-002"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-ORPHAN-002"]},
+    {"case": ["EXT4-ORPHAN-002"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-ORPHAN-002", "--count", "3", "--size", "9000", "--seed", "$SEED", "--identity-root", "/cases/EXT4-ORPHAN-002/subject"]},
+    {"case": ["EXT4-ORPHAN-027"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-ORPHAN-027"]},
+    {"case": ["EXT4-ORPHAN-027"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-ORPHAN-027", "--count", "1", "--size", "0"]},
+    {"argv": ["$FSOP", "checkpoint", "$MOUNT"]},
+    {"crash": "poweroff", "case": ["EXT4-ORPHAN-002", "EXT4-ORPHAN-027"]}
+  ]
+}

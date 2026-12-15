@@ -1,0 +1,16 @@
+{
+  "slug": "ext4-4k-journal-2g",
+  "purpose": "Volume with 4 KiB blocks and a 2 GiB internal journal (mke2fs -J size=2048): the journal inode's i_size is 0x80000000, below 4 GiB but needing large_file, which write_journal_inode sets; s_jnl_blocks[15] is 0 and [16] 0x80000000. The journal is not zeroed (lazy_journal_init), so the 5 GiB image stays sparse.",
+  "configuration": {
+    "size": "5G",
+    "exact_size": true,
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "65536", "-U", "3d8a51c2-7e04-4b69-a1f3-5c92e0d7b846",
+               "-E", "hash_seed=9a2e6f13-c45b-4d70-8e1a-b3f0d92c5e67,lazy_itable_init=1,lazy_journal_init=1", "-L", "journal2g",
+               "-O", "has_journal", "-J", "size=2048"],
+    "mount": ["noinit_itable"]
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-050"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-050"]},
+    {"argv": ["sync", "-f", "$MOUNT"]}
+  ]
+}

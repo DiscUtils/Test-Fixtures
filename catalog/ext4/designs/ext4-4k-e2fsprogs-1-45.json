@@ -1,0 +1,19 @@
+{
+  "slug": "ext4-4k-e2fsprogs-1-45",
+  "purpose": "A two-level htree directory on a metadata_csum volume into which debugfs 1.45.6 linked one more name: ext2fs_link of that release cleared INDEX_FL and rewrote the directory without its index.",
+  "writers": {"e2fsprogs": "1.45.6"},
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-N", "256", "-U", "3b6f9d21-8c4a-4e70-b1d5-72a9e0c3f814",
+               "-E", "hash_seed=c5a81e3f-27d9-4b06-9e4c-0f1d6a8b3752", "-L", "e2fs145", "-O", "metadata_csum,dir_index"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-HTREE-024"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-HTREE-024/subject"]},
+    {"case": ["EXT4-HTREE-024"], "argv": ["touch", "$MOUNT/cases/EXT4-HTREE-024/target"]},
+    {"case": ["EXT4-HTREE-024"], "argv": ["$FSOP", "link-many", "$MOUNT/cases/EXT4-HTREE-024/target", "$MOUNT/cases/EXT4-HTREE-024/subject",
+                                           "--count", "7500", "--name-len", "255", "--prefix", "n"]},
+    {"where": "host", "case": ["EXT4-HTREE-024"],
+     "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-e2fsprogs-1-45.link-one-name-into-the-two-level-htree-directory-with-debugfs.debugfs", "$IMG"]}
+  ]
+}

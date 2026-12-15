@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-shared-blocks",
+  "purpose": "Volume with the shared_blocks feature and data blocks mapped by more than one file or logical block, made by field edits on the image.",
+  "configuration": {
+    "size": "8M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "7e3b9d25-c841-4a76-b05f-12d8e6a4c93b",
+               "-E", "hash_seed=a6d20f58-93e1-4c7b-8e04-5b1f7c92d3a0", "-L", "sharedblk4k"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-EXTENTS-028", "EXT4-SB-048"], "argv": ["mkdir", "-p", "$MOUNT/cases", "$MOUNT/cases/EXT4-EXTENTS-028", "$MOUNT/cases/EXT4-SB-048"]},
+    {"case": ["EXT4-EXTENTS-028"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-028/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-028/subject", "--size", "4096"]},
+    {"case": ["EXT4-EXTENTS-028"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-028/twin", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-028/twin", "--size", "4096"]},
+    {"case": ["EXT4-EXTENTS-028"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-028/double", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-028/double", "--size", "8192"]},
+    {"where": "host", "case": ["EXT4-EXTENTS-028", "EXT4-SB-048"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-shared-blocks.two-files-and-two-logical-blocks-of-one-file-mapped-to-shared-blocks.debugfs", "$IMG"]}
+  ]
+}

@@ -1,0 +1,126 @@
+{
+ "slug": "ext4-4k-inv-journal-007",
+ "purpose": "Break of EXT4-INV-JOURNAL-007: bit 31 set in the journal superblock's s_feature_incompat (byte 40 = 0x80); the journal has no checksum, so only this rule fires.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "c41d7a92-3e58-4f06-9b7d-2a6e80f1d553",
+   "-E",
+   "hash_seed=58e2b0a7-d1c4-4936-8f7a-0b3c9e61a4d2",
+   "-E",
+   "lazy_itable_init=0",
+   "-L",
+   "nocsum",
+   "-O",
+   "has_journal,orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": [
+   "user_xattr"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-BG-016",
+    "$MOUNT/cases/EXT4-CSUM-001",
+    "$MOUNT/cases/EXT4-JOURNAL-019",
+    "$MOUNT/cases/EXT4-ORPHAN-011"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-DIR-004"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-DIR-004/subject"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-EXTENTS-012"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-012/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-012/subject",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-XATTR-044"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-XATTR-044/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+    "$MOUNT/cases/EXT4-XATTR-044/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.b",
+    "-v",
+    "w",
+    "$MOUNT/cases/EXT4-XATTR-044/subject"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-JOURNAL-019/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-JOURNAL-007"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-007.journal-superblock-incompat-bit-31.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

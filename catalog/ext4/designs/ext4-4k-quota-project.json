@@ -1,0 +1,20 @@
+{
+  "slug": "ext4-4k-quota-project",
+  "purpose": "Volume with user, group and project quota inodes (3, 4 and a project inode) on 256-byte inodes grown from 128 by tune2fs -I, so the old inodes keep i_extra_isize 0; one file added on the host holds project id 0xffffffff.",
+  "configuration": {
+    "size": "8",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "128", "-i", "16384", "-U", "5e19c3a8-7d42-4b06-9af1-d83e60b2c475",
+               "-E", "hash_seed=a62f08d3-14e7-4c95-b0a8-3d71e9f5c20b", "-L", "quotaprj4k",
+               "-O", "^flex_bg"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-QUOTA-003", "EXT4-QUOTA-004", "EXT4-QUOTA-016", "EXT4-QUOTA-018", "EXT4-QUOTA-039"],
+     "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-QUOTA-003", "$MOUNT/cases/EXT4-QUOTA-004", "$MOUNT/cases/EXT4-QUOTA-016", "$MOUNT/cases/EXT4-QUOTA-018", "$MOUNT/cases/EXT4-QUOTA-039"]},
+    {"where": "host", "argv": ["e2fsck", "-fy", "$IMG"], "may_fail": true},
+    {"where": "host", "case": ["EXT4-QUOTA-018"], "argv": ["tune2fs", "-I", "256", "$IMG"]},
+    {"where": "host", "case": ["EXT4-QUOTA-003", "EXT4-QUOTA-004", "EXT4-QUOTA-016", "EXT4-QUOTA-018"], "argv": ["tune2fs", "-O", "quota,project", "$IMG"]},
+    {"where": "host", "case": ["EXT4-QUOTA-039"], "argv": ["debugfs", "-w", "-n", "-f", "catalog/ext4/designs/ext4-4k-quota-project.file-with-largest-project-id-written-then-projid-set-by-debugfs.debugfs", "$IMG"]},
+    {"where": "host", "argv": ["e2fsck", "-fy", "$IMG"], "may_fail": true}
+  ]
+}

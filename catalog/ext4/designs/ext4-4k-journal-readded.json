@@ -1,0 +1,15 @@
+{
+  "slug": "ext4-4k-journal-readded",
+  "purpose": "A volume made without a journal, filled with 128 KiB files of which every other one was deleted, then given a 4 MiB journal by tune2fs so the journal inode is fragmented over many extents with an index level.",
+  "configuration": {
+    "size": "16M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000004021",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004022", "-L", "jreadd4k", "-O", "^has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-068"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-068"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-068"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-journal-readded.fill-the-volume-with-128-kib-files-and-delete-every-other-one.debugfs", "$IMG"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-068"], "argv": ["tune2fs", "-O", "has_journal", "-J", "size=4", "$IMG"]}
+  ]
+}

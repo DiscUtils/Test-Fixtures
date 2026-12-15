@@ -1,0 +1,16 @@
+{
+ "slug": "ext4-4k-casefold-encrypt-edit",
+ "purpose": "An encrypted casefolded directory on a volume without metadata_csum, one entry's stored dirent hash overwritten.",
+ "configuration": {
+  "size": "auto",
+  "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "d3a97f05-1e68-4c24-b0a9-6f5c2e8d7b31", "-E", "hash_seed=48f2c6a0-e9b1-4d75-83a2-b5d107e9c6f4,encoding=utf8", "-L", "cf-crypt-edit", "-O", "casefold,encrypt,^metadata_csum"],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-DIR-028"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-DIR-028/subject"]},
+  {"case": ["EXT4-DIR-028"], "argv": ["chattr", "+F", "$MOUNT/cases/EXT4-DIR-028/subject"]},
+  {"case": ["EXT4-DIR-028"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-DIR-028/subject", "--seed", "$SEED", "--version", "2"]},
+  {"case": ["EXT4-DIR-028"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-DIR-028/subject", "--count", "3", "--seed", "$SEED", "--prefix", "n", "--identity-root", "/cases/EXT4-DIR-028/subject"]},
+  {"where": "host", "case": ["EXT4-DIR-028"], "argv": ["debugfs", "-w", "-n", "-f", "catalog/ext4/designs/ext4-4k-casefold-encrypt-edit.overwrite-the-stored-dirent-hash-of-the-first-entry-with-0xa5.debugfs", "$IMG"]}
+ ]
+}
