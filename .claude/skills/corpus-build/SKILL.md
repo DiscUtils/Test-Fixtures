@@ -196,6 +196,10 @@ Every case is held in a fixture (its tally) or is in `not-covered.md` with its r
 cannot produce); `lint-fixture.py images/<catalog>` reports 0 problems; `verify-manifest.py` is clean; the checklist and the coverage
 report are current. A person reviews `not-covered.md`.
 
+Publishing ends Phase 2: `publish.py <catalog> --store DIR... --out DIR` compresses the files and writes each manifest's `published`
+(commit the manifests), then `publish.py <catalog> --store DIR... --out DIR --upload` creates the releases and uploads the assets
+(fixture.md section 1, "Releases"). The upload publishes: a person runs it, or a worker only with their explicit approval.
+
 ## Report
 
 Fixtures built (base, topic, volume-wide, gap), cases held in a fixture out of cases in the catalog (`checklist.py report`), the

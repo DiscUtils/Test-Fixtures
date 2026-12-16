@@ -484,19 +484,20 @@ def observe(slug, packing, work, validate=True):
     view_entry = {"file": view_name, "reading": "loaded", "driver": "linux", "mount": ["ro", "noload"]}
     if keys_args:
         view_entry["keys"] = keys_file.name   # the view was read with the keys file's keys added
+    fl.write_lines(folder / dump_name, [dump_text])   # a new file renamed over the old (a dump may be hundreds of MB)
     manifest = {"$schema": fl.schema_ref("manifest"), "fixture": slug, "catalog": "ext4",
                 "images": [{"file": img.name, "role": "image", "container": fl.CONTAINER, "bytes": img.stat().st_size,
                             "sha256": after_hash}]
                 + [{"file": p.name, "role": role, "container": fl.CONTAINER, "bytes": p.stat().st_size, "sha256": sha256_file(p)}
                    for p, role in siblings],
-                "views": [view_entry],
-                "dumps": [{"file": dump_name, "tool": "e2fsprogs"}],
-                "tally": [{"file": tally_path.name}],
+                "views": [fl.file_entry(folder / view_name, **{k: v for k, v in view_entry.items() if k != "file"})],
+                "dumps": [fl.file_entry(folder / dump_name, tool="e2fsprogs")],
+                "tally": [fl.file_entry(tally_path)],
                 "dependencies": [
                     {"name": "e2fsprogs", "version": e["e2fsprogs"][0], "pin": f"v{e['e2fsprogs'][0]}", "role": "dump-tool"},
                     {"name": "linux", "version": uname, "pin": f"v{e['linux'][0]} (kernel.org tarball sha256 {e['linux'][1][:16]}...)",
                      "role": "driver"}]}
-    fl.write_lines(folder / dump_name, [dump_text])   # a new file renamed over the old (a dump may be hundreds of MB)
+    fl.keep_published(manifest, folder / f"{slug}.manifest.json")   # what was published stays while the files are the same
     (folder / f"{slug}.manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8",
                                                   newline="\n")
     odir = el.REPO / ".corpus-work" / "ext4" / "observe"

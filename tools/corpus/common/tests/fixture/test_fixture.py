@@ -27,6 +27,8 @@ LOGPS = COMMON / "fixture-log.ps1"
 LINT = COMMON / "lint-fixture.py"
 COMPARE = COMMON / "compare.py"
 VERIFY = COMMON / "verify-manifest.py"
+PUBLISH = COMMON / "publish.py"
+FETCH = COMMON / "fetch.py"
 
 SLUG = "ext4-4k-kitchen"
 IMG = SLUG + "-img0.vhdx"
@@ -145,14 +147,7 @@ class Fx:
         self.write(DUMP, f"# fixture: {slug}\n$ debugfs -R 'stat /a' x.dd\nInode: 12\n"
                          "Level Entries       Logical      Physical Length Flags\n")
         self.write(slug + ".readme.md", "# x\n\nThe kitchen fixture.\n")
-        self.json(slug + ".manifest.json", {
-            "$schema": fl.schema_ref("manifest"), "fixture": slug, "catalog": "ext4",
-            "images": [{"file": IMG, "role": "image", "container": "vhdx", "bytes": 512, "sha256": sha(self.img)}],
-            "views": [{"file": VIEW, "reading": "loaded", "driver": "linux", "mount": ["ro", "noload"]}],
-            "dumps": [{"file": DUMP, "tool": "e2fsprogs"}],
-            "tally": [{"file": slug + ".tally.json"}],
-            "dependencies": [{"name": "e2fsprogs", "version": "1.47.4", "pin": "v1.47.4", "role": "dump-tool"},
-                             {"name": "linux", "version": "7.3.0", "pin": "v7.3", "role": "driver"}]})
+
         self.json(slug + ".build.json", {
             "$schema": fl.schema_ref("build"), "fixture": slug, "catalog": "ext4",
             "dependencies": [{"name": "e2fsprogs", "version": "1.47.4", "pin": "v1.47.4", "role": "format-tool"},
@@ -169,12 +164,21 @@ class Fx:
             "images": [{"file": IMG, "role": "image", "tallied": True, "volume": {"ext4:sb.feature.extent": True},
                         "objects": {"/a": {"ext4:inode.type": "file", "ext4:inode.flag.extents": True}}, "errors": []}],
             "cases": {CASE: {"at": "/a", "count": 1, "proof": {"contains": ["Level Entries"], "fields": ["ext4:flags"]}}}})
-
+        self.json(slug + ".manifest.json", {
+            "$schema": fl.schema_ref("manifest"), "fixture": slug, "catalog": "ext4",
+            "images": [{"file": IMG, "role": "image", "container": "vhdx", "bytes": 512, "sha256": sha(self.img)}],
+            "views": [fl.file_entry(self.p(VIEW), reading="loaded", driver="linux", mount=["ro", "noload"])],
+            "dumps": [fl.file_entry(self.p(DUMP), tool="e2fsprogs")],
+            "tally": [fl.file_entry(self.p(slug + ".tally.json"))],
+            "dependencies": [{"name": "e2fsprogs", "version": "1.47.4", "pin": "v1.47.4", "role": "dump-tool"},
+                             {"name": "linux", "version": "7.3.0", "pin": "v7.3", "role": "driver"}]})
     def p(self, name):
         return self.folder / name
 
     def write(self, name, text):
         self.p(name).write_text(text, encoding="utf-8", newline="\n")
+        if not name.endswith(".manifest.json"):   # a file rewritten after the manifest keeps the manifest right
+            fl.refresh_manifest_hashes(self.p(self.slug + ".manifest.json"))
 
     def json(self, name, obj):
         self.write(name, json.dumps(obj, indent=2) + "\n")
@@ -838,6 +842,7 @@ def test_lint():
         for suffix in (".manifest.json", ".build.json", ".readme.md", ".view.jsonl", ".dump.txt", ".tally.json"):
             text = fx.p(SLUG + suffix).read_text(encoding="utf-8").replace(SLUG, other)
             fx.p(other + suffix).write_text(text, encoding="utf-8")
+        fl.refresh_manifest_hashes(fx.p(other + ".manifest.json"))
         (fx.store / (other + "-img0.vhdx")).write_bytes(fx.img)
         code, out, err = fx.lint()
         check("lint: a fixture whose slug extends another's is not 'unknown files'", code == 0 and "unknown-file" not in codes(out), out)
@@ -850,8 +855,10 @@ def test_lint():
                 .replace(f"# fixture: {SLUG}", f"# fixture: {other}").replace(SLUG + ".", other + ".")
             fx.p(other + suffix).write_text(text, encoding="utf-8")
         m = json.loads(fx.p(SLUG + ".manifest.json").read_text(encoding="utf-8"))
-        m.update(fixture=other, tally=[{"file": other + ".tally.json"}], dumps=[{"file": other + ".dump.txt", "tool": "e2fsprogs"}])
-        m["views"] = [dict(m["views"][0], file=other + ".view.jsonl", keys=other + ".keys.json")]
+        m.update(fixture=other, tally=[fl.file_entry(fx.p(other + ".tally.json"))],
+                 dumps=[fl.file_entry(fx.p(other + ".dump.txt"), tool="e2fsprogs")])
+        m["views"] = [fl.file_entry(fx.p(other + ".view.jsonl"), reading="loaded", driver="linux", mount=["ro", "noload"],
+                                    keys=other + ".keys.json")]
         fx.json(other + ".manifest.json", m)
         fx.json(other + ".keys.json", keys_file(other, SLUG))
         code, out, err = fx.lint()
@@ -978,6 +985,35 @@ def test_verify():
         code, out, err = py(VERIFY, man)
         check("verify: a file without its container's signature is reported and not hashed",
               code == 1 and "[image-container]" in out and "[image-sha256]" not in out, out)
+        (fx.folder / IMG).write_bytes(fx.img)
+        good = fx.p(VIEW).read_bytes()
+        fx.p(VIEW).write_bytes(good.replace(b"ext4", b"xt44", 1))
+        code, out, err = py(VERIFY, man)
+        check("verify: a view of the right size and other bytes", code == 1 and "[view-sha256]" in out and "[view-bytes]" not in out, out)
+        fx.p(VIEW).write_bytes(good + b"x")
+        code, out, err = py(VERIFY, man)
+        check("verify: a view of another size is not hashed", code == 1 and "[view-bytes]" in out and "[view-sha256]" not in out, out)
+        fx.p(VIEW).write_bytes(good)
+        tally_bytes = fx.p(SLUG + ".tally.json").read_bytes()
+        fx.p(SLUG + ".tally.json").write_bytes(tally_bytes.replace(b"ext4", b"xt44", 1))
+        code, out, err = py(VERIFY, man)
+        check("verify: a tally of other bytes", code == 1 and "[tally-sha256]" in out, out)
+        fx.p(SLUG + ".tally.json").write_bytes(tally_bytes)
+        try:
+            import zstandard
+        except ImportError:
+            zstandard = None
+        if zstandard is not None:
+            dump_bytes = fx.p(DUMP).read_bytes()
+            fx.p(DUMP + ".zst").write_bytes(zstandard.ZstdCompressor().compress(dump_bytes))
+            fx.p(DUMP).unlink()
+            code, out, err = py(VERIFY, man)
+            check("verify: a dump as <file>.zst is read through its decompressed stream", code == 0, out + err)
+            fx.p(DUMP + ".zst").write_bytes(zstandard.ZstdCompressor().compress(dump_bytes + b"x"))
+            code, out, err = py(VERIFY, man)
+            check("verify: a .zst that decompresses to another size", code == 1 and "[dump-bytes]" in out, out)
+            fx.p(DUMP + ".zst").unlink()
+            fx.p(DUMP).write_bytes(dump_bytes)
         (fx.folder / IMG).unlink()
         fx.p(DUMP).unlink()
         fx.p(SLUG + ".tally.json").unlink()
@@ -990,6 +1026,53 @@ def test_verify():
     src = VERIFY.read_text(encoding="utf-8")
     check("verify-manifest.py imports nothing of the repository", "fixturelib" not in src and "sys.path" not in src)
 
+
+# ---- publish.py and fetch.py -----------------------------------------------------------------------------------------------
+
+def test_publish_fetch():
+    try:
+        import zstandard  # noqa: F401
+    except ImportError:
+        print("publish/fetch tests skipped: zstandard is not installed")
+        return
+    sys.path.insert(0, str(COMMON))
+    import publish
+    plan = [("a", 3, None), ("b", 3, None), ("c", 2, "ext4-1"), ("d", 1, None)]
+    check("publish: the last release with room takes a new fixture, else the next N",
+          publish.assign(plan, "ext4", 5) == {"a": "ext4-1", "b": "ext4-2", "c": "ext4-1", "d": "ext4-2"}, str(publish.assign(plan, "ext4", 5)))
+    check("publish: a fixture never moves", publish.assign([("a", 9, "ext4-7")], "ext4", 5) == {"a": "ext4-7"})
+    with tempfile.TemporaryDirectory() as tmp:
+        fx = Fx(tmp)
+        out, mirror, got = Path(tmp) / "out", Path(tmp) / "mirror", Path(tmp) / "got"
+        man = fx.p(SLUG + ".manifest.json")
+        args = ["ext4", "--manifests", fx.folder, "--store", fx.folder, fx.store, "--out", out, "--workers", "1"]
+        code, o, err = py(PUBLISH, *args)
+        m = json.loads(man.read_text(encoding="utf-8"))
+        paths = [e["published"]["path"] for k in ("images", "views", "dumps", "tally") for e in m[k] if "published" in e]
+        check("publish: each file of the fixture is compressed and gets a path in release ext4-1",
+              code == 0 and len(paths) == 4 and all(p.startswith("ext4-1/") and p.endswith(".zst") for p in paths)
+              and "compressed=4" in o and (out / (IMG + ".zst")).is_file(), o + err)
+        before = man.read_text(encoding="utf-8")
+        code, o, err = py(PUBLISH, *args)
+        check("publish: a second run changes nothing", code == 0 and man.read_text(encoding="utf-8") == before
+              and "compressed=0" in o and "manifests-rewritten=0" in o, o + err)
+        code, o, err = py(LINT, fx.folder, "--root", fx.root, "--schemas", SCHEMAS, "--verbose")
+        check("publish: the manifest with `published` lints clean", code == 0, o + err)
+        for p in paths:   # a mirror: the layout of the download base
+            (mirror / p).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(out / p.split("/", 1)[1], mirror / p)
+        code, o, err = py(FETCH, "ext4", "--manifests", fx.folder, "--to", got, "--base-url", mirror.as_uri())
+        check("fetch: every published file comes from the base", code == 0 and "fetched=4" in o and len(list(got.glob("*.zst"))) == 4, o + err)
+        code, o, err = py(FETCH, "ext4", "--manifests", fx.folder, "--to", got, "--base-url", mirror.as_uri())
+        check("fetch: files already there are not fetched again", code == 0 and "fetched=0 present=4" in o, o + err)
+        code, o, err = py(VERIFY, man, "--images", got)
+        check("verify: the fetched .zst check against the manifest", code == 0, o + err)
+        (got / (IMG + ".zst")).unlink()
+        bad = mirror / paths[0].split("/", 1)[0] / (IMG + ".zst")
+        bad.write_bytes(bad.read_bytes()[:-1] + b"X")
+        code, o, err = py(FETCH, "ext4", "--manifests", fx.folder, "--to", got, "--base-url", mirror.as_uri())
+        check("fetch: a download that does not match the published hash fails and is not kept",
+              code == 1 and "failed=1" in o and not (got / (IMG + ".zst")).exists() and not list(got.glob("*.part")), o + err)
 
 # ---- compare.py ------------------------------------------------------------------------------------------------------------
 
@@ -1430,6 +1513,7 @@ def main():
     test_schemas()
     test_migrate()
     test_verify()
+    test_publish_fetch()
     test_new_fixture()
     test_logger()
     test_logger_ps1()

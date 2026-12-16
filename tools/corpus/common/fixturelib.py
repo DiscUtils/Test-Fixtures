@@ -22,7 +22,7 @@ from pathlib import Path
 TEMPLATE_REL = ".claude/skills/_shared/fixture-template"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 SCHEMA_BASE = "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/"
-SCHEMA_FILES = {"manifest": "fixture-manifest-5.schema.json", "build": "fixture-build-4.schema.json",
+SCHEMA_FILES = {"manifest": "fixture-manifest-6.schema.json", "build": "fixture-build-4.schema.json",
                 "tally": "fixture-tally-5.schema.json", "view": "fixture-view-line-3.schema.json",
                 "observation": "fixture-observation-2.schema.json", "keys": "fixture-keys-1.schema.json"}
 
@@ -398,6 +398,52 @@ def sha256_file(path):
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def file_entry(path, **extra):
+    """A manifest entry of a view, dump or tally file: its bare name with the size and SHA-256 of the file as it is, plus `extra`
+    (`reading`, `driver`, `tool`, ...). `published` is put back by keep_published."""
+    path = Path(path)
+    return {"file": path.name, "bytes": path.stat().st_size, "sha256": sha256_file(path), **extra}
+
+
+def keep_published(manifest, old_path):
+    """Put the `published` of the manifest at `old_path` (when there is one) into the entries of `manifest` (a dict about to be
+    written) that name the same file with the same size and SHA-256: a file that changed is no longer what was published, so its
+    entry has none until publish.py writes it again. Returns `manifest`."""
+    try:
+        old = json.loads(Path(old_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return manifest
+    was = {e["file"]: e for k in ("images", "views", "dumps", "tally") for e in (old.get(k) or [])
+           if isinstance(e, dict) and "published" in e and isinstance(e.get("file"), str)}
+    for k in ("images", "views", "dumps", "tally"):
+        for e in manifest.get(k) or []:
+            o = was.get(e.get("file"))
+            if o and o.get("bytes") == e.get("bytes") and o.get("sha256") == e.get("sha256"):
+                e["published"] = o["published"]
+    return manifest
+
+
+def refresh_manifest_hashes(manifest_path):
+    """After a process rewrote a view, dump or tally beside the manifest (tally.py fixture and rematch): bring the size and SHA-256
+    of the manifest's entries for those files up to date, and drop the `published` of an entry whose file changed. Does nothing
+    when there is no manifest yet. Returns True when it rewrote the manifest."""
+    mp = Path(manifest_path)
+    if not mp.is_file():
+        return False
+    m = json.loads(mp.read_text(encoding="utf-8"))
+    changed = False
+    for k in ("views", "dumps", "tally"):
+        for e in m.get(k) or []:
+            f = mp.parent / e["file"]
+            if f.is_file() and (f.stat().st_size != e.get("bytes") or sha256_file(f) != e.get("sha256")):
+                e["bytes"], e["sha256"] = f.stat().st_size, sha256_file(f)
+                e.pop("published", None)
+                changed = True
+    if changed:
+        mp.write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return changed
 
 
 def is_lfs_pointer(path):

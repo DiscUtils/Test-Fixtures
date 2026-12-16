@@ -450,6 +450,7 @@ def main():
             return 0
         if a.cmd == "fixture":
             out, dest, _ = tally_fixture(a.fs, a.args[0], a.image, a.facts, a.rules)
+            fl.refresh_manifest_hashes(dest.with_name(f"{a.args[0]}.manifest.json"))
             fl.validate_written([dest], "tally")
             walked = [e for e in out["images"] if e["tallied"]]
             errs = sum(len(e["errors"]) for e in walked)
@@ -465,6 +466,8 @@ def main():
                 raise Fatal("give SLUG... or --all")
             rules = load_rules(a.fs, a.rules)
             changed = [s for s in slugs if rematch(a.fs, s, rules)[0]]
+            for s in changed:
+                fl.refresh_manifest_hashes(folder / f"{s}.manifest.json")
             fl.validate_written([folder / f"{s}.tally.json" for s in changed], "rematch")
             print(f"rematch: {len(slugs)} tally(ies), {len(changed)} rewritten" + (f" ({', '.join(changed)})" if changed else ""))
             return 0

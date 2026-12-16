@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-manifest-5.schema.json",
-  "title": "Fixture manifest (<slug>.manifest.json), version 5",
-  "description": "The index of one fixture (fixture.md section 3): its files and their roles and hashes, the only record of their hashes, its views and how each was read, its dumps, its tally, and the external tools that observed it. It says nothing about cases: the tally (<slug>.tally.json) is the record of what the fixture holds. No machine names and no timestamps: a rebuild that gives the same image gives the same manifest. A fixture may share another fixture's image (an unlocked view of an encrypted fixture): it lists that image by its owner's file name and owns none.",
+  "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-manifest-6.schema.json",
+  "title": "Fixture manifest (<slug>.manifest.json), version 6",
+  "description": "The index of one fixture (fixture.md section 3): its files (images, views, dumps, tally) with their roles, sizes and SHA-256, the only record of their hashes, where each is published, its views and how each was read, its dumps, its tally, and the external tools that observed it. It says nothing about cases: the tally (<slug>.tally.json) is the record of what the fixture holds. No machine names and no timestamps: a rebuild that gives the same image gives the same manifest. A fixture may share another fixture's image (an unlocked view of an encrypted fixture): it lists that image by its owner's file name and owns none.",
   "type": "object",
   "required": [
     "$schema",
@@ -16,9 +16,9 @@
   ],
   "properties": {
     "$schema": {
-      "description": "The relative path from this file's folder to this schema file (from images/<catalog>/: ../../schemas/fixture-manifest-5.schema.json), so editors find it offline. The schema's $id is its identity.",
+      "description": "The relative path from this file's folder to this schema file (from images/<catalog>/: ../../schemas/fixture-manifest-6.schema.json), so editors find it offline. The schema's $id is its identity.",
       "type": "string",
-      "pattern": "^(\\.\\./)*schemas/fixture-manifest-5\\.schema\\.json$"
+      "pattern": "^(\\.\\./)*schemas/fixture-manifest-6\\.schema\\.json$"
     },
     "fixture": {
       "description": "The fixture this file belongs to: its slug, <catalog>-<configuration>-<content> (lowercase letters, digits and hyphens, at least three parts, at most 40 characters, starting with the catalog name). Every file of the fixture starts with it and names it, so files can be linked by it.",
@@ -68,9 +68,12 @@
             "minimum": 0
           },
           "sha256": {
-            "description": "The SHA-256 of the container file as stored. The manifest is the only place that holds the image hashes; verify-manifest.py checks them. The disk inside the container is not hashed.",
+            "description": "The SHA-256 of the container file as stored. verify-manifest.py checks it. The disk inside the container is not hashed.",
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
+          },
+          "published": {
+            "$ref": "#/$defs/published"
           }
         },
         "additionalProperties": false
@@ -83,6 +86,8 @@
         "type": "object",
         "required": [
           "file",
+          "bytes",
+          "sha256",
           "reading",
           "driver"
         ],
@@ -90,6 +95,12 @@
           "file": {
             "type": "string",
             "pattern": "\\.view\\.jsonl$"
+          },
+          "bytes": {
+            "$ref": "#/$defs/bytes"
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
           },
           "reading": {
             "description": "Which reading of the fixture's one state the view is: `loaded` for <slug>.view.jsonl, otherwise the <reading> of its file name <slug>.<reading>.view.jsonl (`replayed`, `latest`).",
@@ -114,6 +125,9 @@
             "description": "The keys file loaded before the view was read (<slug>.keys.json, beside the manifest): the view of encrypted objects with their keys added, so it shows the real names, contents and symlink targets. Absent when no key was loaded.",
             "type": "string",
             "pattern": "\\.keys\\.json$"
+          },
+          "published": {
+            "$ref": "#/$defs/published"
           }
         },
         "additionalProperties": false
@@ -126,6 +140,8 @@
         "type": "object",
         "required": [
           "file",
+          "bytes",
+          "sha256",
           "tool"
         ],
         "properties": {
@@ -133,11 +149,20 @@
             "type": "string",
             "pattern": "\\.dump\\.txt$"
           },
+          "bytes": {
+            "$ref": "#/$defs/bytes"
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
           "tool": {
             "description": "The debug tools that wrote the dump: the `name` of one of `dependencies` (role `dump-tool`), which holds its version.",
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "published": {
+            "$ref": "#/$defs/published"
           }
         },
         "additionalProperties": false
@@ -151,12 +176,23 @@
       "items": {
         "type": "object",
         "required": [
-          "file"
+          "file",
+          "bytes",
+          "sha256"
         ],
         "properties": {
           "file": {
             "type": "string",
             "pattern": "\\.tally\\.json$"
+          },
+          "bytes": {
+            "$ref": "#/$defs/bytes"
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "published": {
+            "$ref": "#/$defs/published"
           }
         },
         "additionalProperties": false
@@ -197,5 +233,44 @@
       }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "bytes": {
+      "description": "The size in bytes of the file as stored, uncompressed.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "sha256": {
+      "description": "The SHA-256 of the file as stored, uncompressed, 64 hex digits. verify-manifest.py checks it, of the plain file or of the decompressed `.zst`.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "published": {
+      "description": "Where the file is published: a zstd seekable `.zst` asset of the file (fixture.md section 1, \"Published form\"). Absent until it is published. `path` is the asset's place below a download base, <release>/<file>.zst, the release being <catalog>-<N>; `bytes` and `sha256` are those of the `.zst` asset, not of the file.",
+      "type": "object",
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "description": "<release>/<file>.zst, for example ext4-2/ext4-4k-default-img0.vhdx.zst.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+-[1-9][0-9]*/[a-z0-9.-]+\\.zst$"
+        },
+        "bytes": {
+          "description": "The size in bytes of the `.zst` asset.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "description": "The SHA-256 of the `.zst` asset, 64 hex digits.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
 }

@@ -23,12 +23,14 @@ Per fixture [code]:
                                               is beside this one and lists the file with the same bytes and sha256
   keys-name, keys-missing, keys-unlisted      a view's `keys` names <slug>.keys.json, which is beside the manifest; a keys file no
                                               view names
-  image-missing, image-bytes, image-container, image-sha256, view-missing, dump-missing, tally-missing
+  image-/view-/dump-/tally-missing, -bytes, -sha256, image-container, zst-read, published-bytes, published-sha256
                                               verify-manifest.py's checks (the one implementation): each image of the manifest is
                                               in the image store folder of the format (fixturelib.image_dir: $CORPUS_IMAGE_STORE/
                                               <format>, default images/ of the main checkout), a VHDX container with the manifest's
                                               size and SHA-256 (of the container file); the views, dumps and tally it names are
-                                              beside it
+                                              beside it, with the manifest's size and SHA-256 too; each may be there as <file>.zst
+  release-split                               a fixture's own files (its images, views, dumps and tally) published in more than one
+                                              release (`published.path` starts with the release tag)
   image-unlisted                              an image in the store the manifest does not list (a raw <slug>-img0.dd left beside
                                               its VHDX among them)
   image-in-repo                               a <slug>-img* file beside the sidecars; images never live in the repository
@@ -130,6 +132,7 @@ class Lint:
         names = sorted(p.name for p in folder.iterdir() if p.is_file())
         longer = [o for o in others if o != slug and o.startswith(slug + "-")]
         owned = [n for n in names if (n.startswith(slug + "-") or n.startswith(slug + "."))
+                 and not n.endswith(".zst")   # the published form of a file (fetch.py), not a fixture file of its own
                  and not any(n.startswith(o + "-") or n.startswith(o + ".") for o in longer)]
         for n in owned:
             if fl.name_kind(slug, n) is None:
@@ -178,6 +181,12 @@ class Lint:
                 add(code, msg)
             for code, msg in fl.shared_image_problems(folder, slug, images):
                 add(code, msg)
+        own = [e for e in images if fl.image_owner(e["file"]) == slug] + view_entries + dump_entries \
+            + [e for e in entries("tally") if isinstance(e.get("file"), str)]
+        tags = sorted({e["published"]["path"].split("/")[0] for e in own
+                       if isinstance(e.get("published"), dict) and isinstance(e["published"].get("path"), str)})
+        if len(tags) > 1:
+            add("release-split", f"the fixture's own files are published in {len(tags)} releases ({', '.join(tags)}); one release holds them all")
         named_keys = sorted({e["keys"] for e in view_entries if isinstance(e.get("keys"), str)})
         for k in named_keys:
             if k != keys_file.name:

@@ -17,13 +17,28 @@ never in git (`fixturelib.image_dir`; env `CORPUS_IMAGE_STORE`, default `images/
 git-ignored).
 
 **What is in git.** The manifest, readme, build log and keys are committed. The view, tally and dump sit beside them while a fixture
-is built and checked, but are git-ignored: like the images, they are published zstd-compressed as release assets.
+is built and checked, but are git-ignored: like the images, they are published zstd-compressed as release assets. A fetched
+`<file>.zst` is git-ignored too.
 
 **Published form.** Every published file is `<file>.zst` (`ext4-4k-default-img0.vhdx.zst`, `ext4-4k-default.view.jsonl.zst`) in the
 zstd seekable format (facebook/zstd `contrib/seekable_format`): independent zstd frames of 4 MiB of input each, at level 8, then the
 seek table in a trailing skippable frame. Plain `zstd -d` restores the file; a reader that knows the seek table reads it in place
-without unpacking it. `tools/corpus/common/seekzstd.py release` writes them and `verify` checks one. The manifest's sizes and SHA-256
-are those of the uncompressed file, so a fixture is checked the same way whichever form it was fetched in.
+without unpacking it. `tools/corpus/common/seekzstd.py release` writes them and `verify` checks one. The manifest's `bytes` and `sha256`
+are those of the uncompressed file, so a fixture is checked the same way whichever form it was fetched in; the entry's `published`
+holds the `.zst`'s own size and SHA-256 (section 3).
+
+**Releases.** The files are assets of GitHub releases of the upstream repository `DiscUtils/Test-Fixtures`, named
+`<catalog>-<N>` (`ext4-1`, `ext4-2`, ...). A release holds at most 800 assets (GitHub's cap is 1000: the headroom lets one more
+file be added to every fixture of a release later). A fixture's own files (its images, views, dumps and tally) are all in one
+release; a shared image (section 1) is published once, by its owner, and the sharing fixture's entry repeats the owner's
+`published`. Fixtures are assigned in slug order, each release filled to 800; a published fixture never moves; a new fixture goes to
+the last release with room, else a new N. An asset can be added to a release later; a file is changed by uploading the asset again
+under the same name (`gh release upload --clobber`) and updating its manifest entry. A manifest holds no URL: a file's download
+address is `<base>/<published.path>`, `<published.path>` being `<release>/<file>.zst` and `<base>` by default
+`https://github.com/DiscUtils/Test-Fixtures/releases/download` (a folder of the same layout works as a mirror).
+`tools/corpus/common/publish.py <catalog> --store DIR... --out DIR` compresses the files and writes `published` into the manifests;
+with `--upload` it then creates the releases and uploads the assets, which publishes: only a person runs it, or someone with their
+explicit approval. `tools/corpus/common/fetch.py <catalog>` downloads the `.zst` the manifests name, checking size and SHA-256.
 
 **Catalog, not format.** The sidecars' `catalog` names the catalog whose cases and rules the fixture belongs to, not the format of
 the image's bytes: a fixture of the vhdx catalog may hold an ext4 file system. The format of the bytes is the view's `volume.format`
@@ -65,7 +80,7 @@ fixtures use this (section 9).
 |---|---|---|
 | `<slug>.build.json` | the build record: the log of every action that made the image (the recipe), and the external tools that made it; the cases the build aims at are its steps' `cases_introduced` (section 5) | the logger, during the build |
 | `<slug>-img<N>.vhdx` | the images, dynamic VHDX containers in the image store (section 1) | the build, on the origin driver |
-| `<slug>.manifest.json` | the index: the files and their roles, containers, sizes and SHA-256 (the only place that holds the image hashes); the views and the dump with the dependency that made each; the tally; the external tools that observed (section 3) | the observe script |
+| `<slug>.manifest.json` | the index: the files (images, views, dumps, tally) with their roles, containers, sizes and SHA-256 (the only place that holds the hashes) and where each is published; the dependency that made each view and dump; the external tools that observed (section 3) | the observe script |
 | `<slug>.tally.json` | the on-disk facts the format's dump tools give (per file the volume, and per object keyed by path) and the cases the fixture holds (`at`, `count`, `file` when not the image, optional `proof`) (section 8) | `tally.py fixture` (the observe script runs it) |
 | `<slug>.view.jsonl` | the logical view: only what the mounted origin driver reports after loading the image read-only (section 4) | the format's observe script |
 | `<slug>.<reading>.view.jsonl` | a further reading of the same state: `replayed` (after the origin replays the log on a copy), `latest` (an older driver's image read by the latest driver on a copy) | the observe script |
@@ -87,7 +102,7 @@ for everything a log keeps (`migrate-build-log.py`: each rewritten entry, with i
 
 **The schemas.** Every JSON sidecar format has a JSON Schema (draft 2020-12) in `schemas/` at the top of the repository, named
 `<name>-<version>.schema.json` with `$id` `https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/<file>`:
-`fixture-manifest-5`, `fixture-build-4`, `fixture-tally-5`, `fixture-view-line-3` (one line of a view), `fixture-keys-1` (an
+`fixture-manifest-6`, `fixture-build-4`, `fixture-tally-5`, `fixture-view-line-3` (one line of a view), `fixture-keys-1` (an
 unlocked fixture's keys file) and `fixture-observation-2` (the observe script's work file, section 7). A JSON sidecar names its
 schema in its first key, `"$schema": "<relative path to the schema file>"` (from images/<catalog>/: `../../schemas/<file>`, so
 editors validate offline; keep schemas/ beside images/ when sharing a set); the schema's `$id` stays its identity; a view's lines
@@ -116,22 +131,28 @@ byte-identical manifest, tally and view.
 
 ```json
 {
-  "$schema": "../../schemas/fixture-manifest-5.schema.json",
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
   "fixture": "ext4-4k-kitchen",
   "catalog": "ext4",
   "images": [{"file": "ext4-4k-kitchen-img0.vhdx", "role": "image", "container": "vhdx", "bytes": 12582912, "sha256": "<64 hex digits>"}],
-  "views": [{"file": "ext4-4k-kitchen.view.jsonl", "reading": "loaded", "driver": "linux", "mount": ["ro", "noload"]}],
-  "dumps": [{"file": "ext4-4k-kitchen.dump.txt", "tool": "e2fsprogs"}],
-  "tally": [{"file": "ext4-4k-kitchen.tally.json"}],
+  "views": [{"file": "ext4-4k-kitchen.view.jsonl", "bytes": 48213, "sha256": "<64 hex digits>", "reading": "loaded", "driver": "linux", "mount": ["ro", "noload"]}],
+  "dumps": [{"file": "ext4-4k-kitchen.dump.txt", "bytes": 91544, "sha256": "<64 hex digits>", "tool": "e2fsprogs"}],
+  "tally": [{"file": "ext4-4k-kitchen.tally.json", "bytes": 30211, "sha256": "<64 hex digits>"}],
   "dependencies": [{"name": "e2fsprogs", "version": "1.47.4", "pin": "v1.47.4", "role": "dump-tool"},
                    {"name": "linux", "version": "7.3.0", "pin": "v7.3 (kernel.org tarball sha256 ...)", "role": "driver"}]
 }
 ```
 
-- The manifest is the index only: files and roles, sizes and hashes, views, dumps, the tally, the external tools that observed. It
-  holds no cases (the tally says what the fixture holds) and no state (the tally's facts hold the volume's state).
+- The manifest is the index only: files and roles, sizes and hashes, where each is published, views, dumps, the tally, the external
+  tools that observed. It holds no cases (the tally says what the fixture holds) and no state (the tally's facts hold the volume's state).
 - `images[].container` is the stored file's format, `vhdx`; `bytes` and `sha256` are the container file's as stored.
-  `images[].sha256` is the only record of an image's hash (the build log holds none); the disk inside is not hashed.
+  `images[].sha256` is the only record of an image's hash (the build log holds none); the disk inside is not hashed. Every view,
+  dump and tally entry has the `bytes` and `sha256` of its file too, written when the file is (a process that rewrites the file
+  updates them).
+- `published`, optional on every image, view, dump and tally entry: `{"path": "ext4-2/ext4-4k-kitchen-img0.vhdx.zst", "bytes": ...,
+  "sha256": ...}`, the place of the `.zst` asset below a download base (the first segment is the release, "Releases" in section 1)
+  and the `.zst`'s own size and SHA-256. `publish.py` writes it; `keep_published` (fixturelib) keeps it while a rewritten file is
+  unchanged, and an entry whose file changed has none until it is published again.
 - `views[].reading`: `loaded` for `<slug>.view.jsonl`, otherwise the `<reading>` of its file name; `driver` the `name` of the
   dependency (role `driver`) that loaded the image, which holds its version; `mount` the options the view was read with; `keys` the
   keys file whose keys were added before the view was read (section 9), absent when none was.
@@ -142,10 +163,11 @@ byte-identical manifest, tally and view.
 - `images[]` may name a shared image, another fixture's file (section 1, "Shared images").
 
 **Checking a fixture set.** `tools/corpus/common/verify-manifest.py MANIFEST... [--images DIR]` is how anyone checks a fixture set:
-Python 3 standard library only and no other file of the repository, so it can be copied anywhere. Per manifest: every image is
-present (beside the manifest, else in `--images`), its size equals `bytes` (checked first: a file of the wrong size is not hashed),
-it starts with its container's signature (`vhdxfile`), its SHA-256 equals `sha256`; the views, dumps and tally it names exist
-beside it. One line per problem, a summary line, exit 0 or 1.
+Python 3 standard library only and no other file of the repository, so it can be copied anywhere (`zstandard` is imported only
+when a `.zst` is met). Per manifest: every image, view, dump and tally it names is present (beside the manifest, else in `--images`),
+as the plain file or as `<file>.zst`; its size equals `bytes` (a plain file of the wrong size is not hashed), its SHA-256 equals
+`sha256` (of a `.zst`, the decompressed stream; a `.zst` also matches its `published`), and an image starts with its container's
+signature (`vhdxfile`). One line per problem, a summary line, exit 0 or 1.
 `lint-fixture.py` and every process's final validation call it, so there is one implementation.
 
 ## 4. The view
@@ -474,9 +496,10 @@ files share:
 | `format` | the format of the image's bytes as the driver reads it | a view's `volume` or `disk` line |
 | `file` | a bare file name: an image in the store, or a sidecar beside the manifest | manifest `images`, `views`, `dumps`, `tally`; tally `images`, and a case entry when it is not the `image` file |
 | `role` | the part an item plays in the fixture: an image's (`image`, `journal`, ...) or a tool's (`driver`, `dump-tool`, `format-tool`, `vm`) | manifest and tally `images`; `dependencies` |
-| `bytes` | the length in bytes of stored bytes: a file, a volume, an xattr value | manifest `images`; view `volume`, `xattrs`; the tally's `ext4:inode.xattrs` |
+| `bytes` | the length in bytes of stored bytes: a file, a volume, an xattr value | manifest `images`, `views`, `dumps`, `tally`, `published`; view `volume`, `xattrs`; the tally's `ext4:inode.xattrs` |
 | `size` | the size a driver states: an entry's st_size | view entry lines |
-| `sha256` | the SHA-256 of those bytes, 64 hex digits | manifest `images`; view `content`, `xattrs`, range lines |
+| `sha256` | the SHA-256 of those bytes, 64 hex digits | manifest `images`, `views`, `dumps`, `tally`, `published`; view `content`, `xattrs`, range lines |
+| `published` | where a file is published: `path` (`<release>/<file>.zst`), and the `.zst`'s `bytes` and `sha256` | manifest `images`, `views`, `dumps`, `tally` |
 | `count` | how many objects satisfy a case's rule | tally case entries |
 | `cases` | per case ID where the fixture holds it, or what was observed | tally; observation |
 | `cases_introduced` | the case IDs a build step aims to make; the union over a log is the build's aimed cases | build log entries |
