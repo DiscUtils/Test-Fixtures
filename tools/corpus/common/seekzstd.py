@@ -17,7 +17,6 @@ Constant memory: one batch of frames at a time. Needs only `zstandard`.
 """
 import argparse, os, random, struct, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
-import zstandard
 
 SKIP_MAGIC = 0x184D2A5E
 SEEK_MAGIC = 0x8F92EAB1
@@ -31,6 +30,7 @@ def compress(src, dst, level, frame_size, threads):
     def comp(chunk):
         c = getattr(tl, "c", None)
         if c is None:
+            import zstandard  # only where frames are compressed or read, so tools that only list or hash need no zstd
             c = tl.c = zstandard.ZstdCompressor(level=level, write_checksum=True, write_content_size=True)
         return c.compress(chunk)
 
@@ -121,6 +121,7 @@ def verify(zst, orig, reads):
     if o != osz:
         sys.exit("FAIL: table total != original size")
     rnd = random.Random(1)
+    import zstandard
     dctx = zstandard.ZstdDecompressor()
     t = time.time()
     with open(zst, "rb") as fz, open(orig, "rb") as fo:
