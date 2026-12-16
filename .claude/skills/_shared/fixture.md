@@ -19,6 +19,12 @@ git-ignored).
 **What is in git.** The manifest, readme, build log and keys are committed. The view, tally and dump sit beside them while a fixture
 is built and checked, but are git-ignored: like the images, they are published zstd-compressed as release assets.
 
+**Published form.** Every published file is `<file>.zst` (`ext4-4k-default-img0.vhdx.zst`, `ext4-4k-default.view.jsonl.zst`) in the
+zstd seekable format (facebook/zstd `contrib/seekable_format`): independent zstd frames of 4 MiB of input each, at level 8, then the
+seek table in a trailing skippable frame. Plain `zstd -d` restores the file; a reader that knows the seek table reads it in place
+without unpacking it. `tools/corpus/common/seekzstd.py release` writes them and `verify` checks one. The manifest's sizes and SHA-256
+are those of the uncompressed file, so a fixture is checked the same way whichever form it was fetched in.
+
 **Catalog, not format.** The sidecars' `catalog` names the catalog whose cases and rules the fixture belongs to, not the format of
 the image's bytes: a fixture of the vhdx catalog may hold an ext4 file system. The format of the bytes is the view's `volume.format`
 (or `disk.format`).

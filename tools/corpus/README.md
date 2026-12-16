@@ -1,3 +1,4 @@
+| `common/seekzstd.py` | Standalone (needs `zstandard`): writes, checks and describes the zstd seekable format every published fixture file uses (`<file>.zst`, level 8, 4 MiB frames); `release OUTDIR INDIR...` compresses a catalog's images, views, tallies and dumps for a release, skipping files already done; `verify` checks a `.zst` against its original through plain `zstd -d` and through random reads of the seek table |
 # Corpus tools
 
 Scripts used by the `corpus-*` skills (`.claude/skills/`). Only the scripts a later run needs are kept here: the queue driver and
