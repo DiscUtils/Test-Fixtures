@@ -133,9 +133,10 @@ def upload(assets, repo, out, ghcmd="gh", batch=20, run=gh):
             rid = run(ghcmd, "api", f"repos/{repo}/releases/tags/{tag}", "--jq", ".id").stdout.strip()
             have = {}
             for line in run(ghcmd, "api", "--paginate", f"repos/{repo}/releases/{rid}/assets?per_page=100", "--jq",
-                            '.[] | [.name, .size] | @tsv').stdout.splitlines():
-                n, _, s = line.partition("\t")
-                have[n] = int(s)
+                            '.[] | [.name, .size, .state] | @tsv').stdout.splitlines():
+                n, s, state = line.split("\t")
+                # an interrupted upload leaves its asset in state `starter`: present by name, but replaced like a wrong size
+                have[n] = int(s) if state == "uploaded" else -1
         except RuntimeError as x:
             failed.append(f"{tag}: {x}")
             continue
