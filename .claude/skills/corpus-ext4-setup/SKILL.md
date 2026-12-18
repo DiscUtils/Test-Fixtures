@@ -43,7 +43,7 @@ Run in WSL as root (`wsl -d Ubuntu -u root -- sh <script>`). A script in a Windo
 `\r` stripped and run the copy, or run it from a checkout made with LF.
 
 1. **WSL and KVM.** Ubuntu 24.04 under WSL2, nested virtualisation on (`/dev/kvm` exists). Done once by a person.
-2. **Sources.** `.claude/skills/corpus-ext4/scripts/fetch-sources.sh` (Git Bash or WSL; approval first).
+2. **Sources.** `tools/corpus/common/fetch-sources.sh --fs ext4` (Git Bash or WSL; approval first).
 3. **Packages and e2fsprogs.** `scripts/setup-wsl-tools.sh /mnt/c/Users/<user>/.cache/corpus-src/e2fsprogs/v1.47.4`: installs
    build-essential, pkg-config, uuid-dev, libblkid-dev, libarchive-dev, git, flex, bison, bc, libelf-dev, libssl-dev, libfuse3-dev,
    fuse3, python3, dos2unix, qemu-system-x86, xz-utils, cpio and attr; builds e2fsprogs 1.47.4 into `/opt/corpus/e2fsprogs-1.47.4`

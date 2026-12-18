@@ -21,7 +21,7 @@ Read [../_shared/conventions.md](../_shared/conventions.md) (section 4: the allo
 
 ## The catalog is a checklist
 
-The catalog is frozen and read as a checklist: `checklist.py build` writes `catalog/<catalog>/checklist.tsv`, one row per case and
+The catalog is frozen and read as a checklist: `checklist.py build --fs <catalog>` writes `catalog/<catalog>/checklist.tsv`, one row per case and
 invariant with its rule, its home fixture (`home`: the fixture whose build log introduces the case), where it is contained and its
 read and write marks (record-format section 2). Phase 2 runs no review rounds or audit waves and does not update the records; the
 reader and checker words live in each fixture's observation and view. The tally (fixture.md section 8) says which cases each fixture
@@ -160,7 +160,7 @@ Every file of a fixture except the build log is derived from the image and the l
 
 ## 5. Verification of the set
 
-`checklist.py build` and `checklist.py report` write the checklist and `catalog/<catalog>/coverage.md`: forms contained against forms
+`checklist.py build --fs <catalog>` and `checklist.py report --fs <catalog>` write the checklist and `catalog/<catalog>/coverage.md`: forms contained against forms
 listed, by kind, origin, scope and area, and the uncovered forms, those with a rule first. Those are the next gap fixtures.
 `verify-manifest.py images/<catalog>/*.manifest.json --images <store>/<catalog>` is how anyone checks a fixture set (size first, then
 SHA-256). `lint-fixture.py images/<catalog>` reports 0 problems.

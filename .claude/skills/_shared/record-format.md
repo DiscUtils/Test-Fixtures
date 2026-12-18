@@ -233,6 +233,20 @@ the invariant.
 tool cannot write in one call needs one edit per byte, or a named-field edit. Every edit names its exact target in its base; a range
 or a prose target ("data block N, N at least 2") is not an edit.
 
+**Offsets are into the bytes as stored.** When a structure is stored compressed (SquashFS inode, directory, fragment, id and xattr
+tables; compressed data blocks), a field edit uses a base built with that structure stored uncompressed: the writer's options that
+store each table uncompressed (mksquashfs: its `-no*` options; the exact ones come from its trace), named in the base case's
+`options`, so the offsets stay exact. Re-encoding an edited block is not an edit: a re-compressed block changes size and moves every
+later structure. Where the writer cannot store the structure uncompressed, the structure is reached only through writer routes, and
+a break that needs it says so in `notes`. A break whose subject is the compressed stream itself (a damaged stream, a wrong
+compressed-size field) edits the stored compressed bytes.
+
+Metadata stored in blocks (SquashFS: 8 KiB blocks, each with a 2-byte header, also when uncompressed) is addressed as a stream. For
+such a structure `offset` is into the metadata stream, the blocks' contents without their headers, and the locator names the stream
+position. The builder maps a stream offset to the stored byte, and splits an edit that crosses a block header. An uncompressed base
+exercises the reader's uncompressed path only; a broken structure behind decompression is reached by a writer route, or noted as a
+gap.
+
 **References.** A structure an allocator places (an xattr block, a quota-file block, a directory block) is
 located by a reference, which is the normal spelling: `structure` says which block by a reference the builder resolves read-only on
 the built base, and `offset` and `size` inside that structure stay exact.
@@ -354,13 +368,16 @@ cannot give one (the open step refused, the walk fails), it is the view of the f
 
 | Word | Meaning | Test (verdict; view) |
 |---|---|---|
-| `no-change` | clean verdict | clean (e2fsck exit 0); writes made on a clean run, such as a log replay or the superblock's check fields, are named in `logical_effect` |
-| `fix-no-loss` | fixes reported; nothing a reader exposes changes | fixed (e2fsck exit 1); the view is the same |
-| `fix-discards-data` | fixes reported; something a reader exposes changes or goes | fixed; the view differs |
-| `report-only` | a problem reported and left | problem left (e2fsck exit 4) |
-| `abort` | the run stops | aborted (e2fsck exit 8) |
+| `no-change` | clean verdict | `<clean result>`; writes made on a clean run, such as a log replay or the superblock's check fields, are named in `logical_effect` |
+| `fix-no-loss` | fixes reported; nothing a reader exposes changes | `<fixed result>`; the view is the same |
+| `fix-discards-data` | fixes reported; something a reader exposes changes or goes | `<fixed result>`; the view differs |
+| `report-only` | a problem reported and left | `<problem-left result>` |
+| `abort` | the run stops | `<aborted result>` |
 | `not-detected` | **invariants only**: the checker does not notice the break | clean verdict on the broken image |
 | `unobserved` | the sources do not say | none; Phase 2's observation gives the word |
+
+The results in angle brackets are the catalog's verdict mapping (below). *Example (ext4):* e2fsck exit 0 is clean, 1 fixed, 4 problem
+left, 8 aborted. A format with no checker leaves `expected.checker` out, as the first paragraph of this section says.
 
 - **The verdict decides, not the writes.** A repair run that replays a log and ends clean is `no-change`, the replay named in
   `logical_effect` (*example:* JOURNAL-042 `"checker": "no-change"`, effect "e2fsck replays tid 2 to its home blocks and ends with
@@ -543,10 +560,16 @@ to the user with the scope questions, and writes the answer into the `rules.md` 
    there and dumps its structure offsets into `traces/base-<writer>.md`, marked observed; reader and checker behaviour
    stays for Phase 2.
 7. **Objects and granularity.** The objects of the variation table and what one case is (section 11; `rules.md` section 6).
+8. **Compressed structures.** Which structures are stored compressed, and can the writer store each uncompressed (section 5;
+   `rules.md` section 5). A format with none skips it.
+9. **Authority and reader.** When the authority (the FAT specification) and the reference reader (Linux vfat) disagree, the user's
+   answer names which one `expected` follows. The other's behaviour goes in the case's `notes` (a case has one `expected`,
+   section 4). The answer is written to `rules.md` section 3.
 
 ## 13. Format-specific: what the catalog's `rules.md` fills in
 
 From [rules-template.md](rules-template.md): the run facts and the record-format version; the scope exceptions; the writers and
 debugging tools (section 9); the checker, its repair command and its verdict mapping (sections 7 and 10); the key mapping and the
-standard build host (sections 4 and 6); the reference kinds (section 5); the objects and granularity (section 11); and the format's
+standard build host (sections 4 and 6); the reference kinds, and which structures are stored compressed and whether the writer can
+store them uncompressed (section 5); the objects and granularity (section 11); and the format's
 own rulings. Nothing in this file is repeated there.

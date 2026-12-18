@@ -12,6 +12,9 @@ uses and its default when one is missing.
   LIBRARY_API         regex of calls into the format library (libext2fs, ext4_ functions)                   (triage-uncovered.py)
   SAMPLE_FILE         regex of file names that are on-disk samples (images)                                 (triage-uncovered.py)
   INCLUDE_ROOTS       include search roots per tree for project headers                                     (follow-includes.py)
+  CORE_WRITERS        writer-name fragments of the format's own tools; a case built by any other writer is origin `foreign`
+                                                                                                           (checklist.py)
+  VOLUME_KINDS        applies_to fragments of volume-wide structures (a rule on only these is scope `volume`)  (checklist.py)
 """
 import re
 
@@ -26,6 +29,11 @@ SAMPLE_FILE = r"\.(?:img|image|raw|dd)(?:\.(?:gz|bz2|xz|zst))?$"
 
 INCLUDE_ROOTS = {'linux': ['include/', 'include/uapi/', 'arch/x86/include/', 'arch/x86/include/uapi/'],
                  'e2fsprogs': ['lib/', '', 'lib/ext2fs/']}
+
+CORE_WRITERS = ("ext4 driver", "linux", "e2fsprogs", "mke2fs", "mkfs", "tune2fs", "debugfs", "e2fsck", "resize2fs", "e2image",
+                "fuse2fs", "chattr", "setfacl", "fsverity", "fscrypt", "quota")
+
+VOLUME_KINDS = ("volume", "filesystem", "superblock", "journal", "group", "block group", "group descriptor", "bitmap", "mmp block")
 
 BLOCK_IO = r"sb_bread|ext4_read_bh|bread|io_channel_read_blk|ext2fs_read_|ext4_getblk|ext4_bread"
 

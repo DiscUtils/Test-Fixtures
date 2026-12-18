@@ -252,9 +252,8 @@ catalog/<fs>/                 the committed catalog, flat, text only
   triggers/<CASE-ID>.sh,      data of the fixtures built per case (and packing.json, their packing); no new ones are written
   proofs/<CASE-ID>.sh
 .claude/skills/corpus-<fs>/   the format's own skill: SKILL.md with what is particular to the format, and scripts/:
-  scripts/plugin.py           optional: what the common tools need to know about the format's git trees (releases, include
-                              roots, block-I/O patterns); a spec-only format needs none
-  scripts/fetch-sources.sh    fetches every source into the cache below, records resolved commits
+  scripts/plugin.py           what the common tools need to know about the format's git trees (releases, include
+                              roots, block-I/O patterns), below; a spec-only format needs none
   scripts/anchors/            the scripts that extract the anchor lists
   scripts/invariants/         the scripts that extract the invariant lists
   scripts/prepare.*, build.*  build a fixture's base (format, populate, sync, unmount) and the fixture (Phase 2)
@@ -318,11 +317,45 @@ catalog updates the sections it owns before it finishes, and rewrites them rathe
 7. **See also.** Links to `rules.md`, the record format, the glossary and these conventions.
 
 Sections 1 to 5 together stay under about 150 lines; a section that grows past that is listing records instead of classes.
+
+**The plug-in contract.** `.claude/skills/corpus-<fs>/scripts/plugin.py` is a module of plain names that the common tools load
+(`gitrel.load_plugin(<fs>)`); a format with no git trees needs none. A tool's header lists the names it reads. Needed for a format
+with git sources:
+
+- `TREES`: a dict of the format's git trees, each `{"re": release-tag regex, "prefix": text written before a tag in a release
+  string ("" for exactly one tree, the primary), "cutoff": default cut-off tag}`, optionally `name_rev_refs` and `name_rev_exclude`
+  (globs for `git name-rev`) and `cache` (cache folder when it differs from the tree name). `sources.json` `survey.cutoff` overrides
+  the cut-off. Needed by `change-points.py` (through `gitrel.py`), the one tool that asks release questions; `checkpoints.py` reads
+  its `releases.json` and needs no plug-in. A tree's cache folder (its `TREES` key, or its `cache`) equals the `name` of its
+  git source in `sources.json` (the last part of the repository URL, `gitrel.cache_name`), since the fetcher writes
+  `<name>/<tag>` and `Git.repo` reads the newest checkout under that folder.
+
+Optional; a missing one gives a default or weaker triage, not an error:
+
+- `INCLUDE_ROOTS`: per tree, the directories that project headers are searched in (`follow-includes.py`; default: the tree's top
+  level and `include/`).
+- `release_of_tag(tree, tag, releases)`: the release a tag stands for, or None (default: an `-rc` tag stands for its release).
+- `BLOCK_IO`: regex of block-I/O calls (`coverage.py --presort`, `triage-uncovered.py`).
+- `LIBRARY_API`: regex of calls into the format's library; a file using them touches on-disk structures (`triage-uncovered.py`).
+- `WRITER_COMMAND`: regex of a writer program run with arguments in a script or test (`triage-uncovered.py`).
+- `SAMPLE_FILE`: regex of file names that are on-disk sample images (`triage-uncovered.py`).
+- `derived_names(item, group)`: prose spellings of an anchor item, such as a feature's name or a field without its struct
+  (`triage-uncovered.py`).
+- `CONFIG_PROBLEM(requires)`: why a configuration cannot be built, or None (`pack.py`).
+
+Needed by `checklist.py` (phase 3); a missing one is an error:
+
+- `CORE_WRITERS`: writer-name fragments of the format's own tools; a case built by any other writer is origin `foreign`.
+- `VOLUME_KINDS`: `applies_to` fragments of volume-wide structures; a rule on only these is scope `volume`.
+
+`checklist.py` also needs `tools/corpus/common/tally_<fs>.py` for `VOLUME_PREFIXES`, the prefixes of the tally's volume
+fact names (a rule whose keys all start with one is scope `volume`).
+
 **Where scripts live.** A format's own scripts and guidance are in skills named by its catalog
 (`corpus-<fs>`, `corpus-<fs>-setup`, more where needed), so another machine can reproduce the project's shape; shared tools stay in
 `tools/corpus/common/`; the triggers and proofs that exist are data in `catalog/<fs>/`.
 
-**Which scripts are kept.** Fetch, extractors, the common tools and the plug-in are committed: a later run reruns them on a new
+**Which scripts are kept.** The extractors, the common tools (the fetcher among them) and the plug-in are committed: a later run reruns them on a new
 release (extract, diff against `map.tsv`, and the difference is the features with no case yet). Helpers tied to one run stay in
 `.corpus-work/`. A format-specific copy of a common tool is not kept: the difference goes into the plug-in. A change to a common tool
 is its own unit, tested on the formats already in the repository.
@@ -333,13 +366,18 @@ Python package is in `tools/corpus/requirements.txt`. A script fails with a non-
 checks many records batches its git calls; it never starts one process per record.
 
 **Sources.** Every source is a set of text files at a version, kept outside the repository in
-`${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<version>/`. Its `kind` is one of:
+`${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<version>/`, filled by the one shared fetcher
+`tools/corpus/common/fetch-sources.sh --fs <fs>` from `catalog/<fs>/sources.json`. The script fetches the git sources only (a
+catalog with none exits 0 with nothing to fetch), with one lock per checkout. The cache is shared by every catalog: a tree two
+catalogs read is one checkout, and a fetch only adds the paths of its catalog to a checkout's sparse set, never removes another's.
+Documents and tarballs are downloaded once by a worker, with the user's approval, into the cache at `<name>/<version>/`.
+Its `kind` is one of:
 
 - `git`: a git tree at a tag (an open-source driver and its tools). `<name>` is the last part of the repository URL (`linux`,
   `e2fsprogs`), `<version>` the tag. Fetched with history, so the era of a form can be found.
-- `archive`: a release older than the project's git history, unpacked as plain files.
-- `document`: documents at a published version (specifications, vendor documentation, release notes), converted to plain text by
-  the fetch script. A specification's revisions and errata are one source with a `revisions` list.
+- `archive`: a release older than the project's git history, unpacked as plain files by a worker.
+- `document`: documents at a published version (specifications, vendor documentation, release notes), downloaded by a worker and
+  converted to plain text. A specification's revisions and errata are one source with a `revisions` list.
 - `observed`: a closed driver's programs, `{"name": "windows", "kind": "observed", "builds": [], "writers": [...]}`; Phase 2 fills
   `builds` with the OS builds it observes them on.
 
@@ -353,7 +391,7 @@ it is `hypothesis`.
 {"authority": {"name": "linux", "class": "reference-implementation"},
  "sources": [
   {"name": "linux", "kind": "git", "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git", "tag": "v7.3",
-   "commit": "<filled by fetch-sources.sh>", "paths": ["fs/ext4/", "fs/jbd2/", "include/linux/jbd2.h"],
+   "commit": "<filled by the fetcher>", "paths": ["fs/ext4/", "fs/jbd2/", "include/linux/jbd2.h"],
    "writers": [{"writer": "ext4 driver", "role": "reference-writer", "paths": ["fs/ext4/"]},
                {"writer": "ext4 driver", "role": "reference-reader", "paths": ["fs/ext4/"]},
                {"writer": "ext3 driver", "role": "reference-writer", "paths": ["fs/ext3/"], "until": "v4.3"}]}]}
@@ -426,9 +464,9 @@ values on disk.
 (ext4: a design file `catalog/<fs>/designs/<slug>.json`: the format options and the steps), and the **fixture log is the recipe**:
 `replay.py` rebuilds a fixture from it (corpus-build section 2, fixture.md section 5). The steps may run only the content generator,
 `fsop.py` (the ioctl operations no tool does: fs-verity, fscrypt, many files or links in one step) and a short allow-list of tools, so a
-log can later be translated into a writer's calls:
+log can later be translated into a writer's calls. The command list is per format, in `corpus-<fs>/SKILL.md`; ext4's, below, is both the example and ext4's list:
 
-| Where | Allowed |
+| Where | Allowed (ext4) |
 |---|---|
 | In the build VM, on the mounted volume | `mkdir mv rm rmdir ln truncate setfattr chattr setfacl touch chown chmod mknod mkfifo fallocate sync mount umount` (mount and umount only of the fixture's device at `$MOUNT`), `$CONTENT`, `$FSOP` |
 | On the host, on the unmounted image (volume states) | `tune2fs debugfs e2fsck resize2fs e2label` (the format's offline tools), with `$IMG` |
@@ -543,6 +581,10 @@ recorded in `rules.md`.
    on-disk effect are out of scope.
 6. **Reserved or unused fields:** one record per field group, never per field or per value: a case where the reference reader and
    checker ignore non-zero bytes there, an invariant where either refuses or repairs them (record-format section 8).
-7. **Time:** from the first release that could write the format to the pinned latest. That is the default cut-off; a later one is a
-   user decision made at pre-flight.
+7. **Time:** from the first release of the reference writer the sources cover (git history or dated documents) to the pinned latest.
+   That is the default cut-off; a later one is a user decision made at pre-flight. A cut-off is a real tag (`checkpoints.py`
+   indexes it). For a format older than its tags (FAT) it is the oldest release tag (one the tree's `TREES` `re` matches) in the git history of the reference writer or reader;
+   older forms are cases from the specification, not survey checkpoints. SquashFS: the kernel reads only format 4.0 and current
+   mksquashfs writes only 4.0, so the cut-off is 4.0 (kernel v2.6.29, squashfs-tools 4.0); earlier format versions are a
+   pre-flight question for the user.
 8. **Anything else** is a question for the user, asked at once; the records it touches note the question until it is answered.

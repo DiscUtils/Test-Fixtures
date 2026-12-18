@@ -3,7 +3,7 @@
 # /opt/corpus/e2fsprogs-<version>. Rerunnable: apt is idempotent, a build already installed at the version is kept (--rebuild to
 # redo it), and its row in /opt/corpus/env.tsv is replaced, not appended. Run as root.
 # Usage: setup-wsl-tools.sh [--rebuild] <e2fsprogs source dir at tag v1.47.4>
-#   e.g. /mnt/c/Users/<user>/.cache/corpus-src/e2fsprogs/v1.47.4 (fetched by corpus-ext4's fetch-sources.sh)
+#   e.g. /mnt/c/Users/<user>/.cache/corpus-src/e2fsprogs/v1.47.4 (fetched by tools/corpus/common/fetch-sources.sh --fs ext4)
 # Prints one line per step; full output goes to /opt/corpus/logs/.
 # The `quota` package gives the build VM (WSL's root, shared read-only) quotacheck, quotaon, quotaoff and setquota: VM steps of
 # the visible-quota fixtures (aquota.user/aquota.group, usrjquota=/jqfmt= mounts; vmjob.py STEP_TOOLS); its version is a row

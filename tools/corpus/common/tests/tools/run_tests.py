@@ -345,7 +345,9 @@ check(p.returncode == 0 and cp["older_form"]["drv"]["needs_release_in"] == [{"fr
       {"from": "v1.1", "to": "v1.1", "writers": ["drv driver"]}] and not cp["discrepancies"],
       "change-points: ranges from the older: era and the keys file, release order from the plug-in's TREES, "
       "cut-off from survey.cutoff", p)
-p = run("checkpoints.py", "--change-points", T / "cp", "--out", T / "checkpoints.json", "--src", SRC)
+p = run("change-points.py", "--fs", "t", "--out", T / "cp-default", "--src-root", SRC)
+check(p.returncode == 1 and "change-keys.json" in (p.stderr + p.stdout), "change-points: --keys defaults to catalog/<fs>/change-keys.json", p)
+p = run("checkpoints.py", "--fs", "t", "--change-points", T / "cp", "--out", T / "checkpoints.json", "--src", SRC)
 ck = json.loads((T / "checkpoints.json").read_text()) if p.returncode == 0 else {}
 check(p.returncode == 0 and [r["release"] for r in ck["releases"]] == ["v1.0", "v1.1"] and ck["to_fetch"] == [{"source": "drv", "tag": "v1.0"}, {"source": "drv", "tag": "v1.1"}],
       "checkpoints: the cut-off plus one release per range; uncached tags to fetch", p)

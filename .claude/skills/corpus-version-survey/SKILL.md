@@ -33,15 +33,23 @@ You are the orchestrator: you record the cut-off, write briefs, run the queue (c
 Every brief starts from [../_shared/brief-template.md](../_shared/brief-template.md).
 
 **Versions.** For an open-source format, mainline release tags of the kernel and upstream release tags of the tools; stable and
-distribution branches and back-ports are out of scope. Releases older than the git history come from release archives
-(`fetch-sources.sh --archive <release>`). For a closed driver, OS builds, read from the documentation published for each. For a format
-with neither release tags nor dated documentation (registry hives, SquashFS, VMDK), the on-disk format version
-(`format-version:<value>`): checkpoints are format versions, and software releases are not tracked.
+distribution branches and back-ports are out of scope. A release older than the git history (a tarball) is downloaded once by a
+worker, with the user's approval, into the cache at `<name>/<version>/` like a document source (conventions, "Sources"); the fetch
+script does not fetch it. For a closed driver, OS builds, read from the documentation published for each. For a format
+with neither release tags nor dated documentation (registry hives, VMDK), the on-disk format version
+(`format-version:<value>`): checkpoints are format versions, and software releases are not tracked. A format with both release tags
+and format versions (SquashFS: kernel tags from v2.6.29, squashfs-tools releases, format versions 1.0 to 4.0) is surveyed by tags.
+A case that only an older writer reaches records the format version in `build.era` as `older:<writer> format-version:<value>`; a
+case the current writer reaches is era `latest`. Such eras arise only below the default cut-off (section 1); before the first, check that `change-points.py` and `lint-catalog.py` accept them.
 
 ## 1. The cut-off
 
-By default the cut-off is the first release that could write the format (conventions section 7, item 7). A later cut-off is a user
-decision taken at pre-flight; if the user set one, it is in `rules.md`. Record it as `survey.cutoff` in `sources.json`, with who decided.
+By default the cut-off is the first release of the reference writer the sources cover (git history or dated documents), unless the
+user sets a later one (conventions section 7, item 7). The cut-off is a real tag, since `checkpoints.py` indexes it. For a format
+older than its tags (FAT) it is the oldest release tag (one the tree's `TREES` `re` matches) in the git history of the reference writer or reader; forms older than that are
+cases from the specification, not survey checkpoints. SquashFS: the kernel reads only format 4.0 and current mksquashfs writes only
+4.0, so the default is 4.0 (kernel v2.6.29, squashfs-tools 4.0); earlier format versions are a pre-flight question for the user.
+A later cut-off is a user decision taken at pre-flight; if the user set one, it is in `rules.md`. Record it as `survey.cutoff` in `sources.json`, with who decided.
 A form that predates it is out of scope.
 
 ## 2. Collect the change points
@@ -68,7 +76,7 @@ each covers. If the list approaches one release per change point, new features h
 
 ## 4. Read each checkpoint for the identified changes
 
-One worker per checkpoint release, with the change points it covers and the source at that tag (`fetch-sources.sh --tag <tag>`) or the
+One worker per checkpoint release, with the change points it covers and the source at that tag (`fetch-sources.sh --fs <fs> --tag <tag>`) or the
 documentation for that version. It finds code by symbol, not by today's file names.
 
 For each change point it writes the past form as a case (record-format section 2: a form no writer produces at its latest
@@ -107,7 +115,7 @@ Option 2 is worth real effort: an option on current tools is far cheaper than an
 | `driver_needed` | `latest`, `none`, or the release (era) of the older writer |
 | `migration` | `none`, `on-mount`, `on-first-write`, or `explicit: <command>` |
 
-No other fields and no other values; anything else goes in `notes`. Whether the latest writer can write or read the past form is
+"Driver" in these fields is the format's reference writer (the kernel driver, mksquashfs, mkfs.fat, ...). No other fields and no other values; anything else goes in `notes`. Whether the latest writer can write or read the past form is
 Phase 2's observation, not a ledger field. A row closed at question 1 has `recorded_as: "none"`,
 `driver_needed: "none"`, and says in `notes` why the bytes are the same.
 

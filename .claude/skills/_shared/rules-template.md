@@ -33,7 +33,8 @@ worker, reviewer or settler.
 
 - Sources: `<name>` `<tag or revision>` under `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<version>`. Authority: `<source>`,
   class `<reference-implementation | specification | reverse-engineered>`.
-- Cut-off: `<first release that could write the format, or the user's later cut-off>`.
+- Cut-off: `<first release of the reference writer the sources cover (a real tag; SquashFS: format 4.0 = kernel v2.6.29,
+  squashfs-tools 4.0; FAT: the oldest release tag of the reference writer's or reader's history), or the user's later cut-off>`.
 - Areas (the `area` field), the features they own, and the owner of each cross-area topic: `<list>`.
 - Audit wave limit: `<whole-catalog waves, default 3>`, plus one targeted wave on what each fix round touched (corpus-audit).
 
@@ -58,19 +59,22 @@ Record-format section 9. The entries are `writers` in `catalog/<fs>/sources.json
 
 Record-format sections 7 and 10.
 
-- Checker: `<tool, or "none": then no checker entries>`. Repair run Phase 2 observes: `<command line, e.g. e2fsck -f -y>`.
-- Verdicts:
+- Checker: `<tool, or "none": then `expected.checker` is left out (record-format section 7)>`. Repair run Phase 2 observes: `<command
+  line>`. Verdicts (skip the table for "none"):
 
 | Verdict | `<checker>` result |
 |---|---|
-| clean | `<exit 0>` |
-| fixed | `<exit 1, 2>` |
-| problem left | `<exit 4>` |
-| aborted | `<exit 8 and above>` |
+| clean | `<clean result>` |
+| fixed | `<fixed result>` |
+| problem left | `<problem-left result>` |
+| aborted | `<aborted result>` |
+
+  *Example (ext4):* `e2fsck -f -y`; clean is exit 0, fixed exit 1 or 2, problem left exit 4, aborted exit 8 and above.
 
 - Edges: `<results that do not follow the table, e.g. a state flag that forces "fixed">`.
 - The log: `<journal or log; what a replay by the reader and by the checker writes>`.
 - The reader's open step and read (record-format section 7): `<mount and file reads | attach and range reads | ...>`, with the commands Phase 2 runs.
+- Authority and reference reader (record-format section 12, question 9): `<which one `expected` follows where they disagree (user, date), or "no disagreement known">`. The other's behaviour goes in `notes`.
 
 ## 4. Key mapping and build host
 

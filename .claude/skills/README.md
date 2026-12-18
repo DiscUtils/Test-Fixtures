@@ -21,7 +21,7 @@ the triggers and proofs that exist in `catalog/<fs>/triggers/` and `proofs/` are
 
 | Skill | Catalog | Holds |
 |---|---|---|
-| `corpus-ext4` | ext4 | The plug-in the common tools load, fetch, the anchor and invariant extractors, keys and locators, Phase 2's prepare, build, observe and tally part, the build VM runtime (`scripts/vm/`), and the ext4 pitfalls |
+| `corpus-ext4` | ext4 | The plug-in the common tools load, the anchor and invariant extractors, keys and locators, Phase 2's prepare, build, observe and tally part, the build VM runtime (`scripts/vm/`), and the ext4 pitfalls |
 | `corpus-ext4-setup` | ext4 | Recreates the ext4 build machine (WSL packages, e2fsprogs 1.47.4, the v7.3 VM kernel, `/opt/corpus`), rerunnable, with `smoke.sh` as the done check |
 
 **Phase 1 discovers, Phase 2 builds** and observes the official programs on a running system, which is where the corpus's facts are
@@ -60,7 +60,8 @@ dependencies. This is that shape.
 **What lives outside the repository.**
 
 - **The source cache:** `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>` (on Windows `C:\Users\<user>\.cache\corpus-src\`),
-  filled by the catalog's `fetch-sources.sh` from `catalog/<fs>/sources.json`. Never committed; refetch it on a new machine.
+  filled by `tools/corpus/common/fetch-sources.sh --fs <fs>` from `catalog/<fs>/sources.json`. It is shared by every catalog: a fetch
+  only adds its catalog's paths to a checkout, never removes another's. Never committed; refetch it on a new machine.
 - **The image store:** `images/<catalog>/` of the main checkout (or `$CORPUS_IMAGE_STORE`), git-ignored: the fixtures' images,
   never committed. A fixture's manifest, readme and build log are in git; its images and its view, tally and dump are published
   zstd-compressed as release assets. They are rebuilt from the build log, or fetched or copied from another machine, and

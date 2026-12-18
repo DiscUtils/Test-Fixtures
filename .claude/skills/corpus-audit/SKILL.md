@@ -31,6 +31,11 @@ Auditors check the catalog against the sources in `catalog/<fs>/sources.json`, n
   filled the gap from another implementation; that is not an error. Auditors report it as `silent` only when the catalog claims the
   specification says something it does not. What the reference reader really does where the specification is silent is Phase 2's to
   observe.
+- **A format with no vendor specification** (`reverse-engineered`: DMG, registry hives, VDI): the best available descriptions
+  decide, and a record is `sourced` only where two independent descriptions state it (conventions section 1). A finding is that a
+  `sourced` record has one description, or that two descriptions disagree and the record hides it.
+- **Authority and reference reader disagree** (the FAT specification against Linux vfat): the catalog follows the one that
+  `rules.md` names (record-format section 12, question 9); auditors report a record that follows the other.
 
 ## Roles and models
 

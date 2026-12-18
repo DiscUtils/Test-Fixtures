@@ -26,6 +26,20 @@ Beside every phase, use the format's own skills: `corpus-ext4` and `corpus-ext4-
 scripts and particulars; a new format gets `corpus-<fs>` in Phase 1 and `corpus-<fs>-setup` with its first fixture. On a new
 machine, start from "Starting on a new machine" in [../README.md](../README.md).
 
+**A new format needs, for Phase 1:**
+
+- `catalog/<fs>/sources.json` (the sources, the authority; `writers` come in corpus-discover step 2b) and `catalog/<fs>/rules.md`
+  from [rules-template.md](../_shared/rules-template.md).
+- `.claude/skills/corpus-<fs>/SKILL.md`: what is particular to the format, including its allow-list of build commands
+  (conventions section 4).
+- `.claude/skills/corpus-<fs>/scripts/plugin.py`, with the contract of conventions section 1 (`TREES` is
+  needed for the version survey; `CORE_WRITERS` and `VOLUME_KINDS` for `checklist.py` in phase 3; the rest has defaults); none for a
+  spec-only format.
+- The anchor extractors in `corpus-<fs>/scripts/anchors/` (written in corpus-discover step 2) and the invariant-list extractors in
+  `corpus-<fs>/scripts/invariants/` (corpus-invariants step 1), written as phase 1 reaches them.
+
+The sources are fetched by the shared `tools/corpus/common/fetch-sources.sh --fs <fs>`; no per-format fetcher is written.
+
 **Phase 1 discovers; Phase 2 builds and establishes the truth.** Every fact the corpus finally asserts about a case (that the form
 exists, how to produce it, what the official reader and checker do with it) comes from Phase 2's observation on a running system,
 not from Phase 1's reading. The goal of Phase 1 (no image in the wild falls outside the case set), its limit, and why it spends its

@@ -10,7 +10,7 @@ Needs Python 3.8 or later and git. FILE is a .jsonl catalog file (the `pointers`
 writer-recipes, ledger), a .tsv list (the `ref` column of an anchor or invariant list) or sources.json (the `pointer` of each entry
 of its top-level `writers`); a folder stands for its .jsonl, .tsv and sources.json files, recursively. --sources defaults to
 sources.json in the first file's folder or a parent (the lists in .corpus-work/<fs>/lists/ need --sources).
-Source trees are read from ${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>/ (as fetched by .claude/skills/corpus-<fs>/scripts/fetch-sources.sh);
+Source trees are read from ${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>/ (as fetched by tools/corpus/common/fetch-sources.sh --fs <fs>);
 a tag with no folder of its own is read from any checkout of the same source with `git cat-file`. Each checkout is read through one
 long-running `git cat-file --batch` process, never one git process per pointer. Run from the repository root.
 
@@ -306,7 +306,7 @@ def main():
         die(f"{sources_file}: expected a list of sources")
     trees = Trees(sources, a.src_root, a.repo_root)
     if trees.missing:
-        die(f"no checkout under {trees.root} for: {', '.join(trees.missing)}; run fetch-sources.sh or set CORPUS_SRC")
+        die(f"no checkout under {trees.root} for: {', '.join(trees.missing)}; run tools/corpus/common/fetch-sources.sh --fs <fs> or set CORPUS_SRC")
     problems, total = [], 0
     counts = {"file": 0, "section": 0, "commit": 0, "anchor key": 0}
     try:

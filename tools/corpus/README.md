@@ -16,7 +16,7 @@ is regenerated from scratch each run in the git-ignored `.corpus-work/<fs>/`:
 Every tool is in `common/` and works for any format. What differs per format is in the format's own skill (`.claude/skills/corpus-<fs>/`,
 SI-106): its scripts, and an optional plug-in, `scripts/plugin.py`, which `gitrel.load_plugin` loads from there; a
 spec-only format needs none. Each script's header says how to run it, what it reads, and which plug-in names it uses with the
-default when one is missing. Only `change-points.py` needs one (`TREES`, the release tags of the git trees).
+default when one is missing. `change-points.py` needs `TREES` (the release tags of the git trees) and `checklist.py` needs `CORE_WRITERS` and `VOLUME_KINDS`; the other names have defaults.
 
 | Tool | Purpose |
 |---|---|
@@ -38,15 +38,15 @@ default when one is missing. Only `change-points.py` needs one (`TREES`, the rel
 | `common/triage-uncovered.py` | Flags uncovered files that name on-disk structures, call the format library, run a writer, or are samples |
 | `common/follow-includes.py` | Project headers the sources include (one level) that `sources.json` does not fetch yet |
 | `common/spec-anchors.py` | From specification text: layout rows to `.corpus-work/<fs>/lists/on-disk/spec-layout.tsv`, MUST/SHALL/SHOULD/MAY sentences to `lists/invariant/spec-rules.tsv` |
-| `common/change-points.py` | Version survey: the change points from past-form cases, ledger candidates and the keys file, with the release ranges of older forms |
-| `common/checkpoints.py` | Version survey: the smallest set of releases with one inside every range, plus the cut-off; its `releases` go into `survey.releases` of `sources.json` |
+| `common/change-points.py` | Version survey: the change points from past-form cases, ledger candidates and the keys file (`catalog/<fs>/change-keys.json`), with the release ranges of older forms |
+| `common/checkpoints.py` | Version survey: the smallest set of releases with one inside every range, plus the cut-off (`--fs <fs>`; long-term releases from the optional `catalog/<fs>/long-term.json`); its `releases` go into `survey.releases` of `sources.json` |
 | `common/new-fixture.py` | `<format> <slug>`: checks the slug rule and that it is free, then copies the fixture template into `images/<format>/` (`_shared/fixture.md`) |
 | `common/fixture-log.py`, `fixture-log.ps1` | The portable build logger, standard library only and plain PowerShell 5.1: `run -- <cmd>`, `start`/`stop`, `note`, `merge`, into `<slug>.build.json`; each entry with its machine role (`--on`) and `cases_introduced` (`--case`), paths written as `$REPO`, `$WORK`, `$MOUNT`, `$TOOLS` (`FIXTURE_LOG_<NAME>`) |
 | `common/replay.py` | Rebuilds a fixture's image from its log on a fresh image (placeholders put back) and compares the rebuild's tally with the fixture's |
 | `common/regen-fixture.py` | `<catalog> <slug>...`: regenerates every sidecar but the build log from image and log (the format's observe script; the keys file; the readme's facts paragraph) and validates them once; `--readme-only` |
 | `common/migrate-build-log.py` | `images/<catalog>`: migrates build records to the current schema losslessly (placeholders, `cases_introduced`, no configuration, no store copy); `--check` |
 | `common/unlock-fixture.py` | `<catalog> <owner>`: starts `<owner>-unlocked`, which shares the owner's image and carries its keys file |
-| `common/checklist.py` | `build`: the checklist of a frozen catalog with each case's rule, home fixture and marks; `report`: the coverage report |
+| `common/checklist.py` | `build`: the checklist of a frozen catalog with each case's rule, home fixture and marks; `report`: the coverage report; `--fs <fs>` required, `CORE_WRITERS` and `VOLUME_KINDS` from the plug-in |
 | `common/lint-fixture.py` | A fixture against the schemas in `schemas/` (with `jsonschema` when installed) and `fixture.md`: names, view keys against the `rules.md` registry (no numbers in `named` keys), `verify-manifest.py`'s file checks, one release per fixture, the tally's case entries against the view and dump |
 | `common/verify-manifest.py` | Standalone (no repository imports): every image, view, dump and tally of a manifest present (plain or as `<file>.zst`, read with `zstandard` only when one is met), of its `bytes` and `sha256`, an image of its container; a `.zst` also of its `published` size and hash. How a consumer checks a downloaded fixture set |
 | `common/publish.py` | `<catalog> --store DIR... --out DIR [--upload] [--repo DiscUtils/Test-Fixtures]`: assigns each fixture a release `<catalog>-<N>` (at most 800 assets, slug order, a published fixture never moves), compresses what is missing to `<out>/<file>.zst` (seekzstd), writes `published` into the manifests; prints one summary line. Without `--upload` it only prepares; `--upload` creates the missing releases and uploads the missing assets with `gh`, which publishes (a person runs it) |
@@ -75,7 +75,7 @@ default when one is missing. Only `change-points.py` needs one (`TREES`, the rel
    the sources named in `catalog/<fs>/sources.json` (the run's fetch step).
 
    Trees land in `$CORPUS_SRC/<repo>/<tag>`, for example `linux/v7.3` and `e2fsprogs/v1.47.4`. The version survey's older releases
-   are fetched the same way, with `--tag`. Each format's fetch script is in its skill (`.claude/skills/corpus-<fs>/scripts/`).
+   are fetched the same way, with `--tag`. The fetch script is shared: `tools/corpus/common/fetch-sources.sh --fs <fs>` (the cache is shared by every catalog; its sparse sets only grow).
 
 4. **The build machine (Phase 2)** is set up by the format's setup skill (`corpus-ext4-setup` for ext4); the order and the branches
    are in "Starting on a new machine" of [.claude/skills/README.md](../../.claude/skills/README.md).

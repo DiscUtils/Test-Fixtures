@@ -3,7 +3,8 @@
 
 Usage (from the repository root):
     python tools/corpus/common/checkpoints.py --change-points <folder with out.jsonl and releases.json> \
-        --out .corpus-work/<fs>/checkpoints.json [--long-term <long-term.json>] [--src <corpus-src-root>]
+        --out .corpus-work/<fs>/checkpoints.json --fs <fs> [--long-term catalog/<fs>/long-term.json] [--src <corpus-src-root>]
+        [--repo-root .]
 
 Needs Python 3.9 or later. No git and no network: the release order, the cut-off and the latest release per release line come
 from `releases.json`, written by change-points.py next to `out.jsonl` (with each tree's source-cache folder). No plug-in.
@@ -37,7 +38,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--change-points", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--long-term")
+    ap.add_argument("--fs", required=True)
+    ap.add_argument("--repo-root", default=".")
+    ap.add_argument("--long-term", help="long-term releases per line (default: catalog/<fs>/long-term.json; a missing default file means no preference)")
     ap.add_argument("--src")
     a = ap.parse_args()
     folder = Path(a.change_points)
@@ -46,7 +49,10 @@ def main():
         rel = json.loads((folder / "releases.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         fail("cannot read the change points: %s" % e)
-    lt = json.loads(Path(a.long_term).read_text(encoding="utf-8")) if a.long_term else {}
+    lt_path = Path(a.long_term) if a.long_term else Path(a.repo_root) / "catalog" / a.fs / "long-term.json"
+    if a.long_term and not lt_path.is_file():
+        fail("cannot read %s" % lt_path)
+    lt = json.loads(lt_path.read_text(encoding="utf-8")) if lt_path.is_file() else {}
     root = Path(a.src or os.environ.get("CORPUS_SRC") or Path.home() / ".cache" / "corpus-src")
 
     releases, to_fetch, open_only = [], [], []

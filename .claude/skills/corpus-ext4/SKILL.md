@@ -14,7 +14,7 @@ kernel, `/opt/corpus`) is set up by **corpus-ext4-setup**; run it and its smoke 
 | Script | What it does |
 |---|---|
 | `plugin.py` | What the common tools need to know about ext4's git trees: `TREES` (linux, e2fsprogs; release tags and cut-offs), `BLOCK_IO`, `WRITER_COMMAND`, `LIBRARY_API`, `SAMPLE_FILE`, `INCLUDE_ROOTS`, `derived_names`. `tools/corpus/common/gitrel.py` loads it from `.claude/skills/corpus-ext4/scripts/plugin.py` |
-| `fetch-sources.sh` | Fetches every git source of `catalog/ext4/sources.json` into `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>` (blobless, sparse), writes the resolved commits back; `--tag TAG` for the version survey's older releases |
+| `tools/corpus/common/fetch-sources.sh --fs ext4` | Fetches every git source of `catalog/ext4/sources.json` into `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>` (blobless, sparse), writes the resolved commits back; `--tag TAG` for the version survey's older releases |
 | `anchors/` | The on-disk and recipe anchor extractors (struct fields of ext4, jbd2 and the shared headers with libclang; feature and inode flags, enums, ioctls, mount options; mke2fs and the other tools' options) into `.corpus-work/ext4/lists/` |
 | `invariants/` | The invariant list extractors: check sites, checksums, e2fsck problem codes, the e2fsprogs test images |
 | `make-keys.py`, `make-locators.py` | Write `catalog/ext4/keys.tsv` and `locators.tsv` from the recipe and on-disk lists |

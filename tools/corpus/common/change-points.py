@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Collect the change points of a format for the version survey (corpus-version-survey step 2). Ported from the ext4 run's
-change-points.py (MAIN ff45e07) into the plug-in model; claim checking is dropped (recall over proof: check-citations.py checks that
-pointers exist, Phase 2 builds and observes).
+"""Collect the change points of a format for the version survey (corpus-version-survey step 2). It does not check claims (recall
+over proof: check-citations.py checks that pointers exist, Phase 2 builds and observes).
 
 Usage, from the repository root:
-    python tools/corpus/common/change-points.py --fs <fs> --keys <change-keys.json> --out <folder>
-           [--candidates .corpus-work/<fs>/ledger-candidates.jsonl ...] [--repo-root .] [--src-root "${CORPUS_SRC:-...}"]
+    python tools/corpus/common/change-points.py --fs <fs> --out <folder>
+           [--keys catalog/<fs>/change-keys.json] [--candidates .corpus-work/<fs>/ledger-candidates.jsonl ...] [--repo-root .] [--src-root "${CORPUS_SRC:-...}"]
     python tools/corpus/common/change-points.py --fs <fs> --list-candidates [--candidates ...]
 
 Needs TREES in .claude/skills/corpus-<fs>/scripts/plugin.py (release-tag regex and prefix per git tree; formats without release tags use format
@@ -14,7 +13,8 @@ tree from catalog/<fs>/sources.json (`survey.cutoff.<tree>`) or the plug-in; the
 sources.json. A release is written `<prefix><tag>` (the primary tree has no prefix), or `<= <prefix><cut-off>`.
 
 Inputs: catalog/<fs>/cases.jsonl, the candidate files (lines {"case", "what", "pointers"}; a candidate is named by a hash of case and
-what, which --list-candidates prints with `M` when it carries a change marker), and the keys file, the decision record:
+what, which --list-candidates prints with `M` when it carries a change marker), and the keys file, the decision record (a missing
+default `catalog/<fs>/change-keys.json` means no decisions yet and is treated as empty; a missing file given with --keys is an error):
   {"change_points": [{"id", "change_key", "kind", "what", "past_cases": [...], "current_cases": [...], "other_cases": [...],
                       "candidates": [hash, ...], "at": [release, ...], "older_form": [{"from": release, "to": release or null,
                       "writer"}], "areas": [...], "area_reason", "notes"}],
@@ -125,7 +125,7 @@ def is_past(case):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fs", required=True)
-    ap.add_argument("--keys")
+    ap.add_argument("--keys", help="the keys file (default: catalog/<fs>/change-keys.json under --repo-root)")
     ap.add_argument("--out")
     ap.add_argument("--candidates", nargs="*")
     ap.add_argument("--repo-root", default=".")
@@ -140,10 +140,19 @@ def main():
         for c in cands:
             print(f"{c['hash']}\t{'M' if MARKER.search(c['what']) else '-'}\t{c['case']}\t{c['what']}")
         return 0
-    if not a.keys or not a.out:
-        raise G.Fail("--keys and --out are required")
+    if not a.out:
+        raise G.Fail("--out is required")
+    default_keys = not a.keys
+    if default_keys:
+        a.keys = str(catalog / "change-keys.json")
     cases = {r["id"]: r for r in G.read_jsonl(catalog / "cases.jsonl")}
-    keys = json.loads(Path(a.keys).read_text(encoding="utf-8"))
+    if default_keys and not Path(a.keys).is_file():
+        print(f"change-points.py: no {a.keys}: no decisions yet, treated as empty", file=sys.stderr)
+        keys = {}
+    elif not Path(a.keys).is_file():
+        raise G.Fail(f"keys file not found: {a.keys}")
+    else:
+        keys = json.loads(Path(a.keys).read_text(encoding="utf-8"))
     lines = Lines(a.fs, catalog, a.src_root)
     by_hash = {c["hash"]: c for c in cands}
     err, owner, past_in = [], {}, {}

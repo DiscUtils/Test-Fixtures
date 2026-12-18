@@ -3,8 +3,8 @@
 script and filled from the fixtures' tallies, their build logs and the test results. Also the coverage report.
 
 Usage:
-    checklist.py build  [--fs ext4]                 write catalog/<fs>/checklist.tsv
-    checklist.py report [--fs ext4] [--out FILE]    write the coverage report (default catalog/<fs>/coverage.md)
+    checklist.py build  --fs FS                     write catalog/<fs>/checklist.tsv
+    checklist.py report --fs FS [--out FILE]        write the coverage report (default catalog/<fs>/coverage.md)
 
 Inputs: catalog/<fs>/cases.jsonl and invariants.jsonl (frozen; read only), catalog/<fs>/case-rules.tsv (id, rule, note),
 images/<fs>/*.tally.json (tally.py fixture: the cases each fixture holds, count 1 or more), images/<fs>/*.build.json (the cases each
@@ -29,14 +29,25 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = next((p for p in HERE.parents if (p / "catalog").is_dir() and (p / "tools").is_dir()), HERE.parents[2])
 sys.path.insert(0, str(HERE))
+import gitrel  # noqa: E402
 import tally as tl  # noqa: E402
 import fixturelib as fl  # noqa: E402
 
 COLUMNS = ["id", "kind", "area", "form", "pointer", "rule", "origin", "scope", "home", "contained", "contained_by", "first_path",
            "reads", "writes"]
-CORE_WRITERS = ("ext4 driver", "linux", "e2fsprogs", "mke2fs", "mkfs", "tune2fs", "debugfs", "e2fsck", "resize2fs", "e2image",
-                "fuse2fs", "chattr", "setfacl", "fsverity", "fscrypt", "quota")
-VOLUME_KINDS = ("volume", "filesystem", "superblock", "journal", "group", "block group", "group descriptor", "bitmap", "mmp block")
+CORE_WRITERS = ()   # from the fs plug-in (CORE_WRITERS: writer names that make a case origin `writer`; others are `foreign`)
+VOLUME_KINDS = ()   # from the fs plug-in (VOLUME_KINDS: applies_to kinds that make a rule volume-scoped)
+
+
+def load_plugin_names(fs):
+    global CORE_WRITERS, VOLUME_KINDS
+    p = gitrel.load_plugin(fs)
+    missing = [n for n in ("CORE_WRITERS", "VOLUME_KINDS") if not getattr(p, n, None)]
+    if missing:
+        sys.exit(f"checklist.py: .claude/skills/corpus-{fs}/scripts/plugin.py must define {' and '.join(missing)} "
+                 f"(conventions section 1, the plug-in contract)")
+    CORE_WRITERS = tuple(p.CORE_WRITERS)
+    VOLUME_KINDS = tuple(p.VOLUME_KINDS)
 
 
 def jsonl(p):
@@ -77,6 +88,7 @@ def scope(rec, key, prefixes):
 
 def rows(fs):
     cat = REPO / "catalog" / fs
+    load_plugin_names(fs)
     keys = tl.load_rules(fs)
     prefixes = tl.plugin(fs).VOLUME_PREFIXES
     folder = REPO / "images" / fs
@@ -185,7 +197,7 @@ def report(fs, out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["build", "report"])
-    ap.add_argument("--fs", default="ext4")
+    ap.add_argument("--fs", required=True)
     ap.add_argument("--out")
     a = ap.parse_args()
     try:

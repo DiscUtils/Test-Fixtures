@@ -1,7 +1,7 @@
 # Audit fix unit {unit} ({fs})
 
 Judges confirmed that records in `catalog/{fs}/` are wrong. Your job is to apply their rulings in full and to find the same fault
-elsewhere. Never reference any path under a folder named `Work` on the N: drive.
+elsewhere.
 
 **Input.** `{folder}/given.jsonl` holds the records to fix, one per line; `{folder}/rulings.jsonl` holds the judges' rulings on them
 (`why`, `evidence`, `fix`). Records are easier to read pretty-printed in `.corpus-work/{fs}/audit/view/<ID>.json`. Sources and their

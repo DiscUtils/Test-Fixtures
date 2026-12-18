@@ -8,7 +8,10 @@ the same in every record; a record that cannot be deviates and says so in `how` 
 - **The pinned environment.** For ext4 (and the other Linux filesystems): a QEMU/KVM VM inside WSL that boots the pinned mainline
   kernel (v7.3 for ext4, `/opt/corpus/kernels/linux-7.3`), set up by the `corpus-ext4-setup` skill and driven by `vm-run.sh`
   (section "Linux, the pinned VM"), with e2fsprogs built from its pinned tag in WSL. The same VM gives the crash states (device
-  mapper) and the debugger cut points. For VHDX: the row below.
+  mapper) and the debugger cut points. For VHDX: the row below. The VM runtime (`vm-run.sh`, `init.sh`, `oldvm.sh`, in
+  `corpus-ext4/scripts/vm/`) is shared by every Linux format; `corpus-ext4-setup` owns it and installs it into `/opt/corpus/vm/`. The
+  kernel config is shared too, and each format's setup skill extends it with its own options (SquashFS and its compressors, FAT and
+  its NLS code pages) and adds its own tools and pins.
 - **Set up once.** Before Phase 2 builds anything, one worker (the Environment unit, corpus-build) builds the pinned tools and
   driver hosts and writes the setup as a skill of its own, `corpus-<fs>-setup` (rerunnable scripts and a smoke test); the
   format's `prepare`, `build` and `observe` scripts go in the `corpus-<fs>` skill. It builds the base fixture with them and records
@@ -32,9 +35,9 @@ The notes on which modules WSL2 ships are from memory unless a fixture's report 
 them, and record what you find here.
 
 **Format-time settings are explicit.** Pass every format-time setting the configuration names on the command line, and pin
-the tool's configuration file to the one built with the tool (`MKE2FS_CONFIG` for e2fsprogs). Never rely on the size-based types
-of `mke2fs.conf`: at 64 MiB its `small` type picks 1 KiB blocks, so a small image silently gets another block size than a large one.
-The format time can be pinned (e2fsprogs `E2FSPROGS_FAKE_TIME`); the times the driver writes, inode generation numbers, the journal and the checksums over them cannot, so two builds differ there, as expected.
+the tool's configuration to the one built with the tool (ext4: `MKE2FS_CONFIG` for e2fsprogs). *Example (ext4):* never rely on the
+size-based types of `mke2fs.conf`: at 64 MiB its `small` type picks 1 KiB blocks, so a small image silently gets another block size
+than a large one. The format time can be pinned (ext4: e2fsprogs `E2FSPROGS_FAKE_TIME`); the times the driver writes, inode generation numbers, the journal and the checksums over them cannot, so two builds differ there, as expected.
 
 ## Linux, the pinned VM
 
@@ -64,7 +67,9 @@ is mounted; a proc file has size 0, so `test -s` says empty (read it with `cat`)
 
 ## Linux, loop mount (scratch iteration only)
 
-WSL's kernel is not the pin, so this is for trying a command quickly, never for a fixture.
+WSL's kernel is not the pin, so this is for trying a command quickly, never for a fixture. The scratch image size is the format's:
+256M below is an example for ext4; `mkfs.xfs` refuses an image under 300 MB; SquashFS has no scratch image, as `mksquashfs` reads
+a staging directory.
 
 ```sh
 truncate -s 256M scratch.img
@@ -93,4 +98,5 @@ Mounting can replay a journal, update access times, or migrate structures to a n
 
 1. Copy the image and work on the copy.
 2. Hash the original before and after; fail if it changed.
-3. Mount read-only, and disable journal replay when the as-is view is wanted (`-o ro,noload` for ext4).
+3. Mount read-only, and disable journal replay when the as-is view is wanted (ext4: `-o ro,noload`; XFS: `-o ro,norecovery`;
+   SquashFS is always read-only and has no log).

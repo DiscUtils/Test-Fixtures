@@ -25,7 +25,7 @@ never unit outputs, and you run each wave in a fresh session started from `.corp
 | Step | Unit (kind) | Writes (worker output under `.corpus-work/<fs>/`) | Model |
 |---|---|---|---|
 | 1. Sources | (orchestrator) | `catalog/<fs>/sources.json` | - |
-| 1. Fetch | one script unit: fetch every source, then `follow-includes.py` | `.claude/skills/corpus-<fs>/scripts/fetch-sources.sh`, the cache, headers to add | Sonnet |
+| 1. Fetch | one script unit: `tools/corpus/common/fetch-sources.sh --fs <fs>`, then `follow-includes.py` | the cache, headers to add | Sonnet |
 | 2. Anchors | one script unit per anchor list | extractor in `.claude/skills/corpus-<fs>/scripts/anchors/`, its TSV, a self-check | Sonnet |
 | 2b. Writers | one produce unit | `writers` in `catalog/<fs>/sources.json` | Sonnet |
 | 2c. Pre-flight | (orchestrator), then the pilot: two areas through steps 3-5 | `catalog/<fs>/rules.md`, `run-plan.json` | - / Sonnet |
@@ -54,9 +54,12 @@ writer's role and its source paths, and the authority. On a rerun, keep the old 
 **Work off now.** The newest non-rc mainline tag of the driver, the newest release of the tools, the documentation at the driver's
 tag. Older versions come in through past forms (step 4) and `corpus-version-survey`. Fetch with history (`--filter=blob:none`).
 
-**Paths.** The driver's own directory, its journal or log code, the headers that define its on-disk structures and ioctls (including
+**Paths.** Each kind applies where the format has it. The driver's own directory, its journal or log code, the headers that define its on-disk structures and ioctls (including
 `uapi`), shared code it calls (encryption, verity, name folding, xattrs, quota), the format documentation and release notes, and the
-tools' structure header and format, tune, check and debug programs. For ext4: `fs/ext4/`, `fs/jbd2/`, the ext4, jbd2, fscrypt and
+tools' structure header and format, tune, check and debug programs. *FAT:* the specification document, `fs/fat/`, `fs/nls/` (the code
+pages), `include/uapi/linux/msdos_fs.h` (the on-disk structs), dosfstools. FAT12, FAT16 and FAT32 are one catalog: the variant
+follows from the cluster count and is a setting in `requires` and `variants` where a writer option fixes it (`mkfs.fat:-F`),
+otherwise a `prose` variant (record-format section 6). exFAT is a separate catalog (`fs/exfat`, exfatprogs, its own specification). *SquashFS:* `fs/squashfs/`, squashfs-tools, the format documents. For ext4: `fs/ext4/`, `fs/jbd2/`, the ext4, jbd2, fscrypt and
 fsverity headers, `fs/crypto/`, `fs/verity/`, `fs/unicode/`, `fs/quota/`, `Documentation/filesystems/ext4/`; e2fsprogs `lib/`,
 `misc/`, `e2fsck/`, `debugfs/`, `resize/`, `contrib/android/`, `doc/`, `tests/`. Each writer brings its paths: a predecessor
 driver's code (`fs/ext3/`, `until: v4.3`) is fetched at a tag where it exists, and only its files that write on-disk structures
@@ -66,12 +69,16 @@ need coverage.
 Nothing on the session's machine is a source. What the documents do not say about the reader is `unobserved`; Phase 2 observes it.
 
 **The plug-in.** `.claude/skills/corpus-<fs>/scripts/plugin.py` tells the common tools about the format's git trees (release tags, include roots,
-block-I/O patterns); only `coverage.py`, `triage-uncovered.py` and `follow-includes.py` need it. A spec-only format needs none.
+block-I/O patterns). Only `change-points.py` needs it (`TREES`); `follow-includes.py`, `coverage.py` and `triage-uncovered.py` use
+defaults for what it leaves out, and `checklist.py` needs `CORE_WRITERS` and `VOLUME_KINDS` (conventions section 1). A tree's cache
+folder equals its git source's `name`. A spec-only format needs no plug-in.
 
-**Fetch.** One worker writes `.claude/skills/corpus-<fs>/scripts/fetch-sources.sh`: it reads `sources.json`, fetches each source into
-`${CORPUS_SRC:-$HOME/.cache/corpus-src}/<repo>/<tag>` (`git clone --branch <tag> --filter=blob:none --sparse`, then
-`git sparse-checkout set --no-cone <paths>`), writes the resolved commit back, fails if a path is missing, and fetches an older tag
-on request (`--tag v3.16`). The same worker then runs `follow-includes.py`, which follows `#include`s one level from the driver's own
+**Fetch.** One worker runs `tools/corpus/common/fetch-sources.sh --fs <fs>`, the one fetcher of every catalog: it reads
+`catalog/<fs>/sources.json`, fetches each source into `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<repo>/<tag>` (`git clone --branch <tag>
+--filter=blob:none --sparse`, then `git sparse-checkout set --no-cone <paths>`), writes the resolved commit back, fails if a path is
+missing, and fetches an older tag on request (`--tag v3.16`). It fetches git sources only; a catalog with none exits 0. A document
+source (a specification) is downloaded once by a worker, with the user's approval, into the cache at `<name>/<version>/`. The cache is shared by every catalog: a tree two catalogs read is one
+checkout, and a fetch only adds this catalog's paths to its sparse set, never removes another's. The same worker then runs `follow-includes.py`, which follows `#include`s one level from the driver's own
 files (project headers only) and the call targets the extractors know, and lists files not yet in the paths. Add them before step 2.
 
 ## 2. Extract the anchor lists by script (one script unit per list)
@@ -114,7 +121,7 @@ no script builds it. Records spell writers as the list does; `lint-catalog.py` c
    family (conventions section 2).
 2. **Known questions.** Go through the checklist of record-format section 12 (the checker and its verdict mapping, the log and
    what a replay counts as, the writers, peer writers and debugging tools, the reference kinds and edit values, the key spelling,
-   the standard build host, the objects and granularity). Fill in each answer the sources give into the `rules.md` section the
+   the standard build host, the objects and granularity, the compressed structures, authority against reader). Fill in each answer the sources give into the `rules.md` section the
    checklist names; the others join the scope questions of item 5. Write `keys.tsv` and `locators.tsv`, name the pinned environment
    in `sources.json` `environment`, set the audit wave limit in `rules.md` section 0, and for a closed writer queue the script unit
    that dumps its default bases (record-format section 12, item 6).
@@ -123,8 +130,10 @@ no script builds it. Records spell writers as the list does; `lint-catalog.py` c
    "rf4", "rf5", "rf6", "rf7", "rf8", "2", "3", "4", "5", "7"], "traces": true}` for case units and `["rf3", "rf4", "rf5", "rf7",
    "rf8", "2", "3", "4", "5", "7"]` for invariant units (record-format sections as `rf<n>`, then the format's own `rules.md`
    sections).
-4. **Pilot.** Run two areas through steps 3 to 5, traces included: one structural area and one state or log area (ext4:
-   directories and the journal; VHDX: the log, and the metadata region with the BAT). Never a tool-options area. Collect every scope
+4. **Pilot.** Run two areas through steps 3 to 5, traces included: one structural area and a second area of a different kind (a log,
+   state, encoding or compression area) (ext4: directories and the journal; VHDX: the log, and the metadata region with the BAT;
+   SquashFS: directories, and the fragment and compression handling; FAT: directories with long names, and the FAT chains and
+   cluster state). Never a tool-options area. Collect every scope
    question the format raises (a wrapper format, a peer writer, a reserved field group, a migration path) and the rules the template
    lacks, and every known question of record-format section 12 the pilot answers differently.
 5. **Ask every scope question and open known question at once.** Write each answer into `rules.md`, marked (user, date). A
@@ -350,7 +359,7 @@ A step that reached its budget first is not done: the report says so, with what 
 
 ## Rerunning
 
-1. Update `sources.json`; run `fetch-sources.sh`, `follow-includes.py` and the anchor scripts, and diff the lists against
+1. Update `sources.json`; run `fetch-sources.sh --fs <fs>`, `follow-includes.py` and the anchor scripts, and diff the lists against
    `map.tsv` by key. One worker checks `writers` in `sources.json` against the new sources.
 2. Enumerate stubs for the unmapped keys and for the areas whose source changed; trace the changed tools and readers (step 3b),
    elaborate the new stubs (step 4), and bring the records whose traces changed up to date (step 4b).

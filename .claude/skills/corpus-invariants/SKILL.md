@@ -38,10 +38,13 @@ Write what the sources say, with a pointer to the check site or the document; `u
 Lists extracted by script into `.corpus-work/<fs>/lists/invariant/*.tsv`, each row with a `key` column (`item|group|value`), so the catalog
 can be mapped for completeness:
 
-- **The checker's problem table.** For ext4, `e2fsck/problem.c`: every inconsistency e2fsck knows. Each code maps to an invariant or
-  is set aside with a reason.
-- **The reader's own checks.** Every site that reports corruption (`ext4_error`, `-EFSCORRUPTED`, `-EFSBADCRC`) and every validation
-  function. A closed driver's documented error codes and event messages take their place.
+- **The checker's problem table**, where the format has a checker. Ext4: `e2fsck/problem.c`, every inconsistency e2fsck knows. XFS:
+  the `do_warn` and `do_error` sites of `xfs_repair`. FAT: the messages of `fsck.fat`. Each code maps to an invariant or is set
+  aside with a reason.
+- **The reader's own checks.** Every site that reports corruption (ext4: `ext4_error`, `-EFSCORRUPTED`, `-EFSBADCRC`) and every
+  validation function. A closed driver's documented error codes and event messages take their place. SquashFS has no checker: its
+  invariants come from the reader's checks (the error paths of `fs/squashfs` in the kernel, and `unsquashfs`) and the format
+  documents.
 - **Specification requirements.** For a specification, `spec-anchors.py` writes the MUST, SHOULD and MAY sentences to
   `lists/invariant/spec-rules.tsv` (and the layout rows, which give the break offsets, to `lists/on-disk/spec-layout.tsv`). A MUST or
   SHALL sentence about stored bytes maps to an invariant; SHOULD and MAY are leads (record-format section 3).
@@ -49,8 +52,8 @@ can be mapped for completeness:
   (backup header, second region table, footer copy) gives "the copies agree" and "one copy is bad", where `uses-redundant-copy` is the
   usual action.
 - **Reserved or unused fields.** One invariant per field group: non-zero bytes there (conventions section 7).
-- **The checker's test suite.** For ext4, e2fsprogs `tests/`: mostly a damaged image plus the expected repair. Each test is an example
-  of one or more invariants; point to it.
+- **The checker's test suite**, where the format has a checker. Ext4: e2fsprogs `tests/`, mostly a damaged image plus the expected
+  repair; XFS: fstests. Each test is an example of one or more invariants; point to it.
 - **Leads from discover.** Forms no writer produces that the reference reader or checker refuses or repairs, and the `invariant`
   and `out-of-limit` rows of `variation.tsv`.
 
@@ -60,7 +63,7 @@ The extractors follow corpus-discover step 2.
 
 | Step | Unit (kind) | Writes (worker output under `.corpus-work/<fs>/invariants/`) | Model |
 |---|---|---|---|
-| 1. Lists | one script unit per source list above | its extractor (in `.claude/skills/corpus-<fs>/scripts/invariants/`), its TSV in `.corpus-work/<fs>/lists/invariant/` | Sonnet |
+| 1. Lists | one script unit per source list above that the format has | its extractor (in `.claude/skills/corpus-<fs>/scripts/invariants/`), its TSV in `.corpus-work/<fs>/lists/invariant/` | Sonnet |
 | 2. Enumerate | two produce units per area: by list item and by structure | `enumerate-<pass>/<area>/out.jsonl` (stubs, provisional keys) | Sonnet |
 | 2. Union | script unit: `union.py`, then `find-dups.py --decisions`; one produce unit per area decides the pairs | IDs, `dups-decided.tsv` | Haiku / Sonnet |
 | 3. Elaborate | one produce unit per 10-15 stubs, after the reader traces (corpus-discover step 3b): `expected.reader` and `expected.checker` from `traces/reader-*.md`, the break from the base layouts, each record checked against them in the unit as in corpus-discover step 4b | `elaborate/<unit>/out.jsonl` | Sonnet |

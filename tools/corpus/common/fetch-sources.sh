@@ -1,25 +1,27 @@
 #!/usr/bin/env bash
-# fetch-sources.sh - fetch the pinned source trees listed in catalog/ext4/sources.json into a cache.
+# fetch-sources.sh - fetch the pinned source trees listed in catalog/<fs>/sources.json into a cache.
 #
-# Run:   .claude/skills/corpus-ext4/scripts/fetch-sources.sh [--sources FILE] [--tag TAG [--source NAME]] [--archive RELEASE]
+# Run:   tools/corpus/common/fetch-sources.sh --fs FS [--sources FILE] [--tag TAG [--source NAME]]
 # Needs: bash (Git Bash on Windows is fine), git >= 2.30, python3 (or python) for JSON, network for first fetch.
-# Cache: ${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>
+# Cache: ${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>, shared by every catalog: a tree that two catalogs read (same name and
+#   tag) is one checkout, and its sparse set is the union of the paths of every catalog that fetched it.
 #
+# --fs FS: the catalog (required); --sources defaults to catalog/<fs>/sources.json.
 # Default: for every git source, clone (blobless, sparse) at its tag, or - if the target exists - verify
-#   the tag and extend the sparse set; fail if any listed path is missing at the tag; write the resolved
+#   the tag and add this catalog's paths to the sparse set (existing paths stay); fail if any listed path is missing at the tag; write the resolved
 #   `commit` and `history_from` back into the sources file (no other field is touched).
 # --tag TAG: fetch TAG of a source (--source NAME, default: every git source) into the cache for the
 #   version survey, with the same paths; sources.json is not changed.
-# --archive RELEASE: not implemented (exit 2).
-# Exit codes: 0 ok, 1 failure (missing path, wrong tag, git error), 2 not implemented / bad usage.
+# Only git sources are fetched; a catalog without any (spec-only) exits 0 with nothing to fetch. One lock per checkout (<dir>.lock).
+# Exit codes: 0 ok, 1 failure (missing path, wrong tag, git error, lock timeout), 2 bad usage.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 
 # native Windows git/python cannot read /c/... style paths (path conversion is off): use C:/... when cygpath exists
 pypath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 here=$(cd "$(dirname "$0")" && pwd)
-repo_root=$(cd "$here/../../../.." && pwd)   # .claude/skills/corpus-ext4/scripts
-sources="$repo_root/catalog/ext4/sources.json"
+repo_root=$(cd "$here/../../.." && pwd)   # tools/corpus/common
+fs=""; sources=""
 cache=$(pypath "${CORPUS_SRC:-$HOME/.cache/corpus-src}")
 only_tag=""; only_source=""
 
@@ -28,20 +30,24 @@ py=$(command -v python3 || command -v python) || die "python3 or python is requi
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --fs) fs="$2"; shift 2 ;;
     --sources) sources="$2"; shift 2 ;;
     --tag) only_tag="$2"; shift 2 ;;
     --source) only_source="$2"; shift 2 ;;
-    --archive) echo "fetch-sources: --archive is not implemented" >&2; exit 2 ;;
     *) echo "fetch-sources: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+[ -n "$fs" ] || { echo "fetch-sources: --fs FS is required" >&2; exit 2; }
+[ -n "$sources" ] || sources="$repo_root/catalog/$fs/sources.json"
 [ -f "$sources" ] || die "sources file not found: $sources"
 
 # One line per git source: name<TAB>repo<TAB>tag ; then one line per path: P<TAB>path
+# (sources.json is {"authority", "sources": [...], ...}; a bare list of sources is accepted too)
 list=$("$py" -I - "$(pypath "$sources")" <<'PY'
 import json, sys
 sys.stdout.reconfigure(newline=chr(10))
-for s in json.load(open(sys.argv[1], encoding="utf-8")):
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+for s in (d.get("sources", []) if isinstance(d, dict) else d):
     if s.get("kind") != "git":
         continue
     print("S\t%s\t%s\t%s" % (s["name"], s["repo"], s["tag"]))
@@ -49,12 +55,26 @@ for s in json.load(open(sys.argv[1], encoding="utf-8")):
         print("P\t%s" % p)
 PY
 ) || die "cannot read $sources"
-# (python output is forced to LF below)
+if [ -z "$list" ]; then echo "fetch-sources: no git sources in $sources: nothing to fetch"; exit 0; fi
 
+held=""   # the checkout lock this process holds
+release_lock() { [ -z "$held" ] || rmdir "$held" 2>/dev/null || true; held=""; }
+take_lock() { # dir: one fetcher per checkout (two catalog sessions may fetch the same tag)
+  local n=0
+  until mkdir "$1.lock" 2>/dev/null; do
+    [ -d "$1.lock" ] || die "cannot create $1.lock (check the cache path and permissions)"
+    # a first clone of a large tree takes long: wait up to an hour for the other fetch
+    n=$((n + 1)); [ $n -le 1800 ] || die "$1 is locked by another fetch (remove $1.lock if no fetch is running)"
+    [ $n -ne 1 ] || echo "[lock] waiting for $1.lock" >&2
+    sleep 2
+  done
+  held="$1.lock"
+}
 process() { # name repo tag paths-file
   local name=$1 repo=$2 tag=$3 pf=$4
   local dir="$cache/$name/$tag"
   mkdir -p "$cache/$name"
+  take_lock "$dir"
   if [ -d "$dir/.git" ]; then
     echo "[$name] reusing $dir"
     local have; have=$(git -C "$dir" rev-parse "refs/tags/$tag^{commit}" 2>/dev/null) \
@@ -66,7 +86,9 @@ process() { # name repo tag paths-file
   fi
   # sparse set (patterns: /dir/ and /file); a non-sparse clone already has everything
   if [ "$(git -C "$dir" config --bool core.sparseCheckout 2>/dev/null || echo false)" = "true" ]; then
-    sed 's#^#/#' "$pf" | git -C "$dir" sparse-checkout set --no-cone --stdin >&2 || die "sparse-checkout failed: $name"
+    # union with the patterns already set: another catalog may share this checkout
+    { git -C "$dir" sparse-checkout list 2>/dev/null || true; sed 's#^#/#' "$pf"; } | awk 'NF && !seen[$0]++' \
+      | git -C "$dir" sparse-checkout set --no-cone --stdin >&2 || die "sparse-checkout failed: $name"
   fi
   # every path must exist at the tag and in the working tree
   local missing=0 p
@@ -89,10 +111,11 @@ process() { # name repo tag paths-file
   desc=${desc%%[~^]*}
   history_from="$desc (root ${best:0:12}, committed $(git -C "$dir" show -s --format=%cs "$best"))"
   echo "[$name] commit $commit"; echo "[$name] history_from $history_from"
+  release_lock
 }
 
 # Parse the list in bash, one source at a time.
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d); trap 'release_lock; rm -rf "$tmp"' EXIT
 cur=""; found=0; results="$tmp/results.tsv"; : > "$results"
 flush() {
   [ -n "$cur" ] || return 0
@@ -114,23 +137,84 @@ flush
 
 if [ -z "$only_tag" ]; then
   "$py" -I - "$(pypath "$sources")" "$(pypath "$results")" <<'PY'
-import re, sys
+import json, sys
 path, res = sys.argv[1], sys.argv[2]
-text = open(path, encoding="utf-8").read()
+text = open(path, encoding="utf-8", newline="").read()
+
+
+def skip_ws(t, i):
+    while t[i] in " \t\r\n":
+        i += 1
+    return i
+
+
+def end_of(t, i):
+    """index just past the JSON value that starts at i"""
+    if t[i] == '"':
+        i += 1
+        while t[i] != '"':
+            i += 2 if t[i] == "\\" else 1
+        return i + 1
+    if t[i] in "{[":
+        depth = 0
+        while True:
+            c = t[i]
+            if c == '"':
+                i = end_of(t, i)
+                continue
+            depth += c in "{[" ; depth -= c in "}]"
+            i += 1
+            if depth == 0:
+                return i
+    while t[i] not in ",}] \t\r\n":
+        i += 1
+    return i
+
+
+def children(t, i):
+    """[(key or None, value start, value end)] of the object or array that starts at i"""
+    out, obj = [], t[i] == "{"
+    i = skip_ws(t, i + 1)
+    while t[i] not in "}]":
+        key = None
+        if obj:
+            ke = end_of(t, i)
+            key = json.loads(t[i:ke])
+            i = skip_ws(t, skip_ws(t, ke) + 1)
+        ve = end_of(t, i)
+        out.append((key, i, ve))
+        i = skip_ws(t, ve)
+        if t[i] == ",":
+            i = skip_ws(t, i + 1)
+    return out
+
+
+root = skip_ws(text, 0)
+if text[root] == "{":
+    arr = next(((s, e) for k, s, e in children(text, root) if k == "sources"), None)
+    if arr is None:
+        sys.exit("no sources array in " + path)
+    arr = arr[0]
+else:
+    arr = root
 for line in open(res, encoding="utf-8"):
     name, commit, hist = line.rstrip("\n").split("\t")
-    m = re.search(r'"name":\s*"%s"' % re.escape(name), text)
-    if not m:
-        sys.exit("source %s not found" % name)
-    head, tail = text[:m.start()], text[m.start():]
-    nxt = re.search(r'\n\s*\{"name"', tail[1:])
-    cut = nxt.start() + 1 if nxt else len(tail)
-    blk, rest = tail[:cut], tail[cut:]
+    for _, s, e in children(text, arr):
+        if text[s] != "{":
+            continue
+        obj = json.loads(text[s:e])
+        if obj.get("name") == name and obj.get("kind") == "git":
+            break
+    else:
+        sys.exit("git source %s not found in %s" % (name, path))
+    edits = []
     for key, val in (("commit", commit), ("history_from", hist)):
-        blk, n = re.subn(r'("%s":\s*")[^"]*(")' % key, lambda mm: mm.group(1) + val + mm.group(2), blk, count=1)
-        if n != 1:
+        hit = [(vs, ve) for k, vs, ve in children(text, s) if k == key]
+        if len(hit) != 1:
             sys.exit("field %s not found for %s" % (key, name))
-    text = head + blk + rest
+        edits.append((hit[0][0], hit[0][1], json.dumps(val, ensure_ascii=False)))
+    for vs, ve, new in sorted(edits, reverse=True):
+        text = text[:vs] + new + text[ve:]
 open(path, "w", encoding="utf-8", newline="").write(text)
 PY
 fi
