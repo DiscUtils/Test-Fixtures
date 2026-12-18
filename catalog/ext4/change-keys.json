@@ -1,0 +1,1615 @@
+{
+ "change_points": [
+  {
+   "id": "EXT4-CP-001",
+   "change_key": "posix ACL xattr: userspace version-2 form written by libext2fs, then the ext4 on-disk form",
+   "kind": "new-layout",
+   "what": "e2fsprogs v1.43 to v1.43.3 stored an ACL in the userspace xattr format (version 2, 8-byte entries); from v1.43.4 libext2fs translates it to the ext4 on-disk entries.",
+   "past_cases": [
+    "EXT4-ACL-013"
+   ],
+   "current_cases": [
+    "EXT4-ACL-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "3adb67f3"
+   ],
+   "at": [
+    "e2fsprogs v1.43.4"
+   ]
+  },
+  {
+   "id": "EXT4-CP-002",
+   "change_key": "s_overhead_clusters: zero before, stored by mke2fs and the kernel",
+   "kind": "new-meaning",
+   "what": "Superblock s_overhead_clusters was left zero by mke2fs up to v1.45.7 and by the kernel up to v5.17; mke2fs stores it from v1.46.0, the kernel at mount from v5.18 and on online resize from v6.0.",
+   "past_cases": [
+    "EXT4-ALLOC-023",
+    "EXT4-GEOM-009"
+   ],
+   "current_cases": [
+    "EXT4-GEOM-010"
+   ],
+   "other_cases": [
+    "EXT4-ALLOC-024"
+   ],
+   "candidates": [
+    "66449cd7",
+    "a31800f6",
+    "d303ba4a",
+    "ffe6b5c6",
+    "3a0335da",
+    "3142407b"
+   ],
+   "at": [
+    "e2fsprogs v1.46.0",
+    "v5.18"
+   ],
+   "areas": [
+    "EXT4-ALLOC",
+    "EXT4-GEOM"
+   ],
+   "area_reason": "the same superblock field recorded under two feature names; GEOM-009 is a retired duplicate of ALLOC-023",
+   "older_form": [
+    {
+     "from": "<= v2.6.28",
+     "to": "v5.17",
+     "writer": "ext4 driver (does not update s_overhead_clusters)"
+    }
+   ],
+   "notes": "The kernel range is taken from the candidates (kernel updates the overhead at mount from v5.18); no past-form case carries it."
+  },
+  {
+   "id": "EXT4-CP-003",
+   "change_key": "top-level directory group choice (Orlov): random start group, then hash of the name",
+   "kind": "new-default",
+   "what": "ext4 up to v2.6.30 (ext3 up to its removal) picked the group of a top-level directory at random; v2.6.31 hashes the name.",
+   "past_cases": [
+    "EXT4-ALLOC-026"
+   ],
+   "current_cases": [
+    "EXT4-ALLOC-025"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "2012e279",
+    "ce7b0407"
+   ],
+   "at": [
+    "v2.6.31"
+   ],
+   "discrepancies": [
+    "ext3 driver range ends at v4.2, the release before its removal in v4.3: an ext3 form with no release of its own that changed it"
+   ]
+  },
+  {
+   "id": "EXT4-CP-004",
+   "change_key": "directory placement: oldalloc mount option removed",
+   "kind": "removed-form",
+   "what": "The oldalloc mount option, which placed directories by the old policy, is removed in v3.2.",
+   "past_cases": [
+    "EXT4-ALLOC-053"
+   ],
+   "current_cases": [
+    "EXT4-ALLOC-025"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "d8fb8450"
+   ],
+   "at": [
+    "v3.2"
+   ]
+  },
+  {
+   "id": "EXT4-CP-005",
+   "change_key": "inode and data placement in flex groups: find_group_flex replaced by flex-aware Orlov",
+   "kind": "new-default",
+   "what": "Up to v2.6.29 inodes of a flex_bg volume were placed by find_group_flex; from v2.6.30 the Orlov allocator is flex-group aware and keeps the first group of a flex group of four or more groups free of file data.",
+   "past_cases": [
+    "EXT4-ALLOC-054"
+   ],
+   "current_cases": [
+    "EXT4-ALLOC-033"
+   ],
+   "other_cases": [
+    "EXT4-ALLOC-035",
+    "EXT4-ALLOC-028",
+    "EXT4-ALLOC-029"
+   ],
+   "candidates": [
+    "cb3a5f6d",
+    "74e2a889",
+    "2f135093"
+   ],
+   "at": [
+    "v2.6.30"
+   ]
+  },
+  {
+   "id": "EXT4-CP-006",
+   "change_key": "block and inode bitmap bits above blocks per group: padded to the end of the bitmap block",
+   "kind": "new-layout",
+   "what": "Up to v2.6.28 the kernel stopped the bitmap at blocks per group in groups added by online resize and in INODE_UNINIT bitmaps; from v2.6.29 it writes the tail up to the end of the bitmap block.",
+   "past_cases": [
+    "EXT4-ALLOC-051",
+    "EXT4-ALLOC-052"
+   ],
+   "current_cases": [
+    "EXT4-ALLOC-003",
+    "EXT4-ALLOC-012"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "6f55cde9"
+   ],
+   "at": [
+    "v2.6.29"
+   ]
+  },
+  {
+   "id": "EXT4-CP-007",
+   "change_key": "internal journal placement by mke2fs and tune2fs: first free blocks, then the middle of the volume",
+   "kind": "new-default",
+   "what": "Up to v1.41.0 the journal took the first free blocks; from v1.41.1 it is placed in the middle of the volume (flex_bg refined).",
+   "past_cases": [
+    "EXT4-ALLOC-903"
+   ],
+   "current_cases": [
+    "EXT4-ALLOC-901"
+   ],
+   "other_cases": [
+    "EXT4-ALLOC-902"
+   ],
+   "candidates": [
+    "1eff9d81",
+    "e9d4133d",
+    "a77c6114"
+   ],
+   "at": [
+    "e2fsprogs v1.41.1"
+   ]
+  },
+  {
+   "id": "EXT4-CP-008",
+   "change_key": "tables of the last short flex group: contiguous",
+   "kind": "new-layout",
+   "what": "mke2fs up to v1.42.11 did not place the tables of the last, short flex group contiguously; v1.42.12 does.",
+   "past_cases": [
+    "EXT4-BG-010"
+   ],
+   "current_cases": [
+    "EXT4-BG-011"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "e471c5e5"
+   ],
+   "at": [
+    "e2fsprogs v1.42.12"
+   ]
+  },
+  {
+   "id": "EXT4-CP-009",
+   "change_key": "BLOCK_UNINIT flagging by mke2fs: every group but the last, then only groups with no metadata",
+   "kind": "new-default",
+   "what": "mke2fs up to v1.47.0 flagged BLOCK_UNINIT on every group except the last, groups holding backups included; v1.47.1 flags only groups without metadata.",
+   "past_cases": [
+    "EXT4-BG-015"
+   ],
+   "current_cases": [
+    "EXT4-BG-016"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "709c25c1"
+   ],
+   "at": [
+    "e2fsprogs v1.47.1"
+   ]
+  },
+  {
+   "id": "EXT4-CP-010",
+   "change_key": "undo file format: tdb database, then flat E2UNDO02",
+   "kind": "new-layout",
+   "what": "tune2fs up to v1.42.13 wrote its undo file as a tdb database; v1.43 writes the flat E2UNDO02 format.",
+   "past_cases": [
+    "EXT4-CONVERT-060"
+   ],
+   "current_cases": [
+    "EXT4-CONVERT-059"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "e2fsprogs v1.43"
+   ]
+  },
+  {
+   "id": "EXT4-CP-011",
+   "change_key": "fscrypt policy and context: version 1 then version 2",
+   "kind": "new-layout",
+   "what": "Kernel v4.1 to v5.3 wrote only version 1 contexts and policies; v5.4 adds version 2 (and the v2 DIRECT_KEY form). Version 1 is still written.",
+   "past_cases": [
+    "EXT4-CRYPT-012",
+    "EXT4-CRYPT-013",
+    "EXT4-CRYPT-014",
+    "EXT4-CRYPT-026"
+   ],
+   "current_cases": [
+    "EXT4-CRYPT-015",
+    "EXT4-CRYPT-018",
+    "EXT4-CRYPT-019",
+    "EXT4-CRYPT-027"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "04d134d9"
+   ],
+   "at": [
+    "v5.4"
+   ]
+  },
+  {
+   "id": "EXT4-CP-012",
+   "change_key": "test_dummy_encryption: version 1 dummy policy, then the =v2 form",
+   "kind": "new-meaning",
+   "what": "Kernel v4.1 to v5.7 used a version 1 dummy policy; v5.8 adds the =v2 spelling and the version 2 dummy policy.",
+   "past_cases": [
+    "EXT4-CRYPT-035"
+   ],
+   "current_cases": [
+    "EXT4-CRYPT-036"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "7d24c628"
+   ],
+   "at": [
+    "v5.8"
+   ]
+  },
+  {
+   "id": "EXT4-CP-013",
+   "change_key": "group descriptor checksum: crc16 (uninit_bg) then crc32c (metadata_csum)",
+   "kind": "new-meaning",
+   "what": "With metadata_csum (kernel v3.5, e2fsprogs v1.43) bg_checksum is crc32c; with uninit_bg it is crc16. Both are still written.",
+   "past_cases": [
+    "EXT4-CSUM-002",
+    "EXT4-CSUM-003"
+   ],
+   "current_cases": [
+    "EXT4-CSUM-004"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "2d2ee04b"
+   ],
+   "at": [
+    "v3.5",
+    "e2fsprogs v1.43"
+   ]
+  },
+  {
+   "id": "EXT4-CP-014",
+   "change_key": "directory entry file type byte: absent without filetype, present with it",
+   "kind": "feature-flag",
+   "what": "A volume without the filetype feature keeps the high byte of name_len; with it the byte is the file type. Both forms are written today.",
+   "past_cases": [
+    "EXT4-DIR-001"
+   ],
+   "current_cases": [
+    "EXT4-DIR-002"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": []
+  },
+  {
+   "id": "EXT4-CP-015",
+   "change_key": "deleted directory entry: bytes left in place, then zeroed",
+   "kind": "new-layout",
+   "what": "Kernels up to v5.12 left the bytes of a deleted directory entry in the slack of the previous entry (inode 0 for the first entry of a block); v5.13 zeroes them.",
+   "past_cases": [
+    "EXT4-DIR-013",
+    "EXT4-DIR-015"
+   ],
+   "current_cases": [
+    "EXT4-DIR-014",
+    "EXT4-DIR-016"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "0265491f"
+   ],
+   "at": [
+    "v5.13"
+   ]
+  },
+  {
+   "id": "EXT4-CP-016",
+   "change_key": "rec_len of an entry spanning a 64 KiB block: 0, then 65535",
+   "kind": "new-layout",
+   "what": "libext2fs up to v1.41.6 wrote rec_len 0 for a record spanning a 64 KiB block; v1.41.7 writes 65535, as the kernel does.",
+   "past_cases": [
+    "EXT4-DIR-020"
+   ],
+   "current_cases": [
+    "EXT4-DIR-019"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "b8feef8b",
+    "506adf95"
+   ],
+   "at": [
+    "e2fsprogs v1.41.7"
+   ]
+  },
+  {
+   "id": "EXT4-CP-017",
+   "change_key": "rec_len 0 and 65535: meaning whole block at every block size",
+   "kind": "new-meaning",
+   "what": "Up to v6.18 the kernel decoded rec_len 0 and 65535 as the block size only when PAGE_SIZE is 64 KiB or more; v6.19 decodes them at every block size.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-DIR-019",
+    "EXT4-DIR-020"
+   ],
+   "candidates": [],
+   "at": [
+    "v6.19"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.28",
+     "to": "v6.18",
+     "writer": "ext4 driver (decode of rec_len)"
+    }
+   ],
+   "extra_evidence": [
+    {
+     "ref": "afa6d5a16bf2 ext4: remove PAGE_SIZE checks for rec_len conversion",
+     "at": "v6.19",
+     "quote": "ext4: remove PAGE_SIZE checks for rec_len conversion",
+     "claim": "the commit that removed the PAGE_SIZE condition"
+    },
+    {
+     "ref": "fs/ext4/ext4.h:2402 ext4_rec_len_from_disk",
+     "at": "v6.0",
+     "quote": "#if (PAGE_SIZE >= 65536)",
+     "claim": "the condition before the change"
+    }
+   ],
+   "notes": "From invariant INV-DIR-022 (invariants/area-dir) and STATE.md; a decode rule, so the written bytes of the older form are the same as today for volumes the older kernel mounts."
+  },
+  {
+   "id": "EXT4-CP-018",
+   "change_key": "extent: last logical block 0xFFFFFFFF, then 0xFFFFFFFE",
+   "kind": "new-meaning",
+   "what": "Kernels up to v2.6.39 allowed an extent to cover logical block 0xFFFFFFFF; v3.0 limits the last block to 0xFFFFFFFE.",
+   "past_cases": [
+    "EXT4-EXTENTS-030"
+   ],
+   "current_cases": [
+    "EXT4-EXTENTS-029"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "90bc9c9e"
+   ],
+   "at": [
+    "v3.0"
+   ]
+  },
+  {
+   "id": "EXT4-CP-019",
+   "change_key": "fast commit TAIL and PAD tags: last byte of the block left out, then block end",
+   "kind": "new-layout",
+   "what": "Kernels v5.10 to v6.1 left the last byte of a fast commit block out of TAIL and PAD; v6.2 covers it.",
+   "past_cases": [
+    "EXT4-FC-015",
+    "EXT4-FC-019"
+   ],
+   "current_cases": [
+    "EXT4-FC-014",
+    "EXT4-FC-017"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "9d037019"
+   ],
+   "at": [
+    "v6.2"
+   ]
+  },
+  {
+   "id": "EXT4-CP-020",
+   "change_key": "fast commit INODE tag of an inline-data inode: partial then whole inode",
+   "kind": "new-layout",
+   "what": "Kernels v5.10 to v5.15 wrote only 128 + i_extra_isize bytes for an inline-data inode; v5.16 writes the whole inode.",
+   "past_cases": [
+    "EXT4-FC-028"
+   ],
+   "current_cases": [
+    "EXT4-FC-027"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "d165f86e"
+   ],
+   "at": [
+    "v5.16"
+   ]
+  },
+  {
+   "id": "EXT4-CP-021",
+   "change_key": "directory hash signedness flags in s_flags: none, then SIGNED_HASH or UNSIGNED_HASH",
+   "kind": "new-meaning",
+   "what": "Kernels up to v2.6.28 wrote neither flag; v2.6.29 sets one on a read-write mount.",
+   "past_cases": [
+    "EXT4-HTREE-014"
+   ],
+   "current_cases": [
+    "EXT4-HTREE-013"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "ea4242e9",
+    "215c1de2"
+   ],
+   "at": [
+    "v2.6.29"
+   ],
+   "discrepancies": [
+    "case HTREE-014 gives mke2fs as writing neither flag up to v1.41.0; candidates 159 and 174 say tools write the flags from v1.40 (before the cut-off): settle in the step-4 reading of v1.41.0"
+   ]
+  },
+  {
+   "id": "EXT4-CP-022",
+   "change_key": "Hurd creator: i_version stored in the translator field",
+   "kind": "new-meaning",
+   "what": "Kernels up to v3.14 stored i_version into the Hurd translator field; v3.15 leaves osd1 and i_file_acl_high alone.",
+   "past_cases": [
+    "EXT4-HURD-003"
+   ],
+   "current_cases": [
+    "EXT4-HURD-004"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "384b5725",
+    "119ed057"
+   ],
+   "at": [
+    "v3.15"
+   ]
+  },
+  {
+   "id": "EXT4-CP-023",
+   "change_key": "i_extra_isize written for new inodes: 28, then 32",
+   "kind": "new-default",
+   "what": "Kernels up to v4.3 and libext2fs up to v1.42.13 wrote i_extra_isize 28; the kernel writes 32 (i_projid) afterwards, libext2fs from v1.43.",
+   "past_cases": [
+    "EXT4-INODE-003"
+   ],
+   "current_cases": [
+    "EXT4-INODE-002"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "a5c79208",
+    "c4c278a3"
+   ],
+   "at": [
+    "v4.4",
+    "e2fsprogs v1.43"
+   ],
+   "discrepancies": [
+    "candidate 199 says the kernel writes 32 from v4.5 (i_projid); the cases say v4.4: settle in the step-4 reading of v4.3 and v4.4"
+   ]
+  },
+  {
+   "id": "EXT4-CP-024",
+   "change_key": "s_min_extra_isize and s_want_extra_isize written by mke2fs: 28, then 32",
+   "kind": "new-default",
+   "what": "mke2fs up to v1.42.13 wrote 28; from v1.43 it writes 32 (struct ext2_inode_large grew by i_projid).",
+   "past_cases": [
+    "EXT4-SB-075"
+   ],
+   "current_cases": [
+    "EXT4-SB-074"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "7686c810"
+   ],
+   "at": [
+    "e2fsprogs v1.43"
+   ]
+  },
+  {
+   "id": "EXT4-CP-025",
+   "change_key": "inode flags inherited from the parent directory: all but INDEX and EXTENTS, then EXT4_FL_INHERITED",
+   "kind": "new-default",
+   "what": "Kernels up to v2.6.29 inherited every parent flag except INDEX and EXTENTS; v2.6.30 inherits EXT4_FL_INHERITED.",
+   "past_cases": [
+    "EXT4-INODE-038"
+   ],
+   "current_cases": [
+    "EXT4-INODE-037"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "6028e3c6"
+   ],
+   "at": [
+    "v2.6.30"
+   ]
+  },
+  {
+   "id": "EXT4-CP-026",
+   "change_key": "user-modifiable inode flags: any flag on any type, then restricted by type",
+   "kind": "new-default",
+   "what": "Kernels up to v2.6.29 accepted any user-modifiable flag except DIRSYNC on any inode; v2.6.30 restricts flags by inode type (ext4_mask_flags).",
+   "past_cases": [
+    "EXT4-INODE-040"
+   ],
+   "current_cases": [
+    "EXT4-INODE-039"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "5220f445"
+   ],
+   "at": [
+    "v2.6.30"
+   ]
+  },
+  {
+   "id": "EXT4-CP-027",
+   "change_key": "PROJINHERIT: allowed on regular files, then directories only",
+   "kind": "new-meaning",
+   "what": "Kernels v4.5 to v5.2 allowed PROJINHERIT on regular files; v5.3 allows it on directories only.",
+   "past_cases": [
+    "EXT4-INODE-041"
+   ],
+   "current_cases": [
+    "EXT4-INODE-042"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "6383f287",
+    "5ce89220"
+   ],
+   "at": [
+    "v5.3"
+   ]
+  },
+  {
+   "id": "EXT4-CP-028",
+   "change_key": "journal superblock version 1 (no feature words) versus version 2",
+   "kind": "feature-flag",
+   "what": "mke2fs -J v1_superblock writes a version 1 journal superblock; the journal=update mount option upgraded it until its removal in v3.4.",
+   "past_cases": [
+    "EXT4-JOURNAL-011"
+   ],
+   "current_cases": [
+    "EXT4-JOURNAL-012"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "cb7e4744",
+    "6f913565"
+   ],
+   "at": [
+    "v3.4"
+   ]
+  },
+  {
+   "id": "EXT4-CP-029",
+   "change_key": "journal 64bit feature follows the ext4 64bit feature",
+   "kind": "new-default",
+   "what": "Kernels v2.6.23 to v3.4 set the journal 64bit feature only above 2^32 blocks; v3.5 follows the ext4 64bit feature.",
+   "past_cases": [
+    "EXT4-JOURNAL-016"
+   ],
+   "current_cases": [
+    "EXT4-JOURNAL-015"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "25799e8b"
+   ],
+   "at": [
+    "v3.5"
+   ]
+  },
+  {
+   "id": "EXT4-CP-030",
+   "change_key": "journal checksum version 2, then version 3 (descriptor tag size)",
+   "kind": "new-layout",
+   "what": "Kernels v3.5 to v3.16 wrote checksum v2 with 10 or 14 byte tags; v3.17 writes v3 with 16 byte tags. debugfs journal_open -c -v 2 still writes v2.",
+   "past_cases": [
+    "EXT4-JOURNAL-019",
+    "EXT4-JOURNAL-023",
+    "EXT4-JOURNAL-024"
+   ],
+   "current_cases": [
+    "EXT4-JOURNAL-020",
+    "EXT4-JOURNAL-025",
+    "EXT4-JOURNAL-026"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "023a8176",
+    "27aa3f1f"
+   ],
+   "at": [
+    "v3.17"
+   ]
+  },
+  {
+   "id": "EXT4-CP-031",
+   "change_key": "journal head after a clean unmount: not recorded, then s_head",
+   "kind": "new-layout",
+   "what": "Kernels up to v6.4 restarted the log at s_first at every mount; v6.5 continues at s_head.",
+   "past_cases": [
+    "EXT4-JOURNAL-040"
+   ],
+   "current_cases": [
+    "EXT4-JOURNAL-041"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "8f8e3230"
+   ],
+   "at": [
+    "v6.5"
+   ]
+  },
+  {
+   "id": "EXT4-CP-032",
+   "change_key": "default journal size table of mke2fs",
+   "kind": "new-default",
+   "what": "mke2fs up to v1.43.1 sized the journal from the old table; v1.43.2 uses the new table for 1048576 blocks and more.",
+   "past_cases": [
+    "EXT4-JOURNAL-054"
+   ],
+   "current_cases": [
+    "EXT4-JOURNAL-053"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "8894aa89"
+   ],
+   "at": [
+    "e2fsprogs v1.43.2"
+   ]
+  },
+  {
+   "id": "EXT4-CP-033",
+   "change_key": "MMP sequence after remount read-only: left running, then reset",
+   "kind": "new-meaning",
+   "what": "Kernels v3.0 to v4.17 left the MMP sequence running after a remount read-only; v4.18 resets it to clean.",
+   "past_cases": [
+    "EXT4-MMP-010"
+   ],
+   "current_cases": [
+    "EXT4-MMP-011"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "46911c16"
+   ],
+   "at": [
+    "v4.18"
+   ]
+  },
+  {
+   "id": "EXT4-CP-034",
+   "change_key": "mmp_nodename: OS name, then host name",
+   "kind": "new-meaning",
+   "what": "Kernels v3.0 and v3.1 wrote the OS name in mmp_nodename; v3.2 writes the host name.",
+   "past_cases": [
+    "EXT4-MMP-012"
+   ],
+   "current_cases": [
+    "EXT4-MMP-013"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "a6865617"
+   ],
+   "at": [
+    "v3.2"
+   ]
+  },
+  {
+   "id": "EXT4-CP-035",
+   "change_key": "owner of the root directory made by mke2fs",
+   "kind": "new-default",
+   "what": "mke2fs up to v1.42.7 owned the root directory by the invoking user; v1.42.8 adds root_owner with default 0:0.",
+   "past_cases": [
+    "EXT4-OWNER-013"
+   ],
+   "current_cases": [
+    "EXT4-OWNER-014"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "946ce033"
+   ],
+   "at": [
+    "e2fsprogs v1.42.8"
+   ]
+  },
+  {
+   "id": "EXT4-CP-036",
+   "change_key": "uid and gid stored by mke2fs -d and fuse2fs: 16 bits, then 32 bits",
+   "kind": "new-layout",
+   "what": "mke2fs -d and fuse2fs up to v1.45.4 stored only the low 16 bits of the source uid and gid; v1.45.5 stores 32 bits.",
+   "past_cases": [
+    "EXT4-OWNER-016"
+   ],
+   "current_cases": [
+    "EXT4-OWNER-017"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "d439ae97"
+   ],
+   "at": [
+    "e2fsprogs v1.45.5"
+   ]
+  },
+  {
+   "id": "EXT4-CP-037",
+   "change_key": "quota inodes: visible aquota file recorded in the superblock, then hidden inodes 3 and 4",
+   "kind": "new-layout",
+   "what": "tune2fs v1.42 to v1.42.4 stored the inode of a visible quota file; v1.42.5 always creates hidden quota inodes. The kernel updates a visible quota file (vfsv0) as before.",
+   "past_cases": [
+    "EXT4-QUOTA-010",
+    "EXT4-QUOTA-011"
+   ],
+   "current_cases": [
+    "EXT4-QUOTA-001"
+   ],
+   "other_cases": [
+    "EXT4-CONVERT-903"
+   ],
+   "candidates": [
+    "2e8efb87",
+    "514d5889",
+    "55f1959d"
+   ],
+   "at": [
+    "e2fsprogs v1.42.5"
+   ],
+   "areas": [
+    "EXT4-QUOTA",
+    "EXT4-CONVERT"
+   ],
+   "area_reason": "CONVERT-903 is the tune2fs conversion that replaced the QUOTA-010 form",
+   "notes": "STATE.md follow-up: the ext3 driver is a separate writer of quota content (visible quota file) up to v4.2; QUOTA-011 lists only the ext4 driver, so the ext3 range is not in this record."
+  },
+  {
+   "id": "EXT4-CP-038",
+   "change_key": "project quota inode in the usage records: counted, then left out",
+   "kind": "new-meaning",
+   "what": "e2fsprogs up to v1.46.3 counted the project quota inode in the usage of its owner ids; v1.46.4 leaves it out and v1.47.0 also leaves out the orphan file inode.",
+   "past_cases": [
+    "EXT4-QUOTA-015"
+   ],
+   "current_cases": [
+    "EXT4-QUOTA-017"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "a0eb775d"
+   ],
+   "at": [
+    "e2fsprogs v1.46.4"
+   ]
+  },
+  {
+   "id": "EXT4-CP-039",
+   "change_key": "quota usage scan: every inode with links, then root and inodes from s_first_ino",
+   "kind": "new-meaning",
+   "what": "e2fsprogs v1.42 to v1.42.4 counted every inode with a nonzero link count; v1.42.5 counts the root and inodes from s_first_ino.",
+   "past_cases": [],
+   "current_cases": [
+    "EXT4-QUOTA-016"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "e2fsprogs v1.42.5"
+   ],
+   "older_form": [
+    {
+     "from": "e2fsprogs v1.42",
+     "to": "e2fsprogs v1.42.4",
+     "writer": "mke2fs, tune2fs, e2fsck (quota_compute_usage)"
+    }
+   ],
+   "extra_evidence": [
+    {
+     "ref": "lib/quota/mkquota.c:389 quota_compute_usage",
+     "at": "v1.42.4",
+     "quote": "if (inode.i_links_count) {",
+     "claim": "older scan"
+    },
+    {
+     "ref": "lib/quota/mkquota.c:391 quota_compute_usage",
+     "at": "v1.42.5",
+     "quote": "ino >= EXT2_FIRST_INODE(fs->super)",
+     "claim": "newer scan"
+    }
+   ],
+   "notes": "STATE.md follow-up: QUOTA-016 counting before v1.42.5."
+  },
+  {
+   "id": "EXT4-CP-040",
+   "change_key": "s_max_mnt_count and s_checkinterval by mke2fs: 20 plus jitter, then periodic checks off",
+   "kind": "new-default",
+   "what": "mke2fs up to v1.41.14 wrote s_max_mnt_count 20 plus UUID-derived jitter; v1.42 writes -1 and s_checkinterval 0.",
+   "past_cases": [
+    "EXT4-SB-034"
+   ],
+   "current_cases": [
+    "EXT4-SB-033"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "1ef31db8",
+    "1b5d0cf1"
+   ],
+   "at": [
+    "e2fsprogs v1.42"
+   ]
+  },
+  {
+   "id": "EXT4-CP-041",
+   "change_key": "s_default_mount_opts by mke2fs: none, then acl and user_xattr",
+   "kind": "new-default",
+   "what": "mke2fs up to v1.41.14 wrote no default mount options; v1.42 writes acl and user_xattr.",
+   "past_cases": [
+    "EXT4-SB-058"
+   ],
+   "current_cases": [
+    "EXT4-SB-059"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "71993010",
+    "55cb1fac"
+   ],
+   "at": [
+    "e2fsprogs v1.42"
+   ]
+  },
+  {
+   "id": "EXT4-CP-042",
+   "change_key": "inline-data symlink: written by the kernel, then never",
+   "kind": "removed-form",
+   "what": "Kernels v3.8 to v5.18 wrote symlink targets of 60 bytes or more inline; v5.19 writes a block; e2fsprogs writes them from v1.43.",
+   "past_cases": [
+    "EXT4-SYMLINK-009"
+   ],
+   "current_cases": [
+    "EXT4-SYMLINK-003"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "394a3cb3"
+   ],
+   "at": [
+    "v5.19"
+   ]
+  },
+  {
+   "id": "EXT4-CP-043",
+   "change_key": "extra timestamp bits for dates before 1970: sign extension and epoch 1 1, then correct",
+   "kind": "new-meaning",
+   "what": "Kernels up to v2.6.31 sign-extended a negative tv_sec into the nanosecond bits and kernels up to v4.3 stored epoch bits 1 1 for 1901 to 1970 on 64-bit kernels; v4.4 stores epoch bits 0 0.",
+   "past_cases": [
+    "EXT4-TIME-020"
+   ],
+   "current_cases": [
+    "EXT4-TIME-002"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "3b98f980",
+    "1bed6fbf"
+   ],
+   "at": [
+    "v4.4",
+    "v2.6.32"
+   ]
+  },
+  {
+   "id": "EXT4-CP-044",
+   "change_key": "128-byte inode timestamp: low 32 bits unclamped, then clamped at 2038",
+   "kind": "new-default",
+   "what": "Kernels up to v5.3 stored the low 32 bits of a time in a 128-byte inode; v5.4 clamps at INT32_MAX.",
+   "past_cases": [
+    "EXT4-TIME-021"
+   ],
+   "current_cases": [
+    "EXT4-TIME-019"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "ae3bf221"
+   ],
+   "at": [
+    "v5.4"
+   ]
+  },
+  {
+   "id": "EXT4-CP-045",
+   "change_key": "xattr entry hash: signed name bytes, then unsigned",
+   "kind": "new-meaning",
+   "what": "Kernels up to v6.1 on signed-char architectures, and e2fsprogs v1.43 to v1.46.5, hashed the name with signed bytes; v6.2 and v1.46.6 hash unsigned.",
+   "past_cases": [
+    "EXT4-XATTR-017"
+   ],
+   "current_cases": [
+    "EXT4-XATTR-016"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "b71be887",
+    "b15eb76e"
+   ],
+   "at": [
+    "v6.2",
+    "e2fsprogs v1.46.6"
+   ]
+  },
+  {
+   "id": "EXT4-CP-046",
+   "change_key": "EA inode: Lustre-style back-reference form versus hash and reference count",
+   "kind": "new-layout",
+   "what": "debugfs set_inode_field can turn an EA inode into the Lustre-style form (back-reference in place of hash and reference count); the kernel reads it from v4.14.",
+   "past_cases": [
+    "EXT4-XATTR-027"
+   ],
+   "current_cases": [
+    "EXT4-XATTR-020"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "04eb5e10"
+   ],
+   "at": [
+    "v4.14"
+   ]
+  },
+  {
+   "id": "EXT4-CP-047",
+   "change_key": "default orphan file size of mke2fs and tune2fs: 512 blocks or num_blocks/4096, then the macro form",
+   "kind": "new-default",
+   "what": "e2fsprogs v1.47.0 to v1.47.3 gave 512 blocks for a volume of 2097152 blocks or more and num_blocks/4096 between 131072 and 2097152; v1.47.4 gives 2 blocks and num_blocks/blocksize (commit 6f03c698).",
+   "past_cases": [],
+   "current_cases": [
+    "EXT4-ORPHAN-013",
+    "EXT4-ORPHAN-014"
+   ],
+   "other_cases": [
+    "EXT4-ORPHAN-012",
+    "EXT4-ORPHAN-016"
+   ],
+   "candidates": [],
+   "at": [
+    "e2fsprogs v1.47.4"
+   ],
+   "older_form": [
+    {
+     "from": "e2fsprogs v1.47.0",
+     "to": "e2fsprogs v1.47.3",
+     "writer": "mke2fs, tune2fs (ext2fs_default_orphan_file_blocks)"
+    }
+   ],
+   "extra_evidence": [
+    {
+     "ref": "lib/ext2fs/orphan.c:222 ext2fs_default_orphan_file_blocks",
+     "at": "v1.47.0",
+     "quote": "e2_blkcnt_t blks = 512;",
+     "claim": "older default"
+    },
+    {
+     "ref": "lib/ext2fs/orphan.c:225 ext2fs_default_orphan_file_blocks",
+     "at": "v1.47.3",
+     "quote": "e2_blkcnt_t blks = 512;",
+     "claim": "older default still at v1.47.3"
+    },
+    {
+     "ref": "lib/ext2fs/orphan.c:227 ext2fs_default_orphan_file_blocks",
+     "at": "v1.47.4",
+     "quote": "EXT4_DEFAULT_ORPHAN_FILE_SIZE / fs->blocksize",
+     "claim": "newer default"
+    }
+   ],
+   "notes": "STATE.md follow-up: orphan-file sizes in v1.47.0..v1.47.3."
+  },
+  {
+   "id": "EXT4-CP-048",
+   "change_key": "zeroout limit for converting unwritten extents: fixed 7 blocks, then extent_max_zeroout_kb",
+   "kind": "new-default",
+   "what": "Kernels v2.6.26 to v3.6 zeroed up to the fixed EXT4_EXT_ZERO_LEN (7 blocks); v3.7 uses the tunable extent_max_zeroout_kb (default 32 KiB).",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-EXTENTS-023",
+    "EXT4-EXTENTS-024"
+   ],
+   "candidates": [
+    "08dec8d2"
+   ],
+   "at": [
+    "v3.7"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.28",
+     "to": "v3.6",
+     "writer": "ext4 driver"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-049",
+   "change_key": "inode flag EOFBLOCKS: set by the driver, then not used",
+   "kind": "removed-form",
+   "what": "Kernels v2.6.34 to v5.6 set EXT4_EOFBLOCKS_FL on files with blocks past EOF; v5.7 stopped.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-INODE-036",
+    "EXT4-EXTENTS-022"
+   ],
+   "candidates": [
+    "11a19218",
+    "df2bda6f"
+   ],
+   "at": [
+    "v5.7"
+   ],
+   "areas": [
+    "EXT4-INODE",
+    "EXT4-EXTENTS"
+   ],
+   "area_reason": "the same flag seen from the inode and the extent cases",
+   "older_form": [
+    {
+     "from": "v2.6.34",
+     "to": "v5.6",
+     "writer": "ext4 driver (fallocate with KEEP_SIZE)"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-050",
+   "change_key": "convert_to_initialized: new extent inserted, then boundary moved to an initialized neighbour",
+   "kind": "new-layout",
+   "what": "Kernels up to v3.1 inserted a new extent where v3.2 (left neighbour) and v3.10 (right neighbour) move the boundary.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-EXTENTS-024"
+   ],
+   "candidates": [
+    "278f205d"
+   ],
+   "at": [
+    "v3.2",
+    "v3.10"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.28",
+     "to": "v3.1",
+     "writer": "ext4 driver (left neighbour)"
+    },
+    {
+     "from": "<= v2.6.28",
+     "to": "v3.9",
+     "writer": "ext4 driver (right neighbour)"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-051",
+   "change_key": "libext2fs extent append: full block split in halves, then new empty block",
+   "kind": "new-layout",
+   "what": "libext2fs up to v1.42.11 split a full extent block in halves on append; v1.42.12 does not.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-EXTENTS-012"
+   ],
+   "candidates": [
+    "a5c24f88"
+   ],
+   "at": [
+    "e2fsprogs v1.42.12"
+   ],
+   "older_form": [
+    {
+     "from": "<= e2fsprogs v1.41.0",
+     "to": "e2fsprogs v1.42.11",
+     "writer": "libext2fs (ext2fs_extent_insert)"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-052",
+   "change_key": "inodes made by libext2fs on an extent volume: block map, then extent map",
+   "kind": "new-layout",
+   "what": "libext2fs made files by debugfs write block-mapped up to v1.41.0 and directories (mke2fs root and lost+found, debugfs mkdir) block-mapped up to v1.41.14 on a volume with extent.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-EXTENTS-001",
+    "EXT4-EXTENTS-002"
+   ],
+   "candidates": [
+    "b63f07cc",
+    "e858f9ce"
+   ],
+   "at": [
+    "e2fsprogs v1.41.1",
+    "e2fsprogs v1.42"
+   ],
+   "older_form": [
+    {
+     "from": "<= e2fsprogs v1.41.0",
+     "to": "e2fsprogs v1.41.0",
+     "writer": "debugfs write"
+    },
+    {
+     "from": "<= e2fsprogs v1.41.0",
+     "to": "e2fsprogs v1.41.14",
+     "writer": "mke2fs, debugfs mkdir"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-053",
+   "change_key": "large_file flag set by libext2fs when a size above 2 GiB is written",
+   "kind": "new-default",
+   "what": "e2fsprogs up to v1.42.8 did not set large_file when it wrote a size above 2 GiB; v1.42.9 sets it.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-FILESIZE-006"
+   ],
+   "candidates": [
+    "8580f869"
+   ],
+   "at": [
+    "e2fsprogs v1.42.9"
+   ],
+   "older_form": [
+    {
+     "from": "<= e2fsprogs v1.41.0",
+     "to": "e2fsprogs v1.42.8",
+     "writer": "debugfs write, libext2fs"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-054",
+   "change_key": "mke2fs.conf types small and floppy: inode_size 128, then 256",
+   "kind": "new-default",
+   "what": "mke2fs v1.42.2 to v1.46.3 used inode_size 128 for the small and floppy types; v1.46.4 uses 256 with the 2038 warning.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-INODE-001"
+   ],
+   "candidates": [
+    "654a2046"
+   ],
+   "at": [
+    "e2fsprogs v1.46.4"
+   ],
+   "older_form": [
+    {
+     "from": "e2fsprogs v1.42.2",
+     "to": "e2fsprogs v1.46.3",
+     "writer": "mke2fs (mke2fs.conf small and floppy)"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-055",
+   "change_key": "i_crtime set by libext2fs on new inodes",
+   "kind": "new-default",
+   "what": "libext2fs up to v1.41.0 left i_crtime zero in ext2fs_write_new_inode; v1.41.1 sets it.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-TIME-013"
+   ],
+   "candidates": [
+    "84f3a460"
+   ],
+   "at": [
+    "e2fsprogs v1.41.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= e2fsprogs v1.41.0",
+     "to": "e2fsprogs v1.41.0",
+     "writer": "libext2fs (ext2fs_write_new_inode)"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-056",
+   "change_key": "superblock time _hi byte written with the epoch bits",
+   "kind": "new-meaning",
+   "what": "e2fsprogs up to v1.47.0 wrote 0 in the _hi byte of the superblock times; v1.47.1 writes the 2-bit epoch.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-SB-046"
+   ],
+   "candidates": [
+    "587f7bc6"
+   ],
+   "at": [
+    "e2fsprogs v1.47.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= e2fsprogs v1.41.0",
+     "to": "e2fsprogs v1.47.0",
+     "writer": "mke2fs, tune2fs, e2fsck, resize2fs"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-057",
+   "change_key": "debugfs set_inode_field time fields: low 32 bits, then epoch bits",
+   "kind": "new-meaning",
+   "what": "debugfs v1.42 to v1.47.0 wrote the low 32 bits and left the extension word; v1.47.1 writes the epoch bits.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-TIME-861"
+   ],
+   "candidates": [
+    "c62966f4"
+   ],
+   "at": [
+    "e2fsprogs v1.47.1"
+   ],
+   "older_form": [
+    {
+     "from": "e2fsprogs v1.42",
+     "to": "e2fsprogs v1.47.0",
+     "writer": "debugfs set_inode_field"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-058",
+   "change_key": "block xattr entries: slot order, then sorted",
+   "kind": "new-layout",
+   "what": "libext2fs v1.43 appended block xattr entries in slot order; v1.44.0 sorts them (xattr_find_position).",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-XATTR-005",
+    "EXT4-XATTR-039"
+   ],
+   "candidates": [
+    "f96e7c47"
+   ],
+   "at": [
+    "e2fsprogs v1.44.0"
+   ],
+   "older_form": [
+    {
+     "from": "e2fsprogs v1.43",
+     "to": "e2fsprogs v1.43.9",
+     "writer": "libext2fs ext2fs_xattrs_write"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-059",
+   "change_key": "xattr block after the last block attribute moves into the inode body",
+   "kind": "new-layout",
+   "what": "libext2fs v1.43 freed the xattr block; v1.44.0 keeps an empty block.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-XATTR-702"
+   ],
+   "candidates": [
+    "0a99327a"
+   ],
+   "at": [
+    "e2fsprogs v1.44.0"
+   ],
+   "older_form": [
+    {
+     "from": "e2fsprogs v1.43",
+     "to": "e2fsprogs v1.43.9",
+     "writer": "libext2fs ext2fs_xattrs_write"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-060",
+   "change_key": "directory entry file type byte for names of 256 to 511 bytes",
+   "kind": "new-layout",
+   "what": "libext2fs up to v1.42.13 corrupted the file type byte for a name of 256 to 511 bytes (ext2fs_dirent_set_name_len); v1.43 fixes it.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-DIR-701"
+   ],
+   "candidates": [
+    "b3e1b9c3"
+   ],
+   "at": [
+    "e2fsprogs v1.43"
+   ],
+   "older_form": [
+    {
+     "from": "<= e2fsprogs v1.41.0",
+     "to": "e2fsprogs v1.42.13",
+     "writer": "libext2fs ext2fs_link, debugfs"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-061",
+   "change_key": "inode allocator skips recently deleted inode numbers on a journal-less volume",
+   "kind": "new-default",
+   "what": "Kernels up to v3.11 reused a deleted inode number at once on a volume without a journal; v3.12 skips recent ones.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-ALLOC-046"
+   ],
+   "candidates": [
+    "512c1325"
+   ],
+   "at": [
+    "v3.12"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.28",
+     "to": "v3.11",
+     "writer": "ext4 driver"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-062",
+   "change_key": "descriptor free counts: high 16 bits ignored, then used",
+   "kind": "new-meaning",
+   "what": "Kernels up to v2.6.28 did not use the high 16 bits of the descriptor free counts; v2.6.29 does.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-ALLOC-019"
+   ],
+   "candidates": [
+    "e2d0660a",
+    "0b951c06"
+   ],
+   "at": [
+    "v2.6.29"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.28",
+     "to": "v2.6.28",
+     "writer": "ext4 driver"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-063",
+   "change_key": "VALID bit on a volume without a journal",
+   "kind": "new-default",
+   "what": "Kernels up to v2.6.28 left the VALID bit set on a journal-less volume left mounted; v2.6.29 clears it.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-STATE-003"
+   ],
+   "candidates": [
+    "a1cf4e8f"
+   ],
+   "at": [
+    "v2.6.29"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.28",
+     "to": "v2.6.28",
+     "writer": "ext4 driver"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-064",
+   "change_key": "resize2fs marks ERROR_FS while it runs",
+   "kind": "new-default",
+   "what": "resize2fs up to v1.41.7 did not mark ERROR_FS during an offline resize; v1.41.8 sets it at the start and clears it at the end.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-STATE-012"
+   ],
+   "candidates": [
+    "37db11d7"
+   ],
+   "at": [
+    "e2fsprogs v1.41.8"
+   ],
+   "older_form": [
+    {
+     "from": "<= e2fsprogs v1.41.0",
+     "to": "e2fsprogs v1.41.7",
+     "writer": "resize2fs"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-065",
+   "change_key": "journal inode of mke2fs on an extent volume: block map, then extent map",
+   "kind": "new-layout",
+   "what": "mke2fs up to v1.41.0 mapped the journal inode by block map; v1.41.1 uses an extent tree when the volume has extent.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "EXT4-JOURNAL-002"
+   ],
+   "candidates": [
+    "fee31f5a"
+   ],
+   "at": [
+    "e2fsprogs v1.41.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= e2fsprogs v1.41.0",
+     "to": "e2fsprogs v1.41.0",
+     "writer": "mke2fs"
+    }
+   ]
+  },
+  {
+   "id": "EXT4-CP-066",
+   "change_key": "journal created by the ext4 driver at mount",
+   "kind": "removed-form",
+   "what": "Kernels up to v2.6.28 created the journal at mount when journal=<inum> named an empty journal inode; v2.6.29 removes the code.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "9b0750af"
+   ],
+   "at": [
+    "v2.6.29"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.28",
+     "to": "v2.6.28",
+     "writer": "ext4 driver (ext4_create_journal)"
+    }
+   ]
+  }
+ ],
+ "not_change_points": [
+  {
+   "reason": "reader, validation or refusal rule of the driver or a tool; the bytes written are the same, so no older form exists to read",
+   "candidates": [
+    "f262537d",
+    "3060cb31",
+    "3d23be22",
+    "add6efe7",
+    "d558a2d9",
+    "48dc41e1",
+    "23a8a009",
+    "57bf68d8",
+    "18c05fef",
+    "bc175b19",
+    "c170333b",
+    "2cd0243d",
+    "5a7443d2",
+    "14dc16d1",
+    "20c6d118",
+    "589e1511"
+   ]
+  },
+  {
+   "reason": "the change is before the cut-off, so the older form is out of scope",
+   "candidates": [
+    "9a021ccd",
+    "c411d95a",
+    "1e3ce954",
+    "62a5d364",
+    "e47e1425",
+    "113eb5aa",
+    "03990788",
+    "a94254bd",
+    "b77d3d8d",
+    "924104e2"
+   ]
+  },
+  {
+   "reason": "same bytes on disk (naming, code path, or who sets the field); no different form",
+   "candidates": [
+    "e2fc95d1",
+    "0a4a5686",
+    "2dfd06af",
+    "1ab5bd36",
+    "79987d93",
+    "ffa6161c",
+    "c137e1cd",
+    "7a77b8c7",
+    "9001c2a4",
+    "ff85d326"
+   ]
+  },
+  {
+   "reason": "introduction, tool capability or description only; the text names no older written form",
+   "candidates": [
+    "c62b9ac2",
+    "1223591a",
+    "74157df8",
+    "89c933ec",
+    "acc83edc",
+    "1f3a9dd4",
+    "d27601c2",
+    "60cf17e3",
+    "b8b455dd",
+    "d88d6e68",
+    "fa464b7e",
+    "352e62e3",
+    "488d98f2",
+    "94a09b2c"
+   ]
+  }
+ ],
+ "rejected": [
+  {
+   "reason": "marked unverified by its author, or its evidence is a path and symbol without a line: no cited source line to tie the claim to",
+   "candidates": [
+    "8379276c",
+    "77478af4",
+    "ec57d830",
+    "16027981",
+    "2ac5b781",
+    "2e916829",
+    "49616a9f",
+    "3c2535d7",
+    "8ba537cf",
+    "7fa79bee",
+    "69e13b75",
+    "83b4123a",
+    "a7ca986e",
+    "d02f270e",
+    "31c17c30",
+    "48a30baa",
+    "5aa4f57b"
+   ]
+  }
+ ]
+}

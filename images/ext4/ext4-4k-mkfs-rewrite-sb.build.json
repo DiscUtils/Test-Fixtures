@@ -1,0 +1,275 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-mkfs-rewrite-sb",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T20:16:13.589Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-mkfs-rewrite-sb-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:13.590Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:13.658Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "6a1f0c2e-5b7d-4c11-9e3a-0f0000004031",
+        "-E",
+        "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004032",
+        "-L",
+        "mkfsS4k",
+        "-O",
+        "^has_journal,^orphan_file",
+        "$WORK/ext4-4k-mkfs-rewrite-sb-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:13.668Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-082"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:16:13.737Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-mkfs-rewrite-sb-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:15.986Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:15.610Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:15.666Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:15.788Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:15.792Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:15.907Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:15.912Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:16.040Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:16.049Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:16.168Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:18.708Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-mkfs-rewrite-sb-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-mkfs-rewrite-sb",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:20.978Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-082"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:16:20.538Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:20.576Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:20.697Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-082"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:20.702Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-082"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:16:20.828Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:20.833Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:20.966Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:20.976Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:21.197Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T20:16:21.287Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mke2fs",
+        "-S",
+        "-F",
+        "-t",
+        "ext4",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "6a1f0c2e-5b7d-4c11-9e3a-0f0000004031",
+        "-E",
+        "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004032",
+        "-L",
+        "mkfsS4k",
+        "-O",
+        "has_journal,^orphan_file,^quota",
+        "$WORK/ext4-4k-mkfs-rewrite-sb-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:16:21.298Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-082"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:16:21.381Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: mke2fs -S -F -t ext4 -b 4096 -I 256 -i 16384 -U 6a1f0c2e-5b7d-4c11-9e3a-0f0000004031 -E hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004032 -L mkfsS4k -O has_journal,^orphan_file,^quota $WORK/ext4-4k-mkfs-rewrite-sb-img0.dd",
+      "cases_introduced": [
+        "EXT4-JOURNAL-082"
+      ]
+    }
+  ]
+}

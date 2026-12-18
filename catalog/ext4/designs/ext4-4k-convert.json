@@ -1,0 +1,25 @@
+{
+ "slug": "ext4-4k-convert",
+ "purpose": "Volume made as ext3 (no extent, uninit_bg, flex_bg or sparse_super, 256 blocks per group), then given extent, uninit_bg, flex_bg and sparse_super by tune2fs on the unmounted image, with files written before and after: block-mapped and extent-mapped inodes side by side, flex_bg with log 0, and backups in groups that sparse_super no longer lists.",
+ "configuration": {
+  "size": "16M",
+  "format": ["mkfs.ext4", "-t", "ext3", "-b", "4096", "-I", "256", "-i", "16384", "-g", "256",
+             "-U", "5e2b9c14-a73d-4f08-8d61-0b3e7a95c2f6", "-E", "hash_seed=c81f4d37-6a2e-49b5-9e03-d57b1a6c8e24",
+             "-L", "convert4k", "-O", "^sparse_super,^resize_inode"],
+  "mount": []
+ },
+ "kernel_warnings_expected": true,
+ "steps": [
+  {"case": ["EXT4-CONVERT-001", "EXT4-CONVERT-003", "EXT4-CONVERT-004", "EXT4-CONVERT-011"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CONVERT-001", "$MOUNT/cases/EXT4-CONVERT-003", "$MOUNT/cases/EXT4-CONVERT-004", "$MOUNT/cases/EXT4-CONVERT-011"]},
+  {"case": ["EXT4-CONVERT-001"],
+   "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CONVERT-001/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-CONVERT-001/subject", "--size", "60000"]},
+  {"case": ["EXT4-CONVERT-001"], "argv": ["mkdir", "$MOUNT/cases/EXT4-CONVERT-001/olddir"]},
+  {"where": "host", "case": [], "may_fail": true, "argv": ["e2fsck", "-fp", "$IMG"]},
+  {"where": "host", "case": ["EXT4-CONVERT-001", "EXT4-CONVERT-003", "EXT4-CONVERT-004", "EXT4-CONVERT-011"],
+   "argv": ["tune2fs", "-O", "extent,uninit_bg,flex_bg,sparse_super", "$IMG"]},
+  {"case": ["EXT4-CONVERT-001"],
+   "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CONVERT-001/newer", "--seed", "$SEED", "--identity", "/cases/EXT4-CONVERT-001/newer", "--size", "60000"]},
+  {"case": ["EXT4-CONVERT-001"], "argv": ["mkdir", "$MOUNT/cases/EXT4-CONVERT-001/newdir"]}
+ ]
+}

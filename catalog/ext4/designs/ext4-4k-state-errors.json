@@ -1,0 +1,82 @@
+{
+ "slug": "ext4-4k-state-errors",
+ "purpose": "Volume with ERROR_FS set and a full error record in the superblock, written on the host after the last mount: count 2, different first and last records, 32-byte function names without a terminator, non-zero time high words and error code 5.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7e2c4a95-0b18-4d73-a6f9-31c8d5e0b274",
+   "-E",
+   "hash_seed=c3190f6a-85d2-4e47-b1a3-9d6e2f04a8c1",
+   "-L",
+   "stateerrors"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-STATE-005",
+    "EXT4-STATE-006",
+    "EXT4-STATE-007",
+    "EXT4-STATE-015"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-STATE-005",
+    "$MOUNT/cases/EXT4-STATE-006",
+    "$MOUNT/cases/EXT4-STATE-007",
+    "$MOUNT/cases/EXT4-STATE-015"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-STATE-005",
+    "EXT4-STATE-006"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-state-errors.error-state-count-and-first-and-last-fields-first-pass.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-STATE-007",
+    "EXT4-STATE-015"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-state-errors.zap-block-writes-last-function-name-bytes-and-error-codes.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-STATE-005"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-state-errors.rewrite-error-count-so-the-superblock-checksum-is-recomputed.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

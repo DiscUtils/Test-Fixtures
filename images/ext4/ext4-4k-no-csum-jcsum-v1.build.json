@@ -1,0 +1,314 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-no-csum-jcsum-v1",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:50:55.682Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-no-csum-jcsum-v1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:50:55.683Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:50:55.763Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "^metadata_csum,^metadata_csum_seed",
+        "-U",
+        "2d0e7c72-8010-4af8-beeb-a1a50fc67130",
+        "-E",
+        "hash_seed=252edfe8-de13-4514-8e13-b57545409bff",
+        "-L",
+        "nocsumjv1",
+        "$WORK/ext4-4k-no-csum-jcsum-v1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:50:55.789Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-014",
+        "EXT4-JOURNAL-075"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:50:55.871Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-csum-jcsum-v1-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "journal_checksum"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:50:58.822Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:50:58.087Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "journal_checksum",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:50:58.168Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:50:58.349Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:50:58.357Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:50:58.541Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:50:58.580Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:50:58.777Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:50:58.801Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:50:59.096Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:50:59.201Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-csum-jcsum-v1-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "journal_checksum",
+        "--seed",
+        "ext4-4k-no-csum-jcsum-v1",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:07.641Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-014",
+        "EXT4-JOURNAL-075"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:02.097Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "journal_checksum",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:02.238Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:02.903Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-014",
+        "$MOUNT/cases/EXT4-JOURNAL-075"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:02.949Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-014",
+        "EXT4-JOURNAL-075"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:03.574Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-JOURNAL-014/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:03.595Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:04.330Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:04.397Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:04.808Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:04.827Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:05.413Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:05.452Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:08.473Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:08.740Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-no-csum-jcsum-v1.one-transaction-written-into-the-journal-with-a-version-1-commit-checksum.debugfs",
+        "$WORK/ext4-4k-no-csum-jcsum-v1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:08.814Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-075"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:09.114Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-no-csum-jcsum-v1.commit-block-checksum-type-size-and-first-checksum-word-zeroed-in-journal-block-3.debugfs",
+        "$WORK/ext4-4k-no-csum-jcsum-v1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:09.126Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-075"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:09.348Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-4k-no-csum-jcsum-v1.one-transaction-written-into-the-journal-with-a-version-1-commit-checksum.debugfs $WORK/ext4-4k-no-csum-jcsum-v1-img0.dd; debugfs -w -f catalog/ext4/designs/ext4-4k-no-csum-jcsum-v1.commit-block-checksum-type-size-and-first-checksum-word-zeroed-in-journal-block-3.debugfs $WORK/ext4-4k-no-csum-jcsum-v1-img0.dd",
+      "cases_introduced": [
+        "EXT4-JOURNAL-075"
+      ]
+    }
+  ]
+}

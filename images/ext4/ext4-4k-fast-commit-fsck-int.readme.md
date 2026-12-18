@@ -1,0 +1,5 @@
+# ext4-4k-fast-commit-fsck-int
+
+**Facts** (generated from the build log and the tally): a 16 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, fast_commit, filetype, flex_bg, has_journal, huge_file, large_file, metadata_csum, metadata_csum_seed, needs_recovery, orphan_file, orphan_present, resize_inode, sparse_super; a journal of 1040 blocks.
+
+A fast_commit volume that lost power after fsyncs (a file, then a hard link to it) and was then opened by `e2fsck -f -y`, which was aborted by the test_io channel at the second write of inode table block 35, during the replay. The superblock now has s_state 0x0023 (valid, errors, fast-commit replay in progress) with needs_recovery still set. The primary superblock checksum was recomputed afterwards by `debugfs -n -w` (same state value), because the aborted run left it stale; the block bitmap checksum of group 0 does not match its bitmap, which the replay's block writes left behind, so a full dumpe2fs on this image exits non-zero.

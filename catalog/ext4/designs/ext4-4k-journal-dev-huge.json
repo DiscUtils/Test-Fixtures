@@ -1,0 +1,19 @@
+{
+  "slug": "ext4-4k-journal-dev-huge",
+  "purpose": "Volume with 4 KiB blocks whose external journal device holds 10,485,760 blocks (a 40 GiB device made by mke2fs -O journal_dev, sparse: lazy_journal_init), above the 10,240,000-block maximum figure_journal_size sets for an internal journal: create_journal_dev takes the whole device as the journal, so the journal superblock's s_maxlen is above that bound.",
+  "configuration": {
+    "size": "16M",
+    "journal_device": {
+      "format": ["mke2fs", "-O", "journal_dev", "-b", "4096", "-E", "lazy_journal_init=1", "-U", "f2a8c613-0b7d-4e59-9c14-7d3e85b2a6f0",
+                 "-L", "jdevhuge"],
+      "size": "40G"
+    },
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "1e9c5b27-d4a3-4f08-86b1-c0a72e3f9d54",
+               "-E", "hash_seed=a3d06f81-5c2e-4b97-9f4a-e81b27c05d36", "-L", "extjrnlhuge", "-J", "device=@LOOP@"],
+    "mount": ["journal_path=/dev/vdb"]
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-100"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-100"]},
+    {"argv": ["sync", "-f", "$MOUNT"]}
+  ]
+}

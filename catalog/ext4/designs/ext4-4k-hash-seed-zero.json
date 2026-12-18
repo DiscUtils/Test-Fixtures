@@ -1,0 +1,15 @@
+{
+  "slug": "ext4-4k-hash-seed-zero",
+  "purpose": "Volume with an all-zero s_hash_seed, zeroed before the driver grew a directory into an htree.",
+  "configuration": {
+    "size": "8",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "d1a68e3f-9b52-4c07-a4e9-5f2b70c3d891",
+               "-E", "hash_seed=4b9d27a0-e6c1-4f38-8a53-b0d9e1c74f26", "-L", "hashseedzero"],
+    "mount": []
+  },
+  "steps": [
+    {"where": "host", "case": ["EXT4-HTREE-010"], "argv": ["debugfs", "-w", "-R", "ssv hash_seed null", "$IMG"]},
+    {"case": ["EXT4-HTREE-010"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-HTREE-010/subject"]},
+    {"case": ["EXT4-HTREE-010"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-HTREE-010/subject", "--count", "400", "--seed", "$SEED", "--name-len", "40", "--identity-root", "/cases/EXT4-HTREE-010/subject"]}
+  ]
+}

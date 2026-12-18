@@ -1,0 +1,21 @@
+{
+ "slug": "ext4-4k-convert-off",
+ "purpose": "Metadata_csum volume with a 300-entry directory the driver indexed and a few other directories, then dir_index, filetype and resize_inode cleared by tune2fs on the unmounted image: the former htree is rewritten as leaf blocks with dirent tails, dirents keep their type bytes, and the reserved GDT blocks stay.",
+ "configuration": {
+  "size": "8M",
+  "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+             "-U", "a47d1e90-3b58-4c26-b9f7-6e02c8d5a413", "-E", "hash_seed=2f96b0d8-e154-4a7c-8c39-91d3a5f7e60b,resize=16777216",
+             "-L", "convoff4k", "-O", "has_journal,resize_inode,dir_index,filetype,metadata_csum"],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-CONVERT-010", "EXT4-CONVERT-012", "EXT4-HTREE-023"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CONVERT-010/subject", "$MOUNT/cases/EXT4-CONVERT-012", "$MOUNT/cases/EXT4-HTREE-023"]},
+  {"case": ["EXT4-CONVERT-010"], "argv": ["touch", "$MOUNT/cases/EXT4-CONVERT-010/subject/a"]},
+  {"case": ["EXT4-HTREE-023"],
+   "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-HTREE-023/subject", "--count", "300", "--seed", "$SEED", "--name-len", "60", "--prefix", "f", "--identity-root", "/cases/EXT4-HTREE-023/subject"]},
+  {"where": "host", "case": [], "may_fail": true, "argv": ["e2fsck", "-fp", "$IMG"]},
+  {"where": "host", "case": ["EXT4-CONVERT-010", "EXT4-CONVERT-012", "EXT4-HTREE-023"],
+   "argv": ["tune2fs", "-O", "^dir_index,^filetype,^resize_inode", "$IMG"]}
+ ]
+}

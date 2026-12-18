@@ -1,0 +1,65 @@
+{
+ "slug": "ext4-4k-inode-high",
+ "purpose": "64bit volume of 8 TiB with 4 KiB blocks and -i 1024 (131072 groups of 32752 inodes, 4292870144 inodes), sparse, inode tables left unwritten (lazy_itable_init, noinit_itable): a regular file whose inode number is above 2^31, near 2^32. /cases carries EXT4_TOPDIR_FL, so the driver's orlov allocator places /cases/EXT4-INODE-008 at the flex group its name hashes to under the pinned hash seed (8190 of 8192), and the file follows its parent.",
+ "configuration": {
+  "size": "8T",
+  "exact_size": true,
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "1024",
+   "-U",
+   "4c7e2a90-1b3d-4f65-a8e2-6d0f9b13c574",
+   "-E",
+   "hash_seed=8e0d4b31-77a2-4c19-b6f5-000000025255,lazy_itable_init=1,lazy_journal_init=1",
+   "-L",
+   "inodehigh",
+   "-O",
+   "64bit"
+  ],
+  "mount": [
+   "noinit_itable"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "chattr",
+    "+T",
+    "$MOUNT/cases"
+   ],
+   "case": [
+    "EXT4-INODE-008"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-INODE-008"
+   ],
+   "case": [
+    "EXT4-INODE-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INODE-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INODE-008/subject",
+    "--size",
+    "5000"
+   ],
+   "case": [
+    "EXT4-INODE-008"
+   ]
+  }
+ ]
+}

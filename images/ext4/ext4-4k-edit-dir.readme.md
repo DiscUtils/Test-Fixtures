@@ -1,0 +1,5 @@
+# ext4-4k-edit-dir
+
+**Facts** (generated from the build log and the tally): a 24 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, huge_file, large_file, resize_inode, sparse_super; no journal.
+
+Directory states made by debugfs on the unmounted volume, which has neither a journal nor metadata_csum so that raw block edits leave no stale checksum. EXT4-DIR-018 holds four directories with one entry each whose name is 300 (subject), 257, 511 and 600 bytes, written by debugfs write so that name_len keeps only the low byte; debugfs and the tally report those lengths as 44, 1, 255 and 88, so the case's rule (name_len_max>=257) does not find them. EXT4-DIR-021 has a directory whose first file entry has file type 0, EXT4-DIR-022 a 3-block directory of 400 entries whose first block is a dx root and whose flags were set to 0x80000, and EXT4-LINK-006 a directory moved from a/ to its parent while its dot-dot still names a/ (a/ is empty, link counts unchanged).

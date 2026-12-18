@@ -1,0 +1,16 @@
+{
+  "slug": "ext4-4k-state-freeze",
+  "purpose": "Volume frozen (FIFREEZE) while three unlinked files are held open, then the power cut: the superblock says clean (no needs_recovery) and the journal is empty, yet the orphans of the open files remain.",
+  "configuration": {
+    "size": "8M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "9a3c76cf-36ff-4ae8-a619-3ae0a2c426e9",
+               "-E", "hash_seed=06bdee09-4f8f-4cec-b58e-7e465fe6a14b", "-L", "frozen"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-STATE-004"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-STATE-004"]},
+    {"case": ["EXT4-STATE-004"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-STATE-004", "--count", "3", "--size", "5000", "--seed", "$SEED", "--identity-root", "/cases/EXT4-STATE-004/subject"]},
+    {"case": ["EXT4-STATE-004"], "argv": ["$FSOP", "freeze", "$MOUNT"]},
+    {"crash": "poweroff", "case": ["EXT4-STATE-004"]}
+  ]
+}

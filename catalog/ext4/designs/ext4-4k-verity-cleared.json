@@ -1,0 +1,31 @@
+{
+ "slug": "ext4-4k-verity-cleared",
+ "purpose": "An fs-verity file on a volume whose superblock verity feature was cleared afterwards.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "17f4a9c6-8d20-4e53-a1b7-9c3e05d82f64",
+   "-E",
+   "hash_seed=b05d7e31-96a4-4c82-8f1d-e72a4c93b650",
+   "-L",
+   "veritycl4k",
+   "-O",
+   "verity,extent"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-VERITY-026"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-VERITY-026"]},
+  {"case": ["EXT4-VERITY-026"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-VERITY-026/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-VERITY-026/subject", "--size", "40960"]},
+  {"case": ["EXT4-VERITY-026"], "argv": ["$FSOP", "verity", "$MOUNT/cases/EXT4-VERITY-026/subject"]},
+  {"where": "host", "case": ["EXT4-VERITY-026"], "argv": ["debugfs", "-w", "-R", "feature ^verity", "$IMG"]}
+ ]
+}

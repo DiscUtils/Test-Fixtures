@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-build-4.schema.json",
+  "title": "Fixture build record (<slug>.build.json), version 4",
+  "description": "How a fixture was made (fixture.md section 5): the tools with their pinned versions, and the logger's merged action log. The log is the recipe and the irreplaceable record of the fixture: replay.py rebuilds the image from its run entries, and every other sidecar is regenerated from the image and the log. The cases the build aimed at are the union of the steps' `cases_introduced`. The log's timestamps are the only times in a fixture's sidecars; there are no machine names and no absolute paths of the machine that built it.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "fixture",
+    "catalog",
+    "dependencies",
+    "log"
+  ],
+  "properties": {
+    "$schema": {
+      "description": "The relative path from this file's folder to this schema file (from images/<catalog>/: ../../schemas/fixture-build-4.schema.json), so editors find it offline. The schema's $id is its identity.",
+      "type": "string",
+      "pattern": "^(\\.\\./)*schemas/fixture-build-4\\.schema\\.json$"
+    },
+    "fixture": {
+      "description": "The fixture this file belongs to: its slug, <catalog>-<configuration>-<content> (lowercase letters, digits and hyphens, at least three parts, at most 40 characters, starting with the catalog name). Every file of the fixture starts with it and names it, so files can be linked by it.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+){2,}$",
+      "maxLength": 40
+    },
+    "catalog": {
+      "description": "The catalog the fixture belongs to: the name of catalog/<name>/, whose cases and rules it holds, and of its folder images/<name>/ (lowercase letters and digits: ext4, vhdx, ntfs). It names the catalog, not the format of the image's bytes: a fixture of the vhdx catalog may hold an ext4 file system.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+$"
+    },
+    "dependencies": {
+      "description": "The external tools that made the image, from their own output (`mkfs.ext4 -V`, `uname -r` in the build VM), with the pinned source.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "role"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "description": "The version the tool reports.",
+            "type": "string",
+            "minLength": 1
+          },
+          "pin": {
+            "description": "The pinned source: a tag, a commit, a tarball hash.",
+            "type": "string"
+          },
+          "role": {
+            "description": "What the tool did: `format-tool`, `driver`, `vm`.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "log": {
+      "description": "Every action of the build: each command run, each manual or GUI action and each step the commands do not show as a note; the entries of every host and build VM merged by time. A field edit after the build is a logged run like any other. Empty for a fixture that shares another fixture's image and builds nothing (its `note` says whose image it reads).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/logEntry"
+      }
+    },
+    "note": {
+      "description": "Why the fixture has no build steps of its own: it reads another fixture's image (\"reads ext4-4k-crypt's image with the keys loaded\"). Absent for a fixture that was built.",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "caseId": {
+      "description": "A catalog record ID: EXT4-EXTENTS-003.",
+      "type": "string",
+      "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*-[0-9]{3,}$"
+    },
+    "time": {
+      "description": "UTC, ISO 8601 with milliseconds and Z: 2026-12-20T09:40:01.120Z.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "on": {
+      "description": "The role of the machine or context that ran the entry, never a machine name. An open set: the values below, or another lowercase role word.",
+      "anyOf": [
+        {
+          "const": "linux-host",
+          "description": "The Linux build host (WSL on the build machine): format tools, field edits, the vm-run.sh call."
+        },
+        {
+          "const": "build-vm",
+          "description": "The QEMU/KVM build VM booted with the pinned kernel: its entries are merged in from the VM's own record, and replay.py runs them in one VM boot per vm-run.sh call."
+        },
+        {
+          "const": "windows-host",
+          "description": "A Windows host: PowerShell cmdlets (New-VHD), Hyper-V Manager."
+        },
+        {
+          "const": "hyperv-vm",
+          "description": "A Hyper-V guest the build drives."
+        },
+        {
+          "const": "remote",
+          "description": "Another machine the build moved to."
+        },
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        }
+      ]
+    },
+    "logEntry": {
+      "description": "One action. `run`: a command that ran to its end. `start` and `stop`: a process that stays up while other entries run (a FUSE mount, a VM a debugger drives), one name. `note`: free text for a step the commands do not show (a manual or GUI action, or work moving to another machine: \"formatting the base disk on the Hyper-V guest now\").",
+      "type": "object",
+      "required": [
+        "timestamp",
+        "on",
+        "kind"
+      ],
+      "properties": {
+        "timestamp": {
+          "description": "When the action started (UTC).",
+          "$ref": "#/$defs/time"
+        },
+        "on": {
+          "$ref": "#/$defs/on"
+        },
+        "kind": {
+          "enum": [
+            "run",
+            "start",
+            "stop",
+            "note"
+          ]
+        },
+        "name": {
+          "description": "The name that ties a `start` to its `stop`.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        },
+        "shell": {
+          "description": "The shell that ran `argv` when it is not a plain process: `powershell` for a cmdlet such as New-VHD with its parameters. Absent for a plain process.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "argv": {
+          "description": "The command and its arguments as a list, exactly as run (no shell quoting): names with spaces, quotes or Unicode stay exact, and the log can be replayed and translated into a parser's write calls. Paths use the placeholder set of fixture.md (`$REPO`, `$WORK`, `$MOUNT`, `$TOOLS`, each followed by a relative path), never a path of the machine that built it; a program on PATH is named by its bare name.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "pid": {
+          "description": "The process id of a started process.",
+          "type": "integer"
+        },
+        "exit": {
+          "description": "The exit code (-1 when a stopped process gave none).",
+          "type": "integer"
+        },
+        "ended": {
+          "description": "When a run, or a stopped process, ended (UTC).",
+          "$ref": "#/$defs/time"
+        },
+        "killed": {
+          "description": "true when `stop` had to end the process itself.",
+          "const": true
+        },
+        "text": {
+          "description": "The note: what was done by hand, or what the commands do not show. Paths use the placeholder set of fixture.md (`$REPO`, `$WORK`, `$MOUNT`, `$TOOLS`, each followed by a relative path), never a path of the machine that built it; a program on PATH is named by its bare name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "cases_introduced": {
+          "description": "The IDs of the cases this step aims to make (a tag only, never a location); absent when it aims at none. The fixture's aimed cases are the union over its log.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/caseId"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "run"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "argv",
+              "exit",
+              "ended"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "start"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name",
+              "argv",
+              "pid"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "stop"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name",
+              "exit",
+              "ended"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "note"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

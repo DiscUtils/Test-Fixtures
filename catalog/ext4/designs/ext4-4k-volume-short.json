@@ -1,0 +1,61 @@
+{
+ "slug": "ext4-4k-volume-short",
+ "purpose": "A volume shorter than its image file: a 32 MiB image whose superblock counts 4096 blocks of 4 KiB (16 MiB), so the last 16 MiB of the file belong to no block group.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "5b2e91c4-7d03-4a68-9c1f-e4a8d27b6053",
+   "-E",
+   "hash_seed=0c97d3a5-18e6-4f2b-b4d0-62a1f8e3c795",
+   "-L",
+   "volshort4k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-GEOM-009"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-GEOM-009"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-GEOM-009"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-volume-short.shrink-the-block-count-to-4096-and-fix-the-free-counts.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-GEOM-009"
+   ],
+   "may_fail": true,
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "$IMG"
+   ]
+  }
+ ]
+}

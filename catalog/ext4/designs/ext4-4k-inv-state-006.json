@@ -1,0 +1,103 @@
+{
+ "slug": "ext4-4k-inv-state-006",
+ "purpose": "Break of EXT4-INV-STATE-006: s_orphan_file_inum set to 11 (lost+found) on a volume without the orphan_file feature.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-g",
+   "256",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-0f0000010211",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000010212",
+   "-L",
+   "orphans",
+   "-O",
+   "has_journal,^orphan_file"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "ssv state 5",
+    "$IMG"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ORPHAN-002"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/cases/EXT4-ORPHAN-002",
+    "--count",
+    "3",
+    "--size",
+    "9000",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/EXT4-ORPHAN-002/subject"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ORPHAN-027"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/cases/EXT4-ORPHAN-027",
+    "--count",
+    "1",
+    "--size",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "checkpoint",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "poweroff"
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-STATE-006"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-state-006.orphan-file-inum-11-no-feature.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "kernel_warnings_expected": true
+}

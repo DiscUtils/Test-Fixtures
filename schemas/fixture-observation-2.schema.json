@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-observation-2.schema.json",
+  "title": "Observation of a fixture (.corpus-work/<catalog>/observe/<slug>.observation.json), version 2",
+  "description": "What the observe script saw (fixture.md section 7): the image hashes before and after, per case the proof's verdict and exit codes and the reader's and checker's words, and the second oracle's disagreements. A work file, not a fixture sidecar: compare.py and prove.py read it, and it keeps where and when it was taken.",
+  "type": "object",
+  "required": [
+    "fixture",
+    "where",
+    "timestamp",
+    "images",
+    "cases",
+    "disagreements"
+  ],
+  "properties": {
+    "$schema": {
+      "description": "The relative path from this file's folder to this schema file (from images/<catalog>/: ../../schemas/fixture-observation-2.schema.json). The schema's $id is its identity.",
+      "type": "string",
+      "pattern": "^(\\.\\./)*schemas/fixture-observation-2\\.schema\\.json$"
+    },
+    "fixture": {
+      "description": "The fixture this file belongs to: its slug, <catalog>-<configuration>-<content> (lowercase letters, digits and hyphens, at least three parts, at most 40 characters, starting with the catalog name). Every file of the fixture starts with it and names it, so files can be linked by it.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+){2,}$",
+      "maxLength": 40
+    },
+    "where": {
+      "description": "The machine (`host`), the route, the origin driver (`driver`) and the tools.",
+      "type": "object"
+    },
+    "timestamp": {
+      "description": "When it was taken (UTC).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "images": {
+      "description": "Image file to its hash before and after observing: a hash that changed fails the fixture.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "sha256_before",
+          "sha256_after"
+        ],
+        "properties": {
+          "sha256_before": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sha256_after": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*-[0-9]{3,}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "present",
+          "proof"
+        ],
+        "properties": {
+          "present": {
+            "description": "The proof's verdict on `subject` (the tally's, for a fixture built from a design); null when the case has no proof.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "proof": {
+            "description": "The proof's exit codes on `subject` and `control` (null: no proof, or no control object); `control_from` `checked`: the control is the copy after the checker's repair run.",
+            "type": "object",
+            "required": [
+              "subject"
+            ],
+            "properties": {
+              "subject": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "control": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "control_from": {
+                "const": "checked"
+              }
+            },
+            "additionalProperties": false
+          },
+          "proof_output": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reader": {
+            "description": "A reader word of record-format section 7.",
+            "type": "string"
+          },
+          "checker": {
+            "description": "A checker word of record-format section 7.",
+            "type": "string"
+          },
+          "isolated": {
+            "description": "The words of an isolated scratch fixture: {\"reader\", \"checker\", \"fixture\"} (`fixture`: its slug).",
+            "type": "object"
+          }
+        }
+      }
+    },
+    "disagreements": {
+      "description": "Facts both the view and the dump report and on which they differ.",
+      "type": "array"
+    },
+    "dump_self_inconsistent": {
+      "description": "Where the dump's rendering of a field disagrees with its own raw value.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "fact",
+          "raw",
+          "rendered",
+          "cause"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "fact": {
+            "type": "string"
+          },
+          "raw": {
+            "type": "string"
+          },
+          "rendered": {
+            "type": "string"
+          },
+          "decoded": {
+            "type": "string"
+          },
+          "cause": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

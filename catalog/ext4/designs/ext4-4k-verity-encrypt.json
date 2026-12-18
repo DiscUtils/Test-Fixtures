@@ -1,0 +1,32 @@
+{
+ "slug": "ext4-4k-verity-encrypt",
+ "purpose": "A 40960-byte fs-verity file inside an encrypted directory: Merkle tree and descriptor stored encrypted.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "c71d0a58-3e96-4b24-8f7c-a5e2091d6b34",
+   "-E",
+   "hash_seed=92e6b4d0-a183-4c57-b9f2-6d05e7a1c38f",
+   "-L",
+   "verityenc4k",
+   "-O",
+   "verity,extent,encrypt"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-VERITY-017"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-VERITY-017/subject"]},
+  {"case": ["EXT4-VERITY-017"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-VERITY-017/subject", "--seed", "$SEED", "--version", "2"]},
+  {"case": ["EXT4-VERITY-017"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-VERITY-017/subject/file", "--seed", "$SEED", "--identity", "/cases/EXT4-VERITY-017/subject/file", "--size", "40960"]},
+  {"case": ["EXT4-VERITY-017"], "argv": ["$FSOP", "verity", "$MOUNT/cases/EXT4-VERITY-017/subject/file"]},
+  {"argv": ["touch", "$MOUNT/cases/EXT4-VERITY-017/subject/n1", "$MOUNT/cases/EXT4-VERITY-017/subject/n2", "$MOUNT/cases/EXT4-VERITY-017/subject/n3", "$MOUNT/cases/EXT4-VERITY-017/subject/n4", "$MOUNT/cases/EXT4-VERITY-017/subject/n5", "$MOUNT/cases/EXT4-VERITY-017/subject/n6", "$MOUNT/cases/EXT4-VERITY-017/subject/n7", "$MOUNT/cases/EXT4-VERITY-017/subject/n8"]}
+ ]
+}

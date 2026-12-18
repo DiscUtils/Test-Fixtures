@@ -1,0 +1,16 @@
+{
+  "slug": "ext4-4k-swap-boot",
+  "purpose": "Boot loader inode 5 filled by EXT4_IOC_SWAP_BOOT: it takes over the extent tree, size and block count of a 20000-byte regular file, which is left empty.",
+  "configuration": {
+    "size": "8M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "c7507fbc-67e3-40bd-b0bd-8f7ad8126c9a",
+               "-E", "hash_seed=43b02c50-b9a9-4b93-8929-f766982d2d79", "-L", "swapboot"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-SPECIAL-006"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-SPECIAL-006"]},
+    {"case": ["EXT4-SPECIAL-006"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-SPECIAL-006/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-SPECIAL-006/subject", "--size", "20000"]},
+    {"case": ["EXT4-SPECIAL-006"], "argv": ["sync", "$MOUNT/cases/EXT4-SPECIAL-006/subject"]},
+    {"case": ["EXT4-SPECIAL-006"], "argv": ["$FSOP", "swap-boot", "$MOUNT/cases/EXT4-SPECIAL-006/subject"]}
+  ]
+}

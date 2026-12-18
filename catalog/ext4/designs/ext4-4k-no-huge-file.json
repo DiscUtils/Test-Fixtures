@@ -1,0 +1,117 @@
+{
+ "slug": "ext4-4k-no-huge-file",
+ "purpose": "A volume formatted without huge_file: a sparse extent file of 1.5 TiB with one data block at its end, a plain file with allocated blocks, and a file whose inode carries the huge_file flag and a non-zero i_blocks_high that the driver should ignore.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "^huge_file",
+   "-U",
+   "c4a17d92-3e68-45b0-b9f3-8d2a60e15c77",
+   "-E",
+   "hash_seed=58e0b2a4-97c1-4d36-a2f8-6b3d19c0f4e5",
+   "-L",
+   "nohugefile4k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-FILESIZE-004",
+    "EXT4-INODE-009",
+    "EXT4-INODE-033"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FILESIZE-004",
+    "$MOUNT/cases/EXT4-INODE-009",
+    "$MOUNT/cases/EXT4-INODE-033"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FILESIZE-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FILESIZE-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FILESIZE-004/subject",
+    "--ranges",
+    "1649267437568:4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INODE-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INODE-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INODE-009/subject",
+    "--size",
+    "40960"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INODE-033"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INODE-033/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INODE-033/subject",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INODE-033"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-R",
+    "set_inode_field /cases/EXT4-INODE-033/subject blocks 0x100000008",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INODE-033"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-R",
+    "set_inode_field /cases/EXT4-INODE-033/subject flags 0x000C0000",
+    "$IMG"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+# ext4-1k-inv-layout-025
+
+**Facts** (generated from the build log and the tally): a 2 MiB image; ext4 with 1 KiB blocks, 256-byte inodes; features dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, huge_file, large_file, metadata_csum, metadata_csum_seed, sparse_super, sparse_super2; no journal.
+
+Break of EXT4-INV-LAYOUT-025: with 8 blocks per group and 255 groups of 32-byte descriptors, group 0 (blocks 1-8) has the superblock at block 1 and descriptor blocks 2-9, so the descriptor run spills one block into group 1. The stock mke2fs refuses this geometry (initialize.c:415-426), so it is written by mkfs.ext4 of e2fsprogs 1.47.4-gdtspill (corpus-ext4-setup), with sparse_super2 and no backups so that no other group's superblock collides with the spill. Observed on v7.3 without bigalloc: the kernel mounts it read-write with no error (the count_overhead check runs only in the bigalloc walk), and e2fsck 1.47.4 -fn finds nothing to fix. A bigalloc form of the same spill (2 KiB clusters, 16 blocks per group) came out of the patched writer with broken summary counts, so it was not kept.

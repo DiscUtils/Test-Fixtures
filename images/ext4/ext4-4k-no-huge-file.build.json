@@ -1,0 +1,352 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-no-huge-file",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:44:47.887Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-4k-no-huge-file-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:47.888Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:47.949Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "^huge_file",
+        "-U",
+        "c4a17d92-3e68-45b0-b9f3-8d2a60e15c77",
+        "-E",
+        "hash_seed=58e0b2a4-97c1-4d36-a2f8-6b3d19c0f4e5",
+        "-L",
+        "nohugefile4k",
+        "$WORK/ext4-4k-no-huge-file-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:47.982Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-004",
+        "EXT4-INODE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:44:48.056Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-huge-file-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:50.787Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:50.080Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:50.141Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:50.280Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:50.285Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:50.422Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:50.439Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:50.616Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:50.640Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:50.992Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:51.077Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-huge-file-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-no-huge-file",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:54.927Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-004",
+        "EXT4-INODE-009",
+        "EXT4-INODE-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:44:53.483Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:53.553Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:53.743Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FILESIZE-004",
+        "$MOUNT/cases/EXT4-INODE-009",
+        "$MOUNT/cases/EXT4-INODE-033"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:53.749Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-004",
+        "EXT4-INODE-009",
+        "EXT4-INODE-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:44:53.905Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FILESIZE-004/subject",
+        "--seed",
+        "ext4-4k-no-huge-file",
+        "--identity",
+        "/cases/EXT4-FILESIZE-004/subject",
+        "--ranges",
+        "1649267437568:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:54.057Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:44:54.215Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-INODE-009/subject",
+        "--seed",
+        "ext4-4k-no-huge-file",
+        "--identity",
+        "/cases/EXT4-INODE-009/subject",
+        "--size",
+        "40960"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:54.351Z",
+      "cases_introduced": [
+        "EXT4-INODE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:44:54.516Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-INODE-033/subject",
+        "--seed",
+        "ext4-4k-no-huge-file",
+        "--identity",
+        "/cases/EXT4-INODE-033/subject",
+        "--size",
+        "4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:54.660Z",
+      "cases_introduced": [
+        "EXT4-INODE-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:44:54.813Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:54.835Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:54.995Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:55.030Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:55.143Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:44:55.218Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-n",
+        "-R",
+        "set_inode_field /cases/EXT4-INODE-033/subject blocks 0x100000008",
+        "$WORK/ext4-4k-no-huge-file-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:55.227Z",
+      "cases_introduced": [
+        "EXT4-INODE-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:44:55.295Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-n",
+        "-R",
+        "set_inode_field /cases/EXT4-INODE-033/subject flags 0x000C0000",
+        "$WORK/ext4-4k-no-huge-file-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:44:55.301Z",
+      "cases_introduced": [
+        "EXT4-INODE-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:44:55.375Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -n -R set_inode_field /cases/EXT4-INODE-033/subject blocks 0x100000008 $WORK/ext4-4k-no-huge-file-img0.dd; debugfs -w -n -R set_inode_field /cases/EXT4-INODE-033/subject flags 0x000C0000 $WORK/ext4-4k-no-huge-file-img0.dd",
+      "cases_introduced": [
+        "EXT4-INODE-033"
+      ]
+    }
+  ]
+}

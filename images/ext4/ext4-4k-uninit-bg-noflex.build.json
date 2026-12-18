@@ -1,0 +1,291 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-uninit-bg-noflex",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T20:14:15.545Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-uninit-bg-noflex-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:15.546Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:15.616Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "f3a6c018-7b2d-4e95-a1c4-58d9e20b7f36",
+        "-E",
+        "hash_seed=1c84e7a5-60f2-4d39-b7e8-a35d0c9f2b61",
+        "-L",
+        "uninitbg",
+        "-g",
+        "256",
+        "-O",
+        "uninit_bg,^metadata_csum,^metadata_csum_seed,^flex_bg",
+        "$WORK/ext4-4k-uninit-bg-noflex-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:15.639Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:14:15.711Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-uninit-bg-noflex-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:18.019Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:17.577Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:17.643Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:17.769Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:17.774Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:17.906Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:17.917Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:18.063Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:18.074Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:18.233Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:18.310Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "16M",
+        "$WORK/ext4-4k-uninit-bg-noflex-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:18.311Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:14:18.386Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: truncate --size 16M $WORK/ext4-4k-uninit-bg-noflex-img0.dd",
+      "cases_introduced": [
+        "EXT4-ALLOC-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:14:18.458Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-uninit-bg-noflex-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-uninit-bg-noflex",
+        "--file",
+        "$WORK/steps-1.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:21.499Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:14:20.428Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:20.484Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:20.611Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-ALLOC-020"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:20.617Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:14:20.754Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "resize",
+        "$MOUNT",
+        "--blocks",
+        "4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:20.938Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:14:21.076Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:21.086Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:21.228Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:21.233Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:21.372Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:14:21.385Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:14:21.766Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 1): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "slug": "ext4-4k-convert-csum-int",
+  "purpose": "A volume formatted without metadata_csum on which tune2fs -O metadata_csum was stopped by the test_io channel in the middle of rewrite_directory.",
+  "configuration": {
+    "size": "16M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "e3a60d72-1c9b-4f85-a2e4-58b7d09c1f36",
+               "-E", "hash_seed=61d8f4a0-7e23-4b95-9c0a-d35e2b81a7f4", "-L", "csumint4k",
+               "-O", "^metadata_csum"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-CONVERT-016"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CONVERT-016", "$MOUNT/cases/EXT4-CONVERT-016/plain"]},
+    {"case": ["EXT4-CONVERT-016"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CONVERT-016/subject", "--count", "300", "--seed", "$SEED", "--name-len", "60", "--prefix", "f", "--identity-root", "/cases/EXT4-CONVERT-016/subject"]},
+    {"case": ["EXT4-CONVERT-016"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CONVERT-016/plain", "--count", "8", "--seed", "$SEED", "--size", "2000", "--prefix", "p", "--identity-root", "/cases/EXT4-CONVERT-016/plain"]},
+    {"where": "host", "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true},
+    {"where": "host", "case": ["EXT4-CONVERT-016"], "env": {"E2FSPROGS_UNDO_DIR": "none", "TEST_IO_FLAGS": "0", "TEST_IO_BLOCK": "1138", "TEST_IO_WRITE_ABORT": "1"}, "argv": ["tune2fs", "-O", "metadata_csum", "$IMG"], "may_fail": true}
+  ]
+}

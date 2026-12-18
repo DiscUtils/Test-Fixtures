@@ -1,0 +1,103 @@
+{
+ "slug": "ext4-4k-journal-debugfs-more",
+ "purpose": "Journal without checksums (^metadata_csum, ^64bit) holding five transactions written by debugfs and edited byte by byte: a descriptor whose later tags carry a UUID, revoke blocks whose r_count leaves a partial record or is below the header, a commit-only transaction, and after it a zero block and a commit block the scan never reaches. Needs recovery.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "has_journal,^metadata_csum,^64bit",
+   "-U",
+   "8ff3ff01-e6aa-563d-a19b-458d705810c1",
+   "-E",
+   "hash_seed=3a3da5e3-2915-5c4b-b3be-e647ec85787d",
+   "-L",
+   "jdbg-more"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-073",
+    "$MOUNT/cases/EXT4-JOURNAL-084",
+    "$MOUNT/cases/EXT4-JOURNAL-085",
+    "$MOUNT/cases/EXT4-JOURNAL-059",
+    "$MOUNT/cases/EXT4-JOURNAL-060"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-debugfs-more.five-transactions-from-sequence-16-written-by-debugfs.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-059"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-debugfs-more.descriptor-tag-1-without-same-uuid-followed-by-the-journal-uuid-in-journal-block-1.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-073"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-debugfs-more.revoke-r-count-22-in-journal-block-6.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-084"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-debugfs-more.revoke-r-count-8-in-journal-block-8.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-085"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-debugfs-more.zero-journal-block-11-and-a-commit-block-of-sequence-20-in-journal-block-12.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-060"
+   ],
+   "where": "host"
+  }
+ ]
+}

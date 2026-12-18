@@ -1,0 +1,87 @@
+{
+ "slug": "ext4-4k-inv-journal-021",
+ "purpose": "Break of EXT4-INV-JOURNAL-021: the low byte of the metadata_csum journal device's superblock s_checksum (superblock byte 1024 + 1020) set to 0x5a (0xa5 when it already was 0x5a); nothing recomputes it.",
+ "configuration": {
+  "size": "8M",
+  "journal_device": {
+   "format": [
+    "mke2fs",
+    "-O",
+    "journal_dev,metadata_csum",
+    "-b",
+    "4096",
+    "-U",
+    "5c0e7a21-9d4b-4f86-b3e2-7a1d06c58f94",
+    "-L",
+    "jdev4k"
+   ],
+   "size": "8M"
+  },
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "e3a91f6c-2b57-4d08-9c4e-81f5d27b3a60",
+   "-E",
+   "hash_seed=7f2c4b19-a6e3-4d85-b0c1-3e9d58a27f46",
+   "-L",
+   "extjrnl4k",
+   "-J",
+   "device=@LOOP@"
+  ],
+  "mount": [
+   "journal_path=/dev/vdb"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-006",
+    "$MOUNT/cases/EXT4-JOURNAL-007",
+    "$MOUNT/cases/EXT4-JOURNAL-064",
+    "$MOUNT/cases/EXT4-JOURNAL-065",
+    "$MOUNT/cases/EXT4-SB-055"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-007/data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-007/data",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$POKE",
+    "$JIMG",
+    "1024+1020",
+    "5a",
+    "a5"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-021"
+   ]
+  }
+ ]
+}

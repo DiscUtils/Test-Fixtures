@@ -1,0 +1,325 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-fast-commit-tune2fs-crash",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:38:18.362Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/ext4-4k-fast-commit-tune2fs-crash-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:18.363Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:18.440Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "d08a5e17-6b3c-4f92-a7d4-2c91e8f05b63",
+        "-E",
+        "hash_seed=4b92e7c1-0f6a-4d38-95b2-a8c3d17e0f56",
+        "-L",
+        "fctune4k",
+        "-O",
+        "has_journal,metadata_csum",
+        "$WORK/ext4-4k-fast-commit-tune2fs-crash-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:18.462Z",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:18.512Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-tune2fs-crash-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "data=journal,commit=600"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:21.039Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:20.522Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "data=journal,commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:20.563Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:20.734Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:20.740Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:20.895Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:20.906Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:21.057Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:21.068Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:21.295Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:21.386Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-O",
+        "fast_commit",
+        "$WORK/ext4-4k-fast-commit-tune2fs-crash-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:21.393Z",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:21.483Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: tune2fs -O fast_commit $WORK/ext4-4k-fast-commit-tune2fs-crash-img0.dd",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:21.541Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-tune2fs-crash-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "data=journal,commit=600",
+        "--seed",
+        "ext4-4k-fast-commit-tune2fs-crash",
+        "--file",
+        "$WORK/steps-1.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:26.884Z",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:23.648Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "data=journal,commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:23.691Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:38:23.848Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FC-042"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:23.855Z",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:24.021Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FC-042/subject",
+        "--seed",
+        "ext4-4k-fast-commit-tune2fs-crash",
+        "--identity",
+        "/cases/EXT4-FC-042/subject",
+        "--size",
+        "8192"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:24.150Z",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:24.303Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-042/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:24.317Z",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:24.462Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-FC-042/second"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:24.467Z",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:24.624Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-042/second"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:24.634Z",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:24.779Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "poweroff",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:38:24.921Z",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:38:27.093Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 1): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log; the boot ended by the crash step (poweroff) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "EXT4-FC-042"
+      ]
+    }
+  ]
+}

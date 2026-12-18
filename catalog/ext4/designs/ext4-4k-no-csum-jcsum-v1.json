@@ -1,0 +1,49 @@
+{
+ "slug": "ext4-4k-no-csum-jcsum-v1",
+ "purpose": "A volume without metadata_csum whose journal carries journal checksum version 1 (COMPAT_CHECKSUM), with one committed, unreplayed transaction whose commit block has the checksum type, size and first checksum word zeroed.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "^metadata_csum,^metadata_csum_seed",
+   "-U",
+   "2d0e7c72-8010-4af8-beeb-a1a50fc67130",
+   "-E",
+   "hash_seed=252edfe8-de13-4514-8e13-b57545409bff",
+   "-L",
+   "nocsumjv1"
+  ],
+  "mount": ["journal_checksum"]
+ },
+ "steps": [
+  {
+   "case": ["EXT4-JOURNAL-014", "EXT4-JOURNAL-075"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-014", "$MOUNT/cases/EXT4-JOURNAL-075"]
+  },
+  {
+   "case": ["EXT4-JOURNAL-014"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-JOURNAL-014/subject"]
+  },
+  {
+   "case": ["EXT4-JOURNAL-014"],
+   "argv": ["sync", "-f", "$MOUNT"]
+  },
+  {
+   "where": "host",
+   "case": ["EXT4-JOURNAL-075"],
+   "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-no-csum-jcsum-v1.one-transaction-written-into-the-journal-with-a-version-1-commit-checksum.debugfs", "$IMG"]
+  },
+  {
+   "where": "host",
+   "case": ["EXT4-JOURNAL-075"],
+   "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-no-csum-jcsum-v1.commit-block-checksum-type-size-and-first-checksum-word-zeroed-in-journal-block-3.debugfs", "$IMG"]
+  }
+ ]
+}

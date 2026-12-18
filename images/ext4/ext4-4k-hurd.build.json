@@ -1,0 +1,593 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-hurd",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T15:10:32.862Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1M",
+        "$WORK/ext4-4k-hurd-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:32.862Z"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:32.911Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-t",
+        "ext4",
+        "-o",
+        "hurd",
+        "-b",
+        "4096",
+        "-I",
+        "128",
+        "-i",
+        "16384",
+        "-U",
+        "5b2e7c91-3d4a-4f68-9a1e-c07d8b3f2e54",
+        "-E",
+        "hash_seed=1e8f4a2b-6c3d-4b95-8d70-a2f9c5e1b346",
+        "-L",
+        "hurd4k",
+        "-O",
+        "^64bit,^has_journal",
+        "$WORK/ext4-4k-hurd-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:32.919Z",
+      "cases_introduced": [
+        "EXT4-HURD-010",
+        "EXT4-HURD-011",
+        "EXT4-SB-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:32.996Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-hurd-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "user_xattr"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:35.816Z"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:35.249Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "user_xattr",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:35.307Z"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:35.456Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:35.462Z"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:35.612Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:35.617Z"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:35.751Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:35.761Z"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:36.017Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:36.097Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-hurd-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "user_xattr",
+        "--seed",
+        "ext4-4k-hurd",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:41.392Z",
+      "cases_introduced": [
+        "EXT4-HURD-001",
+        "EXT4-HURD-003",
+        "EXT4-HURD-004",
+        "EXT4-HURD-005",
+        "EXT4-HURD-006",
+        "EXT4-HURD-007",
+        "EXT4-HURD-010",
+        "EXT4-HURD-011",
+        "EXT4-SB-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:37.961Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "user_xattr",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:38.010Z"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:38.161Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:38.168Z",
+      "cases_introduced": [
+        "EXT4-HURD-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:38.304Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:38.308Z",
+      "cases_introduced": [
+        "EXT4-HURD-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:38.447Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-004"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:38.451Z",
+      "cases_introduced": [
+        "EXT4-HURD-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:38.599Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:38.604Z",
+      "cases_introduced": [
+        "EXT4-HURD-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:38.752Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-006"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:38.756Z",
+      "cases_introduced": [
+        "EXT4-HURD-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:38.892Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:38.897Z",
+      "cases_introduced": [
+        "EXT4-HURD-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:39.038Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-010"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:39.042Z",
+      "cases_introduced": [
+        "EXT4-HURD-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:39.200Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-011"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:39.204Z",
+      "cases_introduced": [
+        "EXT4-HURD-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:39.345Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-SB-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:39.349Z",
+      "cases_introduced": [
+        "EXT4-SB-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:39.485Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-HURD-001/subject",
+        "--seed",
+        "ext4-4k-hurd",
+        "--identity",
+        "/cases/EXT4-HURD-001/subject",
+        "--size",
+        "3000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:39.616Z",
+      "cases_introduced": [
+        "EXT4-HURD-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:39.772Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chown",
+        "70000:70000",
+        "$MOUNT/cases/EXT4-HURD-001/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:39.783Z",
+      "cases_introduced": [
+        "EXT4-HURD-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:39.922Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-HURD-003/subject",
+        "--seed",
+        "ext4-4k-hurd",
+        "--identity",
+        "/cases/EXT4-HURD-003/subject",
+        "--size",
+        "5000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:40.056Z",
+      "cases_introduced": [
+        "EXT4-HURD-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:40.200Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-HURD-004/subject",
+        "--seed",
+        "ext4-4k-hurd",
+        "--identity",
+        "/cases/EXT4-HURD-004/subject",
+        "--size",
+        "100"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:40.318Z",
+      "cases_introduced": [
+        "EXT4-HURD-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:40.453Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-HURD-005/subject",
+        "--seed",
+        "ext4-4k-hurd",
+        "--identity",
+        "/cases/EXT4-HURD-005/subject",
+        "--size",
+        "100"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:40.572Z",
+      "cases_introduced": [
+        "EXT4-HURD-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:40.716Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-HURD-006/subject",
+        "--seed",
+        "ext4-4k-hurd",
+        "--identity",
+        "/cases/EXT4-HURD-006/subject",
+        "--size",
+        "100"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:40.840Z",
+      "cases_introduced": [
+        "EXT4-HURD-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:40.974Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-HURD-007/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:40.979Z",
+      "cases_introduced": [
+        "EXT4-HURD-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:41.111Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "gnu.translator",
+        "-v",
+        "x",
+        "$MOUNT/cases/EXT4-HURD-007/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:41.116Z",
+      "cases_introduced": [
+        "EXT4-HURD-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:41.268Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:41.276Z"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:41.427Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:41.437Z"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:41.587Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T15:10:41.655Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-O",
+        "huge_file",
+        "$WORK/ext4-4k-hurd-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:41.661Z",
+      "cases_introduced": [
+        "EXT4-HURD-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:41.708Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-hurd.debugfs",
+        "$WORK/ext4-4k-hurd-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:41.713Z",
+      "cases_introduced": [
+        "EXT4-HURD-004",
+        "EXT4-HURD-005",
+        "EXT4-HURD-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:41.769Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-O",
+        "filetype",
+        "$WORK/ext4-4k-hurd-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T15:10:41.776Z",
+      "cases_introduced": [
+        "EXT4-HURD-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T15:10:41.838Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: tune2fs -O huge_file $WORK/ext4-4k-hurd-img0.dd; debugfs -w -f catalog/ext4/designs/ext4-4k-hurd.debugfs $WORK; tune2fs -O filetype $WORK/ext4-4k-hurd-img0.dd",
+      "cases_introduced": [
+        "EXT4-HURD-004",
+        "EXT4-HURD-005",
+        "EXT4-HURD-006",
+        "EXT4-HURD-010",
+        "EXT4-HURD-011"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+ "slug": "ext4-1k-quota-tail-block",
+ "purpose": "1 KiB-block quota feature volume whose user quota file has one block past dqi_blocks (mapped unwritten, i_size grown by one block), as a block appended before the info was written leaves it, and the inode hard limit of id 0 set to 2^63-1 by a byte edit.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "1024",
+   "-I",
+   "256",
+   "-O",
+   "quota",
+   "-U",
+   "4c9b3115-83fa-5dd7-980e-41ce9b16c79f",
+   "-E",
+   "hash_seed=888772d8-e52d-53e0-9270-7cca6b3caae2",
+   "-L",
+   "quota-tail"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-QUOTA-037",
+    "$MOUNT/cases/EXT4-QUOTA-041"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "fallocate <3> 6 6",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-QUOTA-037"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "set_inode_field <3> size 7168",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-QUOTA-037"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "zap_block -f <3> -o 24 -l 7 -p 0xff 5",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-QUOTA-041"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "zap_block -f <3> -o 31 -l 1 -p 0x7f 5",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-QUOTA-041"
+   ],
+   "where": "host"
+  }
+ ]
+}

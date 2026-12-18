@@ -1,0 +1,16 @@
+{
+  "slug": "ext4-4k-orphan-file-empty",
+  "purpose": "Volume with the orphan_file feature whose orphan file inode was truncated to size 0 and no blocks on the unmounted image.",
+  "configuration": {
+    "size": "8M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "84d0f3a6-1c59-4e7b-a2d8-b6403e9c1f75",
+               "-E", "hash_seed=5b2e8c19-a4d7-4063-9f1e-d38076a5c2b4", "-L", "orphempty4k",
+               "-O", "has_journal,orphan_file"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-ORPHAN-025"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-ORPHAN-025"]},
+    {"where": "host", "case": ["EXT4-ORPHAN-025"], "argv": ["debugfs", "-w", "-R", "punch <12> 0", "$IMG"]},
+    {"where": "host", "case": ["EXT4-ORPHAN-025"], "argv": ["debugfs", "-w", "-R", "set_inode_field <12> size 0", "$IMG"]}
+  ]
+}

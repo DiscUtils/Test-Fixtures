@@ -1,0 +1,63 @@
+{
+ "slug": "ext4-4k-inv-mmp-003",
+ "purpose": "Break of EXT4-INV-MMP-003: the MMP block's mmp_checksum (bytes 1020-1023 of block 1066, the s_mmp_block of the parent dump) overwritten with 0xffffffff.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "3c8e5a1d-7f42-4b96-a0d3-5e2b9c4f1a07",
+   "-E",
+   "hash_seed=9d1b6e30-2a85-4c7f-b3e4-81f0a5d2c6b9",
+   "-L",
+   "mmp4k",
+   "-O",
+   "mmp,metadata_csum"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CSUM-019",
+    "$MOUNT/cases/EXT4-MMP-001",
+    "$MOUNT/cases/EXT4-MMP-002",
+    "$MOUNT/cases/EXT4-MMP-007",
+    "$MOUNT/cases/EXT4-MMP-009",
+    "$MOUNT/cases/EXT4-MMP-012",
+    "$MOUNT/cases/EXT4-MMP-013"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-c",
+    "-w",
+    "-R",
+    "zap_block -o 1020 -l 4 -p 255 1066",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-INV-MMP-003"
+   ]
+  }
+ ]
+}

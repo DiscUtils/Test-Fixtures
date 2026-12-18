@@ -1,0 +1,138 @@
+{
+ "slug": "ext4-4k-edit-fc-tags",
+ "purpose": "Volume with fast_commit whose fast commit area was written on the unmounted image: ten commits with CREAT tags for a fifo, a socket, a character and a block device, a rename's whiteout and a fast symlink, an ADD_RANGE of no blocks, DEL_RANGE tags of length 0 and an ADD_RANGE of a free inode, each with its own checksum; the journal is marked as needing recovery.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "e5b07c32-48d1-4a96-8f3e-1c9d6a20b574",
+   "-E",
+   "hash_seed=2a9f6d41-c803-4e57-b1d8-73f0a5e6c924",
+   "-L",
+   "editfctags4k",
+   "-O",
+   "has_journal,fast_commit,^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-FC-030",
+    "EXT4-FC-058",
+    "EXT4-FC-059",
+    "EXT4-FC-061"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-030",
+    "$MOUNT/cases/EXT4-FC-058",
+    "$MOUNT/cases/EXT4-FC-059",
+    "$MOUNT/cases/EXT4-FC-061"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-030"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FC-030/old0"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-058"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-058/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-058/subject",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-059"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-059/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-059/subject",
+    "--size",
+    "16384"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-059"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-059/lblk0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-059/lblk0",
+    "--size",
+    "16384"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-061"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FC-061/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-FC-030"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-edit-fc-tags.fast-symlink-target-bytes-written-into-the-free-inode-slot-206.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-FC-030",
+    "EXT4-FC-058",
+    "EXT4-FC-059",
+    "EXT4-FC-061"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-edit-fc-tags.ten-fast-commits-written-into-the-area-by-zap-block-with-the-journal-start-and-sequence-set.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

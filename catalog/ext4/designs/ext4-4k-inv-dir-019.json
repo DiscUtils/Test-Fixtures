@@ -1,0 +1,80 @@
+{
+ "slug": "ext4-4k-inv-dir-019",
+ "purpose": "Break of EXT4-INV-DIR-019: the stored 4-byte dirent hash (block offset 56) after the first entry's name in the encrypted casefolded directory /cases/EXT4-DIR-028/subject becomes 0x01010101 (the parent's own hash edit is dropped).",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "d3a97f05-1e68-4c24-b0a9-6f5c2e8d7b31",
+   "-E",
+   "hash_seed=48f2c6a0-e9b1-4d75-83a2-b5d107e9c6f4,encoding=utf8",
+   "-L",
+   "cf-crypt-edit",
+   "-O",
+   "casefold,encrypt,^metadata_csum"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-DIR-028/subject"
+   ]
+  },
+  {
+   "argv": [
+    "chattr",
+    "+F",
+    "$MOUNT/cases/EXT4-DIR-028/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "crypt-dir",
+    "$MOUNT/cases/EXT4-DIR-028/subject",
+    "--seed",
+    "$SEED",
+    "--version",
+    "2"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-DIR-028/subject",
+    "--count",
+    "3",
+    "--seed",
+    "$SEED",
+    "--prefix",
+    "n",
+    "--identity-root",
+    "/cases/EXT4-DIR-028/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-DIR-019"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-dir-019.first-entry-dirent-hash-set-to-0x01010101.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

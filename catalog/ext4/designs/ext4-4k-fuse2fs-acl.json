@@ -1,0 +1,76 @@
+{
+ "slug": "ext4-4k-fuse2fs-acl",
+ "purpose": "Default-profile volume with an access ACL of only the three base entries, stored through fuse2fs as a raw system.posix_acl_access value (the kernel would turn such an ACL into mode bits).",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "0a9c181c-73e4-5b5b-ad5b-b73833aed6fe",
+   "-E",
+   "hash_seed=857a9fee-35cd-54af-bb1f-75cd7cc32056",
+   "-L",
+   "fuse-acl"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ACL-009"
+   ],
+   "case": [
+    "EXT4-ACL-009"
+   ]
+  },
+  {
+   "argv": [
+    "$FUSE2FS",
+    "--",
+    "touch",
+    "@MNT/cases/EXT4-ACL-009/subject"
+   ],
+   "case": [
+    "EXT4-ACL-009"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$FUSE2FS",
+    "--",
+    "chmod",
+    "0640",
+    "@MNT/cases/EXT4-ACL-009/subject"
+   ],
+   "case": [
+    "EXT4-ACL-009"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$FUSE2FS",
+    "--",
+    "setfattr",
+    "-n",
+    "system.posix_acl_access",
+    "-v",
+    "0sAgAAAAEABgD/////BAAEAP////8gAAAA/////w==",
+    "@MNT/cases/EXT4-ACL-009/subject"
+   ],
+   "case": [
+    "EXT4-ACL-009"
+   ],
+   "where": "host"
+  }
+ ]
+}

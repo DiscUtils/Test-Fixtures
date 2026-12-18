@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-resize-int-itable",
+  "purpose": "A volume on which resize2fs, growing it to 98 groups, was stopped by the test_io channel while it moved inode tables out of the way of the grown descriptor table: the descriptors of the groups already moved name the new tables, the others the old ones.",
+  "configuration": {
+    "size": "8M",
+    "format": ["mkfs.ext4", "-b", "1024", "-g", "256", "-I", "256",
+               "-U", "9a24e6b1-f3d7-4058-a1c9-6e0b3d7f2c84",
+               "-E", "hash_seed=17c5d8f2-4a9e-4b36-8d01-b7e2a65c9f30", "-L", "resizeitable",
+               "-O", "^64bit,^resize_inode,^flex_bg"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-RESIZE-012"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-RESIZE-012"]},
+    {"where": "host", "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true},
+    {"where": "host", "case": ["EXT4-RESIZE-012"], "env": {"TEST_IO_FLAGS": "0", "TEST_IO_BLOCK": "791", "TEST_IO_WRITE_ABORT": "1"}, "argv": ["resize2fs", "$IMG", "25000"], "may_fail": true}
+  ]
+}

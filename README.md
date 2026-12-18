@@ -9,6 +9,8 @@ Large, reusable test datasets for LTRData projects, initially [DiscUtils](https:
 - `tools/lab/` — the lab dataset tools (C#, .NET 11): the NTFS and ReFS image generators that run on Windows lab VMs, and `lab-orchestrator`, which builds whole recipes on the VMs over SSH and writes, packs and unpacks dataset inventories. See [tools/lab/README.md](tools/lab/README.md).
 - `tools/dataset/` — other dataset tooling: the NTFS MFT-mirror (F19) workloads, inspector and acceptance kit.
 
+The filesystem conformance corpus (feature catalogs, origin-built images and their manifests) is described in [DESIGN.md](DESIGN.md) and built with the skills in [.claude/skills/](.claude/skills/README.md), where "Phase 1" and the other phases are defined. A corpus fixture's manifest, readme and build log are in `images/<format>/`; its disk images and its view, tally and dump files are published zstd-compressed as release assets, not in Git or LFS.
+
 Each provider has its own `manifest.json` inventory (`lab-orchestrator manifest --path dataset/<provider>` writes it). See [dataset instructions](dataset/README.md) and [contribution guidance](CONTRIBUTING.md).
 
 ## Obtaining fixtures

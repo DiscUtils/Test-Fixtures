@@ -1,0 +1,294 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-no-large-file",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:48:19.676Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-no-large-file-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:19.677Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:19.794Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "^resize_inode,^large_file",
+        "-U",
+        "9fbfb51d-7049-40fe-8608-a5d79f1b5ecf",
+        "-E",
+        "hash_seed=133b94f9-1890-4d36-b9b3-b90ba11a9651",
+        "-L",
+        "nolargefile4k",
+        "$WORK/ext4-4k-no-large-file-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:19.826Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:48:19.893Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-large-file-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:22.840Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:22.066Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:22.135Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:22.332Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:22.339Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:22.529Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:22.561Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:22.760Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:22.785Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:23.131Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:23.257Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-large-file-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-no-large-file",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:26.452Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-005",
+        "EXT4-FILESIZE-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:48:25.370Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:25.437Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:25.602Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FILESIZE-005",
+        "$MOUNT/cases/EXT4-FILESIZE-010"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:25.609Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-005",
+        "EXT4-FILESIZE-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:48:25.784Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "2147483647",
+        "$MOUNT/cases/EXT4-FILESIZE-005/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:25.791Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:48:25.975Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "2147483648",
+        "$MOUNT/cases/EXT4-FILESIZE-010/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:25.993Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:48:26.180Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:26.203Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:26.480Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:26.508Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:26.753Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:48:26.836Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-O",
+        "^large_file",
+        "$WORK/ext4-4k-no-large-file-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:48:26.856Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:48:26.954Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: tune2fs -O ^large_file $WORK/ext4-4k-no-large-file-img0.dd",
+      "cases_introduced": [
+        "EXT4-FILESIZE-010"
+      ]
+    }
+  ]
+}

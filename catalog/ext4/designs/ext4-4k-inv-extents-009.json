@@ -1,0 +1,72 @@
+{
+ "slug": "ext4-4k-inv-extents-009",
+ "purpose": "Break of EXT4-INV-EXTENTS-009: ee_block of the one-block root extent of /cases/EXT4-EXTENTS-024/subject (logical block 0xFFFFFFFE) set to 0xFFFFFFFF (i_block[3]), so ee_block plus the length wraps.",
+ "configuration": {
+  "size": "8",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "5c1e7a39-d204-4b86-9f3a-e8b0176d42c5",
+   "-E",
+   "hash_seed=a93f60d2-17be-4c58-b0e4-7d25c9a1f863",
+   "-L",
+   "maxfile4k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-EXTENTS-024",
+    "$MOUNT/cases/EXT4-FILESIZE-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-024/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-024/subject",
+    "--ranges",
+    "17592186036224:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FILESIZE-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FILESIZE-003/subject",
+    "--ranges",
+    "17592186036224:4096"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-EXTENTS-009"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-extents-009.root-extent-ee-block-ffffffff.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

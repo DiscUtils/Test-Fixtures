@@ -1,0 +1,5 @@
+# ext4-4k-journal-async-crash
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, large_file, metadata_csum, metadata_csum_seed, needs_recovery, orphan_file, orphan_present, resize_inode, sparse_super; a journal of 1024 blocks.
+
+A journal with the async-commit feature (set by a journal_async_commit, data=writeback mount) and checksum v3, left by a real power cut of the VM after a workload of file writes each followed by `sync -f`. It holds five committed transactions (sequences 5 to 9, journal blocks 9 to 40) that were not replayed, `s_start` 9. The checksum field of the last commit block (journal block 40, sequence 9) was then overwritten with 0x5a bytes by a debugfs edit of the crashed image, so the log's last commit block fails its checksum while the earlier commit blocks are untouched (logdump finds all five commit blocks).

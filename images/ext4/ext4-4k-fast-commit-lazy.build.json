@@ -1,0 +1,239 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-fast-commit-lazy",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:54:14.858Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-4k-fast-commit-lazy-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:14.859Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:14.912Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "91f3a2c6-0d58-4e7b-b6a4-3c8e17d92f05",
+        "-E",
+        "hash_seed=6e0b4d93-a1f7-4c28-9d5e-80b3c72a1f64,lazy_journal_init=1",
+        "-L",
+        "fclazy4k",
+        "-O",
+        "has_journal,fast_commit",
+        "$WORK/ext4-4k-fast-commit-lazy-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:14.941Z",
+      "cases_introduced": [
+        "EXT4-FC-037",
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:54:15.035Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-lazy-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:17.756Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:17.148Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:17.221Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:17.378Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:17.385Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:17.552Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:17.573Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:17.744Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:17.772Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:17.994Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:18.074Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-lazy-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-fast-commit-lazy",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:21.092Z",
+      "cases_introduced": [
+        "EXT4-FC-037",
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:54:20.139Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:20.196Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:20.364Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases",
+        "$MOUNT/cases/EXT4-FC-037",
+        "$MOUNT/cases/EXT4-FC-054"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:20.372Z",
+      "cases_introduced": [
+        "EXT4-FC-037",
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:54:20.551Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:20.597Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:20.815Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:20.880Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:21.443Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

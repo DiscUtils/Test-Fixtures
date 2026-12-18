@@ -1,0 +1,5 @@
+# ext4-4k-kernel-5-10-orphan-symlink
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, large_file, metadata_csum, metadata_csum_seed, resize_inode, sparse_super; a journal of 1024 blocks.
+
+EXT4-ORPHAN-005: a slow symlink on the orphan list with links 0, size 0 and no target block, as the v3.0 to v5.18 driver leaves it between the two transactions of ext4_symlink (the orphan add commits, the target write never does). The cut is made under the host's kernel debugger (tools/corpus/common/gdbcut.py): a breakpoint at ext4_orphan_add for the symlink makes that handle commit as it stops (as the periodic commit would), and a breakpoint at __page_symlink kills the VM. The journal is then replayed by debugfs journal_run, so the superblock names the symlink as its first orphan inode; e2fsck -E journal_only would also clear the orphan.

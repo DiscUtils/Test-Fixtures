@@ -1,0 +1,23 @@
+{
+  "slug": "ext4-4k-convert-csum",
+  "purpose": "metadata_csum switched on with tune2fs over a volume that had none: one directory whose htree root is full (count equals limit) and one whose interior node is full.",
+  "configuration": {
+    "size": "24M",
+    "format": [
+      "mkfs.ext4", "-b", "4096", "-I", "256", "-N", "11600",
+      "-U", "5a3c7e91-2d48-4b06-9f13-8e7c0d2a64b5",
+      "-E", "hash_seed=c1d9e472-6b05-4a38-8f2e-73a5b0c9d148",
+      "-O", "has_journal,^orphan_file,dir_index,^metadata_csum",
+      "-L", "convcsum4k"
+    ],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-CONVERT-013"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CONVERT-013/subject", "$MOUNT/cases/EXT4-CONVERT-013/node"]},
+    {"case": ["EXT4-CONVERT-013"], "argv": ["touch", "$MOUNT/cases/EXT4-CONVERT-013/a-readable-empty-file", "$MOUNT/cases/EXT4-CONVERT-013/subject/target", "$MOUNT/cases/EXT4-CONVERT-013/node/target"]},
+    {"case": ["EXT4-CONVERT-013"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CONVERT-013/subject", "--count", "5408", "--name-len", "255", "--prefix", "n", "--seed", "$SEED", "--identity-root", "/cases/EXT4-CONVERT-013/subject"]},
+    {"case": ["EXT4-CONVERT-013"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CONVERT-013/node", "--count", "5434", "--name-len", "255", "--prefix", "n", "--seed", "$SEED", "--identity-root", "/cases/EXT4-CONVERT-013/node"]},
+    {"where": "host", "may_fail": true, "argv": ["e2fsck", "-f", "-y", "$IMG"]},
+    {"where": "host", "case": ["EXT4-CONVERT-013"], "argv": ["tune2fs", "-O", "metadata_csum", "$IMG"]}
+  ]
+}

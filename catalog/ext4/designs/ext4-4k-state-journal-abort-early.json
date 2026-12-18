@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-state-journal-abort-early",
+  "purpose": "A clean volume without metadata_csum whose journal superblock s_errno was set to -5 on the unmounted image while the main superblock state stays valid and carries no error flag.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-O", "^metadata_csum,^metadata_csum_seed",
+               "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f000000a911",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f000000a912",
+               "-L", "abort-early", "-O", "has_journal"],
+    "mount": ["errors=remount-ro"]
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-091"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-091/subject"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-091"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-state-journal-abort-early.journal-superblock-s-errno-set-to-minus-5-in-journal-block-0.debugfs", "$IMG"]}
+  ]
+}

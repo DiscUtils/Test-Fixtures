@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-mmp-block0",
+  "purpose": "Multi-mount protection with s_mmp_block cleared to 0 by e2fsck: the block number was first set past the end of the volume, then e2fsck -f -y repaired it to 0 and stopped at the reopen; the feature bit and s_mmp_update_interval stay.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "d05a3f7e-2b84-4c19-b6d1-93e7a5c80f24",
+               "-E", "hash_seed=6b1e9c42-d7a3-4058-9f2b-4e8a0d3c15b7", "-L", "mmpblock04k",
+               "-O", "mmp"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-MMP-017"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-MMP-017"]},
+    {"where": "host", "case": ["EXT4-MMP-017"], "argv": ["debugfs", "-w", "-c", "-R", "ssv mmp_block 99999999", "$IMG"]},
+    {"where": "host", "case": ["EXT4-MMP-017"], "may_fail": true, "argv": ["e2fsck", "-f", "-y", "$IMG"]}
+  ]
+}

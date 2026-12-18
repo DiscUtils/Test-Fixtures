@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-manifest-6.schema.json",
+  "title": "Fixture manifest (<slug>.manifest.json), version 6",
+  "description": "The index of one fixture (fixture.md section 3): its files (images, views, dumps, tally) with their roles, sizes and SHA-256, the only record of their hashes, where each is published, its views and how each was read, its dumps, its tally, and the external tools that observed it. It says nothing about cases: the tally (<slug>.tally.json) is the record of what the fixture holds. No machine names and no timestamps: a rebuild that gives the same image gives the same manifest. A fixture may share another fixture's image (an unlocked view of an encrypted fixture): it lists that image by its owner's file name and owns none.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "fixture",
+    "catalog",
+    "images",
+    "views",
+    "dumps",
+    "tally",
+    "dependencies"
+  ],
+  "properties": {
+    "$schema": {
+      "description": "The relative path from this file's folder to this schema file (from images/<catalog>/: ../../schemas/fixture-manifest-6.schema.json), so editors find it offline. The schema's $id is its identity.",
+      "type": "string",
+      "pattern": "^(\\.\\./)*schemas/fixture-manifest-6\\.schema\\.json$"
+    },
+    "fixture": {
+      "description": "The fixture this file belongs to: its slug, <catalog>-<configuration>-<content> (lowercase letters, digits and hyphens, at least three parts, at most 40 characters, starting with the catalog name). Every file of the fixture starts with it and names it, so files can be linked by it.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+){2,}$",
+      "maxLength": 40
+    },
+    "catalog": {
+      "description": "The catalog the fixture belongs to: the name of catalog/<name>/, whose cases and rules it holds, and of its folder images/<name>/ (lowercase letters and digits: ext4, vhdx, ntfs). It names the catalog, not the format of the image's bytes: a fixture of the vhdx catalog may hold an ext4 file system.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+$"
+    },
+    "images": {
+      "description": "Every file of the fixture, in the image store (never in git), named by its bare file name: each a dynamic VHDX container holding one disk (the volume, or a multi-file fixture's other disk), whatever its size. Exactly one has role `image`. A file is the fixture's own (<fixture>-img<N>.vhdx) or a shared image: another fixture's file, named as that fixture's manifest names it and with the same bytes and sha256; the fixture whose slug starts the file name owns it. The disk inside the container is hashed nowhere: a reader unpacks it (qemu-img convert -O raw, sparse) or attaches the container (qemu).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "role",
+          "container",
+          "bytes",
+          "sha256"
+        ],
+        "properties": {
+          "file": {
+            "description": "<owner>-img<N>.vhdx, N from 0. The owner is this fixture, or for a shared image the fixture that made it.",
+            "type": "string",
+            "pattern": "^[a-z0-9-]+-img[0-9]+\\.vhdx$"
+          },
+          "role": {
+            "description": "`image` (the one a reader opens), or for a multi-file fixture `descriptor`, `extent`, `parent`, `log`, `journal`, or a role the format names.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "container": {
+            "description": "The format of the stored file: `vhdx`, a dynamic VHDX ([MS-VHDX]) whose virtual disk is the image's bytes (1 MiB blocks unless the build names another size).",
+            "type": "string",
+            "enum": [
+              "vhdx"
+            ]
+          },
+          "bytes": {
+            "description": "The size in bytes of the container file as stored (not of the disk inside it).",
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "description": "The SHA-256 of the container file as stored. verify-manifest.py checks it. The disk inside the container is not hashed.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "published": {
+            "$ref": "#/$defs/published"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "views": {
+      "description": "The logical views of the fixture's one state, each holding only what the mounted driver reports: <slug>.view.jsonl (reading `loaded`), and further readings of the same state, <slug>.<reading>.view.jsonl (`replayed`, `latest`).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "bytes",
+          "sha256",
+          "reading",
+          "driver"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "\\.view\\.jsonl$"
+          },
+          "bytes": {
+            "$ref": "#/$defs/bytes"
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "reading": {
+            "description": "Which reading of the fixture's one state the view is: `loaded` for <slug>.view.jsonl, otherwise the <reading> of its file name <slug>.<reading>.view.jsonl (`replayed`, `latest`).",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "driver": {
+            "description": "The origin driver that loaded the image: the `name` of one of `dependencies` (role `driver`), which holds its version.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "mount": {
+            "description": "The mount (or attach) options the view was read with: [\"ro\", \"noload\"].",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "keys": {
+            "description": "The keys file loaded before the view was read (<slug>.keys.json, beside the manifest): the view of encrypted objects with their keys added, so it shows the real names, contents and symlink targets. Absent when no key was loaded.",
+            "type": "string",
+            "pattern": "\\.keys\\.json$"
+          },
+          "published": {
+            "$ref": "#/$defs/published"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dumps": {
+      "description": "The raw output of the origin's own debug tools, with each command as a header line.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "bytes",
+          "sha256",
+          "tool"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "\\.dump\\.txt$"
+          },
+          "bytes": {
+            "$ref": "#/$defs/bytes"
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "tool": {
+            "description": "The debug tools that wrote the dump: the `name` of one of `dependencies` (role `dump-tool`), which holds its version.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "published": {
+            "$ref": "#/$defs/published"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tally": {
+      "description": "The fixture's tally files, as `views` and `dumps` list theirs: the on-disk facts and the cases the fixture holds. One: <slug>.tally.json.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "bytes",
+          "sha256"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "\\.tally\\.json$"
+          },
+          "bytes": {
+            "$ref": "#/$defs/bytes"
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "published": {
+            "$ref": "#/$defs/published"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dependencies": {
+      "description": "The external tools that observed the fixture (the driver that read its views, the tools that wrote its dump and tally facts), by name, the version they report and the pinned source. A view's `driver` and a dump's `tool` name one of them.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "role"
+        ],
+        "properties": {
+          "name": {
+            "description": "The tool: `linux`, `e2fsprogs`.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pin": {
+            "description": "The pinned source, when there is one.",
+            "type": "string"
+          },
+          "role": {
+            "description": "What it did: `driver` (read the views), `dump-tool` (wrote the dump and the tally's facts).",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "bytes": {
+      "description": "The size in bytes of the file as stored, uncompressed.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "sha256": {
+      "description": "The SHA-256 of the file as stored, uncompressed, 64 hex digits. verify-manifest.py checks it, of the plain file or of the decompressed `.zst`.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "published": {
+      "description": "Where the file is published: a zstd seekable `.zst` asset of the file (fixture.md section 1, \"Published form\"). Absent until it is published. `path` is the asset's place below a download base, <release>/<file>.zst, the release being <catalog>-<N>; `bytes` and `sha256` are those of the `.zst` asset, not of the file.",
+      "type": "object",
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "description": "<release>/<file>.zst, for example ext4-2/ext4-4k-default-img0.vhdx.zst.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+-[1-9][0-9]*/[a-z0-9.-]+\\.zst$"
+        },
+        "bytes": {
+          "description": "The size in bytes of the `.zst` asset.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "description": "The SHA-256 of the `.zst` asset, 64 hex digits.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

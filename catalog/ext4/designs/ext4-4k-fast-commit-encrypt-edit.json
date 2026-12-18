@@ -1,0 +1,95 @@
+{
+ "slug": "ext4-4k-fast-commit-encrypt-edit",
+ "purpose": "Volume with fast_commit and encrypt on which the stored name of the one file of an encrypted directory was overwritten with 16 ASCII bytes on the unmounted image, and the fast commit area holds one commit (HEAD, UNLINK, TAIL) whose UNLINK tag names that entry under the encrypted parent; no key is loaded and the journal is marked as needing recovery.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "e8c73cf1-94ff-4e18-96eb-c54ea24930d1",
+   "-E",
+   "hash_seed=c4091b45-854b-4638-89b4-00ba8b8c3505",
+   "-L",
+   "fcencedit4k",
+   "-O",
+   "has_journal,fast_commit,encrypt,^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-FC-064"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-064"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-064"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-FC-064/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-064"
+   ],
+   "argv": [
+    "$FSOP",
+    "crypt-dir",
+    "$MOUNT/cases/EXT4-FC-064/subject",
+    "--seed",
+    "$SEED",
+    "--version",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-064"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FC-064/subject/f"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-FC-064"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-fast-commit-encrypt-edit.overwrite-the-stored-name-of-the-file-in-the-encrypted-directory-with-sixteen-ascii-bytes.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-FC-064"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-fast-commit-encrypt-edit.unlink-commit-for-the-name-in-the-encrypted-directory-written-by-zap-block.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}
