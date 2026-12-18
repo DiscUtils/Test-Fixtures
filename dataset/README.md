@@ -20,3 +20,5 @@ The ReFS opener supports .raw and .vhdx and other registered virtual disk format
 Additional provenance fields or sidecar documents may be kept alongside fixtures without altering the test-required schema. Do not add non-image/non-JSON files to the inventory. Store larger experiment tooling under `tools/dataset/`.
 
 The lab images of `ntfs` and `refs` (the `fixture*`, `up-*` and `w20xx-*` stems, whose `<stem>.manifest.json` records the OS build and driver version) are built by the generators in [`tools/lab`](../tools/lab/README.md) from the recipes `tools/lab/recipes/ntfs.json` and `refs.json`. The inventory is written with `lab-orchestrator manifest --path dataset/<provider>`; it lists every file but `unused\`, `logs\` and itself.
+
+`spaces` holds Storage Spaces pools built by `spaces-fixture` in `tools/lab`: each fixture is several member images (`<name>.dN.vhdx`) and one `<name>.manifest.json`. See [spaces/README.md](spaces/README.md).

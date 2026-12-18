@@ -221,7 +221,8 @@ public sealed class DatasetBuilder(Recipe recipe, string dest, TransportFactory 
             throw new InvalidDataException($"{image.Name} was built on '{os}', but the recipe's {image.Host} is build {vm.Build}.");
         }
 
-        var driver = manifest["refsDriver"]?.GetValue<string>() ?? manifest["ntfsDriver"]?.GetValue<string>();
+        var driver = manifest["refsDriver"]?.GetValue<string>() ?? manifest["ntfsDriver"]?.GetValue<string>()
+            ?? manifest["spaceportDriver"]?.GetValue<string>();
         if (vm.Driver is not null && driver?.StartsWith(vm.Driver, StringComparison.OrdinalIgnoreCase) != true)
         {
             log($"WARNING: {image.Name}: driver {driver}, the recipe's dataset used {vm.Driver}.");

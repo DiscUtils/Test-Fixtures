@@ -7,7 +7,7 @@ using LabFixtures.Content;
 namespace LabFixtures.Orchestrator;
 
 /// <summary>
-/// A dataset's manifest.json: every file the tests may read, with its length (all but unused\ and logs\, and manifest.json itself),
+/// A dataset's manifest.json: every file the tests may read, with its length (all but unused\ and logs\, documentation and scripts, and manifest.json itself),
 /// sorted by path. The tests read only listed files, find them by name wherever they are in the folder, and require every listed file.
 /// </summary>
 public static class DatasetManifest
@@ -15,7 +15,9 @@ public static class DatasetManifest
     private static bool Excluded(string relative) =>
         relative.StartsWith(@"unused" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
         || relative.StartsWith("logs" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
-        || relative.Equals("manifest.json", StringComparison.OrdinalIgnoreCase);
+        || relative.Equals("manifest.json", StringComparison.OrdinalIgnoreCase)
+        // Documentation and scripts are never listed (dataset/README.md).
+        || Path.GetExtension(relative).ToLowerInvariant() is ".md" or ".ps1" or ".txt";
 
     public static IEnumerable<(string Relative, FileInfo File)> Files(string root) =>
         new DirectoryInfo(root).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })

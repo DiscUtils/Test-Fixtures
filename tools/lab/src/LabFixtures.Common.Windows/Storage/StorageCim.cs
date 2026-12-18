@@ -106,6 +106,14 @@ public static class StorageCim
         }
     }
 
+    /// <summary>The MSFT_Partition and MSFT_Volume of a drive letter (Get-Partition -DriveLetter, Get-Volume -DriveLetter).</summary>
+    public static (ManagementObject Partition, ManagementObject Volume) PartitionAndVolume(char letter)
+    {
+        var partition = Query("SELECT * FROM MSFT_Partition").FirstOrDefault(p => char.ToUpperInvariant(Letter(p["DriveLetter"])) == char.ToUpperInvariant(letter))
+            ?? throw new IOException($"No partition has the letter {letter}:.");
+        return (partition, Volume(letter));
+    }
+
     /// <summary>Write-VolumeCache: MSFT_Volume.Flush.</summary>
     public static void Flush(char letter) => Invoke(Volume(letter), "Flush", new Dictionary<string, object?>());
 
