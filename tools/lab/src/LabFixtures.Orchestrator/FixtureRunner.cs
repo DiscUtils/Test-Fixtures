@@ -176,6 +176,27 @@ public sealed class FixtureRunner(TransportFactory transports, string? generator
 
         var imagePath = Path.Combine(request.Dest, imageName);
         vm.Download(shell.Join(workDir, imageName), imagePath);
+
+        // A fixture of several images (the members of a Storage Spaces pool) lists them all in "images"; the first is the image above.
+        var members = (JsonNode.Parse(File.ReadAllText(manifestPath))?["images"]?.AsArray() ?? []).Skip(1).ToList();
+        foreach (var member in members)
+        {
+            var file = LabPaths.Leaf(member!["file"]!.GetValue<string>());
+            var local = Path.Combine(request.Dest, file);
+            vm.Download(shell.Join(workDir, file), local);
+            string memberHash;
+            using (var stream = File.OpenRead(local))
+            {
+                memberHash = Convert.ToHexString(SHA256.HashData(stream));
+            }
+
+            if (!memberHash.Equals(member["sha256"]?.GetValue<string>(), StringComparison.OrdinalIgnoreCase))
+            {
+                Remove();
+                throw new InvalidDataException($"Hash mismatch for {file}: the VM recorded {member["sha256"]}, the pulled file is {memberHash}.");
+            }
+        }
+
         Remove();
 
         var recorded = (JsonNode.Parse(File.ReadAllText(manifestPath))?["imageSha256"])?.GetValue<string>();

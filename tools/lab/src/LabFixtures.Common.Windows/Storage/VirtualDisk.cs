@@ -86,9 +86,10 @@ public sealed unsafe partial class VirtualDisk : IDisposable
     /// <summary>
     /// A new virtual disk of <paramref name="sizeMB"/>: a fixed .vhd (the cut-off scenarios copy it as a raw disk) or an expandable
     /// .vhdx (or .vhd, by extension). <paramref name="physicalSectorSize"/> 0 keeps the default (4096 for a .vhdx, 512 for a .vhd);
-    /// Windows formats no cluster smaller than the physical sector.
+    /// Windows formats no cluster smaller than the physical sector. <paramref name="logicalSectorSize"/> 0 keeps the default (512);
+    /// 4096 makes a 4K-native .vhdx (CREATE_VIRTUAL_DISK_PARAMETERS v2 SectorSizeInBytes).
     /// </summary>
-    public static void Create(string path, long sizeMB, bool fixedSize, uint physicalSectorSize = 0)
+    public static void Create(string path, long sizeMB, bool fixedSize, uint physicalSectorSize = 0, uint logicalSectorSize = 0)
     {
         var vhdx = path.EndsWith(".vhdx", StringComparison.OrdinalIgnoreCase);
         var type = new StorageType { DeviceId = vhdx ? 3u : 2u, VendorId = VendorMicrosoft };
@@ -97,6 +98,7 @@ public sealed unsafe partial class VirtualDisk : IDisposable
             Version = 2,
             UniqueId = Guid.NewGuid(),
             MaximumSize = (ulong)sizeMB * 1024 * 1024,
+            SectorSizeInBytes = vhdx ? logicalSectorSize : 0,
             PhysicalSectorSizeInBytes = vhdx ? physicalSectorSize : 0,
         };
         var error = CreateVirtualDisk(type, path, 0, 0, fixedSize ? 1u : 0u, 0, parameters, 0, out var handle);
