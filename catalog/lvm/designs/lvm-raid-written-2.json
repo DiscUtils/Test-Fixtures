@@ -1,0 +1,591 @@
+{
+ "slug": "lvm-raid-written-2",
+ "purpose": "RAID superblocks and bitmaps: a level of each personality, a write-behind limit, images of several segments and a bitmap longer than a page.",
+ "size_note": "raid6 needs five PVs, and a disk takes 8 MiB in the store before its data",
+ "configuration": {
+  "size": "17G",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "17G"
+   },
+   {
+    "role": "pv",
+    "size": "17G"
+   },
+   {
+    "role": "pv",
+    "size": "17G"
+   },
+   {
+    "role": "pv",
+    "size": "17G"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-058"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-n",
+    "raid-058",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-058"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-058"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-058"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-058",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-058"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "raid0_meta",
+    "-i",
+    "2",
+    "-n",
+    "raid-061.0m",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-061.0m",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-061.0m"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-061.1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-061.1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-061.1",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-061.1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "raid4",
+    "-i",
+    "2",
+    "-n",
+    "raid-061.4",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-061.4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-061.4",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-061.4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "6",
+    "--type",
+    "raid6",
+    "-i",
+    "3",
+    "-n",
+    "raid-061.6",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-061.6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-061.6",
+    "0:262144",
+    "327680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-061.6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "raid10",
+    "-i",
+    "2",
+    "-m",
+    "1",
+    "-n",
+    "raid-061.10",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-061.10"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-061.10",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-061.10"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-074"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-074",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-074"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-074"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-074"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-074",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-074"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-077"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "raid0",
+    "-i",
+    "2",
+    "-n",
+    "raid-077",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-077"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-077",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-077"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-155"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "2",
+    "-n",
+    "raid-152.front",
+    "main",
+    "$DEV2:100-101"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-155"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "2",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-152",
+    "main",
+    "$DEV2:200-202",
+    "$DEV3:200-202"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-155"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-152"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-155"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+2",
+    "main/raid-152",
+    "$DEV2:300-301",
+    "$DEV3:300-301"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-155"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-152"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-155"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-152",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-152"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-155"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16G",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--regionsize",
+    "512k",
+    "--nosync",
+    "-n",
+    "raid-155",
+    "main",
+    "$DEV3",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-155"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-155",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-155"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-074"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "bitmap:main/raid-074_rmeta_0:write_behind=le32:256",
+    "bitmap:main/raid-074_rmeta_1:write_behind=le32:256"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-RAID-074": "Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.",
+  "LVM-RAID-077": "Uses the default stripe size or looks for a superblock: chunks in the wrong order, or a refusal.",
+  "LVM-RAID-155": "Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ."
+ },
+ "wrong": {
+  "LVM-RAID-077": "wrong-chunk"
+ }
+}

@@ -1,0 +1,141 @@
+{
+ "slug": "lvm-inv-integ-019",
+ "purpose": "Every journal sector of the integrity journal ends with a commit_id equal to commit_ids[k] ^ ((section << 32) ^ sector_in_section) for one of the four sequences k (0x1111111111111111, 0x2222222222222222, 0x3333333333333333, 0x4444444444444444), on a device without journal_crypt (LVM-INTEG-117: the stored journal is ciphertext, and with a stream cipher (block size 1) the four ids themselves are replaced by their encryption with the journal key), and whose superblock flags do not have SB_FLAG_DIRTY_BITMAP (0x4) set (LVM-INTEG-122: the first n_bitmap_blocks 4096-byte blocks of the journal area then hold the bitmap)",
+ "accepted": [
+  {
+   "text": "Buffer I/O error on dev dm-",
+   "reason": "every read of the volume fails: the journal error of the start stays (linux:drivers/md/dm-integrity.c dm_integrity_failed)"
+  },
+  {
+   "text": "reader word of LVM-INV-INTEG-019:",
+   "reason": "the volume starts, as the record says, and every read fails, which it does not say"
+  }
+ ],
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "journal_sectors=8192",
+    "-Zn",
+    "-L",
+    "8M",
+    "-n",
+    "r",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-INTEG-019"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:unreplayed(); [edit(f\"lv:vg/r_rimage_{k}_imeta:+4600=le64:0\") for k in (0, 1)]"
+   ]
+  }
+ ],
+ "seed": "base-integrity-dirty",
+ "shows": {
+  "LVM-INV-INTEG-019": "Drops a journal in which a sector has no commit sequence, says nothing and reads the data as it is: the first blocks are the older bytes. The driver fails every read."
+ },
+ "wrong": {
+  "LVM-INV-INTEG-019": "unchecked"
+ }
+}

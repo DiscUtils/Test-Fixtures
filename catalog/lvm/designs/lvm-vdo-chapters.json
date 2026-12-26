@@ -1,0 +1,187 @@
+{
+ "slug": "lvm-vdo-chapters",
+ "purpose": "A VDO volume whose deduplication index has closed chapters, a name recorded in two of them, and a stale record.",
+ "size_note": "a deduplication chapter closes after 65536 distinct blocks, so 600 MiB are written, which compress well",
+ "configuration": {
+  "size": "8G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-143",
+    "LVM-VDO-149",
+    "LVM-VDO-154",
+    "LVM-VDO-339",
+    "LVM-VDO-343",
+    "LVM-VDO-346",
+    "LVM-VDO-336"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "5g",
+    "-V",
+    "2g",
+    "-n",
+    "vdo-143",
+    "main/vdo-143_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-143",
+    "LVM-VDO-149",
+    "LVM-VDO-154",
+    "LVM-VDO-339",
+    "LVM-VDO-343",
+    "LVM-VDO-346",
+    "LVM-VDO-336"
+   ],
+   "argv": [
+    "$OPS",
+    "fill",
+    "main/vdo-143",
+    "1073741824:4096",
+    "--byte",
+    "0x5a"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-143",
+    "LVM-VDO-149",
+    "LVM-VDO-154",
+    "LVM-VDO-339",
+    "LVM-VDO-343",
+    "LVM-VDO-346",
+    "LVM-VDO-336"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-143",
+    "0:314572800",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-143"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-143",
+    "LVM-VDO-149",
+    "LVM-VDO-154",
+    "LVM-VDO-339",
+    "LVM-VDO-343",
+    "LVM-VDO-346",
+    "LVM-VDO-336"
+   ],
+   "argv": [
+    "$OPS",
+    "fill",
+    "main/vdo-143",
+    "1073745920:4096",
+    "--byte",
+    "0x5a"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-143",
+    "LVM-VDO-149",
+    "LVM-VDO-154",
+    "LVM-VDO-339",
+    "LVM-VDO-343",
+    "LVM-VDO-346",
+    "LVM-VDO-336"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-143",
+    "314572800:314572800",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-143"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-143",
+    "LVM-VDO-149",
+    "LVM-VDO-154",
+    "LVM-VDO-339",
+    "LVM-VDO-343",
+    "LVM-VDO-346",
+    "LVM-VDO-336"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-143",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-143#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-143",
+    "LVM-VDO-149",
+    "LVM-VDO-154",
+    "LVM-VDO-339",
+    "LVM-VDO-343",
+    "LVM-VDO-346",
+    "LVM-VDO-336"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-143_pool_vdata\").big_endian_page(0)"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-143": "Refuses closed chapter index pages; the data is whole.",
+  "LVM-VDO-149": "Refuses chapter index delta pages; the data is whole.",
+  "LVM-VDO-154": "Refuses the record names of the index; the data is whole.",
+  "LVM-VDO-336": "Fails on the index page and with it on the volume; the data does not depend on the index.",
+  "LVM-VDO-339": "Refuses one name recorded in two chapters; the data is whole.",
+  "LVM-VDO-343": "Takes the data of a block from the index advice: shows what the named block holds now.",
+  "LVM-VDO-346": "Refuses the record pages of a closed chapter; the data is whole."
+ }
+}

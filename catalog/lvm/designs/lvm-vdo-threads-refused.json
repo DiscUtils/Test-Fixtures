@@ -1,0 +1,182 @@
+{
+ "slug": "lvm-vdo-threads-refused",
+ "purpose": "VDO pools the kernel refuses: a block map cache too small for the logical threads, a super block larger than the committed data LV.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "accepted": [
+  {
+   "text": "blocks was specified, not the",
+   "reason": "the refusal of VDO-349 (linux:drivers/md/dm-vdo/encodings.c:1306)"
+  },
+  {
+   "text": "Cannot load metadata from device",
+   "reason": "the refusal of VDO-349"
+  }
+ ],
+ "refuses": true,
+ "configuration": {
+  "size": "9G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-334"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-334",
+    "main/vdo-334_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-334"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-334",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-334"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-334"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-334"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-334"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--vdosettings",
+    "logical_threads=9",
+    "main/vdo-334"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-349"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-349",
+    "main/vdo-349_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-349"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-349",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-349"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-349"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-L",
+    "+1g",
+    "main/vdo-349_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-349"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-349"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-349"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes/vdo-349_pool_vdata/segment1:extent_count = 1024 => extent_count = 768",
+    "text:main/logical_volumes/vdo-349_pool/segment1:extent_count = 1024 => extent_count = 768"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-334": "Refuses the thread and cache combination; the data is whole.",
+  "LVM-VDO-349": "Refuses a super block larger than the data LV; the data is whole inside the committed size."
+ }
+}

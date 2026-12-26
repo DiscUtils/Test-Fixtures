@@ -1,0 +1,141 @@
+{
+ "slug": "lvm-inv-snap-020-1",
+ "purpose": "The old_chunk (le64 at offset 0) of an exception entry lies inside the origin device and no two entries of the store share an old_chunk",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "origin",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-c",
+    "4k",
+    "-L",
+    "8M",
+    "-n",
+    "snap1",
+    "vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:16384",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-SNAP-020"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:d=lv('vg/snap1'); assert struct.unpack('<4I',d.read(0,16))==(0x70416e53,1,1,8)\nE=lambda a,k: struct.unpack('<2Q',d.read((1+a*257)*4096+16*k,16))\nassert E(0,0)[1] and E(0,1)[1], (E(0,0),E(0,1))\nassert E(0,0)[0]!=E(0,1)[0]\nassert E(0,0)[0]==0, E(0,0)\nedit('lv:vg/snap1:+4112=le64:0')",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/snap1": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/origin",
+    "at": 4096
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/origin#2",
+    "at": 4096
+   },
+   {
+    "offset": 8192,
+    "length": 253952,
+    "kind": "content",
+    "identity": "/vg/origin",
+    "at": 8192
+   },
+   {
+    "offset": 262144,
+    "length": 8060928,
+    "kind": "zero"
+   },
+   {
+    "offset": 8323072,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/origin",
+    "at": 8323072
+   }
+  ]
+ },
+ "seed": "base-snapshot",
+ "shows": {
+  "LVM-INV-SNAP-020": "Takes the first of the two exceptions for chunk 0: the old bytes of chunk 0 come out. The driver takes the later one, which names the old bytes of chunk 1, and reads chunk 1 from the origin."
+ },
+ "wrong": {
+  "LVM-INV-SNAP-020": "first-entry"
+ }
+}

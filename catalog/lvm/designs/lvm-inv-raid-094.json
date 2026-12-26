@@ -1,0 +1,107 @@
+{
+ "slug": "lvm-inv-raid-094",
+ "purpose": "data_offset and new_data_offset of a dm-raid superblock, each plus the per-device data size, lie inside the rimage sub-LV",
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--regionsize",
+    "512k",
+    "-L",
+    "8M",
+    "-n",
+    "r",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-RAID-094"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:edit('disk:0:+13631488=old:65536*$SEED*/old/raid-094'); edit('rsb:vg/r_rmeta_0:+96=le64:16384'); edit('rsb:vg/r_rmeta_0:+104=le64:16384')"
+   ]
+  }
+ ],
+ "seed": "base-raid1",
+ "shows": {
+  "LVM-INV-RAID-094": "Goes by a data offset that lies past the end of the first image, and reads what follows the image on the disk: other bytes. The driver gets an error there and reads the second image."
+ },
+ "wrong": {
+  "LVM-INV-RAID-094": "unchecked"
+ }
+}

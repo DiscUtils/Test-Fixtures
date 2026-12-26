@@ -1,0 +1,271 @@
+{
+ "slug": "lvm-inv-cache-053",
+ "purpose": "At most one cache segment of the VG text names a given cache pool or cachevol LV in its cache_pool key",
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16M",
+    "-n",
+    "o1",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/o1",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/o1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16M",
+    "-n",
+    "o2",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/o2",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/o2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "16M",
+    "-n",
+    "cp1",
+    "vg",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "16M",
+    "-n",
+    "cp2",
+    "vg",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "vg/cp1",
+    "--cachemode",
+    "writeback",
+    "vg/o1"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "vg/cp2",
+    "--cachemode",
+    "writeback",
+    "vg/o2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "vg/o1",
+    "2",
+    "0:65536",
+    "65536:65536"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "vg-o1",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/o1",
+    "0:65536",
+    "65536:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/o1#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/o1",
+    "0:65536",
+    "65536:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/o1#3"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "vg/o2",
+    "2",
+    "0:65536",
+    "65536:65536"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "vg-o2",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/o2",
+    "0:65536",
+    "65536:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/o2#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/o2",
+    "0:65536",
+    "65536:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/o2#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-CACHE-053"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:vg/logical_volumes/o2/segment1: cache_pool = \"cp2_cpool\" => cache_pool = \"cp1_cpool\""
+   ]
+  }
+ ],
+ "seed": "base-cache-two",
+ "shows": {
+  "LVM-INV-CACHE-053": "Reads o2 through the cache pool of o1, which the text names for both: its first blocks are o1's newer bytes. The driver starts only one of the two."
+ },
+ "wrong": {
+  "LVM-INV-CACHE-053": "unchecked"
+ }
+}

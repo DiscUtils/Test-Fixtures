@@ -1,0 +1,182 @@
+{
+ "slug": "lvm-vdo-index-edited",
+ "purpose": "VDO volumes whose saved deduplication index is without its open chapter, or whose newest record points to no data block.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "12G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-332"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-332",
+    "main/vdo-332_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-332"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-332",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-332"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-344"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-344",
+    "main/vdo-344_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-344"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-344",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-344"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-345"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-345",
+    "main/vdo-345_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-345"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-345",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-345"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-332"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-332_pool_vdata\").discard_open_chapter()"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-344"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-344_pool_vdata\").advice(state=0)"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-345"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-345_pool_vdata\").advice(pbn=1)"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-332": "Fails on the index without its open chapter; the data does not depend on it.",
+  "LVM-VDO-344": "Follows the index's advice to no block; the data is whole.",
+  "LVM-VDO-345": "Reads a data block from a place that is no data block, by the index's advice; the data is whole."
+ }
+}

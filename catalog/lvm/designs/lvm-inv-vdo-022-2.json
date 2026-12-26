@@ -1,0 +1,1127 @@
+{
+ "slug": "lvm-inv-vdo-022-2",
+ "purpose": "On a dirty volume, every recovery journal block holding committed entries of the live range carries the volume nonce and the current recovery_count, an entry_count within its format's per-block limit (217 for type 3, 311 for type 1), a sequence_number that maps to its position (sequence mod journal size), and entry sectors whose check_byte and recovery_count equal the header's",
+ "accepted": [
+  {
+   "text": "content of /vg/vdov at",
+   "reason": "how much of the data the journal has differs from run to run; the build holds the whole volume against the checked reader (wrong.py)"
+  },
+  {
+   "text": "Recovery aborted",
+   "reason": "the driver gives the replay up over this break (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "VDO Status:",
+   "reason": "what the driver says with the status of the check that fails; what the volume then reads as is held against the checked reader"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the checker's boot repairs the volume by force, and this is how the driver begins (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "the dump does not replay a recovery journal; the driver does"
+  }
+ ],
+ "configuration": {
+  "size": "4G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "-L",
+    "3G",
+    "-V",
+    "64M",
+    "--compression",
+    "n",
+    "--deduplication",
+    "n",
+    "--vdosettings",
+    "vdo_slab_size_mb=128 vdo_index_memory_size_mb=256",
+    "-n",
+    "vdov",
+    "vg/vpool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:262144",
+    "67043328:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-VDO-022"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:head, tail = crashed(); v=ld.Vdo(lv('vg/vpool_vdata')); st,sz=v.partitions[2]; at=lambda n: (st+n%sz)*4096; put=lambda o,x: edit(f'lv:vg/vpool_vdata:+{o}=hex:{x.hex()}'); put(at(tail-1)+33, struct.pack('<H', 218))"
+   ]
+  }
+ ],
+ "seed": "base-vdo-over",
+ "content": {
+  "/vg/vdov": [
+   {
+    "offset": 0,
+    "length": 2138112,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 0
+   },
+   {
+    "offset": 2138112,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2138112
+   },
+   {
+    "offset": 2142208,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2142208
+   },
+   {
+    "offset": 2146304,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2146304
+   },
+   {
+    "offset": 2150400,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2150400
+   },
+   {
+    "offset": 2154496,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2154496
+   },
+   {
+    "offset": 2158592,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2158592
+   },
+   {
+    "offset": 2162688,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2162688
+   },
+   {
+    "offset": 2166784,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2166784
+   },
+   {
+    "offset": 2170880,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2170880
+   },
+   {
+    "offset": 2174976,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2174976
+   },
+   {
+    "offset": 2179072,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2179072
+   },
+   {
+    "offset": 2183168,
+    "length": 12288,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2183168
+   },
+   {
+    "offset": 2195456,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2195456
+   },
+   {
+    "offset": 2199552,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2199552
+   },
+   {
+    "offset": 2203648,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2203648
+   },
+   {
+    "offset": 2207744,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2207744
+   },
+   {
+    "offset": 2211840,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2211840
+   },
+   {
+    "offset": 2215936,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2215936
+   },
+   {
+    "offset": 2220032,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2220032
+   },
+   {
+    "offset": 2224128,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2224128
+   },
+   {
+    "offset": 2228224,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2228224
+   },
+   {
+    "offset": 2232320,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2232320
+   },
+   {
+    "offset": 2236416,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2236416
+   },
+   {
+    "offset": 2240512,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2240512
+   },
+   {
+    "offset": 2244608,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2244608
+   },
+   {
+    "offset": 2248704,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2248704
+   },
+   {
+    "offset": 2252800,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2252800
+   },
+   {
+    "offset": 2256896,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2256896
+   },
+   {
+    "offset": 2260992,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2260992
+   },
+   {
+    "offset": 2265088,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2265088
+   },
+   {
+    "offset": 2269184,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2269184
+   },
+   {
+    "offset": 2273280,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2273280
+   },
+   {
+    "offset": 2277376,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2277376
+   },
+   {
+    "offset": 2281472,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2281472
+   },
+   {
+    "offset": 2285568,
+    "length": 20480,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2285568
+   },
+   {
+    "offset": 2306048,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2306048
+   },
+   {
+    "offset": 2310144,
+    "length": 69632,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2310144
+   },
+   {
+    "offset": 2379776,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2379776
+   },
+   {
+    "offset": 2383872,
+    "length": 20480,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2383872
+   },
+   {
+    "offset": 2404352,
+    "length": 339968,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2404352
+   },
+   {
+    "offset": 2744320,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2744320
+   },
+   {
+    "offset": 2748416,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2748416
+   },
+   {
+    "offset": 2752512,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2752512
+   },
+   {
+    "offset": 2756608,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2756608
+   },
+   {
+    "offset": 2760704,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2760704
+   },
+   {
+    "offset": 2764800,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2764800
+   },
+   {
+    "offset": 2768896,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2768896
+   },
+   {
+    "offset": 2772992,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2772992
+   },
+   {
+    "offset": 2777088,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2777088
+   },
+   {
+    "offset": 2781184,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2781184
+   },
+   {
+    "offset": 2785280,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2785280
+   },
+   {
+    "offset": 2789376,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2789376
+   },
+   {
+    "offset": 2793472,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2793472
+   },
+   {
+    "offset": 2797568,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2797568
+   },
+   {
+    "offset": 2801664,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2801664
+   },
+   {
+    "offset": 2805760,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2805760
+   },
+   {
+    "offset": 2809856,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2809856
+   },
+   {
+    "offset": 2813952,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2813952
+   },
+   {
+    "offset": 2818048,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2818048
+   },
+   {
+    "offset": 2822144,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2822144
+   },
+   {
+    "offset": 2826240,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2826240
+   },
+   {
+    "offset": 2830336,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2830336
+   },
+   {
+    "offset": 2834432,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2834432
+   },
+   {
+    "offset": 2838528,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2838528
+   },
+   {
+    "offset": 2842624,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2842624
+   },
+   {
+    "offset": 2846720,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2846720
+   },
+   {
+    "offset": 2850816,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2850816
+   },
+   {
+    "offset": 2854912,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2854912
+   },
+   {
+    "offset": 2859008,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2859008
+   },
+   {
+    "offset": 2863104,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2863104
+   },
+   {
+    "offset": 2867200,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2867200
+   },
+   {
+    "offset": 2871296,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2871296
+   },
+   {
+    "offset": 2875392,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2875392
+   },
+   {
+    "offset": 2879488,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2879488
+   },
+   {
+    "offset": 2883584,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2883584
+   },
+   {
+    "offset": 2887680,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2887680
+   },
+   {
+    "offset": 2891776,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2891776
+   },
+   {
+    "offset": 2895872,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2895872
+   },
+   {
+    "offset": 2899968,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2899968
+   },
+   {
+    "offset": 2904064,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2904064
+   },
+   {
+    "offset": 2908160,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2908160
+   },
+   {
+    "offset": 2912256,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2912256
+   },
+   {
+    "offset": 2916352,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2916352
+   },
+   {
+    "offset": 2920448,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2920448
+   },
+   {
+    "offset": 2924544,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2924544
+   },
+   {
+    "offset": 2928640,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2928640
+   },
+   {
+    "offset": 2932736,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2932736
+   },
+   {
+    "offset": 2936832,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2936832
+   },
+   {
+    "offset": 2940928,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2940928
+   },
+   {
+    "offset": 2945024,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2945024
+   },
+   {
+    "offset": 2949120,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2949120
+   },
+   {
+    "offset": 2953216,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2953216
+   },
+   {
+    "offset": 2957312,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2957312
+   },
+   {
+    "offset": 2961408,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2961408
+   },
+   {
+    "offset": 2965504,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2965504
+   },
+   {
+    "offset": 2969600,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2969600
+   },
+   {
+    "offset": 2973696,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2973696
+   },
+   {
+    "offset": 2977792,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2977792
+   },
+   {
+    "offset": 2981888,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2981888
+   },
+   {
+    "offset": 2985984,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2985984
+   },
+   {
+    "offset": 2990080,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2990080
+   },
+   {
+    "offset": 2994176,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 2994176
+   },
+   {
+    "offset": 2998272,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 2998272
+   },
+   {
+    "offset": 3002368,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3002368
+   },
+   {
+    "offset": 3006464,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3006464
+   },
+   {
+    "offset": 3010560,
+    "length": 12288,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3010560
+   },
+   {
+    "offset": 3022848,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3022848
+   },
+   {
+    "offset": 3026944,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3026944
+   },
+   {
+    "offset": 3031040,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3031040
+   },
+   {
+    "offset": 3035136,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3035136
+   },
+   {
+    "offset": 3039232,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3039232
+   },
+   {
+    "offset": 3043328,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3043328
+   },
+   {
+    "offset": 3047424,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3047424
+   },
+   {
+    "offset": 3051520,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3051520
+   },
+   {
+    "offset": 3055616,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3055616
+   },
+   {
+    "offset": 3059712,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3059712
+   },
+   {
+    "offset": 3063808,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3063808
+   },
+   {
+    "offset": 3067904,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3067904
+   },
+   {
+    "offset": 3072000,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3072000
+   },
+   {
+    "offset": 3076096,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3076096
+   },
+   {
+    "offset": 3080192,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3080192
+   },
+   {
+    "offset": 3084288,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3084288
+   },
+   {
+    "offset": 3088384,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3088384
+   },
+   {
+    "offset": 3092480,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3092480
+   },
+   {
+    "offset": 3096576,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3096576
+   },
+   {
+    "offset": 3100672,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3100672
+   },
+   {
+    "offset": 3104768,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3104768
+   },
+   {
+    "offset": 3108864,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3108864
+   },
+   {
+    "offset": 3112960,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3112960
+   },
+   {
+    "offset": 3117056,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3117056
+   },
+   {
+    "offset": 3121152,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3121152
+   },
+   {
+    "offset": 3125248,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3125248
+   },
+   {
+    "offset": 3129344,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3129344
+   },
+   {
+    "offset": 3133440,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3133440
+   },
+   {
+    "offset": 3137536,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3137536
+   },
+   {
+    "offset": 3141632,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3141632
+   },
+   {
+    "offset": 3145728,
+    "length": 356352,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3145728
+   },
+   {
+    "offset": 3502080,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/vdov#3",
+    "at": 3502080
+   },
+   {
+    "offset": 3506176,
+    "length": 4882432,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 3506176
+   },
+   {
+    "offset": 8388608,
+    "length": 58654720,
+    "kind": "zero"
+   },
+   {
+    "offset": 67043328,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/vdov",
+    "at": 67043328
+   }
+  ]
+ },
+ "shows": {
+  "LVM-INV-VDO-022": "The first 4 MiB were overwritten, and only the recovery journal knows the newer blocks. Takes in a journal block that says it has 218 entries. The driver takes it for the end of the journal, and the blocks from there on are older."
+ },
+ "wrong": {
+  "LVM-INV-VDO-022": "unchecked"
+ }
+}

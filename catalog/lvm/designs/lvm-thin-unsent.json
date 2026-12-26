@@ -1,0 +1,207 @@
+{
+ "slug": "lvm-thin-unsent",
+ "purpose": "A thin pool whose text is one transaction ahead of its kernel metadata: the create message of a new thin volume was committed in the text and never sent. The pool and its old volume read; the new volume cannot start.",
+ "refuses": true,
+ "configuration": {
+  "size": "128M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "6M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "thin-069.u_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4M",
+    "--thinpool",
+    "thin-069.u_pool",
+    "-n",
+    "thin-069.u",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-069.u",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-069.u"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "2M",
+    "-n",
+    "thin-069.kept",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "main/thin-069.u_pool_tmeta"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "main/thin-069.kept"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "/dev/main/thin-069.u_pool_tmeta",
+    "/dev/main/thin-069.kept",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4M",
+    "--thinpool",
+    "thin-069.u_pool",
+    "-n",
+    "thin-069.new",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-069"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "lv:main/thin-069.u_pool_tmeta:+0=copy:main/thin-069.kept+0*2097152",
+    "text:main/logical_volumes/thin-069.u_pool/segment1:zero_new_blocks = 1 => zero_new_blocks = 1\\n\\nmessage1 {\\ncreate = \"thin-069.new\"\\n}",
+    "lv:main/thin-069.kept:+0=zero:2097152"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-THIN-069": "Refuses the pool for the key, or applies a pending message (the volume would be gone). Nothing else can differ."
+ }
+}

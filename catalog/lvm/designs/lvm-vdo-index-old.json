@@ -1,0 +1,139 @@
+{
+ "slug": "lvm-vdo-index-old",
+ "purpose": "VDO volumes whose deduplication index has the layout version of an older release: the driver leaves the index closed and the data stays readable.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "accepted": [
+  {
+   "text": "reader word of LVM-VDO-324: warn-continue",
+   "reason": "the driver logs that it does not know the version of the index and goes on without it, as for LVM-VDO-327 (linux:drivers/md/dm-vdo/indexer/index-layout.c read_super_block_data)"
+  }
+ ],
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "8G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-324"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-324",
+    "main/vdo-324_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-324"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-324",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-324"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-327"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-327",
+    "main/vdo-327_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-327"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-327",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-327"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-324"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "lv:main/vdo-324_pool_vdata:+4360=le32:1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-327"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "lv:main/vdo-327_pool_vdata:+4360=le32:2"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-324": "Refuses the volume for its index; only deduplication needs the index.",
+  "LVM-VDO-327": "Refuses the volume for its index; only deduplication needs the index."
+ }
+}

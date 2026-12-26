@@ -1,0 +1,376 @@
+{
+ "slug": "lvm-thin-foreign",
+ "purpose": "Pools driven with dmsetup: a foreign application's device and ids, and metadata formatted by the kernel that was never resumed.",
+ "size_note": "a pool of its own for each form",
+ "accepted": [
+  {
+   "text": "content of /main/thin-308_meta",
+   "reason": "the metadata volume the pool had before the swap, now a volume of its own"
+  }
+ ],
+ "configuration": {
+  "size": "200M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-310"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "thin-310_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-310"
+   ],
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-thin--310_pool",
+    "0",
+    "create_thin 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-310"
+   ],
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-thin--310_pool",
+    "0",
+    "set_transaction_id 0 2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-310"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "f310",
+    "--table",
+    "0 8192 thin /dev/mapper/main-thin--310_pool 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-310"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/f310",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/foreign/thin-310"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-310"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "f310"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-310"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-310_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-316"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "thin-316_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-316"
+   ],
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-thin--316_pool",
+    "0",
+    "set_transaction_id 0 4096"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-316"
+   ],
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-thin--316_pool",
+    "0",
+    "create_thin 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-316"
+   ],
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-thin--316_pool",
+    "0",
+    "set_transaction_id 4096 2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-316"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "f316",
+    "--table",
+    "0 8192 thin /dev/mapper/main-thin--316_pool 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-316"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/f316",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/foreign/thin-316"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-316"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "f316"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-316"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-316_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "thin-308_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-308_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "2M",
+    "-n",
+    "thin-308_meta",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "thin-308_data",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "$OPS",
+    "zero-fill",
+    "/dev/main/thin-308_meta"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "h308",
+    "--notable"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "dmsetup",
+    "load",
+    "h308",
+    "--table",
+    "0 8192 thin-pool /dev/main/thin-308_meta /dev/main/thin-308_data 128 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "h308"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-308_meta",
+    "main/thin-308_data"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-308"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--swapmetadata",
+    "--poolmetadata",
+    "main/thin-308_meta",
+    "main/thin-308_pool"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-THIN-308": "Refuses a data space map of 0 blocks; the pool holds no thin data.",
+  "LVM-THIN-310": "Takes the pool for empty because the text names no thin LV and misses device 0's data.",
+  "LVM-THIN-316": "Refuses a device transaction_id above the superblock's trans_id; the data is whole."
+ }
+}

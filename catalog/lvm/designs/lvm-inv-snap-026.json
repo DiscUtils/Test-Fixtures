@@ -1,0 +1,152 @@
+{
+ "slug": "lvm-inv-snap-026",
+ "purpose": "The origin of a snapshot segment is not another snapshot's cow LV, a thin pool or cache pool or one of their sub-LVs, or a mirror or raid sub-LV.",
+ "accepted": [
+  {
+   "text": "\"path\": \"/vg/snap1\", \"fact\": \"size\"",
+   "reason": "as the store of snap2 the volume is hidden and lvm2 gives the size of its origin; the dump counts its extents"
+  }
+ ],
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "20M",
+    "-n",
+    "origin",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:262144",
+    "20905984:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "6291456:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-c",
+    "4k",
+    "-L",
+    "8M",
+    "-n",
+    "snap1",
+    "vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-c",
+    "16k",
+    "-L",
+    "8M",
+    "-n",
+    "snap2",
+    "vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:4456448",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-SNAP-026"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/logical_volumes/snapshot1/segment1: origin = \"origin\" => origin = \"snap1\"",
+    "text:vg/logical_volumes/snapshot1/segment1: extent_count = 5 => extent_count = 2"
+   ]
+  }
+ ],
+ "seed": "base-snap-two-far",
+ "content": {
+  "/vg/snap2": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg/origin",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 8126464,
+    "kind": "zero"
+   }
+  ]
+ },
+ "shows": {
+  "LVM-INV-SNAP-026": "A snapshot's origin is another snapshot's store. Reads the blocks that it has not saved from that snapshot's content. The driver reads them from the store itself."
+ },
+ "wrong": {
+  "LVM-INV-SNAP-026": "unchecked"
+ }
+}

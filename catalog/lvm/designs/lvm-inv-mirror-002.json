@@ -1,0 +1,173 @@
+{
+ "slug": "lvm-inv-mirror-002",
+ "purpose": "The region_size of a mirror segment is a power of two of at least 2 sectors",
+ "accepted": [
+  {
+   "text": "\"fact\": \"listed\", \"view\": null",
+   "reason": "lvm2 refuses the group over this break (lvm2:lib/metadata/metadata.c vg_validate); the dump reads it without that check"
+  }
+ ],
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "a",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/a",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/a"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "b",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/b",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/b"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--regionsize",
+    "512k",
+    "-l",
+    "4",
+    "-n",
+    "m",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/m"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/m",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/m"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-MIRROR-002"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:newest()",
+    "text@pv0.mda1:vg/logical_volumes/m/segment1: region_size = 1024 => region_size = 3"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/a": null,
+  "/vg/b": null,
+  "/vg/m": null
+ },
+ "seed": "base-pair-mirror",
+ "shows": {
+  "LVM-INV-MIRROR-002": "Takes the newest text, in the first area, although a mirror's region_size is 3: there the volumes a and b have each other's extents. The driver takes this text, too, and refuses the whole group."
+ },
+ "wrong": {
+  "LVM-INV-MIRROR-002": "unchecked"
+ }
+}

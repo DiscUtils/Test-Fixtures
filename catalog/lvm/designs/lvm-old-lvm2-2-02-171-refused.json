@@ -1,0 +1,369 @@
+{
+ "slug": "lvm-old-lvm2-2-02-171-refused",
+ "purpose": "RAID sets of lvm2 2.02.171 cut off inside lvconvert, between its two commits: the text still asks for the reshape that the superblocks say is under way, so the kernel refuses the table.",
+ "size_note": "a reshape needs six PVs and volumes large enough to stay unfinished",
+ "writers": {
+  "lvm2": "2.02.171"
+ },
+ "refuses": true,
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-278"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "24M",
+    "--type",
+    "raid5",
+    "-i",
+    "3",
+    "-I",
+    "64k",
+    "-n",
+    "raid-278",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-278"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-278"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-278"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-278",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-278"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-278"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--maxrecoveryrate",
+    "4k",
+    "main/raid-278"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-278"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--minrecoveryrate",
+    "4k",
+    "main/raid-278"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-278"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--stripes",
+    "4",
+    "main/raid-278"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-278"
+   ],
+   "argv": [
+    "sleep",
+    "3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-278"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-278"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-308"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "--type",
+    "raid5",
+    "-i",
+    "4",
+    "-I",
+    "64k",
+    "-n",
+    "raid-308",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-308"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-308"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-308"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-308",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-308"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-308"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--maxrecoveryrate",
+    "4k",
+    "main/raid-308"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-308"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--minrecoveryrate",
+    "4k",
+    "main/raid-308"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-308"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--force",
+    "--stripes",
+    "3",
+    "main/raid-308"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-308"
+   ],
+   "argv": [
+    "sleep",
+    "3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-308"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-308"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-278"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "py:import re; b=open(disks[0], \"rb\").read(1 << 20); i=b.index(b\"RESHAPE_DELTA_DISKS_PLUS\"); t=b[b.rindex(b\"\\nseqno = \", 0, i):b.index(b\"\\0\", i)].decode(); now=stack().vgs[\"main\"].source[\"raw\"].decode(); f=lambda x, n: re.search(r\"\\n\" + n + r\" \\{(?s:.*?)(status = \\[.*?\\])\", x)[1]; [edit(f\"text:main/logical_volumes/{n}: {f(now, n)} => {f(t, n)}\") for n in dict.fromkeys(re.findall(r\"\\n(raid-278\\w*) \\{\", now)) if f(now, n) != f(t, n)]"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-308"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "py:import re; b=open(disks[0], \"rb\").read(1 << 20); i=b.index(b\"RESHAPE_DELTA_DISKS_MINUS\"); t=b[b.rindex(b\"\\nseqno = \", 0, i):b.index(b\"\\0\", i)].decode(); now=stack().vgs[\"main\"].source[\"raw\"].decode(); f=lambda x, n: re.search(r\"\\n\" + n + r\" \\{(?s:.*?)(status = \\[.*?\\])\", x)[1]; [edit(f\"text:main/logical_volumes/{n}: {f(now, n)} => {f(t, n)}\") for n in dict.fromkeys(re.findall(r\"\\n(raid-308\\w*) \\{\", now)) if f(now, n) != f(t, n)]"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-RAID-278": "Reads the whole volume with one number of stripes. The driver refuses the table, as the text asks for a reshape that is under way.",
+  "LVM-RAID-308": "Does not see that the text still asks for the reshape that is under way: one part of the volume comes out in the wrong geometry. The driver refuses the table."
+ }
+}

@@ -1,0 +1,161 @@
+{
+ "slug": "lvm-inv-vdo-071",
+ "purpose": "A recovery journal entry's block map slot has a slot number below 812 and a block map page pbn below the super block's physical_blocks",
+ "accepted": [
+  {
+   "text": "content of /vg/vdov at",
+   "reason": "how much of the data the journal has differs from run to run; the build holds the whole volume against the checked reader (wrong.py)"
+  },
+  {
+   "text": "Recovery aborted",
+   "reason": "the driver gives the replay up over this break (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "VDO Status:",
+   "reason": "what the driver says with the status of the check that fails; what the volume then reads as is held against the checked reader"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the checker's boot repairs the volume by force, and this is how the driver begins (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "the dump does not replay a recovery journal; the driver does"
+  }
+ ],
+ "configuration": {
+  "size": "4G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "-L",
+    "3G",
+    "-V",
+    "64M",
+    "--compression",
+    "n",
+    "--deduplication",
+    "n",
+    "--vdosettings",
+    "vdo_slab_size_mb=128 vdo_index_memory_size_mb=256",
+    "-n",
+    "vdov",
+    "vg/vpool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:262144",
+    "67043328:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-VDO-071"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:head, tail = crashed(); v=ld.Vdo(lv('vg/vpool_vdata')); st,sz=v.partitions[2]; at=lambda n: (st+n%sz)*4096; put=lambda o,x: edit(f'lv:vg/vpool_vdata:+{o}=hex:{x.hex()}'); b=lv('vg/vpool_vdata').read(at(tail-1)+512, 512); assert b[2] and not b[3] & 3; o=at(tail-1)+512+3; put(o, bytes([0xb0, b[4] & 0xf0 | 0x0c]))"
+   ]
+  }
+ ],
+ "seed": "base-vdo-over",
+ "content": {
+  "/vg/vdov": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg/vdov",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 8126464,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 262144
+   },
+   {
+    "offset": 8388608,
+    "length": 58654720,
+    "kind": "zero"
+   },
+   {
+    "offset": 67043328,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/vdov",
+    "at": 67043328
+   }
+  ]
+ },
+ "shows": {
+  "LVM-INV-VDO-071": "The first 4 MiB were overwritten, and only the recovery journal knows the newer blocks. Replays a journal with an entry for slot 812 of a page of 812. The driver replays nothing and goes read-only: all of these blocks are older."
+ },
+ "wrong": {
+  "LVM-INV-VDO-071": "unchecked"
+ }
+}

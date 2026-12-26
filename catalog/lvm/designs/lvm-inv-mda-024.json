@@ -1,0 +1,75 @@
+{
+ "slug": "lvm-inv-mda-024",
+ "purpose": "When the mda header is valid, the text at raw_locn parses as VG metadata",
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-MDA-024"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:\nf=open(disks[0],'r+b')\ndef rd(o,n):\n    f.seek(o); return f.read(n)\ndef wr(o,b):\n    assert rd(o,len(b))!=b, 'no change'\n    f.seek(o); f.write(b)\nm=4096\nh=rd(m,512)\nassert h[4:20]==bytes.fromhex('204c564d3220785b35412572304e2a3e'), 'no mda header'\nassert struct.unpack_from('<I',h,0)[0]==ld.lvm_crc(h[4:]), 'header crc'\nstart,msize=struct.unpack_from('<QQ',h,24)\noff,size,crc,flags=struct.unpack_from('<QQII',h,40)\nassert start==m and off>=512 and 0<size and off+size<=msize and flags==0, (start,msize,off,size,flags)\nassert ld.lvm_crc(rd(m+off,size))==crc, 'text crc'\ndef seal():\n    f.flush(); wr(m,struct.pack('<I',ld.lvm_crc(rd(m,512)[4:])))\nwr(m+off,b'\\xff'*16)\nf.flush()\nwr(m+56,struct.pack('<I',ld.lvm_crc(rd(m+off,size))))\nseal()\nf.close()"
+   ]
+  }
+ ],
+ "seed": "base-linear100",
+ "content": {
+  "/vg/lv0": null
+ },
+ "shows": {
+  "LVM-INV-MDA-024": "Shows a volume although the text begins with 16 bytes of 0xff. The disk has one area with one text, so there is no other to fall back on. The driver shows nothing."
+ }
+}

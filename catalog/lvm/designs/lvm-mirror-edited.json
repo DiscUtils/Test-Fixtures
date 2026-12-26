@@ -1,0 +1,662 @@
+{
+ "slug": "lvm-mirror-edited",
+ "purpose": "Mirrors whose log or text a crash or a conversion left behind: regions out of sync with legs that differ, a log that failed to flush, one leg, sizes of the region bitmap at a word's end, unused volumes of a conversion.",
+ "accepted": [
+  {
+   "text": "reader word of LVM-MIRROR-029: warn-continue",
+   "reason": "lvm2 warns that the active segment is linear and not a mirror (lvm2:lib/activate/dev_manager.c:363), and reads the one leg"
+  }
+ ],
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-021"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "--regionsize",
+    "64k",
+    "-n",
+    "mirror-021.1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-021"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-021.1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-021"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-021.1",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-021.1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-021"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "64",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "--regionsize",
+    "64k",
+    "-n",
+    "mirror-021.64",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-021"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-021.64"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-021"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-021.64",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-021.64"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-021"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "65",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "--regionsize",
+    "64k",
+    "-n",
+    "mirror-021.65",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-021"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-021.65"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-021"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-021.65",
+    "0:262144",
+    "4194304:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-021.65"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "--regionsize",
+    "4k",
+    "-n",
+    "mirror-020",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-020"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-020"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-020",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-020"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-022"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "--regionsize",
+    "4k",
+    "-n",
+    "mirror-022",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-022"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-022"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-022"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-022",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-022"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-047"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "--regionsize",
+    "4k",
+    "-n",
+    "mirror-047",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-047"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-047"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-047"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-047",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-047"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-003"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "core",
+    "--alloc",
+    "anywhere",
+    "-n",
+    "mirror-003",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-003"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-003"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-003"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-003",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-003"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-029"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "core",
+    "-n",
+    "mirror-029",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-029"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-029"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-029"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-029",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-029"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-116"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "-n",
+    "mirror-116",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-116"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-116"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-116"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-116",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-116"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-118"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "mirror-118",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-118"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-118",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-118"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-118"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-an",
+    "-Zn",
+    "-n",
+    "mirror-118.log",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-020"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/mirror-020_mlog:+1024=hex:00",
+    "lv:main/mirror-020_mimage_1:+0=old:32768*$SEED*/old/mirror-020"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-022"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/mirror-022_mlog:+1024=hex:00",
+    "lv:main/mirror-022_mimage_1:+0=old:32768*$SEED*/old/mirror-022"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-047"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/mirror-047_mlog:+1024=zero:16",
+    "lv:main/mirror-047_mimage_1:+0=old:262144*$SEED*/old/mirror-047",
+    "lv:main/mirror-021.65_mlog:+1032=hex:00",
+    "lv:main/mirror-021.65_mimage_1:+4194304=old:65536*$SEED*/old/mirror-021"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/mirror-003_mimage_1:+0=old:65536*$SEED*/old/mirror-003"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-029"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/mirror-029/segment1: mirror_count = 2 => mirror_count = 1",
+    "text:main/logical_volumes/mirror-029/segment1: \"mirror-029_mimage_0\", 0, => \"mirror-029_mimage_0\", 0",
+    "text:main/logical_volumes/mirror-029/segment1: \"mirror-029_mimage_1\", 0 => \\t"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-116"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main: logical_volumes { => logical_volumes {\\n\\nmirror-116_mimagetmp_2 {\\nid = \"Tmp000-0000-0000-0000-0000-0000-000002\"\\nstatus = [\"READ\", \"WRITE\"]\\nflags = []\\ncreation_time = 1700000000\\ncreation_host = \"corpus-vm\"\\nsegment_count = 1\\n\\nsegment1 {\\nstart_extent = 0\\nextent_count = 4\\n\\ntype = \"error\"\\n}\\n}"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-118"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes: mirror-118.log { => mirror-118_mlog {"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-MIRROR-003": "Takes the legs for stripes or adds their sizes, or reads the second leg, which no log vouches for: its first 64 KiB hold older data.",
+  "LVM-MIRROR-020": "Reads the second leg in regions the log calls out of sync: older data in the first 32 KiB.",
+  "LVM-MIRROR-021": "Takes one word of the region bitmap only: the 65th region, which is out of sync, comes from the second leg with older data.",
+  "LVM-MIRROR-022": "Reads the second leg in regions the log calls out of sync: older data in the first 32 KiB.",
+  "LVM-MIRROR-029": "Refuses a mirror with a single leg.",
+  "LVM-MIRROR-047": "Reads the second leg though the log failed and says nothing is in sync: older data.",
+  "LVM-MIRROR-116": "Refuses the group for a volume that a conversion left behind, or lists the hidden one.",
+  "LVM-MIRROR-118": "Refuses the group for a volume that a conversion left behind, or lists the hidden one."
+ },
+ "wrong": {
+  "LVM-MIRROR-003": "last-leg",
+  "LVM-MIRROR-020": "last-leg",
+  "LVM-MIRROR-021": "last-leg",
+  "LVM-MIRROR-022": "last-leg",
+  "LVM-MIRROR-047": "last-leg"
+ }
+}

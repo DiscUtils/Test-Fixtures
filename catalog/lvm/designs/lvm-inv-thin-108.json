@@ -1,0 +1,146 @@
+{
+ "slug": "lvm-inv-thin-108",
+ "purpose": "An internal btree node has nr_entries of at least 1.",
+ "configuration": {
+  "size": "96M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "28M",
+    "--chunksize",
+    "64k",
+    "-n",
+    "pool",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "20M",
+    "-n",
+    "ext",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/ext",
+    "0:262144",
+    "20905984:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-pr",
+    "vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "--thinpool",
+    "vg/pool",
+    "-kn",
+    "-n",
+    "thin1",
+    "vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fill",
+    "vg/thin1",
+    "0:20971520",
+    "--byte",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin1",
+    "0:262144",
+    "20905984:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-THIN-108"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:m='vg/pool_tmeta'\nd=lv(m)\ndef u(b,o,f='<Q'): return struct.unpack(f,d.read(b*4096+o,struct.calcsize(f)))[0]\nassert u(0,32)==27022010,'no thin superblock'\ndef node(b):\n    fl,nr,mx,vs=(u(b,o,'<I') for o in (4,16,20,24))\n    assert u(b,8)==b and fl in (1,2) and 0<nr<=mx, 'not a btree node'\n    return fl,nr,mx,vs\ndef val(b,i): return 32+8*node(b)[2]+i*node(b)[3]\ndef top():\n    t=u(0,320); assert node(t)[0]==2; return t\ndef devroot():\n    t=top(); assert u(t,32)==1,'first key is not thin device 1'\n    r=u(t,val(t,0)); assert node(r)[0]==1,'device 1 mapping tree has no internal root'; return r\nr=devroot()\nedit('block:%s:%d+16=le32:0:btree'%(m,r))\n"
+   ]
+  }
+ ],
+ "seed": "base-thin-ext",
+ "shows": {
+  "LVM-INV-THIN-108": "Finds no entry in an internal node of the mapping tree and takes the volume for unmapped: older bytes come out, those of its external origin. The driver refuses the pool, as thin_check finds the node. The reader also leaves out the check of LVM-INV-THIN-027, which this break fails too."
+ },
+ "wrong": {
+  "LVM-INV-THIN-108": "unchecked"
+ }
+}

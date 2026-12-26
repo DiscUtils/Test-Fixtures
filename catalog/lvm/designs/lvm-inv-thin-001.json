@@ -1,0 +1,198 @@
+{
+ "slug": "lvm-inv-thin-001",
+ "purpose": "The trans_id of the thin superblock equals the transaction_id of the thin-pool segment in the lvm2 metadata, or is one below it (the state while the segment's messageN sections are pending, LVM-THIN-069).",
+ "accepted": [
+  {
+   "text": "content of /vg/kept at 0:",
+   "reason": "kept holds a copy of the pool metadata from before the last transaction, put there by the edit's own source step"
+  }
+ ],
+ "configuration": {
+  "size": "128M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "16M",
+    "--chunksize",
+    "64k",
+    "-n",
+    "pool",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "24M",
+    "--thinpool",
+    "pool",
+    "-n",
+    "thin",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "kept",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "vg/pool_tmeta"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "vg/kept"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "copy",
+    "/dev/vg/pool_tmeta",
+    "/dev/vg/kept",
+    "4"
+   ]
+  },
+  {
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "vg/thin"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "snap",
+    "vg/thin"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "snap2",
+    "vg/thin"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-THIN-001"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:# The pool's metadata is the one from before the last transaction, as after a lost write. The recipe raises the number in the text of a sound pool.\nedit('lv:vg/pool_tmeta:+0=copy:vg/kept+0*%d' % lv('vg/pool_tmeta').size)\n"
+   ]
+  }
+ ],
+ "seed": "base-thin-kept",
+ "shows": {
+  "LVM-INV-THIN-001": "Does not compare the pool's transaction number with the text's: the thin volume is read through the older mapping and its first 256 KiB come out as the older bytes. The driver refuses the pool."
+ },
+ "wrong": {
+  "LVM-INV-THIN-001": "unchecked"
+ }
+}

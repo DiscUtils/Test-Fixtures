@@ -1,0 +1,248 @@
+{
+ "slug": "lvm-vdo-stacked",
+ "purpose": "VDO pools whose data volume is striped, a mirror, or cached.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures, a mirror twice",
+ "configuration": {
+  "size": "12G",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "12G"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-135"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "3g",
+    "--type",
+    "striped",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "vdo-135_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-135"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo-pool",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-135",
+    "main/vdo-135_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-135"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-135",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-135"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-135"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "3g",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--nosync",
+    "-n",
+    "vdo-135.r_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-135"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo-pool",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-135.r",
+    "main/vdo-135.r_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-135"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-135.r",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-135.r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-137"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "3g",
+    "-n",
+    "vdo-137_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-137"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16M",
+    "-an",
+    "-Zn",
+    "-n",
+    "vdo-137_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-137"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachevol",
+    "vdo-137_fast",
+    "--chunksize",
+    "64k",
+    "--cachemode",
+    "writeback",
+    "main/vdo-137_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-137"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo-pool",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-137",
+    "main/vdo-137_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-137"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-137",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-137"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-135": "Takes the pool's data for linear: finds no VDO structures behind the first stripe.",
+  "LVM-VDO-137": "Reads the pool's data from the cache's origin only: misses newer VDO blocks."
+ }
+}

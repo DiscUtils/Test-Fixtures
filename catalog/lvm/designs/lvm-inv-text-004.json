@@ -1,0 +1,149 @@
+{
+ "slug": "lvm-inv-text-004",
+ "purpose": "Every double-quoted string and every section of a metadata text is closed before the text ends",
+ "accepted": [
+  {
+   "text": "reader word of LVM-INV-TEXT-004:",
+   "reason": "lvm2 can't use the first area's text and goes on with the second's (lvm2:lib/metadata/metadata.c:4643 _vg_read)"
+  }
+ ],
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "--pvmetadatacopies",
+    "2",
+    "--bootloaderareasize",
+    "1m",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "--addtag",
+    "two",
+    "--addtag",
+    "tags",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "c",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/c",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/c"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "a",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/a",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/a"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "b",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/b",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/b"
+   ]
+  },
+  {
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+1",
+    "vg/c"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-TEXT-004"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:newest(lambda t: (lambda g, rest: '#' + rest + '\\n' + g.rstrip()[:-1])(*t.rstrip('\\0\\n').split('# Generated', 1)))"
+   ]
+  }
+ ],
+ "seed": "base-pair",
+ "shows": {
+  "LVM-INV-TEXT-004": "Takes the newest text, in the first area, although the group stands last and its closing brace is missing: there the volumes a and b have each other's extents. The driver takes the text of the second area."
+ },
+ "wrong": {
+  "LVM-INV-TEXT-004": "unchecked"
+ }
+}

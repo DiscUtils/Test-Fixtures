@@ -1,0 +1,262 @@
+{
+ "slug": "lvm-inv-seg-054",
+ "purpose": "The data LV of a thin-pool or cache-pool segment and its metadata LV are each used by that pool segment only",
+ "accepted": [
+  {
+   "text": "\"fact\": \"listed\", \"view\": null",
+   "reason": "lvm2 refuses the group over this break (lvm2:lib/metadata/metadata.c vg_validate); the dump reads it without that check"
+  }
+ ],
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "a",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/a",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/a"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "b",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/b",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/b"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "ext",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/ext",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--permission",
+    "r",
+    "vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8M",
+    "--chunksize",
+    "64k",
+    "-n",
+    "pool",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "8M",
+    "--thinpool",
+    "pool",
+    "-n",
+    "thin1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin1",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-kn",
+    "-n",
+    "snap",
+    "vg/thin1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-kn",
+    "--thinpool",
+    "vg/pool",
+    "-n",
+    "thin2",
+    "vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--chunksize",
+    "64k",
+    "-n",
+    "pool2",
+    "vg"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-SEG-054"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:newest()",
+    "text@pv0.mda1:vg/logical_volumes/pool2/segment1: \"pool2_tdata\" => \"pool_tdata\""
+   ]
+  }
+ ],
+ "content": {
+  "/vg/a": null,
+  "/vg/b": null,
+  "/vg/ext": null,
+  "/vg/thin1": null,
+  "/vg/snap": null,
+  "/vg/thin2": null
+ },
+ "seed": "base-pair-thin",
+ "shows": {
+  "LVM-INV-SEG-054": "Takes the newest text, in the first area, although two thin pools have one data volume: there the volumes a and b have each other's extents. The driver takes this text, too, and refuses the whole group."
+ },
+ "wrong": {
+  "LVM-INV-SEG-054": "unchecked"
+ }
+}

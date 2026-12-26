@@ -1,0 +1,103 @@
+{
+ "slug": "lvm-seg-far",
+ "purpose": "A segment that starts past sector 2^32 of its PV, and another at the sector that the low 32 bits of that number name.",
+ "size_note": "a start past 2^32 sectors needs a disk past 2 TiB",
+ "configuration": {
+  "size": "2200G"
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-SEG-081"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-081"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "seg-081",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-081"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "seg-081.near",
+    "seg-081",
+    "$DEV:10-10"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-081"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "seg-081/seg-081.near",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/seg-081/seg-081.near"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-081"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "seg-081",
+    "seg-081",
+    "$DEV:524298-524298"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-081"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "seg-081/seg-081",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/seg-081/seg-081"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-SEG-081": "Multiplies the extent by the extent size in 32 bits: the far volume shows the bytes of the near one."
+ }
+}

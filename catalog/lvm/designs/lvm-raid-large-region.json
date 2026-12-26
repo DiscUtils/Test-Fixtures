@@ -1,0 +1,90 @@
+{
+ "slug": "lvm-raid-large-region",
+ "purpose": "A raid1 with a region size of 4 GiB.",
+ "size_note": "the region size is 4 GiB; the disks stay sparse",
+ "configuration": {
+  "size": "4200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "4200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-294"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4G",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--nosync",
+    "--regionsize",
+    "4g",
+    "-n",
+    "raid-294",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-294"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-294",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-294#2"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-RAID-294": "Refuses a bitmap chunksize that differs from region_size; the data is whole."
+ }
+}

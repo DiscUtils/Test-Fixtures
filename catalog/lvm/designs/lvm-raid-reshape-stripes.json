@@ -1,0 +1,198 @@
+{
+ "slug": "lvm-raid-reshape-stripes",
+ "purpose": "A raid5 changing its stripe size, written whole and stopped well inside the reshape.",
+ "size_note": "a reshape needs a volume large enough to stay unfinished; alone on its disks, or another reshape delays it",
+ "accepted": [
+  {
+   "text": "disagreement: {\"path\": \"/main/raid-039\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py follows no reshape under way; the ranges of the view say whose bytes the driver returns"
+  }
+ ],
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-039"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "24M",
+    "--type",
+    "raid5",
+    "-i",
+    "3",
+    "-I",
+    "64k",
+    "-n",
+    "raid-039",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-039"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-039"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-039",
+    "0:25165824",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-039"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--maxrecoveryrate",
+    "256k",
+    "main/raid-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-039"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--minrecoveryrate",
+    "256k",
+    "main/raid-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-039"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--stripesize",
+    "32k",
+    "main/raid-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-039"
+   ],
+   "argv": [
+    "sleep",
+    "15"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-039"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-039"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-RAID-039": "A reader that applies the new stripe size to the whole LV returns wrong chunks past the reshape position."
+ }
+}

@@ -1,0 +1,118 @@
+{
+ "slug": "lvm-old-linux-4-8",
+ "purpose": "A raid4 as linux 4.8 writes it: level 4 in the superblocks, the parity on the last image. Its first sync is not done: the current driver takes a synced one for a raid4 with the parity first and returns wrong data (linux:drivers/md/dm-raid.c:3180).",
+ "size_note": "raid4 needs three PVs",
+ "accepted": [
+  {
+   "text": "reader word of LVM-RAID-206: warn-continue",
+   "reason": "lvm2 says that the PV header is an old one (lvm2:lib/metadata/metadata.c:80), as every release before the version-2 header wrote it"
+  }
+ ],
+ "writers": {
+  "lvm2": "2.02.117",
+  "linux": "4.8"
+ },
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-206"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid4",
+    "-i",
+    "2",
+    "--minrecoveryrate",
+    "1k",
+    "--maxrecoveryrate",
+    "4k",
+    "-n",
+    "raid-206",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-206"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-206",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-206"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-RAID-206": "Reads the raid4 with its parity first: the second half of each stripe is wrong."
+ }
+}

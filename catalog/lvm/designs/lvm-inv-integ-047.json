@@ -1,0 +1,132 @@
+{
+ "slug": "lvm-inv-integ-047",
+ "purpose": "The mode of an integrity segment in the VG text is one of the table modes J, B, D, R or I",
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "journal_sectors=8192",
+    "-Zn",
+    "-L",
+    "8M",
+    "-n",
+    "r",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-INTEG-047"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:unreplayed()",
+    "text:vg/logical_volumes/r_rimage_0/segment1: mode = \"J\" => mode = \"X\""
+   ]
+  }
+ ],
+ "seed": "base-integrity-dirty",
+ "shows": {
+  "LVM-INV-INTEG-047": "Goes on although the text names a mode that nobody knows. The driver refuses the volume."
+ },
+ "wrong": {
+  "LVM-INV-INTEG-047": "unchecked"
+ }
+}

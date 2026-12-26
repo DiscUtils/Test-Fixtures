@@ -1,0 +1,170 @@
+{
+ "slug": "lvm-inv-seg-052-4",
+ "purpose": "A cache-pool segment has metadata_format 1 or 2 where stored and a cachevol cache segment has metadata_format 2, each has, where stored, a cache_mode string naming writethrough, writeback or passthrough (compared case-insensitively), and a cachevol cache segment whose LV another LV uses has a cache_mode and a policy key (a used cache-pool segment may lack them, LVM-CACHE-180)",
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "-n",
+    "origin",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:262144",
+    "33488896:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64M",
+    "-n",
+    "fast",
+    "vg",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachevol",
+    "fast",
+    "--chunksize",
+    "32k",
+    "--cachemode",
+    "writeback",
+    "vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "vg/origin",
+    "2",
+    "0:32768",
+    "32768:32768"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "vg-origin",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:32768",
+    "32768:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:32768",
+    "32768:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-SEG-052"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:vg/logical_volumes/origin/segment1: metadata_format = 2 => "
+   ]
+  }
+ ],
+ "seed": "base-cachevol",
+ "shows": {
+  "LVM-INV-SEG-052": "Takes a cache without a metadata_format for one of format 1, whose dirty flags stand in the mapping: every cached block counts as clean, and older bytes of the origin come out. The driver does not start the volume."
+ },
+ "wrong": {
+  "LVM-INV-SEG-052": "unchecked"
+ }
+}

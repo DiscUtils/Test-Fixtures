@@ -1,0 +1,172 @@
+{
+ "slug": "lvm-inv-cache-027",
+ "purpose": "A mapping entry of version 1 dm-cache metadata has no flag bits other than M_VALID (0x1) and M_DIRTY (0x2)",
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "-n",
+    "origin",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:262144",
+    "33488896:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "16M",
+    "--cachemetadataformat",
+    "1",
+    "-n",
+    "cpool",
+    "vg",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "vg/cpool",
+    "--cachemode",
+    "writeback",
+    "vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "vg/origin",
+    "2",
+    "0:65536",
+    "65536:65536"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "vg-origin",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:65536",
+    "65536:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:65536",
+    "65536:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-CACHE-027"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:\ndef u(b, o, n=8): return int.from_bytes(b[o:o+n], \"little\")\ndef meta(name):\n    d = lv(name); s = d.read(0, 4096)\n    assert u(s, 32) == 0o6142003, \"no dm-cache superblock\"\n    assert ld.block_csum(s, \"cache_super\") == u(s, 0, 4), \"sb checksum\"\n    return d, s\ndef block(d, n, kind):\n    b = d.read(n * 4096, 4096)\n    assert ld.block_csum(b, kind) == u(b, 0, 4), \"%s block %d checksum\" % (kind, n)\n    return b\ndef first_array(d, root):\n    while True:\n        b = block(d, root, \"btree\")\n        v = u(b, 32 + 8 * u(b, 20, 4))\n        if u(b, 4, 4) & 2:\n            n = v; break\n        root = v\n    a = block(d, n, \"array\")\n    assert u(a, 16) == n and u(a, 4, 4) == (4096 - 24) // u(a, 12, 4) and u(a, 8, 4) <= u(a, 4, 4), \"array header\"\n    return n, a\ndef entries(a): return [u(a, 24 + 8 * i) for i in range(u(a, 8, 4))]\nd, s = meta(\"vg/cpool_cpool_cmeta\")\nassert u(s, 40, 4) == 1 and u(s, 4, 4) & 1, \"want version 1, clean shutdown\"\nn, a = first_array(d, u(s, 192))\ni, x = next((i, x) for i, x in enumerate(entries(a)) if x & 1)\nassert not x & 0xfffc\nedit(\"block:vg/cpool_cpool_cmeta:%d+%d=le64:%d:array\" % (n, 24 + 8 * i, x | 4))\n"
+   ]
+  }
+ ],
+ "seed": "base-cache-v1",
+ "shows": {
+  "LVM-INV-CACHE-027": "Goes on although a mapping has a flag that nobody knows. The driver refuses the volume."
+ },
+ "wrong": {
+  "LVM-INV-CACHE-027": "unchecked"
+ }
+}

@@ -1,0 +1,135 @@
+{
+ "slug": "lvm-inv-vdo-020-2",
+ "purpose": "A block map entry is unmapped with pbn 0, or is mapped and uncompressed with pbn 0 (the zero block), or is mapped to a pbn that is a data block of a slab",
+ "accepted": [
+  {
+   "text": "read from the block map was invalid",
+   "reason": "what the driver says of this break (linux:drivers/md/dm-vdo/block-map.c:3163)"
+  },
+  {
+   "text": "VDO Status: Invalid page mapping",
+   "reason": "the read that fails for it"
+  },
+  {
+   "text": "Recovery aborted",
+   "reason": "the driver gives the replay up over this break (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "VDO Status:",
+   "reason": "what the driver says with the status of the check that fails; what the volume then reads as is held against the checked reader"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the checker's boot repairs the volume by force, and this is how the driver begins (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "the dump does not replay a recovery journal; the driver does"
+  }
+ ],
+ "configuration": {
+  "size": "4G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "-L",
+    "3G",
+    "-V",
+    "64M",
+    "--compression",
+    "n",
+    "--deduplication",
+    "n",
+    "--vdosettings",
+    "vdo_slab_size_mb=128 vdo_index_memory_size_mb=256",
+    "-n",
+    "vdov",
+    "vg/vpool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:262144",
+    "67043328:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-VDO-020"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:P='vg/vpool_vdata'; v=ld.Vdo(lv(P)); at=lambda n,s: n*4096+36+5*s; ent=lambda b,s: bytes([(b>>32)<<4|s])+struct.pack('<I',b&0xffffffff); put=lambda o,x: edit(f'lv:{P}:+{o}=hex:{x.hex()}'); idx=v.geometry['data_start']-1; assert v.geometry['bio_offset']==0; lbn=next(n for n in range(128,16000) if (v.lookup(n) or (0,0))[1]==1); p,s=tree(v,lbn); put(at(p,s), ent(next(b for b,s in (v.lookup(n) or (0,0) for n in range(lbn+1,16000)) if s==1),0))"
+   ]
+  }
+ ],
+ "seed": "base-vdo-over",
+ "shows": {
+  "LVM-INV-VDO-020": "An entry of the block map has the state 'unmapped' and names the block of another part. Goes by the number: the block reads as that part. The driver fails the read."
+ },
+ "wrong": {
+  "LVM-INV-VDO-020": "unchecked"
+ }
+}

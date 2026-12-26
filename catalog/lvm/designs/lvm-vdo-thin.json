@@ -1,0 +1,89 @@
+{
+ "slug": "lvm-vdo-thin",
+ "purpose": "A thin pool whose data volume is a VDO volume.",
+ "size_note": "a VDO pool takes 3 GiB with 128 MiB slabs",
+ "configuration": {
+  "size": "5G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-305"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "--pooldatavdo",
+    "y",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-n",
+    "thin-305_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-305"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "1g",
+    "--thinpool",
+    "thin-305_pool",
+    "-n",
+    "thin-305",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-305"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-305",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-305"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-THIN-305": "A reader that reads the data volume's extents as plain blocks, not through the VDO map, returns wrong data."
+ }
+}

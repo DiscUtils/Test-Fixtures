@@ -1,0 +1,148 @@
+{
+ "slug": "lvm-inv-wcache-051",
+ "purpose": "A formatted writecache superblock (magic 0x23489321) has n_blocks of at least 1",
+ "accepted": [
+  {
+   "text": "WARNING: mm/vmalloc.c",
+   "reason": "the driver asks for a table of 0 entries and gets none (linux:drivers/md/dm-writecache.c:966)"
+  }
+ ],
+ "configuration": {
+  "size": "256M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "33488896:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "-an",
+    "-Zn",
+    "-n",
+    "fast",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "fast",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-WCACHE-051"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:C='vg/fast_cvol'\nd=lv(C).read(0,4096)\nmagic,ver,bs=struct.unpack_from('<III',d,0)\nnb,seq=struct.unpack_from('<QQ',d,16)\nassert magic==0x23489321 and ver==1 and bs==4096, (magic,ver,bs)\nsize=lv(C).size\nup=lambda x:(x+bs-1)//bs*bs\ndata=up(64+16*nb)\nassert nb>0 and data+nb*bs<=size\ndef put(o,v): edit('lv:%s:+%d=%s'%(C,o,v))\nput(16,'le64:0')",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-writecache",
+ "shows": {
+  "LVM-INV-WCACHE-051": "Takes a cache of 0 blocks for an empty one: the origin's first 64 KiB are the older bytes. The driver refuses the volume."
+ },
+ "wrong": {
+  "LVM-INV-WCACHE-051": "unchecked"
+ }
+}

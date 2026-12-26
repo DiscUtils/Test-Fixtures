@@ -1,0 +1,228 @@
+id	n	rank	kind	why
+LVM-INV-CACHE-001	0	1	first	version 0 is below minimum; reader skipping the version check reads garbage
+LVM-INV-CACHE-001	1	2	variant	upper bound of the same version check
+LVM-INV-CACHE-006	0	1	first	block size 32 misplaces every cached block if trusted over the VG text
+LVM-INV-CACHE-006	1	2	variant	same range check, other end
+LVM-INV-CACHE-009	0	1	first	version 2 dirty bit on unmapped block; bitset is what current writers use
+LVM-INV-CACHE-009	1	2	different	Version 1 keeps dirty in the mapping entry flags, not a bitset: separate load and check path (check.rs v1 check_flags).
+LVM-INV-CACHE-013	2	1	first	stale checksum is the plainest header fault
+LVM-INV-CACHE-013	0	2	different	value_size check in array_block_check is separate from the checksum; a reader verifying only csum strides values wrongly.
+LVM-INV-CACHE-013	1	3	different	Outcome differs: cache_check exits 0 and only the kernel refuses at resume on blocknr.
+LVM-INV-CACHE-019	1	1	first	missing origin leaves no data to read
+LVM-INV-CACHE-019	0	2	different	A reader reading through origin can ignore a dangling cache_pool (separate lookup, cache.c:447-453) and serve data lvm2 refuses.
+LVM-INV-CACHE-019	2	3	variant	absent key, same unresolved reference
+LVM-INV-CACHE-030	0	1	first	mapping past origin end with dirty data redirects or overruns reads
+LVM-INV-CACHE-030	1	2	different	Invalid entry with an origin block is a separate check; kernel skips such entries, only cache_check refuses.
+LVM-INV-CACHE-037	0	1	first	missing data LV leaves cached blocks unreachable
+LVM-INV-CACHE-037	1	2	variant	metadata and data are resolved by the same name lookup with the same refusal; only the key differs.
+LVM-INV-CACHE-037	2	3	variant	absent key, same unresolved reference
+LVM-INV-CACHE-038	1	1	first	missing data_start: a reader may default to 0 and read metadata as data
+LVM-INV-CACHE-038	2	2	variant	missing length, same missing-key check
+LVM-INV-CACHE-038	0	3	variant	missing metadata_len, same missing-key check
+LVM-INV-CACHE-039	6	5	different	Passes kernel node_check; the value area moves with max_entries, so a reader assuming 252 reads different values.
+LVM-INV-CACHE-039	0	6	variant	stale checksum: only a reader that verifies node csum notices
+LVM-INV-CACHE-039	4	7	variant	duplicate key: ordering check only, same class as non-contiguous keys
+LVM-INV-CACHE-051	0	1	first	non-multiple of 64 is the likelier missed check
+LVM-INV-CACHE-051	1	2	different	Range check is separate from the multiple check; 2 GiB chunk overflows signed 32-bit byte arithmetic.
+LVM-INV-CACHE-064	1	2	different	In-bounds root that is no node: fails at node validation, cache_check reports a space map count, not out of bounds.
+LVM-INV-CACHE-072	1	1	first	overlap reads cache metadata as data without any obvious failure
+LVM-INV-CACHE-072	3	4	variant	same non-empty check as metadata_len
+LVM-INV-INTEG-001	0	1	first	Magic check is the first thing a reader meets; one byte on the integrity image.
+LVM-INV-INTEG-001	1	2	different	Table loads, resume fails superblock check: activation succeeds, image reads fail with EINVAL, raid1 read may succeed. Different outcome from refusal.
+LVM-INV-INTEG-003	1	1	first	Newer version 8: a reader ignoring version would parse an unknown format.
+LVM-INV-INTEG-003	0	2	variant	Same range check, lower bound.
+LVM-INV-INTEG-029	0	1	first	String tag_size: reader parsing numbers loosely would default it.
+LVM-INV-INTEG-029	1	2	different	String accessor for mode (integrity.c:82), not reached by the tag_size break; a lenient reader can coerce 5 to a string and accept it.
+LVM-INV-INTEG-029	2	3	different	Optional key: a reader ignoring or defaulting it accepts the text.
+LVM-INV-LABEL-009	1	1	first	Moved pv_header: a reader assuming offset 32 reads shifted uuid and area lists.
+LVM-INV-LV-001	0	1	first	Count above sections: reader trusting the count indexes a missing segment
+LVM-INV-LV-001	1	2	different	A reader looping segment1..segmentN catches count 2 as a missing section, but with 0 silently builds an empty LV.
+LVM-INV-LV-002	0	1	first	Gap: reader mapping by segments hits an unmapped extent
+LVM-INV-LV-002	1	2	different	A reader looking up extents per segment fails on a gap, but on overlap picks one segment and silently returns data.
+LVM-INV-LV-004	0	1	first	No physical_volumes section: every area name is unresolvable
+LVM-INV-LV-004	1	2	different	Per-PV empty-section check (import_vsn1.c:204), not reached when physical_volumes is absent (import_vsn1.c:1047).
+LVM-INV-LV-014	0	1	first	Missing id: reader may not require it
+LVM-INV-LV-014	1	2	different	Present but malformed id goes through uuid format validation (id.c:157, 'Invalid uuid'); a presence-only reader accepts it.
+LVM-INV-LV-018	0	1	first	Missing start_extent: reader may default to 0 and read on
+LVM-INV-LV-018	1	2	variant	Same missing-required-number failure and refusal as start_extent, only another key; no plausible reader distinction.
+LVM-INV-LV-036	0	1	first	Self reference: naive resolver recurses at once
+LVM-INV-MIRROR-002	0	1	first	Region size 3: a reader doing mask or shift arithmetic visibly maps wrongly.
+LVM-INV-MIRROR-002	1	2	variant	Size 1 passes power-of-two checks; a linear-image reader never uses it.
+LVM-INV-MIRROR-007	0	1	first	Count above array: a reader trusting the count runs past the entries.
+LVM-INV-MIRROR-007	1	2	different	Extra entries left after mirror_count: a reader looping to the count fails naturally on count 3, but silently accepts count 1.
+LVM-INV-MIRROR-033	1	1	first	Same image listed twice: a reader silently loses the redundant copy.
+LVM-INV-MIRROR-033	0	2	different	Offset bound check (find_seg_by_le, 'mirror image 1 missing mirror ptr') differs from the one-user check; a reader ignoring offsets reads silently.
+LVM-INV-PV-001	0	1	first	missing pe_start decides every data offset
+LVM-INV-PV-001	1	2	variant	same missing-key rejection
+LVM-INV-PV-004	0	1	first	short id must be checked, not only presence
+LVM-INV-PV-004	1	2	different	Missing id key, not a wrong value: presence check ('Couldn't find uuid') that the short-uuid break never reaches.
+LVM-INV-PV-019	0	1	first	overlap silently gives two LVs the same data
+LVM-INV-PV-019	1	2	different	Area end past pe_count refuses at text import (pv_manip.c:119), a bounds check the overlap break never reaches.
+LVM-INV-PV-021	2	1	first	negative pe_start: lv0 fails to load
+LVM-INV-RAID-003	0	1	first	raids list absent on raid1; reader must require the list
+LVM-INV-RAID-003	1	2	variant	Same dm_config_get_list failure and message (raid.c:171) as element 0; only the key name and raid level differ.
+LVM-INV-RAID-004	0	1	first	name of a missing sub-LV; lookup failure shows at once
+LVM-INV-RAID-004	1	2	different	Odd list reaches the missing-data-device check (raid.c:103), not find_lv; a pairwise reader may index past the end.
+LVM-INV-RAID-004	2	3	different	Leftover pair reaches the post-loop check (raid.c:126); a reader looping to device_count silently ignores it.
+LVM-INV-RAID-009	1	1	first	Wrong parity rotation: a reader trusting the superblock returns misordered data.
+LVM-INV-RAID-009	2	2	different	Chunk size taken separately from the superblock misplaces data.
+LVM-INV-RAID-029	0	1	first	raid5 chunk size drives data mapping
+LVM-INV-RAID-029	1	2	variant	Same parse_raid_params chunk check and identical 'Chunk size value is too small' outcome as the raid5 break; only level differs.
+LVM-INV-RAID-029	2	3	variant	Same parse_raid_params chunk check and identical outcome as the raid5 break; only level differs.
+LVM-INV-RAID-054	0	1	first	non-string in raids breaks name resolution
+LVM-INV-RAID-054	1	2	variant	Plain raid0_lvs entry fails the same per-entry string check (raid.c:85) with the same refusal as the raids pair entry.
+LVM-INV-RAID-055	0	1	first	zero device_count gives empty or divide-by-zero mapping
+LVM-INV-RAID-055	1	2	different	raid0 takes its count from stripe_count and divides area_len by it; a reader checking only device_count can divide by zero.
+LVM-INV-RAID-060	0	1	first	all raid1 images rebuild: reader would return unsynced data
+LVM-INV-RAID-060	1	2	different	Parity limit (more than parity_devs REBUILD, one image still good), checked by another md personality; a raid1-style all-rebuilding test accepts it.
+LVM-INV-RAID-062	0	1	first	raid5 two images missing: reader must not reconstruct
+LVM-INV-RAID-062	1	2	different	raid0 loses one leg: lvm2 activates degraded and reads fail on access, not an activation refusal like the raid5 case.
+LVM-INV-RAID-063	0	1	first	short rimages: reads run past the sub-LV
+LVM-INV-RAID-089	0	1	first	unknown level during reshape
+LVM-INV-RAID-089	1	2	variant	unknown layout; same raid_types lookup
+LVM-INV-RAID-091	0	1	first	all raid1 images failed: reader ignoring bitmap returns data
+LVM-INV-RAID-091	1	2	different	raid5 keeps one surviving member yet must refuse; a reader refusing only when all members are failed accepts it.
+LVM-INV-RAID-094	0	1	first	offset beyond rimage fails a raid5 member at the first read
+LVM-INV-SEG-005	0	1	first	Fewer pairs than stripes: a reader indexing by stripe_count runs past the list.
+LVM-INV-SEG-005	1	2	different	Surplus pairs: a reader looping to stripe_count silently ignores them, while it notices the missing pair of the first choice.
+LVM-INV-SEG-006	0	1	first	An odd-length list shows whether pairs are checked before use.
+LVM-INV-SEG-006	1	2	different	Name type check (Bad volume name), not the missing-offset length check; a reader checking pair count alone misses it.
+LVM-INV-SEG-024	0	1	first	An LV with no segment maps nothing; a reader may expose an empty volume.
+LVM-INV-SEG-024	1	2	different	Segment exists but has zero extents; a reader rejecting only an empty segment list accepts a zero-length LV.
+LVM-INV-SEG-029	0	1	first	A negative start extent wraps or seeks before the data area.
+LVM-INV-SEG-029	1	2	different	4294967296 truncates to 0 in a 32-bit reader and is silently accepted, unlike -1 rejected by a sign check.
+LVM-INV-SEG-032	1	2	different	65 areas pass import and fail only the 64-area limit (merge.c:292), a check the zero-area break never reaches.
+LVM-INV-SEG-041	0	1	first	Smallest raid image; a reader may ignore or wrongly apply data_offset.
+LVM-INV-SEG-041	3	2	different	Flagged segment reaches the extent-multiple mask test (merge.c:187); a reader refusing only unflagged data_offset above 1 accepts 8193.
+LVM-INV-SEG-041	1	3	variant	Same flagless data_offset check on raid1.
+LVM-INV-SEG-041	2	4	variant	Same flagless data_offset check on raid5.
+LVM-INV-SEG-042	2	1	first	Smallest image; a reader splitting type flags may accept RESHAPE on linear.
+LVM-INV-SEG-042	0	2	different	Raid LVs are exempt from the non-raid flag test (merge.c:476); raid0 needs its own check (merge.c:133) the linear break never reaches.
+LVM-INV-SEG-042	1	3	variant	Same raid-type flag check on raid1.
+LVM-INV-SEG-046	2	1	first	Non-power-of-two stripe size on raid0 yields silently misinterleaved data.
+LVM-INV-SEG-046	3	2	different	Missing key gives stripe_size 0, reaching the zero test (merge.c:120); a power-of-two mask alone accepts 0.
+LVM-INV-SEG-046	0	3	variant	Same zero stripe size on raid5.
+LVM-INV-SEG-046	1	4	variant	Same non-power-of-two size on raid5.
+LVM-INV-SEG-047	0	1	first	raid5 image loses its metadata LV; reader pairing lists by position misassigns images
+LVM-INV-SEG-047	1	2	variant	same missing name on raid1
+LVM-INV-SEG-047	2	3	variant	same missing name on raid0_meta
+LVM-INV-SEG-048	1	1	first	fewer devices than parity gives zero data stripes, plainly wrong
+LVM-INV-SEG-048	0	2	different	raid10 minimum is checked at vg_read (merge.c:219); the raid4 break stops at the import parity test and never reaches it.
+LVM-INV-SEG-050	0	1	first	second segment on a thin volume; reader may concatenate and return zeros
+LVM-INV-SEG-050	1	2	variant	Same one-segment check (merge.c:704) and same observed refusal as the thin break; only the LV type in the list differs.
+LVM-INV-SEG-052	4	1	first	absent metadata format, activation alone refuses while the VG reads
+LVM-INV-SEG-052	3	2	different	Cachevol import rejects format 1 (cache.c:478), valid for cache pools; a reader refusing only a missing key accepts it.
+LVM-INV-SEG-052	0	3	different	Cache-pool import range check (cache.c:231), a separate segment parser that the cachevol missing-key break never reaches.
+LVM-INV-SEG-052	2	4	variant	missing policy, reader needs none
+LVM-INV-SEG-052	1	5	variant	unknown cache mode, data layout unchanged
+LVM-INV-SEG-053	0	1	first	chunk size not a multiple of the minimum shifts every cached block mapping
+LVM-INV-SEG-053	1	2	different	Flag against metadata_format consistency (merge.c:425), unrelated to chunk size validation; a reader can easily miss it.
+LVM-INV-SEG-054	0	1	first	two pools share one data LV; reader returns the wrong pool's blocks
+LVM-INV-SEG-054	1	2	variant	Same reverse-link ownership failure as the data LV break, on the sibling metadata field; no plausible reader differs.
+LVM-INV-SEG-058	0	1	first	thin_pool names a non-pool LV; reader following it parses the wrong data
+LVM-INV-SEG-058	2	2	different	Dangling name fails name resolution at import ('Unknown thin pool'), not the pool-type segment check; a reader may dereference nothing.
+LVM-INV-SEG-058	1	3	different	device_id range check at import (thin.c:499), a different field and check from the pool reference.
+LVM-INV-SEG-061	0	1	first	origin and COW identical; exception store read from the origin
+LVM-INV-SEG-061	1	2	different	Self-origin passes the two-names-differ check and needs the snapshot-as-origin test (merge.c:559); a reader may recurse endlessly.
+LVM-INV-SEG-061	2	3	variant	Same failure as break 1: the snapshot LV referencing itself, here through cow_store instead of origin.
+LVM-INV-SEG-064	0	1	first	vdo_pool names the data LV; reader may parse raw data as VDO
+LVM-INV-SNAP-009	0	1	first	Zero chunk size divides by zero in a naive reader
+LVM-INV-SNAP-009	1	2	different	A zero-only guard (against divide by zero) handles 0 but accepts 12, then does wrong chunk arithmetic; needs the power-of-2 test.
+LVM-INV-SNAP-013	0	1	first	Version ignored: reader parses the store anyway
+LVM-INV-SNAP-013	1	2	variant	Same equality test
+LVM-INV-SNAP-014	1	2	different	Upper-bound check the metadata-chunk exclusion never reaches; outcome is EIO past device end instead of silent wrong data.
+LVM-INV-SNAP-020	1	1	first	Duplicate entry silently selects which data is returned
+LVM-INV-SNAP-020	0	2	different	Range against origin size, not duplicate detection; a reader indexing by old_chunk can overrun its map.
+LVM-INV-SNAP-022	3	1	first	Name lookup of the cow must fail cleanly
+LVM-INV-SNAP-022	1	2	different	Missing store key (snapshot.c:66) rather than unknown name; a reader resolving names may dereference the absent string.
+LVM-INV-SNAP-022	0	3	different	Missing integer (snapshot.c:44): a reader defaulting to zero chunk size can divide by zero; name lookups never reach this.
+LVM-INV-SNAP-022	4	4	variant	Same unknown-LV-name lookup failure as the first choice, only for the origin field.
+LVM-INV-SNAP-022	2	5	variant	Same missing-key path
+LVM-INV-SNAP-023	1	1	first	Plausible power of 2, accepted unless range is checked
+LVM-INV-SNAP-023	2	2	different	12 passes a range check; needs the power-of-2 test.
+LVM-INV-SNAP-023	0	3	variant	Range check, lower bound
+LVM-INV-TEXT-004	0	1	first	Unclosed section: lenient parser accepts the whole VG
+LVM-INV-TEXT-004	1	2	different	String tokenizer path, not section closing: one-byte unterminated token, 'expected a string token', fails already at summary scan.
+LVM-INV-TEXT-005	0	1	first	Out-of-range integer: a lenient parser clamps or wraps it silently.
+LVM-INV-TEXT-005	1	2	different	No-digits token: a digit-loop reader with correct overflow checks can silently read '-' as zero.
+LVM-INV-TEXT-007	0	1	first	Wrong value: readers rarely compare contents string.
+LVM-INV-TEXT-007	1	2	variant	Missing key fails the same check.
+LVM-INV-TEXT-008	0	1	first	Unknown version silently accepted by readers ignoring it.
+LVM-INV-TEXT-008	1	2	variant	Missing key fails the same check.
+LVM-INV-TEXT-009	2	1	first	LV status missing changes visibility and writability decisions.
+LVM-INV-TEXT-009	1	2	variant	Same missing-status failure through the same flag reader, only in the PV section; same VG-unreadable outcome.
+LVM-INV-TEXT-009	0	3	variant	Same missing-status failure through the same flag reader, only in the VG section; same VG-unreadable outcome.
+LVM-INV-TEXT-011	0	1	first	Unknown flag name is usually ignored by simple readers.
+LVM-INV-TEXT-011	1	2	different	Flags lists ignore unknown names except after CACHE_VOL (flags.c:201-223); a reader strict on status but lenient on flags misses this refusal.
+LVM-INV-THIN-011	0	1	first	Reader walking mappings meets an out-of-range root at once.
+LVM-INV-THIN-013	0	2	different	Kernel node_check refuses a node with neither bit, reads give EIO; the first choice (flags 6) is not detected.
+LVM-INV-THIN-021	0	1	first	Small depth-2 tree, wrong data; lvm2 refuses it only through thin_check.
+LVM-INV-THIN-021	2	2	variant	The other half of the rule: a key of a leaf at or beyond the parent's next key.
+LVM-INV-THIN-036	1	1	first	metadata names a missing LV; reader must resolve the name
+LVM-INV-THIN-036	0	2	different	Missing key, not an unresolved name: the string-presence check ('Metadata must be a string'), which the first choice passes.
+LVM-INV-THIN-036	2	3	variant	same dangling name, on the data LV
+LVM-INV-THIN-036	3	4	variant	Same missing-key failure as element 0, only on the other key of the same import function.
+LVM-INV-THIN-037	0	1	first	zero chunk size; reader may divide by zero
+LVM-INV-THIN-037	1	2	different	192 passes the import range check and is refused only by the later segment check (merge.c:503), which 0 never reaches.
+LVM-INV-THIN-037	2	3	variant	above maximum, same range check as zero
+LVM-INV-THIN-080	0	1	first	snapshot origin names no LV
+LVM-INV-THIN-080	1	2	different	external_origin is a separate lookup (thin.c:507) that supplies unprovisioned data; a reader validating origin can ignore it and read zeros.
+LVM-INV-THIN-121	0	1	first	thin LV points at a pool that is not thin-pool
+LVM-INV-VDO-003	1	1	first	major version check is the obvious one
+LVM-INV-VDO-003	0	2	different	Header id check (ID mismatch, component id error), separate from the version comparison the first choice hits.
+LVM-INV-VDO-003	2	3	different	Minor 1 with major 5: a plausible reader comparing only the major version refuses 6 but accepts 5.1.
+LVM-INV-VDO-004	0	1	first	data region off the device fails plainly
+LVM-INV-VDO-004	1	2	different	In-bounds but overlapping regions: passes a bounds check; refused only when the super block read finds the UDS table (ID mismatch).
+LVM-INV-VDO-007	1	1	first	plain super block version mismatch
+LVM-INV-VDO-007	2	2	different	Lower-bound size check, reached only after id and version pass; a reader checking both but ignoring header.size accepts it.
+LVM-INV-VDO-007	0	3	variant	Same vdo_validate_header identity comparison as the version break, on another field; a reader comparing the header tuple refuses both alike.
+LVM-INV-VDO-008	0	1	first	volume version mismatch refuses plainly
+LVM-INV-VDO-008	1	2	different	Kernel discards decode_vdo_component result (encodings.c:1372); refusal comes from decode_layout header check, a path the volume-version break never reaches.
+LVM-INV-VDO-014	1	2	different	Separate power-of-two assert; a reader rejecting zero can still accept 32767 and compute wrong journal offsets by masking.
+LVM-INV-VDO-016	1	1	first	duplicate id leaves a required partition missing
+LVM-INV-VDO-016	0	3	different	Partition-count bound before the entry loop; a reader checking required ids can still overrun or ignore a fifth entry.
+LVM-INV-VDO-017	0	1	first	wrong layout component id
+LVM-INV-VDO-017	1	2	variant	Same shared header validator as the id break, another field; both refuse the table load.
+LVM-INV-VDO-018	0	1	first	wrong block map component id
+LVM-INV-VDO-018	1	2	variant	Same shared header validator as the id break, another field; both refuse the table load.
+LVM-INV-VDO-019	0	1	first	leaf page on the data read path, read fails
+LVM-INV-VDO-019	1	2	different	Tree path vdo_copy_valid_page formats an empty page and reads zeros, unlike leaf read-only failure.
+LVM-INV-VDO-020	0	1	first	Out-of-range PBN must be rejected before reading.
+LVM-INV-VDO-020	1	2	different	A reader bounding pbn only by volume size rejects element 0 but returns index-region bytes; needs the slab data-block test.
+LVM-INV-VDO-020	2	3	different	Unmapped with nonzero pbn is a state/pbn consistency check, not a range check; a reader testing state alone silently returns zeros.
+LVM-INV-VDO-020	3	4	different	Compressed state on pbn 0: a reader short-circuiting pbn 0 to zeros misses it; opposite inconsistency to break 2.
+LVM-INV-VDO-021	1	1	first	Oversized fragment overruns the block if unchecked.
+LVM-INV-VDO-021	0	2	different	Header version check is separate from the slot-size bounds; a reader checking only bounds decompresses and returns data.
+LVM-INV-VDO-021	2	3	different	Size 0 passes every bounds check; only the decompressed-length check fails, which a reader may omit and return zeros.
+LVM-INV-VDO-022	0	1	first	Foreign nonce block must not be replayed.
+LVM-INV-VDO-022	1	2	different	A reader matching the nonce but not recovery_count replays stale blocks; that is a separate freshness test against the super block.
+LVM-INV-VDO-022	2	3	different	Per-block entry limit check; a reader verifying identity but not entry_count walks past the block's sectors.
+LVM-INV-VDO-022	3	4	different	Header passes; only per-sector check_byte validation rejects the entries, a path break 0 never reaches.
+LVM-INV-VDO-022	4	5	different	Sequence-to-position congruence is its own check; a reader trusting nonce alone accepts a misplaced block and misorders replay.
+LVM-INV-VDO-050	2	1	first	Without data key the pool sub-LV cannot be found.
+LVM-INV-VDO-050	0	2	different	A numeric key with a usual value of 0 invites a silent default, so a reader refusing a missing data reference may accept this.
+LVM-INV-VDO-050	1	3	variant	Same missing-key refusal as header_size.
+LVM-INV-VDO-055	1	2	different	Different outcome: a tree page outside slabs gives read-only and EIO, while the cycle reads silently wrong data.
+LVM-INV-VDO-057	1	2	different	Zero-block clause of is_invalid_tree_entry; a reader rejecting compressed states may treat pbn 0 as a hole and return zeros.
+LVM-INV-VDO-063	1	1	first	Version change most plausibly signals another layout.
+LVM-INV-VDO-063	0	2	different	Component id check in vdo_validate_header precedes version check; a fixed-offset reader checking versions only accepts a wrong id.
+LVM-INV-VDO-071	1	1	first	PBN past the volume gives an out-of-bounds access on replay.
+LVM-INV-VDO-071	0	2	different	Slot bound is a separate term; an unchecked slot indexes past the 812-entry page, which a pbn-bound check does not catch.
+LVM-INV-VDO-072	0	1	first	Tree page mapped to zero block loses the subtree.
+LVM-INV-VDO-072	1	2	different	Reaches the vdo_is_state_compressed term; a reader testing only for zero pbn would accept a compressed tree-page mapping.
+LVM-INV-VDO-102	0	1	first	Missing vdo_pool leaves the virtual LV with no pool to map through
+LVM-INV-VDO-102	1	2	different	Separate vdo_offset integer check; a reader requiring vdo_pool may default a missing offset to 0 and accept what lvm2 refuses.
+LVM-INV-VDO-114	0	1	first	Block 0 read as a tree page gives wrong data unless root_origin is checked
+LVM-INV-VDO-114	1	2	different	root_count 0 divides by zero in vdo_compute_new_forest_pages at load: oops or hang, against read-time read-only for root_origin.
+LVM-INV-VDO-160	0	1	first	Root pages lie beyond the device; lookup must bounds check
+LVM-INV-VG-002	1	1	first	Truncated seqno can pick the wrong copy, undetected.
+LVM-INV-VG-002	0	2	different	Missing key is refused; a reader handling the truncated oversize value can still default an absent seqno or fail differently.
+LVM-INV-VG-006	1	1	first	Short id: readers seldom check uuid length.
+LVM-INV-VG-006	0	2	different	Missing id takes the "Couldn't find uuid" path, never reaching the character-count check in id.c.
+LVM-INV-WCACHE-005	0	1	first	Zero magic may be taken as unformatted, exposing origin data without the cache.
+LVM-INV-WCACHE-005	1	2	different	Valid magic with version 0 reaches the separate version check; a reader validating only magic passes the first choice and fails this.
+LVM-INV-WCACHE-011	0	1	first	Non power of two breaks block arithmetic at once.
+LVM-INV-WCACHE-014	0	1	first	Without origin the reader cannot find the LV data.
+LVM-INV-WCACHE-014	3	2	different	Present key naming no LV reaches the lookup failure at writecache.c:54-55, against the missing-key check.
+LVM-INV-WCACHE-014	1	3	variant	Same missing mandatory LV-name string failure as the first choice (origin), only another key.
+LVM-INV-WCACHE-014	2	4	variant	Same missing-key failure; block size also stands in the superblock.

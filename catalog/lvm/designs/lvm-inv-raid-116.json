@@ -1,0 +1,124 @@
+{
+ "slug": "lvm-inv-raid-116",
+ "purpose": "The stripe_sectors of the dm_raid_superblock of a raid4, raid5 or raid6 set is a non-zero power of two and a multiple of the page size in sectors (8 sectors with 4 KiB pages)",
+ "configuration": {
+  "size": "32M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "32M"
+   },
+   {
+    "role": "pv",
+    "size": "32M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-L",
+    "8M",
+    "-n",
+    "r5",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r5"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r5",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-RAID-116"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "py:for i in range(3):\n    n='vg/r5_rmeta_%d'%i\n    h=lv(n).read(0,64)\n    assert h[:4]==b'DmRd', h[:4]\n    assert struct.unpack_from('<I',h,48)[0]==5, 'level'\n    v=struct.unpack_from('<I',h,56)[0]\n    assert v==128, v\n    edit('rsb:%s:+56=le32:192'%n)\n",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-raid5",
+ "shows": {
+  "LVM-INV-RAID-116": "Goes by the stripes of 192 sectors in the superblocks: chunks come from the wrong place. The driver refuses the set."
+ },
+ "wrong": {
+  "LVM-INV-RAID-116": "unchecked"
+ }
+}

@@ -1,0 +1,101 @@
+{
+ "slug": "lvm-inv-thin-022",
+ "purpose": "A btree has no cycle: no node is reachable from itself through child pointers",
+ "configuration": {
+  "size": "6G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-Zn",
+    "-L",
+    "4200M",
+    "--chunksize",
+    "64k",
+    "-n",
+    "pool",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4G",
+    "--thinpool",
+    "pool",
+    "-n",
+    "thin1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fill",
+    "vg/thin1",
+    "0:4294967296",
+    "--byte",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin1",
+    "0:262144",
+    "4294901760:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-THIN-022"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:t=lv('vg/pool_tmeta')\ndef node(b): return t.read(b*4096,4096)\ndef u32(n,o): return struct.unpack_from('<I',n,o)[0]\ndef u64(n,o): return struct.unpack_from('<Q',n,o)[0]\nsb=node(0)\nassert u64(sb,32)==27022010, 'no thin superblock'\ndef hdr(b):\n    n=node(b); f,nr,mx=u32(n,4),u32(n,16),u32(n,20)\n    assert u64(n,8)==b and f in (1,2) and nr<=mx, 'no btree node at %d'%b\n    return n,f,nr,mx\ndef first(n,mx): return u64(n,32+8*mx)\ndef leftleaf(b):\n    n,f,nr,mx=hdr(b)\n    while f==1:\n        b=first(n,mx); n,f,nr,mx=hdr(b)\n    return b,n,nr,mx\ntop,tn,tnr,tmx=leftleaf(u64(sb,320))\nb=first(tn,tmx)\nn,f,nr,mx=hdr(b)\nassert f==1, 'device root is a leaf'\nprint('device root block',b,nr,mx)\nassert nr<84 and first(n,mx)!=b\nedit('block:vg/pool_tmeta:%d+%d=le64:%d:btree'%(b,32+8*mx,b))\n"
+   ]
+  }
+ ],
+ "seed": "base-thin-deep3",
+ "shows": {
+  "LVM-INV-THIN-022": "Follows a node of the mapping tree that names itself as its first child, and never comes to an end. The driver refuses the pool."
+ }
+}

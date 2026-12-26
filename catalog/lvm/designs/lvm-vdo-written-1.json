@@ -1,0 +1,211 @@
+{
+ "slug": "lvm-vdo-written-1",
+ "purpose": "VDO pools with default and other thread and size keys, compression and deduplication on and off, one formatted by the kernel target, and one with another reserved header.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "16G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-083"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--compression",
+    "y",
+    "--deduplication",
+    "y",
+    "-L",
+    "5g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-083",
+    "main/vdo-083_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-083"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-083",
+    "0:262144",
+    "1073737728:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-083"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-083"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-083",
+    "1048576:65536",
+    "--stream",
+    "1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-083"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-083"
+   ],
+   "argv": [
+    "$OPS",
+    "fill",
+    "main/vdo-083",
+    "8388608:65536",
+    "--byte",
+    "0x5a"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-083"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-083",
+    "33554432:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-083"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-083"
+   ],
+   "argv": [
+    "$OPS",
+    "fill",
+    "main/vdo-083",
+    "16777216:65536",
+    "--byte",
+    "0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-010"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--vdosettings",
+    "use_kernel_format=1 ack_threads=2 bio_threads=2 cpu_threads=1 block_map_cache_size_mb=256",
+    "--compression",
+    "n",
+    "--deduplication",
+    "n",
+    "-L",
+    "5g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-010",
+    "main/vdo-010_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-010"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "/dev/main/vdo-010",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-010",
+    "--size",
+    "1048576"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-129"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_pool_header_size=1024",
+    "-L",
+    "5g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-129",
+    "main/vdo-129_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-129"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "/dev/main/vdo-129",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-129",
+    "--size",
+    "1048576"
+   ]
+  }
+ ]
+}

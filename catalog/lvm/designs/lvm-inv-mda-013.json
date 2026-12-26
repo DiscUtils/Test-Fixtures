@@ -1,0 +1,143 @@
+{
+ "slug": "lvm-inv-mda-013",
+ "purpose": "A raw_locn size is at most UINT32_MAX",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "--pvmetadatacopies",
+    "2",
+    "--bootloaderareasize",
+    "1m",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "--addtag",
+    "two",
+    "--addtag",
+    "tags",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "c",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/c",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/c"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "a",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/a",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/a"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "b",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/b",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/b"
+   ]
+  },
+  {
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+1",
+    "vg/c"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-MDA-013"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:newest(); a=stack().pvs[0].mdas[0]; n=len(a.text(0)); edit(f'mda1:pv0:+48=le64:{(1<<32)+n}')"
+   ]
+  }
+ ],
+ "seed": "base-pair",
+ "shows": {
+  "LVM-INV-MDA-013": "Takes the newest text, in the first area, although it is said to be 4 GiB longer than it is, of which a reader of 32 bits sees nothing: there the volumes a and b have each other's extents. The driver takes the text of the second area."
+ },
+ "wrong": {
+  "LVM-INV-MDA-013": "unchecked"
+ }
+}

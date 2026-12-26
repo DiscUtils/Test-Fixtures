@@ -1,0 +1,122 @@
+{
+ "slug": "lvm-inv-raid-039",
+ "purpose": "A dm-raid superblock recording a reshape that changes the device count has a reshape_position at which the stripe written in the new geometry has not reached the first stripe still to be read in the old one (allowing for the data offset difference)",
+ "configuration": {
+  "size": "32M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "32M"
+   },
+   {
+    "role": "pv",
+    "size": "32M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-L",
+    "8M",
+    "-n",
+    "r5",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r5"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r5",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-RAID-039"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "py:restripe('r5', 65536, 2 << 20, 2); [edit(f'rsb:vg/r5_rmeta_{k}:+60=le32:1') for k in range(3)]; [edit(f'rsb:vg/r5_rmeta_{k}:+84=le32:1') for k in range(3)]; [edit(f'rsb:vg/r5_rmeta_{k}:+64=le64:0') for k in range(3)]"
+   ]
+  }
+ ],
+ "seed": "base-raid5",
+ "shows": {
+  "LVM-INV-RAID-039": "Takes no notice of a reshape from two images to three that has not begun: the first 2 MiB lie in the order of two images, and it reads them in that of three. The driver refuses the set."
+ },
+ "wrong": {
+  "LVM-INV-RAID-039": "unchecked"
+ }
+}

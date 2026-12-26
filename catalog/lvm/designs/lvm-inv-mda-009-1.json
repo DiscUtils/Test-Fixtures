@@ -1,0 +1,130 @@
+{
+ "slug": "lvm-inv-mda-009-1",
+ "purpose": "Every in-use metadata area of a VG has a valid mda header, so no copy needs repair with vgck --updatemetadata",
+ "accepted": [
+  {
+   "text": "wrong checksum",
+   "reason": "the checksum is what LVM-INV-MDA-009 breaks"
+  },
+  {
+   "text": "wrong checksum at",
+   "reason": "the checksum is what LVM-INV-MDA-009 breaks"
+  }
+ ],
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv1",
+    "vg",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv1",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-MDA-009"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "disk:0:+4096=xor8:1",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-two-mda1",
+ "shows": {
+  "LVM-INV-MDA-009": "Gives the whole PV up over the bad header of its only metadata area: lv0, which lies on it, is missing. The driver takes the text from the other PV and reads both volumes."
+ }
+}

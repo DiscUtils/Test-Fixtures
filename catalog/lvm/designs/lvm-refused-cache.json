@@ -1,0 +1,252 @@
+{
+ "slug": "lvm-refused-cache",
+ "purpose": "A passthrough cache that the kernel refuses to resume after an unclean stop.",
+ "accepted": [
+  {
+   "text": "unable to resume into passthrough mode after unclean shutdown",
+   "reason": "the refusal of the case (linux:drivers/md/dm-cache-target.c can_resume)"
+  },
+  {
+   "text": "cache: preresume failed, error = -22",
+   "reason": "the refusal of the case (linux:drivers/md/dm-cache-target.c can_resume)"
+  }
+ ],
+ "refuses": true,
+ "configuration": {
+  "size": "200M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-252",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-252",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-252"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4096K",
+    "-Wn",
+    "-n",
+    "cache-252_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-Wn",
+    "-n",
+    "cache-252_meta",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-252_fast",
+    "327680:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-252",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-252_fast",
+    "0:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-252",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "$OPS",
+    "cache-meta",
+    "main/cache-252_meta",
+    "64",
+    "128",
+    "2",
+    "5=0c"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-a",
+    "n",
+    "main/cache-252_fast",
+    "main/cache-252_meta",
+    "main/cache-252"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--poolmetadata",
+    "main/cache-252_meta",
+    "-c",
+    "64k",
+    "--cachemetadataformat",
+    "2",
+    "-Zn",
+    "main/cache-252_fast"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-252_fast",
+    "-Zn",
+    "--cachemode",
+    "passthrough",
+    "main/cache-252"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-252"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "cache:main/cache-252_fast_cpool_cmeta:flags=le32:0"
+   ]
+  }
+ ],
+ "old_data": {
+  "/main/cache-252_fast_cpool_cdata@327680+65536": "/old/cache-252, in a block that passthrough mode does not read",
+  "/main/cache-252_fast_cpool_cdata@0+65536": "/old/cache-252, in a cache block that no entry names"
+ },
+ "content": {
+  "/main/cache-252": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/cache-252",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-252",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-CACHE-252": "A reader that ignores the unclean passthrough state reads the volume; the kernel refuses it and the data is whole."
+ }
+}

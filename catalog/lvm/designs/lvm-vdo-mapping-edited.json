@@ -1,0 +1,197 @@
+{
+ "slug": "lvm-vdo-mapping-edited",
+ "purpose": "VDO volumes with block map headers full of ignored bytes, a compressed block of one large fragment, and a reference block whose sectors are of two times.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "12G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-325"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-325",
+    "main/vdo-325_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-325"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-325",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-325"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-057"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--compression",
+    "y",
+    "--vdosettings",
+    "use_deduplication=0",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-057",
+    "main/vdo-057_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-057"
+   ],
+   "argv": [
+    "$OPS",
+    "compressible",
+    "main/vdo-057",
+    "0:57344",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-057"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-116"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-116",
+    "main/vdo-116_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-116"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-116",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-116"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-325"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-325_pool_vdata\").leaf_unused()"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-057"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-057_pool_vdata\").one_fragment(0x5a)"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-116"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-116_pool_vdata\").commit_behind()"
+   ]
+  }
+ ],
+ "content": {
+  "/main/vdo-057": [
+   {
+    "offset": 0,
+    "length": 57344,
+    "kind": "other",
+    "what": "the byte 0x5a, repeated",
+    "byte": 90
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VDO-057": "Refuses a fragment of the largest size, or takes the block for plain data and returns its header.",
+  "LVM-VDO-116": "Refuses reference counts of two times; the data does not depend on them.",
+  "LVM-VDO-325": "Refuses a block map page for bytes that no reader looks at: 256 KiB of data are missing."
+ }
+}

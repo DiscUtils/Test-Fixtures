@@ -1,0 +1,253 @@
+{
+ "slug": "lvm-inv-lv-008",
+ "purpose": "A VG has at most one hidden LV whose name contains _pmspare",
+ "accepted": [
+  {
+   "text": "reader word of LVM-INV-LV-008:",
+   "reason": "lvm2 can't use the first area's text and goes on with the second's (lvm2:lib/metadata/metadata.c:4643 _vg_read)"
+  }
+ ],
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "a",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/a",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/a"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "b",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/b",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/b"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "ext",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/ext",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--permission",
+    "r",
+    "vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8M",
+    "--chunksize",
+    "64k",
+    "-n",
+    "pool",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "8M",
+    "--thinpool",
+    "pool",
+    "-n",
+    "thin1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin1",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-kn",
+    "-n",
+    "snap",
+    "vg/thin1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-kn",
+    "--thinpool",
+    "vg/pool",
+    "-n",
+    "thin2",
+    "vg/ext"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--chunksize",
+    "64k",
+    "-n",
+    "pool2",
+    "vg"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-LV-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:newest(lambda t: re.sub(r'(?s)\\n(\\s*lvol0_pmspare \\{.*?\\n\\s*\\}\\n\\s*\\})', lambda m: '\\n' + m[1] + '\\n' + re.sub(r'\"(pv\\d)\", (\\d+)', lambda x: '\"%s\", %d' % (x[1], 11), m[1].replace('lvol0', 'lvol9').replace('id = \"', 'id = \"X')[:-1].replace('X', '', 1).replace('id = \"', 'id = \"', 1)) + '}', t, count=1))"
+   ]
+  }
+ ],
+ "seed": "base-pair-thin",
+ "shows": {
+  "LVM-INV-LV-008": "Takes the newest text, in the first area, although it has two spare volumes for pool metadata: there the volumes a and b have each other's extents. The driver takes the text of the second area."
+ },
+ "wrong": {
+  "LVM-INV-LV-008": "unchecked"
+ }
+}

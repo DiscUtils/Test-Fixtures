@@ -1,0 +1,804 @@
+{
+ "slug": "lvm-cache-chunks",
+ "purpose": "Cache and thin chunk sizes at both limits, the smallest metadata volumes and a cached volume whose last block is cut.",
+ "size_note": "chunks of 1 GiB need pool data of 1 GiB, which stays unwritten",
+ "configuration": {
+  "size": "6G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-020",
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-020.low",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-020",
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-020.low",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-020.low"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-020",
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "32k",
+    "-n",
+    "cache-020.low_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-020",
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-020.low_fast",
+    "--cachemode",
+    "writethrough",
+    "main/cache-020.low"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-020",
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-020.high",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-020",
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-020.high",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-020.high"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-020",
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "1G",
+    "--poolmetadatasize",
+    "8M",
+    "-c",
+    "1g",
+    "-n",
+    "cache-020.high_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-020",
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-020.high_fast",
+    "--cachemode",
+    "writethrough",
+    "main/cache-020.high"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "32k",
+    "-n",
+    "cache-055.pool32",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "192k",
+    "-n",
+    "cache-055.pool384",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "1G",
+    "--poolmetadatasize",
+    "8M",
+    "-c",
+    "1g",
+    "-n",
+    "cache-055.pool1g",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-055.vol",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-055.vol",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-055.vol"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-an",
+    "-Zn",
+    "-n",
+    "cache-055.vol_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-055"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachevol",
+    "cache-055.vol_fast",
+    "--chunksize",
+    "32k",
+    "--cachemode",
+    "writethrough",
+    "main/cache-055.vol"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-022"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-022",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-022"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-022",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-022"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-022"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "cache-022_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-022"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-022_fast",
+    "--cachemode",
+    "writethrough",
+    "main/cache-022"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-251"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "cache-251",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-251"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-251",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-251"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-251"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "96k",
+    "-n",
+    "cache-251_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-251"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-251_fast",
+    "--cachemode",
+    "writeback",
+    "main/cache-251"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-251"
+   ],
+   "argv": [
+    "$OPS",
+    "promote",
+    "main/cache-251",
+    "1",
+    "0:98304"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-251"
+   ],
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-cache--251",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-251"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-251",
+    "0:98304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-251#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-251"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-251",
+    "0:98304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-251#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-012",
+    "LVM-THIN-014"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "64M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-Zn",
+    "-n",
+    "thin-012.low_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "1G",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "1g",
+    "-Zn",
+    "-n",
+    "thin-012.high_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-141"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "64M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-Zn",
+    "-n",
+    "thin-141_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-141"
+   ],
+   "argv": [
+    "$OPS",
+    "thin-ids",
+    "main-thin--141_pool",
+    "create",
+    "1-253"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-141"
+   ],
+   "argv": [
+    "$OPS",
+    "thin-ids",
+    "main-thin--141_pool",
+    "delete",
+    "1-84"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-034.big",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-034.big",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-034.big"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1044480K",
+    "-Wn",
+    "-n",
+    "cache-034.big_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-Wn",
+    "-n",
+    "cache-034.big_meta",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-034.big_fast",
+    "1068236800:32768",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-034.big#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-034.big_fast",
+    "0:32768",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-034.big",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "$OPS",
+    "cache-meta",
+    "main/cache-034.big_meta",
+    "32640",
+    "64",
+    "2",
+    "32600=0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-a",
+    "n",
+    "main/cache-034.big_fast",
+    "main/cache-034.big_meta",
+    "main/cache-034.big"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--poolmetadata",
+    "main/cache-034.big_meta",
+    "-c",
+    "32k",
+    "--cachemetadataformat",
+    "2",
+    "-Zn",
+    "main/cache-034.big_fast"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-034"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-034.big_fast",
+    "-Zn",
+    "--cachemode",
+    "writeback",
+    "main/cache-034.big"
+   ]
+  }
+ ],
+ "old_data": {
+  "/main/cache-034.big_fast_cpool_cdata@0+32768": "/old/cache-034.big, in a cache block that no entry names"
+ },
+ "content": {
+  "/main/cache-034.big": [
+   {
+    "offset": 0,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-034.big#2",
+    "at": 0
+   },
+   {
+    "offset": 32768,
+    "length": 229376,
+    "kind": "content",
+    "identity": "/main/cache-034.big",
+    "at": 32768
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-034.big",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-CACHE-020": "A reader that limits the block size to a small range refuses 1 GiB or 32 KiB blocks; the data is whole.",
+  "LVM-CACHE-022": "Refuses the smallest metadata volume lvm2 makes, 1280 blocks; the data is whole.",
+  "LVM-CACHE-034": "Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.",
+  "LVM-CACHE-055": "A reader that expects a power of two, or at least 64 KiB, refuses the chunk size; the data is whole.",
+  "LVM-CACHE-251": "A reader that sizes the volume as whole chunks loses the last 64 KiB.",
+  "LVM-THIN-012": "A reader that limits the pool block size refuses 64 KiB or 1 GiB; no data differs.",
+  "LVM-THIN-014": "Refuses a pool with 512 metadata blocks; the data is whole.",
+  "LVM-THIN-141": "A reader that wants non-root nodes more than a third full refuses a leaf of 84 entries; no data differs."
+ },
+ "wrong": {
+  "LVM-CACHE-034": "origin-only"
+ }
+}

@@ -1,0 +1,269 @@
+{
+ "slug": "lvm-refused-writecache",
+ "purpose": "Writecache forms lvm2 writes and the kernel refuses to load.",
+ "size_note": "one PV with 4 KiB extents",
+ "refuses": true,
+ "configuration": {
+  "size": "300M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-065"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-065",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-065"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-065",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-065"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-065"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-065_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-065"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/wcache-065"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-065"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-065_fast",
+    "--cachesettings",
+    "autocommit_time=3600001",
+    "main/wcache-065"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-066"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-066",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-066"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-066",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-066"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-066"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-066_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-066"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/wcache-066"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-066"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-066_fast",
+    "--cachesettings",
+    "max_age=86400001",
+    "main/wcache-066"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-070"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-070",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-070"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-070",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-070"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-070"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-070_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-070"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/wcache-070"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-070"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-070_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "main/wcache-070"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-WCACHE-065": "Refuses a setting above the kernel limit; the data is whole.",
+  "LVM-WCACHE-066": "Refuses a setting above the kernel limit; the data is whole.",
+  "LVM-WCACHE-070": "Refuses a cachevol too small for one block; the data is whole."
+ }
+}

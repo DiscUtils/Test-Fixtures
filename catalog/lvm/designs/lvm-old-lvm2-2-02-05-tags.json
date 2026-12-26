@@ -1,0 +1,75 @@
+{
+ "slug": "lvm-old-lvm2-2-02-05-tags",
+ "purpose": "Tags stored with their leading @, as lvm2 2.02.05 writes them.",
+ "size_note": "one PV and group of its own, on the older release",
+ "accepted": [
+  {
+   "text": "reader word of LVM-VG-101: warn-continue",
+   "reason": "lvm2 says that the PV header is an old one (lvm2:lib/metadata/metadata.c:80), as every release before the version-2 header wrote it"
+  }
+ ],
+ "writers": {
+  "lvm2": "2.02.05"
+ },
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-VG-101"
+   ],
+   "argv": [
+    "pvcreate",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-101"
+   ],
+   "argv": [
+    "vgcreate",
+    "-s",
+    "1m",
+    "--addtag",
+    "@foo",
+    "vg-101",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-101"
+   ],
+   "argv": [
+    "lvcreate",
+    "-l",
+    "8",
+    "--addtag",
+    "@bar",
+    "-n",
+    "vg-101",
+    "vg-101"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-101"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-101/vg-101",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-101/vg-101"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VG-101": "Refuses a tag that starts with '@'; the data is whole."
+ }
+}

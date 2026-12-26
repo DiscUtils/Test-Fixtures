@@ -1,0 +1,187 @@
+{
+ "slug": "lvm-inv-mda-034",
+ "purpose": "The current metadata texts in all non-ignored mdas of one PV carry the same VG id",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "--pvmetadatacopies",
+    "2",
+    "--bootloaderareasize",
+    "1m",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "--addtag",
+    "two",
+    "--addtag",
+    "tags",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "c",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/c",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/c"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "a",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/a",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/a"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "b",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/b",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/b"
+   ]
+  },
+  {
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+1",
+    "vg/c"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-MDA-034"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:s=lambda t: re.sub(r'(\\bid = \"[^\"]*)(.)\"', lambda x: x[1]+('b' if x[2]=='a' else 'a')+'\"', re.sub(r'(?m)^(\\s*)([ab]) \\{', lambda m: f\"{m[1]}{'ba'['ab'.index(m[2])]} {{\", t), count=1); newer(0, 1, s)"
+   ]
+  }
+ ],
+ "seed": "base-pair",
+ "content": {
+  "/vg/a": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg/b",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 720896,
+    "kind": "zero"
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/b",
+    "at": 983040
+   }
+  ],
+  "/vg/b": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg/a",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 720896,
+    "kind": "zero"
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/a",
+    "at": 983040
+   }
+  ]
+ },
+ "shows": {
+  "LVM-INV-MDA-034": "Stays with the group id of the disk's first area and drops the newer text in the second as another group's: the volumes a and b then have each other's extents. The driver takes the newer text."
+ },
+ "wrong": {
+  "LVM-INV-MDA-034": "unchecked"
+ }
+}

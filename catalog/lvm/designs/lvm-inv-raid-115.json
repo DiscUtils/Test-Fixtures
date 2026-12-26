@@ -1,0 +1,143 @@
+{
+ "slug": "lvm-inv-raid-115",
+ "purpose": "In the dm-raid superblocks of a level 10 set with SB_FLAG_RESHAPE_ACTIVE and a reshape_position other than MaxSector, the smallest per-device offset difference in the reshape direction (data_offset - new_data_offset forward, new_data_offset - data_offset backwards) is at least the larger of stripe_sectors times the far copies of layout and new_stripe_sectors times the far copies of new_layout",
+ "configuration": {
+  "size": "32M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "32M"
+   },
+   {
+    "role": "pv",
+    "size": "32M"
+   },
+   {
+    "role": "pv",
+    "size": "32M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid10",
+    "-i",
+    "2",
+    "-m",
+    "1",
+    "--stripesize",
+    "64k",
+    "-L",
+    "8M",
+    "-n",
+    "r",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-RAID-115"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "--",
+    "py:restripe('r', 32768, 2 << 20); [edit(f'rsb:vg/r_rmeta_{k}:+60=le32:1') for k in range(4)]; [edit(f'rsb:vg/r_rmeta_{k}:+80=le32:64') for k in range(4)]; [edit(f'rsb:vg/r_rmeta_{k}:+64=le64:0x1000') for k in range(4)]"
+   ]
+  }
+ ],
+ "seed": "base-raid10",
+ "shows": {
+  "LVM-INV-RAID-115": "Takes no notice of a reshape without room between the old and the new place. The first 2 MiB lie in the new order already, and a reader that passes over the reshape reads them in the old one: chunks in the wrong place. The driver refuses the set."
+ },
+ "wrong": {
+  "LVM-INV-RAID-115": "unchecked"
+ }
+}

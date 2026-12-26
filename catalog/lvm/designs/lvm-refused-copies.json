@@ -1,0 +1,461 @@
+{
+ "slug": "lvm-refused-copies",
+ "purpose": "Groups whose disks disagree in a way that keeps their volumes down: different texts of one seqno, a rename cut off between the two disks, and a new PV uuid that the text does not have yet.",
+ "accepted": [
+  {
+   "text": "checker word of LVM-MDA-210: report-only",
+   "reason": "vgck says that the group misses a PV, whose uuid in the text no disk has"
+  }
+ ],
+ "refuses": true,
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-209",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-209.a",
+    "mda-209",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-209.b",
+    "mda-209",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-209",
+    "mda-209",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-209/mda-209",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-209/mda-209"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-209.d",
+    "mda-209",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "mda-209"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$DEV1",
+    "kept-q",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "/dev/zero",
+    "$DEV1",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "mda-209/mda-209.a"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$DEV",
+    "kept-p",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "/dev/zero",
+    "$DEV",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "kept-q",
+    "$DEV1",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "mda-209/mda-209.b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-209"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "kept-p",
+    "$DEV",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-108"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-108"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-108"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-108",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-108"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "vg-108",
+    "vg-108"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-108"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-108/vg-108",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-108/vg-108"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-108"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg-108"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-108"
+   ],
+   "argv": [
+    "vgrename",
+    "-qq",
+    "-y",
+    "vg-108",
+    "vg-108n"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-210"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-210"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-210",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-210"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-210",
+    "mda-210"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-210"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-210/mda-210",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-210/mda-210"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-108"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "mda1:pv3:+64=from:4136*24",
+    "slot:pv3:mda1.slot0=seqno:2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-210"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "pvh:pv4:+0=str:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+   ]
+  }
+ ],
+ "content": {
+  "/mda-209/mda-209.a": null
+ },
+ "shows": {
+  "LVM-MDA-209": "Merges the two texts or picks by seqno alone and shows an LV that the used text removed.",
+  "LVM-MDA-210": "Matches the PV by position and reads mda-210, which has no disk under the text's id.",
+  "LVM-VG-108": "Takes the old name, or the two texts for two groups with a copy of the volume each."
+ }
+}

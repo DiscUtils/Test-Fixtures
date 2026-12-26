@@ -1,0 +1,158 @@
+{
+ "slug": "lvm-vdo-edited-3",
+ "purpose": "VDO volumes that say a rebuild is asked for, by the user or for an upgrade.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "accepted": [
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "lvmdisk.py does no recovery; the ranges of the view say whose bytes the driver returns"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the state force_rebuild of the case (linux:drivers/md/dm-vdo/repair.c:1709)"
+  },
+  {
+   "text": "Rebuilding reference counts for upgrade",
+   "reason": "the state of VDO-045 (linux:drivers/md/dm-vdo/repair.c:1712)"
+  }
+ ],
+ "configuration": {
+  "size": "20G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-042"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-042",
+    "main/vdo-042_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-042"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-042",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-042"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-045"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-045",
+    "main/vdo-045_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-045"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-045",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-045",
+    "--fsync"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-045"
+   ],
+   "argv": [
+    "$OPS",
+    "crash-copy",
+    "main/vdo-045",
+    "main/vdo-045_pool_vdata"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-042"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "vsb:main/vdo-042_pool_vdata:state=le32:4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-045"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "vsb:main/vdo-045_pool_vdata:state=le32:7"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-042": "Refuses the volume for its state although the block map is whole.",
+  "LVM-VDO-045": "Refuses the volume for its state although the block map is whole."
+ }
+}

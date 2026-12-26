@@ -1,0 +1,91 @@
+{
+ "slug": "lvm-old-lvm2-2-02-117",
+ "purpose": "A cache pool in use without the key policy: lvm2 2.02.117 makes the pool and the cache with one command.",
+ "accepted": [
+  {
+   "text": "reader word of LVM-CACHE-180: warn-continue",
+   "reason": "lvm2 says that the PV header is an old one (lvm2:lib/metadata/metadata.c:80), as every release before the version-2 header wrote it"
+  }
+ ],
+ "writers": {
+  "lvm2": "2.02.117"
+ },
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-180"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16M",
+    "-n",
+    "cache-180",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-180"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-180",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-180"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-180"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "-L",
+    "8M",
+    "-n",
+    "cache-180_fast",
+    "main/cache-180"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-CACHE-180": "Refuses the pool for its missing policy and format; both have a default."
+ }
+}

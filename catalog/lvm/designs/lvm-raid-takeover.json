@@ -1,0 +1,519 @@
+{
+ "slug": "lvm-raid-takeover",
+ "purpose": "What takeover and a reshape that adds a stripe leave.",
+ "size_note": "reshape needs five PVs with free extents",
+ "accepted": [
+  {
+   "text": "active with 2 out of 4 devices",
+   "reason": "RAID-289 turns two stripes into raid10: the two new legs wait for their first copy (linux:drivers/md/raid10.c:4071)"
+  },
+  {
+   "text": "reader word of LVM-RAID-303: hangs",
+   "reason": "the large volume activates and its first 24 MiB are right, but the table is 32 MiB long and a read behind the end of the array does not finish; the record's word is that of the small volume, which the driver refuses (lvm-refused-reshape)"
+  }
+ ],
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-283"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-283",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-283"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-283"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-283"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-283",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-283"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-283"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "raid5_n",
+    "--stripesize",
+    "64k",
+    "main/raid-283"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-283"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-283"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-289"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "2M",
+    "--type",
+    "raid0_meta",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-289",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-289"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-289",
+    "0:262144",
+    "2031616:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-289"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-289"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "raid10",
+    "main/raid-289"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-289"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-289"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-059"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-059",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-059"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-059"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-059"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-059",
+    "0:524288",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-059"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-059"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--stripes",
+    "3",
+    "main/raid-059"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-059"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-059"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-059"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-059"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-303"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "--type",
+    "raid5",
+    "-i",
+    "4",
+    "-I",
+    "64k",
+    "-n",
+    "raid-303.large",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-303"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-303.large"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-303"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-303.large",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-303.large"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-303"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--force",
+    "--stripes",
+    "3",
+    "main/raid-303.large"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-303"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-303.large"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-303"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-303.large"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-311"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-311",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-311"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-311"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-311"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-311",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-311"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-311"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--stripesize",
+    "32k",
+    "main/raid-311"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-311"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-311"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-311"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-311"
+   ]
+  }
+ ],
+ "content": {
+  "/main/raid-059": [
+   {
+    "offset": 0,
+    "length": 524288,
+    "kind": "content",
+    "identity": "/main/raid-059",
+    "at": 0
+   }
+  ],
+  "/main/raid-303.large": [
+   {
+    "offset": 0,
+    "length": 4194304,
+    "kind": "content",
+    "identity": "/main/raid-303.large",
+    "at": 0
+   }
+  ],
+  "/main/raid-311": [
+   {
+    "offset": 0,
+    "length": 8388608,
+    "kind": "content",
+    "identity": "/main/raid-311",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "LVM-RAID-059": "Takes the superblock's sectors for the size of a leg and reads reshape space as data at the end of the LV.",
+  "LVM-RAID-283": "Refuses a raid5 of two images; the data is whole.",
+  "LVM-RAID-289": "Takes the role from the rimage number instead of the position in the list and returns chunks in the wrong order.",
+  "LVM-RAID-303": "Counts the freed image among the data images and returns chunks from it.",
+  "LVM-RAID-311": "Reads every image from its start: 1 MiB of old stripes comes first and all else is shifted."
+ }
+}

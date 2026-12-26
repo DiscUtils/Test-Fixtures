@@ -1,0 +1,81 @@
+{
+ "slug": "lvm-inv-pvhdr-031",
+ "purpose": "The data-area list of pv_header.disk_areas_xl holds at most one disk_locn before its terminator",
+ "accepted": [
+  {
+   "text": "reader word of LVM-INV-PVHDR-031:",
+   "reason": "lvm2 says nothing about it and reads the volume from where the text puts it (lvm2:lib/format_text/import_vsn1.c _read_segment)"
+  }
+ ],
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-PVHDR-031"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:b=bytearray(open(disks[0],'rb').read(1024)[512:]); assert struct.unpack_from('<QQQQ',b,72)==(1048576,0,0,0); e=bytes(b[88:].rstrip(b'\\0'))+bytes(32); b[72:88]=struct.pack('<QQ',5242880,4194304); b[88:104]=struct.pack('<QQ',1048576,0); b[104:104+len(e)]=e[0:0]+bytes(16)+e[16:] if e[:16]==bytes(16) else bytes(16)+e; b=b[:512]; b[16:20]=struct.pack('<I', ld.lvm_crc(bytes(b[20:]))); edit('disk:0:+512=hex:'+b.hex())"
+   ]
+  }
+ ],
+ "seed": "base-linear100",
+ "shows": {
+  "LVM-INV-PVHDR-031": "The label lists two data areas, the first of them 4 MiB further on. Takes the start of the data from there, not from the text: lv0 begins with its second half. The driver goes by the text."
+ },
+ "wrong": {
+  "LVM-INV-PVHDR-031": "unchecked"
+ }
+}

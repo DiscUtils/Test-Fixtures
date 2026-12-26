@@ -1,0 +1,104 @@
+{
+ "slug": "lvm-inv-mda-014",
+ "purpose": "The raw_locn checksum is the crc32 (INITIAL_CRC) of the text it points to, wrapped parts joined",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "lv1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv1",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-MDA-014"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:m=stack().pvs[0].mdas[0]; x=m.text(0); y=x.replace(b'lv0 {', b'lvX {').replace(b'lv1 {', b'lv0 {').replace(b'lvX {', b'lv1 {'); assert x!=y and m.wrapped(0)==0; edit(f\"disk:0:+{m.offset+m.slots[0]['offset']}=hex:{y.hex()}\")"
+   ]
+  }
+ ],
+ "seed": "base-two-lv",
+ "content": {
+  "/vg/lv0": null,
+  "/vg/lv1": null
+ },
+ "shows": {
+  "LVM-INV-MDA-014": "Takes the text although its checksum is another: in it lv0 and lv1 have each other's extents. The disk has one area with one text, so there is no other to fall back on. The driver shows nothing."
+ },
+ "wrong": {
+  "LVM-INV-MDA-014": "unchecked"
+ }
+}

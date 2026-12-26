@@ -1,0 +1,418 @@
+{
+ "slug": "lvm-inv-seg-004",
+ "purpose": "A striped or linear segment's stripe_count is at least 1",
+ "accepted": [
+  {
+   "text": "\"fact\": \"listed\", \"view\": null",
+   "reason": "lvm2 refuses the group over this break (lvm2:lib/metadata/metadata.c vg_validate); the dump reads it without that check"
+  }
+ ],
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   },
+   {
+    "role": "pv",
+    "size": "64M"
+   },
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "a",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/a",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/a"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "b",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/b",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/b"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-l",
+    "2",
+    "-n",
+    "s",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/s",
+    "0:262144",
+    "2031616:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/s"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--regionsize",
+    "512k",
+    "-l",
+    "2",
+    "-n",
+    "r1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r1"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r1",
+    "0:262144",
+    "2031616:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid0",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-l",
+    "2",
+    "-n",
+    "r0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r0",
+    "0:262144",
+    "2031616:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid0_meta",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-l",
+    "2",
+    "-n",
+    "r0m",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r0m",
+    "0:262144",
+    "2031616:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r0m"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid4",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-l",
+    "2",
+    "-n",
+    "r4",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r4"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r4",
+    "0:262144",
+    "2031616:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r4"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-l",
+    "2",
+    "-n",
+    "r5",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r5"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r5",
+    "0:262144",
+    "2031616:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r5"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid10",
+    "-i",
+    "2",
+    "-m",
+    "1",
+    "-I",
+    "64k",
+    "-l",
+    "2",
+    "-n",
+    "r10",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r10"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r10",
+    "0:262144",
+    "2031616:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r10"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-SEG-004"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "--",
+    "py:newest()",
+    "text@pv0.mda1:vg/logical_volumes/s/segment1: stripe_count = 2 => stripe_count = 0"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/a": null,
+  "/vg/b": null,
+  "/vg/s": null,
+  "/vg/r1": null,
+  "/vg/r0": null,
+  "/vg/r0m": null,
+  "/vg/r4": null,
+  "/vg/r5": null,
+  "/vg/r10": null
+ },
+ "seed": "base-pair-raid",
+ "shows": {
+  "LVM-INV-SEG-004": "Takes the newest text, in the first area, although a striped volume has a stripe_count of 0: there the volumes a and b have each other's extents. The driver takes this text, too, and refuses the whole group."
+ },
+ "wrong": {
+  "LVM-INV-SEG-004": "unchecked"
+ }
+}

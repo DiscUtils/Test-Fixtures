@@ -1,0 +1,100 @@
+{
+ "slug": "lvm-inv-lv-015",
+ "purpose": "No two live LVs of a VG have the same id",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "lv1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv1",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-LV-015"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:s=stack(); v=s.vgs['vg']; raw=v.source['raw']; root=v.source['vg']\nn=root.get('logical_volumes').get('lv0').get('id'); kv=raw[n.kstart:n.end].decode(); assert kv.startswith('id = \"') and len(kv)==45\nedit('text:vg/logical_volumes/lv1/id: * => ' + kv)"
+   ]
+  }
+ ],
+ "seed": "base-two-lv",
+ "shows": {
+  "LVM-INV-LV-015": "Looks a volume up by its ID and finds the later of the two: lv0 reads as lv1. The driver makes a device for lv1 only."
+ },
+ "wrong": {
+  "LVM-INV-LV-015": "by-id"
+ }
+}

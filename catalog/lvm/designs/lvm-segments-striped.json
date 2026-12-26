@@ -1,0 +1,582 @@
+{
+ "slug": "lvm-segments-striped",
+ "purpose": "Stripes at the largest count, over other striped volumes and in reverse PV order; a snapshot waiting to merge and one with a stale exception.",
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-006"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "128",
+    "--type",
+    "striped",
+    "-i",
+    "128",
+    "-I",
+    "4k",
+    "--alloc",
+    "anywhere",
+    "-n",
+    "seg-006",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-006"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/seg-006",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/seg-006"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-075"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "seg-075",
+    "main",
+    "$DEV:200-203",
+    "$DEV1:200-203"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-075"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/seg-075",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/seg-075"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-073"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "seg-073.s0",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-073"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/seg-073.s0",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/seg-073.s0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-073"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "seg-073.s1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-073"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/seg-073.s1",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/seg-073.s1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-073"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "16",
+    "-n",
+    "seg-073",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-004"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-004",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-004"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-004",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-004"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-004"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-004.snap",
+    "main/snap-004"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-004"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-004",
+    "0:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-004#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-004"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "snap-004.hold",
+    "--table",
+    "0 1024 linear /dev/main/snap-004 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-004"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--merge",
+    "main/snap-004.snap"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-004"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "snap-004.hold"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-099"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-099",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-099"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-099",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-099"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-099"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-099.snap",
+    "main/snap-099"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-075"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/seg-075/segment1: * => segment1 {\\nstart_extent = 0\\nextent_count = 8\\n\\ntype = \"striped\"\\nstripe_count = 2\\nstripe_size = 128\\n\\nstripes = [\\n\"pv1\", 200,\\n\"pv0\", 200\\n]\\n}"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-073"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/seg-073/segment1: * => segment1 {\\nstart_extent = 0\\nextent_count = 16\\n\\ntype = \"striped\"\\nstripe_count = 2\\nstripe_size = 128\\n\\nstripes = [\\n\"seg-073.s0\", 0,\\n\"seg-073.s1\", 0\\n]\\n}"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-099"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/snap-099.snap:+8192=copy:main/snap-099+36864*4096",
+    "lv:main/snap-099.snap:+4096=le64:1",
+    "lv:main/snap-099.snap:+4104=le64:2"
+   ]
+  }
+ ],
+ "content": {
+  "/main/seg-075": [
+   {
+    "offset": 0,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-075",
+    "at": 65536
+   },
+   {
+    "offset": 65536,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-075",
+    "at": 0
+   },
+   {
+    "offset": 131072,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-075",
+    "at": 196608
+   },
+   {
+    "offset": 196608,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-075",
+    "at": 131072
+   },
+   {
+    "offset": 262144,
+    "length": 131072,
+    "kind": "zero"
+   },
+   {
+    "offset": 393216,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-075",
+    "at": 458752
+   }
+  ],
+  "/main/seg-073": [
+   {
+    "offset": 0,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s0",
+    "at": 0
+   },
+   {
+    "offset": 65536,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s1",
+    "at": 0
+   },
+   {
+    "offset": 131072,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s0",
+    "at": 65536
+   },
+   {
+    "offset": 196608,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s1",
+    "at": 65536
+   },
+   {
+    "offset": 262144,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s0",
+    "at": 131072
+   },
+   {
+    "offset": 327680,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s1",
+    "at": 131072
+   },
+   {
+    "offset": 393216,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s0",
+    "at": 196608
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s1",
+    "at": 196608
+   },
+   {
+    "offset": 524288,
+    "length": 393216,
+    "kind": "zero"
+   },
+   {
+    "offset": 917504,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s0",
+    "at": 458752
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/seg-073.s1",
+    "at": 458752
+   }
+  ],
+  "/main/snap-004": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/snap-004",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/snap-004",
+    "at": 458752
+   }
+  ],
+  "/main/snap-099.snap": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/snap-099",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/snap-099",
+    "at": 36864
+   },
+   {
+    "offset": 8192,
+    "length": 253952,
+    "kind": "content",
+    "identity": "/main/snap-099",
+    "at": 8192
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/snap-099",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-SEG-006": "A reader that wants a different PV for each stripe, or caps the count below 128, refuses; the data is whole.",
+  "LVM-SEG-073": "A reader that takes the inner volume's first area for the whole of it, and ignores its striping, returns other chunks.",
+  "LVM-SEG-075": "A reader that orders stripes by PV number returns the chunks swapped in pairs.",
+  "LVM-SNAP-004": "A reader that reads the origin's own extents returns the write made after the snapshot; a merging origin reads as before it.",
+  "LVM-SNAP-099": "A reader that takes a fresh snapshot's exception area for empty returns origin bytes 4096-8191; the kernel returns cow chunk 2."
+ }
+}

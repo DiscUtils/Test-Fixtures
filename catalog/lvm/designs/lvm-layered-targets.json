@@ -1,0 +1,794 @@
+{
+ "slug": "lvm-layered-targets",
+ "purpose": "Mirror, integrity, writecache, cachevol, thin snapshots and a snapshot of several exception areas, with the newest data only in the cache or the store.",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000000",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-s",
+    "1m",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-001",
+    "LVM-MIRROR-051"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "-L",
+    "4m",
+    "-n",
+    "mirror-001",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-001"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-001",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-001"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-003"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "core",
+    "-L",
+    "2m",
+    "-n",
+    "mirror-003",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-003"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-003",
+    "0:2097152",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-003"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-004",
+    "LVM-INTEG-083"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-L",
+    "8m",
+    "-n",
+    "integ-004",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-004"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-004",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-004"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "-L",
+    "8m",
+    "-n",
+    "integ-005",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-005"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-005",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-005"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-006"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8m",
+    "-n",
+    "wcache-006",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-006",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-006"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-006"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-an",
+    "-Zn",
+    "-L",
+    "4m",
+    "-n",
+    "wfast",
+    "main",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-006"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wfast",
+    "main/wcache-006"
+   ]
+  },
+  {
+   "case": [
+    "LVM-WCACHE-006"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-006",
+    "0:65536",
+    "1048576:12288",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-006#2",
+    "--fsync"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8m",
+    "-n",
+    "cache-051",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-an",
+    "-Zn",
+    "-L",
+    "12m",
+    "-n",
+    "cfast",
+    "main",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachemode",
+    "writeback",
+    "--cachevol",
+    "cfast",
+    "main/cache-051"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051#4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051#5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051#6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "0:65536",
+    "3145728:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051#7"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "3145728:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051#8"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "3145728:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051#9"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-cache--051",
+    "0",
+    "migration_threshold 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-051"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-051",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-051#10"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "16m",
+    "--poolmetadatasize",
+    "4m",
+    "-n",
+    "pool",
+    "main",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-036"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4m",
+    "--thinpool",
+    "main/pool",
+    "-n",
+    "thin-036"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-036",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-036"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-074"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-kn",
+    "-n",
+    "thin-074",
+    "main/thin-036"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-074"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-074",
+    "0:65536",
+    "1048576:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-074#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-076"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-kn",
+    "-n",
+    "thin-076",
+    "main/thin-074"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-076"
+   ],
+   "argv": [
+    "$OPS",
+    "discard",
+    "main/thin-076",
+    "2097152:131072"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-075"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4m",
+    "-n",
+    "thin-075.ext",
+    "main",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-075.ext",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-075.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-075"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-a",
+    "n",
+    "main/thin-075.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-075"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-p",
+    "r",
+    "main/thin-075.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-075"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-kn",
+    "--thinpool",
+    "main/pool",
+    "-n",
+    "thin-075",
+    "main/thin-075.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-075"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-075",
+    "131072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-075#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-016"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4m",
+    "-n",
+    "snap-016.origin",
+    "main",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-016.origin",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-016.origin"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-016"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-c",
+    "4k",
+    "-L",
+    "4m",
+    "-n",
+    "snap-016",
+    "main/snap-016.origin",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SNAP-016"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-016",
+    "0:2457600",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-016#2"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-CACHE-051": "Takes the cachevol for a plain volume or the data for starting at 0: the newer blocks of the cache are missed.",
+  "LVM-INTEG-005": "Takes the bitmap for a journal and replays it: false data over the origin's.",
+  "LVM-MIRROR-001": "Takes the legs for stripes or adds their sizes: size and content differ. The legs are the same, so the choice of leg cannot show; MIRROR-016 and MIRROR-018 test that.",
+  "LVM-MIRROR-003": "Takes the legs for stripes or adds their sizes: size and content differ. The legs are the same, so the choice of leg cannot show; MIRROR-016 and MIRROR-018 test that.",
+  "LVM-MIRROR-051": "Takes the legs for stripes or adds their sizes: size and content differ. The legs are the same, so the choice of leg cannot show; MIRROR-016 and MIRROR-018 test that.",
+  "LVM-SNAP-016": "Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.",
+  "LVM-THIN-074": "Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.",
+  "LVM-THIN-075": "Reads unmapped blocks as zeros and not from the external origin.",
+  "LVM-THIN-076": "Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.",
+  "LVM-WCACHE-006": "Leaves out the committed entries: the newer blocks come out as the origin's old bytes."
+ },
+ "wrong": {
+  "LVM-CACHE-051": "origin-only",
+  "LVM-SNAP-016": "snapshot-ignored",
+  "LVM-THIN-074": "origin-map",
+  "LVM-THIN-075": "no-external",
+  "LVM-THIN-076": "origin-map",
+  "LVM-WCACHE-006": "origin-only"
+ }
+}

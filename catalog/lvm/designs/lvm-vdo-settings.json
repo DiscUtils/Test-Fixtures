@@ -1,0 +1,256 @@
+{
+ "slug": "lvm-vdo-settings",
+ "purpose": "VDO pools with the default and other thread, compression, deduplication, hint and format keys.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "24G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-004",
+    "LVM-VDO-006",
+    "LVM-VDO-007",
+    "LVM-VDO-008",
+    "LVM-VDO-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-004.default",
+    "main/vdo-004.default_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-004",
+    "LVM-VDO-006",
+    "LVM-VDO-007",
+    "LVM-VDO-008",
+    "LVM-VDO-015"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-004.default",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-004.default"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-004",
+    "LVM-VDO-006",
+    "LVM-VDO-007",
+    "LVM-VDO-008",
+    "LVM-VDO-015"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-004.default"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-004",
+    "LVM-VDO-006",
+    "LVM-VDO-007",
+    "LVM-VDO-008",
+    "LVM-VDO-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--compression",
+    "n",
+    "--deduplication",
+    "n",
+    "--vdosettings",
+    "ack_threads=2 bio_threads=2 bio_rotation=32 cpu_threads=1 hash_zone_threads=2 logical_threads=2 physical_threads=2 use_metadata_hints=1",
+    "-L",
+    "4g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-004",
+    "main/vdo-004_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-004",
+    "LVM-VDO-006",
+    "LVM-VDO-007",
+    "LVM-VDO-008",
+    "LVM-VDO-015"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-004",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-004"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-004",
+    "LVM-VDO-006",
+    "LVM-VDO-007",
+    "LVM-VDO-008",
+    "LVM-VDO-015"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-004"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-128"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--vdosettings",
+    "use_kernel_format=1",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-128",
+    "main/vdo-128_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-128"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-128",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-128"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-128"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-128"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-128"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_use_kernel_format=0",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-128.vdoformat",
+    "main/vdo-128.vdoformat_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-128"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-128.vdoformat",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-128.vdoformat"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-004": "Refuses thread keys; the data is whole.",
+  "LVM-VDO-006": "Refuses a pool with or without use_compression; the data is whole.",
+  "LVM-VDO-007": "Refuses a pool with or without use_deduplication; the data is whole.",
+  "LVM-VDO-008": "Refuses a pool with or without use_metadata_hints; the data is whole.",
+  "LVM-VDO-015": "Refuses a pool without write_policy; the data is whole.",
+  "LVM-VDO-128": "Refuses a pool with or without use_kernel_format; the data is whole."
+ }
+}

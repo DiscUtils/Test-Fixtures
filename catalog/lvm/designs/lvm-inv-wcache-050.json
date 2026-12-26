@@ -1,0 +1,130 @@
+{
+ "slug": "lvm-inv-wcache-050",
+ "purpose": "Every committed entry of the cache (seq_count below the superblock seq_count) has original_sector a multiple of the superblock block_size divided by 512",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-an",
+    "-Zn",
+    "-n",
+    "fast",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "fast",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-WCACHE-050"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:C='vg/fast_cvol'\nd=lv(C).read(0,4096)\nmagic,ver,bs=struct.unpack_from('<III',d,0)\nnb,seq=struct.unpack_from('<QQ',d,16)\nassert magic==0x23489321 and ver==1 and bs==4096, (magic,ver,bs)\nsize=lv(C).size\nup=lambda x:(x+bs-1)//bs*bs\ndata=up(64+16*nb)\nassert nb>0 and data+nb*bs<=size\ndef put(o,v): edit('lv:%s:+%d=%s'%(C,o,v))\ne=lv(C).read(64,16*nb)\nassert all(struct.unpack_from('<Q',e,16*i+8)[0]==0xffffffffffffffff for i in range(nb)), 'an entry is not free'\nput(24,'le64:2')\nput(64,'le64:12')\nput(72,'le64:1')\nput(data,'hex:'+'a5'*bs)",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-writecache-free",
+ "shows": {
+  "LVM-INV-WCACHE-050": "Takes the entry for sector 12 as one for the block that sector 12 lies in: the bytes at 4096 come from the cache. The driver fails that read."
+ },
+ "wrong": {
+  "LVM-INV-WCACHE-050": "entry-floor"
+ }
+}

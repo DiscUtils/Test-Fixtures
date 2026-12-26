@@ -1,0 +1,510 @@
+{
+ "slug": "lvm-raid-added",
+ "purpose": "RAID sets whose parity, recovery offset or text is not what a clean set has, all whole for a reader that knows where the data is.",
+ "size_note": "raid6 with three data chunks needs five PVs",
+ "accepted": [
+  {
+   "text": "active with 2 out of 3 devices",
+   "reason": "the leg of RAID-307 that is recovered in part (linux:drivers/md/raid5.c raid5_run)"
+  },
+  {
+   "text": "active with 1 out of 2 mirrors",
+   "reason": "the first leg of raid-036.new waits for its rebuild: the case (linux:drivers/md/raid1.c raid1_run)"
+  },
+  {
+   "text": "reader word of LVM-RAID-307: warn-continue",
+   "reason": "the kernel says that the array starts without that leg, and reads as the record says (linux:drivers/md/raid5.c raid5_run)"
+  },
+  {
+   "text": "\"path\": \"/main/raid-307\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py does not calculate from parity; the ranges of the view say whose bytes the driver returns"
+  }
+ ],
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-306"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "768K",
+    "--type",
+    "raid6",
+    "-i",
+    "3",
+    "-I",
+    "64k",
+    "-n",
+    "raid-306",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-306"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-306"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-306"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-306",
+    "0:262144",
+    "720896:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-306"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-306"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "768K",
+    "--type",
+    "raid6",
+    "-i",
+    "3",
+    "-I",
+    "64k",
+    "-n",
+    "raid-306.q",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-306"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-306.q"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-306"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-306.q",
+    "0:262144",
+    "720896:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-306.q"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-307"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-307",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-307"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-307"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-307"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-307",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-307"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-307"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-307",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-307#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-310"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-310",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-310"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-310"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-310"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-310",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-310"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-036"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-036.new",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-036"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-036.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-036"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-036.new",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-036.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-124"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid10",
+    "-i",
+    "2",
+    "-m",
+    "1",
+    "-I",
+    "64k",
+    "-n",
+    "raid-124.10",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-124"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-124.10"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-124"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-124.10",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-124.10"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-306"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "lv:main/raid-306_rimage_0:+0=xor8:0xff",
+    "lv:main/raid-306.q_rimage_1:+0=xor8:0xff"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-307"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "rsb:main/raid-307_rmeta_1:disk_recovery_offset=le64:512",
+    "lv:main/raid-307_rimage_1:+262144=old:262144*$SEED*/old/raid-307"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-310"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "text:main/logical_volumes/raid-310/segment1: type = \"raid1\" => type = \"raid5_n\"\\nstripe_size = 128"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-036"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "text:main/logical_volumes/raid-036.new_rimage_0: status = [\"READ\", \"WRITE\"] => status = [\"READ\", \"WRITE\", \"REBUILD\"]",
+    "text:main/logical_volumes/raid-036.new_rmeta_0: status = [\"READ\", \"WRITE\"] => status = [\"READ\", \"WRITE\", \"REBUILD\"]",
+    "lv:main/raid-036.new_rmeta_0:+0=zero:65536",
+    "lv:main/raid-036.new_rimage_0:+0=old:262144*$SEED*/old/raid-036.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-124"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "rsb:main/raid-124.10_rmeta_0:array_position=le32:2",
+    "rsb:main/raid-124.10_rmeta_1:array_position=le32:3",
+    "rsb:main/raid-124.10_rmeta_2:array_position=le32:0",
+    "rsb:main/raid-124.10_rmeta_3:array_position=le32:1"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-RAID-036": "Reads the first leg, which waits for its rebuild: older data in the first 256 KiB.",
+  "LVM-RAID-124": "Orders the images by the array_position of their superblocks and not by the text (or refuses): on the raid10 whose superblocks say 2,0,3,1 the chunks come from the wrong images. The legs of the raid1 are the same.",
+  "LVM-RAID-306": "Checks the parity and corrects the data by it, or refuses the set: the data chunks are whole, and the driver never looks at the parity.",
+  "LVM-RAID-307": "Reads the leg that is not recovered yet past its recovery offset: those chunks are older bytes. The driver calculates them from the other two.",
+  "LVM-RAID-310": "Refuses the set because its superblocks are those of a raid1; the data is whole, as each chunk of parity equals its data."
+ },
+ "wrong": {
+  "LVM-RAID-036": "first-leg",
+  "LVM-RAID-124": "by-position",
+  "LVM-RAID-307": "no-recovery"
+ }
+}

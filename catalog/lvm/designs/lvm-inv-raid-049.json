@@ -1,0 +1,128 @@
+{
+ "slug": "lvm-inv-raid-049",
+ "purpose": "On a raid4, raid5 or raid6 set (and raid10 far or offset) the array_position in each rmeta superblock equals the device's slot in the table",
+ "configuration": {
+  "size": "32M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "32M"
+   },
+   {
+    "role": "pv",
+    "size": "32M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-L",
+    "8M",
+    "-n",
+    "r5",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r5"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r5",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-RAID-049"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:vg/r5_rmeta_0:+12=le32:0x00000001",
+    "rsb:vg/r5_rmeta_1:+12=le32:0x00000000",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-raid5",
+ "shows": {
+  "LVM-INV-RAID-049": "Orders the images by the text, or by the swapped positions in their superblocks, and does not notice that the two differ: the volume is read, by the positions with its chunks in the wrong order and parity among them. The driver refuses the set."
+ },
+ "wrong": {
+  "LVM-INV-RAID-049": [
+   "unchecked",
+   "by-position"
+  ]
+ }
+}

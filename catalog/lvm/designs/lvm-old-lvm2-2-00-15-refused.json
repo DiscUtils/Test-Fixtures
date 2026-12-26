@@ -1,0 +1,114 @@
+{
+ "slug": "lvm-old-lvm2-2-00-15-refused",
+ "purpose": "A pvmove under way as lvm2 2.00.15 writes it, its mirror segment without region_size and mirror_log: current lvm2 refuses the whole group for it (lvm2:lib/metadata/merge.c:460).",
+ "size_note": "the move needs two PVs, and a disk takes 8 MiB in the store before its data",
+ "accepted": [
+  {
+   "text": "\"path\": \"/mirror-107\", \"fact\": \"listed\"",
+   "reason": "lvm2 refuses the group: a mirror segment with region size zero (lvm2:lib/metadata/merge.c:460)"
+  },
+  {
+   "text": "\"path\": \"/mirror-107/lv\", \"fact\": \"listed\"",
+   "reason": "lvm2 refuses the group: a mirror segment with region size zero (lvm2:lib/metadata/merge.c:460)"
+  },
+  {
+   "text": "\"path\": \"/mirror-107/pvmove0\", \"fact\": \"listed\"",
+   "reason": "lvm2 refuses the group: a mirror segment with region size zero (lvm2:lib/metadata/merge.c:460)"
+  },
+  {
+   "text": "content of /mirror-107/lv",
+   "reason": "lvm2 refuses the group (lvm2:lib/metadata/merge.c:460), so the driver shows no volume"
+  }
+ ],
+ "writers": {
+  "lvm2": "2.00.15"
+ },
+ "refuses": true,
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-MIRROR-107"
+   ],
+   "argv": [
+    "pvcreate",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-107"
+   ],
+   "argv": [
+    "pvcreate",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-107"
+   ],
+   "argv": [
+    "vgcreate",
+    "-s",
+    "1m",
+    "mirror-107",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-107"
+   ],
+   "argv": [
+    "lvcreate",
+    "-l",
+    "16",
+    "-n",
+    "lv",
+    "mirror-107",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-107"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mirror-107/lv",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mirror-107/lv"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-107"
+   ],
+   "argv": [
+    "pvmove",
+    "-b",
+    "-i",
+    "600",
+    "$DEV",
+    "$DEV1"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-MIRROR-107": "Shows a move without region size as a plain mirror, where current lvm2 refuses the group."
+ }
+}

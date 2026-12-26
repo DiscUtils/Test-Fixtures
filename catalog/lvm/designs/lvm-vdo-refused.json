@@ -1,0 +1,85 @@
+{
+ "slug": "lvm-vdo-refused",
+ "purpose": "A VDO pool whose data volume was made larger in the text only: the kernel refuses it.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "refuses": true,
+ "configuration": {
+  "size": "8G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-350"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-350",
+    "main/vdo-350_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-350"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-350",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-350"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-350"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes/vdo-350_pool_vdata/segment1: extent_count = 768 => extent_count = 1024",
+    "text:main/logical_volumes/vdo-350_pool/segment1: extent_count = 768 => extent_count = 1024"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-350": "Reads the pool without comparing its size with the super block's; the driver refuses it."
+ }
+}

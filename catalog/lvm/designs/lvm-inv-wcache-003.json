@@ -1,0 +1,167 @@
+{
+ "slug": "lvm-inv-wcache-003",
+ "purpose": "Two committed entries with the same original_sector have different seq_count values (the entry with the higher seq_count holds the current data, LVM-WCACHE-069)",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-an",
+    "-Zn",
+    "-n",
+    "fast",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "fast",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-WCACHE-003"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:C='vg/fast_cvol'\nd=lv(C).read(0,4096)\nmagic,ver,bs=struct.unpack_from('<III',d,0)\nnb,seq=struct.unpack_from('<QQ',d,16)\nassert magic==0x23489321 and ver==1 and bs==4096, (magic,ver,bs)\nsize=lv(C).size\nup=lambda x:(x+bs-1)//bs*bs\ndata=up(64+16*nb)\nassert nb>0 and data+nb*bs<=size\ndef put(o,v): edit('lv:%s:+%d=%s'%(C,o,v))\ne=lv(C).read(64,16*nb)\nassert all(struct.unpack_from('<Q',e,16*i+8)[0]==0xffffffffffffffff for i in range(nb)), 'an entry is not free'\nput(24,'le64:3')\nfor i in (0,1):\n    put(64+16*i,'le64:8'); put(72+16*i,'le64:1')\nput(data,'hex:'+'a5'*bs); put(data+bs,'hex:'+'5a'*bs)",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/lv0": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/vg/lv0",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "other",
+    "what": "the byte 0x5a, repeated",
+    "byte": 90
+   },
+   {
+    "offset": 8192,
+    "length": 253952,
+    "kind": "content",
+    "identity": "/vg/lv0",
+    "at": 8192
+   },
+   {
+    "offset": 262144,
+    "length": 8060928,
+    "kind": "zero"
+   },
+   {
+    "offset": 8323072,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/lv0",
+    "at": 8323072
+   }
+  ]
+ },
+ "seed": "base-writecache-free",
+ "shows": {
+  "LVM-INV-WCACHE-003": "Takes the first of the two equal entries: the bytes at 4096 are 0xa5. The driver keeps the later one, whose bytes are 0x5a."
+ },
+ "wrong": {
+  "LVM-INV-WCACHE-003": "first-entry"
+ }
+}

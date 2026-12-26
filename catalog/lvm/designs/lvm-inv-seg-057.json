@@ -1,0 +1,155 @@
+{
+ "slug": "lvm-inv-seg-057",
+ "purpose": "Only a thin-pool segment's LV carries the CROP_METADATA flag",
+ "accepted": [
+  {
+   "text": "\"fact\": \"listed\", \"view\": null",
+   "reason": "lvm2 refuses the group over this break (lvm2:lib/metadata/metadata.c vg_validate); the dump reads it without that check"
+  }
+ ],
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "--pvmetadatacopies",
+    "2",
+    "--bootloaderareasize",
+    "1m",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "--addtag",
+    "two",
+    "--addtag",
+    "tags",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "c",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/c",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/c"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "a",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/a",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/a"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "b",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/b",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/b"
+   ]
+  },
+  {
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+1",
+    "vg/c"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-SEG-057"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:newest()",
+    "text@pv0.mda1:vg/logical_volumes/c/segment1: \"striped\" => \"striped+CROP_METADATA\""
+   ]
+  }
+ ],
+ "content": {
+  "/vg/c": null,
+  "/vg/a": null,
+  "/vg/b": null
+ },
+ "seed": "base-pair",
+ "shows": {
+  "LVM-INV-SEG-057": "Takes the newest text, in the first area, although a linear volume is marked for cropped pool metadata: there the volumes a and b have each other's extents. The driver takes this text, too, and refuses the whole group."
+ },
+ "wrong": {
+  "LVM-INV-SEG-057": "unchecked"
+ }
+}

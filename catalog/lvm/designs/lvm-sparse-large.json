@@ -1,0 +1,118 @@
+{
+ "slug": "lvm-sparse-large",
+ "purpose": "A thin pool whose metadata LV is larger than 16 GiB and was not cropped: the kernel uses 4161600 of its blocks and says so at every load. The disk is sparse.",
+ "size_note": "the metadata LV must be above 16 GiB; the disk is sparse and holds little",
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "20G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16500M",
+    "-n",
+    "thin-015.meta",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64M",
+    "-n",
+    "thin-015",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-015"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "--poolmetadataspare",
+    "n",
+    "--config",
+    "allocation/thin_pool_crop_metadata=0 allocation/zero_metadata=0",
+    "--poolmetadata",
+    "main/thin-015.meta",
+    "main/thin-015"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "8M",
+    "--thinpool",
+    "thin-015",
+    "-n",
+    "thin-015.v",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-015"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-015.v",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-015.v"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-THIN-015": "A reader that refuses a metadata LV above the limit fails on a sound pool; the data is whole."
+ }
+}

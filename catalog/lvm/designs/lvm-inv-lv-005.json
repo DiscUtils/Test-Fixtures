@@ -1,0 +1,196 @@
+{
+ "slug": "lvm-inv-lv-005",
+ "purpose": "A historical LV's origin and every descendant name a known LV, and a descendants list is not empty",
+ "accepted": [
+  {
+   "text": "reader word of LVM-INV-LV-005:",
+   "reason": "lvm2 can't use the first area's text and goes on with the second's (lvm2:lib/metadata/metadata.c:4643 _vg_read)"
+  }
+ ],
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "a",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/a",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/a"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "b",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/b",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/b"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--config",
+    "metadata/record_lvs_history=1",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8M",
+    "-n",
+    "pool",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--config",
+    "metadata/record_lvs_history=1",
+    "-V",
+    "8M",
+    "--thinpool",
+    "pool",
+    "-n",
+    "t1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--config",
+    "metadata/record_lvs_history=1",
+    "-s",
+    "-kn",
+    "-n",
+    "t2",
+    "vg/t1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--config",
+    "metadata/record_lvs_history=1",
+    "-s",
+    "-kn",
+    "-n",
+    "t3",
+    "vg/t2"
+   ]
+  },
+  {
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "--config",
+    "metadata/record_lvs_history=1",
+    "vg/t2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-LV-005"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:newest()",
+    "text@pv0.mda1:vg/historical_logical_volumes/t2/origin: * => origin = \"nosuchlv\""
+   ]
+  }
+ ],
+ "seed": "base-pair-history",
+ "shows": {
+  "LVM-INV-LV-005": "Takes the newest text, in the first area, although a removed volume's origin is no volume that it knows: there the volumes a and b have each other's extents. The driver takes the text of the second area."
+ },
+ "wrong": {
+  "LVM-INV-LV-005": "unchecked"
+ }
+}

@@ -1,0 +1,94 @@
+{
+ "slug": "lvm-mirror-large-log",
+ "purpose": "A mirror whose log bitmap needs more than one extent.",
+ "size_note": "32768 regions of 4 KiB on 4 KiB extents",
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-045"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "32768",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "--regionsize",
+    "4k",
+    "--nosync",
+    "-n",
+    "mirror-045",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-045"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-045",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-045#2"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-MIRROR-045": "Refuses a log LV of several extents; the data is whole."
+ }
+}

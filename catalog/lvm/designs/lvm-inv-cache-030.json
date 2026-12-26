@@ -1,0 +1,170 @@
+{
+ "slug": "lvm-inv-cache-030",
+ "purpose": "A valid mapping entry's origin block is below the origin size in cache blocks (cache_check derives it from the discard bitset only when CLEAN_SHUTDOWN is set and discard_block_size and discard_nr_blocks are nonzero, check.rs:308-316), and an entry without M_VALID has origin block 0",
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "-n",
+    "origin",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:262144",
+    "33488896:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64M",
+    "-n",
+    "fast",
+    "vg",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachevol",
+    "fast",
+    "--chunksize",
+    "32k",
+    "--cachemode",
+    "writeback",
+    "vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "vg/origin",
+    "2",
+    "0:32768",
+    "32768:32768"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "vg-origin",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:32768",
+    "32768:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:32768",
+    "32768:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-CACHE-030"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:\ndef u(b, o, n=8): return int.from_bytes(b[o:o+n], \"little\")\ndef meta(name):\n    d = lv(name); s = d.read(0, 4096)\n    assert u(s, 32) == 0o6142003, \"no dm-cache superblock\"\n    assert ld.block_csum(s, \"cache_super\") == u(s, 0, 4), \"sb checksum\"\n    return d, s\ndef block(d, n, kind):\n    b = d.read(n * 4096, 4096)\n    assert ld.block_csum(b, kind) == u(b, 0, 4), \"%s block %d checksum\" % (kind, n)\n    return b\ndef first_array(d, root):\n    while True:\n        b = block(d, root, \"btree\")\n        v = u(b, 32 + 8 * u(b, 20, 4))\n        if u(b, 4, 4) & 2:\n            n = v; break\n        root = v\n    a = block(d, n, \"array\")\n    assert u(a, 16) == n and u(a, 4, 4) == (4096 - 24) // u(a, 12, 4) and u(a, 8, 4) <= u(a, 4, 4), \"array header\"\n    return n, a\ndef entries(a): return [u(a, 24 + 8 * i) for i in range(u(a, 8, 4))]\nd, s = meta(\"vg/fast_cvol\")\nassert u(s, 40, 4) == 2 and u(s, 4, 4) & 1 and u(s, 216) and u(s, 224), \"want version 2, clean, discard bitset\"\nn, a = first_array(d, u(s, 192))\nm, b = first_array(d, u(s, 284))\ni = next(i for i, x in enumerate(entries(a)) if x & 1 and u(b, 24 + 8 * (i // 64)) >> (i % 64) & 1)\nprint(\"dirty valid entry\", i)\nedit(\"block:vg/fast_cvol:%d+%d=le64:0xffffffffffff0001:array\" % (n, 24 + 8 * i))\n"
+   ]
+  }
+ ],
+ "seed": "base-cachevol",
+ "shows": {
+  "LVM-INV-CACHE-030": "Skips a mapping of a block past the end of the origin, and reads a block that is newer in the cache from the origin: older bytes. The driver refuses the cache, as cache_check finds the mapping."
+ },
+ "wrong": {
+  "LVM-INV-CACHE-030": "unchecked"
+ }
+}

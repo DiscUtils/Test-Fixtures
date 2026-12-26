@@ -1,0 +1,174 @@
+{
+ "slug": "lvm-thin-added",
+ "purpose": "A thin pool whose data space map covers fewer blocks than it says, as thin_restore --nr-data-blocks leaves it.",
+ "accepted": [
+  {
+   "text": "content of /main/thin-319_meta",
+   "reason": "the pool's first metadata, which lvconvert put there in exchange"
+  }
+ ],
+ "configuration": {
+  "size": "1500M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-319"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "1280M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "thin-319_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-319"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "16M",
+    "--thinpool",
+    "thin-319_pool",
+    "-n",
+    "thin-319",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-319"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-319",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-319"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-319"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-319"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-319"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-319_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-319"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "2M",
+    "-n",
+    "thin-319_meta",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-319"
+   ],
+   "argv": [
+    "$OPS",
+    "thin-meta",
+    "main/thin-319_meta",
+    "128",
+    "1024",
+    "20480",
+    "1",
+    "1",
+    "4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-319"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-319_meta"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-319"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--thinpool",
+    "main/thin-319_pool",
+    "--poolmetadata",
+    "main/thin-319_meta"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-THIN-319": "Refuses the pool, as its space map covers fewer blocks than it says; no reader needs the space map."
+ }
+}

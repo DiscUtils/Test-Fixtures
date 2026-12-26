@@ -1,0 +1,132 @@
+{
+ "slug": "lvm-inv-lv-003",
+ "purpose": "The first segment of an LV has start_extent 0",
+ "accepted": [
+  {
+   "text": "\"fact\": \"listed\", \"view\": null",
+   "reason": "lvm2 refuses the text over this break (lvm2:lib/metadata/merge.c:772 check_lv_segments_incomplete_vg); the dump reads it without that check"
+  }
+ ],
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv1",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv1"
+   ]
+  },
+  {
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+1",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "4194304:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-LV-003"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:# Segment 1 of lv0 is not in the text, so its first segment begins at extent 1. The recipe moves the only segment, whose bytes stay the same.\nt = stack().vgs['vg'].source['raw'].decode()\nlv0 = t[t.index('lv0 {'):t.index('lv1 {')] if t.index('lv0 {') < t.index('lv1 {') else t[t.index('lv0 {'):]\nseg = lv0[lv0.index('segment1 {'):lv0.index('segment2 {')]\nesc = lambda s: s.replace('\\n', '\\\\n').replace('\\t', '\\\\t')\nedit('text:vg/logical_volumes/lv0: segment_count = 2 => segment_count = 1')\nedit('text:vg/logical_volumes/lv0: ' + esc(seg) + ' => \\\\t')\nedit('text:vg/logical_volumes/lv0: segment2 { => segment1 {')\n"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/lv0": null,
+  "/vg/lv1": null
+ },
+ "seed": "base-two-seg",
+ "shows": {
+  "LVM-INV-LV-003": "Puts the segments behind each other without looking at start_extent: lv0 is half as long and begins with the bytes of its second half. The driver refuses the group."
+ },
+ "wrong": {
+  "LVM-INV-LV-003": "unchecked"
+ }
+}

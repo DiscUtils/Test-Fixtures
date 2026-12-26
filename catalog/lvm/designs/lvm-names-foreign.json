@@ -1,0 +1,200 @@
+{
+ "slug": "lvm-names-foreign",
+ "purpose": "Two groups with one name, of which one belongs to another host.",
+ "accepted": [
+  {
+   "text": "\"path\": \"/vg-106\", \"fact\":",
+   "reason": "the dump (lvmdisk.py) names a group by its name and keeps one of the two; lvm2 shows the local one only"
+  },
+  {
+   "text": "\"path\": \"/vg-106/vg-106.",
+   "reason": "the dump (lvmdisk.py) names a group by its name and keeps one of the two; lvm2 shows the local one only"
+  },
+  {
+   "text": "reader word of LVM-VG-106: reads-as-valid",
+   "reason": "this host has a system ID, so lvm2 leaves the foreign group out without a word, as the record says of such a host"
+  }
+ ],
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-106",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-106"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "vg-106.a",
+    "vg-106"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-106"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-106/vg-106.a",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-106/vg-106.a"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-106b",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-106"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "vg-106.b",
+    "vg-106b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-106"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-106b/vg-106.b",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-106b/vg-106.b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-106"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg-106b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-106"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "--systemid",
+    "other",
+    "vg-106b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-106"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:vg-106b/: vg-106b { => vg-106 {"
+   ]
+  }
+ ],
+ "content": {
+  "/vg-106/vg-106.a": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg-106/vg-106.a",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg-106/vg-106.a",
+    "at": 458752
+   }
+  ],
+  "/vg-106/vg-106.b": null
+ },
+ "shows": {
+  "LVM-VG-106": "Shows the group of the other host, or mixes the two of one name; lvm2 leaves out the one with a system id."
+ }
+}

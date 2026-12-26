@@ -1,0 +1,545 @@
+{
+ "slug": "lvm-layouts-added",
+ "purpose": "Forms that the larger images do not show: a never activated mirror whose log is still as lvcreate wrote it, RAID images of two PVs each with their metadata on a third, a pvmove cut in pieces, removed volumes with a removed origin and with none.",
+ "size_note": "the RAID images and their metadata need six PVs, and a disk takes 8 MiB in the store before its data",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-152"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-152",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-152"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-152"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-152"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-152",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-152"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-152"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+4",
+    "main/raid-152",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-152"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-152"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-152"
+   ],
+   "argv": [
+    "pvmove",
+    "-qq",
+    "-y",
+    "-n",
+    "main/raid-152_rmeta_0",
+    "$DEV",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-152"
+   ],
+   "argv": [
+    "pvmove",
+    "-qq",
+    "-y",
+    "-n",
+    "main/raid-152_rmeta_1",
+    "$DEV1",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-152"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-152",
+    "0:524288",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-152#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-077"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "16",
+    "-n",
+    "moved",
+    "main",
+    "$DEV1:200-215"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-077"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+24",
+    "main/moved",
+    "$DEV:200-223"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-077"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/moved",
+    "0:2621440",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/moved"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "kept_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4M",
+    "--thinpool",
+    "kept_pool",
+    "-n",
+    "kept.1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/kept.1",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/kept.1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "kept.2",
+    "-kn",
+    "main/kept.1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "kept.3",
+    "-kn",
+    "main/kept.2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "kept.4",
+    "-kn",
+    "main/kept.3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "kept.5",
+    "-kn",
+    "main/kept.4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "--config",
+    "metadata{record_lvs_history=1}",
+    "main/kept.1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "--config",
+    "metadata{record_lvs_history=1}",
+    "main/kept.2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-033"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "--config",
+    "metadata{record_lvs_history=1}",
+    "main/kept.4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--nosync",
+    "--activate",
+    "n",
+    "-n",
+    "mirror-008",
+    "main",
+    "$DEV2",
+    "$DEV3",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-077"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "text:main: \\nlogical_volumes { => \\nlogical_volumes {\\n\\npvmove0 {\\nid = \"PvMove-0000-0000-0000-0000-0000-000000\"\\nstatus = [\"READ\", \"WRITE\", \"PVMOVE\", \"LOCKED\"]\\nflags = []\\ncreation_time = 1700000000\\ncreation_host = \"corpus-vm\"\\nallocation_policy = \"contiguous\"\\nsegment_count = 3\\n\\nsegment1 {\\nstart_extent = 0\\nextent_count = 16\\n\\ntype = \"mirror\"\\nmirror_count = 2\\nextents_moved = 16\\nregion_size = 128\\n\\nmirrors = [\\n\"pv0\", 184,\\n\"pv1\", 200\\n]\\n}\\nsegment2 {\\nstart_extent = 16\\nextent_count = 16\\n\\ntype = \"mirror\"\\nmirror_count = 2\\nextents_moved = 0\\nregion_size = 128\\n\\nmirrors = [\\n\"pv0\", 200,\\n\"pv1\", 216\\n]\\n}\\nsegment3 {\\nstart_extent = 32\\nextent_count = 8\\n\\ntype = \"mirror\"\\nmirror_count = 2\\nextents_moved = 0\\nregion_size = 128\\n\\nmirrors = [\\n\"pv0\", 216,\\n\"pv1\", 232\\n]\\n}\\n}"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-077"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "text:main/logical_volumes/moved: \"VISIBLE\"] => \"VISIBLE\", \"LOCKED\"]",
+    "text:main/logical_volumes/moved: segment_count = 2 => segment_count = 3",
+    "text:main/logical_volumes/moved/segment1: \"pv1\", 200 => \"pvmove0\", 0",
+    "text:main/logical_volumes/moved/segment2: extent_count = 24 => extent_count = 16",
+    "text:main/logical_volumes/moved: \"pv0\", 200\\n]\\n} => \"pvmove0\", 16\\n]\\n}\\nsegment3 {\\nstart_extent = 32\\nextent_count = 8\\n\\ntype = \"striped\"\\nstripe_count = 1\\n\\nstripes = [\\n\"pvmove0\", 32\\n]\\n}"
+   ]
+  },
+  {
+   "case": [
+    "LVM-SEG-077"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "disk:0:+13107200=old:1048576*$SEED*/old/seg-077",
+    "disk:1:+15204352=old:1572864*$SEED*/old/seg-077"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "lv:main/mirror-008_mimage_0:+0=old:262144*$SEED*/main/mirror-008",
+    "lv:main/mirror-008_mimage_1:+0=old:262144*$SEED*/main/mirror-008"
+   ]
+  }
+ ],
+ "content": {
+  "/main/mirror-008": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/mirror-008",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "LVM-LV-033": "Looks for the '-' origin of a removed volume among the live ones and refuses the group.",
+  "LVM-MIRROR-008": "Refuses a mirror that was never synced, or holds its log for damage. Both legs hold the same data, so nothing else can differ.",
+  "LVM-RAID-152": "Reads only the first segment of an image: what lies on the second PV is wrong.",
+  "LVM-SEG-077": "Reads on behind the first segment on the same PV: the other segments lie elsewhere, and old data lies there."
+ },
+ "wrong": {
+  "LVM-RAID-152": "first-segment",
+  "LVM-SEG-077": "first-segment"
+ }
+}

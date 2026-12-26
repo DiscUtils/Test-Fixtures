@@ -1,0 +1,256 @@
+{
+ "slug": "lvm-raid-reshape-offset",
+ "purpose": "A raid5 gaining a stripe, edited back to the commit of lvm2 whose text says the data offset before the superblocks do.",
+ "size_note": "a reshape needs a volume large enough to stay unfinished, on five PVs",
+ "accepted": [
+  {
+   "text": "disagreement: {\"path\": \"/main/raid-030.new\", \"fact\": \"size\"",
+   "reason": "the superblocks show no reshape and four images, and the kernel shows that size; the text has that of after the reshape"
+  },
+  {
+   "text": "disagreement: {\"path\": \"/main/raid-030.new\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py takes the size of the text, past the array of the superblocks; the first 24 MiB are the same bytes"
+  }
+ ],
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-030"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "24M",
+    "--type",
+    "raid5",
+    "-i",
+    "3",
+    "-I",
+    "64k",
+    "-n",
+    "raid-030.new",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-030"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-030.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-030"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-030.new",
+    "0:25165824",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-030.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-030"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--maxrecoveryrate",
+    "4k",
+    "main/raid-030.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-030"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--minrecoveryrate",
+    "4k",
+    "main/raid-030.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-030"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--stripes",
+    "4",
+    "main/raid-030.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-030"
+   ],
+   "argv": [
+    "sleep",
+    "3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-030"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-030.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-030"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "text:main/logical_volumes/raid-030.new/segment1: stripe_size = 128 => stripe_size = 128\\ndata_offset = 2048",
+    "text:main/logical_volumes/raid-030.new_rimage_4/segment1: type = \"striped\" => type = \"striped+RESHAPE_DELTA_DISKS_PLUS\"",
+    "rsb:main/raid-030.new_rmeta_0:num_devices=le32:4",
+    "rsb:main/raid-030.new_rmeta_0:delta_disks=le32:0",
+    "rsb:main/raid-030.new_rmeta_0:flags=le32:0",
+    "rsb:main/raid-030.new_rmeta_0:reshape_position=le64:0xffffffffffffffff",
+    "rsb:main/raid-030.new_rmeta_0:data_offset=le64:0",
+    "rsb:main/raid-030.new_rmeta_1:num_devices=le32:4",
+    "rsb:main/raid-030.new_rmeta_1:delta_disks=le32:0",
+    "rsb:main/raid-030.new_rmeta_1:flags=le32:0",
+    "rsb:main/raid-030.new_rmeta_1:reshape_position=le64:0xffffffffffffffff",
+    "rsb:main/raid-030.new_rmeta_1:data_offset=le64:0",
+    "rsb:main/raid-030.new_rmeta_2:num_devices=le32:4",
+    "rsb:main/raid-030.new_rmeta_2:delta_disks=le32:0",
+    "rsb:main/raid-030.new_rmeta_2:flags=le32:0",
+    "rsb:main/raid-030.new_rmeta_2:reshape_position=le64:0xffffffffffffffff",
+    "rsb:main/raid-030.new_rmeta_2:data_offset=le64:0",
+    "rsb:main/raid-030.new_rmeta_3:num_devices=le32:4",
+    "rsb:main/raid-030.new_rmeta_3:delta_disks=le32:0",
+    "rsb:main/raid-030.new_rmeta_3:flags=le32:0",
+    "rsb:main/raid-030.new_rmeta_3:reshape_position=le64:0xffffffffffffffff",
+    "rsb:main/raid-030.new_rmeta_3:data_offset=le64:0",
+    "lv:main/raid-030.new_rmeta_4:+0=zero:4096"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-RAID-030": "Takes the data offset from the superblocks, which still say 0, not from the key in the text: every image is read 1 MiB early. Or refuses the key."
+ }
+}

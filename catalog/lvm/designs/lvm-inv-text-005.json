@@ -1,0 +1,117 @@
+{
+ "slug": "lvm-inv-text-005",
+ "purpose": "Every integer value in a metadata text is an optional sign and decimal digits that strtoll base 0 consumes whole (a leading 0 means octal, so no 8 or 9 follows it; no 0x form) and fits in a signed 64-bit integer; only the range limit is excused under the key creation_time",
+ "accepted": [
+  {
+   "text": "reader word of LVM-INV-TEXT-005: warn-continue",
+   "reason": "lvm2 refuses the text and so the group; the word is what pvs still says of the disk (the record: \"Invalid metadata text\", and the LV is missing)"
+  }
+ ],
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "old",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/old",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/old"
+   ]
+  },
+  {
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "vg/old"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-TEXT-005"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:# lv0 begins at extent 2^64 + 2: cut to 64 bits that is extent 2, where an earlier volume stood. The recipe's number leads nowhere.\nedit('text:vg/logical_volumes/lv0/segment1: \"pv0\", 0 => \"pv0\", 18446744073709551618')\n"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/lv0": null
+ },
+ "seed": "base-linear-old",
+ "shows": {
+  "LVM-INV-TEXT-005": "Keeps the low 64 bits of the number: lv0 begins at extent 2 and reads as an earlier volume. The driver refuses the text."
+ },
+ "wrong": {
+  "LVM-INV-TEXT-005": "int-wraps"
+ }
+}

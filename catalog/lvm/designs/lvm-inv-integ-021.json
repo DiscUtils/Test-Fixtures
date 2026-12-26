@@ -1,0 +1,143 @@
+{
+ "slug": "lvm-inv-integ-021",
+ "purpose": "A journal entry in use holds a target sector that is a multiple of sectors_per_block (the block size in 512-byte sectors)",
+ "accepted": [
+  {
+   "text": "Buffer I/O error on dev dm-",
+   "reason": "every read of the volume fails: the journal error of the start stays (linux:drivers/md/dm-integrity.c dm_integrity_failed)"
+  },
+  {
+   "text": "reader word of LVM-INV-INTEG-021:",
+   "reason": "the volume starts, as the record says, and every read fails, which it does not say"
+  }
+ ],
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegrityblocksize",
+    "4096",
+    "--integritysettings",
+    "journal_sectors=8192",
+    "-Zn",
+    "-L",
+    "8M",
+    "-n",
+    "r",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-INTEG-021"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:unreplayed(); [edit(f\"lv:vg/r_rimage_{k}_imeta:+4096=le64:1\") for k in (0, 1)]"
+   ]
+  }
+ ],
+ "seed": "base-integrity-dirty4k",
+ "shows": {
+  "LVM-INV-INTEG-021": "Looks for the block at the sector that the journal says, 1, and never finds it: the first block is the older one. The driver fails every read."
+ },
+ "wrong": {
+  "LVM-INV-INTEG-021": "unchecked"
+ }
+}

@@ -1,0 +1,186 @@
+{
+ "slug": "lvm-vdo-written-3",
+ "purpose": "VDO pools with the write policy async without quotes as older releases wrote it, the policy auto written out, and a volume that starts one extent into its pool.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "12G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"async\"",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-012",
+    "main/vdo-012_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-012",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-012"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-291"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"async\"",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-291",
+    "main/vdo-291_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-291"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-291",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-291"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-014",
+    "LVM-VDO-003"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-014",
+    "main/vdo-014_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-014",
+    "LVM-VDO-003"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-014",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-014"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-291"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes/vdo-291_pool/segment1: write_policy = \"async\" => write_policy = async"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-014",
+    "LVM-VDO-003"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes/vdo-014_pool/segment1: type = \"vdo-pool\" => type = \"vdo-pool\"\\nwrite_policy = \"auto\"",
+    "text:main/logical_volumes/vdo-014/segment1: vdo_offset = 0 => vdo_offset = 1",
+    "text:main/logical_volumes/vdo-014/segment1: extent_count = 256 => extent_count = 255"
+   ]
+  }
+ ],
+ "content": {
+  "/main/vdo-014": [
+   {
+    "offset": 0,
+    "length": 4194304,
+    "kind": "content",
+    "identity": "/main/vdo-014",
+    "at": 4194304
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VDO-003": "Reads the LV from the start of the pool's logical space, without its vdo_offset.",
+  "LVM-VDO-012": "Refuses the write policy; it changes nothing in the data.",
+  "LVM-VDO-014": "Refuses the write policy that lvm2 leaves out; it changes nothing in the data.",
+  "LVM-VDO-291": "Expects quotes around the write policy and fails on the whole text."
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "slug": "lvm-inv-label-001",
+ "purpose": "A PV's label_header lies in one of the first four 512-byte sectors of the device (sectors 0 to 3, LABEL_SCAN_SECTORS = 4)",
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-LABEL-001"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:d=open(disks[0],'rb').read(2048)[512:1024]; assert d[:8]==b'LABELONE'; edit('disk:0:+512=zero:512'); edit('disk:0:+2048=hex:'+(d[:8]+struct.pack('<Q',4)+d[16:]).hex())"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/lv0": null
+ },
+ "seed": "base-linear100",
+ "shows": {
+  "LVM-INV-LABEL-001": "Looks for a label past the first four sectors: the volume is read. The driver sees no PV."
+ }
+}

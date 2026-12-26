@@ -1,0 +1,125 @@
+{
+ "slug": "lvm-inv-thin-006",
+ "purpose": "The blocknr field of the thin superblock equals the block's own location, 0.",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "20M",
+    "--chunksize",
+    "64k",
+    "-n",
+    "pool",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "16M",
+    "--thinpool",
+    "pool",
+    "-n",
+    "thin1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin1",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin1"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "vg-pool-tpool",
+    "0",
+    "reserve_metadata_snap"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-kn",
+    "-n",
+    "snap",
+    "vg/thin1"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin1",
+    "0:131072",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin1#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-THIN-006"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:m = ld.ThinMeta(lv('vg/pool_tmeta')); h = m.sb['held_root']; b = m.dev.read(h * 4096, 4096); f = ld.fields(b, ld.THIN_SB); assert h and f['blocknr'] == h and f['csum'] == ld.block_csum(b, 'thin_super') and f['data_mapping_root'] != m.sb['data_mapping_root']; edit(f'lv:vg/pool_tmeta:+0=hex:{b.hex()}')"
+   ]
+  }
+ ],
+ "seed": "base-thin-held",
+ "shows": {
+  "LVM-INV-THIN-006": "Block 0 holds the superblock of the metadata snapshot, sound but for its block number. Goes on without a look at that number, nor at the counts, which are 0 there: thin1 comes out as it was at the snapshot, with older bytes, and the later volume is missing. The driver refuses the pool. So does a reader that compares the counts with the mappings."
+ },
+ "wrong": {
+  "LVM-INV-THIN-006": "no-counts"
+ }
+}

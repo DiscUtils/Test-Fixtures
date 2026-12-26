@@ -1,0 +1,83 @@
+{
+ "slug": "lvm-headers-tiny",
+ "purpose": "A PV under 2 MiB, which lvm2 skips at the default devices/pv_min_size.",
+ "accepted": [
+  {
+   "text": "disagreement: {\"path\": \"/pvhdr-112",
+   "reason": "lvm2 skips a disk under devices/pv_min_size (2 MiB by default); lvmdisk.py has no such limit"
+  }
+ ],
+ "refuses": true,
+ "configuration": {
+  "size": "1536K"
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-PVHDR-112"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--config",
+    "devices/pv_min_size=512",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-112"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "--config",
+    "devices/pv_min_size=512",
+    "-s",
+    "64k",
+    "pvhdr-112",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-112"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--config",
+    "devices/pv_min_size=512",
+    "-n",
+    "pvhdr-112",
+    "pvhdr-112"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-112"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-112/pvhdr-112",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-112/pvhdr-112"
+   ]
+  }
+ ],
+ "content": {
+  "/pvhdr-112/pvhdr-112": null
+ },
+ "shows": {
+  "LVM-PVHDR-112": "Refuses a PV under 2 MiB and finds no group; the data is whole."
+ }
+}

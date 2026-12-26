@@ -1,0 +1,142 @@
+{
+ "slug": "lvm-integrity-large",
+ "purpose": "A superblock of the internal-metadata layout with the largest interleave, 2^31 sectors, which the kernel wrote on a data LV under an lvm2 integrity segment without meta_dev: the data begins behind a tag run of 8 GiB, on a sparse disk.",
+ "size_note": "an interleave of 2^31 sectors puts a tag run of 8 GiB before the first data sector, so the data LV is that large; the disk is sparse and holds little",
+ "accepted": [
+  {
+   "text": "content of /main/integ-013",
+   "reason": "what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it"
+  },
+  {
+   "text": "content of /main/integ-013.",
+   "reason": "a part of the device that dmsetup made"
+  },
+  {
+   "text": "reader word of LVM-INTEG-013: refuses",
+   "reason": "lvm2 builds no integrity table without a metadata device (lvm2:libdm/libdm-deptree.c:4161); the kernel alone reads the form, by a table made with dmsetup"
+  }
+ ],
+ "refuses": true,
+ "configuration": {
+  "size": "9G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "integ-013",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8300M",
+    "-n",
+    "integ-013.d",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-013"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-013-i",
+    "--table",
+    "0 8192 integrity /dev/main/integ-013.d 0 4 J 3 internal_hash:crc32c interleave_sectors:2147483648 journal_sectors:1024"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-013-i",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-013"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-013"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-013-i"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-013"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes: integ-013.d { => integ-013_iorig {",
+    "text:main/logical_volumes/integ-013/segment1: type = \"striped\" => type = \"integrity\"\\norigin = \"integ-013_iorig\"\\ndata_sectors = 8192\\nmode = \"J\"\\ntag_size = 4\\nblock_size = 512\\ninternal_hash = \"crc32c\"",
+    "text:main/logical_volumes/integ-013_iorig: , \"VISIBLE\"] => ]"
+   ]
+  }
+ ],
+ "content": {
+  "/main/integ-013": [
+   {
+    "offset": 0,
+    "length": 4194304,
+    "kind": "content",
+    "identity": "/main/integ-013",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "LVM-INTEG-013": "A reader that takes the data as following the journal returns the tags and zeros of the tag run; the data begins 8 GiB further on."
+ }
+}

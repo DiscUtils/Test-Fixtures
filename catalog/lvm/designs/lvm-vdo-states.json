@@ -1,0 +1,245 @@
+{
+ "slug": "lvm-vdo-states",
+ "purpose": "VDO block map states, saturated reference counts and two saved index slots.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "12G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-053"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--vdosettings",
+    "use_deduplication=0",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-053",
+    "main/vdo-053_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-053"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-053",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-053"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-053"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-053",
+    "1048576:65536",
+    "--stream",
+    "1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-053"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-068"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-068",
+    "main/vdo-068_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-068"
+   ],
+   "argv": [
+    "$OPS",
+    "fill",
+    "main/vdo-068",
+    "0:1228800",
+    "--byte",
+    "0xaa"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-328"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-328",
+    "main/vdo-328_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-328"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-328",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-328"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-328"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-328"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-328"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "main/vdo-328"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-328"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-328",
+    "4194304:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-328#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-328"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-328"
+   ]
+  }
+ ],
+ "content": {
+  "/main/vdo-068": [
+   {
+    "offset": 0,
+    "length": 1228800,
+    "kind": "other",
+    "what": "the byte 0xaa, repeated",
+    "byte": 170
+   }
+  ],
+  "/main/vdo-328": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/vdo-328",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 3932160,
+    "kind": "zero"
+   },
+   {
+    "offset": 4194304,
+    "length": 1048576,
+    "kind": "content",
+    "identity": "/main/vdo-328#2",
+    "at": 4194304
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VDO-053": "Ignores the compressed mapping states and returns the compressed block's packed bytes in place of the data.",
+  "LVM-VDO-068": "Takes a count of 254 for free or invalid and returns zeros or refuses where the shared block holds the data.",
+  "LVM-VDO-328": "Takes slot 0's save for current by its number; reading the volume is unaffected, the index is the older one."
+ }
+}

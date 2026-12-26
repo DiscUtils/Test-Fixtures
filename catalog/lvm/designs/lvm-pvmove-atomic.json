@@ -1,0 +1,125 @@
+{
+ "slug": "lvm-pvmove-atomic",
+ "purpose": "An atomic pvmove stopped part way: the temporary volume is a mirror of two hidden volumes.",
+ "size_note": "a move needs two PVs",
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-066"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "kept",
+    "main",
+    "$DEV:100-103"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-066"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/kept",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/kept"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-066"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "disk:1:+7602176=copy:main/kept+0*131072",
+    "disk:1:+7733248=old:131072*$SEED*/old/mirror-066"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-066"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main: logical_volumes { => logical_volumes {\\n\\npvmove0 {\\nid = \"PvMove-0000-0000-0000-0000-0000-000000\"\\nstatus = [\"READ\", \"WRITE\", \"PVMOVE\", \"LOCKED\"]\\nflags = []\\ncreation_time = 1700000000\\ncreation_host = \"corpus-vm\"\\nsegment_count = 1\\n\\nsegment1 {\\nstart_extent = 0\\nextent_count = 4\\n\\ntype = \"mirror\"\\nmirror_count = 2\\nextents_moved = 2\\nregion_size = 128\\n\\nmirrors = [\\n\"pvmove0_mimage_0\", 0,\\n\"pvmove0_mimage_1\", 0\\n]\\n}\\n}\\n\\npvmove0_mimage_0 {\\nid = \"PvMove-0000-0000-0000-0000-0000-000010\"\\nstatus = [\"READ\", \"WRITE\"]\\nflags = []\\ncreation_time = 1700000000\\ncreation_host = \"corpus-vm\"\\nsegment_count = 1\\n\\nsegment1 {\\nstart_extent = 0\\nextent_count = 4\\n\\ntype = \"striped\"\\nstripe_count = 1\\n\\nstripes = [\\n\"pv0\", 100\\n]\\n}\\n}\\n\\npvmove0_mimage_1 {\\nid = \"PvMove-0000-0000-0000-0000-0000-000011\"\\nstatus = [\"READ\", \"WRITE\"]\\nflags = []\\ncreation_time = 1700000000\\ncreation_host = \"corpus-vm\"\\nsegment_count = 1\\n\\nsegment1 {\\nstart_extent = 0\\nextent_count = 4\\n\\ntype = \"striped\"\\nstripe_count = 1\\n\\nstripes = [\\n\"pv1\", 100\\n]\\n}\\n}"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MIRROR-066"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/kept: \"VISIBLE\"] => \"VISIBLE\", \"LOCKED\"]",
+    "text:main/logical_volumes/kept/segment1: \"pv0\", 100 => \"pvmove0\", 0"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-MIRROR-066": "A reader that reads the destination of pvmove0 returns old data for the extents not moved yet."
+ }
+}

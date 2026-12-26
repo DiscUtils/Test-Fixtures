@@ -1,0 +1,135 @@
+{
+ "slug": "lvm-raid-failed-leg",
+ "purpose": "A raid1 with one leg on a lost PV, whose remaining superblock lists that leg as failed.",
+ "accepted": [
+  {
+   "text": "active with 1 out of 2 mirrors",
+   "reason": "the PV of the second leg is a blank disk: the case"
+  },
+  {
+   "text": "Failed to read superblock of device at position",
+   "reason": "the PV of the second leg is a blank disk: the case"
+  },
+  {
+   "text": "kernel (checked):",
+   "reason": "the checker's copy: pvck --repair writes the blank disk's headers again, so the lost leg comes back empty, without a superblock (linux:drivers/md/dm-raid.c super_init_validation)"
+  }
+ ],
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-RAID-078"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-078"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-078"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "raid-078",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-078"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "16",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-078",
+    "raid-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-078"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "raid-078/raid-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-078"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "raid-078/raid-078",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/raid-078/raid-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-078"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "rsb:raid-078/raid-078_rmeta_0:failed_devices=le64:2",
+    "text:raid-078/physical_volumes/pv1: flags = [] => flags = [\"MISSING\"]",
+    "disk:1:+0=zero:104857600"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-RAID-078": "Refuses a mirror with a leg missing, though the other holds everything."
+ }
+}

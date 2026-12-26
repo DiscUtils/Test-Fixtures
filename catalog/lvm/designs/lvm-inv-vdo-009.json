@@ -1,0 +1,161 @@
+{
+ "slug": "lvm-inv-vdo-009",
+ "purpose": "The vdo state in the super block component data is below VDO_STATE_COUNT (8)",
+ "accepted": [
+  {
+   "text": "content of /vg/vdov at",
+   "reason": "how much of the data the journal has differs from run to run; the build holds the whole volume against the checked reader (wrong.py)"
+  },
+  {
+   "text": "Recovery aborted",
+   "reason": "the driver gives the replay up over this break (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "VDO Status:",
+   "reason": "what the driver says with the status of the check that fails; what the volume then reads as is held against the checked reader"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the checker's boot repairs the volume by force, and this is how the driver begins (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "the dump does not replay a recovery journal; the driver does"
+  }
+ ],
+ "configuration": {
+  "size": "4G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "-L",
+    "3G",
+    "-V",
+    "64M",
+    "--compression",
+    "n",
+    "--deduplication",
+    "n",
+    "--vdosettings",
+    "vdo_slab_size_mb=128 vdo_index_memory_size_mb=256",
+    "-n",
+    "vdov",
+    "vg/vpool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:262144",
+    "67043328:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-VDO-009"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:crashed(); edit('vsb:vg/vpool_vdata:+40=le32:8')"
+   ]
+  }
+ ],
+ "seed": "base-vdo-over",
+ "content": {
+  "/vg/vdov": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg/vdov",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 8126464,
+    "kind": "content",
+    "identity": "/vg/vdov#2",
+    "at": 262144
+   },
+   {
+    "offset": 8388608,
+    "length": 58654720,
+    "kind": "zero"
+   },
+   {
+    "offset": 67043328,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/vdov",
+    "at": 67043328
+   }
+  ]
+ },
+ "shows": {
+  "LVM-INV-VDO-009": "The first 4 MiB were overwritten, only the recovery journal knows the newer blocks, and the volume's state is one that nobody knows. Replays the journal. The driver replays only in the states it knows, and shows the older blocks."
+ },
+ "wrong": {
+  "LVM-INV-VDO-009": "unchecked"
+ }
+}

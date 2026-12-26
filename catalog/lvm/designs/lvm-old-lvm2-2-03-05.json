@@ -1,0 +1,103 @@
+{
+ "slug": "lvm-old-lvm2-2-03-05",
+ "purpose": "A cache on a cachevol as lvm2 2.03.05 writes it: CACHE_VOL in the status list, two generated ids in the segment.",
+ "writers": {
+  "lvm2": "2.03.05"
+ },
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-219",
+    "LVM-CACHE-220"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16M",
+    "-n",
+    "cache-219",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-219",
+    "LVM-CACHE-220"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-219",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-219"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-219",
+    "LVM-CACHE-220"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16M",
+    "-n",
+    "cache-219_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CACHE-219",
+    "LVM-CACHE-220"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachevol",
+    "main/cache-219_fast",
+    "main/cache-219"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-CACHE-219": "Does not take the word CACHE_VOL in the status list and refuses the group.",
+  "LVM-CACHE-220": "Refuses the two ids in the segment, or shows the cachevol as a volume of its own."
+ }
+}

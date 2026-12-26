@@ -1,0 +1,178 @@
+{
+ "slug": "lvm-inv-cache-064-1",
+ "purpose": "mapping_root of the dm-cache superblock (offset 192, 8 bytes) names a block inside the metadata device that holds a btree node of the mapping array",
+ "accepted": [
+  {
+   "text": "wrong checksum at",
+   "reason": "the root is block 0, the superblock, whose checksum is of another kind (linux:drivers/md/persistent-data/dm-array.c)"
+  }
+ ],
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "-n",
+    "origin",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:262144",
+    "33488896:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "64M",
+    "--chunksize",
+    "32k",
+    "-n",
+    "cpool",
+    "vg",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "vg/cpool",
+    "--cachemode",
+    "writeback",
+    "vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "vg/origin",
+    "2",
+    "0:32768",
+    "32768:32768"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "vg-origin",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:32768",
+    "32768:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:32768",
+    "32768:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-CACHE-064"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:\nM = 'vg/cpool_cpool_cmeta'\ndef rd(b): return lv(M).read(b*4096, 4096)\ndef u32(d,o): return struct.unpack_from('<I',d,o)[0]\ndef u64(d,o): return struct.unpack_from('<Q',d,o)[0]\nSB = rd(0)\nassert u64(SB,32) == 0o6142003, 'no cache superblock'\ndef put(b, off, fmt, val, kind):\n    edit('block:%s:%d+%d=%s:%d:%s' % (M, b, off, fmt, val, kind))\ndef node(b):\n    d = rd(b)\n    assert u64(d,8) == b and u32(d,4) in (1,2), 'not a btree node at %d' % b\n    return d, u32(d,4), u32(d,16), u32(d,20)\ndef leaves(b, depth=0):\n    d, fl, nr, mx = node(b)\n    assert depth < 8 and nr <= mx\n    vals = [u64(d, 32+8*mx+8*i) for i in range(nr)]\n    if fl == 2: return [(u64(d,32+8*i), vals[i]) for i in range(nr)]\n    return [x for v in vals for x in leaves(v, depth+1)]\ndef blocks(root):\n    out = [v for k,v in leaves(root)]\n    assert out, 'empty array'\n    for v in out: assert u64(rd(v),16) == v, 'not an array block'\n    return out\nMR, CB = u64(SB,192), u32(SB,240)\nassert MR != 0 and CB == 2048\nedit('cache:%s:mapping_root=le64:0' % M)"
+   ]
+  }
+ ],
+ "seed": "base-cache-bigmap",
+ "shows": {
+  "LVM-INV-CACHE-064": "Takes 0 for the root of an array that is empty: nothing is cached, and older bytes of the origin come out. The driver refuses the cache. The reader also leaves out the check of LVM-INV-CACHE-009 and LVM-INV-CACHE-045 and LVM-INV-CACHE-081, which this break fails too."
+ },
+ "wrong": {
+  "LVM-INV-CACHE-064": "unchecked"
+ }
+}

@@ -1,0 +1,112 @@
+{
+ "slug": "lvm-inv-vdo-114-1",
+ "purpose": "The block map state in the super block has a non-zero root_origin and a non-zero root_count (the block map partition holds the root pages)",
+ "configuration": {
+  "size": "4G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--compression",
+    "y",
+    "--deduplication",
+    "y",
+    "-L",
+    "3G",
+    "-V",
+    "64M",
+    "-n",
+    "vdo0",
+    "vg/vpool0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdo0",
+    "0:262144",
+    "67043328:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdo0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdo0",
+    "8388608:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdo0#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-VDO-114"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:edit('vsb:vg/vpool0_vdata:+426=le64:0')"
+   ]
+  }
+ ],
+ "seed": "base-vdo0",
+ "accepted": [
+  {
+   "text": "Recovery aborted",
+   "reason": "the driver gives the replay up over this break (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "VDO Status:",
+   "reason": "what the driver says with the status of the check that fails; what the volume then reads as is held against the checked reader"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the checker's boot repairs the volume by force, and this is how the driver begins (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "the dump does not replay a recovery journal; the driver does"
+  }
+ ],
+ "shows": {
+  "LVM-INV-VDO-114": "Divides by the number of roots, which is 0. The driver divides by it, too, and the kernel crashes."
+ }
+}

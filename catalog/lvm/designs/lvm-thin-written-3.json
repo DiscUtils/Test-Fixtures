@@ -1,0 +1,335 @@
+{
+ "slug": "lvm-thin-written-3",
+ "purpose": "Thin pools: a count tree in use and an empty one, a last bitmap in part, a read-only volume.",
+ "configuration": {
+  "size": "200M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-081"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "16M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "thin-081_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-081"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4M",
+    "--thinpool",
+    "thin-081_pool",
+    "-n",
+    "thin-081",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-081"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-081",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-081"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-081"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "thin-081.snap1",
+    "-kn",
+    "main/thin-081"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-081"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-081",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-081#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-081"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "thin-081.snap2",
+    "-kn",
+    "main/thin-081"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-081"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-081",
+    "65536:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-081#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-081"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "thin-081.snap3",
+    "-kn",
+    "main/thin-081"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-081"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-081",
+    "131072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-081#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-100"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "12288K",
+    "-Wn",
+    "-n",
+    "old",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-100"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/old",
+    "0:12582912",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/thin-100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-100"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "main/old"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-100"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "thin-100_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-100"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4M",
+    "--thinpool",
+    "thin-100_pool",
+    "-n",
+    "thin-100",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-139"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "thin-139_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-139"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4M",
+    "--thinpool",
+    "thin-139_pool",
+    "-n",
+    "thin-139",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-139"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-139",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-139"
+   ]
+  },
+  {
+   "case": [
+    "LVM-THIN-139"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-pr",
+    "main/thin-139"
+   ]
+  }
+ ],
+ "old_data": {
+  "/main/thin-100_pool_tdata@0+65536": "/old/thin-100, an earlier volume"
+ },
+ "shows": {
+  "LVM-THIN-081": "Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.",
+  "LVM-THIN-100": "Takes an unmapped block for block 0 of the pool, which holds data (THIN-035: an earlier volume's): bytes appear where zeros belong.",
+  "LVM-THIN-139": "Refuses a read-only volume. Nothing else can differ."
+ },
+ "wrong": {
+  "LVM-THIN-081": "origin-map",
+  "LVM-THIN-100": "unmapped-raw"
+ }
+}

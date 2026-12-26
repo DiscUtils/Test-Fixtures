@@ -1,0 +1,790 @@
+{
+ "slug": "lvm-raid-edited-3",
+ "purpose": "RAID volumes after a crash or a lost leg: a failed leg that parity must replace, a leg part way through its recovery or marked for a rebuild, dirty bitmap regions, and the volumes that an interrupted conversion leaves beside the array.",
+ "size_note": "raid5 needs three PVs",
+ "accepted": [
+  {
+   "text": "reader word of LVM-RAID-052: warn-continue",
+   "reason": "the kernel says that the array starts without that leg, and reads as the record says (linux:drivers/md/raid1.c raid1_run, raid5.c raid5_run)"
+  },
+  {
+   "text": "reader word of LVM-RAID-054: warn-continue",
+   "reason": "the kernel says that the array starts without that leg, and reads as the record says (linux:drivers/md/raid1.c raid1_run, raid5.c raid5_run)"
+  },
+  {
+   "text": "reader word of LVM-RAID-159: warn-continue",
+   "reason": "the kernel says that the array starts without that leg, and reads as the record says (linux:drivers/md/raid1.c raid1_run, raid5.c raid5_run)"
+  },
+  {
+   "text": "raid level 5 active with 2 out of 3 devices",
+   "reason": "the failed leg of RAID-053 (linux:drivers/md/raid5.c raid5_run)"
+  },
+  {
+   "text": "active with 1 out of 2 mirrors",
+   "reason": "the legs of RAID-052, RAID-054 and RAID-036 that wait for their recovery (linux:drivers/md/raid1.c raid1_run)"
+  },
+  {
+   "text": "content of /main/raid-285_rmeta_2_extracted",
+   "reason": "the superblock of the leg that was taken out"
+  },
+  {
+   "text": "\"path\": \"/main/raid-053\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py does not calculate from parity; the ranges of the view say whose bytes the driver returns"
+  }
+ ],
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-053",
+    "LVM-RAID-159"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-053",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-053",
+    "LVM-RAID-159"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-053"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-053",
+    "LVM-RAID-159"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-053",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-053"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-052"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-052",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-052"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-052"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-052"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-052",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-052"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-054"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-054",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-054"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-054"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-054"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-054",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-054"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-036"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-036",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-036"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-036"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-036"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-036",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-036"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-073"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--regionsize",
+    "64k",
+    "-n",
+    "raid-073",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-073"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-073"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-073"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-073",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-073"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-284"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "raid-284",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-284"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-284",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-284"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-284"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-an",
+    "-Zn",
+    "-n",
+    "raid-284.a",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-284"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-an",
+    "-Zn",
+    "-n",
+    "raid-284.b",
+    "main",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-284"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-an",
+    "-Zn",
+    "-n",
+    "raid-284.c",
+    "main",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-285"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "2",
+    "-n",
+    "raid-285",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-285"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-285"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-285"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-285",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-285"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-288"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid4",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-288",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-288"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-288"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-288"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-288",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-288"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-035"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-035.lag",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-035"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-035.lag"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-035"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-035.lag",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-035.lag"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-035"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--writemostly",
+    "$DEV:y",
+    "--writebehind",
+    "256",
+    "main/raid-035.lag"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-035"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-035.lag"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-053",
+    "LVM-RAID-159"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-053_rmeta_0:events=le64:1",
+    "rsb:main/raid-053_rmeta_1:failed_devices=le64:1",
+    "rsb:main/raid-053_rmeta_2:failed_devices=le64:1",
+    "lv:main/raid-053_rimage_0:+0=old:262144*$SEED*/old/raid-053",
+    "lv:main/raid-053_rmeta_0:+4352=hex:01",
+    "lv:main/raid-053_rmeta_1:+4352=hex:01",
+    "lv:main/raid-053_rmeta_2:+4352=hex:01",
+    "lv:main/raid-053_rmeta_0:+4128=le64:1",
+    "lv:main/raid-053_rmeta_1:+4128=le64:1",
+    "lv:main/raid-053_rmeta_2:+4128=le64:1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-052"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-052_rmeta_0:events=le64:1",
+    "rsb:main/raid-052_rmeta_1:failed_devices=le64:1",
+    "lv:main/raid-052_rimage_0:+0=old:262144*$SEED*/old/raid-052",
+    "lv:main/raid-052_rmeta_0:+4352=hex:01",
+    "lv:main/raid-052_rmeta_1:+4352=hex:01",
+    "lv:main/raid-052_rmeta_0:+4128=le64:1",
+    "lv:main/raid-052_rmeta_1:+4128=le64:1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-054"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-054_rmeta_0:disk_recovery_offset=le64:1024",
+    "lv:main/raid-054_rimage_0:+983040=old:65536*$SEED*/old/raid-054"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-036"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:main/logical_volumes/raid-036_rimage_0: status = [\"READ\", \"WRITE\"] => status = [\"READ\", \"WRITE\", \"REBUILD\"]",
+    "lv:main/raid-036_rimage_0:+0=old:262144*$SEED*/old/raid-036"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-073"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "lv:main/raid-073_rmeta_0:+4352=le32:5",
+    "lv:main/raid-073_rmeta_1:+4352=le32:5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-284"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:main/logical_volumes: raid-284.a { => raid-284_rmeta_0 {",
+    "text:main/logical_volumes: raid-284.b { => raid-284_rmeta_1 {",
+    "text:main/logical_volumes: raid-284.c { => raid-284_rimage_1 {",
+    "text:main/logical_volumes/raid-284_rmeta_0: \"VISIBLE\"] => \"VISIBLE\", \"REBUILD\"]",
+    "text:main/logical_volumes/raid-284_rmeta_1: \"VISIBLE\"] => \"VISIBLE\", \"REBUILD\"]",
+    "text:main/logical_volumes/raid-284_rimage_1: \"VISIBLE\"] => \"VISIBLE\", \"REBUILD\"]"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-285"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:main/logical_volumes/raid-285/segment1: device_count = 3 => device_count = 2",
+    "text:main/logical_volumes/raid-285/segment1: \"raid-285_rmeta_1\", \"raid-285_rimage_1\", => \"raid-285_rmeta_1\", \"raid-285_rimage_1\"",
+    "text:main/logical_volumes/raid-285/segment1: \"raid-285_rmeta_2\", \"raid-285_rimage_2\" => \\t",
+    "text:main/logical_volumes: raid-285_rimage_2 { => raid-285_rimage_2_extracted {",
+    "text:main/logical_volumes: raid-285_rmeta_2 { => raid-285_rmeta_2_extracted {",
+    "text:main/logical_volumes/raid-285_rimage_2_extracted: [\"READ\", \"WRITE\"] => [\"READ\", \"WRITE\", \"VISIBLE\"]",
+    "text:main/logical_volumes/raid-285_rmeta_2_extracted: [\"READ\", \"WRITE\"] => [\"READ\", \"WRITE\", \"VISIBLE\"]"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-288"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:main/logical_volumes/raid-288/segment1: \"raid4\" => \"raid5_n\"",
+    "text:main/logical_volumes/raid-288/segment1: \"raid-288_rmeta_0\", \"raid-288_rimage_0\" => \"raid-288_rmeta__1_extracted\", \"raid-288_rimage__1\"",
+    "text:main/logical_volumes/raid-288/segment1: \"raid-288_rmeta_1\", \"raid-288_rimage_1\" => \"raid-288_rmeta__2_extracted\", \"raid-288_rimage__2\"",
+    "text:main/logical_volumes/raid-288/segment1: \"raid-288_rmeta_2\", \"raid-288_rimage_2\" => \"raid-288_rmeta__0_extracted\", \"raid-288_rimage__0\"",
+    "lv:main/raid-288_rmeta_0:+0=zero:4096",
+    "lv:main/raid-288_rmeta_1:+0=zero:4096",
+    "lv:main/raid-288_rmeta_2:+0=zero:4096",
+    "text:main/logical_volumes: raid-288_rimage_0 { => raid-288_rimage__0 {",
+    "text:main/logical_volumes: raid-288_rimage_1 { => raid-288_rimage__1 {",
+    "text:main/logical_volumes: raid-288_rimage_2 { => raid-288_rimage__2 {",
+    "text:main/logical_volumes: raid-288_rmeta_0 { => raid-288_rmeta__0_extracted {",
+    "text:main/logical_volumes: raid-288_rmeta_1 { => raid-288_rmeta__1_extracted {",
+    "text:main/logical_volumes: raid-288_rmeta_2 { => raid-288_rmeta__2_extracted {"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "lv:main/raid-035.lag_rimage_0:+0=old:262144*$SEED*/old/raid-035.lag",
+    "lv:main/raid-035.lag_rmeta_0:+4352=le32:5",
+    "lv:main/raid-035.lag_rmeta_1:+4352=le32:5"
+   ]
+  }
+ ],
+ "content": {
+  "/main/raid-285_rimage_2_extracted": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/raid-285",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 720896,
+    "kind": "zero"
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/raid-285",
+    "at": 983040
+   }
+  ]
+ },
+ "shows": {
+  "LVM-RAID-035": "Reads the first leg without looking at WRITEMOSTLY: it is the lagging one and holds older data in its first 256 KiB; or refuses the status.",
+  "LVM-RAID-036": "Reads the first leg, which waits for its rebuild: older data in the first 256 KiB.",
+  "LVM-RAID-052": "Takes the first leg without comparing events: its first 256 KiB hold older data; the newer superblock marks that leg failed.",
+  "LVM-RAID-053": "Reads the leg that the other superblocks mark as failed: older data, where parity gives the right data.",
+  "LVM-RAID-054": "Reads the first leg above its recovery offset: older data in the last 64 KiB.",
+  "LVM-RAID-073": "Refuses the array for its dirty regions. The legs are equal: a read may come from either.",
+  "LVM-RAID-159": "Reads the leg that the other superblocks mark as failed: older data, where parity gives the right data.",
+  "LVM-RAID-284": "Takes the volumes with RAID names for an array and hides them, or the linear volume with them.",
+  "LVM-RAID-285": "Counts the third image to the array by its name, or hides the two extracted volumes.",
+  "LVM-RAID-288": "Takes each image's role from the number in its name and not from its place in the list: the stripes come out of order."
+ },
+ "wrong": {
+  "LVM-RAID-035": "first-leg",
+  "LVM-RAID-036": "first-leg",
+  "LVM-RAID-052": "first-leg",
+  "LVM-RAID-053": "no-parity",
+  "LVM-RAID-054": "no-recovery",
+  "LVM-RAID-159": "no-parity"
+ }
+}

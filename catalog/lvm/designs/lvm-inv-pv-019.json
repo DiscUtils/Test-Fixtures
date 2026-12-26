@@ -1,0 +1,110 @@
+{
+ "slug": "lvm-inv-pv-019",
+ "purpose": "Each physical extent of a PV is named by at most one segment area of the VG text, and each area (start extent plus area length) ends at or before the PV's pe_count",
+ "accepted": [
+  {
+   "text": "\"fact\": \"listed\", \"view\": null",
+   "reason": "lvm2 refuses the text over this break (lvm2:lib/metadata/metadata.c:5098 vg_read); the dump reads it without that check"
+  }
+ ],
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "lv1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv1",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-PV-019"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/logical_volumes/lv1/segment1/stripes: \"pv0\", 4 => \"pv0\", 0"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/lv0": null,
+  "/vg/lv1": null
+ },
+ "seed": "base-two-lv",
+ "shows": {
+  "LVM-INV-PV-019": "Does not see that two LVs name the same extents: lv1 reads as lv0's bytes. The driver refuses the group."
+ },
+ "wrong": {
+  "LVM-INV-PV-019": "unchecked"
+ }
+}

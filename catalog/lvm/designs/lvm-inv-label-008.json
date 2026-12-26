@@ -1,0 +1,78 @@
+{
+ "slug": "lvm-inv-label-008",
+ "purpose": "label_header.offset_xl is at most 472 (512 minus sizeof pv_header 40), so the pv_header fits the label sector",
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-LABEL-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:b=open(disks[0],'rb').read(2048)[512:1024]\nassert b[:8]==b'LABELONE' and struct.unpack_from('<Q',b,8)[0]==1 and struct.unpack_from('<I',b,20)[0]==32\nedit('disk:0:+985=hex:'+b[32:160].hex())\nedit('disk:0:+532=le32:473')\nedit('disk:0:+528=crc:532*492')"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/lv0": null
+ },
+ "seed": "base-linear100",
+ "shows": {
+  "LVM-INV-LABEL-008": "Takes a label whose header says that the rest starts at byte 473, and reads it on into the next sector, where a whole header stands: vg/lv0 is read. The driver refuses the disk."
+ },
+ "wrong": {
+  "LVM-INV-LABEL-008": "unchecked"
+ }
+}

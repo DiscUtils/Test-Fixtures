@@ -1,0 +1,150 @@
+{
+ "slug": "lvm-vdo-written-2",
+ "purpose": "VDO pools with a sparse index and with the write policies sync and async-unsafe.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "40G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-009",
+    "LVM-VDO-035"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--vdosettings",
+    "use_sparse_index=1",
+    "-L",
+    "27g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-009",
+    "main/vdo-009_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-009",
+    "LVM-VDO-035"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-009",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-009"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-011"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"sync\"",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-011",
+    "main/vdo-011_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-011"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-011",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-011"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"async-unsafe\"",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-013",
+    "main/vdo-013_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-013",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-013"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-009": "Refuses the setting; it changes nothing in the data.",
+  "LVM-VDO-011": "Refuses the write policy; it changes nothing in the data.",
+  "LVM-VDO-013": "Refuses the write policy; it changes nothing in the data.",
+  "LVM-VDO-035": "Takes the index for one size: the partitions behind a sparse index start later, so every block is read from the wrong place."
+ }
+}

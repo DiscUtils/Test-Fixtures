@@ -1,0 +1,127 @@
+{
+ "slug": "lvm-inv-vdo-019",
+ "purpose": "A block map page that is initialized, has version 4.1 and the volume nonce stores in its header pbn the number of the block it is read from",
+ "accepted": [
+  {
+   "text": "reader word of LVM-INV-VDO-019: error-on-access",
+   "reason": "the read fails, and the same error puts the volume in read-only mode (the kernel says so in this boot; linux:drivers/md/dm-vdo/block-map.c handle_load_error)"
+  },
+  {
+   "text": "but got page 1 instead: VDO Status: Corrupt or incorrect page (1470)",
+   "reason": "what the driver says of this break (linux:drivers/md/dm-vdo/block-map.c:720)"
+  },
+  {
+   "text": "VDO Status: Corrupt or incorrect page (1470)",
+   "reason": "the reads that fail for it"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the check starts the volume that the read left read-only"
+  },
+  {
+   "text": "Recovery aborted",
+   "reason": "the driver gives the replay up over this break (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "VDO Status:",
+   "reason": "what the driver says with the status of the check that fails; what the volume then reads as is held against the checked reader"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the checker's boot repairs the volume by force, and this is how the driver begins (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "the dump does not replay a recovery journal; the driver does"
+  }
+ ],
+ "configuration": {
+  "size": "6G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "-L",
+    "5G",
+    "-V",
+    "64M",
+    "--vdosettings",
+    "vdo_slab_size_mb=128 vdo_index_memory_size_mb=256",
+    "-n",
+    "vdov",
+    "vg/vpool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:262144",
+    "67043328:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-VDO-019"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:# A leaf page of the block map holds the page of a later part of the volume, as after a write that went to the wrong place.\nv = ld.Vdo(lv('vg/vpool_vdata'))\ndef leaf(n):      # the page that holds logical block n * 812\n    index, root = divmod(n, v.sb['root_count'])\n    slots = []\n    for _ in range(4):\n        index, s = divmod(index, 812)\n        slots.append(s)\n    pbn = v.sb['root_origin'] + root\n    for s in reversed(slots):\n        pbn = v.entry(v.page(pbn), s)[0]\n    return pbn\nfull = [n for n in range(1, 4) if v.lookup(n * 812 + 400)]\nassert len(full) > 1, 'two full pages'\na, b = leaf(full[0]), leaf(full[1])\nedit('lv:vg/vpool_vdata:+%d=copy:vg/vpool_vdata+%d*4096' % (a * 4096, b * 4096))\n"
+   ]
+  }
+ ],
+ "seed": "base-vdo-far",
+ "shows": {
+  "LVM-INV-VDO-019": "Takes a block map page that says it is another block: a part of the volume reads as another part. The driver fails the reads and goes read-only."
+ },
+ "wrong": {
+  "LVM-INV-VDO-019": "unchecked"
+ }
+}

@@ -1,0 +1,139 @@
+{
+ "slug": "lvm-inv-vdo-003-1",
+ "purpose": "The geometry header has id 5 (VDO_GEOMETRY_BLOCK), version exactly 5.0 (4.0 for the version 4 form) and size exactly the encoded length of its form",
+ "configuration": {
+  "size": "4G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "-L",
+    "3G",
+    "-V",
+    "64M",
+    "--compression",
+    "n",
+    "--deduplication",
+    "n",
+    "--vdosettings",
+    "vdo_slab_size_mb=128 vdo_index_memory_size_mb=256",
+    "-n",
+    "vdov",
+    "vg/vpool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:262144",
+    "67043328:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-VDO-003"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:v=ld.Vdo(lv(\"vg/vpool_vdata\"))\nassert v.formatted and v.sb, \"no VDO volume\"\nb=bytearray(v.raw)\nassert struct.unpack_from(\"<I\",b,12)[0]==5 and struct.unpack_from(\"<I\",b,12)[0]==5\nstruct.pack_into(\"<I\",b,12,6)\nedit(\"lv:vg/vpool_vdata:+12=le32:6\")\nedit(\"lv:vg/vpool_vdata:+97=le32:%d\" % ld.vdo_crc(bytes(b[:97])))\n"
+   ]
+  }
+ ],
+ "seed": "base-vdo-over",
+ "accepted": [
+  {
+   "text": "Could not create VDO device. (VDO error",
+   "reason": "how the driver refuses the volume over this break (linux:drivers/md/dm-vdo/dm-vdo-target.c:1602)"
+  },
+  {
+   "text": "Could not start VDO device. (VDO error",
+   "reason": "how the driver refuses the volume over this break (linux:drivers/md/dm-vdo/dm-vdo-target.c:1614)"
+  },
+  {
+   "text": "VDO Status:",
+   "reason": "what the driver says as it refuses, with the status of the check that fails; nothing else is wrong with the volume (linux:drivers/md/dm-vdo/encodings.c)"
+  },
+  {
+   "text": "Recovery aborted",
+   "reason": "the driver gives the replay up over this break (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "VDO Status:",
+   "reason": "what the driver says with the status of the check that fails; what the volume then reads as is held against the checked reader"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the checker's boot repairs the volume by force, and this is how the driver begins (linux:drivers/md/dm-vdo/repair.c)"
+  },
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "the dump does not replay a recovery journal; the driver does"
+  }
+ ],
+ "shows": {
+  "LVM-INV-VDO-003": "Does not check the version of the geometry block: the volume is read. The driver refuses it."
+ },
+ "wrong": {
+  "LVM-INV-VDO-003": "unchecked"
+ }
+}

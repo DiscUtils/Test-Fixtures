@@ -1,0 +1,538 @@
+{
+ "slug": "lvm-integrity-plain",
+ "purpose": "dm-integrity forms that no lvm2 table makes, on plain LVs: a journal MAC with sb_mac, an encrypted journal left by a power cut, keyed discard, the largest provided size.",
+ "size_note": "a 100 MiB device for the provided-size case",
+ "accepted": [
+  {
+   "text": "content of /main/integ-110",
+   "reason": "what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it"
+  },
+  {
+   "text": "content of /main/integ-110.",
+   "reason": "a part of the device that dmsetup made"
+  },
+  {
+   "text": "content of /main/integ-117",
+   "reason": "what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it"
+  },
+  {
+   "text": "content of /main/integ-117.",
+   "reason": "a part of the device that dmsetup made"
+  },
+  {
+   "text": "content of /main/integ-131",
+   "reason": "what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it"
+  },
+  {
+   "text": "content of /main/integ-131.",
+   "reason": "a part of the device that dmsetup made"
+  },
+  {
+   "text": "content of /main/integ-138",
+   "reason": "the superblock that dm-integrity wrote into the volume"
+  },
+  {
+   "text": "reader word of LVM-INTEG-110: reads-as-valid",
+   "reason": "lvm2 makes no integrity table here, so its volumes read as plain ones; the record means a table without the key"
+  }
+ ],
+ "configuration": {
+  "size": "600M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-110"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-110.s",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-110"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "integ-110.t",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-110"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-110-i",
+    "--table",
+    "0 2048 integrity /dev/main/integ-110.s 0 4 J 5 meta_device:/dev/main/integ-110.t journal_sectors:1024 internal_hash:crc32c journal_mac:hmac(sha256):00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff fix_hmac"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-110"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-110-i",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-110"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-110"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-110-i"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-117.s",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "integ-117.t",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-117.sc",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "integ-117.tc",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-117-i",
+    "--table",
+    "0 2048 integrity /dev/main/integ-117.s 0 4 J 4 meta_device:/dev/main/integ-117.t journal_sectors:1024 internal_hash:crc32c journal_crypt:ctr(aes):00112233445566778899aabbccddeeff"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-117-i",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-117",
+    "--fsync"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "main/integ-117.s",
+    "main/integ-117.sc"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "main/integ-117.t",
+    "main/integ-117.tc"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-117-i"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "main/integ-117.sc",
+    "main/integ-117.s"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "main/integ-117.tc",
+    "main/integ-117.t"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-117.cbc.s",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "integ-117.cbc.t",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-117.cbc.sc",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "integ-117.cbc.tc",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-117.cbc-i",
+    "--table",
+    "0 2048 integrity /dev/main/integ-117.cbc.s 0 4 J 4 meta_device:/dev/main/integ-117.cbc.t journal_sectors:1024 internal_hash:crc32c journal_crypt:cbc(aes):00112233445566778899aabbccddeeff"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-117.cbc-i",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-117.cbc",
+    "--fsync"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "main/integ-117.cbc.s",
+    "main/integ-117.cbc.sc"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "main/integ-117.cbc.t",
+    "main/integ-117.cbc.tc"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-117.cbc-i"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "main/integ-117.cbc.sc",
+    "main/integ-117.cbc.s"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-117"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "main/integ-117.cbc.tc",
+    "main/integ-117.cbc.t"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-131"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-131.s",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-131"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "integ-131.t",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-131"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-131-i",
+    "--table",
+    "0 2048 integrity /dev/main/integ-131.s 0 32 J 4 meta_device:/dev/main/integ-131.t journal_sectors:1024 internal_hash:hmac(sha256):00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff allow_discards_keyed"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-131"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-131-i",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-131"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-131"
+   ],
+   "argv": [
+    "$OPS",
+    "discard",
+    "/dev/mapper/integ-131-i",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-131"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-131-i"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-138"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "100M",
+    "-n",
+    "integ-138",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-138"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-138-i",
+    "--table",
+    "0 201416 integrity /dev/main/integ-138 0 4 J 1 block_size:512"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-138"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-138-i"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-INTEG-110": "A reader that does not check sb_mac accepts a changed superblock; a table without journal_mac is refused and the data is whole.",
+  "LVM-INTEG-117": "A reader that replays the journal without decrypting it finds no valid commit ids, or takes ciphertext for entries.",
+  "LVM-INTEG-131": "A reader that expects the 0xf6 filler for discarded blocks rejects the keyed tags of sectors 0 to 7.",
+  "LVM-INTEG-138": "A reader that derives the provided size from the device size without tags and padding reads past the last data area."
+ }
+}

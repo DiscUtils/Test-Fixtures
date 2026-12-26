@@ -1,0 +1,544 @@
+{
+ "slug": "lvm-missing-returned",
+ "purpose": "A PV that comes back with an older text while the newer one marks it missing; each lost disk is made by zeroing its first MiB and putting it back.",
+ "size_note": "two groups of two PVs, two of one, and a raid1 on two",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-205",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-205",
+    "mda-205",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-205/mda-205",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-205/mda-205"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-205.b",
+    "mda-205",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "mda-205"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$DEV1",
+    "kept-1",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "/dev/zero",
+    "$DEV1",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "mda-205/mda-205.b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-205"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "kept-1",
+    "$DEV1",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-078"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-078"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-078"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-078",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-078"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-078",
+    "mda-078",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-078"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-078/mda-078",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-078/mda-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-078"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "mda-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-078"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$DEV3",
+    "kept-3",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-078"
+   ],
+   "argv": [
+    "vgreduce",
+    "-qq",
+    "-y",
+    "mda-078",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-078"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "kept-3",
+    "$DEV3",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-040"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-040"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-040",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-040"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "other",
+    "mda-040"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-040"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-040/other",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-040/other"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-040.b",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-040",
+    "mda-040.b"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-040.b/mda-040",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-040.b/mda-040"
+   ]
+  },
+  {
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "mda-040",
+    "mda-040.b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-105"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000007",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-105"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000008",
+    "$DEV7"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-105"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-s",
+    "64k",
+    "vg-105",
+    "$DEV6",
+    "$DEV7"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-105"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "vg-105",
+    "vg-105"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-105"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg-105/vg-105"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VG-105"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-105/vg-105",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-105/vg-105"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "$IMG7",
+    "--",
+    "py:b=open(disks[5], \"rb\").read(1 << 20)[4096:]; edit(\"disk:4:+4096=hex:\" + b.hex())"
+   ]
+  }
+ ],
+ "content": {
+  "/mda-040/other": null
+ },
+ "shows": {
+  "LVM-MDA-040": "Trusts the group a disk had before: shows the LV `other`, which no text on the disk names any more.",
+  "LVM-MDA-078": "Takes the group from the disk that left it: shows it with one PV too many and an older sequence number.",
+  "LVM-MDA-205": "Takes the PV scanned first, possibly the older text, and shows the removed LV mda-205.b.",
+  "LVM-VG-105": "Counts the hidden legs against max_lv and refuses the group."
+ }
+}

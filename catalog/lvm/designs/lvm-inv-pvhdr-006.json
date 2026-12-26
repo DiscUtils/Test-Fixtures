@@ -1,0 +1,78 @@
+{
+ "slug": "lvm-inv-pvhdr-006",
+ "purpose": "The data-area list of pv_header.disk_areas_xl ends with a zero-offset disk_locn that lies wholly inside the 512-byte label sector",
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-PVHDR-006"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import struct as S\nd=open(disks[0],'rb').read(1536)\nassert d[512:520]==b'LABELONE' and d[532:536]==b'\\x20\\0\\0\\0'\nH=544\ndef L(o): return S.unpack_from('<QQ',d,H+o)\nassert L(40)==(1048576,0) and L(56)==(0,0)\nb=bytearray(d[H+56:H+472])\nfor k in range(26): S.pack_into('<Q',b,16*k,0x100000)\nedit('pvh:pv0:+56=hex:'+b.hex())\nedit('disk:0:+1032=le64:4096')\nedit('disk:0:+1040=le64:1044480')"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/lv0": null
+ },
+ "seed": "base-linear100",
+ "shows": {
+  "LVM-INV-PVHDR-006": "Takes a list of data areas that does not end in the label sector, and finds its end and the metadata list in the next one: vg/lv0 is read. The driver refuses the disk."
+ },
+ "wrong": {
+  "LVM-INV-PVHDR-006": "unchecked"
+ }
+}

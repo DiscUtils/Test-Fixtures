@@ -1,0 +1,1636 @@
+{
+ "change_points": [
+  {
+   "id": "LVM-CP-001",
+   "change_key": "PV header extension: absent, then present",
+   "kind": "new-layout",
+   "what": "Before v2_02_99 the bytes after the pv_header's metadata-area list terminator are zero; from v2_02_99 a pv_header_extension (version, flags, bootloader-area list) follows.",
+   "past_cases": [
+    "LVM-PVHDR-014"
+   ],
+   "current_cases": [
+    "LVM-PVHDR-016",
+    "LVM-PVHDR-021"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "5b3c9d3e"
+   ],
+   "at": [
+    "v2_02_99"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_02_98",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "lvm2 60c5d4c42. Era of LVM-PVHDR-014 must be `older:lvm2 v2_02_98`; as written it is read as v2_00_05, inside the range by accident."
+  },
+  {
+   "id": "LVM-CP-002",
+   "change_key": "PV header extension version 1, then 2 with PV_EXT_USED",
+   "kind": "new-layout",
+   "what": "v2_02_99 to v2_02_142 wrote extension version 1 with flags 0; from v2_02_143 version 2, with PV_EXT_USED on a PV in a VG.",
+   "past_cases": [
+    "LVM-PVHDR-015"
+   ],
+   "current_cases": [
+    "LVM-PVHDR-016",
+    "LVM-PVHDR-018",
+    "LVM-PVHDR-019"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "d73cdb14"
+   ],
+   "at": [
+    "v2_02_143"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_99",
+     "to": "v2_02_142",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "lvm2 54b41db9a. Era of LVM-PVHDR-015 must be `older:lvm2 v2_02_142`; as written it is read as v2_00_05, which never wrote an extension."
+  },
+  {
+   "id": "LVM-CP-003",
+   "change_key": "default data alignment: 64 KiB, then 1 MiB",
+   "kind": "new-default",
+   "what": "Up to v2_02_72 the default first extent was aligned to 64 KiB (128 sectors) after the metadata area; from v2_02_73 to 1 MiB (2048 sectors), so pe_start is 1 MiB by default.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-PVHDR-025",
+    "LVM-PV-006"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "72240d2b"
+   ],
+   "at": [
+    "v2_02_73"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_02_72",
+     "writer": "lvm2"
+    }
+   ],
+   "areas": [
+    "LVM-PV",
+    "LVM-PVHDR"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features",
+   "notes": "devices/default_data_alignment came at v2_02_74; md chunk alignment at v2_02_40 and topology detection at v2_02_51 changed the value only on such devices."
+  },
+  {
+   "id": "LVM-CP-004",
+   "change_key": "default metadata area size: 255 sectors, then page-size dependent",
+   "kind": "new-default",
+   "what": "Up to v2_03_02 the requested size was the constant 255 sectors, rounded up to the data alignment; from v2_03_03 get_default_pvmetadatasize_sectors gives 2040 sectors with 4 KiB pages.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MDA-002",
+    "LVM-MDA-081"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "cc27f761",
+    "316a8d4d"
+   ],
+   "at": [
+    "v2_03_03"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_03_02",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "With the 1 MiB pe_start of v2_02_73 to v2_03_02 the area was still grown to fill up to pe_start, so for those releases the resulting size may equal the current one; not built."
+  },
+  {
+   "id": "LVM-CP-005",
+   "change_key": "metadata text placement: 4096-byte alignment in one release",
+   "kind": "new-layout",
+   "what": "v2_02_177 alone aligned the start and size of the text in the circular buffer to 4096 bytes; v2_02_176 and before and v2_02_178 and after use 512.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MDA-017",
+    "LVM-MDA-018",
+    "LVM-MDA-026"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_178"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_177",
+     "to": "v2_02_177",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-006",
+   "change_key": "raw_locn flags on big-endian hosts: not byte-swapped, then little-endian",
+   "kind": "new-layout",
+   "what": "The former filler of raw_locn became flags (RAW_LOCN_IGNORED) at v2_02_69; big-endian hosts wrote the field in host order until v2_03_40, little-endian from v2_03_41. On little-endian hosts the bytes never changed.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MDA-030",
+    "LVM-MDA-034",
+    "LVM-MDA-029"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "96924563"
+   ],
+   "at": [
+    "v2_03_41"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_69",
+     "to": "v2_03_40",
+     "writer": "lvm2 (big-endian host)"
+    }
+   ],
+   "notes": "Before v2_02_69 the field was a zero filler, the same bytes as flags 0."
+  },
+  {
+   "id": "LVM-CP-007",
+   "change_key": "metadata CRC32 on big-endian hosts",
+   "kind": "new-meaning",
+   "what": "v2_02_75 to v2_02_83 computed a wrong CRC32 of labels, metadata headers and text on big-endian hosts; fixed at v2_02_84.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MDA-053",
+    "LVM-MDA-068"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_84"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_75",
+     "to": "v2_02_83",
+     "writer": "lvm2 (big-endian host)"
+    }
+   ],
+   "notes": "From WHATS_NEW; the wrong value itself was not worked out."
+  },
+  {
+   "id": "LVM-CP-008",
+   "change_key": "VG text key format",
+   "kind": "new-layout",
+   "what": "Before v2_02_93 the VG section had no format key; from then on `format = \"lvm2\"` is always written.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VG-003"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_93"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_02_92",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-009",
+   "change_key": "VG text key metadata_copies",
+   "kind": "new-layout",
+   "what": "Before v2_02_69 the VG section had no metadata_copies key; from then on it is always written (0 when unmanaged).",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VG-007"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_69"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_02_68",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-010",
+   "change_key": "status and flags split",
+   "kind": "new-layout",
+   "what": "Up to v2_02_39 VG, LV and PV sections had only a status list; from v2_02_40 a flags list with the compatible flags follows it, empty when there are none.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-TEXT-012",
+    "LVM-VG-039",
+    "LVM-LV-015",
+    "LVM-PV-019"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_40"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_02_39",
+     "writer": "lvm2"
+    }
+   ],
+   "areas": [
+    "LVM-LV",
+    "LVM-PV",
+    "LVM-TEXT",
+    "LVM-VG"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features",
+   "notes": "probe of lib/format_text/export.c and flags.c"
+  },
+  {
+   "id": "LVM-CP-011",
+   "change_key": "VG status PARTIAL",
+   "kind": "removed-form",
+   "what": "Up to v2_02_39 a VG activated with missing PVs could carry PARTIAL in its status; from v2_02_40 the missing PV carries MISSING in its flags instead.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VG-042",
+    "LVM-PV-015"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_40"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_02_39",
+     "writer": "lvm2"
+    }
+   ],
+   "areas": [
+    "LVM-PV",
+    "LVM-VG"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features"
+  },
+  {
+   "id": "LVM-CP-012",
+   "change_key": "VG status CLUSTERED",
+   "kind": "removed-form",
+   "what": "Clustered VGs (clvmd) were made with CLUSTERED in the VG status up to the 2.02 branch; the 2.03 releases read the flag and can only clear it.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VG-025"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_03_00"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_02_188",
+     "writer": "lvm2 with clvmd"
+    }
+   ],
+   "notes": "v2_03_00 to v2_03_44 hold no code that sets CLUSTERED (grep of lib and tools at v2_03_00 and v2_03_44)."
+  },
+  {
+   "id": "LVM-CP-013",
+   "change_key": "write-locked VG: WRITE cleared, then WRITE_LOCKED",
+   "kind": "new-meaning",
+   "what": "In v2_02_117 a VG with a system ID carried the status flag ACCESS_NEEDS_SYSTEM_ID; from v2_02_118 the text has WRITE_LOCKED in flags in place of WRITE in status.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VG-009",
+    "LVM-VG-027",
+    "LVM-LV-026"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_118"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_117",
+     "to": "v2_02_117",
+     "writer": "lvm2"
+    }
+   ],
+   "areas": [
+    "LVM-LV",
+    "LVM-VG"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features"
+  },
+  {
+   "id": "LVM-CP-014",
+   "change_key": "allocation policy name \"next free\"",
+   "kind": "new-layout",
+   "what": "Up to v2_00_15 an explicit non-contiguous policy was spelled \"next free\" and only LVs carried the key; from v2_00_16 the names are normal, anywhere, contiguous, inherit and the VG can carry the key.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-LV-004",
+    "LVM-VG-008",
+    "LVM-VG-020"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_00_16"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_00_15",
+     "writer": "lvm2"
+    }
+   ],
+   "areas": [
+    "LVM-LV",
+    "LVM-VG"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features",
+   "notes": "lvm2 a0a23eff4. The default policy wrote no key, so an ordinary LV of these releases does not show the name."
+  },
+  {
+   "id": "LVM-CP-015",
+   "change_key": "PV text key dev_size",
+   "kind": "new-layout",
+   "what": "Before v2_02_11 the PV section had no dev_size key.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-PV-005",
+    "LVM-PV-012"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "937c86f8"
+   ],
+   "at": [
+    "v2_02_11"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_02_10",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-016",
+   "change_key": "LV text keys creation_time and creation_host",
+   "kind": "new-layout",
+   "what": "Before v2_02_89 an LV section had neither key.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-LV-002"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_89"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_02_88",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-017",
+   "change_key": "LV creation_time from 32-bit builds",
+   "kind": "new-meaning",
+   "what": "32-bit builds of v2_02_89 to v2_02_168 printed the 64-bit time with %lu, so the text could hold a garbage value; fixed at v2_02_169.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-TEXT-025",
+    "LVM-TEXT-038"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "3ef09d94",
+    "666648bd"
+   ],
+   "at": [
+    "v2_02_169"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_89",
+     "to": "v2_02_168",
+     "writer": "lvm2 (32-bit build)"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-018",
+   "change_key": "snapshot written as a pseudo-LV, then as a real LV",
+   "kind": "new-layout",
+   "what": "Up to v2_01_09 a snapshot relation was exported by its own printer as a section snapshotN with a fixed status and segment_count = 1; from v2_01_10 it goes through the normal LV export with id, status and flags like any LV.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-SNAP-002"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_01_10"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_01_09",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "v2_01_01 and v2_01_02 also wrote an extra extent_count key in the snapshot segment."
+  },
+  {
+   "id": "LVM-CP-019",
+   "change_key": "mirror segment keys region_size and mirror_log",
+   "kind": "new-layout",
+   "what": "Up to v2_01_10 a mirror segment held only mirror_count, extents_moved and the images (pvmove); from v2_01_11 region_size and, with a disk log, mirror_log.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MIRROR-001",
+    "LVM-MIRROR-011",
+    "LVM-INV-MIRROR-003"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_01_11"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": "v2_01_10",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-020",
+   "change_key": "default mirror type: mirror, then raid1",
+   "kind": "new-default",
+   "what": "lvcreate -m made a dm-raid1 `mirror` segment up to v2_02_99 and makes raid1 from v2_02_100; the latest still writes mirror with --type mirror.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MIRROR-001",
+    "LVM-RAID-001"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_100"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": null,
+     "writer": "lvm2 --type mirror"
+    }
+   ],
+   "areas": [
+    "LVM-MIRROR",
+    "LVM-RAID"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features"
+  },
+  {
+   "id": "LVM-CP-021",
+   "change_key": "default region size: 512 KiB, then 2 MiB",
+   "kind": "new-default",
+   "what": "The default region size of mirrors and raid LVs was 512 KiB up to v2_02_170 and is 2 MiB from v2_02_171; any size is still written on request.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MIRROR-013",
+    "LVM-RAID-027",
+    "LVM-RAID-138"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "1c9a58c4",
+    "f2c56851"
+   ],
+   "at": [
+    "v2_02_171"
+   ],
+   "older_form": [
+    {
+     "from": "v2_00_05",
+     "to": null,
+     "writer": "lvm2 --regionsize 512k"
+    }
+   ],
+   "areas": [
+    "LVM-MIRROR",
+    "LVM-RAID"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features",
+   "notes": "The key region_size of raid segments exists since v2_02_87."
+  },
+  {
+   "id": "LVM-CP-022",
+   "change_key": "mirror log header written by lvm2",
+   "kind": "new-layout",
+   "what": "Up to v2_02_05 a new mirror log LV was only zeroed (or filled); from v2_02_06 lvm2 writes the log header (magic, version, nr_regions -1).",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MIRROR-009",
+    "LVM-MIRROR-016"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_06"
+   ],
+   "older_form": [
+    {
+     "from": "v2_01_11",
+     "to": "v2_02_05",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "Seen before the first activation only: the kernel then writes the header itself."
+  },
+  {
+   "id": "LVM-CP-023",
+   "change_key": "mirror log LV size: one extent, then calculated",
+   "kind": "new-layout",
+   "what": "Up to v2_02_43 the log LV was always one extent; from v2_02_44 its size follows the region count.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MIRROR-045",
+    "LVM-MIRROR-023"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_44"
+   ],
+   "older_form": [
+    {
+     "from": "v2_01_11",
+     "to": "v2_02_43",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-024",
+   "change_key": "dm mirror log version 1, then 2",
+   "kind": "new-layout",
+   "what": "Kernels up to v2.6.15 wrote log version 1 with the bitmap in native bit order; from v2.6.16 version 2 is little-endian. On little-endian hosts only the version number differs.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-MIRROR-015",
+    "LVM-MIRROR-017",
+    "LVM-MIRROR-020"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "d03c429a"
+   ],
+   "at": [
+    "linux v2.6.16"
+   ],
+   "older_form": [
+    {
+     "from": "linux v2.6.12",
+     "to": "linux v2.6.15",
+     "writer": "linux dm-log"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-025",
+   "change_key": "dm-raid superblock: base form, then extended (compat_features V190)",
+   "kind": "new-layout",
+   "what": "Kernels v3.1 to v4.7 filled only the first 60 bytes and left features 0; from v4.8 compat_features has V190 set and the reshape, size and layout fields follow.",
+   "past_cases": [
+    "LVM-RAID-064"
+   ],
+   "current_cases": [
+    "LVM-RAID-050",
+    "LVM-RAID-058",
+    "LVM-RAID-059",
+    "LVM-RAID-063"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "fb35dc0c"
+   ],
+   "at": [
+    "linux v4.8"
+   ],
+   "older_form": [
+    {
+     "from": "linux v3.1",
+     "to": "linux v4.7",
+     "writer": "linux dm-raid/md"
+    }
+   ],
+   "notes": "Era of LVM-RAID-064 must be `older:linux dm-raid/md linux v4.7`; as written it is read as lvm2 v2_00_05, so the lvm2 range the gate shows for this change point is false."
+  },
+  {
+   "id": "LVM-CP-026",
+   "change_key": "raid4 parity position in one kernel",
+   "kind": "new-meaning",
+   "what": "Kernel v4.8 mapped raid4 to ALGORITHM_PARITY_N (parity on the last device); v4.7 and before and v4.9 and after use ALGORITHM_PARITY_0 (parity first).",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-RAID-006",
+    "LVM-RAID-056",
+    "LVM-RAID-171"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "linux v4.9"
+   ],
+   "older_form": [
+    {
+     "from": "linux v4.8",
+     "to": "linux v4.8",
+     "writer": "linux dm-raid/md"
+    }
+   ],
+   "notes": "Changed back by b052b07c39d5; lvm2 v2_02_167 and v2_02_177 refuse raid4 on such kernels. A raid4 made by v4.8 has the same type string in the text. LVM-RAID-006 titles the layout ALGORITHM_PARITY_N, while linux v4.9's table says PARITY_0: worth a check by the driver."
+  },
+  {
+   "id": "LVM-CP-027",
+   "change_key": "raid10 text key data_copies",
+   "kind": "new-layout",
+   "what": "Up to v2_02_168 a raid10 segment had no data_copies key (always 2); from v2_02_169 it is written.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-RAID-022",
+    "LVM-RAID-157"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_169"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_98",
+     "to": "v2_02_168",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "raid10 as a segment type starts at v2_02_98."
+  },
+  {
+   "id": "LVM-CP-028",
+   "change_key": "raid reshape flags: status words, then segment type suffix",
+   "kind": "new-layout",
+   "what": "v2_02_169 to v2_02_171 wrote RESHAPE_DELTA_DISKS_PLUS, RESHAPE_DELTA_DISKS_MINUS and REMOVE_AFTER_RESHAPE as LV status words; from v2_02_172 they are +FLAG suffixes of the segment type.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-RAID-037",
+    "LVM-RAID-038"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_172"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_169",
+     "to": "v2_02_171",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-029",
+   "change_key": "thin-pool text key discards",
+   "kind": "new-layout",
+   "what": "Up to v2_02_96 a thin-pool segment had no discards key, which readers take as ignore; from v2_02_97 it is written.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-THIN-061",
+    "LVM-THIN-064"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_97"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_89",
+     "to": "v2_02_96",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-030",
+   "change_key": "thin-pool message trim",
+   "kind": "removed-form",
+   "what": "The first thin releases could store a pending message `trim`; from v2_02_94 it is gone and only create and delete remain.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-THIN-069"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_94"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_89",
+     "to": "v2_02_93",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-031",
+   "change_key": "thin-pool metadata above 15.81 GiB: cropped, then crop_metadata key",
+   "kind": "new-meaning",
+   "what": "Up to v2_03_11 lvm2 limited pool metadata to 33161216 sectors and wrote no key; from v2_03_12 crop_metadata and the CROP_METADATA type flag say which limit applies.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-THIN-059",
+    "LVM-THIN-066",
+    "LVM-LV-027"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "0661dbf2",
+    "22b678c6",
+    "82c394e8"
+   ],
+   "at": [
+    "v2_03_12"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_89",
+     "to": "v2_03_11",
+     "writer": "lvm2"
+    }
+   ],
+   "areas": [
+    "LVM-LV",
+    "LVM-THIN"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features",
+   "notes": "v2_02_188 of the 2.02 branch has the crop defaults as well."
+  },
+  {
+   "id": "LVM-CP-032",
+   "change_key": "dm-thin superblock version 1, then 2",
+   "kind": "new-layout",
+   "what": "Kernels v3.2 to v3.13 wrote thin metadata superblock version 1; from v3.14 version 2.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-THIN-001"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "linux v3.14"
+   ],
+   "older_form": [
+    {
+     "from": "linux v3.2",
+     "to": "linux v3.13",
+     "writer": "linux dm-thin"
+    }
+   ],
+   "notes": "metadata_block_size is 8 sectors in both: the constant changed its unit in the same release."
+  },
+  {
+   "id": "LVM-CP-033",
+   "change_key": "thin_restore superblock version",
+   "kind": "new-layout",
+   "what": "thin_restore up to v0.9.0 wrote superblock version 1 unless the XML gave a version; from v1.0.0 it always writes 2.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-THIN-001"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "thin-provisioning-tools v1.0.0"
+   ],
+   "older_form": [
+    {
+     "from": "thin-provisioning-tools v0.0.1",
+     "to": "thin-provisioning-tools v0.9.0",
+     "writer": "thin_restore"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-034",
+   "change_key": "space map index nr_free of the last bitmap",
+   "kind": "new-meaning",
+   "what": "thin and cache tools v1.0.0 to v1.0.9 cut nr_free of the last space map index entry to the size of the map; from v1.0.10 it counts the whole bitmap as the kernel does.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-THIN-047",
+    "LVM-THIN-082",
+    "LVM-CACHE-043"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "thin-provisioning-tools v1.0.10"
+   ],
+   "older_form": [
+    {
+     "from": "thin-provisioning-tools v1.0.0",
+     "to": "thin-provisioning-tools v1.0.9",
+     "writer": "thin_restore, cache_restore"
+    }
+   ],
+   "areas": [
+    "LVM-CACHE",
+    "LVM-THIN"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features",
+   "notes": "9a405f57; the behaviour of the C++ tools before v1.0.0 was not read."
+  },
+  {
+   "id": "LVM-CP-035",
+   "change_key": "crc32c from the tools on big-endian hosts",
+   "kind": "new-meaning",
+   "what": "v1.0.0 to v1.0.3 computed wrong crc32c checksums on big-endian hosts; fixed at v1.0.4.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-INV-THIN-005",
+    "LVM-THIN-028"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "thin-provisioning-tools v1.0.4"
+   ],
+   "older_form": [
+    {
+     "from": "thin-provisioning-tools v1.0.0",
+     "to": "thin-provisioning-tools v1.0.3",
+     "writer": "thin_restore, cache_restore (big-endian host)"
+    }
+   ],
+   "notes": "603de643"
+  },
+  {
+   "id": "LVM-CP-036",
+   "change_key": "dm-cache metadata version 1, then 2 with separate dirty bits",
+   "kind": "new-layout",
+   "what": "Kernels v3.9 to v4.10 know only metadata version 1 (dirty flag in the mapping); from v4.11 version 2 with a dirty bitset is written when metadata2 is asked for.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-CACHE-005",
+    "LVM-CACHE-006",
+    "LVM-CACHE-072"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "c8d56294"
+   ],
+   "at": [
+    "linux v4.11"
+   ],
+   "older_form": [
+    {
+     "from": "linux v3.9",
+     "to": null,
+     "writer": "linux dm-cache without metadata2"
+    }
+   ],
+   "notes": "The latest kernel still writes version 1, so no old kernel is needed."
+  },
+  {
+   "id": "LVM-CP-037",
+   "change_key": "cache-pool text key metadata_format",
+   "kind": "new-layout",
+   "what": "Up to v2_02_168 the cache pool text had no metadata_format key and the metadata was version 1; from v2_02_169 the key is written, 2 by default when the kernel supports it.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-CACHE-053"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "5564d4e8"
+   ],
+   "at": [
+    "v2_02_169"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_106",
+     "to": "v2_02_168",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-038",
+   "change_key": "cache-pool policy keys",
+   "kind": "new-layout",
+   "what": "v2_02_106 to v2_02_111 wrote core_argc, core_argv, policy_name, policy_argc and policy_argv; from v2_02_112 policy and a policy_settings section.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-CACHE-049",
+    "LVM-CACHE-054"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_112"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_106",
+     "to": "v2_02_111",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-039",
+   "change_key": "cache-pool text without policy or cache_mode",
+   "kind": "new-layout",
+   "what": "Up to v2_02_125 a cache pool could be committed without a policy, or without cache_mode; from v2_02_126 the policy is set before the first commit.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-CACHE-049",
+    "LVM-CACHE-052",
+    "LVM-CACHE-054"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_126"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_106",
+     "to": "v2_02_125",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "From WHATS_NEW of 2.02.116, 2.02.126 and 2.02.135 (reading of old metadata without them fixed); which key is absent in each release was not traced."
+  },
+  {
+   "id": "LVM-CP-040",
+   "change_key": "default cache policy: mq, then smq",
+   "kind": "new-default",
+   "what": "The default policy was mq up to v2_02_127; from v2_02_128 smq is preferred when the kernel has it. The policy name is in the text and in the dm-cache superblock.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-CACHE-011",
+    "LVM-CACHE-012",
+    "LVM-CACHE-054"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "59fcda57",
+    "764da1bf"
+   ],
+   "at": [
+    "v2_02_128"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_106",
+     "to": "v2_02_127",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "The constant DEFAULT_CACHE_POLICY stayed mq until v2_03_40 (smq from v2_03_41) as the fallback. Kernels from v4.6 register mq as an alias of smq, so a real mq superblock also needs a kernel up to v4.5."
+  },
+  {
+   "id": "LVM-CP-041",
+   "change_key": "dm-cache superblock policy_version of smq",
+   "kind": "new-layout",
+   "what": "The smq policy version in the superblock is 1.0.0 from v4.2, 1.5.0 from v4.6 and 2.0.0 from v4.12.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-CACHE-011"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "linux v4.6",
+    "linux v4.12"
+   ],
+   "older_form": [
+    {
+     "from": "linux v4.2",
+     "to": "linux v4.5",
+     "writer": "linux dm-cache smq"
+    },
+    {
+     "from": "linux v4.6",
+     "to": "linux v4.11",
+     "writer": "linux dm-cache smq"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-042",
+   "change_key": "CACHE_VOL: status word, then compatible flag",
+   "kind": "new-layout",
+   "what": "v2_03_03 to v2_03_05 wrote CACHE_VOL in the LV status; from v2_03_06 it is in flags and the cache segment type carries +CACHE_USES_CACHEVOL.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-LV-027",
+    "LVM-CACHE-051",
+    "LVM-TEXT-017"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "589b304e"
+   ],
+   "at": [
+    "v2_03_06"
+   ],
+   "older_form": [
+    {
+     "from": "v2_03_03",
+     "to": "v2_03_05",
+     "writer": "lvm2"
+    }
+   ],
+   "areas": [
+    "LVM-CACHE",
+    "LVM-LV",
+    "LVM-TEXT"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features"
+  },
+  {
+   "id": "LVM-CP-043",
+   "change_key": "cachevol text keys metadata_id and data_id",
+   "kind": "new-layout",
+   "what": "v2_03_03 to v2_03_05 always wrote metadata_id and data_id in a cache segment on a cachevol; from v2_03_06 only when an old volume had them.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-CACHE-051"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_03_06"
+   ],
+   "older_form": [
+    {
+     "from": "v2_03_03",
+     "to": "v2_03_05",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-044",
+   "change_key": "cache METADATA_FORMAT: LV status word, then segment type suffix",
+   "kind": "new-layout",
+   "what": "v2_02_169 to v2_02_171 wrote METADATA_FORMAT as an LV status word; from v2_02_172 it is a +METADATA_FORMAT suffix of the segment type.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-CACHE-053",
+    "LVM-LV-027"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_02_172"
+   ],
+   "older_form": [
+    {
+     "from": "v2_02_169",
+     "to": "v2_02_171",
+     "writer": "lvm2"
+    }
+   ],
+   "areas": [
+    "LVM-CACHE",
+    "LVM-LV"
+   ],
+   "area_reason": "one change of the form is seen by cases of each of these features"
+  },
+  {
+   "id": "LVM-CP-045",
+   "change_key": "cache_restore without hints",
+   "kind": "new-layout",
+   "what": "cache_restore v1.0.0 to v1.3.4 wrote a zero-filled hint array when the input had no hints, and read_misses 9; from v1.3.5 hint_root is 0 and read_misses 0.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-CACHE-014",
+    "LVM-CACHE-027"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "thin-provisioning-tools v1.3.5"
+   ],
+   "older_form": [
+    {
+     "from": "thin-provisioning-tools v1.0.0",
+     "to": "thin-provisioning-tools v1.3.4",
+     "writer": "cache_restore"
+    }
+   ],
+   "notes": "40c80829, 803a0357. Only the presence of the array is meant: hint contents are out of scope."
+  },
+  {
+   "id": "LVM-CP-046",
+   "change_key": "default integrity mode: bitmap in one release, then journal",
+   "kind": "new-default",
+   "what": "lvcreate --raidintegrity y made bitmap mode by default in v2_03_10 and journal mode from v2_03_11; both are still written on request.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-INTEG-004",
+    "LVM-INTEG-005",
+    "LVM-INTEG-073"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_03_11"
+   ],
+   "older_form": [
+    {
+     "from": "v2_03_10",
+     "to": null,
+     "writer": "lvm2 --raidintegritymode bitmap"
+    }
+   ],
+   "notes": "From WHATS_NEW 2.03.11; the default was not found in the v2_03_10 source."
+  },
+  {
+   "id": "LVM-CP-047",
+   "change_key": "vdo-pool text keys of the first releases",
+   "kind": "new-layout",
+   "what": "v2_03_00 to v2_03_02 wrote emulate_512_sectors, block_map_period and use_read_cache; from v2_03_03 minimum_io_size, block_map_era_length, use_metadata_hints and max_discard.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VDO-005",
+    "LVM-VDO-008"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_03_03"
+   ],
+   "older_form": [
+    {
+     "from": "v2_03_00",
+     "to": "v2_03_02",
+     "writer": "lvm2"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-048",
+   "change_key": "vdo-pool minimum_io_size unit",
+   "kind": "new-meaning",
+   "what": "v2_03_03 to v2_03_05 wrote minimum_io_size in sectors; from v2_03_06 it is in bytes.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VDO-005"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_03_06"
+   ],
+   "older_form": [
+    {
+     "from": "v2_03_03",
+     "to": "v2_03_05",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "The stored setting is shifted by SECTOR_SHIFT on export from v2_03_06."
+  },
+  {
+   "id": "LVM-CP-049",
+   "change_key": "vdo-pool write_policy: absent, unquoted, then a string",
+   "kind": "new-layout",
+   "what": "Up to v2_03_05 no write_policy key was written; v2_03_06 to v2_03_39 printed it without quotes and v2_03_40 onward as a quoted string.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VDO-011",
+    "LVM-VDO-012",
+    "LVM-VDO-015"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2_03_06",
+    "v2_03_40"
+   ],
+   "older_form": [
+    {
+     "from": "v2_03_00",
+     "to": "v2_03_05",
+     "writer": "lvm2"
+    },
+    {
+     "from": "v2_03_06",
+     "to": "v2_03_39",
+     "writer": "lvm2"
+    }
+   ],
+   "notes": "Format string of lib/vdo/vdo.c only; whether the older name function returned its own quotes was not checked."
+  },
+  {
+   "id": "LVM-CP-050",
+   "change_key": "VDO geometry block version 4.0, then 5.0",
+   "kind": "new-layout",
+   "what": "vdoformat up to 8.1.0.264 wrote geometry version 4.0 without bio_offset; from 8.1.0.316 version 5.0 by default. dm-vdo in the kernel (from v6.9) writes 5.0.",
+   "past_cases": [
+    "LVM-VDO-032"
+   ],
+   "current_cases": [
+    "LVM-VDO-031",
+    "LVM-INV-VDO-151",
+    "LVM-VDO-080",
+    "LVM-VDO-128"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "5bff9551",
+    "e1a04543"
+   ],
+   "at": [
+    "vdo 8.1.0.316"
+   ],
+   "older_form": [
+    {
+     "from": "vdo 6.1.0.61",
+     "to": "vdo 8.1.0.264",
+     "writer": "vdoformat"
+    }
+   ],
+   "notes": "DEFAULT_GEOMETRY_BLOCK_VERSION 4 at 8.1.0.264, 5 at 8.1.0.316, so before 8.2. Era of LVM-VDO-032 must be `older:vdoformat vdo 8.1.0.264`; as written the gate reads no release from it."
+  },
+  {
+   "id": "LVM-CP-051",
+   "change_key": "VDO release version number in the geometry and super block",
+   "kind": "new-layout",
+   "what": "vdo 6.1 wrote release number 131337 and 6.2 wrote 133524; from 8.1.0.1 the field is 0, and 8.3 names it unused.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VDO-031",
+    "LVM-VDO-037"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "vdo 6.2.0.4",
+    "vdo 8.1.0.1"
+   ],
+   "older_form": [
+    {
+     "from": "vdo 6.1.0.61",
+     "to": "vdo 6.1.3.40",
+     "writer": "vdoformat"
+    },
+    {
+     "from": "vdo 6.2.0.4",
+     "to": "vdo 6.2.11.5",
+     "writer": "vdoformat"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-052",
+   "change_key": "VDO recovery journal block type 1, then 3",
+   "kind": "new-layout",
+   "what": "Up to the 8.2 releases journal blocks had metadata type 1 with 311 entries per block; the driver in the kernel from v6.9 writes type 3 (VDO_METADATA_RECOVERY_JOURNAL_2) with 217 larger entries and still reads type 1.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VDO-059",
+    "LVM-VDO-060",
+    "LVM-VDO-061",
+    "LVM-VDO-062"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "2fccdbbc"
+   ],
+   "at": [
+    "vdo 8.3.0.70"
+   ],
+   "older_form": [
+    {
+     "from": "vdo 6.1.0.61",
+     "to": "vdo 8.2.2.2",
+     "writer": "kvdo kernel module of the same release"
+    }
+   ],
+   "notes": "The vdo tree holds only the userspace side: type 3 is first known to it at 8.3.0.70. The kvdo module that wrote type 1 is in no pinned tree, so a build needs that source; the exact kvdo release is unread."
+  },
+  {
+   "id": "LVM-CP-053",
+   "change_key": "UDS index super block version 1, then 3",
+   "kind": "new-layout",
+   "what": "Indexes created up to 6.2.2.33 have layout super version 1 (chapter index headers in host byte order); from 6.2.2.117 version 3. Readers from 8.1.0.316 accept only 3 to 7.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VDO-082",
+    "LVM-VDO-143"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "vdo 6.2.2.117"
+   ],
+   "older_form": [
+    {
+     "from": "vdo 6.1.0.61",
+     "to": "vdo 6.2.2.33",
+     "writer": "vdoformat, kvdo UDS"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-054",
+   "change_key": "UDS index config version 06.01, then 06.02",
+   "kind": "new-layout",
+   "what": "vdo 6.1.0.61 wrote index config version 06.01; from 6.1.0.149 06.02.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VDO-147"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "vdo 6.1.0.149"
+   ],
+   "older_form": [
+    {
+     "from": "vdo 6.1.0.61",
+     "to": "vdo 6.1.0.61",
+     "writer": "kvdo UDS"
+    }
+   ]
+  },
+  {
+   "id": "LVM-CP-055",
+   "change_key": "UDS index page map magic ALBIPM, then ALBIPM02",
+   "kind": "new-layout",
+   "what": "6.1.0.61 to 6.1.1.125 and 6.2.0.4 to 6.2.0.35 saved the index page map with magic ALBIPM; 6.1.2.38 and 6.2.0.71 changed it to ALBIPM02.",
+   "past_cases": [],
+   "current_cases": [
+    "LVM-VDO-146"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "vdo 6.1.2.38",
+    "vdo 6.2.0.71"
+   ],
+   "older_form": [
+    {
+     "from": "vdo 6.1.0.61",
+     "to": "vdo 6.1.1.125",
+     "writer": "kvdo UDS"
+    },
+    {
+     "from": "vdo 6.2.0.4",
+     "to": "vdo 6.2.0.35",
+     "writer": "kvdo UDS"
+    }
+   ],
+   "notes": "Only the magic was compared, not the rest of the save format."
+  }
+ ],
+ "not_change_points": [
+  {
+   "candidates": [
+    "a5218499"
+   ],
+   "reason": "a limit and default chosen from the configuration and pool size; no older release wrote another form"
+  },
+  {
+   "candidates": [
+    "348b1bfd"
+   ],
+   "reason": "merely new: dm-integrity superblock version 4 is written only with fix_padding (linux v5.5); versions 1 to 3 are still written without it"
+  },
+  {
+   "candidates": [
+    "80e38e0d",
+    "cb828b12"
+   ],
+   "reason": "merely new: version 5, FIXED_HMAC and the salt are written only with fix_hmac (linux v5.12); without it the older form is still written"
+  },
+  {
+   "candidates": [
+    "8410d065",
+    "ddaaff7d"
+   ],
+   "reason": "merely new: version 6 is inline mode only (linux v6.11)"
+  },
+  {
+   "candidates": [
+    "e422d73e"
+   ],
+   "reason": "merely new: version 7 is written only with allow_discards_keyed (linux v7.3)"
+  },
+  {
+   "candidates": [
+    "85ac6e44"
+   ],
+   "reason": "merely new: raid integrity starts at lvm2 v2_03_10"
+  },
+  {
+   "candidates": [
+    "ba9e4853"
+   ],
+   "reason": "bitmap and journal mode both start with lvm2 v2_03_10; dm-integrity gained bitmap mode at linux v5.2; the changed default is a change point of its own"
+  },
+  {
+   "candidates": [
+    "081bb939"
+   ],
+   "reason": "a reader check; nothing on disk differs"
+  },
+  {
+   "candidates": [
+    "019c701e",
+    "cf25eb7b",
+    "77e858d7"
+   ],
+   "reason": "merely new: an optional text section, key or flag older releases did not write"
+  },
+  {
+   "candidates": [
+    "92871b1a"
+   ],
+   "reason": "depends on the page size of the host, not on the release"
+  },
+  {
+   "candidates": [
+    "4055dfb4",
+    "17b2ca65"
+   ],
+   "reason": "a command-line refusal; the mirrored log form is unchanged and still written with global/support_mirrored_mirror_log"
+  },
+  {
+   "candidates": [
+    "0eee374a",
+    "c910b481",
+    "937f5666",
+    "8b3d8c44"
+   ],
+   "reason": "kernel table only: the on-disk form is the same"
+  },
+  {
+   "candidates": [
+    "1a4df4ca"
+   ],
+   "reason": "merely new: a command option"
+  },
+  {
+   "candidates": [
+    "1824f6c9",
+    "5b265803"
+   ],
+   "reason": "merely new: device_id and device_id_type are written only when a devices file is used (from v2_03_12)"
+  },
+  {
+   "candidates": [
+    "61071883"
+   ],
+   "reason": "merely new: the bootloader area is optional; the extension that holds it is a change point of its own"
+  },
+  {
+   "candidates": [
+    "c8eb5d52",
+    "31e6525e"
+   ],
+   "reason": "detection of foreign signatures by the reader; lvm2 writes nothing different"
+  },
+  {
+   "candidates": [
+    "e7b1d63b",
+    "41de8dbe",
+    "b2d5a62d"
+   ],
+   "reason": "merely new: md bitmap version 6 (llbitmap, linux v6.18) is not used by dm-raid; version 4 is written throughout"
+  },
+  {
+   "candidates": [
+    "1ac08442"
+   ],
+   "reason": "kernel table only: lvm2 has no such segment type"
+  },
+  {
+   "candidates": [
+    "fdd5c5f2"
+   ],
+   "reason": "merely new: an optional limit (v2_03_36); a pvmove without it writes the older form"
+  },
+  {
+   "candidates": [
+    "050347e0"
+   ],
+   "reason": "the size asked for a COW LV depends on a kernel feature; the exception store layout is unchanged (version 1 throughout)"
+  },
+  {
+   "candidates": [
+    "c5054601"
+   ],
+   "reason": "the feature words are 0 in every release read"
+  },
+  {
+   "candidates": [
+    "b00a3266",
+    "28ffe3d5",
+    "2fc15085"
+   ],
+   "reason": "reader or activation behaviour, no other older form found"
+  },
+  {
+   "candidates": [
+    "fe33ca08",
+    "30b528e1",
+    "29bfa4d2"
+   ],
+   "reason": "merely new: config 08.02 and super versions 4 to 7 are written only for an index converted to lvm (vdo 6.2.5.21 on); a new index is still version 3 with 06.02"
+  },
+  {
+   "candidates": [
+    "24727a90"
+   ],
+   "reason": "a warning about a setting; the key is written as before"
+  },
+  {
+   "candidates": [
+    "8ee90b21",
+    "5442c2c1"
+   ],
+   "reason": "merely new: formatting by the kernel (lvm2 v2_03_42, dm-vdo 9.2.0 at linux v7.1); vdoformat is still used without it"
+  },
+  {
+   "candidates": [
+    "d5588b5c"
+   ],
+   "reason": "a limit of the command line, not of the format"
+  },
+  {
+   "candidates": [
+    "77643494",
+    "5bbb8cd5"
+   ],
+   "reason": "a state value the current drivers only read; no release in the pinned trees was found to write it on a new volume"
+  }
+ ],
+ "rejected": [
+  {
+   "candidates": [
+    "9cbf5a85"
+   ],
+   "reason": "wrong: super block 12.0, volume 67.0 and component 41.0 are the same in every release of the vdo tree, 6.1.0.61 to 8.3.2.1, and in linux v6.9 to v7.3"
+  },
+  {
+   "candidates": [
+    "384a23ca"
+   ],
+   "reason": "wrong: MISSING first appears at v2_02_40, already as a compatible flag in flags; no earlier release wrote it in status. The flags list itself and the PARTIAL status are change points"
+  }
+ ]
+}

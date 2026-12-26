@@ -1,0 +1,118 @@
+{
+ "slug": "lvm-inv-thin-011",
+ "purpose": "data_mapping_root and device_details_root of the thin superblock each name a valid btree node block inside the metadata device.",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "20M",
+    "--chunksize",
+    "64k",
+    "-n",
+    "pool",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "16M",
+    "--thinpool",
+    "pool",
+    "-n",
+    "thin1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "16M",
+    "--thinpool",
+    "pool",
+    "-n",
+    "thin2",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin1",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin1"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/thin2",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/thin2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-THIN-011"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:m = ld.ThinMeta(lv(\"vg/pool_tmeta\")); r = m.sb[\"data_mapping_root\"]; k = m.tops(); x = next(n for n in range(m.dev.size // 4096 - 1, 0, -1) if not any(m.dev.read(n * 4096, 4096))); b = bytearray(m.block(r)); o = 32 + 8 * struct.unpack_from(\"<I\", b, 20)[0]; b[o:o + 8], b[o + 8:o + 16] = b[o + 8:o + 16], b[o:o + 8]; edit(f\"lv:vg/pool_tmeta:+{x * 4096}=hex:{b.hex()}\"); edit(f\"block:vg/pool_tmeta:{x}+8=le64:{x}:btree\"); edit(f\"thin:vg/pool_tmeta:data_mapping_root=le64:{(1 << 32) + x}\")"
+   ]
+  }
+ ],
+ "seed": "base-thin-two",
+ "shows": {
+  "LVM-INV-THIN-011": "Keeps the low 32 bits of the block number of the mapping tree: it finds a tree there in which thin1 and thin2 have each other's mappings. The driver refuses the pool. The reader also leaves out the check of LVM-INV-THIN-027 and LVM-INV-THIN-029, which this break fails too."
+ },
+ "wrong": {
+  "LVM-INV-THIN-011": "unchecked"
+ }
+}

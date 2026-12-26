@@ -1,0 +1,109 @@
+{
+ "slug": "lvm-inv-integ-037",
+ "purpose": "The stored tag of a data block is the internal hash, cut or zero-padded to the tag size, of the 16-byte superblock salt (only with SB_FLAG_FIXED_HMAC), the logical sector number as le64 and the block data, except for discarded blocks (tag bytes all 0xf6 if discarded under allow_discards, at any time, even if the option was later turned off, LVM-INTEG-061; under allow_discards_keyed, LVM-INTEG-009, the same keyed hash without the block data) and blocks not yet recalculated (LVM-INTEG-060, LVM-INTEG-043), and, before resume, blocks covered by a set bitmap bit (SB_FLAG_DIRTY_BITMAP, LVM-INTEG-027, LVM-INTEG-033, LVM-INTEG-122) or by an unreplayed journal entry (LVM-INTEG-052)",
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-L",
+    "8M",
+    "-n",
+    "r",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-INTEG-037"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:for n in ('vg/r_rimage_0_iorig','vg/r_rimage_1_iorig'):\n    b=lv(n).read(0,1); edit('lv:%s:+0=hex:%02x'%(n,b[0]^255))",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-integrity",
+ "shows": {
+  "LVM-INV-INTEG-037": "Does not check the data against its tag: the first byte comes out inverted. The driver fails the read of both images."
+ },
+ "wrong": {
+  "LVM-INV-INTEG-037": "unchecked"
+ }
+}

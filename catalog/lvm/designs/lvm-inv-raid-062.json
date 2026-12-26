@@ -1,0 +1,131 @@
+{
+ "slug": "lvm-inv-raid-062",
+ "purpose": "The raid images of a segment that sit on missing or unreadable PVs are no more than the level can lose (raid0 and raid0_meta lose none, raid1 keeps one image, raid4/5/6 lose at most parity_devs, raid10 keeps one image of each mirror group)",
+ "configuration": {
+  "size": "32M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "32M"
+   },
+   {
+    "role": "pv",
+    "size": "32M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-L",
+    "8M",
+    "-n",
+    "r5",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r5"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r5",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-RAID-062"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "disk:1:+512=zero:32",
+    "disk:2:+512=zero:32",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-raid5",
+ "accepted": [
+  {
+   "text": "wrong checksum at",
+   "reason": "the checksum is what LVM-INV-RAID-062 breaks"
+  }
+ ],
+ "shows": {
+  "LVM-INV-RAID-062": "Reads a raid5 of which two of three disks have no label any more, with zeros for the missing chunks. The driver does not start the volume."
+ },
+ "wrong": {
+  "LVM-INV-RAID-062": "missing-zeros"
+ }
+}

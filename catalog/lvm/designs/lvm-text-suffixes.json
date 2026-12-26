@@ -1,0 +1,173 @@
+{
+ "slug": "lvm-text-suffixes",
+ "purpose": "The flags of lvm2's that stand in the segment type or in a list: a cachevol, a cache pool's metadata format, thin metadata cropped to the kernel's limit.",
+ "size_note": "the CROP_METADATA suffix needs pool metadata above 15.81 GiB; only its start is written",
+ "configuration": {
+  "size": "40G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-027"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "lv-027",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-027"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-027",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-027"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-027"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16M",
+    "-an",
+    "-Zn",
+    "-n",
+    "lv-027_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-027"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachevol",
+    "lv-027_fast",
+    "main/lv-027"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-027"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "8M",
+    "--cachemetadataformat",
+    "2",
+    "-n",
+    "lv-027_cp",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-027"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "15.85g",
+    "--poolmetadataspare",
+    "n",
+    "--config",
+    "allocation/thin_pool_crop_metadata=0",
+    "-n",
+    "lv-027_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-027"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "1M",
+    "--thinpool",
+    "lv-027_pool",
+    "-n",
+    "lv-027.thin",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-LV-027"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-027.thin",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-027.thin"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-LV-027": "Fails on a segment type with a + suffix, or takes the cache volume for one with data of its own and shows the origin alone."
+ }
+}

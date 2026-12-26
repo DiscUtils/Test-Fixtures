@@ -1,0 +1,414 @@
+{
+ "slug": "lvm-integrity-written-1",
+ "purpose": "dm-integrity under RAID images: block sizes, journal and bitmap mode, journal sizes, flags of a finished recalculation.",
+ "size_note": "dm-integrity writes a journal of 4 MiB or more on each leg when it formats",
+ "configuration": {
+  "size": "600M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "600M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-INTEG-073"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-073"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-073"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-001",
+    "LVM-INTEG-014",
+    "LVM-INTEG-015",
+    "LVM-INTEG-019",
+    "LVM-INTEG-022",
+    "LVM-INTEG-026",
+    "LVM-INTEG-035",
+    "LVM-INTEG-044",
+    "LVM-INTEG-047",
+    "LVM-INTEG-048",
+    "LVM-INTEG-049",
+    "LVM-INTEG-056",
+    "LVM-INTEG-057",
+    "LVM-INTEG-059",
+    "LVM-INTEG-063",
+    "LVM-INTEG-075",
+    "LVM-INTEG-076",
+    "LVM-INTEG-095"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-001",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-001",
+    "LVM-INTEG-014",
+    "LVM-INTEG-015",
+    "LVM-INTEG-019",
+    "LVM-INTEG-022",
+    "LVM-INTEG-026",
+    "LVM-INTEG-035",
+    "LVM-INTEG-044",
+    "LVM-INTEG-047",
+    "LVM-INTEG-048",
+    "LVM-INTEG-049",
+    "LVM-INTEG-056",
+    "LVM-INTEG-057",
+    "LVM-INTEG-059",
+    "LVM-INTEG-063",
+    "LVM-INTEG-075",
+    "LVM-INTEG-076",
+    "LVM-INTEG-095"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-001"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-001",
+    "LVM-INTEG-014",
+    "LVM-INTEG-015",
+    "LVM-INTEG-019",
+    "LVM-INTEG-022",
+    "LVM-INTEG-026",
+    "LVM-INTEG-035",
+    "LVM-INTEG-044",
+    "LVM-INTEG-047",
+    "LVM-INTEG-048",
+    "LVM-INTEG-049",
+    "LVM-INTEG-056",
+    "LVM-INTEG-057",
+    "LVM-INTEG-059",
+    "LVM-INTEG-063",
+    "LVM-INTEG-075",
+    "LVM-INTEG-076",
+    "LVM-INTEG-095"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-001",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-001"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-036"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegrityblocksize",
+    "1024",
+    "-n",
+    "integ-036",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-036"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-036"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-036"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-036",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-036"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-037"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegrityblocksize",
+    "2048",
+    "-n",
+    "integ-037",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-037"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-037"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-037"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-037",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-037"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-038"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegrityblocksize",
+    "4096",
+    "-n",
+    "integ-038",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-038"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-038"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-038"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-038",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-038"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-039",
+    "LVM-INTEG-122"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "-n",
+    "integ-039",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-039",
+    "LVM-INTEG-122"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-039",
+    "LVM-INTEG-122"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-039",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "journal_sectors=32768",
+    "-n",
+    "integ-020",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-020"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-020"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-020",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-020"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-INTEG-035": "Computes the tags' places for 512-byte blocks: every checksum differs.",
+  "LVM-INTEG-036": "Computes the tags' places for 512-byte blocks: every checksum differs.",
+  "LVM-INTEG-037": "Computes the tags' places for 512-byte blocks: every checksum differs.",
+  "LVM-INTEG-038": "Computes the tags' places for 512-byte blocks: every checksum differs.",
+  "LVM-INTEG-039": "Takes the bitmap for a journal and replays it: false data over the origin's.",
+  "LVM-INTEG-049": "Replays entries that are marked unused.",
+  "LVM-INTEG-122": "Takes the bitmap for a journal and replays it: false data over the origin's."
+ }
+}

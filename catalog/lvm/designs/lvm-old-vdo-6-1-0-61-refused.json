@@ -1,0 +1,248 @@
+{
+ "slug": "lvm-old-vdo-6-1-0-61-refused",
+ "purpose": "VDO pools on devices that vdo 6.1 formatted: a geometry block of version 2.0 without a magic, which the driver refuses.",
+ "size_note": "each case is read by a volume of its own; a formatted VDO pool writes about 10 MiB of its own structures",
+ "writers": {
+  "vdo": "6.1.0.61"
+ },
+ "refuses": true,
+ "configuration": {
+  "size": "8G",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "8G"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-VDO-315"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-315"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vdo-315",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-315"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-315",
+    "vdo-315/vdo-315_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-315"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vdo-315/vdo-315"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-315"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "3g",
+    "-n",
+    "vdo-315.v",
+    "vdo-315"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-315"
+   ],
+   "argv": [
+    "/opt/corpus/tools/vdo-6.1.0.61/bin/vdoformat",
+    "--force",
+    "--slab-bits=15",
+    "/dev/vdo-315/vdo-315.v"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-315"
+   ],
+   "argv": [
+    "$OPS",
+    "edit",
+    "$DEV",
+    "$DEV1",
+    "--",
+    "text:vdo-315/logical_volumes/vdo-315_pool_vdata/segment1: \"pv0\", 0 => \"pv0\", 768",
+    "text:vdo-315/logical_volumes/vdo-315.v/segment1: \"pv0\", 768 => \"pv0\", 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-315"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "vdo-315/vdo-315.v"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-316"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-316"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vdo-316",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-316"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-316",
+    "vdo-316/vdo-316_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-316"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vdo-316/vdo-316"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-316"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "3g",
+    "-n",
+    "vdo-316.v",
+    "vdo-316"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-316"
+   ],
+   "argv": [
+    "/opt/corpus/tools/vdo-6.1.0.61/bin/vdoformat",
+    "--force",
+    "--slab-bits=15",
+    "/dev/vdo-316/vdo-316.v"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-316"
+   ],
+   "argv": [
+    "$OPS",
+    "edit",
+    "$DEV",
+    "$DEV1",
+    "--",
+    "text:vdo-316/logical_volumes/vdo-316_pool_vdata/segment1: \"pv0\", 0 => \"pv0\", 768",
+    "text:vdo-316/logical_volumes/vdo-316.v/segment1: \"pv0\", 768 => \"pv0\", 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-316"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "vdo-316/vdo-316.v"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VDO-315": "Reads the block at its later offsets and takes other bytes for the regions; the driver refuses it for the missing magic.",
+  "LVM-VDO-316": "Refuses the super block for a field that is not zero, or opens the volume in spite of its geometry block."
+ }
+}

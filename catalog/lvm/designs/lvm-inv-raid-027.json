@@ -1,0 +1,123 @@
+{
+ "slug": "lvm-inv-raid-027",
+ "purpose": "A data-offset reshape finds at least MIN_FREE_RESHAPE_SPACE (to_sector(4*4096) = 32 sectors) of free space on each data device, and a data_offset given for it is 0, or at least that and a multiple of the page size in sectors (8 on 4 KiB pages)",
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   },
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4k",
+    "vg",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-L",
+    "8M",
+    "-n",
+    "r5",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r5"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r5",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-RAID-027"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:vg/logical_volumes/r5/segment1: type = \"raid5\" => type = \"raid5_ls+RESHAPE_DATA_OFFSET\"",
+    "text:vg/logical_volumes/r5/segment1: stripe_size = 8 => stripe_size = 8\\ndata_offset = 8"
+   ]
+  }
+ ],
+ "seed": "base-raid5-4k",
+ "shows": {
+  "LVM-INV-RAID-027": "Takes the data offset of 8 sectors that the text gives, too small for a reshape: every chunk comes from 4 KiB further on. The driver refuses the set. So does a reader that keeps the data clear of the bitmap."
+ },
+ "wrong": {
+  "LVM-INV-RAID-027": "text-offset"
+ }
+}

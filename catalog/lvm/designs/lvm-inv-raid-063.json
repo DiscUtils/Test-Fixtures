@@ -1,0 +1,107 @@
+{
+ "slug": "lvm-inv-raid-063",
+ "purpose": "Each rimage sub-LV of a raid set is at least as large as the per-device data size of the array, and, when compat_features has FEATURE_FLAG_SUPPORTS_V190 (a pre-1.9.0 superblock without it, LVM-RAID-064, has no sectors field), the dm-raid superblock's per-device sectors is not zero (except after a finished stripe-removing reshape whose freed images are not yet removed, LVM-RAID-303)",
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--regionsize",
+    "512k",
+    "-L",
+    "8M",
+    "-n",
+    "r",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-RAID-063"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:[edit(f'lv:vg/r_rimage_{k}:+4194304=old:65536*$SEED*/old/raid-063') for k in (0, 1)]; [edit(f'text:vg/logical_volumes/r_rimage_{k}/segment1: extent_count = 2 => extent_count = 1') for k in (0, 1)]"
+   ]
+  }
+ ],
+ "seed": "base-raid1",
+ "shows": {
+  "LVM-INV-RAID-063": "Does not see that the images are 4 MiB short, and reads on into the extent behind them: it holds other bytes. The driver refuses the set."
+ },
+ "wrong": {
+  "LVM-INV-RAID-063": "unchecked"
+ }
+}

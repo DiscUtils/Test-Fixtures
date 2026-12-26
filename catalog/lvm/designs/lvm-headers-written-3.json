@@ -1,0 +1,392 @@
+{
+ "slug": "lvm-headers-written-3",
+ "purpose": "A group whose PVs hold no, one and two metadata areas, an unused area marked ignored, a bootloader area, data areas moved by an offset and by a stripe width.",
+ "size_note": "each case needs a PV and a group of its own, and a disk takes 8 MiB in the store before its data",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-MDA-031"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-031"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-031",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-031"
+   ],
+   "argv": [
+    "vgremove",
+    "-qq",
+    "-y",
+    "mda-031"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-035",
+    "LVM-PV-011",
+    "LVM-MDA-036"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "--pvmetadatacopies",
+    "0",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-035",
+    "LVM-PV-011",
+    "LVM-MDA-036"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "--pvmetadatacopies",
+    "1",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-035",
+    "LVM-PV-011",
+    "LVM-MDA-036"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "--pvmetadatacopies",
+    "2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-035",
+    "LVM-PV-011",
+    "LVM-MDA-036"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-035",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-035",
+    "LVM-PV-011",
+    "LVM-MDA-036"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-035",
+    "mda-035"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-035",
+    "LVM-PV-011",
+    "LVM-MDA-036"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-035/mda-035",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-035/mda-035"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-022"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "--bootloaderareasize",
+    "1m",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-022"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-022",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-022"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-022",
+    "pvhdr-022"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-022"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-022/pvhdr-022",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-022/pvhdr-022"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-027"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "--dataalignmentoffset",
+    "64k",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-027"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-027",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-027"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-027",
+    "pvhdr-027"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-027"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-027/pvhdr-027",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-027/pvhdr-027"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-054"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000007",
+    "--dataalignment",
+    "192k",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-054"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-054",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-054"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-054",
+    "pvhdr-054"
+   ]
+  },
+  {
+   "case": [
+    "LVM-PVHDR-054"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-054/pvhdr-054",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-054/pvhdr-054"
+   ]
+  },
+  {
+   "case": [
+    "LVM-MDA-031"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "mda1:pv0:slot0_flags=le32:1"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-PVHDR-022": "Takes the bootloader area for data or the other way round: the PV's areas differ in the view.",
+  "LVM-PVHDR-027": "Takes the extents for starting at 1 MiB: every volume is shifted.",
+  "LVM-PVHDR-054": "Takes the extents for starting at 1 MiB: every volume is shifted."
+ },
+ "wrong": {
+  "LVM-PVHDR-027": "pe-1m",
+  "LVM-PVHDR-054": "pe-1m"
+ }
+}

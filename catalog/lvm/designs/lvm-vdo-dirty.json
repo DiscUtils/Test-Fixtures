@@ -1,0 +1,159 @@
+{
+ "slug": "lvm-vdo-dirty",
+ "purpose": "VDO volumes that were not stopped cleanly: one with an empty recovery journal, and one in a rebuild state with a journal to replay and an index never saved.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "accepted": [
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "lvmdisk.py does no recovery; the ranges of the view say whose bytes the driver returns"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the state force_rebuild of the case (linux:drivers/md/dm-vdo/repair.c:1709)"
+  }
+ ],
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "8G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-106"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-Zn",
+    "-Wn",
+    "-n",
+    "vdo-106",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_use_kernel_format=0",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "main/vdo-106_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-155",
+    "LVM-VDO-331"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-155",
+    "main/vdo-155_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-155",
+    "LVM-VDO-331"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-155",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-155",
+    "--fsync"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-155",
+    "LVM-VDO-331"
+   ],
+   "argv": [
+    "$OPS",
+    "crash-copy",
+    "main/vdo-155",
+    "main/vdo-155_pool_vdata"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-106"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "vsb:main/vdo-106_pool_vdata:state=le32:0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VDO-155",
+    "LVM-VDO-331"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "vsb:main/vdo-155_pool_vdata:state=le32:4",
+    "py:n=\"main/vdo-155_pool_vdata\"; b=lv(n).read(4096, 4096); r=[struct.unpack_from(\"<QQIHH\", b, 24+24*i) for i in range(struct.unpack_from(\"<H\", b, 20)[0])]; at=[4096*(1+x[0]-r[0][0])+16 for x in r if x[3]==202]; [edit(f\"lv:{n}:+{o}=le16:4\") for o in at if lv(n).read(o, 2) != b\"\\x04\\0\"]"
+   ]
+  }
+ ],
+ "content": {
+  "/main/vdo-155": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/vdo-155",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VDO-106": "Refuses a dirty volume with an empty journal; it reads as zeros.",
+  "LVM-VDO-155": "Refuses a volume whose index was never saved; reading needs no index.",
+  "LVM-VDO-331": "Reads the volume by its block map alone: the newest writes are in the recovery journal."
+ }
+}

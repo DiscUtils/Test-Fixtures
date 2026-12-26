@@ -1,0 +1,642 @@
+{
+ "slug": "lvm-raid-far-missing",
+ "purpose": "A far and an offset raid10 that have lost their second PV: the second copies are read, and the set they lie in decides which image holds them.",
+ "size_note": "raid10 needs four PVs",
+ "accepted": [
+  {
+   "text": "kernel (checked):",
+   "reason": "the checker's copy: pvck --repair writes the blank disk's headers again, so the lost images come back empty, without superblocks (linux:drivers/md/dm-raid.c super_init_validation)"
+  },
+  {
+   "text": "reader word of LVM-RAID-103: warn-continue",
+   "reason": "the second PV is gone, which lvm2 warns about; the volume reads as the record says"
+  },
+  {
+   "text": "reader word of LVM-RAID-104: warn-continue",
+   "reason": "the second PV is gone, which lvm2 warns about; the volume reads as the record says"
+  },
+  {
+   "text": "active with 3 out of 4 devices",
+   "reason": "the second PV is a blank disk: the case"
+  },
+  {
+   "text": "Failed to read superblock of device at position",
+   "reason": "the second PV is a blank disk: the case"
+  }
+ ],
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "2M",
+    "--type",
+    "raid10",
+    "-i",
+    "2",
+    "-m",
+    "1",
+    "-n",
+    "raid-103",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-103"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64K",
+    "-n",
+    "raid-103.m0",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "raid-103.d0",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64K",
+    "-n",
+    "raid-103.m1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "raid-103.d1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64K",
+    "-n",
+    "raid-103.m2",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "raid-103.d2",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64K",
+    "-n",
+    "raid-103.m3",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "raid-103.d3",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "raid-103-r",
+    "--table",
+    "0 4096 raid raid10 7 128 raid10_format far raid10_copies 2 region_size 1024 4 /dev/main/raid-103.m0 /dev/main/raid-103.d0 /dev/main/raid-103.m1 /dev/main/raid-103.d1 /dev/main/raid-103.m2 /dev/main/raid-103.d2 /dev/main/raid-103.m3 /dev/main/raid-103.d3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "sleep",
+    "5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/raid-103-r",
+    "0:2097152",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-103"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "raid-103-r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "$OPS",
+    "edit",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "--",
+    "lv:main/raid-103_rmeta_0:+0=copy:main/raid-103.m0+0*65536",
+    "lv:main/raid-103_rimage_0:+0=copy:main/raid-103.d0+0*1048576",
+    "lv:main/raid-103_rmeta_1:+0=copy:main/raid-103.m1+0*65536",
+    "lv:main/raid-103_rimage_1:+0=copy:main/raid-103.d1+0*1048576",
+    "lv:main/raid-103_rmeta_2:+0=copy:main/raid-103.m2+0*65536",
+    "lv:main/raid-103_rimage_2:+0=copy:main/raid-103.d2+0*1048576",
+    "lv:main/raid-103_rmeta_3:+0=copy:main/raid-103.m3+0*65536",
+    "lv:main/raid-103_rimage_3:+0=copy:main/raid-103.d3+0*1048576",
+    "rsb:main/raid-103_rmeta_0:layout=le32:0x20201",
+    "rsb:main/raid-103_rmeta_1:layout=le32:0x20201",
+    "rsb:main/raid-103_rmeta_2:layout=le32:0x20201",
+    "rsb:main/raid-103_rmeta_3:layout=le32:0x20201"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-103"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "main/raid-103.m0",
+    "main/raid-103.d0",
+    "main/raid-103.m1",
+    "main/raid-103.d1",
+    "main/raid-103.m2",
+    "main/raid-103.d2",
+    "main/raid-103.m3",
+    "main/raid-103.d3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "2M",
+    "--type",
+    "raid10",
+    "-i",
+    "2",
+    "-m",
+    "1",
+    "-n",
+    "raid-104",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-104"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64K",
+    "-n",
+    "raid-104.m0",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "raid-104.d0",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64K",
+    "-n",
+    "raid-104.m1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "raid-104.d1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64K",
+    "-n",
+    "raid-104.m2",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "raid-104.d2",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "64K",
+    "-n",
+    "raid-104.m3",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "raid-104.d3",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "raid-104-r",
+    "--table",
+    "0 4096 raid raid10 8 128 raid10_format offset raid10_copies 2 raid10_use_near_sets region_size 1024 4 /dev/main/raid-104.m0 /dev/main/raid-104.d0 /dev/main/raid-104.m1 /dev/main/raid-104.d1 /dev/main/raid-104.m2 /dev/main/raid-104.d2 /dev/main/raid-104.m3 /dev/main/raid-104.d3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "sleep",
+    "5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/raid-104-r",
+    "0:2097152",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-104"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "raid-104-r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "$OPS",
+    "edit",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "--",
+    "lv:main/raid-104_rmeta_0:+0=copy:main/raid-104.m0+0*65536",
+    "lv:main/raid-104_rimage_0:+0=copy:main/raid-104.d0+0*1048576",
+    "lv:main/raid-104_rmeta_1:+0=copy:main/raid-104.m1+0*65536",
+    "lv:main/raid-104_rimage_1:+0=copy:main/raid-104.d1+0*1048576",
+    "lv:main/raid-104_rmeta_2:+0=copy:main/raid-104.m2+0*65536",
+    "lv:main/raid-104_rimage_2:+0=copy:main/raid-104.d2+0*1048576",
+    "lv:main/raid-104_rmeta_3:+0=copy:main/raid-104.m3+0*65536",
+    "lv:main/raid-104_rimage_3:+0=copy:main/raid-104.d3+0*1048576"
+   ]
+  },
+  {
+   "case": [
+    "LVM-RAID-104"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "main/raid-104.m0",
+    "main/raid-104.d0",
+    "main/raid-104.m1",
+    "main/raid-104.d1",
+    "main/raid-104.m2",
+    "main/raid-104.d2",
+    "main/raid-104.m3",
+    "main/raid-104.d3"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "--",
+    "disk:1:+0=zero:104857600"
+   ]
+  }
+ ],
+ "content": {
+  "/main/raid-103": [
+   {
+    "offset": 0,
+    "length": 2097152,
+    "kind": "content",
+    "identity": "/main/raid-103",
+    "at": 0
+   }
+  ],
+  "/main/raid-104": [
+   {
+    "offset": 0,
+    "length": 2097152,
+    "kind": "content",
+    "identity": "/main/raid-104",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "LVM-RAID-103": "A reader that takes the near layout from the lvm2 text returns wrong chunks; the superblock says far.",
+  "LVM-RAID-104": "A reader that takes the near layout from the lvm2 text returns wrong chunks; the superblock says offset."
+ }
+}

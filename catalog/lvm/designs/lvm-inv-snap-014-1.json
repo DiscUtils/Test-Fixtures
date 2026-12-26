@@ -1,0 +1,104 @@
+{
+ "slug": "lvm-inv-snap-014-1",
+ "purpose": "The new_chunk (le64 at offset 8) of a nonzero exception entry names a data chunk inside the cow device: not the header chunk, not an exception-area chunk (1 + k*(exceptions_per_area+1)), and below the cow size in chunks",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "origin",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-c",
+    "4k",
+    "-L",
+    "8M",
+    "-n",
+    "snap1",
+    "vg/origin"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/origin",
+    "0:16384",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/origin#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-SNAP-014"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:# The first exception names chunk 2048, the first one behind the 8 MiB store, and known bytes stand there on the PV. The recipe's chunk 1048575\n# lies past the end of the disk, where no reader could take other bytes for the chunk.\nd = lv('vg/snap1')\nassert struct.unpack('<4I', d.read(0, 16)) == (0x70416e53, 1, 1, 8) and d.size == 2048 * 4096, 'the store'\nold, new = struct.unpack('<2Q', d.read(4096, 16))\nassert old == 0 and new, (old, new)\nvg = stack().vgs['vg']\nseg = vg.lvs['snap1'].segments[-1]\nend = ld.areas(seg)[0][0][1] + seg.val('extent_count')\nused = max(ld.areas(s)[0][0][1] + s.val('extent_count') for x in vg.lvs.values() for s in x.segments if ld.areas(s)[0] and ld.areas(s)[0][0][0] in vg.pvs)\nassert end == used, 'the extent behind the store is in use'\nat = vg.pvs['pv0'].val('pe_start') * 512 + end * vg.extent\nedit('disk:0:+%d=old:65536*$SEED*/old/snap-014' % at)\nedit('lv:vg/snap1:+4104=le64:2048')\n",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-snapshot",
+ "shows": {
+  "LVM-INV-SNAP-014": "Does not check that the chunk lies in the store: the first chunk of the snapshot comes out as what stands behind the store on the disk, or as zeros. The driver fails the read."
+ },
+ "wrong": {
+  "LVM-INV-SNAP-014": "unchecked"
+ }
+}

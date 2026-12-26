@@ -1,0 +1,72 @@
+{
+ "slug": "lvm-inv-seg-081",
+ "purpose": "A segment type string names a segment type this lvm2 registers (compared case sensitively)",
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INV-SEG-081"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/logical_volumes/lv0/segment1: type = \"striped\" => type = \"frobnicate\""
+   ]
+  }
+ ],
+ "seed": "base-linear100",
+ "shows": {
+  "LVM-INV-SEG-081": "Takes a segment of a type that it does not know for a plain one: the volume is read. The driver does not start it."
+ }
+}

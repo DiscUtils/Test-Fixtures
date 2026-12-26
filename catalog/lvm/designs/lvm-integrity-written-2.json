@@ -1,0 +1,324 @@
+{
+ "slug": "lvm-integrity-written-2",
+ "purpose": "dm-integrity under RAID images: the tuning keys of the text, discarded blocks, the layout with a metadata device.",
+ "size_note": "dm-integrity writes a journal or a bitmap area on each leg when it formats",
+ "configuration": {
+  "size": "400M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "400M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-041"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-041",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-041"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-041"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-041"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-041",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-041"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-061"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "--integritysettings",
+    "allow_discards=1",
+    "-n",
+    "integ-061",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-061"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-061"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-061"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-061",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-061"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-061"
+   ],
+   "argv": [
+    "$OPS",
+    "fill",
+    "main/integ-061",
+    "0:524288",
+    "--byte",
+    "0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-061"
+   ],
+   "argv": [
+    "$OPS",
+    "discard",
+    "main/integ-061",
+    "0:524288"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-068"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "journal_watermark=60",
+    "-n",
+    "integ-068",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-068"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-068"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-068"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-068",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-068"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-069"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "commit_time=1000",
+    "-n",
+    "integ-069",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-069"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-069"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-069"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-069",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-069"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-070"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "--integritysettings",
+    "bitmap_flush_interval=2000",
+    "-n",
+    "integ-070",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-070"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-070"
+   ]
+  },
+  {
+   "case": [
+    "LVM-INTEG-070"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-070",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-070"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-INTEG-061": "Checks the tags of a discarded block and reports damage: it must read without an error."
+ }
+}
