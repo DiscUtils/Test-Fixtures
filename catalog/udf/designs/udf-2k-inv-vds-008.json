@@ -1,0 +1,87 @@
+{
+ "slug": "udf-2k-inv-vds-008",
+ "purpose": "Break of UDF-INV-VDS-008 (A descriptor's tagLocation equals the number of the block that holds it): tagLocation of the primaryVolDesc of the descriptor with tag identifier 1 at position 0 of the main volume descriptor sequence = le32 tagLocation + 1; tagLocation of the primaryVolDesc of the descriptor with tag identifier 1 at position 0 of the reserve volume descriptor sequence = le32 (tagLocation of the main PVD, as built) + 1.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VDS-008": "takes a primary volume descriptor whose tag names another block"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-VDS-008"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-VDS-008"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-VDS-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-VDS-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-VDS-008/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pvd",
+    "--tag",
+    "both",
+    "tag.location=97"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pvd",
+    "--tag",
+    "both",
+    "tag.location=97"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "slug": "udf-2k-unalloctable-volume-edit-5",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk (space unalloctable). The volume's own structures, each changed by the field editor to the form of its case: SPACE.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--space=unalloctable",
+   "--label=unalloctable-volume-edit-5",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-SPACE-057"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPACE-057"
+   ]
+  },
+  {
+   "case": [
+    "UDF-SPACE-057"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPACE-057/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPACE-057/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-057"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_table",
+    "--tag",
+    "both",
+    "tag.crc_length=40",
+    "ad_length=16",
+    "@40=00b837400107000000c0374009000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-057"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "@80=0000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-SPACE-057": "expects the free extents in order: too few free blocks"
+ }
+}

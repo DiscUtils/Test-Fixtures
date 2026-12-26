@@ -1,0 +1,89 @@
+{
+ "slug": "udf-2k-inv-pmap-041-b1",
+ "purpose": "Break of UDF-INV-PMAP-041 (The unallocated space bitmap extent of the partition header is at least 24 + numOfBytes bytes long and its extPosition places it inside the partition; except that mkudffs 1.0.0b1 to 1.3 record, for some partition sizes, a bitmap extent one block shorter than the bitmap needs (UDF-SPACE-270)): partitionContentsUse.unallocSpaceBitmap.extPosition (contents use at 56, bitmap short_ad at +8) of the partitionDesc of the partition descriptor of partition 0 (the descriptor with tag identifier 5 in the main volume descriptor sequence) = le32 partitionLength (the first block after the partition); partitionContentsUse.unallocSpaceBitmap.extPosition (contents use at 56, bitmap short_ad at +8) of the partitionDesc of the partition descriptor of partition 0 (the descriptor with tag identifier 5 in the reserve volume descriptor sequence) = le32 partitionLength (the first block after the partition).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--space=unallocbitmap",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-PMAP-041": "refuses the volume for a bitmap outside the partition"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-PMAP-041"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-PMAP-041"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-PMAP-041"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-PMAP-041/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-PMAP-041/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-041"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-041"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pd",
+    "--tag",
+    "both",
+    "@68=f80d"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-041"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pd",
+    "--tag",
+    "both",
+    "@68=f80d"
+   ]
+  }
+ ]
+}

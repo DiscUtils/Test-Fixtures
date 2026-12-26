@@ -1,0 +1,66 @@
+{
+ "slug": "udf-2k-name-length-wrapped-hangs",
+ "purpose": "A name of 128 letters that needs 257 bytes, as the driver of Linux up to 4.4 stored it: the byte for its length holds 1, and the entry is as long as the whole name, the rest of it zeros. The field editor writes these bytes: Linux 3.10 overruns a buffer of its own when it makes such a name, and crashed both times that it was tried.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=name-length-wrapped",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-NAME-096"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-NAME-096"
+   ]
+  },
+  {
+   "case": [
+    "UDF-NAME-096"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-NAME-096/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-NAME-096"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-NAME-096",
+    "1",
+    "name=hex:10",
+    "padding=0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "reader word of UDF-NAME-096: hangs",
+   "reason": "the driver stays at the entry whose length and CRC length do not agree and returns `..` again at every call (dir.c udf_readdir); a right reader ends with an error, or reads the name by the entry's CRC length"
+  },
+  {
+   "text": "content of /cases/UDF-NAME-096/subject: the build made this file",
+   "reason": "its name is replaced by the one of the case, which the driver does not list"
+  }
+ ],
+ "shows": {
+  "UDF-NAME-096": "trusts the length byte: a name of no letters, and the next entry is read at a wrong place"
+ }
+}

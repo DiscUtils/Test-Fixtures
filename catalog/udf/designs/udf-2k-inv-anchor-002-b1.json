@@ -1,0 +1,95 @@
+{
+ "slug": "udf-2k-inv-anchor-002-b1",
+ "purpose": "Break of UDF-INV-ANCHOR-002 (Every anchor's tagLocation equals the number of the sector it lies in, its tagChecksum equals the byte sum of tag bytes 0-3 and 5-15 modulo 256, and its descCRC equals the CRC-ITU-T of the descCRCLength bytes after the tag): mainVolDescSeqExt.extLocation of the anchorVolDescPtr at the sector 256 of the volume = le32: 112 (another volume descriptor sequence, of the volume `Other`).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "avdp at ",
+   "reason": "the break UDF-INV-ANCHOR-002 is this wrong checksum, or leaves it"
+  },
+  {
+   "text": "reader word of UDF-INV-ANCHOR-002: reads-as-valid",
+   "reason": "the driver takes the other anchor without a line: a descriptor CRC that does not fit is only a debug message"
+  }
+ ],
+ "shows": {
+  "UDF-INV-ANCHOR-002": "follows the anchor at 256 although its CRC does not fit, and shows the volume `Other` with the file `other`"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-ANCHOR-002"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-ANCHOR-002"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-ANCHOR-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-ANCHOR-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-ANCHOR-002/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "vds",
+    "112"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "anchor:256",
+    "--tag",
+    "checksum",
+    "main=32768:112"
+   ]
+  }
+ ]
+}

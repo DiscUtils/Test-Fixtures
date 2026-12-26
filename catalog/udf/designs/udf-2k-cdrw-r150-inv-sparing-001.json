@@ -1,0 +1,89 @@
+{
+ "slug": "udf-2k-cdrw-r150-inv-sparing-001",
+ "purpose": "Break of UDF-INV-SPARING-001 (A sparable partition map has numSparingTables of 4 or less): numSparingTables of the sparablePartitionMap of partition map 0 of the logical volume descriptor of the main volume descriptor sequence = 5; numSparingTables of the sparablePartitionMap of partition map 0 of the logical volume descriptor of the reserve volume descriptor sequence = 5.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-SPARING-001": "reads a fifth address from behind the four of the map"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPARING-001"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPARING-001"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPARING-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPARING-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPARING-001/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "@482=05"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "@482=05"
+   ]
+  }
+ ]
+}

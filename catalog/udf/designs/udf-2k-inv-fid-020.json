@@ -1,0 +1,75 @@
+{
+ "slug": "udf-2k-inv-fid-020",
+ "purpose": "Break of UDF-INV-FID-020 (A directory is named by FIDs of exactly one directory and the directory hierarchy has no loop: no non-parent FID names an ancestor of its own directory (or the directory itself) as a child): fileCharacteristics of the fileIdentDesc of the FID of name file1 in directory / = 0x02; icb.logicalBlockNum of the fileIdentDesc of the FID of name file1 in directory / = le32: logicalBlockNum of the rootDirectoryICB long_ad of the file set descriptor; icb.partitionReferenceNum of the fileIdentDesc of the FID of name file1 in directory / = le16: partitionReferenceNum of the rootDirectoryICB long_ad of the file set descriptor.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FID-020": "walks into a folder that contains itself, for ever"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FID-020"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FID-020"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-020"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-020/file1",
+    "$MOUNT/cases/UDF-INV-FID-020/file2"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-020"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FID-020/dir1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FID-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FID-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-INV-FID-020",
+    "1",
+    "characteristics=2",
+    "icb=2048:3:0"
+   ]
+  }
+ ]
+}

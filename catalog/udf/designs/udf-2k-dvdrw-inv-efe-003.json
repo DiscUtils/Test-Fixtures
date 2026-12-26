@@ -1,0 +1,74 @@
+{
+ "slug": "udf-2k-dvdrw-inv-efe-003",
+ "purpose": "Break of UDF-INV-EFE-003 (The streamDirectoryICB of an extended file entry that is itself a named stream or a stream directory has extLength 0): streamDirectoryICB.extLength of the extendedFileEntry of the '*UDF Non-Allocatable Space' stream in the system stream directory (EFE) = le32 block size.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=dvdrw",
+   "--udfrev=0x0201",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-EFE-003": "does not open the stream, as its own stream directory is none"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-EFE-003"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-EFE-003"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-EFE-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-EFE-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-EFE-003/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EFE-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EFE-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:1360",
+    "--tag",
+    "both",
+    "streams=2048:0:0:000000000000"
+   ]
+  }
+ ]
+}

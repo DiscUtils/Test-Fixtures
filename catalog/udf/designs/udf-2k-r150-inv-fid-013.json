@@ -1,0 +1,120 @@
+{
+ "slug": "udf-2k-r150-inv-fid-013",
+ "purpose": "Break of UDF-INV-FID-013 (Every byte of a directory's informationLength lies in a recorded and allocated extent (extent type 0): no hole, unrecorded or unallocated extent inside it; except the two past Linux forms whose extent lengths cover less than informationLength: the shortfall inside the last block the extents reach (Linux v2.6.12 to v2.6.24, UDF-FID-070) and a whole block no extent covers (Linux v2.6.25 to v2.6.37, UDF-FID-272)): short_ad.extLength of the short_ad of path / (allocation descriptor 1 of the root directory, inside the root file entry) = le32 0x400000D4 (type 1, allocated and not recorded, length 212; was type 0, length 212).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "content of /cases/UDF-INV-FID-013/d/",
+   "reason": "the entries lie in a hole, so the driver cannot list the folder, as the record says"
+  }
+ ],
+ "shows": {
+  "UDF-INV-FID-013": "reads the entries from blocks that are not recorded"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FID-013"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FID-013"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-013"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-013"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FID-013/d"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-013"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-013/d/a"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-013"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-013/d/ab"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-013"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-013/d/abc"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-013"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-013/d/abcd"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FID-013"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FID-013"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FID-013/d",
+    "--tag",
+    "both",
+    "ad0.type=1"
+   ]
+  }
+ ]
+}

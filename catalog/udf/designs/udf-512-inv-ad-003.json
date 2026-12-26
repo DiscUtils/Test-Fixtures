@@ -1,0 +1,164 @@
+{
+ "slug": "udf-512-inv-ad-003",
+ "purpose": "Break of UDF-INV-AD-003 (Reading one allocation descriptor passes through at most 16 consecutive type-3 (next extent of allocation descriptors) jumps; an allocation extent descriptor chain is finite and ends in an ordinary extent; except, for the chain's end in an ordinary extent, an unallocated space table whose overflowed short_ad reads as type 3 and names a block with no allocation extent descriptor (mkudffs up to 1.0.0b2, UDF-SPACE-197) and a file's hole of 1 GiB or more whose length overflowed into type 3 (Linux up to v2.6.17, UDF-AD-070)): lengthAllocDescs of the allocExtDesc 0 of path /a = le32 8; extLength of the short_ad (the first allocation descriptor in allocExtDesc 0 of path /a) = le32 0xC0000000 | block size; extPosition of the short_ad (the first allocation descriptor in allocExtDesc 0 of path /a) = le32 block number of AED 1 itself.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "\"fact\": \"extents\"",
+   "reason": "the list never ends: the driver counts what it finds in 16 lists, the tally gives no extents"
+  }
+ ],
+ "shows": {
+  "UDF-INV-AD-003": "follows an allocation extent that names itself for ever; or gathers all of b's descriptors first and never ends, although b reads whole"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-AD-003"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-AD-003"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-003"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-AD-003/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-AD-003/a",
+    "--size",
+    "19456"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-AD-003/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-AD-003/b",
+    "--size",
+    "19456"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3000:3"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-INV-AD-003/a",
+    "--tag",
+    "both",
+    "--form",
+    "short",
+    "--split",
+    "512",
+    "--aed",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "aed:0:/cases/UDF-INV-AD-003/a",
+    "--tag",
+    "both",
+    "ad_length=8",
+    "@24=000200c0b80b0000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-INV-AD-003/b",
+    "--tag",
+    "both",
+    "--form",
+    "short",
+    "--split",
+    "512",
+    "--aed",
+    "3001",
+    "--per",
+    "1",
+    "--loop",
+    "1"
+   ]
+  }
+ ]
+}

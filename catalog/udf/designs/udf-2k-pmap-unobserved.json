@@ -1,0 +1,180 @@
+{
+ "slug": "udf-2k-pmap-unobserved",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: PMAP.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=pmap-unobserved",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-PMAP-002"
+   ]
+  },
+  {
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-PMAP-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-PMAP-002/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:td",
+    "sector:102",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:td",
+    "sector:3942",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=436",
+    "map_table_length=12",
+    "maps=2",
+    "@446=0106010001"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pd",
+    "sector:3941",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:3941",
+    "--tag",
+    "both",
+    "vdsn=6",
+    "number=1",
+    "start=+1024",
+    "length=+4294966272"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=436",
+    "map_table_length=12",
+    "maps=2",
+    "@446=0106010001"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pd",
+    "sector:101",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:101",
+    "--tag",
+    "both",
+    "vdsn=6",
+    "number=1",
+    "start=+1024",
+    "length=+4294966272"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-PMAP-002": "binds both maps to the last partition descriptor: every block is off by 1024"
+ }
+}

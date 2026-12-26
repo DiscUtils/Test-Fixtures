@@ -1,0 +1,87 @@
+{
+ "slug": "udf-2k-inv-vds-043",
+ "purpose": "Break of UDF-INV-VDS-043 (LVD logicalVolIdent is not empty: its 128-byte d-string holds a compression id and at least one character; the writer-made exception is mkudffs 1.0.0b1 to 1.0.0b3, which stores non-ASCII --lvid text with length byte 0 after compression id 8 and any ASCII prefix (UDF-NAME-220)): logicalVolIdent of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the main volume descriptor sequence = all #00 (fill 0x00); logicalVolIdent of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the reserve volume descriptor sequence = all #00 (fill 0x00).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VDS-043": "refuses a volume without a name"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-VDS-043"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-VDS-043"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-VDS-043"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-VDS-043/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-VDS-043/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-043"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-043"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "logical_volume_ident=hex:0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-043"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "logical_volume_ident=hex:0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,154 @@
+{
+ "slug": "udf-2k-volume-edit-10",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: LVID, VDS, VRS.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=volume-edit-10",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-LVID-121",
+    "UDF-VRS-009"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-LVID-121",
+    "$MOUNT/cases/UDF-VRS-009"
+   ]
+  },
+  {
+   "case": [
+    "UDF-LVID-121"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-LVID-121/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-LVID-121/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VRS-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VRS-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VRS-009/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-LVID-121"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lvid",
+    "sector:129",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-LVID-121"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:129",
+    "--tag",
+    "both",
+    "@120=+05000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-LVID-121"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:td",
+    "sector:130",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VRS-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:16",
+    "--tag",
+    "crc",
+    "@1=4e53523033"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VRS-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:17",
+    "--tag",
+    "crc",
+    "@1=5445413031"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VRS-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "sector:18"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-LVID-121": "takes the first integrity descriptor: older counts",
+  "UDF-VRS-009": "wants BEA01 first: no volume"
+ }
+}

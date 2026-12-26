@@ -1,0 +1,163 @@
+{
+ "slug": "udf-2k-cdrw-volume-edit-4",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a CD-RW with a sparable partition. The volume's own structures, each changed by the field editor to the form of its case: SPARING.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=cdrw",
+   "--blocksize=2048",
+   "--label=cdrw-volume-edit-4",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPARING-007"
+   ]
+  },
+  {
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPARING-007/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPARING-007/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:64",
+    "sector:288",
+    "--count",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:96",
+    "sector:320",
+    "--count",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:128",
+    "sector:352",
+    "--count",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:64",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:96",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:128",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:0",
+    "--tag",
+    "both",
+    "@56=400000002001000060000000400100008000000060010000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:1",
+    "--tag",
+    "both",
+    "@56=400000002001000060000000400100008000000060010000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-SPARING-007": "looks at the first entry only: the root and the file, in the second packet, are not found"
+ }
+}

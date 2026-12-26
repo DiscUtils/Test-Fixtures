@@ -1,0 +1,89 @@
+{
+ "slug": "udf-2k-inv-space-003-b1",
+ "purpose": "Break of UDF-INV-SPACE-003 (numOfBytes of a space bitmap descriptor is at least ceil(numOfBits / 8)): numOfBytes of the spaceBitmapDesc of partition 0 (the space bitmap descriptor (or unallocated space entry) of partition 0) = numOfBytes - 1; freeSpaceTable[0] (beyond the logicalVolIntegrityDesc fixed part of 80 bytes; 0xFFFFFFFF = unknown) of the genericDesc (the logical volume integrity descriptor, last of the integrity sequence) = le32 = 0xFFFFFFFF.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--space=unallocbitmap",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-SPACE-003": "counts the free blocks past the end of the bitmap"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPACE-003"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPACE-003"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPACE-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPACE-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPACE-003/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_bitmap",
+    "--tag",
+    "both",
+    "bytes=446"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "@80=ffffffff"
+   ]
+  }
+ ]
+}

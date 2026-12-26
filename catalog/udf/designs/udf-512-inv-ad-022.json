@@ -1,0 +1,117 @@
+{
+ "slug": "udf-512-inv-ad-022",
+ "purpose": "Break of UDF-INV-AD-022 (The length of a type-3 extent (continuation of allocation descriptors) is at most one logical block): extLength of the short_ad 36 of allocation descriptors of the file entry of path /a = le32 0xC0000000 | (2 * blockSize) (0xC0000400).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "shows": {
+  "UDF-INV-AD-022": "refuses the file as the next list's length is no whole block"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-AD-022"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-AD-022"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-022"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-022"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-AD-022/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-AD-022/a",
+    "--size",
+    "19456"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3000:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-INV-AD-022/a",
+    "--tag",
+    "both",
+    "--form",
+    "short",
+    "--split",
+    "512",
+    "--aed",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-AD-022/a",
+    "--tag",
+    "both",
+    "ad36.length=1024"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "slug": "udf-2k-past-linux-5-0-read-only-only-2",
+ "purpose": "A file that the driver of Linux 5.0 made on a volume without an integrity descriptor. There the driver finds no next number and gives the file the number 0, which belongs to the root.",
+ "writers": {
+  "linux": "5.0"
+ },
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=past-linux-5-0-read-only-only-",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-UNIQUE-095"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "integrity=0:0"
+   ]
+  },
+  {
+   "case": [
+    "UDF-UNIQUE-095"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-UNIQUE-095"
+   ]
+  },
+  {
+   "case": [
+    "UDF-UNIQUE-095"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-UNIQUE-095/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-UNIQUE-095/subject",
+    "--size",
+    "3000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-UNIQUE-095": "takes the number 0 for the root's: two objects with one number"
+ }
+}

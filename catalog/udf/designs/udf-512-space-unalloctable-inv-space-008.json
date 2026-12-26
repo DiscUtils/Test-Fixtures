@@ -1,0 +1,82 @@
+{
+ "slug": "udf-512-space-unalloctable-inv-space-008",
+ "purpose": "Break of UDF-INV-SPACE-008 (The extents of an unallocated space table do not overlap each other or any allocated block, and each extent length is a multiple of the logical block size): allocDescs[1].extPosition (beyond the unallocSpaceEntry fixed part of 40 bytes) of the genericDesc (the unallocated space entry of partition 0) = extPosition of allocation descriptor 0 (offset 44).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--space=unalloctable",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "shows": {
+  "UDF-INV-SPACE-008": "counts the shared blocks once, and gives another number of free blocks"
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_table",
+    "--tag",
+    "both",
+    "tag.crc_length=48",
+    "ad_length=24",
+    "@41=2000406400000000200040c8000000002000402c01"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "@80=3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_table",
+    "--tag",
+    "both",
+    "@52=64"
+   ]
+  }
+ ]
+}

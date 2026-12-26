@@ -1,0 +1,108 @@
+{
+ "slug": "udf-2k-r150-worm-strat4-fsd-ro-2",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a write-once disk (strategy 4). The volume's own structures, each changed by the field editor to the form of its case: FSD.",
+ "configuration": {
+  "size": "4M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=worm",
+   "--blocksize=2048",
+   "--strategy=4",
+   "--label=r150-worm-strat4-fsd-ro-2",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-FSD-247"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "fsd",
+    "1000",
+    "1512"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FSD-247"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:1000",
+    "--tag",
+    "both",
+    "descriptor_number=1",
+    "@442=01"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FSD-247"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "fsd",
+    "--tag",
+    "both",
+    "next=2048:1000:0",
+    "@442=01"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FSD-247"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:1000:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FSD-247"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:1002:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FSD-247"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:1004:1"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-FSD-247": "shows the superseded file set descriptor's empty root"
+ }
+}

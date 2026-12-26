@@ -1,0 +1,74 @@
+{
+ "slug": "udf-512-inv-space-036",
+ "purpose": "Break of UDF-INV-SPACE-036 (Bit n of the space bitmap (1 = free, 0 = allocated) agrees with the use of block n of the partition: a block that holds any structure or file data has bit 0, and a block that is unused has bit 1; except an orphaned empty allocation extent descriptor left allocated by Linux v2.6.12 to v4.4 (UDF-AD-127), an allocation extent descriptor block freed while still pointed to by Linux v2.6.12 to v6.1 (UDF-AD-129), and the bits in the bitmap bytes that mkudffs 1.0.0b1 to 1.0.0b3 alter when adding the Non-Allocatable Space entry at revision 0x0102 (UDF-STREAM-220)): bitmap byte of block R = 10, the root file entry (beyond the spaceBitmapDesc fixed part of 24 bytes) of the genericDesc (the space bitmap descriptor of partition 0) = the base's byte | 0x04.",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--space=unallocbitmap",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "shows": {
+  "UDF-INV-SPACE-036": "counts blocks of a file as free, and gives them to a new one"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPACE-036"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPACE-036"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPACE-036"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPACE-036/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPACE-036/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-036"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-036"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_bitmap",
+    "--tag",
+    "both",
+    "@25=^04"
+   ]
+  }
+ ]
+}

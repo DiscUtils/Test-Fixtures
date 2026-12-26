@@ -1,0 +1,85 @@
+{
+ "slug": "udf-2k-r150-inv-fe-001",
+ "purpose": "Break of UDF-INV-FE-001 (The descriptor at an entry's ICB location has tag identifier 261 (file entry), 266 (extended file entry) or 263 (unallocated space entry)): descTag.tagIdent of the fileEntry of path /f1 (FE, tag 261) = le16 260.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FE-001": "reads an entry whose tag names another kind"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FE-001"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FE-001"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-001"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FE-001/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FE-001/f1",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FE-001/f1",
+    "--tag",
+    "both",
+    "tag.ident=260"
+   ]
+  }
+ ]
+}

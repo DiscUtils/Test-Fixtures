@@ -1,0 +1,74 @@
+{
+ "slug": "udf-2k-inv-space-001",
+ "purpose": "Break of UDF-INV-SPACE-001 (The first min(8*blocksize - 192, N) bits of the space bitmap (bitmap bits 0 to N-1, the partition's first blocks, which hold the bitmap itself), N = ceil((partitionLength + 192) / (8*blocksize)) the number of bitmap blocks, are 0 (allocated)): bitmap[0] (beyond the spaceBitmapDesc fixed part of 24 bytes) of the genericDesc (the space bitmap descriptor (or unallocated space entry) of partition 0) = bitmap[0] | 0x01.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--space=unallocbitmap",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-SPACE-001": "counts the bitmap's own blocks as free, and gives them to a new file"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPACE-001"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPACE-001"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPACE-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPACE-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPACE-001/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_bitmap",
+    "--tag",
+    "both",
+    "@24=^01"
+   ]
+  }
+ ]
+}

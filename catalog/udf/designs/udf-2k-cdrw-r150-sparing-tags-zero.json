@@ -1,0 +1,109 @@
+{
+ "slug": "udf-2k-cdrw-r150-sparing-tags-zero",
+ "purpose": "A UDF 1.50 CD-RW whose two sparing tables have a descriptor tag of 16 zero bytes, which that revision allows. One file's packet was moved to a spare one, and its old place holds another text.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "content of /cases/UDF-SPARING-038/subject at 0",
+   "reason": "the case: the driver wants a sound tag, skips both tables and reads the old place"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "UDF-SPARING-038"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPARING-038"
+   ]
+  },
+  {
+   "case": [
+    "UDF-SPARING-038"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPARING-038/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPARING-038/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "sparing",
+    "/cases/UDF-SPARING-038/subject",
+    "9"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:0",
+    "--tag",
+    "none",
+    "@0=00000000000000000000000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:1",
+    "--tag",
+    "none",
+    "@0=00000000000000000000000000000000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-SPARING-038": "wants a sound tag, drops both tables and shows the old text of the file"
+ }
+}

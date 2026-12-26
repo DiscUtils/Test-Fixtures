@@ -1,0 +1,74 @@
+{
+ "slug": "udf-2k-past-linux-5-0-2",
+ "purpose": "A file that the driver of Linux 5.0 continued behind the end of the partition, because the space bitmap has free bits there. It runs over the anchor in front of the last 256 blocks; the other two anchors are whole.",
+ "writers": {
+  "linux": "5.0"
+ },
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=past-linux-5-0-2",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-095"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_bitmap",
+    "--tag",
+    "both",
+    "bits=+96",
+    "bytes=+12",
+    "@471=ffffffffffffffffffffffff"
+   ]
+  },
+  {
+   "case": [
+    "UDF-SPACE-095"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPACE-095"
+   ]
+  },
+  {
+   "case": [
+    "UDF-SPACE-095"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPACE-095/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPACE-095/subject",
+    "--size",
+    "7352320"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "checker word of UDF-SPACE-095: no-change",
+   "reason": "the record's word comes from its longer disk, whose last anchor is not at the end; here the volume fills the disk"
+  }
+ ],
+ "shows": {
+  "UDF-SPACE-095": "stops at the partition's end: the end of the file is missing"
+ }
+}

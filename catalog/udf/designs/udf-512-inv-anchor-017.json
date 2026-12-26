@@ -1,0 +1,70 @@
+{
+ "slug": "udf-512-inv-anchor-017",
+ "purpose": "Break of UDF-INV-ANCHOR-017 (The block count of the volume fits in 32 bits (at most 2^32 - 1 logical sectors)): all 512 bytes, zero, of the sector 4294967296 of the volume = 00 * 512.",
+ "configuration": {
+  "size": "2M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "shows": {
+  "UDF-INV-ANCHOR-017": "keeps the number of sectors in 32 bits, takes the disk for one of a single sector and finds no volume; or walks the whole 2 TiB of zeros"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-ANCHOR-017"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-ANCHOR-017"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-ANCHOR-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-ANCHOR-017/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-ANCHOR-017/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-017"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-017"
+   ],
+   "argv": [
+    "truncate",
+    "--size",
+    "2199023256064",
+    "$IMG"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "slug": "udf-2k-inv-vds-042",
+ "purpose": "Break of UDF-INV-VDS-042 (The partitionReferenceNum of the LVD's logicalVolContentsUse (the file set descriptor's long_ad) is less than numPartitionMaps, so it names a partition map of the LVD): logicalVolContentsUse of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the main volume descriptor sequence = numPartitionMaps (1: the one map is number 0); logicalVolContentsUse of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the reserve volume descriptor sequence = numPartitionMaps (1: the one map is number 0).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VDS-042": "takes the only partition there is for partition 1 and mounts"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-VDS-042"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-VDS-042"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-VDS-042"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-VDS-042/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-VDS-042/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "fsd=2048:1:1:000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "fsd=2048:1:1:000000000000"
+   ]
+  }
+ ]
+}

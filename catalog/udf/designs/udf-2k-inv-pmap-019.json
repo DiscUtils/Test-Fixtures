@@ -1,0 +1,88 @@
+{
+ "slug": "udf-2k-inv-pmap-019",
+ "purpose": "Break of UDF-INV-PMAP-019 (When the partition header names an unallocated space table, its extent addresses a readable unallocated space entry; when it names a space bitmap, partitionLength + 192 (the 24-byte spaceBitmapDesc header in bits) does not overflow 32 bits): partitionHeaderDesc.unallocSpaceBitmap.extLength (contents use at 56, bitmap short_ad at +8) of the partitionDesc of the main volume descriptor sequence (tag identifier 5) = le32 0; partitionHeaderDesc.unallocSpaceTable.extLength of the partitionDesc of the main volume descriptor sequence (tag identifier 5) = le32 512; partitionHeaderDesc.unallocSpaceTable.extPosition of the partitionDesc of the main volume descriptor sequence (tag identifier 5) = le32 0x00FFFFFF (partition block far past the end of the medium); partitionHeaderDesc.unallocSpaceBitmap.extLength (contents use at 56, bitmap short_ad at +8) of the partitionDesc of the reserve volume descriptor sequence (tag identifier 5) = le32 0; partitionHeaderDesc.unallocSpaceTable.extLength of the partitionDesc of the reserve volume descriptor sequence (tag identifier 5) = le32 512; partitionHeaderDesc.unallocSpaceTable.extPosition of the partitionDesc of the reserve volume descriptor sequence (tag identifier 5) = le32 0x00FFFFFF (partition block far past the end of the medium).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-PMAP-019": "mounts although the table of free space cannot be read"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-PMAP-019"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-PMAP-019"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-PMAP-019"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-PMAP-019/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-PMAP-019/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pd",
+    "--tag",
+    "both",
+    "@57=020000ffffff000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pd",
+    "--tag",
+    "both",
+    "@57=020000ffffff000000"
+   ]
+  }
+ ]
+}

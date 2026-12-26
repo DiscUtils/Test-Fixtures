@@ -1,0 +1,93 @@
+{
+ "slug": "udf-2k-cdrw-r150-inv-sparing-006-b0",
+ "purpose": "Break of UDF-INV-SPARING-006 (A sparing table's descriptor tag has TagIdentifier 0 and a TagLocation equal to its own sector): descTag of the sparingTable of the sparing table 0 = 1 (le16).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "reader word of UDF-INV-SPARING-006: reads-as-valid",
+   "reason": "the driver takes the other copy without a line; that it does was seen with that copy broken too (the catalog's build check)"
+  }
+ ],
+ "shows": {
+  "UDF-INV-SPARING-006": "uses a table whose tag names a kind and gives other data, or fails without trying the second table"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPARING-006"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPARING-006"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPARING-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPARING-006/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPARING-006/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-006"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "sparing",
+    "/cases/UDF-INV-SPARING-006/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-006"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-006"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:0",
+    "--tag",
+    "both",
+    "tag.ident=1"
+   ]
+  }
+ ]
+}

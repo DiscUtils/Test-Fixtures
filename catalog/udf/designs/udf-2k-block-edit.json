@@ -1,0 +1,68 @@
+{
+ "slug": "udf-2k-block-edit",
+ "purpose": "A volume whose only anchor is in its last block, on a disk that is three blocks longer. A reader finds it only when it is told the volume's length or looks at more places than the standard names.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=block-edit",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048",
+   "lastblock=4095"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-BLOCK-018"
+   ],
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-BLOCK-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "anchor:256"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-BLOCK-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "anchor:3839"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-BLOCK-018"
+   ],
+   "argv": [
+    "truncate",
+    "--size",
+    "8396800",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-BLOCK-018": "looks at 256 and the last block only: no volume"
+ }
+}

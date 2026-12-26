@@ -1,0 +1,97 @@
+{
+ "slug": "udf-2k-cdrw-r150-inv-sparing-007",
+ "purpose": "Break of UDF-INV-SPARING-007 (A sparing table's descriptor tag checksum and descriptor CRC are correct): descTag.descCRC of the sparingTable of the sparing table 0 = DescriptorCRC ^ 0x0001 (le16); descTag.tagChecksum of the sparingTable of the sparing table 0 = (tagChecksum - (descCRC & 0xFF) + ((descCRC ^ 0x0001) & 0xFF)) & 0xFF.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "sparing at ",
+   "reason": "the break UDF-INV-SPARING-007 is this wrong checksum, or leaves it"
+  },
+  {
+   "text": "reader word of UDF-INV-SPARING-007: reads-as-valid",
+   "reason": "the driver takes the other copy without a line; that it does was seen with that copy broken too (the catalog's build check)"
+  }
+ ],
+ "shows": {
+  "UDF-INV-SPARING-007": "uses a table whose checksum is wrong and gives other data, or fails without trying the second table"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPARING-007"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPARING-007"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPARING-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPARING-007/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPARING-007/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "sparing",
+    "/cases/UDF-INV-SPARING-007/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:0",
+    "--tag",
+    "checksum",
+    "tag.crc=^1"
+   ]
+  }
+ ]
+}

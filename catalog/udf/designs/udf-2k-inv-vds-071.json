@@ -1,0 +1,87 @@
+{
+ "slug": "udf-2k-inv-vds-071",
+ "purpose": "Break of UDF-INV-VDS-071 (The recordingDateAndTime of a descriptor is a valid timestamp: month 1 to 12, day 1 to 31, hour 0 to 23, minute 0 to 59, second 0 to 59): recordingDateAndTime month of the primaryVolDesc of the descriptor with tag identifier 1 at position 0 of the main volume descriptor sequence = 13; recordingDateAndTime month of the primaryVolDesc of the descriptor with tag identifier 1 at position 0 of the reserve volume descriptor sequence = 13.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VDS-071": "refuses the volume for month 13"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-VDS-071"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-VDS-071"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-VDS-071"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-VDS-071/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-VDS-071/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-071"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-071"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pvd",
+    "--tag",
+    "both",
+    "@380=0d"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-071"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pvd",
+    "--tag",
+    "both",
+    "@380=0d"
+   ]
+  }
+ ]
+}

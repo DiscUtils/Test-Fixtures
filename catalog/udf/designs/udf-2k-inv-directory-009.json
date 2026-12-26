@@ -1,0 +1,102 @@
+{
+ "slug": "udf-2k-inv-directory-009",
+ "purpose": "Break of UDF-INV-DIRECTORY-009 (Two file identifier descriptors in one directory whose Deleted bit is clear never have the same file identifier, compared byte-wise and as the Unicode string after decompression): fileIdent of the fileIdent of the FID of name file2 in directory / = hex 31 (the last character '2' becomes '1'; the identifier is compression id 08 then 'file2', so byte 5 is the '2').",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "content of /cases/UDF-INV-DIRECTORY-009/file2",
+   "reason": "its entry has the name of the other file now, and the driver finds the first of the two"
+  }
+ ],
+ "shows": {
+  "UDF-INV-DIRECTORY-009": "opens the later of the two entries of one name"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-DIRECTORY-009"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-DIRECTORY-009"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-DIRECTORY-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-DIRECTORY-009/file1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-DIRECTORY-009/file1",
+    "--size",
+    "10"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-DIRECTORY-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-DIRECTORY-009/file2",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-DIRECTORY-009/file2",
+    "--size",
+    "20"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-DIRECTORY-009"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-DIRECTORY-009/dir1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-DIRECTORY-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-DIRECTORY-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-INV-DIRECTORY-009",
+    "2",
+    "name=8:file1"
+   ]
+  }
+ ]
+}

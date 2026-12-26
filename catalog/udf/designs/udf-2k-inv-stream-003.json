@@ -1,0 +1,102 @@
+{
+ "slug": "udf-2k-inv-stream-003",
+ "purpose": "Break of UDF-INV-STREAM-003 (A stream directory ICB (streamDirectoryICB of a file's EFE or of the file set descriptor) of non-zero length names a file entry whose ICB tag fileType is 13 (ICBTAG_FILE_TYPE_STREAMDIR)): icbtag.fileType of the extendedFileEntry of the file entry of the stream directory named by the FSD streamDirectoryICB (EFE) = 05 (regular file) in place of 0D.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0201",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-STREAM-003": "opens a plain file as the stream directory and shows a stream"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-STREAM-003"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-STREAM-003"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-STREAM-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-STREAM-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-STREAM-003/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-STREAM-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "file",
+    "3000",
+    "3257"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-STREAM-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-add",
+    "sysstream",
+    "-1",
+    "8:stream",
+    "3000:0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-STREAM-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-STREAM-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:259",
+    "--tag",
+    "both",
+    "icb.file_type=5"
+   ]
+  }
+ ]
+}

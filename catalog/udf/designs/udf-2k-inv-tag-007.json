@@ -1,0 +1,78 @@
+{
+ "slug": "udf-2k-inv-tag-007",
+ "purpose": "Break of UDF-INV-TAG-007 (A descriptor's descCRC equals the CRC-ITU-T (polynomial x16+x12+x5+1) of the descCRCLength bytes after its 16-byte tag; a zero descCRCLength gives a zero CRC. The writer-made exception is the open logical volume integrity descriptor that linux v2.6.30 to v5.0 leaves with a stale CRC on an unclean stop (UDF-LVID-095).): fileSetNum of the fileSetDesc of the file set descriptor = fileSetNum ^ 0x00000001.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "fsd at ",
+   "reason": "the break UDF-INV-TAG-007 is this wrong checksum, or leaves it"
+  }
+ ],
+ "shows": {
+  "UDF-INV-TAG-007": "uses a file set descriptor whose checksum over the content is wrong"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-TAG-007"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-TAG-007"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-TAG-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-TAG-007/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-TAG-007/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-TAG-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-TAG-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "fsd",
+    "--tag",
+    "checksum",
+    "number=1"
+   ]
+  }
+ ]
+}

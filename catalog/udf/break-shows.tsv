@@ -1,0 +1,263 @@
+break	shows	accept	reader	mark
+AD-001-b0	reads 101 bytes from the entry, one past what is recorded, and says nothing		inline-by-size	
+AD-002-b0	gives a file of the reserved form 4 its size without data, or takes the area for descriptors, where the entry must be refused		any-form	
+AD-003-b0	follows an allocation extent that names itself for ever; or gathers all of b's descriptors first and never ends, although b reads whole	"fact": "extents" => the list never ends: the driver counts what it finds in 16 lists, the tally gives no extents	lists-for-ever,whole-list-first	
+AD-005-b0	reads descriptors past the end of the allocation extent's block, or drops the rest of the file without an error		any-list-length	
+AD-007-b0	takes the only partition there is for partition 1 and returns data that the address does not name		partition-zero	
+AD-008-b0	reads the first extent from far behind the partition, or gives zeros for it, and says nothing		zeros-past-the-end	
+AD-009-b0	refuses the file for an area that is no whole number of descriptors		area-length-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+AD-016-b0	takes extended descriptors for short or long ones, or gives the size without data		any-form	
+AD-018-b0	puts the second extent right behind the last byte of the first, inside a block; the driver gives it from the next block on	content of /cases/UDF-INV-AD-018/f at => the lengthened hole moves the data one block on, and the driver reads it there without an error: the record's own run	extents-by-byte	choice; the record's notes name this as another sound reader's answer
+AD-021-b0	reads the descriptors behind the pointer to the next list too		own-list-first	
+AD-022-b0	refuses the file as the next list's length is no whole block		list-length-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+AD-023-b0	looks for the next list in the partition of the file's entry, not in the one that its address names	reader word of UDF-INV-AD-023: read-only-only => the driver opens the unbroken volume with a metadata partition for reading only too	list-in-own-partition	
+AD-024-b0	refuses the file as the list names a previous one		previous-list-strict	too-strict
+ANCHOR-001-b0	starts with the anchor before the last block and shows the volume `Other` with the file `other`		anchor-before-last	choice; the record's notes name this as another sound reader's answer
+ANCHOR-002-b0	follows the anchor at 256 although its tag names block 257, and shows the volume `Other` with the file `other`		no-tag-check	
+ANCHOR-002-b1	follows the anchor at 256 although its CRC does not fit, and shows the volume `Other` with the file `other`	reader word of UDF-INV-ANCHOR-002: reads-as-valid => the driver takes the other anchor without a line: a descriptor CRC that does not fit is only a debug message	anchor-crc-unchecked	
+ANCHOR-003-b0	takes the block at 256 for an anchor although its tag has no kind, and mounts		anchor-by-place	
+ANCHOR-005-b0	takes the sound descriptor at 256 for an anchor, although it is the primary volume descriptor, and finds no volume		anchor-by-tag	
+ANCHOR-006-b0	mounts from descriptors that it finds by searching		descriptors-by-search	
+ANCHOR-007-b0	reads the main sequence although its length is 0, and shows the volume `Other` with the file `other`; or never tries the reserve one		empty-as-full,main-only	
+ANCHOR-010-b0	refuses the volume for a reserve sequence that is too short, though it is not needed		reserve-needed	too-strict
+ANCHOR-013-b0	refuses the volume for a length with the high bits set		sequence-length-strict	too-strict; by luck: the driver takes the high bits as length, and only the terminating descriptor ends its walk
+ANCHOR-017-b0	keeps the number of sectors in 32 bits, takes the disk for one of a single sector and finds no volume; or walks the whole 2 TiB of zeros		disk-size-wraps	
+BLOCK-003-b0	adds a length of nearly 2^30 bytes to the free space		free-by-table	
+DIRECTORY-009-b0	opens the later of the two entries of one name	content of /cases/UDF-INV-DIRECTORY-009/file2 => its entry has the name of the other file now, and the driver finds the first of the two	last-name	choice; the record's notes name this as another sound reader's answer
+DIRECTORY-010-b0	shows the entry without a name, or stops the listing there; the driver leaves it out		nameless-shown,stops-at-empty-name	
+EA-005-b0	shows the device with the numbers 0, 0		device-zero	
+EA-006-b0	shows the device with the numbers 0, 0		device-zero	
+EA-007-b0	shows the device with the numbers 0, 0		device-zero	
+EA-008-b0	refuses the node for the header's checksum, which the driver does not look at		attribute-header-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+EA-009-b0	steps by the size of the attribute's type, not by its length, and shows device numbers where the driver has none		attributes-by-type	
+EA-010-b0	reads the attribute past the end of the area		attribute-past-the-area	
+EA-013-b0	shows a node with device numbers 0:0		device-zero	
+EA-018-b0	refuses the file as the two areas stand in the wrong order		areas-in-order	too-strict; judged: Linux looks at the attributes of device nodes only (inode.c udf_read_inode)
+EA-018-b1	starts reading attributes in the middle of one and shows garbage as an attribute		attributes-from-impl	choice; the location is not valid; whether a reader walks from byte 24 or gives up is not said, and Linux does not show it
+EA-024-b0	takes the header itself for the first attribute		attributes-from-lowest	choice; the location is not valid; whether a reader walks from byte 24 or gives up is not said, and Linux does not show it
+EA-025-b0	refuses the file as the first area would have a negative length		areas-in-order	too-strict; judged: Linux looks at the attributes of device nodes only (inode.c udf_read_inode)
+EA-029-b0	rounds the length up to four, looks for the next attribute two bytes too far and finds no device number, or refuses the node for the length		attribute-lengths-rounded,attribute-length-strict	too-strict
+EA-031-b0	takes the volume's name from an attribute that is damaged	reader word of UDF-INV-EA-031: read-only-only => the driver opens every volume with a virtual partition for reading only; the record's word is what the break adds to that	vat-use-damaged	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+EA-032-b0	reads the attribute's use past its end		attribute-past-its-end	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+EA-033-b0	reads the attribute's use past its end		attribute-past-its-end	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+EA-034-b0	reads the escape sequences past the attribute's end		attribute-past-its-end	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+EA-037-b0	reads times that the attribute does not hold		attribute-past-its-end	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+EA-040-b0	refuses the file for a free space attribute that does not end the area		room-at-the-end	too-strict; judged: Linux looks at the attributes of device nodes only (inode.c udf_read_inode)
+EA-041-b0	shows an attribute whose header checksum is wrong; NetBSD gives an error for it (udf_subr.c:2339)		attribute-checksum-ignored	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+EA-042-b0	takes the volume's name from an attribute that is too short for it	reader word of UDF-INV-EA-042: read-only-only => the driver opens every volume with a virtual partition for reading only; the record's word is what the break adds to that	vat-use-damaged	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+EA-048-b0	steps by the size of the attribute's type, not by its length, and shows device numbers where the driver has none		attributes-by-type	
+EA-053-b0	opens the block that the attribute address names, where there is no entry, and refuses the file		attribute-file-followed	judged: Linux looks at the attributes of device nodes only (inode.c udf_read_inode)
+EA-056-b0	reads more times than the attribute holds, as its bits name more		times-by-bits	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+EA-060-b0	refuses the node, as its attribute is too short for the numbers	disagreement: {"path": "/cases/UDF-INV-EA-060/dev0", "fact": "rdev" => the driver reads the numbers behind the attribute's end; the dump gives none	device-attribute-strict	choice; the record's notes name this as another sound reader's answer; too-strict; by luck: the driver reads the numbers behind the attribute's end, where they still stand
+EA-061-b0	refuses the file for a free space attribute that names another length than it has		room-strict	too-strict; judged: Linux looks at the attributes of device nodes only (inode.c udf_read_inode)
+EA-065-b0	takes the device numbers from an attribute of subtype 2		attribute-any-subtype	
+EA-079-b0	shows the name and the counts of the volume from an attribute that belongs to another table	reader word of UDF-INV-EA-079: read-only-only => the driver opens every volume with a virtual partition for reading only; the record's word is what the break adds to that	vat-stale	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+EFE-003-b0	does not open the stream, as its own stream directory is none		streams-of-streams	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+FE-001-b0	reads an entry whose tag names another kind		entry-by-place	
+FE-002-b0	reads an entry whose checksum over the content is wrong		no-tag-check	
+FE-004-b0	returns the bytes behind the entry's block as the end of the file		past-the-block	
+FE-005-b0	opens a file that no entry should name, as its link count is 0		any-link-count	
+FE-007-b0	reads descriptors behind the entry's block; or adds the lengths in 32 bits and accepts f2, whose attributes alone are longer than the block		past-the-block,sum-in-32-bits	
+FE-007-b2	follows the attributes past the entry's block		past-the-block	
+FE-010-b0	takes the only partition there is for partition 1 and opens an entry that the name does not lead to		partition-zero	
+FE-012-b0	ends the file at the last extent, or refuses it; the driver gives the rest of the block and then zeros, and warns	content of /cases/UDF-INV-FE-012/f1 at 2000: => the size says 4000, so the driver gives what lies behind the extent in its block	size-from-extents	choice; the record's notes name this as another sound reader's answer
+FE-012-b1	returns all bytes of the extents, not the recorded size		size-from-extents	
+FE-015-b0	refuses a file whose data is in its entry as it counts a block		inline-blocks-strict	too-strict; partly wrong: the driver gives the file a block that it does not have (st_blocks); the data is right
+FE-017-b0	rounds the attributes' length up, looks for a block outside the volume and gives nothing, where the driver gives data	content of /cases/UDF-INV-FE-017/f1 at 0 => the driver reads the descriptors one byte late: the file shows the space bitmap, block 0 of the partition	attributes-rounded	partly wrong: the driver reads the descriptors one byte late and gives other data than the file had
+FE-020-b0	refuses the file, as its number is not below the next one		number-strict	too-strict; by luck: right for reading, but a new file can get the same number
+FID-001-b0	lists the folder up to the entry with the odd length, and says nothing, or never ends the listing, as Linux 7.3		entries-until-broken,folder-for-ever	
+FID-002-b0	takes the long entry of a and lists the names behind it, or never ends the listing, as Linux 7.3		entries-until-broken,folder-for-ever	
+FID-003-b0	lists the entries in front of the broken one without an error, or never ends the listing, as Linux 7.3		entries-until-broken,folder-for-ever	
+FID-004-b0	lists the entry although its tag covers another length, or never ends the listing, as Linux 7.3		entries-by-place,folder-for-ever	
+FID-005-b0	reads the last entry from the bytes behind the directory's end, or never ends the listing, as Linux 7.3		directory-to-block-end,folder-for-ever	
+FID-005-b1	reads the last entry from the bytes behind the directory's end, or never ends the listing, as Linux 7.3	/cases/UDF-INV-FID-005/subject/ => the driver fails the listing at the cut entry, and the view then has no line of the entries before it	directory-to-block-end,folder-for-ever	
+FID-013-b0	reads the entries from blocks that are not recorded	content of /cases/UDF-INV-FID-013/d/ => the entries lie in a hole, so the driver cannot list the folder, as the record says	unrecorded-as-data	
+FID-020-b0	walks into a folder that contains itself, for ever		walks-for-ever	
+FID-021-b0	shows a file without a name	content of /cases/UDF-INV-FID-021/a: => the entry has no name to show it by	nameless-shown	
+FID-026-b0	shows the folder as a file, as the entry's bit says so		kind-by-name	choice; the record's notes name this as another sound reader's answer
+FID-027-b0	searches the entries by halves, as the folder says they are sorted, and does not find a name that is there		sorted-search	choice; the record's notes name this as another sound reader's answer
+FID-035-b0	goes to the wrong folder with `..`		parent-by-entry	choice; the record's notes name this as another sound reader's answer; judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+FILE-002-b0	refuses the file, as it counts more names than it has		link-count-strict	too-strict; partly wrong: the link count is the recorded one, not the number of names; the data is right
+FSD-001-b0	takes the root for missing, as its length is 0		root-length-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+FSD-004-b0	mounts with a file as its root		any-root	
+FSD-006-b0	computes the place with 32 bits and mounts another file set		wraps	
+FSD-006-b1	mounts a partition of length 0 and reads blocks behind its end		no-bounds	
+FSD-014-b0	opens a file entry as the volume's stream directory		stream-any-directory	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+FSD-018-b0	follows the link to a next file set, which names itself, and never ends or refuses the volume		next-file-set	
+FTYPE-001-b0	opens an object of the reserved type 14 as a plain file		any-file-type	
+FTYPE-005-b0	shows a stream directory as a folder or a file of its own		any-file-type	
+FTYPE-010-b0	builds a target longer than a path may be		long-targets	
+FTYPE-015-b0	shows a link without a target where its block is missing		hole-as-empty	
+FTYPE-015-b1	shows the link without a target; Linux 7.3 crashes here		hole-as-empty	
+ICB-002-b0	follows the indirect entries round and round		indirect-for-ever	
+ICB-003-b0	takes strategy 0 for strategy 4 and opens the file		any-strategy	
+ICB-013-b0	lets a block equal to the partition's length through and opens the file that lies behind the partition		bound-off-by-one	
+LVID-001-b0	refuses the volume, as the integrity type is none that is defined		integrity-type-strict	too-strict
+LVID-004-b0	follows the integrity descriptor that names itself for ever	"fact": "free_blocks", "view": 0 => the driver gives the loop up and mounts without an integrity descriptor, so it counts nothing ;; "fact": "files", "view": 0 => the same	integrity-for-ever	
+LVID-005-b0	takes the integrity descriptor although its lengths lead past the block's end, and writes to the volume		lvid-unchecked	
+LVID-006-b0	takes the counts from a descriptor whose tag names another block, and writes to the volume		lvid-by-place	
+LVID-007-b0	shows 286331153 files and 572662306 folders, numbers that lie behind the end of the integrity descriptor's own use; or refuses the volume, as that use is too short	disagreement: {"path": "/", "fact": "files" => the driver takes the counts from behind the area's end without a look at its length (super.c udf_sb_lvidiu); the dump gives none	counts-unchecked,integrity-use-strict	partly wrong: the driver takes the counts of files and folders from behind the area's end; names and data are right
+LVID-008-b0	takes the counts of the second partition for the integrity descriptor's own use		integrity-use-by-maps	
+LVID-008-b1	looks for the integrity descriptor's own use one partition too late	reader word of UDF-INV-LVID-008: read-only-only => the driver opens the unbroken volume with a metadata partition for reading only too	integrity-use-by-maps	
+LVID-010-b0	shows 4294967295 free blocks		free-unchecked	
+LVID-014-b0	refuses the volume, as there is no descriptor where the integrity descriptor names a next one		next-integrity-needed	too-strict
+META-001-b0	reads the metadata file although its descriptors are of the wrong form, and shows the file `other`; or fails without trying the mirror		metadata-unchecked,no-mirror	
+META-002-b0	finds no metadata file, takes its blocks for those of the partition below and shows another volume		map-or-plain	
+META-003-b0	refuses the volume for a bitmap that reading does not need		metadata-bitmap-needed	too-strict
+META-005-b0	finds no partition for the metadata, takes its blocks for those of the only partition and shows another volume		map-or-plain	judged: two mistakes: the only partition is taken for the missing one, and the metadata file is passed over
+META-006-b0	refuses the volume for the map's length		map-length-strict	too-strict
+META-009-b0	refuses the volume although the mirror is there		no-mirror	
+META-010-b0	accepts a metadata file of the wrong type and shows the file `other`, or fails without trying the mirror		metadata-unchecked,no-mirror	
+META-010-b1	refuses the volume for the file type of its metadata file		metadata-type-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+META-011-b0	takes the metadata file although its tag names another block, and shows the file `other`; or fails without trying the mirror		no-tag-check,no-mirror	
+META-012-b0	refuses the metadata file for its number		metadata-number-strict	too-strict
+META-013-b0	reads descriptors from a block that is no entry, or fails without trying the mirror		no-mirror	
+META-014-b0	takes a metadata file without extents for an empty partition, or fails without trying the mirror		no-mirror	
+META-014-b1	reads the descriptors past the block and shows the file `other`, or fails without trying the mirror		metadata-unchecked,no-mirror	
+META-015-b0	drops the metadata file, takes its blocks for those of the partition below and shows another volume		map-or-plain	
+META-019-b0	refuses the volume for a bitmap whose tag names another block		metadata-bitmap-valid	too-strict; judged: Linux opens the entry of the metadata bitmap file, not its data
+META-022-b0	counts on from the metadata file's first extent with 32 bits and mounts another file set		metadata-one-extent	
+META-023-b0	goes by the mirror, whose blocks do not hold the metadata, and refuses the volume		mirror-first	choice; the record's notes name this as another sound reader's answer
+META-024-b0	refuses the volume for a mirror that is announced and not there		mirror-needed	too-strict
+META-029-b0	refuses the volume with its file, as the metadata file is its own mirror		mirror-apart	too-strict
+META-031-b0	refuses the volume for a bitmap that reading does not need		metadata-bitmap-valid	too-strict; judged: Linux opens the entry of the metadata bitmap file, not its data
+META-031-b1	refuses the volume for a bitmap that reading does not need		metadata-bitmap-type	too-strict
+NAME-001-b0	shows a name of an unknown compression code	content of /cases/UDF-INV-NAME-001/a => the driver leaves an entry out of the list when it cannot decode the name (dir.c udf_readdir), which is what the break causes	any-compression	
+NAME-002-b0	reads half a character behind the name's end	content of /cases/UDF-INV-NAME-002/Δa => the driver leaves an entry out of the list when it cannot decode the name (dir.c udf_readdir), which is what the break causes	half-characters	
+NAME-004-b0	drops the byte order mark from the name	content of /cases/UDF-INV-NAME-004/ => the file was written under the name before the break, and its content says so	byte-order-mark	choice; the record's notes name this as another sound reader's answer
+NAME-005-b0	shows a volume name although its length says there is none		volume-name-to-zero	
+PATH-001-b0	refuses the link, as its path is empty		empty-link-strict	choice; the record's notes name this as another sound reader's answer; too-strict; partly wrong: the driver gives a link without a target
+PMAP-001-b0	takes the only partition there is, although the map names another number		only-partition	
+PMAP-002-b0	takes a map of the unknown type 3 for one of type 1		map-type-by-length	
+PMAP-003-b0	stays at the same map for ever		maps-to-table-end	
+PMAP-004-b0	reads the map that the count leaves out		maps-to-table-end	
+PMAP-005-b0	reads maps past the end of the descriptor's block		table-length-ignored	
+PMAP-006-b0	takes the map that the table holds although the count is 0		maps-by-table	
+PMAP-007-b0	computes with 32 bits and reads the partition from block 0 on		blocks-wrap	
+PMAP-008-b0	refuses the volume, as its partition ends behind the disk		partition-inside	too-strict; by luck: no file has data behind the disk's end
+PMAP-009-b0	takes the only partition there is for partition 1 and mounts		partition-zero	
+PMAP-015-b0	refuses the volume, as its table holds more maps than it counts		map-count-strict	too-strict
+PMAP-017-b0	refuses the volume for an access type that is not defined		access-strict	too-strict; partly wrong: the driver takes an access type that is not defined for a writable one; the data is right
+PMAP-019-b0	mounts although the table of free space cannot be read		free-table-not-needed	
+PMAP-020-b0	opens the volume for writing		writes-any-contents	
+PMAP-026-b1	refuses the volume, as its partition covers a descriptor sequence		partition-apart	choice; the record's notes name this as another sound reader's answer; too-strict; by luck: right as long as nothing is written to the blocks that the partition shares
+PMAP-028-b0	passes over a map of an unknown kind, takes its blocks for those of the partition below and shows another volume		map-or-plain	
+PMAP-031-b0	takes the partition that a virtual map names although no plain map leads to it		virtual-alone	
+PMAP-034-b0	reads a partition from block 0 on, as no descriptor says where it starts		partition-from-zero	
+PMAP-041-b0	refuses the volume, as the bitmap is longer than its extent		bitmap-extent-strict	too-strict; by luck: the driver reads the bitmap on behind its extent, where it lies whole here
+PMAP-041-b1	refuses the volume for a bitmap outside the partition		bitmap-inside	too-strict; by luck: the driver reads a bitmap outside the partition, where one lies here
+PMAP-042-b0	counts the free blocks from a block that is no bitmap, or refuses the volume		bitmap-ident-unchecked	
+REV-001-b0	mounts a volume that says a newer reader is needed		revision-ignored	
+REV-006-b0	refuses the volume as its revision knows no such map		revision-of-map	too-strict
+SPACE-001-b0	counts the bitmap's own blocks as free, and gives them to a new file		free-by-bitmap	
+SPACE-002-b0	mounts, as the size of the bitmap overflows without a word		bitmap-size-unchecked	
+SPACE-003-b1	counts the free blocks past the end of the bitmap		bits-by-partition	
+SPACE-004-b0	mounts although the table of free space is a descriptor of another kind		free-table-not-needed	
+SPACE-007-b0	mounts although the table of free space is broken		free-table-not-needed	
+SPACE-008-b0	counts the shared blocks once, and gives another number of free blocks		free-by-table-once	
+SPACE-013-b0	reads the last 8 blocks of the partition from bits that the bitmap no longer counts		bits-by-partition	
+SPACE-014-b0	refuses the volume, as its bitmap has a free block behind the partition		free-bits-inside	too-strict; partly wrong: the number of free blocks counts one that the partition does not have; names and data are right
+SPACE-015-b0	refuses the volume, as the extent is too short for the bitmap		bitmap-extent-strict	too-strict; by luck: the driver reads the bitmap on behind its extent, where it lies whole here
+SPACE-016-b0	refuses the volume, as the bitmap is longer than its extent	"fact": "free_blocks" => the driver counts the set bits of the whole claimed length, of which the block behind the extent is not part of the bitmap ;; "fact": "files" => the number of files that statfs gives has the free blocks in it	bitmap-extent-strict	too-strict; partly wrong: the driver counts the set bits of the block behind the extent as free blocks; names and data are right
+SPACE-036-b0	counts blocks of a file as free, and gives them to a new one		free-by-bitmap	
+SPACE-039-b0	refuses the volume, as its table of free space names blocks behind the partition		free-table-inside	too-strict; partly wrong: the number of free blocks counts some that the partition does not have; names and data are right
+SPACE-043-b0	hides the list of blocks by its name, although its entry does not say so		hidden-by-name	
+SPACE-046-b0	a reader that looks files up by number opens the block that the mapping stream names, one behind the file's entry	content of /cases/UDF-INV-SPACE-046/mapping => the file became the system stream, and the driver shows no streams ;; content of sysstreams/ => the driver shows no streams	by-mapping	judged: Linux opens no stream directory and no stream
+SPARING-001-b0	reads a fifth address from behind the four of the map		sparing-tables	
+SPARING-002-b0	takes a packet length that is no power of two and mounts		divides-by-packet	
+SPARING-002-b1	divides by a packet length of 0		divides-by-packet	
+SPARING-004-b0	uses the table whose 250 entries do not fit its block and gives other data, or fails without trying the second table		sparing-unchecked,sparing-first-table	
+SPARING-005-b0	uses a table whose name is wrong and gives other data, or fails without trying the second table		sparing-unchecked,sparing-first-table	
+SPARING-006-b0	uses a table whose tag names a kind and gives other data, or fails without trying the second table		sparing-unchecked,sparing-first-table	
+SPARING-007-b0	uses a table whose checksum is wrong and gives other data, or fails without trying the second table		sparing-unchecked,sparing-first-table	
+SPARING-014-b0	passes over an entry that leads out of the sparing space, reads the packet's old place and shows an older folder		spare-or-old	
+SPARING-014-b1	passes over an entry that leads out of the sparing space, reads the packet's old place and shows an older folder		spare-or-old	
+SPARING-015-b0	refuses the volume for the map's length		map-length-strict	too-strict
+SPARING-018-b0	uses the table with the higher number, which leads to other data; the driver uses the first		sparing-highest	choice; the record's notes name this as another sound reader's answer
+SPARING-019-b0	refuses the volume although the other table is there		sparing-tables-needed	too-strict
+SPARING-020-b0	refuses the table, as the map says it is shorter		sparing-size-strict	too-strict
+SPARING-021-b0	moves the packet that the entry's block lies in		sparing-rounded-down	choice; the record's notes name this as another sound reader's answer
+SPARING-028-b0	uses the second of two entries of one packet		sparing-last-entry	
+SPARING-029-b0	reads the packet's old place without a word		no-sparing	
+SPARING-032-b0	looks for the partition by the number in its map, not by the map's place, and finds none		reference-is-number	
+SPEC-002-b0	shows the name of an entry whose compression code says it is deleted	content of /cases/UDF-INV-SPEC-002/a => the driver leaves an entry out of the list when it cannot decode the name (dir.c udf_readdir), which is what the break causes	any-compression	
+STREAM-003-b0	opens a plain file as the stream directory and shows a stream		stream-any-directory	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+STREAM-004-b0	opens the streams of a stream, and those of theirs, for ever		streams-of-streams	judged: Linux opens no stream directory and no stream
+STREAM-005-b0	goes from a folder to its own entry as its stream directory, for ever		streams-for-ever	judged: Linux opens no stream directory and no stream
+STREAM-008-b0	refuses the stream for its file type		stream-type-strict	too-strict; a file of type 0 is opened as one of type 5 (inode.c udf_read_inode, one case for both); judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+STREAM-010-b0	refuses the volume, as one stream of it has two names		volume-stream-once	too-strict; judged: Linux opens no stream directory and no stream
+STREAM-016-b0	a reader that looks files up by number opens the block that the mapping stream names, where there is no entry		by-mapping	judged: Linux opens no stream directory and no stream
+STREAM-020-b0	refuses the volume, as its stream directory cannot be read		volume-streams-needed	choice; the record's notes name this as another sound reader's answer; too-strict; judged: Linux opens no stream directory and no stream
+STREAM-020-b2	refuses the volume, as its stream directory cannot be read		volume-streams-needed	choice; the record's notes name this as another sound reader's answer; too-strict; judged: Linux opens no stream directory and no stream
+STREAM-023-b0	refuses the volume, as its streams lie behind the partition		volume-streams-needed	too-strict; judged: Linux opens no stream directory and no stream
+STREAM-025-b0	takes the stream for a folder		stream-folder-bit	choice; the bits are wrong; which of the name and the bits counts is not said, and Linux does not show it
+STREAM-025-b1	takes the stream for the parent and leaves it out		stream-parent-lost	choice; the bits are wrong; which of the name and the bits counts is not said, and Linux does not show it
+SYMLINK-001-b0	shows the link's target with one byte from behind its data		link-past-its-data	
+SYMLINK-001-b1	reads a component's header from behind the link's data		link-past-its-data	
+SYMLINK-007-b0	shows the link without a target		hole-as-empty	
+SYMLINK-008-b0	takes the name that a component of kind `..` or `.` announces, and loses its place		dots-with-names	choice; the record's notes name this as another sound reader's answer
+SYMLINK-011-b0	shows the version number in the target		version-shown	
+SYMLINK-012-b0	shows a link to nothing		link-to-nothing	
+SYMLINK-013-b0	shows a target of an unknown compression code		any-compression	
+SYMLINK-013-b1	reads half a character behind the component's end		half-characters	
+TAG-001-b0	refuses the descriptor for a reserved byte		tag-reserved-strict	too-strict
+TAG-002-b0	takes a primary volume descriptor of tag version 1		no-tag-check	
+TAG-003-b0	takes a tag without a covered length for unchecked		empty-tags-unchecked	
+TAG-004-b0	uses the main sequence although the checksum of its first tag is wrong, and shows the volume `Other` with the file `other`	reader word of UDF-INV-TAG-004: warn-continue => the driver takes the reserve sequence, as the record says, and logs the wrong checksum besides	no-tag-check	
+TAG-006-b0	takes the block for a file set descriptor although its tag names another kind		file-set-by-place	
+TAG-007-b0	uses a file set descriptor whose checksum over the content is wrong		no-tag-check	
+TAG-008-b0	computes the checksum past what the descriptor may cover	fsd at 258+0: crc_length => the break is this length: the checksum covers more than the block holds	tag-length-unchecked	
+UNIQUE-011-b0	gives the first file's data for the second, as their numbers are equal		one-by-number	
+VAT-001-b0	counts no entries in the table, takes its blocks for those of the partition below and shows an older folder		map-or-plain	
+VAT-002-b0	finds no entries behind the header, takes the blocks of the partition below for the virtual ones and shows an older folder		map-or-plain	
+VAT-003-b0	takes a block that the table has no entry for as one of the partition below, and mounts another root		vat-past-its-end	
+VAT-004-b0	mounts without a virtual allocation table		no-vat-needed	
+VAT-004-b1	finds no table in the last blocks, reads the partition below in its place and shows an older folder		map-or-plain	
+VAT-009-b0	takes the block of the same number below the table when the entry leads out of the partition, and shows an older folder		map-or-plain	
+VAT-012-b0	finds no partition for the table, reads the only one there is without it and shows an older folder		map-or-plain	
+VAT-013-b0	drops the table, whose form is not the map's, reads the partition below in its place and shows an older folder		map-or-plain	
+VAT-013-b1	refuses the table, as its file type belongs to the other form		vat-type-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+VAT-014-b0	refuses the table for its file type; the driver takes it		vat-type-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+VAT-014-b1	finds no table, reads the partition below in its place and shows an older folder		map-or-plain	
+VAT-015-b0	refuses the table as its trailer has another name		trailer-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+VAT-016-b0	drops a table with a short header, reads the partition below in its place and shows an older folder		map-or-plain	
+VAT-019-b0	cannot read the table, takes the partition below in its place and shows an older folder		map-or-plain	
+VAT-020-b0	finds no table whose tag fits, reads the partition below in its place and shows an older folder		map-or-plain	
+VAT-022-b0	mounts without the table and takes the blocks of the partition below for the virtual ones		no-vat-needed	
+VAT-024-b0	looks for the entries behind 152 bytes and the length of the use		vat-by-impl-length	
+VAT-025-b0	follows the previous table to this one, for ever		all-vats	
+VAT-025-b1	refuses the volume, as there is no table where this one names the previous		all-vats	
+VAT-029-b0	takes the block of the same number below the table for one that the newest table gives up, and shows an older volume		map-or-plain	
+VAT-029-b1	takes the table for one of the older form, as its file type says so		vat-form-by-type	choice; the record's notes name this as another sound reader's answer
+VDS-001-b0	follows a pointer that leads back to the sequence's start, for ever		pointers-for-ever	
+VDS-002-b0	opens the volume for writing		writes-any-contents	
+VDS-003-b0	reads with the block size that the descriptor names and finds nothing		block-size-of-lvd	choice; the record's notes name this as another sound reader's answer
+VDS-005-b0	reads the partition map although the table's length says there is none		table-length-ignored	
+VDS-008-b0	takes a primary volume descriptor whose tag names another block		no-tag-check	
+VDS-010-b0	takes the rest of the main sequence although it has no primary volume descriptor, and shows the volume `Other` with the file `other`; or never tries the reserve one		pvd-not-needed,main-only	
+VDS-011-b0	takes the missing logical volume descriptor from the reserve sequence and mounts		both-sequences	
+VDS-011-b1	takes the missing partition descriptor from the reserve sequence and mounts		both-sequences	
+VDS-012-b0	shows the volume's name from the reserve sequence		reserve-first	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+VDS-015-b0	refuses the volume, as the descriptor counts more extents than it has room for		free-count-strict	too-strict
+VDS-017-b0	shows bytes of an unknown compression code		any-compression	
+VDS-017-b1	reads 255 characters from a field of 32 bytes		volume-name-past-field	
+VDS-018-b0	mounts without any primary volume descriptor		pvd-not-needed	
+VDS-019-b0	reads the partition maps past the end of the descriptor sequence		table-length-ignored	
+VDS-022-b0	takes the first of two primary volume descriptors		first-descriptor	
+VDS-023-b0	takes the first of two logical volume descriptors		first-descriptor	judged: Linux shows nothing in which the wrong reader differs from it (against-linux.py --wrong)
+VDS-042-b0	takes the only partition there is for partition 1 and mounts		partition-zero	
+VDS-043-b0	refuses a volume without a name		volume-name-needed	too-strict
+VDS-044-b0	writes to a volume of an unknown domain		writes-any-domain	
+VDS-045-b0	writes to a volume that is marked as changed by a system that did not know its domain		writes-dirty-domain	
+VDS-051-b0	takes a map of the unknown type 3 for one of type 1		map-type-by-length	
+VDS-051-b1	refuses the volume for the map's length		map-length-strict	too-strict
+VDS-052-b0	takes a map of an unknown kind for a plain one		unknown-map-plain	
+VDS-054-b0	writes to a volume without an integrity descriptor		writes-without-integrity	
+VDS-054-b1	takes another descriptor for the integrity descriptor		lvid-by-place	
+VDS-071-b0	refuses the volume for month 13		volume-time-strict	too-strict
+VDS-072-b0	refuses the volume for free space of a broken length		free-length-strict	too-strict
+VRS-001-b0	mounts a disk whose recognition sequence names no version of the standard		recognition-ignored	
+VRS-005-b0	does not find the recognition sequence, as its first structure has another type		recognition-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+VRS-006-b0	does not find the recognition sequence, as a structure has version 0		recognition-strict	choice; the record's notes name this as another sound reader's answer; too-strict
+AD-028-b0	refuses /a, as the block that its next list should be in is no allocation extent descriptor; the driver takes the block's bytes for the list and returns the other file's 1024 bytes as the end of /a, without an error	content of /cases/UDF-INV-AD-028/a => the driver reads the list from the plain block, and the file ends in the other file's blocks: what the break is for	aed-tag-strict	choice; the record's notes name this as another sound reader's answer
+PMAP-054-b0	gives 8192 bytes of /cut with success, 4096 of the file and then zeros, as the extent lies in the partition and the image just ends; the driver reads the first half and fails at the second		zeros-past-the-end,sequences-inside,partition-inside	

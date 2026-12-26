@@ -1,0 +1,260 @@
+{
+ "slug": "udf-2k-r150-cdrw-objects-edit-open",
+ "purpose": "UDF 1.50 on a CD-RW whose partition has two maps, one with the sparing table and one without. The first block of the file is reached through the table and the second past it, so each lies where only the right map finds it.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--blocksize=2048",
+   "--label=r150-cdrw-objects-edit-open",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-AD-048"
+   ]
+  },
+  {
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,longad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-AD-048/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-AD-048/subject",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-AD-048/subject",
+    "--tag",
+    "both",
+    "--split",
+    "2048"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=494",
+    "map_table_length=70",
+    "maps=2",
+    "@504=0106010001"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pd",
+    "sector:3941",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:3941",
+    "--tag",
+    "both",
+    "number=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=494",
+    "map_table_length=70",
+    "maps=2",
+    "@504=0106010001"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pd",
+    "sector:101",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:101",
+    "--tag",
+    "both",
+    "number=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-AD-048/subject",
+    "--tag",
+    "both",
+    "ad1.partition=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:64",
+    "sector:288",
+    "--count",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "sector:293",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:68",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:0",
+    "--tag",
+    "both",
+    "@56=40000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:1",
+    "--tag",
+    "both",
+    "@56=40000000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-AD-048": "takes both blocks through the sparing table, or neither: one of the two is zeros"
+ }
+}

@@ -1,0 +1,134 @@
+{
+ "slug": "udf-2k-cdr-inv-vat-012",
+ "purpose": "Break of UDF-INV-VAT-012 (The partitionNum of the virtual partition map equals the partitionNumber of a partition descriptor of the volume (the one of the type 1 partition the VAT lives in)): partitionNum of the virtualPartitionMap of the partition map 1 of the logical volume descriptor of the main volume descriptor sequence = le16 0x0007; partitionNum of the virtualPartitionMap of the partition map 1 of the logical volume descriptor of the reserve volume descriptor sequence = le16 0x0007.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdr",
+   "--udfrev=0x0201",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048",
+   "--minblocks=4096"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VAT-012": "finds no partition for the table, reads the only one there is without it and shows an older folder"
+ },
+ "content": {
+  "/file": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "other",
+    "what": "the text the field editor put into the file's entry",
+    "sha256": "ae0ae8436858523cb7a01184a3aeb83252c110bb5f6d98a5211681d5dd7139fa"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "vat-file",
+    "file",
+    "8",
+    "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:1",
+    "lb:0:21"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "root",
+    "1",
+    "258",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "@372=15000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "@484=07"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "@484=07"
+   ]
+  }
+ ]
+}

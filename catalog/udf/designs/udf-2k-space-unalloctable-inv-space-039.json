@@ -1,0 +1,74 @@
+{
+ "slug": "udf-2k-space-unalloctable-inv-space-039",
+ "purpose": "Break of UDF-INV-SPACE-039 (Every extent of the unallocated space table lies inside the partition: its extPosition plus its length in blocks is at most the partitionLength of the partition descriptor): short_ad[0].extPosition of the allocation descriptors of the unallocated space entry of partition 0 = partitionLength - ((extLength & 0x3FFFFFFF) / logicalBlockSize) + 1.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--space=unalloctable",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-SPACE-039": "refuses the volume, as its table of free space names blocks behind the partition"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPACE-039"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPACE-039"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPACE-039"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPACE-039/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPACE-039/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-039"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-039"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_table",
+    "--tag",
+    "both",
+    "@44=+01000000"
+   ]
+  }
+ ]
+}

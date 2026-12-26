@@ -1,0 +1,150 @@
+{
+ "slug": "udf-2k-cdrw-sparing-unsorted",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a CD-RW with a sparable partition. The sparing table's entries are not in the order of the packets. SPARING.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=cdrw",
+   "--blocksize=2048",
+   "--label=cdrw-sparing-unsorted",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-SPARING-035"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPARING-035"
+   ]
+  },
+  {
+   "case": [
+    "UDF-SPARING-035"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPARING-035/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPARING-035/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-035"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:64",
+    "sector:288",
+    "--count",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-035"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:96",
+    "sector:320",
+    "--count",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-035"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:128",
+    "sector:352",
+    "--count",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-035"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:96",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-035"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:128",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-035"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:0",
+    "--tag",
+    "both",
+    "@56=600000004001000040000000200100008000000060010000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-035"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:1",
+    "--tag",
+    "both",
+    "@56=600000004001000040000000200100008000000060010000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-SPARING-035": "nothing differs where it stops at the first higher packet, as Linux does; one that expects order for a binary search misses entries"
+ }
+}

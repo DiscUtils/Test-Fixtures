@@ -1,0 +1,72 @@
+{
+ "slug": "udf-2k-inv-lvid-010",
+ "purpose": "Break of UDF-INV-LVID-010 (A partition that is not virtual, pseudo-overwritable or read-only has a real count in its freeSpaceTable entry, not the 'unknown' value 0xFFFFFFFF): freeSpaceTable[0] of the genericDesc of the last LVID of the integrity sequence = le32 0xFFFFFFFF.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-LVID-010": "shows 4294967295 free blocks"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-LVID-010"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-LVID-010"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-LVID-010"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-LVID-010/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-LVID-010/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-LVID-010"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-LVID-010"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "@80=ffffffff"
+   ]
+  }
+ ]
+}

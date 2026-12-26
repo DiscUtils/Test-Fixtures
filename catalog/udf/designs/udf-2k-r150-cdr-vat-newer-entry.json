@@ -1,0 +1,194 @@
+{
+ "slug": "udf-2k-r150-cdr-vat-newer-entry",
+ "purpose": "A UDF 1.50 write-once disc whose last recorded block holds a newer entry of a file that no allocation table names yet; the table's own entry is one block before it.",
+ "configuration": {
+  "size": "4M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=cdr",
+   "--udfrev=0x0150",
+   "--blocksize=2048",
+   "--minblocks=2048",
+   "--label=vat",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "content": {
+  "/file": [
+   {
+    "offset": 0,
+    "length": 82,
+    "kind": "other",
+    "what": "the text the field editor put into the file's entry",
+    "sha256": "b806a4dad3f51e7326efcc8f289b655289e6804087663cc4a362a272c42da380"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-302"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:1788",
+    "--tag",
+    "none",
+    "@0=000000000100000003000000002a554446205669727475616c20416c6c6f632054626c005001040500000000ffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-302"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "vat",
+    "--tag",
+    "both",
+    "--form",
+    "long",
+    "--size",
+    "48",
+    "0:48:1788:0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-302"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "blocks=1",
+    "@258=01000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-302"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "make",
+    "lb:1:2",
+    "fe",
+    "--tag",
+    "both",
+    "icb.strategy=4",
+    "icb.max_entries=1",
+    "icb.file_type=5",
+    "icb.flags=3",
+    "links=1",
+    "permissions=0x1084",
+    "unique_id=17",
+    "size=82",
+    "ad_length=82",
+    "tag.crc_length=242",
+    "@176=412066696c6520656e74727920696e20746865207669727475616c20706172746974696f6e3a2069747320626c6f636b2069732074686520746869726420656e747279206f6620746865207461626c652e0a",
+    "impl_ident.ident=*Linux UDFFS",
+    "impl_ident.suffix=hex:0405000000000000",
+    "atime=hex:7810ea070c15000000000000",
+    "mtime=hex:7810ea070c15000000000000",
+    "ctime=hex:7810ea070c15000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-302"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-add",
+    "/",
+    "-1",
+    "8:file",
+    "2:1",
+    "icb.use=hex:000011000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-302"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "unique_id=18",
+    "iu.files=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-302"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "vat",
+    "lb:0:1789",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-302"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:1:2",
+    "lb:0:1790"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-302"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:1790",
+    "--tag",
+    "both",
+    "@176=41206e657765722066696c6520656e7472792074686174206e6f207461626c65206e616d65733a206120726561646572206f662074686520766f6c756d65206e6576657220736565732069742e0a41206e65"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAT-302": "takes the file entry in the last block for the table: no file opens"
+ }
+}

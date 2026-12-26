@@ -1,0 +1,85 @@
+{
+ "slug": "udf-2k-inv-ad-007",
+ "purpose": "Break of UDF-INV-AD-007 (The partitionReferenceNum of a long_ad extent location is smaller than the number of partitions of the logical volume): extLocation.partitionReferenceNum of the long_ad (the first allocation descriptor of path /f) = le16 number of partition maps of the logical volume.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-AD-007": "takes the only partition there is for partition 1 and returns data that the address does not name"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-AD-007"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-AD-007"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-007"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,longad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-AD-007/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-AD-007/f",
+    "--size",
+    "512"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-AD-007/f",
+    "--tag",
+    "both",
+    "ad0.partition=1"
+   ]
+  }
+ ]
+}

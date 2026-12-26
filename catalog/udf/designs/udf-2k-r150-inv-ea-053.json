@@ -1,0 +1,104 @@
+{
+ "slug": "udf-2k-r150-inv-ea-053",
+ "purpose": "Break of UDF-INV-EA-053 (When a file entry's extendedAttrICB is non-zero, it names a block that holds a file entry of ICB file type 8 (an extended attribute file) with an extended attribute header descriptor): extendedAttrICB.extLength of the fileEntry of the file entry of path /f (FE) = le32 block size; extendedAttrICB.logicalBlockNum of the fileEntry of the file entry of path /f (FE) = le32 Y (the 50th free block of partition 0, as how defines it); extendedAttrICB.partitionReferenceNum of the fileEntry of the file entry of path /f (FE) = le16 0.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-EA-053": "opens the block that the attribute address names, where there is no entry, and refuses the file"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-EA-053"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-EA-053"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-EA-053"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-EA-053"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-EA-053/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-EA-053/f",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-053"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-INV-EA-053/f",
+    "--tag",
+    "both",
+    "--impl",
+    "24",
+    "--app",
+    "24",
+    "header"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-053"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-053"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-EA-053/f",
+    "--tag",
+    "both",
+    "ea_icb=2048:58:0"
+   ]
+  }
+ ]
+}

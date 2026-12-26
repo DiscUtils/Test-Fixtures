@@ -1,0 +1,84 @@
+{
+ "slug": "udf-2k-r150-inv-fe-010",
+ "purpose": "Break of UDF-INV-FE-010 (The partitionReferenceNum of an entry's ICB location is less than the number of partitions of the logical volume): icb.extLocation.partitionReferenceNum of the fileIdentDesc of name f1 in directory / (icb long_ad of the FID) = le16 number of partitions of the logical volume.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FE-010": "takes the only partition there is for partition 1 and opens an entry that the name does not lead to"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FE-010"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FE-010"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-010"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-010"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FE-010/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FE-010/f1",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-010"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-010"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-INV-FE-010",
+    "1",
+    "icb.partition=1"
+   ]
+  }
+ ]
+}

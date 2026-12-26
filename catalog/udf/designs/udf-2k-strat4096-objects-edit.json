@@ -1,0 +1,874 @@
+{
+ "slug": "udf-2k-strat4096-objects-edit",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk (strategy 4096). Objects in a folder of their own for each case, each changed by the field editor to the form of its case: FTYPE, ICB.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--strategy=4096",
+   "--label=strat4096-objects-edit",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "content": {
+  "/cases/UDF-FTYPE-004/subject": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "identity": "/cases/UDF-FTYPE-004/subject"
+   }
+  ],
+  "/cases/UDF-ICB-002/subject": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "identity": "/cases/UDF-ICB-002/subject"
+   }
+  ],
+  "/cases/UDF-ICB-002/subject-2": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "identity": "/cases/UDF-ICB-002/v3"
+   }
+  ],
+  "/cases/UDF-ICB-002/v2": null,
+  "/cases/UDF-ICB-002/v3": null
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-FTYPE-004",
+    "UDF-ICB-002",
+    "UDF-ICB-004",
+    "UDF-ICB-020"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FTYPE-004",
+    "$MOUNT/cases/UDF-ICB-002",
+    "$MOUNT/cases/UDF-ICB-004",
+    "$MOUNT/cases/UDF-ICB-020"
+   ]
+  },
+  {
+   "case": [
+    "UDF-ICB-020"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-ICB-020/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-ICB-020/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FTYPE-004",
+    "UDF-ICB-002",
+    "UDF-ICB-004"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,longad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FTYPE-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-FTYPE-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-FTYPE-004/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-ICB-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-ICB-002/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-ICB-002/subject-2",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-ICB-002/subject-2",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-ICB-002/v2",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-ICB-002/v2",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-ICB-002/v3",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-ICB-002/v3",
+    "--size",
+    "1000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-ICB-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-ICB-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-ICB-004/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FTYPE-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3310:2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FTYPE-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "path:/cases/UDF-FTYPE-004/subject",
+    "lb:0:3310",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FTYPE-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:3310",
+    "--tag",
+    "both",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FTYPE-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "make",
+    "lb:0:3311",
+    "ie",
+    "--tag",
+    "both",
+    "icb.prior=1",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2",
+    "icb.file_type=3",
+    "indirect=2048:[path:/cases/UDF-FTYPE-004/subject]:0:000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FTYPE-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-FTYPE-004/subject",
+    "--tag",
+    "both",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FTYPE-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-FTYPE-004",
+    "1",
+    "icb=2048:3310:0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FTYPE-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-FTYPE-004/subject",
+    "--tag",
+    "both",
+    "--size",
+    "1000",
+    "0:1000:[ad:0:/cases/UDF-FTYPE-004/subject]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3320:2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "path:/cases/UDF-ICB-002/subject",
+    "lb:0:3320",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:3320",
+    "--tag",
+    "both",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "make",
+    "lb:0:3321",
+    "ie",
+    "--tag",
+    "both",
+    "icb.prior=1",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2",
+    "icb.file_type=3",
+    "indirect=2048:[path:/cases/UDF-ICB-002/subject]:0:000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-ICB-002/subject",
+    "--tag",
+    "both",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-ICB-002",
+    "1",
+    "icb=2048:3320:0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-ICB-002/subject",
+    "--tag",
+    "both",
+    "--size",
+    "1000",
+    "0:1000:[ad:0:/cases/UDF-ICB-002/subject]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3340:6"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "path:/cases/UDF-ICB-002/subject-2",
+    "lb:0:3342",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:3342",
+    "--tag",
+    "both",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2",
+    "size=2000",
+    "object_size=2000",
+    "blocks=1",
+    "ad0.length=2000",
+    "ad0.block=[ad:0:/cases/UDF-ICB-002/v2]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "path:/cases/UDF-ICB-002/subject-2",
+    "lb:0:3344",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:3344",
+    "--tag",
+    "both",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2",
+    "size=1000",
+    "object_size=1000",
+    "blocks=1",
+    "ad0.length=1000",
+    "ad0.block=[ad:0:/cases/UDF-ICB-002/v3]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "to-fe",
+    "/cases/UDF-ICB-002/subject-2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "path:/cases/UDF-ICB-002/subject-2",
+    "lb:0:3340",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:3340",
+    "--tag",
+    "both",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "make",
+    "lb:0:3341",
+    "ie",
+    "--tag",
+    "both",
+    "icb.prior=1",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2",
+    "icb.file_type=3",
+    "indirect=2048:3342:0:000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "make",
+    "lb:0:3343",
+    "ie",
+    "--tag",
+    "both",
+    "icb.prior=1",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2",
+    "icb.file_type=3",
+    "indirect=2048:3344:0:000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "give",
+    "0:[path:/cases/UDF-ICB-002/subject-2]:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-ICB-002",
+    "2",
+    "icb=2048:3340:0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "give",
+    "0:[path:/cases/UDF-ICB-002/v3]:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-remove",
+    "/cases/UDF-ICB-002",
+    "4"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "give",
+    "0:[path:/cases/UDF-ICB-002/v2]:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-remove",
+    "/cases/UDF-ICB-002",
+    "3"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "count",
+    "-2",
+    "0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3300:2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "path:/cases/UDF-ICB-004/subject",
+    "lb:0:3300",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:3300",
+    "--tag",
+    "both",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "make",
+    "lb:0:3301",
+    "ie",
+    "--tag",
+    "both",
+    "icb.prior=1",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2",
+    "icb.file_type=3",
+    "indirect=0:[path:/cases/UDF-ICB-004/subject]:0:000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-ICB-004/subject",
+    "--tag",
+    "both",
+    "--size",
+    "1000",
+    "0:1000:[ad:0:/cases/UDF-ICB-004/subject]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-ICB-004/subject",
+    "--tag",
+    "both",
+    "icb.strategy=4096",
+    "icb.strategy_param=1",
+    "icb.max_entries=2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-ICB-004",
+    "1",
+    "icb=2048:3300:0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:1200:2048"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3330:2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "path:/cases/UDF-ICB-020/subject",
+    "lb:0:3330",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "give",
+    "0:[path:/cases/UDF-ICB-020/subject]:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-ICB-020",
+    "1",
+    "icb=2048:3330:0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ICB-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "chain",
+    "/cases/UDF-ICB-020/subject",
+    "1024",
+    "1200"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-ICB-002": "reads the first entry: 3000 bytes instead of the 1000 of the one the indirect entry leads to; with three entries in the chain it shows 2000 bytes after one indirect entry, or the file entry's data under the last entry's size, as NetBSD",
+  "UDF-ICB-004": "follows an indirect entry of length 0: 1000 bytes instead of 3000",
+  "UDF-ICB-020": "stops following below 1024 steps: the file does not open"
+ }
+}

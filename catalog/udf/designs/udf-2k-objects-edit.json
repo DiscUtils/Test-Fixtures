@@ -1,0 +1,218 @@
+{
+ "slug": "udf-2k-objects-edit",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk (ad inicb). Objects in a folder of their own for each case, each changed by the field editor to the form of its case: FID, STREAM.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=objects-edit",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-FID-022",
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-022",
+    "$MOUNT/cases/UDF-STREAM-020"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FID-022"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-022/subject"
+   ]
+  },
+  {
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-STREAM-020/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-STREAM-020/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-STREAM-020/streams"
+   ]
+  },
+  {
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-STREAM-020/streams/s1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-STREAM-020/streams/s1",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FID-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-FID-022/subject",
+    "0",
+    "characteristics=0",
+    "name=8:x"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-020/streams/s1",
+    "--tag",
+    "both",
+    "icb.flags=8195"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-add",
+    "/cases/UDF-STREAM-020/streams",
+    "0",
+    "",
+    "/cases/UDF-STREAM-020/subject",
+    "characteristics=10"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-remove",
+    "/cases/UDF-STREAM-020/streams",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-020/streams",
+    "--tag",
+    "both",
+    "icb.file_type=13",
+    "links=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-020/subject",
+    "--tag",
+    "both",
+    "object_size=3300",
+    "streams=2048:[path:/cases/UDF-STREAM-020/streams]:0:000000000000",
+    "links=2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-remove",
+    "/cases/UDF-STREAM-020",
+    "2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-020",
+    "--tag",
+    "both",
+    "links=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-STREAM-020"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "count",
+    "-1",
+    "-1"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-FID-022": "takes the first entry for the parent without looking at its bit: the name x is missing",
+  "UDF-STREAM-020": "reads the embedded names of the stream directory as addresses, or lists them among the folder's names"
+ }
+}

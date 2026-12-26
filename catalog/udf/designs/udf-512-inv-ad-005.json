@@ -1,0 +1,117 @@
+{
+ "slug": "udf-512-inv-ad-005",
+ "purpose": "Break of UDF-INV-AD-005 (The lengthAllocDescs of an allocation extent descriptor is at most block size - 24 (24 = the descriptor header: tag 16, previousAllocationExtentLocation 4, lengthAllocDescs 4), so header plus descriptors fit in the block; except 0xFFFFFFF8, left by a preallocation discard at an allocation extent descriptor boundary (Linux up to v6.1, UDF-AD-129), and the block number (extPosition, bytes 20-23) of a short_ad written over the descriptor header at byte 16 (Linux about v4.5 to v5.11, UDF-AD-128)): lengthAllocDescs of the allocExtDesc 0 of path /a = le32 block size - 24 + 1.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "shows": {
+  "UDF-INV-AD-005": "reads descriptors past the end of the allocation extent's block, or drops the rest of the file without an error"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-AD-005"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-AD-005"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-005"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-AD-005/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-AD-005/a",
+    "--size",
+    "19456"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3000:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-INV-AD-005/a",
+    "--tag",
+    "both",
+    "--form",
+    "short",
+    "--split",
+    "512",
+    "--aed",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "aed:0:/cases/UDF-INV-AD-005/a",
+    "--tag",
+    "both",
+    "ad_length=489"
+   ]
+  }
+ ]
+}

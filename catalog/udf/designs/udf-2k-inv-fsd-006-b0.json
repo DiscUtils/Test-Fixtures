@@ -1,0 +1,101 @@
+{
+ "slug": "udf-2k-inv-fsd-006-b0",
+ "purpose": "Break of UDF-INV-FSD-006 (The location of the file set descriptor in the LVD's logicalVolContentsUse long_ad lies inside the partition named by its partition reference: logicalBlockNum is less than that partition's length in blocks): logicalVolContentsUse.extLocation.logicalBlockNum of the logicalVolDesc (the descriptor with tag identifier 6 of the main volume descriptor sequence) = le32 0x7FFFFFF0; logicalVolContentsUse.extLocation.logicalBlockNum of the logicalVolDesc (the descriptor with tag identifier 6 of the reserve volume descriptor sequence) = le32 0x7FFFFFF0.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FSD-006": "computes the place with 32 bits and mounts another file set"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FSD-006"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FSD-006"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FSD-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FSD-006/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FSD-006/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FSD-006"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "fsd",
+    "2147483632",
+    "241"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FSD-006"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FSD-006"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "fsd=2048:2147483632:0:000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FSD-006"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "fsd=2048:2147483632:0:000000000000"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "slug": "udf-512-spartable-refuses",
+ "purpose": "UDF 2.01 with 512-byte blocks as mkudffs formats a hard disk of 8192 blocks with two sparing tables. The volume's own structures, as that program leaves them: SPARING.",
+ "configuration": {
+  "size": "4M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--new-file",
+   "--spartable=2",
+   "--udfrev=0x0201",
+   "--label=512-spartable-refuses",
+   "--uuid=0123456789abcdef",
+   "$IMG",
+   "8192"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "sparing at 144+0: crc_length",
+   "reason": "the case: the table is longer than a block, so its CRC covers more than the block that holds the tag"
+  },
+  {
+   "text": "sparing at 8174+0: crc_length",
+   "reason": "the second copy of the same table"
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-032"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "spare-file",
+    "subject",
+    "200",
+    "64"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-SPARING-032": "reads the first block of each table only: the entries from the 57th on are missed, and the file shows old text there"
+ }
+}

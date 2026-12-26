@@ -1,0 +1,78 @@
+{
+ "slug": "udf-2k-inv-name-002",
+ "purpose": "Break of UDF-INV-NAME-002 (A file identifier with compression ID 16 holds an even number of bytes after the compression ID byte (two bytes per character). The exception is the odd count that ends in a lone '?' (0x3F) byte, written by Linux up to v4.5 for a non-BMP character or broken UTF-8 (UDF-NAME-095).): lengthFileIdent of the fileIdentDesc of the FID of name U+0394 'a' in directory / = 4.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "content of /cases/UDF-INV-NAME-002/Δa",
+   "reason": "the driver leaves an entry out of the list when it cannot decode the name (dir.c udf_readdir), which is what the break causes"
+  }
+ ],
+ "shows": {
+  "UDF-INV-NAME-002": "reads half a character behind the name's end"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-NAME-002"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-NAME-002"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-NAME-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-NAME-002/Δa",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-NAME-002/Δa",
+    "--size",
+    "6"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-NAME-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-NAME-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-INV-NAME-002",
+    "1",
+    "name_length=4"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "slug": "udf-2k-inv-vds-012",
+ "purpose": "Break of UDF-INV-VDS-012 (The reserve volume descriptor sequence repeats the descriptors of the main sequence (the same logical volume descriptor and partition descriptor contents)): logicalVolIdent of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the reserve volume descriptor sequence = byte 0x58 ('X', the first character after the compression id at 84).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VDS-012": "shows the volume's name from the reserve sequence"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-VDS-012"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-VDS-012"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-VDS-012"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-VDS-012/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-VDS-012/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "logical_volume_ident=hex:0858696e75785544460000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009"
+   ]
+  }
+ ]
+}

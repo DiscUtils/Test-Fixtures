@@ -1,0 +1,74 @@
+{
+ "slug": "udf-2k-cdrw-r150-st2-inv-space-043",
+ "purpose": "Break of UDF-INV-SPACE-043 (On a UDF 1.50 volume with a sparable partition the Non-Allocatable Space List is a file Non-Allocatable Space in the root directory, hidden (FID characteristics bit 0, ICB flags bit 10 system), with informationLength zero and allocation descriptors of type 1 (allocated, not recorded) only.): fileCharacteristics of the fileIdentDesc of the FID of name Non-Allocatable Space in directory / = 0x00 (hidden bit cleared; base 0x01).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--spartable=2",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-SPACE-043": "hides the list of blocks by its name, although its entry does not say so"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPACE-043"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPACE-043"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPACE-043"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPACE-043/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPACE-043/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-043"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPACE-043"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/",
+    "1",
+    "characteristics=0"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "slug": "udf-2k-inv-tag-002",
+ "purpose": "Break of UDF-INV-TAG-002 (The descVersion field of a descriptor tag is 2 or 3; the writer-made exceptions are the unallocated space entry linux v2.6.34 to v4.1 rewrites with tag version 0 (UDF-SPACE-071) and the terminating descriptor wrudf writes after its LVID in the integrity sequence, with descVersion 0 (a variant of UDF-LVID-124)): descVersion of the primaryVolDesc (tag identifier 1) at position 0 of the main volume descriptor sequence (tag, bytes 0-15) = le16 1; descVersion of the primaryVolDesc (tag identifier 1) at position 0 of the reserve volume descriptor sequence (tag, bytes 0-15) = le16 1.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-TAG-002": "takes a primary volume descriptor of tag version 1"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-TAG-002"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-TAG-002"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-TAG-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-TAG-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-TAG-002/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-TAG-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-TAG-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pvd",
+    "--tag",
+    "both",
+    "tag.version=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-TAG-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pvd",
+    "--tag",
+    "both",
+    "tag.version=1"
+   ]
+  }
+ ]
+}

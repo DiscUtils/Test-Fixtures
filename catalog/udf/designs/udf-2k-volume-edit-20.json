@@ -1,0 +1,311 @@
+{
+ "slug": "udf-2k-volume-edit-20",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: SPACE.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=volume-edit-20",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "checker word of UDF-SPACE-026: no-change",
+   "reason": "the record's warning is about anchors missing at the end of its longer image; this disk keeps them, with the second partition inside it"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "UDF-SPACE-026",
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPACE-026",
+    "$MOUNT/cases/UDF-PMAP-038"
+   ]
+  },
+  {
+   "case": [
+    "UDF-SPACE-026"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPACE-026/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPACE-026/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,longad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-PMAP-038/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-PMAP-038/subject",
+    "--size",
+    "2048"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-026"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:td",
+    "sector:102",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-026"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "make",
+    "sector:3952",
+    "sbd",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-026"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:3952",
+    "--tag",
+    "both",
+    "tag.location=0",
+    "bits=64",
+    "bytes=8",
+    "@24=feffffffffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-026"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=436",
+    "map_table_length=12",
+    "maps=2",
+    "@446=0106010001"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-026"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pd",
+    "sector:101",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-026"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:101",
+    "--tag",
+    "both",
+    "vdsn=6",
+    "number=1",
+    "@65=02",
+    "start=3952",
+    "length=64"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "sector:101",
+    "sector:120",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "sector:98",
+    "sector:101",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "sector:120",
+    "sector:98",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "sector:120"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:[ad:0:/cases/UDF-PMAP-038/subject]",
+    "sector:3984"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:[ad:0:/cases/UDF-PMAP-038/subject]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "give",
+    "0:[ad:0:/cases/UDF-PMAP-038/subject]:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-PMAP-038/subject",
+    "--tag",
+    "both",
+    "--form",
+    "long",
+    "0:2048:32:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-038"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:3952",
+    "--tag",
+    "both",
+    "@24=fefffffffeffffff"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-SPACE-026": "adds the second partition's free blocks",
+  "UDF-PMAP-038": "binds the maps to the partition descriptors by their order: the root is looked for in the other partition"
+ }
+}

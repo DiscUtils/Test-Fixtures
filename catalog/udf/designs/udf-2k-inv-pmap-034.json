@@ -1,0 +1,102 @@
+{
+ "slug": "udf-2k-inv-pmap-034",
+ "purpose": "Break of UDF-INV-PMAP-034 (The volume descriptor sequence holds at least one partition descriptor, so that partition map 0 names a partition): descTag.tagIdentifier (main sequence) of the partitionDesc of the partition descriptor of partition 0 (the descriptor with tag identifier 5 in the main volume descriptor sequence) = le16 0; descTag.tagIdentifier (reserve sequence) of the partitionDesc of the partition descriptor of partition 0 in the reserve volume descriptor sequence = le16 0.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-PMAP-034": "reads a partition from block 0 on, as no descriptor says where it starts"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-PMAP-034"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-PMAP-034"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-PMAP-034"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-PMAP-034/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-PMAP-034/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-034"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "fsd",
+    "1",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-034"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-034"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pd",
+    "--tag",
+    "both",
+    "tag.ident=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-034"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pd",
+    "--tag",
+    "both",
+    "tag.ident=0"
+   ]
+  }
+ ]
+}

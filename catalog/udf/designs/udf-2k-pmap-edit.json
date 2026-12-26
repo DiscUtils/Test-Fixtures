@@ -1,0 +1,95 @@
+{
+ "slug": "udf-2k-pmap-edit",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: PMAP.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=pmap-edit",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-PMAP-012"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-PMAP-012"
+   ]
+  },
+  {
+   "case": [
+    "UDF-PMAP-012"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-PMAP-012/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-PMAP-012/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pd",
+    "sector:101",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:101",
+    "--tag",
+    "both",
+    "vdsn=3",
+    "start=+4294967232"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:98",
+    "--tag",
+    "both",
+    "vdsn=10",
+    "length=+4294967295"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-PMAP-012": "lets the later descriptor win, whatever the sequence numbers: every block is 64 off and nothing is found"
+ }
+}

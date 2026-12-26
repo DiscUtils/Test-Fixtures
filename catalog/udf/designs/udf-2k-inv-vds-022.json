@@ -1,0 +1,151 @@
+{
+ "slug": "udf-2k-inv-vds-022",
+ "purpose": "Break of UDF-INV-VDS-022 (A volume descriptor sequence has exactly one prevailing PVD, and its primaryVolDescNum is 0 (when there are several, only one has 0)): descTag.tagLocation of the terminatingDesc (tag identifier 8) at position 6 of the main volume descriptor sequence (block 102, the copy of the TD) = le32 102; descTag.tagLocation of the primaryVolDesc at position 5 of the main volume descriptor sequence (block 101) = le32 101; primaryVolDescNum of the primaryVolDesc at position 5 of the main volume descriptor sequence (block 101: a copy of the PVD at block 96 with tagLocation 101, standing where the TD was; the TD is copied to block 102) = le32 1; volDescSeqNum of the primaryVolDesc at position 5 of the main volume descriptor sequence (block 101) = le32 volDescSeqNum + 1; volIdent of the primaryVolDesc at position 5 of the main volume descriptor sequence (block 101) = d-string of 32 bytes: byte 0 = 0x08, byte 1 = 'B', 29 zero bytes, last byte = 2 (the length byte); descTag.tagLocation of the terminatingDesc (tag identifier 8) at position 6 of the reserve volume descriptor sequence (reserve start + 6, the copy of the reserve TD) = le32 (first block of the reserve extent + 6: 3942 on this base); descTag.tagLocation of the primaryVolDesc at position 5 of the reserve volume descriptor sequence (reserve start + 5) = le32 (first block of the reserve extent + 5: 3941 on this base); primaryVolDescNum of the primaryVolDesc at position 5 of the reserve volume descriptor sequence (reserve start + 5: the copy of the reserve PVD) = le32 1; volDescSeqNum of the primaryVolDesc at position 5 of the reserve volume descriptor sequence (reserve start + 5) = le32 volDescSeqNum + 1; volIdent of the primaryVolDesc at position 5 of the reserve volume descriptor sequence (reserve start + 5) = d-string of 32 bytes: byte 0 = 0x08, byte 1 = 'B', 29 zero bytes, last byte = 2 (the length byte).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VDS-022": "takes the first of two primary volume descriptors"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-VDS-022"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-VDS-022"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-VDS-022"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-VDS-022/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-VDS-022/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:td",
+    "sector:102",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:td",
+    "sector:3942",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pvd",
+    "sector:3941",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:3941",
+    "--tag",
+    "both",
+    "vdsn=2",
+    "number=1",
+    "volume_ident=hex:0842000000000000000000000000000000000000000000000000000000000002"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pvd",
+    "sector:101",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:101",
+    "--tag",
+    "both",
+    "vdsn=2",
+    "number=1",
+    "volume_ident=hex:0842000000000000000000000000000000000000000000000000000000000002"
+   ]
+  }
+ ]
+}

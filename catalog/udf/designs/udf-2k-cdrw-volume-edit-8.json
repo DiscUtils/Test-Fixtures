@@ -1,0 +1,119 @@
+{
+ "slug": "udf-2k-cdrw-volume-edit-8",
+ "purpose": "A rewritable disc whose one replaced packet lies behind the end of the partition and of the volume. The root and the file are in that packet and their old place is blank, so a reader must take the address as one of the disk.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=cdrw",
+   "--blocksize=2048",
+   "--label=cdrw-volume-edit-8",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-SPARING-015"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPARING-015"
+   ]
+  },
+  {
+   "case": [
+    "UDF-SPARING-015"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPARING-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPARING-015/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-015"
+   ],
+   "argv": [
+    "truncate",
+    "--size",
+    "8454144",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-015"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:96",
+    "sector:4096",
+    "--count",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-015"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:96",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-015"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:0",
+    "--tag",
+    "both",
+    "@56=6000000000100000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPARING-015"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:1",
+    "--tag",
+    "both",
+    "@56=6000000000100000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-SPARING-015": "adds the partition's start to the address: past the end of the disk"
+ }
+}

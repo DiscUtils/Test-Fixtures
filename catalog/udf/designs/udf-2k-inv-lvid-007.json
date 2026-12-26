@@ -1,0 +1,79 @@
+{
+ "slug": "udf-2k-inv-lvid-007",
+ "purpose": "Break of UDF-INV-LVID-007 (The LVID's lengthOfImpUse is at least 46, the size of the logicalVolIntegrityDescImpUse structure (impIdent, the identifier of the implementation that last wrote the LVID, numFiles, numDirs, minUDFReadRev, minUDFWriteRev, maxUDFWriteRev)): lengthOfImpUse of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 0; numFiles (behind the implementation use area, which is now empty) of the genericDesc (the logical volume integrity descriptor, last of the integrity sequence) = le32 0x11111111; numDirs (behind the area) of the genericDesc (the logical volume integrity descriptor, last of the integrity sequence) = le32 0x22222222.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "disagreement: {\"path\": \"/\", \"fact\": \"files\"",
+   "reason": "the driver takes the counts from behind the area's end without a look at its length (super.c udf_sb_lvidiu); the dump gives none"
+  }
+ ],
+ "shows": {
+  "UDF-INV-LVID-007": "shows 286331153 files and 572662306 folders, numbers that lie behind the end of the integrity descriptor's own use; or refuses the volume, as that use is too short"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-LVID-007"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-LVID-007"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-LVID-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-LVID-007/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-LVID-007/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-LVID-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-LVID-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "impl_length=0",
+    "@120=1111111122222222"
+   ]
+  }
+ ]
+}

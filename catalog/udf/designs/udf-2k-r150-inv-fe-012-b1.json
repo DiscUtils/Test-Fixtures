@@ -1,0 +1,85 @@
+{
+ "slug": "udf-2k-r150-inv-fe-012-b1",
+ "purpose": "Break of UDF-INV-FE-012 (informationLength of a file entry or extended file entry equals the sum of the information lengths of its allocation descriptors, up to the rounding of the last extent to a block; except the writer-made mismatches: a hole of 1 GiB or more overflowed into type 3 (Linux up to v2.6.17, UDF-AD-070); descriptors missing or wrong after extending a file with no extents (Linux up to v2.6.17, UDF-AD-071); a directory or a file whose extents stop short of informationLength (Linux v2.6.12 to v2.6.24, UDF-FID-070; Linux v2.6.25 to v2.6.37, a whole block uncovered after an extent merge, UDF-FID-272; Linux up to v5.2, UDF-AD-035); extents of a file shorter than informationLength inside the last block after truncate grew it within that block (Linux up to v5.2, UDF-AD-130); a last extent of the block-rounded old length plus the new length modulo the block size (Linux v5.3 to v6.1, UDF-AD-120); allocated, unrecorded (type 1) extents past informationLength, after a rounded recorded extent (Linux v2.6.12 to v6.2, UDF-AD-121), at close (Linux v3.18 and v2.6.12 to v2.6.21, UDF-AD-123) or after a hole (Linux v2.6.12 to v6.1, UDF-AD-124); and the wrong second length of two merged over-long extents (Linux v2.6.12 to v6.2, UDF-AD-125)): informationLength of the fileEntry (the file entry of path /f1 (FE and EFE: same offset)) = le64 informationLength / 2.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FE-012": "returns all bytes of the extents, not the recorded size"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FE-012"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FE-012"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-012"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-012"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FE-012/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FE-012/f1",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FE-012/f1",
+    "--tag",
+    "both",
+    "size=1000"
+   ]
+  }
+ ]
+}

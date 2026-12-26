@@ -1,0 +1,107 @@
+{
+ "slug": "udf-2k-r150-inv-fe-017",
+ "purpose": "Break of UDF-INV-FE-017 (lengthExtendedAttr of a file entry or extended file entry is a multiple of 4): lengthExtendedAttr of the fileEntry (the file entry of path /f1 (FE, tag 261; EFE, tag 266: offset 208)) = le32 1; descCRCLength of the fileEntry (the file entry of path /f1 (FE and EFE: same offset)), tag = le16 descCRCLength + 1.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "content of /cases/UDF-INV-FE-017/f1 at 0",
+   "reason": "the driver reads the descriptors one byte late: the file shows the space bitmap, block 0 of the partition"
+  }
+ ],
+ "shows": {
+  "UDF-INV-FE-017": "rounds the attributes' length up, looks for a block outside the volume and gives nothing, where the driver gives data"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FE-017"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FE-017"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-017"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FE-017/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FE-017/f1",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-017"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-017"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FE-017/f1",
+    "--tag",
+    "none",
+    "@184=00"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-017"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FE-017/f1",
+    "--tag",
+    "both",
+    "ea_length=1",
+    "tag.crc_length=+1"
+   ]
+  }
+ ]
+}

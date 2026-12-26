@@ -1,0 +1,73 @@
+{
+ "slug": "udf-2k-inv-vrs-005",
+ "purpose": "Break of UDF-INV-VRS-005 (Every volume structure descriptor of the VRS (BEA01, NSR02 or NSR03, and TEA01) has structType 0 (byte 0)): structType of the beginningExtendedAreaDesc of the volume structure descriptor at slot 0 (byte 32768) of the volume recognition sequence = 0x01.",
+ "configuration": {
+  "size": "2M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VRS-005": "does not find the recognition sequence, as its first structure has another type"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-VRS-005"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-VRS-005"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-VRS-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-VRS-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-VRS-005/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VRS-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VRS-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:16",
+    "--tag",
+    "crc",
+    "@0=01"
+   ]
+  }
+ ]
+}

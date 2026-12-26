@@ -1,0 +1,103 @@
+{
+ "slug": "udf-2k-inv-anchor-003",
+ "purpose": "Break of UDF-INV-ANCHOR-003 (A volume holds at least one valid anchor volume descriptor pointer, at sector 256, at last block minus 256 or at the last block (or at sector 512 on open media)): descTag.tagIdent of the anchorVolDescPtr at the sector 256 of the volume = le16: 0; descTag.tagIdent of the anchorVolDescPtr at the sector 3839 of the volume = le16: 0; descTag.tagIdent of the anchorVolDescPtr at the sector 4095 of the volume = le16: 0.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-ANCHOR-003": "takes the block at 256 for an anchor although its tag has no kind, and mounts"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-ANCHOR-003"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-ANCHOR-003"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-ANCHOR-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-ANCHOR-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-ANCHOR-003/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:256",
+    "--tag",
+    "both",
+    "tag.ident=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:3839",
+    "--tag",
+    "both",
+    "tag.ident=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:4095",
+    "--tag",
+    "both",
+    "tag.ident=0"
+   ]
+  }
+ ]
+}

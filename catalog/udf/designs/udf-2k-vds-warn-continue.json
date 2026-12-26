@@ -1,0 +1,69 @@
+{
+ "slug": "udf-2k-vds-warn-continue",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: VDS.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=vds-warn-continue",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "reader word of UDF-VDS-032",
+   "reason": "the driver refuses the read-write mount (linux:fs/udf/super.c:834-835, as the record says), so the word is read-only-only and warn-continue stands beside it (rules.md section 3). The record is on the list for the catalog run"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "UDF-VDS-032"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-VDS-032"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VDS-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VDS-032/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VDS-032/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VDS-032"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "@216=01"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VDS-032": "nothing can differ in a read; a reader that writes to the volume leaves out the dirty bit"
+ }
+}

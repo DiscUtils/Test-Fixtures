@@ -1,0 +1,78 @@
+{
+ "slug": "udf-2k-lvid-behind-td",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. An old integrity descriptor with other counts stands behind the one that ends the sequence. LVID.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=lvid-behind-td",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-LVID-123"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-LVID-123"
+   ]
+  },
+  {
+   "case": [
+    "UDF-LVID-123"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-LVID-123/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-LVID-123/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-LVID-123"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lvid",
+    "sector:130",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-LVID-123"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:130",
+    "--tag",
+    "both",
+    "@120=+05000000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-LVID-123": "takes the last integrity descriptor of the extent: 5 files too many"
+ }
+}

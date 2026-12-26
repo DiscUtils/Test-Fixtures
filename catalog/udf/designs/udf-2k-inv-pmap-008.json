@@ -1,0 +1,103 @@
+{
+ "slug": "udf-2k-inv-pmap-008",
+ "purpose": "Break of UDF-INV-PMAP-008 (A partition lies inside the medium: partitionStartingLocation + partitionLength does not exceed the number of blocks of the volume; except the CD-RW volume that cdrwtool 1.0.0b1 quick setup writes without adjusting the block count for fixed packets, whose partition is longer than the track's usable blocks (UDF-MISC-195)): partitionLength of the partitionDesc of the main volume descriptor sequence (tag identifier 5) = le32 0x10000000 (268435456 blocks; start + length stays below 2^32); partitionLength of the partitionDesc of the reserve volume descriptor sequence (tag identifier 5) = le32 0x10000000 (268435456 blocks; start + length stays below 2^32).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-PMAP-008": "refuses the volume, as its partition ends behind the disk"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-PMAP-008"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-PMAP-008"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-PMAP-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-PMAP-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-PMAP-008/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pd",
+    "--tag",
+    "both",
+    "length=268435456"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pd",
+    "--tag",
+    "both",
+    "length=268435456"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-PMAP-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "size0=268435456"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "slug": "udf-2k-inv-ftype-001",
+ "purpose": "Break of UDF-INV-FTYPE-001 (The icbTag fileType of a file entry or extended file entry that a directory entry reaches is 0, 4, 5, 6, 7, 9, 10, 12, 13 or 248 to 252; the values 1, 2, 3, 8 and 11 (entry kinds of other descriptors), 14 to 247 and 253 to 255 do not occur): icbTag.fileType of the extendedFileEntry of path /subject = 0x0E.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FTYPE-001": "opens an object of the reserved type 14 as a plain file"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FTYPE-001"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FTYPE-001"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FTYPE-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FTYPE-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FTYPE-001/subject",
+    "--size",
+    "5"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FTYPE-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FTYPE-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FTYPE-001/subject",
+    "--tag",
+    "both",
+    "icb.file_type=14"
+   ]
+  }
+ ]
+}

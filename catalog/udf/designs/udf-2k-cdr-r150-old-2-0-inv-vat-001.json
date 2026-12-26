@@ -1,0 +1,125 @@
+{
+ "slug": "udf-2k-cdr-r150-old-2-0-inv-vat-001",
+ "purpose": "Break of UDF-INV-VAT-001 (The information length of a VAT 1.50 file (file type 0) is at least 36, the size of the virtualAllocationTable15 trailer; 36 exactly is a table with no entries): informationLength of the fileEntry of the VAT file entry (FE or EFE: informationLength is at byte 56 of both) = le64 35; lengthAllocDescs of the fileEntry of the VAT file entry (FE, tag 261, as on this base) = le32 35; descTag.descCRCLength of the fileEntry of the VAT file entry (FE; 235 on an EFE, both with lengthExtendedAttr 0) = le16 195.",
+ "writers": {
+  "udftools": "2.0"
+ },
+ "configuration": {
+  "size": "600K",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdr",
+   "--udfrev=0x0150",
+   "--blocksize=2048",
+   "--uuid=0123456789abcdef",
+   "$IMG",
+   "4096"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VAT-001": "counts no entries in the table, takes its blocks for those of the partition below and shows an older folder"
+ },
+ "content": {
+  "/file": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "other",
+    "what": "the text the field editor put into the file's entry",
+    "sha256": "ae0ae8436858523cb7a01184a3aeb83252c110bb5f6d98a5211681d5dd7139fa"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "vat-file",
+    "file",
+    "8",
+    "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:1",
+    "lb:0:9"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "root",
+    "1",
+    "289",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "@180=09000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "size=35",
+    "ad_length=35",
+    "tag.crc_length=195"
+   ]
+  }
+ ]
+}

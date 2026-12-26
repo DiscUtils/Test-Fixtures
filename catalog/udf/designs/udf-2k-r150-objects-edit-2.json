@@ -1,0 +1,299 @@
+{
+ "slug": "udf-2k-r150-objects-edit-2",
+ "purpose": "UDF 1.50 with 2048-byte blocks as mkudffs formats a hard disk (ad inicb). Objects in a folder of their own for each case, each changed by the field editor to the form of its case: AD, EA, FE, FID.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--udfrev=0x0150",
+   "--blocksize=2048",
+   "--label=r150-objects-edit-2",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-AD-123",
+    "UDF-EA-050",
+    "UDF-FE-008",
+    "UDF-FID-024"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-AD-123",
+    "$MOUNT/cases/UDF-EA-050",
+    "$MOUNT/cases/UDF-FE-008",
+    "$MOUNT/cases/UDF-FID-024"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FID-024"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-024/subject"
+   ]
+  },
+  {
+   "case": [
+    "UDF-AD-123",
+    "UDF-EA-050"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-AD-123"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-AD-123/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-AD-123/subject",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "case": [
+    "UDF-EA-050"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-EA-050/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-EA-050/subject",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FE-008"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FE-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-FE-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-FE-008/subject",
+    "--size",
+    "8000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FE-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-FE-008/subject-2",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-FE-008/subject-2",
+    "--size",
+    "8000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FE-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-FE-008/subject-3",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-FE-008/subject-3",
+    "--size",
+    "8000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-123"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3012:2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-123"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:[ad:0:/cases/UDF-EA-050/subject]",
+    "lb:0:3012",
+    "--count",
+    "2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-123"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-AD-123/subject",
+    "--tag",
+    "both",
+    "0:6144:[ad:0:/cases/UDF-AD-123/subject]",
+    "1:4096:3012"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-AD-123"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-AD-123/subject",
+    "--tag",
+    "both",
+    "blocks=5"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-EA-050"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-EA-050/subject",
+    "--tag",
+    "both",
+    "--impl",
+    "24",
+    "--app",
+    "0xffffffff",
+    "header"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FE-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-FE-008/subject",
+    "--tag",
+    "both",
+    "@130=4f746865722055444620577269746572",
+    "@153=00"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FE-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-FE-008/subject-2",
+    "--tag",
+    "both",
+    "@153=00"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FE-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-FE-008/subject-3",
+    "--tag",
+    "both",
+    "@130=554446204c5620496e666f",
+    "@152=500104"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FID-024"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-FID-024/subject",
+    "--tag",
+    "both",
+    "--impl",
+    "24",
+    "--app",
+    "24",
+    "header"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-AD-123": "reads the preallocated extent behind the end: more than the size, and there the bytes of another file"
+ },
+ "stale": {
+  "/cases/UDF-AD-123/subject": "another file's bytes"
+ }
+}

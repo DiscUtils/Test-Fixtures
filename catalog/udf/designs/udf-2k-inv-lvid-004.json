@@ -1,0 +1,82 @@
+{
+ "slug": "udf-2k-inv-lvid-004",
+ "purpose": "Break of UDF-INV-LVID-004 (Following nextIntegrityExt from the LVD's integritySeqExt ends, within UDF_MAX_LVID_NESTING (1000) extents and without returning to an earlier extent, either at an LVID whose nextIntegrityExt length is 0 or in an extent whose first block holds no LVID (wrudf leaves this, UDF-LVID-124); in the second case the last LVID read stays in force): nextIntegrityExt.extLength of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 block size of the base; nextIntegrityExt.extLocation of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 tagLocation of this LVID (its own logical block number).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "\"fact\": \"free_blocks\", \"view\": 0",
+   "reason": "the driver gives the loop up and mounts without an integrity descriptor, so it counts nothing"
+  },
+  {
+   "text": "\"fact\": \"files\", \"view\": 0",
+   "reason": "the same"
+  }
+ ],
+ "shows": {
+  "UDF-INV-LVID-004": "follows the integrity descriptor that names itself for ever"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-LVID-004"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-LVID-004"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-LVID-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-LVID-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-LVID-004/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-LVID-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-LVID-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "next=2048:128"
+   ]
+  }
+ ]
+}

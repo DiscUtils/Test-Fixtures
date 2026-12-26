@@ -1,0 +1,86 @@
+{
+ "slug": "udf-2k-inv-ad-009",
+ "purpose": "Break of UDF-INV-AD-009 (The lengthAllocDescs of a file entry (short_ad or long_ad) is a whole multiple of the descriptor size (8 or 16 bytes)): lengthAllocDescs of the extendedFileEntry of path /f (the file entry, EFE tag 266) = le32 12; descTag.descCRCLength of the extendedFileEntry of path /f (the file entry, EFE tag 266) = le16 212.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-AD-009": "refuses the file for an area that is no whole number of descriptors"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-AD-009"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-AD-009"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-009"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-AD-009/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-AD-009/f",
+    "--size",
+    "512"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-AD-009/f",
+    "--tag",
+    "both",
+    "tag.crc_length=212",
+    "ad_length=12"
+   ]
+  }
+ ]
+}

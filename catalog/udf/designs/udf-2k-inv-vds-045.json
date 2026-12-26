@@ -1,0 +1,87 @@
+{
+ "slug": "udf-2k-inv-vds-045",
+ "purpose": "Break of UDF-INV-VDS-045 (LVD domainIdent flags byte has the dirty bit (bit 0) clear): domainIdent of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the main volume descriptor sequence = 0x01; domainIdent of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the reserve volume descriptor sequence = 0x01.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VDS-045": "writes to a volume that is marked as changed by a system that did not know its domain"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-VDS-045"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-VDS-045"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-VDS-045"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-VDS-045/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-VDS-045/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-045"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-045"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "@216=01"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VDS-045"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "@216=01"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+{
+ "slug": "udf-2k-r150-inv-fe-005",
+ "purpose": "Break of UDF-INV-FE-005 (The fileLinkCount of a file or directory entry that a directory names is at least 1; 0 is accepted only on an entry read as a hidden system inode (VAT, metadata, metadata mirror, metadata bitmap)): fileLinkCount of the fileEntry of path /f1 (FE, tag 261) = le16 0.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FE-005": "opens a file that no entry should name, as its link count is 0"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FE-005"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FE-005"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-005"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FE-005/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FE-005/f1",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FE-005/f1",
+    "--tag",
+    "both",
+    "links=0"
+   ]
+  }
+ ]
+}

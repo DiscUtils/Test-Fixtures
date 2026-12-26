@@ -1,0 +1,74 @@
+{
+ "slug": "udf-2k-space-unalloctable-inv-block-003",
+ "purpose": "Break of UDF-INV-BLOCK-003 (No extent of an allocation descriptor is longer than 2^30-1 rounded down to a multiple of the logical block size (0x3FFFFE00 at 512-byte blocks, 0x3FFFF800 at 2048-byte blocks)): extLength of the short_ad (first) of the unallocSpaceEntry of partition 0 (allocation descriptors, from byte 40 of the entry) = le32 0x7FFFFFFF.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--space=unalloctable",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-BLOCK-003": "adds a length of nearly 2^30 bytes to the free space"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-BLOCK-003"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-BLOCK-003"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-BLOCK-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-BLOCK-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-BLOCK-003/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-BLOCK-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-BLOCK-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_table",
+    "--tag",
+    "both",
+    "@40=ffffff7f"
+   ]
+  }
+ ]
+}

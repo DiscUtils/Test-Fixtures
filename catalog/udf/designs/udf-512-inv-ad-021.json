@@ -1,0 +1,141 @@
+{
+ "slug": "udf-512-inv-ad-021",
+ "purpose": "Break of UDF-INV-AD-021 (An extent of type 3 (next extent of allocation descriptors) is the last allocation descriptor of the file entry or of the allocation extent descriptor that holds it): the whole short_ad (extLength, extPosition) of the short_ad 2 of allocExtDesc 0 of path /a = the 8 bytes read before any edit from short_ad 1 of the AED; the whole short_ad (extLength, extPosition) of the short_ad 1 of allocExtDesc 0 of path /a = the 8 bytes read before any edit from short_ad 0 of the AED; the whole short_ad (extLength, extPosition) of the short_ad 0 of allocExtDesc 0 of path /a = the 8 bytes read before any edit from short_ad 35 of the file entry; lengthAllocDescs of the allocExtDesc 0 of path /a = le32 24; descTag.descCRCLength of the allocExtDesc 0 of path /a = le16 32; the whole short_ad (extLength, extPosition) of the short_ad 35 of allocation descriptors of the file entry of path /a = the 8 bytes read before any edit from short_ad 36 of the file entry (the type-3 descriptor); the whole short_ad (extLength, extPosition) of the short_ad 36 of allocation descriptors of the file entry of path /a = the 8 bytes read before any edit from short_ad 35 of the file entry.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "shows": {
+  "UDF-INV-AD-021": "reads the descriptors behind the pointer to the next list too"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-AD-021"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-AD-021"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-021"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-021"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-AD-021/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-AD-021/a",
+    "--size",
+    "19456"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3000:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-INV-AD-021/a",
+    "--tag",
+    "both",
+    "--form",
+    "short",
+    "--split",
+    "512",
+    "--aed",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "aed:0:/cases/UDF-INV-AD-021/a",
+    "--tag",
+    "both",
+    "tag.crc_length=32",
+    "ad_length=24",
+    "@24=000200000000000000020000000000000002000000000000",
+    "ad0.block=[ad:35:/cases/UDF-INV-AD-021/a]",
+    "ad1.block=[ad:36:/cases/UDF-INV-AD-021/a]",
+    "ad2.block=[ad:37:/cases/UDF-INV-AD-021/a]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-AD-021/a",
+    "--tag",
+    "both",
+    "ad36.length=512",
+    "ad36.type=0",
+    "ad36.block=[ad:35:/cases/UDF-INV-AD-021/a]",
+    "ad35.type=3",
+    "ad35.block=3000"
+   ]
+  }
+ ]
+}

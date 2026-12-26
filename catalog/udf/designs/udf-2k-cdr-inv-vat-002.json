@@ -1,0 +1,119 @@
+{
+ "slug": "udf-2k-cdr-inv-vat-002",
+ "purpose": "Break of UDF-INV-VAT-002 (The lengthHeader of a VAT 2.00 header is not greater than the information length of the VAT file; equal to it is a table with no entries): lengthHeader of the virtualAllocationTable20 of the VAT file entry = le16 informationLength of the VAT file entry + 1.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdr",
+   "--udfrev=0x0201",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048",
+   "--minblocks=4096"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VAT-002": "finds no entries behind the header, takes the blocks of the partition below for the virtual ones and shows an older folder"
+ },
+ "content": {
+  "/file": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "other",
+    "what": "the text the field editor put into the file's entry",
+    "sha256": "ae0ae8436858523cb7a01184a3aeb83252c110bb5f6d98a5211681d5dd7139fa"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "vat-file",
+    "file",
+    "8",
+    "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:1",
+    "lb:0:21"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "root",
+    "1",
+    "258",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "@372=15000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "@216=a5"
+   ]
+  }
+ ]
+}

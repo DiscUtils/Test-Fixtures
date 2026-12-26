@@ -1,0 +1,63 @@
+{
+ "slug": "udf-2k-lvid-unobserved",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: LVID.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=lvid-unobserved",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-LVID-015"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-LVID-015"
+   ]
+  },
+  {
+   "case": [
+    "UDF-LVID-015"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-LVID-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-LVID-015/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-LVID-015"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "unique_id=4294967295"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-LVID-015": "nothing can differ in a read; the next file gets 0xFFFFFFFF and the one behind it must not get 0"
+ }
+}

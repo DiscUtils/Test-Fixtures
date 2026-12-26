@@ -1,0 +1,72 @@
+{
+ "slug": "udf-2k-inv-fsd-001",
+ "purpose": "Break of UDF-INV-FSD-001 (The rootDirectoryICB of the file set descriptor has a nonzero extLength, so the root directory is recorded): rootDirectoryICB.extLength of the fileSetDesc (the file set descriptor) = le32 0.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FSD-001": "takes the root for missing, as its length is 0"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FSD-001"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FSD-001"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FSD-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FSD-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FSD-001/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FSD-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FSD-001"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "fsd",
+    "--tag",
+    "both",
+    "root=0:3:0:000000000000"
+   ]
+  }
+ ]
+}

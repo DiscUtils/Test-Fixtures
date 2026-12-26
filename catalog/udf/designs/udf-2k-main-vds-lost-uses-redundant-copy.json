@@ -1,0 +1,121 @@
+{
+ "slug": "udf-2k-main-vds-lost-uses-redundant-copy",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: ANCHOR, VDS.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=main-vds-lost-uses-redundant-c",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "checker word of UDF-VDS-011: no-change",
+   "reason": "the record's warning is for a main extent of length 0; here, as on its second route, the extent is there and holds no descriptor that counts"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "UDF-ANCHOR-026",
+    "UDF-VDS-011"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-ANCHOR-026",
+    "$MOUNT/cases/UDF-VDS-011"
+   ]
+  },
+  {
+   "case": [
+    "UDF-ANCHOR-026"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-ANCHOR-026/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-ANCHOR-026/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VDS-011"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VDS-011/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VDS-011/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ANCHOR-026",
+    "UDF-VDS-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "anchor:256",
+    "--tag",
+    "both",
+    "main=32768:8"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ANCHOR-026",
+    "UDF-VDS-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "anchor:3839",
+    "--tag",
+    "both",
+    "main=32768:8"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-ANCHOR-026",
+    "UDF-VDS-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "anchor:4095",
+    "--tag",
+    "both",
+    "main=32768:8"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-ANCHOR-026": "does not turn to the reserve sequence: no volume",
+  "UDF-VDS-011": "does not turn to the reserve sequence: no volume"
+ }
+}

@@ -1,0 +1,128 @@
+{
+ "slug": "udf-2k-cdr-r150-inv-vat-019",
+ "purpose": "Break of UDF-INV-VAT-019 (Every allocation descriptor of a VAT file held in extents names the partition of the VAT file entry's own ICB (the type 1 partition), not another partition map): long_ad[0].extLocation.partitionReferenceNum of the allocation descriptors of the VAT file entry = le16 1.",
+ "configuration": {
+  "size": "4M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdr",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048",
+   "--minblocks=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VAT-019": "cannot read the table, takes the partition below in its place and shows an older folder"
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:2046",
+    "--tag",
+    "none",
+    "@4=01000000002a554446205669727475616c20416c6c6f632054626c005001040500000000ffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "tag.crc_length=396",
+    "icb.flags=1",
+    "blocks=1",
+    "ad_length=16",
+    "@396=2c000000fd060000000000000000000000000000000000000000000000000000000000000000000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:1",
+    "lb:0:21"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "root",
+    "1",
+    "258",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:2046",
+    "--tag",
+    "none",
+    "@4=15000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "@404=01"
+   ]
+  }
+ ]
+}

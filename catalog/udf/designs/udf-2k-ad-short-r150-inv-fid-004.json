@@ -1,0 +1,94 @@
+{
+ "slug": "udf-2k-ad-short-r150-inv-fid-004",
+ "purpose": "Break of UDF-INV-FID-004 (A file identifier descriptor's descCRCLength equals its padded entry length minus 16; except the entry of a name whose identifier exceeds 255 bytes, whose lengthFileIdent holds the length modulo 256 while descCRCLength covers the full identifier (Linux up to v4.4, UDF-NAME-096; genisoimage 1.1.11, UDF-NAME-225); and except that UDF 2.00 2.3.4.4 allows, for a FID padded on write-once media, a shorter length that leaves out the implementation use area (UDF-FID-275)): descTag.descCRCLength of the fileIdentDesc of the FID of name a in directory / = le16 28 (was 24; stream offset 50; entry length 40).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--ad=short",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FID-004": "lists the entry although its tag covers another length, or never ends the listing, as Linux 7.3"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FID-004"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FID-004"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-004"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-004/a"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-004"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-004/ab"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-004"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-004/abc"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FID-004"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-004/abcd"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FID-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FID-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-INV-FID-004",
+    "1",
+    "tag.crc_length=28",
+    "tag.crc=ok"
+   ]
+  }
+ ]
+}

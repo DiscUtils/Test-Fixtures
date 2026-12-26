@@ -1,0 +1,85 @@
+{
+ "slug": "udf-2k-r150-inv-file-002",
+ "purpose": "Break of UDF-INV-FILE-002 (A file entry's fileLinkCount equals the number of file identifier descriptors that name it, except a directory written by linux v2.6.19 to v2.6.21, whose count stays one higher for each subdirectory removed from it (UDF-FE-120), and a deleted directory's file entry written by linux v2.6.12 to v3.16 under the nostrict mount option, whose count is 65535 (UDF-FE-121)): fileLinkCount of the fileEntry of the file entry of path /f1 = le16 2.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FILE-002": "refuses the file, as it counts more names than it has"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FILE-002"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FILE-002"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FILE-002"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FILE-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FILE-002/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FILE-002/f1",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FILE-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FILE-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FILE-002/f1",
+    "--tag",
+    "both",
+    "links=2"
+   ]
+  }
+ ]
+}

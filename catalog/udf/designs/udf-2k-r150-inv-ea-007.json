@@ -1,0 +1,108 @@
+{
+ "slug": "udf-2k-r150-inv-ea-007",
+ "purpose": "Break of UDF-INV-EA-007 (The tagLocation of the extended attribute header descriptor equals the logical block number of the ICB that holds the extended attribute space): descTag.tagLocation of the extendedAttrHeaderDesc of the file entry of path /dev0 = le32 (logical block number of the FE of /dev0 + 1).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-EA-007": "shows the device with the numbers 0, 0"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-EA-007"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-EA-007"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-EA-007"
+   ],
+   "argv": [
+    "mknod",
+    "$MOUNT/cases/UDF-INV-EA-007/dev0",
+    "c",
+    "1",
+    "3"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-INV-EA-007/dev0",
+    "--tag",
+    "both",
+    "--impl",
+    "112",
+    "--app",
+    "112",
+    "raw:0500000001000000200000000c000000010000000010e40701010000000000000c0000000100000038000000200000000100000003000000002a4c696e757820554446465300000000000000000000000405000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-INV-EA-007/dev0",
+    "--tag",
+    "both",
+    "--impl",
+    "112",
+    "--app",
+    "112",
+    "raw:0500000001000000200000000c000000010000000010e40701010000000000000c0000000100000038000000200000000100000003000000002a4c696e757820554446465300000000000000000000000405000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-EA-007/dev0",
+    "--tag",
+    "both",
+    "@180=+01",
+    "@188=+01000000"
+   ]
+  }
+ ]
+}

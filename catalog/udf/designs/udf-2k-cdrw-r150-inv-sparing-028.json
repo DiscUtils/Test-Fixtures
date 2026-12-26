@@ -1,0 +1,104 @@
+{
+ "slug": "udf-2k-cdrw-r150-inv-sparing-028",
+ "purpose": "Break of UDF-INV-SPARING-028 (No two sparing entries of a sparing table have the same origLocation, other than the marker values 0xFFFFFFFF and 0xFFFFFFF0 (unused and available entries repeat)): sparingEntry[0].origLocation of the sparing entries of sparing table 0 = le32 0x00000020; sparingEntry[1].origLocation of the sparing entries of sparing table 0 = le32 0x00000020; sparingEntry[0].origLocation of the sparing entries of sparing table 1 = le32 0x00000020; sparingEntry[1].origLocation of the sparing entries of sparing table 1 = le32 0x00000020.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-SPARING-028": "uses the second of two entries of one packet"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPARING-028"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPARING-028"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPARING-028"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPARING-028/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPARING-028/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-028"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "sector:1344",
+    "sector:320",
+    "--count",
+    "32"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-028"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-028"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:0",
+    "--tag",
+    "both",
+    "@56=200000002001000020000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-028"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:1",
+    "--tag",
+    "both",
+    "@56=200000002001000020000000"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,932 @@
+id	break	class	verdict	reason	kept_instead
+UDF-INV-AD-001	-	unsafe	stays	a reader that takes informationLength bytes from the in-ICB area reads past the descriptor area	
+UDF-INV-AD-001	0	unsafe	stays	a reader that takes informationLength bytes from the in-ICB area reads past the descriptor area	
+UDF-INV-AD-001	1	same-mistake	goes	informationLength is again one above lengthAllocDescs, so the one comparison of the two in-ICB lengths catches it	UDF-INV-AD-001/0
+UDF-INV-AD-002	-	gate	stays	a reserved allocation type must stop a reader before it guesses a descriptor layout	
+UDF-INV-AD-002	0	gate	stays	a reserved allocation type must stop a reader before it guesses a descriptor layout	
+UDF-INV-AD-003	-	unsafe	stays	a reader that follows continuation extents without a limit loops for ever	
+UDF-INV-AD-003	0	no-effect	goes	a finite chain of 17 continuations reads the same file in a reader without the limit	UDF-INV-AD-003/1
+UDF-INV-AD-003	1	unsafe	stays	a reader that follows continuation extents without a limit loops for ever	
+UDF-INV-AD-005	-	unsafe	stays	a reader that trusts the length in the allocation extent descriptor reads past the block	
+UDF-INV-AD-005	0	unsafe	stays	a reader that trusts the length in the allocation extent descriptor reads past the block	
+UDF-INV-AD-007	-	unsafe	stays	a reader indexes its partition table out of range from the long_ad	
+UDF-INV-AD-007	0	unsafe	stays	a reader indexes its partition table out of range from the long_ad	
+UDF-INV-AD-008	-	unsafe	stays	a reader reads file data from a block outside the partition and volume	
+UDF-INV-AD-008	0	unsafe	stays	a reader reads file data from a block outside the partition and volume	
+UDF-INV-AD-009	-	unsafe	stays	a reader that steps in whole descriptors until it meets the length reads past lengthAllocDescs (unclear: no-effect, Linux ignores the partial one)	
+UDF-INV-AD-009	0	unsafe	stays	a reader that steps in whole descriptors until it meets the length reads past lengthAllocDescs (unclear: no-effect, Linux ignores the partial one)	
+UDF-INV-AD-016	-	gate	stays	a reader that does not check the allocation type parses short_ad bytes as another layout and returns wrong data	
+UDF-INV-AD-016	0	gate	stays	a reader that does not check the allocation type parses short_ad bytes as another layout and returns wrong data	
+UDF-INV-AD-016	1	same-mistake	goes	the same check of the allocation type bits in the one file entry reader catches it on the root entry	UDF-INV-AD-016/0
+UDF-INV-AD-017	-	no-effect	goes	the walk stops at the zero length and never uses the location	UDF-INV-AD-024/0
+UDF-INV-AD-017	0	no-effect	goes	the walk stops at the zero length and never uses the location	UDF-INV-AD-024/0
+UDF-INV-AD-017	1	no-effect	goes	a zero-length extent adds no data	UDF-INV-AD-024/0
+UDF-INV-AD-018	-	reads-wrong	stays	the later extents shift and the file data comes out wrong	
+UDF-INV-AD-018	0	reads-wrong	stays	the later extents shift and the file data comes out wrong	
+UDF-INV-AD-020	-	no-effect	goes	a reader stops at the terminator and never sees the descriptor after it	UDF-INV-FE-012/1
+UDF-INV-AD-020	0	no-effect	goes	a reader stops at the terminator and never sees the descriptor after it	UDF-INV-FE-012/1
+UDF-INV-AD-021	-	reads-wrong	stays	A reader that puts all descriptors of the file entry in a list first and then appends those of the continuation does not stop at the type 3 descriptor: the stale extent behind it is inserted before the continuation, so the file data is shifted by one extent from there on	
+UDF-INV-AD-021	0	reads-wrong	stays	A reader that puts all descriptors of the file entry in a list first and then appends those of the continuation does not stop at the type 3 descriptor: the stale extent behind it is inserted before the continuation, so the file data is shifted by one extent from there on	
+UDF-INV-AD-022	-	unsafe	stays	a reader that reads the continuation extent by its length into one block overruns the buffer (unclear: no-effect, Linux bounds by lengthAllocDescs)	
+UDF-INV-AD-022	0	unsafe	stays	a reader that reads the continuation extent by its length into one block overruns the buffer (unclear: no-effect, Linux bounds by lengthAllocDescs)	
+UDF-INV-AD-023	-	reads-wrong	stays	a reader that assumes the partition of the file reads the wrong block as the continuation	
+UDF-INV-AD-023	0	reads-wrong	stays	a reader that assumes the partition of the file reads the wrong block as the continuation	
+UDF-INV-AD-024	-	no-effect	stays	a reader does not read the previous extent location; kept for the allocation descriptors as the lowest rule with one edit of one field	
+UDF-INV-AD-024	0	no-effect	stays	a reader does not read the previous extent location; kept for the allocation descriptors as the lowest rule with one edit of one field	
+UDF-INV-AD-025	-	no-effect	goes	a reader does not read the padding after the last descriptor	UDF-INV-AD-009/0
+UDF-INV-AD-025	0	no-effect	goes	a reader does not read the padding after the last descriptor	UDF-INV-AD-009/0
+UDF-INV-AD-026	-	reads-wrong	stays	a reader that uses the recorded length of an ext_ad takes more bytes than the extent holds (unclear: no-effect, Linux has no ext_ad reader)	
+UDF-INV-AD-026	0	reads-wrong	stays	a reader that uses the recorded length of an ext_ad takes more bytes than the extent holds (unclear: no-effect, Linux has no ext_ad reader)	
+UDF-INV-ANCHOR-001	-	no-effect	stays	a reader takes the anchor at 256 and never looks at the other copy's location	
+UDF-INV-ANCHOR-001	0	no-effect	stays	a reader takes the anchor at 256 and never looks at the other copy's location	
+UDF-INV-ANCHOR-001	1	no-effect	goes	a second value of the same field: the anchor at 256 is used and the result is the sound one	UDF-INV-ANCHOR-001/0
+UDF-INV-ANCHOR-001	2	same-mistake	goes	a reader must fall back to the reserve sequence when the main one is unusable, the same udf_load_sequence fallback as an empty main extent	UDF-INV-VDS-008/0
+UDF-INV-ANCHOR-002	-	gate	stays	A reader finds the anchor with its own probe code, apart from the one for the sequence (udfinfo: readdisc.c:199 against readdisc.c:650), and that probe does not compare tagLocation: it accepts a misplaced anchor, or a wrong block size, instead of trying the next copy	
+UDF-INV-ANCHOR-002	0	gate	stays	A reader finds the anchor with its own probe code, apart from the one for the sequence (udfinfo: readdisc.c:199 against readdisc.c:650), and that probe does not compare tagLocation: it accepts a misplaced anchor, or a wrong block size, instead of trying the next copy	
+UDF-INV-ANCHOR-002	1	same-mistake	goes	the tag checksum is the shared udf_read_tagged check kept by the tag checksum rule	UDF-INV-ANCHOR-002/0
+UDF-INV-ANCHOR-002	2	same-mistake	goes	the descriptor CRC is the shared udf_read_tagged check kept by the CRC rule	UDF-INV-ANCHOR-002/0
+UDF-INV-ANCHOR-003	-	gate	stays	a reader that does not check the anchor identifier accepts a volume that has no valid anchor and must otherwise refuse it	
+UDF-INV-ANCHOR-003	0	gate	stays	a reader that does not check the anchor identifier accepts a volume that has no valid anchor and must otherwise refuse it	
+UDF-INV-ANCHOR-005	-	gate	stays	a reader that skips the anchor identifier check parses another descriptor type as an anchor instead of trying the next copy	
+UDF-INV-ANCHOR-005	0	gate	stays	a reader that skips the anchor identifier check parses another descriptor type as an anchor instead of trying the next copy	
+UDF-INV-ANCHOR-005	1	same-mistake	goes	a second wrong identifier value in the same anchor check	UDF-INV-ANCHOR-005/0
+UDF-INV-ANCHOR-006	-	unsafe	stays	a reader that follows the extents reads blocks past the end of the volume	
+UDF-INV-ANCHOR-006	0	unsafe	stays	a reader that follows the extents reads blocks past the end of the volume	
+UDF-INV-ANCHOR-006	1	same-mistake	goes	a reader meets no primary volume descriptor in either sequence, the check kept on both primary descriptors	UDF-INV-VDS-018/0
+UDF-INV-ANCHOR-007	-	reads-wrong	stays	a reader that does not fall back to the reserve sequence on an empty main extent loses the volume although a good copy exists	
+UDF-INV-ANCHOR-007	0	reads-wrong	stays	a reader that does not fall back to the reserve sequence on an empty main extent loses the volume although a good copy exists	
+UDF-INV-ANCHOR-007	1	same-mistake	goes	the same empty main extent, only in the first anchor	UDF-INV-ANCHOR-007/0
+UDF-INV-ANCHOR-007	2	same-mistake	goes	the same empty main extent in the first anchor on another base	UDF-INV-ANCHOR-007/0
+UDF-INV-ANCHOR-009	-	no-effect	goes	the terminating descriptor still lies inside the shortened extent, so a reader shows the same volume	UDF-INV-VDS-011/0
+UDF-INV-ANCHOR-009	0	same-mistake	goes	the main sequence gives no logical volume descriptor, so the same fallback to the reserve sequence catches it	UDF-INV-VDS-011/0
+UDF-INV-ANCHOR-009	1	no-effect	goes	the terminating descriptor still lies inside the shortened extent, so a reader shows the same volume	UDF-INV-ANCHOR-001/0
+UDF-INV-ANCHOR-010	-	reads-wrong	stays	A reader that loads both sequences at open (as udfinfo does) and requires a logical volume and a partition descriptor in each refuses the volume because the reserve sequence stops after one sector, although the main sequence is good	
+UDF-INV-ANCHOR-010	0	reads-wrong	stays	A reader that loads both sequences at open (as udfinfo does) and requires a logical volume and a partition descriptor in each refuses the volume because the reserve sequence stops after one sector, although the main sequence is good	
+UDF-INV-ANCHOR-011	-	no-effect	goes	the main sequence is read first, so an overlapping reserve extent changes nothing shown	UDF-INV-VDS-012/0
+UDF-INV-ANCHOR-011	0	no-effect	goes	the main sequence is read first, so an overlapping reserve extent changes nothing shown	UDF-INV-VDS-012/0
+UDF-INV-ANCHOR-011	1	no-effect	goes	a partial overlap of the unread reserve extent changes nothing shown	UDF-INV-ANCHOR-010/0
+UDF-INV-ANCHOR-012	-	no-effect	goes	a later anchor without a reserve extent is never consulted	UDF-INV-ANCHOR-001/0
+UDF-INV-ANCHOR-012	0	no-effect	goes	a later anchor without a reserve extent is never consulted	UDF-INV-ANCHOR-001/0
+UDF-INV-ANCHOR-012	1	no-effect	goes	the first anchor loses its reserve extent but the intact main sequence is read	UDF-INV-ANCHOR-010/0
+UDF-INV-ANCHOR-013	-	unsafe	stays	a reader that trusts the unmasked length reads or allocates about 1 GB past the volume	
+UDF-INV-ANCHOR-013	0	unsafe	stays	a reader that trusts the unmasked length reads or allocates about 1 GB past the volume	
+UDF-INV-ANCHOR-013	1	same-mistake	goes	a zero main length is the same broken state as the empty main extent rule	UDF-INV-ANCHOR-007/0
+UDF-INV-ANCHOR-017	-	reads-wrong	stays	a reader that keeps the block count in 32 bits wraps it to a tiny size and loses the volume (unclear: no-effect, a 64-bit reader shows the same)	
+UDF-INV-ANCHOR-017	0	reads-wrong	stays	a reader that keeps the block count in 32 bits wraps it to a tiny size and loses the volume (unclear: no-effect, a 64-bit reader shows the same)	
+UDF-INV-BLOCK-001	-	same-mistake	goes	a reader trusting the logical block size of the descriptor is the same mistake as in the block size rule	UDF-INV-VDS-003/0
+UDF-INV-BLOCK-001	0	same-mistake	goes	a reader trusting the logical block size of the descriptor is the same mistake as in the block size rule	UDF-INV-VDS-003/0
+UDF-INV-BLOCK-001	1	same-mistake	goes	another wrong logical block size value in the same field	UDF-INV-VDS-003/0
+UDF-INV-BLOCK-002	-	same-mistake	goes	a reader trusting the logical block size of the descriptor is the same mistake as in the block size rule	UDF-INV-VDS-003/0
+UDF-INV-BLOCK-002	0	same-mistake	goes	a reader trusting the logical block size of the descriptor is the same mistake as in the block size rule	UDF-INV-VDS-003/0
+UDF-INV-BLOCK-002	1	same-mistake	goes	another wrong logical block size value in the same field	UDF-INV-VDS-003/0
+UDF-INV-BLOCK-003	-	unsafe	stays	a tool that skips free blocks by this extent length runs far outside the partition and the volume	
+UDF-INV-BLOCK-003	0	unsafe	stays	a tool that skips free blocks by this extent length runs far outside the partition and the volume	
+UDF-INV-DIRECTORY-006	-	no-effect	goes	a reader does not look at the interchange level and shows the same names	UDF-INV-FSD-001/0
+UDF-INV-DIRECTORY-006	0	no-effect	goes	a reader does not look at the interchange level and shows the same names	UDF-INV-FSD-001/0
+UDF-INV-DIRECTORY-007	-	no-effect	goes	a reader shows the stored name whatever the interchange level allows	UDF-INV-FSD-001/0
+UDF-INV-DIRECTORY-007	0	no-effect	goes	a reader shows the stored name whatever the interchange level allows	UDF-INV-FSD-001/0
+UDF-INV-DIRECTORY-008	-	no-effect	goes	a reader does not look at the interchange level and shows the same names	UDF-INV-FSD-001/0
+UDF-INV-DIRECTORY-008	0	no-effect	goes	a reader does not look at the interchange level and shows the same names	UDF-INV-FSD-001/0
+UDF-INV-DIRECTORY-009	-	reads-wrong	stays	a reader lists two equal names and reaches only the first file by name	
+UDF-INV-DIRECTORY-009	0	reads-wrong	stays	a reader lists two equal names and reaches only the first file by name	
+UDF-INV-DIRECTORY-010	-	unsafe	stays	a reader that takes the nameless entry as a child walks into the directory itself and loops	
+UDF-INV-DIRECTORY-010	0	unsafe	stays	a reader that takes the nameless entry as a child walks into the directory itself and loops	
+UDF-INV-DIRECTORY-014	-	no-effect	goes	a reader that does not check the implementation use length finds the same name	UDF-INV-FID-001/0
+UDF-INV-DIRECTORY-014	0	no-effect	goes	a reader that does not check the implementation use length finds the same name	UDF-INV-FID-001/0
+UDF-INV-DIRECTORY-017	-	no-effect	goes	a reader shows the stored name whatever the interchange level allows	UDF-INV-FSD-001/0
+UDF-INV-DIRECTORY-017	0	no-effect	goes	a reader shows the stored name whatever the interchange level allows	UDF-INV-FSD-001/0
+UDF-INV-DIRECTORY-018	-	no-effect	goes	a reader does not limit the pathname by the interchange level and shows the same	UDF-INV-FSD-001/0
+UDF-INV-DIRECTORY-018	0	no-effect	goes	a reader does not limit the pathname by the interchange level and shows the same	UDF-INV-FSD-001/0
+UDF-INV-EA-003	-	unsafe	stays	A reader that bounds L_EA and L_AD each by the space after the fixed part but not their sum accepts L_EA 329 with L_AD 8 and reads a descriptor past the block; the kept breaks have one length that is too large alone	
+UDF-INV-EA-003	0	unsafe	stays	A reader that bounds L_EA and L_AD each by the space after the fixed part but not their sum accepts L_EA 329 with L_AD 8 and reads a descriptor past the block; the kept breaks have one length that is too large alone	
+UDF-INV-EA-004	-	same-mistake	goes	the same bound of the attribute length on the block in the one file entry reader catches it	UDF-INV-FE-007/1
+UDF-INV-EA-004	0	same-mistake	goes	the same bound of the attribute length on the block in the one file entry reader catches it	UDF-INV-FE-007/1
+UDF-INV-EA-005	-	unsafe	stays	a reader that subtracts the 24-byte header from a smaller L_EA gets a negative length	
+UDF-INV-EA-005	0	unsafe	stays	a reader that subtracts the 24-byte header from a smaller L_EA gets a negative length	
+UDF-INV-EA-006	-	gate	stays	a reader that does not check the header tag identifier parses a zeroed header	
+UDF-INV-EA-006	0	gate	stays	a reader that does not check the header tag identifier parses a zeroed header	
+UDF-INV-EA-007	-	gate	stays	a reader that does not check the header's tag location accepts an attribute header that belongs to another block	
+UDF-INV-EA-007	0	gate	stays	a reader that does not check the header's tag location accepts an attribute header that belongs to another block	
+UDF-INV-EA-008	-	gate	stays	A reader checks the CRC in its block descriptor reader but not on the extended attribute header, which lies inside the file entry and never passes that function: Linux does exactly this (udf_read_tagged misc.c:238 checks, udf_get_extendedattr misc.c:140-147 tests only identifier and location under the comment "check checksum/crc").	
+UDF-INV-EA-008	0	same-mistake	goes	the tag checksum check is one function for all descriptors	UDF-INV-EA-008/1
+UDF-INV-EA-008	1	gate	stays	A reader checks the CRC in its block descriptor reader but not on the extended attribute header, which lies inside the file entry and never passes that function: Linux does exactly this (udf_read_tagged misc.c:238 checks, udf_get_extendedattr misc.c:140-147 tests only identifier and location under the comment "check checksum/crc").	
+UDF-INV-EA-009	-	unsafe	stays	a reader that steps by an attribute length below 12 gets a negative data length or does not advance	
+UDF-INV-EA-009	0	unsafe	stays	a reader that steps by an attribute length below 12 gets a negative data length or does not advance	
+UDF-INV-EA-010	-	unsafe	stays	a reader that trusts the attribute length reads past the attribute space	
+UDF-INV-EA-010	0	unsafe	stays	a reader that trusts the attribute length reads past the attribute space	
+UDF-INV-EA-013	-	unsafe	stays	a reader that looks for the attribute in an empty attribute space reads outside it	
+UDF-INV-EA-013	0	reads-wrong	stays	a reader that does not handle the missing attribute shows made-up device numbers for the node	
+UDF-INV-EA-013	1	unsafe	stays	a reader that looks for the attribute in an empty attribute space reads outside it	
+UDF-INV-EA-018	-	unsafe	stays	a reader that subtracts this location from L_EA gets a negative region length	
+UDF-INV-EA-018	0	unsafe	stays	a reader that subtracts this location from L_EA gets a negative region length	
+UDF-INV-EA-018	1	reads-wrong	stays	a reader that starts at a misaligned location misreads or loses the implementation attribute (unclear: no-effect, a reader that walks from the header shows the same)	
+UDF-INV-EA-024	-	reads-wrong	stays	a reader that starts at this location parses the header as an attribute (unclear: no-effect, a reader that walks from the header shows the same)	
+UDF-INV-EA-024	0	reads-wrong	stays	a reader that starts at this location parses the header as an attribute (unclear: no-effect, a reader that walks from the header shows the same)	
+UDF-INV-EA-025	-	unsafe	stays	a reader that takes the region length as application minus implementation location gets a negative length	
+UDF-INV-EA-025	0	unsafe	stays	a reader that takes the region length as application minus implementation location gets a negative length	
+UDF-INV-EA-028	-	no-effect	goes	a reader that finds attributes by type shows them whatever region they lie in	UDF-INV-EA-032/0
+UDF-INV-EA-028	0	no-effect	goes	a reader that finds attributes by type shows them whatever region they lie in	UDF-INV-EA-032/0
+UDF-INV-EA-029	-	reads-wrong	stays	a walk that steps by an unaligned length misreads the next attribute and loses it	
+UDF-INV-EA-029	0	reads-wrong	stays	a walk that steps by an unaligned length misreads the next attribute and loses it	
+UDF-INV-EA-031	-	unsafe	stays	a reader that trusts the implementation use length reads past the attribute space	
+UDF-INV-EA-031	0	unsafe	stays	a reader that trusts the implementation use length reads past the attribute space	
+UDF-INV-EA-032	-	unsafe	stays	a reader that trusts the application use length reads past the attribute	
+UDF-INV-EA-032	0	unsafe	stays	a reader that trusts the application use length reads past the attribute	
+UDF-INV-EA-033	-	no-effect	stays	a reader shows the device numbers and does not read the implementation use of a device attribute	
+UDF-INV-EA-033	0	no-effect	stays	a reader shows the device numbers and does not read the implementation use of a device attribute	
+UDF-INV-EA-034	-	unsafe	stays	a reader that trusts the escape sequence length reads past the attribute space	
+UDF-INV-EA-034	0	unsafe	stays	a reader that trusts the escape sequence length reads past the attribute space	
+UDF-INV-EA-035	-	no-effect	goes	a reader takes owner and permissions from the file entry	UDF-INV-EA-033/0
+UDF-INV-EA-035	0	no-effect	goes	a reader takes owner and permissions from the file entry	UDF-INV-EA-033/0
+UDF-INV-EA-036	-	no-effect	goes	a reader takes each time from its existence bit and shows the same times	UDF-INV-EA-056/1
+UDF-INV-EA-036	0	no-effect	goes	a reader takes each time from its existence bit and shows the same times	UDF-INV-EA-056/1
+UDF-INV-EA-036	1	no-effect	goes	a reader ignores a reserved existence bit	UDF-INV-EA-056/1
+UDF-INV-EA-037	-	unsafe	stays	A reader that shows extended attributes takes dataLength (24) as the size of the timestamps and reads 12 bytes past the attribute and past L_EA 56; the kept EA-056/1 breaks the existence bits of file times, not dataLength, and EA-031 to EA-034 are length fields of other attribute types.	
+UDF-INV-EA-037	0	unsafe	stays	A reader that shows extended attributes takes dataLength (24) as the size of the timestamps and reads 12 bytes past the attribute and past L_EA 56; the kept EA-056/1 breaks the existence bits of file times, not dataLength, and EA-031 to EA-034 are length fields of other attribute types.	
+UDF-INV-EA-039	-	no-effect	goes	a reader skips an unknown identifier and free space holds nothing to show	UDF-INV-EA-033/0
+UDF-INV-EA-039	0	no-effect	goes	a reader skips an unknown identifier and free space holds nothing to show	UDF-INV-EA-033/0
+UDF-INV-EA-039	1	no-effect	goes	a reader does not use the identifier flags of a free space attribute	UDF-INV-EA-033
+UDF-INV-EA-040	-	unsafe	stays	a walk that only tests that the offset is below the space length reads a header past the space (unclear: no-effect, Linux stops cleanly)	
+UDF-INV-EA-040	0	unsafe	stays	a walk that only tests that the offset is below the space length reads a header past the space (unclear: no-effect, Linux stops cleanly)	
+UDF-INV-EA-040	1	same-mistake	goes	the same test that a whole header fits in the remainder, in the same walk, catches it	UDF-INV-EA-040/0
+UDF-INV-EA-041	-	gate	stays	a reader that does not verify the header checksum accepts a damaged implementation attribute	
+UDF-INV-EA-041	0	gate	stays	a reader that does not verify the header checksum accepts a damaged implementation attribute	
+UDF-INV-EA-042	-	unsafe	stays	a reader that reads the fixed 146-byte body from a shorter implementation use reads past it (unclear: no-effect, the bytes are still inside the space)	
+UDF-INV-EA-042	0	unsafe	stays	a reader that reads the fixed 146-byte body from a shorter implementation use reads past it (unclear: no-effect, the bytes are still inside the space)	
+UDF-INV-EA-042	1	same-mistake	goes	the same missing size check before reading the fixed LVExtension body	UDF-INV-EA-042/0
+UDF-INV-EA-043	-	same-mistake	goes	the same check that the attribute space holds its 24-byte header catches it	UDF-INV-EA-005/0
+UDF-INV-EA-043	0	same-mistake	goes	the same check that the attribute space holds its 24-byte header catches it	UDF-INV-EA-005/0
+UDF-INV-EA-045	-	no-effect	goes	a reader that honours L_EA shows the same streams	UDF-INV-FE-017/0
+UDF-INV-EA-045	0	no-effect	goes	a reader that honours L_EA shows the same streams	UDF-INV-FE-017/0
+UDF-INV-EA-048	-	reads-wrong	stays	a reader steps to the wrong offset and loses the device attribute	
+UDF-INV-EA-048	0	reads-wrong	stays	a reader steps to the wrong offset and loses the device attribute	
+UDF-INV-EA-048	1	same-mistake	goes	the same check of the attribute chain in the one walk catches the overlapping length	UDF-INV-EA-009/0
+UDF-INV-EA-053	-	gate	stays	a reader that follows the extended attribute ICB without a tag check parses a free block as an attribute file	
+UDF-INV-EA-053	0	gate	stays	a reader that follows the extended attribute ICB without a tag check parses a free block as an attribute file	
+UDF-INV-EA-056	-	unsafe	stays	a reader that reads a timestamp for every set bit reads past the attribute	
+UDF-INV-EA-056	0	no-effect	goes	a reader ignores an undefined existence bit	UDF-INV-EA-056/1
+UDF-INV-EA-056	1	unsafe	stays	a reader that reads a timestamp for every set bit reads past the attribute	
+UDF-INV-EA-056	2	no-effect	goes	a reader ignores an undefined existence bit of the information times	UDF-INV-EA-056/1
+UDF-INV-EA-057	-	no-effect	goes	a reader shows the device numbers and does not read the implementation use	UDF-INV-EA-033/0
+UDF-INV-EA-057	0	no-effect	goes	a reader shows the device numbers and does not read the implementation use	UDF-INV-EA-033/0
+UDF-INV-EA-057	1	no-effect	goes	a reader shows the device numbers and does not read the implementation use	UDF-INV-EA-033
+UDF-INV-EA-060	-	unsafe	stays	a reader that reads the device numbers from an attribute cut to 16 bytes reads past it (unclear: no-effect, the bytes are still in the space)	
+UDF-INV-EA-060	0	unsafe	stays	a reader that reads the device numbers from an attribute cut to 16 bytes reads past it (unclear: no-effect, the bytes are still in the space)	
+UDF-INV-EA-060	1	same-mistake	goes	the same attribute length below the 12-byte header in the same walk	UDF-INV-EA-009/0
+UDF-INV-EA-061	-	unsafe	stays	A library that lists the attributes of ordinary files takes the implementation use by impUseLength 20 and reads 4 bytes past the attribute and past L_EA; the only kept break of this field is in the VAT file entry, which is read by other code (udfinfo readdisc.c:1619) or not at all	
+UDF-INV-EA-061	0	same-mistake	goes	the swapped locations fail the same check that the application location is not below the implementation location	UDF-INV-EA-025/0
+UDF-INV-EA-061	1	unsafe	stays	A library that lists the attributes of ordinary files takes the implementation use by impUseLength 20 and reads 4 bytes past the attribute and past L_EA; the only kept break of this field is in the VAT file entry, which is read by other code (udfinfo readdisc.c:1619) or not at all	
+UDF-INV-EA-061	2	no-effect	goes	a reader that walks all attributes shows the same ones whatever region holds the free space attribute	UDF-INV-EA-018/1
+UDF-INV-EA-063	-	no-effect	goes	a reader takes the size of the OS/2 attribute data from its stream or attribute and does not show this length	UDF-INV-EA-033/0
+UDF-INV-EA-063	0	no-effect	goes	a reader takes the size of the OS/2 attribute data from its stream or attribute and does not show this length	UDF-INV-EA-033/0
+UDF-INV-EA-065	-	reads-wrong	stays	a reader that matches the registered subtype shows no device numbers though the data is there (unclear: no-effect, a reader that matches the type only shows them)	
+UDF-INV-EA-065	0	reads-wrong	stays	a reader that matches the registered subtype shows no device numbers though the data is there (unclear: no-effect, a reader that matches the type only shows them)	
+UDF-INV-EA-066	-	no-effect	goes	a reader that verifies the CRC over the stated length shows the same	UDF-INV-TAG-003/0
+UDF-INV-EA-066	0	no-effect	goes	a reader that verifies the CRC over the stated length shows the same	UDF-INV-TAG-003/0
+UDF-INV-EA-066	1	no-effect	goes	a reader that verifies the CRC over the stated length shows the same	UDF-INV-TAG-003/0
+UDF-INV-EA-067	-	no-effect	goes	a reader that verifies the header CRC over the stated length shows the same	UDF-INV-TAG-003/0
+UDF-INV-EA-067	0	no-effect	goes	a reader that verifies the header CRC over the stated length shows the same	UDF-INV-TAG-003/0
+UDF-INV-EA-067	1	no-effect	goes	a reader that verifies the header CRC over the stated length shows the same	UDF-INV-TAG-008/0
+UDF-INV-EA-079	-	gate	stays	a reader that does not compare the verification ID uses a stale label and counts (unclear: no-effect, the label in this image is unchanged)	
+UDF-INV-EA-079	0	gate	stays	a reader that does not compare the verification ID uses a stale label and counts (unclear: no-effect, the label in this image is unchanged)	
+UDF-INV-EFE-003	-	reads-wrong	stays	a reader that shows streams follows the pointer and lists a wrong block as the stream directory of a stream	
+UDF-INV-EFE-003	0	reads-wrong	stays	a reader that shows streams follows the pointer and lists a wrong block as the stream directory of a stream	
+UDF-INV-EFE-005	-	same-mistake	goes	the same check that the target of a stream directory pointer is a stream directory catches it	UDF-INV-STREAM-005/0
+UDF-INV-EFE-005	0	same-mistake	goes	the same check that the target of a stream directory pointer is a stream directory catches it	UDF-INV-STREAM-005/0
+UDF-INV-FE-001	-	gate	stays	a reader that accepts any descriptor at an ICB would parse a terminal entry as a file entry	
+UDF-INV-FE-001	0	gate	stays	a reader that accepts any descriptor at an ICB would parse a terminal entry as a file entry	
+UDF-INV-FE-002	-	gate	stays	A reader has a verified read for the volume descriptors but loads file entries by own code that looks only at the tag identifier, so it accepts a damaged file entry and shows its size, times and extents; the kept CRC breaks are on the file set and the primary volume descriptor	
+UDF-INV-FE-002	0	same-mistake	goes	the same tag location comparison in the common descriptor read catches this	UDF-INV-FE-002/2
+UDF-INV-FE-002	1	same-mistake	goes	the same tag checksum function as every descriptor catches this	UDF-INV-FE-002/2
+UDF-INV-FE-002	2	gate	stays	A reader has a verified read for the volume descriptors but loads file entries by own code that looks only at the tag identifier, so it accepts a damaged file entry and shows its size, times and extents; the kept CRC breaks are on the file set and the primary volume descriptor	
+UDF-INV-FE-004	-	unsafe	stays	a reader that trusts the in-ICB length of an extended file entry, with its own 216-byte fixed part, reads past the block	
+UDF-INV-FE-004	0	unsafe	stays	a reader that trusts the in-ICB length of an extended file entry, with its own 216-byte fixed part, reads past the block	
+UDF-INV-FE-005	-	reads-wrong	stays	a reader shows a named file with link count 0, which marks a dead entry	
+UDF-INV-FE-005	0	reads-wrong	stays	a reader shows a named file with link count 0, which marks a dead entry	
+UDF-INV-FE-007	-	unsafe	stays	a reader that trusts lengthAllocDescs reads past the block	
+UDF-INV-FE-007	0	unsafe	stays	a reader that trusts lengthAllocDescs reads past the block	
+UDF-INV-FE-007	1	unsafe	stays	a reader that trusts lengthExtendedAttr starts the descriptors outside the block	
+UDF-INV-FE-009	-	same-mistake	goes	the same bound of the space entry's lengthAllocDescs against the block catches it	UDF-INV-SPACE-007/0
+UDF-INV-FE-009	0	same-mistake	goes	the same bound of the space entry's lengthAllocDescs against the block catches it	UDF-INV-SPACE-007/0
+UDF-INV-FE-010	-	unsafe	stays	a reader indexes its partition table out of range with this reference number	
+UDF-INV-FE-010	0	unsafe	stays	a reader indexes its partition table out of range with this reference number	
+UDF-INV-FE-012	-	reads-wrong	stays	a reader shows a size the extents do not hold and returns short or invented data	
+UDF-INV-FE-012	0	reads-wrong	stays	a reader shows a size the extents do not hold and returns short or invented data	
+UDF-INV-FE-012	1	reads-wrong	stays	a reader that reads by extents returns more data than the file length, and one that does not shows a truncated file	
+UDF-INV-FE-015	-	no-effect	stays	only the recorded block count differs; kept as the no-effect rule for file entries	
+UDF-INV-FE-015	0	no-effect	stays	only the recorded block count differs; kept as the no-effect rule for file entries	
+UDF-INV-FE-017	-	reads-wrong	stays	the descriptors are read misaligned and the file data comes out wrong	
+UDF-INV-FE-017	0	reads-wrong	stays	the descriptors are read misaligned and the file data comes out wrong	
+UDF-INV-FE-019	-	write-only	goes	a reader never uses the unique ID of the root, only a writer does	UDF-INV-FE-020/0
+UDF-INV-FE-019	0	write-only	goes	a reader never uses the unique ID of the root, only a writer does	UDF-INV-FE-020/0
+UDF-INV-FE-020	-	write-only	stays	only a writer uses the next unique ID; kept as the rule for unique IDs and the next unique ID	
+UDF-INV-FE-020	0	write-only	stays	only a writer uses the next unique ID; kept as the rule for unique IDs and the next unique ID	
+UDF-INV-FE-020	1	write-only	goes	the same counter relation from the other side matters only to a writer	UDF-INV-FE-020/0
+UDF-INV-FE-021	-	no-effect	goes	a reader shows the stored access time and does not order it against the creation time	UDF-INV-FE-015/0
+UDF-INV-FE-021	0	no-effect	goes	a reader shows the stored access time and does not order it against the creation time	UDF-INV-FE-015/0
+UDF-INV-FE-021	1	no-effect	goes	a reader shows the stored modification time and does not order it against the creation time	UDF-INV-FE-015/0
+UDF-INV-FE-021	2	no-effect	goes	a reader shows the stored attribute time and does not order it against the creation time	UDF-INV-FE-015/0
+UDF-INV-FE-036	-	no-effect	goes	the interchange level limit on link counts is not looked at by a reader	UDF-INV-FE-015/0
+UDF-INV-FE-036	0	no-effect	goes	the interchange level limit on link counts is not looked at by a reader	UDF-INV-FE-015/0
+UDF-INV-FID-001	-	unsafe	stays	A reader that rounds lengthOfImpUse up to 4 to find the name decodes 'b' as the compression ID, and one that insists on alignment loses ab, abc and abcd; the run of Linux itself shows /ab EUCLEAN and an endless listing of 'a' (directory.c:31), so the image does not read as the sound one, and no kept break has an unaligned lengthOfImpUse in a whole entry.	
+UDF-INV-FID-001	0	unsafe	stays	A reader that rounds lengthOfImpUse up to 4 to find the name decodes 'b' as the compression ID, and one that insists on alignment loses ab, abc and abcd; the run of Linux itself shows /ab EUCLEAN and an endless listing of 'a' (directory.c:31), so the image does not read as the sound one, and no kept break has an unaligned lengthOfImpUse in a whole entry.	
+UDF-INV-FID-002	-	unsafe	stays	a reader that trusts this implementation use length reads past the directory block	
+UDF-INV-FID-002	0	unsafe	stays	a reader that trusts this implementation use length reads past the directory block	
+UDF-INV-FID-003	-	gate	stays	a reader that does not check the FID tag identifier parses a zeroed descriptor as an entry	
+UDF-INV-FID-003	0	gate	stays	a reader that does not check the FID tag identifier parses a zeroed descriptor as an entry	
+UDF-INV-FID-004	-	gate	stays	a reader that does not compare the CRC length with the entry accepts a CRC that leaves part of the entry unchecked (unclear: no-effect, the entries read the same)	
+UDF-INV-FID-004	0	gate	stays	a reader that does not compare the CRC length with the entry accepts a CRC that leaves part of the entry unchecked (unclear: no-effect, the entries read the same)	
+UDF-INV-FID-005	-	unsafe	stays	a reader that does not bound the padded entry by the directory length reads past the directory data	
+UDF-INV-FID-005	0	unsafe	stays	a reader that does not bound the padded entry by the directory length reads past the directory data	
+UDF-INV-FID-005	1	unsafe	stays	a reader that reads the 38-byte header before it checks that a header fits reads past the directory data	
+UDF-INV-FID-006	-	same-mistake	goes	the same partition bound on an ICB block number in the one ICB loader catches it	UDF-INV-ICB-013/0
+UDF-INV-FID-006	0	same-mistake	goes	the same partition bound on an ICB block number in the one ICB loader catches it	UDF-INV-ICB-013/0
+UDF-INV-FID-013	-	reads-wrong	stays	a reader that ignores the extent type shows directory data that is marked as not recorded (unclear: no-effect, the block still holds the FIDs)	
+UDF-INV-FID-013	0	reads-wrong	stays	a reader that ignores the extent type shows directory data that is marked as not recorded (unclear: no-effect, the block still holds the FIDs)	
+UDF-INV-FID-020	-	unsafe	stays	a recursive listing follows the directory loop for ever	
+UDF-INV-FID-020	0	unsafe	stays	a recursive listing follows the directory loop for ever	
+UDF-INV-FID-021	-	unsafe	stays	a reader that subtracts the compression ID byte from length 0 gets a negative length	
+UDF-INV-FID-021	0	reads-wrong	stays	a reader shows an empty or missing name for a file that is there	
+UDF-INV-FID-021	1	unsafe	stays	a reader that subtracts the compression ID byte from length 0 gets a negative length	
+UDF-INV-FID-024	-	same-mistake	goes	the same check of the tag identifier in the one file entry loader catches it	UDF-INV-FE-001/0
+UDF-INV-FID-024	0	same-mistake	goes	the same check of the tag identifier in the one file entry loader catches it	UDF-INV-FE-001/0
+UDF-INV-FID-025	-	same-mistake	goes	the same check of the tag identifier in the one file entry loader catches it	UDF-INV-FE-001/0
+UDF-INV-FID-025	0	same-mistake	goes	the same check of the tag identifier in the one file entry loader catches it	UDF-INV-FE-001/0
+UDF-INV-FID-025	1	same-mistake	goes	the same bound of the partition reference number in the one ICB loader catches it	UDF-INV-FE-010/0
+UDF-INV-FID-026	-	reads-wrong	stays	a reader that trusts the directory bit shows a directory as a file	
+UDF-INV-FID-026	0	reads-wrong	stays	a reader that trusts the directory bit shows a directory as a file	
+UDF-INV-FID-026	1	same-mistake	goes	the same trust in the directory bit over the file entry type	UDF-INV-FID-026/0
+UDF-INV-FID-027	-	no-effect	stays	a reader that lists in stored order and scans for names shows the same; kept for the file identifiers	
+UDF-INV-FID-027	0	no-effect	stays	a reader that lists in stored order and scans for names shows the same; kept for the file identifiers	
+UDF-INV-FID-035	-	write-only	stays	only a writer that renames reads the parent icb; a reader goes up by the path it came from	
+UDF-INV-FID-035	0	write-only	stays	only a writer that renames reads the parent icb; a reader goes up by the path it came from	
+UDF-INV-FID-044	-	same-mistake	goes	the same check that a whole header fits in the rest of the directory catches the trailing bytes	UDF-INV-FID-005/1
+UDF-INV-FID-044	0	same-mistake	goes	the same check that a whole header fits in the rest of the directory catches the trailing bytes	UDF-INV-FID-005/1
+UDF-INV-FILE-002	-	reads-wrong	stays	a reader shows link count 2 for a file with one name (unclear: write-only)	
+UDF-INV-FILE-002	0	reads-wrong	stays	a reader shows link count 2 for a file with one name (unclear: write-only)	
+UDF-INV-FILE-004	-	no-effect	goes	a reserved byte of the ICB tag is not looked at	UDF-INV-FE-015/0
+UDF-INV-FILE-004	0	no-effect	goes	a reserved byte of the ICB tag is not looked at	UDF-INV-FE-015/0
+UDF-INV-FILE-009	-	no-effect	goes	a reader does not look at the file type of an indirect entry	UDF-INV-FE-001/0
+UDF-INV-FILE-009	0	no-effect	goes	a reader does not look at the file type of an indirect entry	UDF-INV-FE-001/0
+UDF-INV-FILE-009	1	no-effect	goes	a reader does not look at the file type of a terminal entry	UDF-INV-FE-015/0
+UDF-INV-FILE-009	2	no-effect	goes	a reader does not look at the file type of an unallocated space entry	UDF-INV-SPACE-004/0
+UDF-INV-FILE-010	-	no-effect	goes	reserved bits of the ext_ad recorded length change nothing a reader shows	UDF-INV-AD-026/0
+UDF-INV-FILE-010	0	no-effect	goes	reserved bits of the ext_ad recorded length change nothing a reader shows	UDF-INV-AD-026/0
+UDF-INV-FSD-001	-	no-effect	stays	a reader uses only the root ICB location and shows the same; kept as the no-effect rule for the file set descriptor	
+UDF-INV-FSD-001	0	no-effect	stays	a reader uses only the root ICB location and shows the same; kept as the no-effect rule for the file set descriptor	
+UDF-INV-FSD-002	-	same-mistake	goes	the same check of the file set descriptor's tag identifier catches it	UDF-INV-TAG-006/1
+UDF-INV-FSD-002	0	same-mistake	goes	the same check of the file set descriptor's tag identifier catches it	UDF-INV-TAG-006/1
+UDF-INV-FSD-004	-	reads-wrong	stays	a reader would parse a regular file as the root directory and list wrong names	
+UDF-INV-FSD-004	0	same-mistake	goes	the root ICB goes through the same entry read that rejects a tag other than FE, EFE or USE	UDF-INV-FE-001/0
+UDF-INV-FSD-004	1	reads-wrong	stays	a reader would parse a regular file as the root directory and list wrong names	
+UDF-INV-FSD-005	-	same-mistake	goes	the same tag checksum function as every descriptor catches this	UDF-INV-TAG-004/0
+UDF-INV-FSD-005	0	same-mistake	goes	the same tag checksum function as every descriptor catches this	UDF-INV-TAG-004/0
+UDF-INV-FSD-005	1	same-mistake	goes	the same descriptor CRC function as every descriptor catches this	UDF-INV-TAG-007/0
+UDF-INV-FSD-006	-	unsafe	stays	a reader that does not bound the file set location by the partition reads outside the volume	
+UDF-INV-FSD-006	0	unsafe	stays	a reader that does not bound the file set location by the partition reads outside the volume	
+UDF-INV-FSD-007	-	no-effect	goes	reserved bytes are not looked at	UDF-INV-FSD-001/0
+UDF-INV-FSD-007	0	no-effect	goes	reserved bytes are not looked at	UDF-INV-FSD-001/0
+UDF-INV-FSD-009	-	no-effect	goes	a reader takes the label from the logical volume descriptor	UDF-INV-VDS-017/2
+UDF-INV-FSD-009	0	no-effect	goes	a reader takes the label from the logical volume descriptor	UDF-INV-VDS-017/2
+UDF-INV-FSD-011	-	no-effect	goes	the interchange levels are not looked at by a reader	UDF-INV-FSD-001/0
+UDF-INV-FSD-011	0	no-effect	goes	the interchange levels are not looked at by a reader	UDF-INV-FSD-001/0
+UDF-INV-FSD-011	1	no-effect	goes	the interchange levels are not looked at by a reader	UDF-INV-FSD-001/0
+UDF-INV-FSD-012	-	no-effect	goes	the character set lists are not looked at by a reader	UDF-INV-FSD-001/0
+UDF-INV-FSD-012	0	no-effect	goes	the character set lists are not looked at by a reader	UDF-INV-FSD-001/0
+UDF-INV-FSD-014	-	reads-wrong	stays	a reader that shows streams lists the root directory as the system stream directory	
+UDF-INV-FSD-014	0	reads-wrong	stays	a reader that shows streams lists the root directory as the system stream directory	
+UDF-INV-FSD-018	-	unsafe	stays	a reader that follows the file set descriptor sequence loops on the self-reference	
+UDF-INV-FSD-018	0	unsafe	stays	a reader that follows the file set descriptor sequence loops on the self-reference	
+UDF-INV-FSD-018	1	same-mistake	goes	a reader following the sequence rejects the non-FSD block with the same tag identifier check	UDF-INV-TAG-006/1
+UDF-INV-FSD-019	-	no-effect	goes	a reader uses only the root ICB location, not its length	UDF-INV-FSD-001/0
+UDF-INV-FSD-019	0	no-effect	goes	a reader uses only the root ICB location, not its length	UDF-INV-FSD-001/0
+UDF-INV-FTYPE-001	-	reads-wrong	stays	a reader shows an entry of an unknown type as an ordinary file	
+UDF-INV-FTYPE-001	0	reads-wrong	stays	a reader shows an entry of an unknown type as an ordinary file	
+UDF-INV-FTYPE-001	1	same-mistake	goes	another reserved value of the same field falls into the same unknown-type branch	UDF-INV-FTYPE-001/0
+UDF-INV-FTYPE-001	2	same-mistake	goes	another reserved value of the same field falls into the same unknown-type branch	UDF-INV-FTYPE-001/0
+UDF-INV-FTYPE-001	3	same-mistake	goes	another reserved value of the same field falls into the same unknown-type branch	UDF-INV-FTYPE-001/0
+UDF-INV-FTYPE-001	4	same-mistake	goes	another reserved value of the same field falls into the same unknown-type branch	UDF-INV-FTYPE-005/0
+UDF-INV-FTYPE-005	-	reads-wrong	stays	a reader shows a stream directory reached by name as an ordinary file	
+UDF-INV-FTYPE-005	0	reads-wrong	stays	a reader shows a stream directory reached by name as an ordinary file	
+UDF-INV-FTYPE-006	-	same-mistake	goes	the same bound of the component identifier length on the link data catches it	UDF-INV-SYMLINK-001/0
+UDF-INV-FTYPE-006	0	same-mistake	goes	the same bound of the component identifier length on the link data catches it	UDF-INV-SYMLINK-001/0
+UDF-INV-FTYPE-010	-	unsafe	stays	a reader with a fixed path buffer overflows it when the converted target is longer than a page	
+UDF-INV-FTYPE-010	0	unsafe	stays	a reader with a fixed path buffer overflows it when the converted target is longer than a page	
+UDF-INV-FTYPE-012	-	same-mistake	goes	the same check that a component header fits in the link data catches it	UDF-INV-SYMLINK-001/1
+UDF-INV-FTYPE-012	0	same-mistake	goes	the same check that a component header fits in the link data catches it	UDF-INV-SYMLINK-001/1
+UDF-INV-FTYPE-015	-	unsafe	stays	a reader that assumes block 0 of the link is mapped uses a missing buffer	
+UDF-INV-FTYPE-015	0	unsafe	stays	a reader that assumes block 0 of the link is mapped uses a missing buffer	
+UDF-INV-FTYPE-015	1	unsafe	stays	a reader that does not handle an unrecorded first extent uses an invalid buffer, as the Linux oops shows	
+UDF-INV-ICB-001	-	no-effect	goes	a reader without the hop limit follows the finite chain and shows the same file	UDF-INV-ICB-002/0
+UDF-INV-ICB-001	0	no-effect	goes	a reader without the hop limit follows the finite chain and shows the same file	UDF-INV-ICB-002/0
+UDF-INV-ICB-002	-	unsafe	stays	a reader that follows indirect entries without a limit loops	
+UDF-INV-ICB-002	0	unsafe	stays	a reader that follows indirect entries without a limit loops	
+UDF-INV-ICB-003	-	gate	stays	an unknown strategy type must stop a reader before it assumes how the ICB is organised	
+UDF-INV-ICB-003	0	gate	stays	an unknown strategy type must stop a reader before it assumes how the ICB is organised	
+UDF-INV-ICB-013	-	unsafe	stays	a reader reads an ICB block outside the partition	
+UDF-INV-ICB-013	0	unsafe	stays	a reader reads an ICB block outside the partition	
+UDF-INV-LVID-001	-	no-effect	stays	a reader shows the same volume whatever the integrity type says; kept for the integrity descriptor	
+UDF-INV-LVID-001	0	no-effect	stays	a reader shows the same volume whatever the integrity type says; kept for the integrity descriptor	
+UDF-INV-LVID-004	-	unsafe	stays	a reader that follows nextIntegrityExt without a limit loops on the self-reference	
+UDF-INV-LVID-004	0	unsafe	stays	a reader that follows nextIntegrityExt without a limit loops on the self-reference	
+UDF-INV-LVID-005	-	unsafe	stays	a reader that trusts lengthOfImpUse reads past the descriptor block	
+UDF-INV-LVID-005	0	unsafe	stays	a reader that trusts lengthOfImpUse reads past the descriptor block	
+UDF-INV-LVID-005	1	unsafe	stays	a reader that sizes the free and size tables from numOfPartitions reads far past the block to find the implementation use	
+UDF-INV-LVID-006	-	gate	stays	A reader with separate code for the integrity sequence (as udfinfo: readdisc.c:923, not the volume descriptor test at :650) compares the tag location only for volume descriptors and accepts a stale integrity descriptor copied from another block, with its counts and minimum read revision	
+UDF-INV-LVID-006	0	same-mistake	goes	the same tag checksum function as every descriptor catches this	UDF-INV-TAG-004
+UDF-INV-LVID-006	1	same-mistake	goes	the same descriptor CRC function as every descriptor catches this	UDF-INV-TAG-007/0
+UDF-INV-LVID-006	2	gate	stays	A reader with separate code for the integrity sequence (as udfinfo: readdisc.c:923, not the volume descriptor test at :650) compares the tag location only for volume descriptors and accepts a stale integrity descriptor copied from another block, with its counts and minimum read revision	
+UDF-INV-LVID-007	-	unsafe	stays	a reader that slices the implementation use by its length reads the 46-byte structure one byte past the slice (unclear: no-effect, Linux ignores the length)	
+UDF-INV-LVID-007	0	unsafe	stays	a reader that slices the implementation use by its length reads the 46-byte structure one byte past the slice (unclear: no-effect, Linux ignores the length)	
+UDF-INV-LVID-008	-	unsafe	stays	A reader loops over numOfPartitions (2) to give each partition its free count and size and indexes past its own list of 1 partition map; every kept break has a count below the maps (LVID-008/1) or one above the block (LVID-005/1), which a block bound stops first.	
+UDF-INV-LVID-008	0	unsafe	stays	A reader loops over numOfPartitions (2) to give each partition its free count and size and indexes past its own list of 1 partition map; every kept break has a count below the maps (LVID-008/1) or one above the block (LVID-005/1), which a block bound stops first.	
+UDF-INV-LVID-008	1	reads-wrong	stays	a reader that locates the implementation use from numOfPartitions reads shifted bytes and shows a wrong UDF revision and file counts (unclear: write-only)	
+UDF-INV-LVID-010	-	write-only	stays	only free-space accounting uses the unknown marker; this is the one rule kept for the free and size tables	
+UDF-INV-LVID-010	0	write-only	stays	only free-space accounting uses the unknown marker; this is the one rule kept for the free and size tables	
+UDF-INV-LVID-011	-	write-only	goes	only free-space accounting reads the free table of a virtual partition	UDF-INV-LVID-010/0
+UDF-INV-LVID-011	0	write-only	goes	only free-space accounting reads the free table of a virtual partition	UDF-INV-LVID-010/0
+UDF-INV-LVID-011	1	write-only	goes	only free-space accounting reads the stale free count of a read-only partition	UDF-INV-LVID-010
+UDF-INV-LVID-012	-	write-only	goes	a reader does not use the size table	UDF-INV-LVID-010/0
+UDF-INV-LVID-012	0	write-only	goes	a reader does not use the size table	UDF-INV-LVID-010/0
+UDF-INV-LVID-012	1	write-only	goes	a reader does not use the size table entry of a virtual partition	UDF-INV-LVID-010
+UDF-INV-LVID-013	-	no-effect	goes	the shorter extent still holds the integrity descriptor, so a reader shows the same	UDF-INV-LVID-001/0
+UDF-INV-LVID-013	0	no-effect	goes	the shorter extent still holds the integrity descriptor, so a reader shows the same	UDF-INV-LVID-001/0
+UDF-INV-LVID-014	-	reads-wrong	stays	A reader follows nextIntegrityExt to a block with no integrity descriptor and replaces or frees the good one it holds, or takes the failure as fatal (NetBSD udf_retrieve_lvint treats another descriptor in the sequence as a corrupt disc and frees the last good one), so it loses the counts and revision or refuses the volume; the kept loop never leads to a bad block	
+UDF-INV-LVID-014	0	reads-wrong	stays	A reader follows nextIntegrityExt to a block with no integrity descriptor and replaces or frees the good one it holds, or takes the failure as fatal (NetBSD udf_retrieve_lvint treats another descriptor in the sequence as a corrupt disc and frees the last good one), so it loses the counts and revision or refuses the volume; the kept loop never leads to a bad block	
+UDF-INV-LVID-014	1	same-mistake	goes	the same limit on the integrity chain walk catches the identical self-loop	UDF-INV-LVID-004/0
+UDF-INV-LVID-018	-	no-effect	goes	a reader does not compare the recording times of the integrity sequence	UDF-INV-VDS-071/0
+UDF-INV-LVID-018	0	same-mistake	goes	the same conversion of a timestamp with an invalid field catches it	UDF-INV-VDS-071/0
+UDF-INV-LVID-018	1	no-effect	goes	a reader does not compare the recording times of the integrity sequence	UDF-INV-LVID-001/0
+UDF-INV-META-001	-	reads-wrong	stays	metadata file entries in another allocation form must be handled or refused	
+UDF-INV-META-001	0	reads-wrong	stays	a reader that assumes short descriptors reads wrong extents and may miss the mirror	
+UDF-INV-META-001	1	same-mistake	goes	a second wrong allocation type, caught by the same short descriptor check	UDF-INV-AD-001/0
+UDF-INV-META-002	-	gate	stays	a reader that does not check the tag identifier parses the bitmap block as the metadata file entry	
+UDF-INV-META-002	0	gate	stays	a reader that does not check the tag identifier parses the bitmap block as the metadata file entry	
+UDF-INV-META-003	-	reads-wrong	stays	a reader that fails the mount when the bitmap file entry is unreadable loses a volume that needs no bitmap (unclear: write-only, only an allocator needs the bitmap)	
+UDF-INV-META-003	0	reads-wrong	stays	a reader that fails the mount when the bitmap file entry is unreadable loses a volume that needs no bitmap (unclear: write-only, only an allocator needs the bitmap)	
+UDF-INV-META-005	-	reads-wrong	stays	a metadata map that names no partition cannot be resolved	
+UDF-INV-META-005	0	reads-wrong	stays	a reader cannot bind the metadata map and loses the file set	
+UDF-INV-META-006	-	no-effect	stays	a reader shows the same volume with the length of the last map one short; kept for the partition maps	
+UDF-INV-META-006	0	no-effect	goes	a reader never looks at the reserved bytes and shows the same volume	UDF-INV-META-006/1
+UDF-INV-META-006	1	no-effect	stays	a reader shows the same volume with the length of the last map one short; kept for the partition maps	
+UDF-INV-META-009	-	unsafe	stays	a metadata file location past the partition is out of bounds	
+UDF-INV-META-009	0	unsafe	stays	a reader reads a file entry block outside the partition	
+UDF-INV-META-010	-	gate	stays	the file type identifies the metadata files	
+UDF-INV-META-010	0	gate	stays	a reader accepts an undefined file type on the metadata file	
+UDF-INV-META-010	1	gate	stays	a reader that rejects only unknown types accepts a regular file as the metadata file	
+UDF-INV-META-011	-	gate	stays	the tag location of the metadata file entry must be checked	
+UDF-INV-META-011	0	gate	stays	a reader accepts a metadata file entry with a wrong location and never tries the mirror	
+UDF-INV-META-012	-	no-effect	stays	the unique ID of a metadata file is not shown	
+UDF-INV-META-012	0	no-effect	stays	a reader shows the same tree with a nonzero unique ID	
+UDF-INV-META-013	-	gate	stays	the tag identifier of the metadata file entry must be checked	
+UDF-INV-META-013	0	gate	stays	a reader parses a descriptor of another type as the metadata file entry	
+UDF-INV-META-014	-	unsafe	stays	the descriptor area of the metadata file entry may be empty or reach past the block	
+UDF-INV-META-014	0	reads-wrong	stays	a reader finds no extents and loses the tree unless it goes to the mirror	
+UDF-INV-META-014	1	unsafe	stays	a reader that trusts lengthAllocDescs reads past the block	
+UDF-INV-META-015	-	reads-wrong	stays	a shifted extent gives wrong metadata blocks	
+UDF-INV-META-015	0	reads-wrong	stays	a reader takes every metadata block one block off	
+UDF-INV-META-015	1	no-effect	goes	a reader shows the same tree with a shorter extent	UDF-INV-META-012/0
+UDF-INV-META-016	-	no-effect	goes	the duplicate flag and the mirror extents do not matter while the main file reads	UDF-INV-META-012/0
+UDF-INV-META-016	0	no-effect	goes	a reader never tests the duplicate flag	UDF-INV-META-012/0
+UDF-INV-META-016	1	no-effect	goes	a reader reads the main file and shows the same tree	UDF-INV-META-023/0
+UDF-INV-META-017	-	no-effect	goes	the link count of a metadata file is not shown	UDF-INV-FE-005/0
+UDF-INV-META-017	0	no-effect	goes	a reader shows the same tree with link count 1	UDF-INV-FE-005/0
+UDF-INV-META-018	-	no-effect	goes	ICB pointers of the hidden metadata file are not followed	UDF-INV-EA-053/0
+UDF-INV-META-018	0	no-effect	goes	a reader never lists extended attributes of the metadata file	UDF-INV-EA-053/0
+UDF-INV-META-018	1	no-effect	goes	a reader never lists streams of the metadata file	UDF-INV-EFE-003/0
+UDF-INV-META-019	-	gate	stays	a free space tool that does not check the tag location accepts a bitmap descriptor of another block on the metadata partition	
+UDF-INV-META-019	0	write-only	goes	only an allocator uses the bitmap extent type	UDF-INV-FID-013/0
+UDF-INV-META-019	1	gate	stays	a free space tool that does not check the tag location accepts a bitmap descriptor of another block on the metadata partition	
+UDF-INV-META-019	2	write-only	goes	the CRC length of the bitmap matters only to a checker or a writer	UDF-INV-SPACE-001/0
+UDF-INV-META-019	3	write-only	goes	a bit count one short changes only free space bookkeeping	UDF-INV-SPACE-003/0
+UDF-INV-META-020	-	write-only	goes	a reader shows the same tree, the access type only limits writers	UDF-INV-PMAP-017/0
+UDF-INV-META-020	0	write-only	goes	a reader shows the same tree, the access type only limits writers	UDF-INV-PMAP-017/0
+UDF-INV-META-020	1	write-only	goes	a reader shows the same tree, another access type only limits writers	UDF-INV-PMAP-017/0
+UDF-INV-META-022	-	unsafe	stays	a metadata block outside the metadata file has no translation	
+UDF-INV-META-022	0	unsafe	stays	a reader that does not check the lookup reads an invalid block	
+UDF-INV-META-023	-	reads-wrong	stays	A reader that takes the mirror as its source (the two map locations swapped, or reads spread over both copies) shows a wrong or empty tree though the main file is good; on every kept break the mirror still holds the good content, so the mix-up stays hidden	
+UDF-INV-META-023	0	reads-wrong	stays	A reader that takes the mirror as its source (the two map locations swapped, or reads spread over both copies) shows a wrong or empty tree though the main file is good; on every kept break the mirror still holds the good content, so the mix-up stays hidden	
+UDF-INV-META-024	-	reads-wrong	stays	A reader that opens both metadata files at mount and fails when the mirror cannot be read, or uses mirror location 0xFFFFFFFF as a block number, refuses a volume whose main file is good; META-029/0 leaves the mirror location readable, so only a file type test fails there	
+UDF-INV-META-024	0	reads-wrong	stays	A reader that opens both metadata files at mount and fails when the mirror cannot be read, or uses mirror location 0xFFFFFFFF as a block number, refuses a volume whose main file is good; META-029/0 leaves the mirror location readable, so only a file type test fails there	
+UDF-INV-META-024	1	no-effect	goes	a reader never tests the reserved flag bits	UDF-INV-META-012/0
+UDF-INV-META-025	-	no-effect	goes	the allocation unit size is not used to read	UDF-INV-SPARING-002/1
+UDF-INV-META-025	0	no-effect	goes	a plain reader never uses allocUnitSize	UDF-INV-SPARING-002/1
+UDF-INV-META-029	-	reads-wrong	stays	A reader that loads and checks both files at open requires type 251 for the mirror and refuses the volume although the main metadata file is good (udfinfo makes this very type check and warns); no kept break damages the mirror while the main file is good, and META-003/0 holds the same mistake for the bitmap file only.	
+UDF-INV-META-029	0	reads-wrong	stays	A reader that loads and checks both files at open requires type 251 for the mirror and refuses the volume although the main metadata file is good (udfinfo makes this very type check and warns); no kept break damages the mirror while the main file is good, and META-003/0 holds the same mistake for the bitmap file only.	
+UDF-INV-META-030	-	unsafe	stays	an extent of the metadata file can lie outside the partition	
+UDF-INV-META-030	0	unsafe	stays	a reader reads metadata blocks past the partition end	
+UDF-INV-META-030	1	no-effect	goes	a reader maps by the extents and shows the same tree	UDF-INV-FE-012/0
+UDF-INV-META-031	-	gate	stays	a free space tool that does not check the tag identifier takes another descriptor as the metadata bitmap	
+UDF-INV-META-031	0	gate	stays	a free space tool that does not check the tag identifier takes another descriptor as the metadata bitmap	
+UDF-INV-META-031	1	gate	stays	A free space tool that verifies the tag checksum but not the identifier (or the file type 252) in its metadata bitmap code takes the mirror's first block, a valid descriptor of another type, as the bitmap; META-031/0 leaves the checksum stale, so the checksum test already stops that tool there	
+UDF-INV-META-032	-	write-only	goes	missing allocation information only affects writing	UDF-INV-PMAP-041/0
+UDF-INV-META-032	0	write-only	goes	a reader never needs free space information to show files	UDF-INV-PMAP-041/0
+UDF-INV-MISC-001	-	no-effect	goes	the CRC still matches the shorter length, so a reader shows the same; kept for the sparing table (one rule per structure: SPARING-018 is kept)	UDF-INV-FID-004/0
+UDF-INV-MISC-001	0	no-effect	goes	the CRC still matches the shorter length, so a reader shows the same; kept for the sparing table (one rule per structure: SPARING-018 is kept)	UDF-INV-FID-004/0
+UDF-INV-MISC-002	-	write-only	goes	the file count of the integrity descriptor is bookkeeping; kept for its counts (one rule per structure: FE-020 is kept)	UDF-INV-FE-020/0
+UDF-INV-MISC-002	0	write-only	goes	the file count of the integrity descriptor is bookkeeping; kept for its counts (one rule per structure: FE-020 is kept)	UDF-INV-FE-020/0
+UDF-INV-MISC-002	1	write-only	goes	the free space table of the integrity descriptor is bookkeeping; kept for its free and size tables (one rule per structure: LVID-010 is kept)	UDF-INV-LVID-010/0
+UDF-INV-NAME-001	-	reads-wrong	stays	a reader that does not check the compression ID decodes a wrong name	
+UDF-INV-NAME-001	0	reads-wrong	stays	a reader that does not check the compression ID decodes a wrong name	
+UDF-INV-NAME-002	-	unsafe	stays	a reader that decodes 16-bit characters from an odd count reads past the identifier	
+UDF-INV-NAME-002	0	unsafe	stays	a reader that decodes 16-bit characters from an odd count reads past the identifier	
+UDF-INV-NAME-004	-	reads-wrong	stays	a decoder that keeps or acts on the byte order mark shows a wrong name (unclear: no-effect, the reader shows the stored characters)	
+UDF-INV-NAME-004	0	reads-wrong	stays	a decoder that keeps or acts on the byte order mark shows a wrong name (unclear: no-effect, the reader shows the stored characters)	
+UDF-INV-NAME-004	1	same-mistake	goes	the same byte order mark handling in the name decoder	UDF-INV-NAME-004/0
+UDF-INV-NAME-005	-	reads-wrong	stays	a reader shows an empty volume identifier although its characters are still in the field	
+UDF-INV-NAME-005	0	reads-wrong	stays	a reader shows an empty volume identifier although its characters are still in the field	
+UDF-INV-NAME-005	1	no-effect	goes	bytes past the recorded length are never read	UDF-INV-NAME-005/0
+UDF-INV-PATH-001	-	reads-wrong	stays	a reader shows an empty link target or fails on the empty path data (unclear: no-effect, the stored length is 0)	
+UDF-INV-PATH-001	0	reads-wrong	stays	a reader shows an empty link target or fails on the empty path data (unclear: no-effect, the stored length is 0)	
+UDF-INV-PMAP-001	-	reads-wrong	stays	a reader that does not check finds no partition descriptor for the map and reads blocks from the wrong place	
+UDF-INV-PMAP-001	0	reads-wrong	stays	a reader reads the file set through a map with no partition start and fails or reads wrong blocks	
+UDF-INV-PMAP-002	-	gate	stays	an unknown partition map type must be refused or limited	
+UDF-INV-PMAP-002	0	gate	stays	a reader treats a map of unknown type as a usable partition	
+UDF-INV-PMAP-003	-	unsafe	stays	a zero map length stops the loop offset from advancing	
+UDF-INV-PMAP-003	0	unsafe	stays	a reader that walks maps by length loops or parses the same map again	
+UDF-INV-PMAP-004	-	unsafe	stays	a map count above the table size leads past the table	
+UDF-INV-PMAP-004	0	unsafe	stays	a reader that trusts the count reads maps outside the map table	
+UDF-INV-PMAP-005	-	unsafe	stays	an oversized map table leads outside the descriptor block	
+UDF-INV-PMAP-005	0	unsafe	stays	a reader that trusts mapTableLength reads past the block buffer	
+UDF-INV-PMAP-005	1	same-mistake	goes	a second too-large value of mapTableLength, caught by the same bound against the block	UDF-INV-PMAP-005/0
+UDF-INV-PMAP-006	-	unsafe	stays	a volume with no map leaves every partition reference outside an empty array	
+UDF-INV-PMAP-006	0	unsafe	stays	a reader indexes an empty partition map array for the file set location (unclear: gate, a refusal is also enough)	
+UDF-INV-PMAP-006	1	same-mistake	goes	the same zero map count, with mapTableLength also zeroed	UDF-INV-PMAP-006/0
+UDF-INV-PMAP-007	-	unsafe	stays	a partition bound that wraps 32 bits puts the partition outside the volume	
+UDF-INV-PMAP-007	0	unsafe	stays	a reader with 32-bit sums accepts a partition far outside the volume	
+UDF-INV-PMAP-008	-	unsafe	stays	a partition past the end of the medium lets blocks be read outside the volume	
+UDF-INV-PMAP-008	0	unsafe	stays	a reader that does not bound the partition can read past the end of the volume	
+UDF-INV-PMAP-008	1	same-mistake	goes	a second too-large partitionLength, caught by the same bound on the volume	UDF-INV-PMAP-008/0
+UDF-INV-PMAP-009	-	unsafe	stays	a partition reference above the map count indexes outside the map array	
+UDF-INV-PMAP-009	0	unsafe	stays	a reader that does not check the reference indexes past the partition maps	
+UDF-INV-PMAP-015	-	reads-wrong	stays	a reader that trusts the count never sees the second partition (unclear: no-effect, nothing on the base may need it)	
+UDF-INV-PMAP-015	0	reads-wrong	stays	a reader that trusts the count never sees the second partition (unclear: no-effect, nothing on the base may need it)	
+UDF-INV-PMAP-017	-	write-only	stays	the access type only limits writers	
+UDF-INV-PMAP-017	0	write-only	stays	a reader shows the same volume with an undefined access type	
+UDF-INV-PMAP-018	-	write-only	goes	table and bitmap together is allocation state a writer uses (one rule per structure: PMAP-017 is kept)	UDF-INV-SPACE-004/0
+UDF-INV-PMAP-018	0	write-only	goes	only a writer has to choose between the space table and the space bitmap (one rule per structure: PMAP-017 is kept)	UDF-INV-SPACE-004/0
+UDF-INV-PMAP-019	-	unsafe	stays	a tool that reads free space follows the table extent far past the medium	
+UDF-INV-PMAP-019	0	unsafe	stays	a tool that reads free space follows the table extent far past the medium	
+UDF-INV-PMAP-019	1	same-mistake	goes	the same 32-bit overflow check of the partition length plus the bitmap header bits catches it	UDF-INV-SPACE-002/0
+UDF-INV-PMAP-020	-	gate	stays	the partition contents identifier says whether the layout is NSR at all	
+UDF-INV-PMAP-020	0	gate	stays	a reader accepts a partition whose contents identifier is not NSR	
+UDF-INV-PMAP-022	-	write-only	goes	a reader never uses the freed space bitmap to show files	UDF-INV-SPACE-001/0
+UDF-INV-PMAP-022	0	write-only	goes	a reader never uses the freed space bitmap to show files	UDF-INV-SPACE-001/0
+UDF-INV-PMAP-023	-	no-effect	goes	reserved partition flag bits change nothing a reader shows (one rule per structure: VDS-012 is kept)	UDF-INV-VDS-012/0
+UDF-INV-PMAP-023	0	no-effect	goes	a reader shows the same volume with a reserved flag bit set (one rule per structure: VDS-012 is kept)	UDF-INV-VDS-012/0
+UDF-INV-PMAP-024	-	no-effect	goes	reserved bytes of the partition descriptor change nothing	UDF-INV-VDS-012/0
+UDF-INV-PMAP-024	0	no-effect	goes	a reader shows the same volume with a reserved byte set	UDF-INV-VDS-012/0
+UDF-INV-PMAP-024	1	no-effect	goes	a reader shows the same volume with a reserved header byte set	UDF-INV-VDS-012/0
+UDF-INV-PMAP-024	2	no-effect	goes	a reader shows the same volume with the reserved tail filled	UDF-INV-VDS-012/0
+UDF-INV-PMAP-026	-	reads-wrong	stays	a partition moved onto the descriptor sequence gives wrong blocks	
+UDF-INV-PMAP-026	0	reads-wrong	stays	a reader takes the file set and files from the wrong blocks (unclear: write-only, the overlap itself is only a checker matter)	
+UDF-INV-PMAP-027	-	no-effect	goes	a wrong length on the last map changes nothing	UDF-INV-VDS-005/0
+UDF-INV-PMAP-027	0	no-effect	goes	a reader parses the same maps with a type 1 length of 7	UDF-INV-VDS-005/0
+UDF-INV-PMAP-027	1	no-effect	goes	a reader parses the same sparable map with a length of 65	UDF-INV-VDS-005/0
+UDF-INV-PMAP-028	-	gate	stays	an unknown type 2 identifier must not be used as a partition	
+UDF-INV-PMAP-028	0	gate	stays	a reader treats an unknown type 2 map as a plain partition and reads wrong blocks	
+UDF-INV-PMAP-029	-	no-effect	goes	reserved map bytes change nothing	UDF-INV-META-006/1
+UDF-INV-PMAP-029	0	no-effect	goes	a reader shows the same volume with reserved1 of a sparable map set	UDF-INV-META-006/1
+UDF-INV-PMAP-029	1	no-effect	goes	a reader shows the same volume with reserved2 of a sparable map set	UDF-INV-META-006/1
+UDF-INV-PMAP-029	2	no-effect	goes	a reader shows the same volume with reserved1 of a virtual map set	UDF-INV-META-006/1
+UDF-INV-PMAP-029	3	no-effect	goes	a reader shows the same volume with reserved2 of a virtual map set	UDF-INV-META-006/1
+UDF-INV-PMAP-030	-	same-mistake	goes	the same comparison of numOfPartitions with the number of partition maps catches the shifted implementation use	UDF-INV-LVID-008/0
+UDF-INV-PMAP-030	0	same-mistake	goes	the same comparison of numOfPartitions with the number of partition maps catches the shifted implementation use	UDF-INV-LVID-008/0
+UDF-INV-PMAP-030	1	same-mistake	goes	the same comparison of numOfPartitions with the number of partition maps catches the larger count	UDF-INV-LVID-008/0
+UDF-INV-PMAP-030	2	same-mistake	goes	the same bound of the numOfPartitions tables on the descriptor block catches it	UDF-INV-LVID-005/1
+UDF-INV-PMAP-031	-	reads-wrong	stays	a reader that does not find the physical map under the virtual one cannot place the VAT and shows wrong or no files	
+UDF-INV-PMAP-031	0	reads-wrong	stays	a reader that does not find the physical map under the virtual one cannot place the VAT and shows wrong or no files	
+UDF-INV-PMAP-032	-	no-effect	goes	an extra unreferenced virtual map changes nothing	UDF-INV-SPARING-032/0
+UDF-INV-PMAP-032	0	no-effect	goes	a reader shows the same tree with a second virtual map that nothing refers to	UDF-INV-SPARING-032/0
+UDF-INV-PMAP-034	-	unsafe	stays	A reader that takes the first (only) partition descriptor without matching its number uses an empty list or a null descriptor and crashes or reads from sector 0; PMAP-001/0 still holds a descriptor, so this reader reads it well (NetBSD has a separate test, udf_subr.c:1907, beside its map matching).	
+UDF-INV-PMAP-034	0	unsafe	stays	A reader that takes the first (only) partition descriptor without matching its number uses an empty list or a null descriptor and crashes or reads from sector 0; PMAP-001/0 still holds a descriptor, so this reader reads it well (NetBSD has a separate test, udf_subr.c:1907, beside its map matching).	
+UDF-INV-PMAP-041	-	unsafe	stays	a bitmap extent that is too short or outside the partition makes a free space tool read wrong places	
+UDF-INV-PMAP-041	0	unsafe	stays	a tool that reads the bitmap by numOfBytes reads past the 24 byte extent	
+UDF-INV-PMAP-041	1	unsafe	stays	a tool that reads free space takes the block past the partition as the bitmap	
+UDF-INV-PMAP-042	-	gate	stays	the bitmap descriptor must be identified before its bits are used	
+UDF-INV-PMAP-042	0	gate	stays	a reader uses a descriptor with the wrong identifier as a space bitmap	
+UDF-INV-PMAP-042	1	gate	stays	A free space tool that reads the many-block bitmap with its own raw read and tests identifier and location by hand (PMAP-042/0 and /2 pass) never verifies the tag checksum and counts a damaged bitmap; TAG-004 goes through the shared descriptor reader (Linux itself has two paths, super.c:2470 checked and balloc.c:45 raw).	
+UDF-INV-PMAP-042	2	gate	stays	a reader accepts a bitmap descriptor whose tag location is another block	
+UDF-INV-PMAP-053	-	no-effect	goes	UDF does not use the partition integrity table	UDF-INV-PMAP-019/0
+UDF-INV-PMAP-053	0	no-effect	goes	a reader never follows the integrity table extent	UDF-INV-PMAP-019/0
+UDF-INV-REV-001	-	gate	stays	a reader that ignores the minimum read revision reads a volume it must refuse	
+UDF-INV-REV-001	0	gate	stays	a reader that ignores the minimum read revision reads a volume it must refuse	
+UDF-INV-REV-002	-	write-only	goes	only a writer uses the maximum write revision	UDF-INV-REV-001/0
+UDF-INV-REV-002	0	no-effect	goes	a raised read revision that is still supported changes nothing a reader shows	UDF-INV-REV-001/0
+UDF-INV-REV-002	1	write-only	goes	only a writer uses the maximum write revision	UDF-INV-FE-020/0
+UDF-INV-REV-003	-	write-only	goes	only a writer uses the minimum write revision	UDF-INV-LVID-008/1
+UDF-INV-REV-003	0	no-effect	goes	an undefined but low read revision still lets a reader show the same	UDF-INV-LVID-008/1
+UDF-INV-REV-003	1	same-mistake	goes	the same upper limit on the minimum read revision catches it	UDF-INV-REV-001/0
+UDF-INV-REV-003	2	write-only	goes	only a writer uses the minimum write revision	UDF-INV-FE-020/0
+UDF-INV-REV-006	-	gate	stays	a reader that limits partition map kinds by the domain revision must handle a map newer than the declared revision (unclear: no-effect, maps are chosen by identifier)	
+UDF-INV-REV-006	0	gate	stays	a reader that limits partition map kinds by the domain revision must handle a map newer than the declared revision (unclear: no-effect, maps are chosen by identifier)	
+UDF-INV-SPACE-001	-	write-only	stays	only an allocator tests that the bitmap blocks are marked used; kept as the rule for space bitmap descriptors	
+UDF-INV-SPACE-001	0	write-only	stays	only an allocator tests that the bitmap blocks are marked used; kept as the rule for space bitmap descriptors	
+UDF-INV-SPACE-002	-	unsafe	stays	a partition length near 2^32 overflows the bitmap size computation and lets a reader address past the volume	
+UDF-INV-SPACE-002	0	unsafe	stays	a partition length near 2^32 overflows the bitmap size computation and lets a reader address past the volume	
+UDF-INV-SPACE-003	-	unsafe	stays	a free-block scanner that sizes its buffer from numOfBytes and walks numOfBits indexes past the buffer	
+UDF-INV-SPACE-003	0	unsafe	stays	a free-block scanner that sizes its buffer from numOfBytes and walks numOfBits indexes past the buffer	
+UDF-INV-SPACE-003	1	unsafe	stays	with the free count unknown the bitmap is really read, so a reader that sizes it by numOfBytes overruns it	
+UDF-INV-SPACE-004	-	gate	stays	a reader that does not check the tag identifier takes a block of another type as the unallocated space entry	
+UDF-INV-SPACE-004	0	gate	stays	a reader that does not check the tag identifier takes a block of another type as the unallocated space entry	
+UDF-INV-SPACE-007	-	unsafe	stays	a reader that trusts lengthAllocDescs of the space entry reads past the block	
+UDF-INV-SPACE-007	0	unsafe	stays	a reader that trusts lengthAllocDescs of the space entry reads past the block	
+UDF-INV-SPACE-007	1	write-only	goes	a trailing partial descriptor touches only the list of free extents	UDF-INV-AD-009/0
+UDF-INV-SPACE-008	-	write-only	stays	overlapping free extents harm only allocation and free counts; kept for the unallocated space table	
+UDF-INV-SPACE-008	0	write-only	stays	overlapping free extents harm only allocation and free counts; kept for the unallocated space table	
+UDF-INV-SPACE-008	1	write-only	goes	an unaligned free extent length changes only a free count or an allocation	UDF-INV-SPACE-008/0
+UDF-INV-SPACE-013	-	unsafe	stays	A recovery or imaging tool loads numOfBits bits into an array and asks it for every block of the partition, so it indexes 8 entries past the end; SPACE-003 has numOfBytes too small and SPACE-014 numOfBits too large, and a tool that refuses the oversized partition of SPACE-002/0 still fails here.	
+UDF-INV-SPACE-013	0	unsafe	stays	A recovery or imaging tool loads numOfBits bits into an array and asks it for every block of the partition, so it indexes 8 entries past the end; SPACE-003 has numOfBytes too small and SPACE-014 numOfBits too large, and a tool that refuses the oversized partition of SPACE-002/0 still fails here.	
+UDF-INV-SPACE-014	-	unsafe	stays	a free-block scanner that walks numOfBits reads a free block past the partition end (unclear: write-only, the bit is bookkeeping)	
+UDF-INV-SPACE-014	0	unsafe	stays	a free-block scanner that walks numOfBits reads a free block past the partition end (unclear: write-only, the bit is bookkeeping)	
+UDF-INV-SPACE-015	-	unsafe	stays	a reader that subtracts the 24-byte header from a 23-byte extent gets a negative length or reads past the buffer	
+UDF-INV-SPACE-015	0	unsafe	stays	a reader that subtracts the 24-byte header from a 23-byte extent gets a negative length or reads past the buffer	
+UDF-INV-SPACE-016	-	unsafe	stays	A reader that tests numOfBytes against the extent length but forgets the 24-byte header accepts extLength - 23 and reads one byte past its buffer; it refuses PMAP-041/0 correctly, because there numOfBytes is far above the extent length 24.	
+UDF-INV-SPACE-016	0	same-mistake	goes	the same comparison of numOfBytes with the length of the bitmap extent catches it	UDF-INV-SPACE-016/1
+UDF-INV-SPACE-016	1	unsafe	stays	A reader that tests numOfBytes against the extent length but forgets the 24-byte header accepts extLength - 23 and reads one byte past its buffer; it refuses PMAP-041/0 correctly, because there numOfBytes is far above the extent length 24.	
+UDF-INV-SPACE-017	-	same-mistake	goes	the same bound of the bitmap extent position on the partition catches it	UDF-INV-PMAP-041/1
+UDF-INV-SPACE-017	0	same-mistake	goes	the same bound of the bitmap extent position on the partition catches it	UDF-INV-PMAP-041/1
+UDF-INV-SPACE-017	1	same-mistake	goes	the same check of the bitmap descriptor's tag identifier catches the block that holds no bitmap	UDF-INV-PMAP-042/0
+UDF-INV-SPACE-021	-	same-mistake	goes	the same check of the space entry's tag identifier catches it	UDF-INV-SPACE-004/0
+UDF-INV-SPACE-021	0	same-mistake	goes	the same check of the space entry's tag identifier catches it	UDF-INV-SPACE-004/0
+UDF-INV-SPACE-023	-	write-only	goes	the allocation type of the space entry matters only to free space handling	UDF-INV-SPACE-004/0
+UDF-INV-SPACE-023	0	write-only	goes	the allocation type of the space entry matters only to free space handling	UDF-INV-SPACE-004/0
+UDF-INV-SPACE-023	1	write-only	goes	an in-ICB space table changes only free space counts	UDF-INV-AD-016/0
+UDF-INV-SPACE-036	-	write-only	stays	a used block marked free harms only a writer; kept for the allocation state	
+UDF-INV-SPACE-036	0	write-only	stays	a used block marked free harms only a writer; kept for the allocation state	
+UDF-INV-SPACE-036	1	write-only	goes	a free block marked used is only lost space	UDF-INV-SPACE-036/0
+UDF-INV-SPACE-039	-	unsafe	stays	a tool that skips or searches free blocks reads a block past the partition end	
+UDF-INV-SPACE-039	0	unsafe	stays	a tool that skips or searches free blocks reads a block past the partition end	
+UDF-INV-SPACE-039	1	same-mistake	goes	the same partition bound on a free extent catches this	UDF-INV-SPACE-039/0
+UDF-INV-SPACE-041	-	write-only	goes	a reader takes the partition length from the partition descriptor, not the size table	UDF-INV-LVID-008/1
+UDF-INV-SPACE-041	0	write-only	goes	a reader takes the partition length from the partition descriptor, not the size table	UDF-INV-LVID-008/1
+UDF-INV-SPACE-043	-	write-only	stays	only a writer uses the non-allocatable space list; a reader shows the flags it finds; kept as the rule for this list	
+UDF-INV-SPACE-043	0	write-only	stays	only a writer uses the non-allocatable space list; a reader shows the flags it finds; kept as the rule for this list	
+UDF-INV-SPACE-043	1	write-only	goes	the length of the non-allocatable space file only matters to a writer	UDF-INV-FE-012/0
+UDF-INV-SPACE-043	2	write-only	goes	the system flag of the non-allocatable space file only matters to a writer	UDF-INV-SPACE-043/0
+UDF-INV-SPACE-044	-	write-only	goes	mixed kinds of allocation information matter only to an allocator	UDF-INV-PMAP-041/0
+UDF-INV-SPACE-044	0	write-only	goes	mixed kinds of allocation information matter only to an allocator	UDF-INV-PMAP-041/0
+UDF-INV-SPACE-045	-	write-only	goes	a bitmap on a pseudo-overwritable partition matters only to an allocator	UDF-INV-PMAP-017/0
+UDF-INV-SPACE-045	0	write-only	goes	a bitmap on a pseudo-overwritable partition matters only to an allocator	UDF-INV-PMAP-017/0
+UDF-INV-SPACE-046	-	unsafe	stays	a tool that looks up this partition reference number indexes past the partition maps	
+UDF-INV-SPACE-046	0	reads-wrong	stays	a tool that finds a file by unique ID through the mapping opens the wrong block	
+UDF-INV-SPACE-046	1	unsafe	stays	a tool that looks up this partition reference number indexes past the partition maps	
+UDF-INV-SPACE-047	-	write-only	goes	the stream form of the non-allocatable space list is used only by a writer	UDF-INV-FE-012/0
+UDF-INV-SPACE-047	0	write-only	goes	the stream form of the non-allocatable space list is used only by a writer	UDF-INV-FE-012/0
+UDF-INV-SPACE-047	1	write-only	goes	a recorded extent in the non-allocatable space list matters only to a writer	UDF-INV-FE-012/1
+UDF-INV-SPARING-001	-	unsafe	stays	more than four sparing tables runs past the location array	
+UDF-INV-SPARING-001	0	unsafe	stays	a reader that trusts numSparingTables reads locations outside the array	
+UDF-INV-SPARING-002	-	unsafe	stays	the packet length drives the remapping arithmetic	
+UDF-INV-SPARING-002	0	gate	stays	a reader that masks by a packet length of 24 remaps the wrong blocks	
+UDF-INV-SPARING-002	1	unsafe	stays	a reader that divides by a zero packet length crashes	
+UDF-INV-SPARING-003	-	unsafe	stays	a sparing table size above the block leads past a block buffer	
+UDF-INV-SPARING-003	0	unsafe	stays	a reader that reads sizeSparingTable bytes into a block buffer overflows it (unclear: gate)	
+UDF-INV-SPARING-004	-	unsafe	stays	an entry count above the block leads past the buffer	
+UDF-INV-SPARING-004	0	unsafe	stays	a reader that trusts reallocationTableLen reads entries past the block	
+UDF-INV-SPARING-005	-	gate	stays	the sparing table identifier must be checked before the table is used	
+UDF-INV-SPARING-005	0	gate	stays	a reader uses a table with a wrong identifier instead of the good copy	
+UDF-INV-SPARING-006	-	gate	stays	the sparing table tag identifier and location must be checked	
+UDF-INV-SPARING-006	0	gate	stays	a reader accepts a table with the wrong tag identifier instead of the good copy	
+UDF-INV-SPARING-006	1	gate	stays	a reader that checks only the identifier accepts a table whose tag location is wrong	
+UDF-INV-SPARING-007	-	gate	stays	A sparing table loader with its own multi-block read tests identifier and location by hand (udfinfo readdisc.c:1261 does) and never verifies the CRC, so it remaps by a damaged copy instead of going to table 1; TAG-007 goes through the shared block descriptor reader, and SPARING-005 and -006 test only identifiers and location.	
+UDF-INV-SPARING-007	0	same-mistake	goes	a stale tag checksum is caught by the one tag checksum function	UDF-INV-SPARING-007/1
+UDF-INV-SPARING-007	1	gate	stays	A sparing table loader with its own multi-block read tests identifier and location by hand (udfinfo readdisc.c:1261 does) and never verifies the CRC, so it remaps by a damaged copy instead of going to table 1; TAG-007 goes through the shared block descriptor reader, and SPARING-005 and -006 test only identifiers and location.	
+UDF-INV-SPARING-012	-	reads-wrong	stays	an unsorted table makes a reader that stops early miss a remapping	
+UDF-INV-SPARING-012	0	reads-wrong	stays	a reader that relies on the order reads the original location of a remapped packet (unclear: no-effect for a full scan)	
+UDF-INV-SPARING-014	-	unsafe	stays	a mapped location is used as an absolute sector without bound	
+UDF-INV-SPARING-014	0	reads-wrong	stays	a reader takes a spared packet from a place that is not sparing space and shows wrong data	
+UDF-INV-SPARING-014	1	unsafe	stays	a reader reads a sector past the end of the medium	
+UDF-INV-SPARING-015	-	unsafe	stays	A reader that cuts each map at partitionMapLength and then reads numSparingTables locations reads locSparingTable[1] past the 52-byte slice; META-006/1 cuts only a reserved byte of a metadata map, so the same reader reads every field there.	
+UDF-INV-SPARING-015	0	no-effect	goes	a reader shows the same volume with a map length of 56	UDF-INV-SPARING-015/1
+UDF-INV-SPARING-015	1	unsafe	stays	A reader that cuts each map at partitionMapLength and then reads numSparingTables locations reads locSparingTable[1] past the 52-byte slice; META-006/1 cuts only a reserved byte of a metadata map, so the same reader reads every field there.	
+UDF-INV-SPARING-017	-	same-mistake	goes	a sparable map with no partition descriptor fails the same map to descriptor lookup	UDF-INV-PMAP-001/0
+UDF-INV-SPARING-017	0	same-mistake	goes	the sparable map is bound by the same number match as a type 1 map	UDF-INV-PMAP-001/0
+UDF-INV-SPARING-018	-	no-effect	stays	a differing sequence number with equal entries changes nothing	
+UDF-INV-SPARING-018	0	no-effect	stays	a reader shows the same data whichever sparing table copy it takes	
+UDF-INV-SPARING-019	-	unsafe	stays	a table location outside the medium makes a reader read outside the volume	
+UDF-INV-SPARING-019	0	unsafe	stays	a reader that loads every table reads a sector far past the end	
+UDF-INV-SPARING-019	1	same-mistake	goes	a location that holds another descriptor is caught by the sparing table identifier check	UDF-INV-SPARING-006/0
+UDF-INV-SPARING-020	-	unsafe	stays	entries past the declared table size are read outside a buffer of that size	
+UDF-INV-SPARING-020	0	unsafe	stays	a reader that allocates sizeSparingTable bytes and walks all entries reads past the buffer	
+UDF-INV-SPARING-021	-	reads-wrong	stays	an unaligned mapped location gives wrong sectors	
+UDF-INV-SPARING-021	0	reads-wrong	stays	A reader that tests whether the block lies in origLocation to origLocation + packetLength - 1, instead of comparing packet starts, remaps blocks 33 to 64 to spare sectors and shows wrong metadata; it is right on sound tables and on SPARING-021/1, whose origin is aligned, and Linux ignores the entry (partition.c:134).	
+UDF-INV-SPARING-021	1	reads-wrong	stays	a reader uses the unaligned mapped location and reads shifted sectors	
+UDF-INV-SPARING-021	2	no-effect	goes	a reader never looks up a packet outside the partition	UDF-INV-SPARING-014/1
+UDF-INV-SPARING-022	-	no-effect	goes	reserved bytes of the sparing table change nothing	UDF-INV-SPARING-018/0
+UDF-INV-SPARING-022	0	no-effect	goes	a reader never reads the reserved bytes	UDF-INV-SPARING-018/0
+UDF-INV-SPARING-023	-	no-effect	goes	a reserved byte of the sparable map changes nothing	UDF-INV-META-006/1
+UDF-INV-SPARING-023	0	no-effect	goes	a reader shows the same volume with reserved2 set	UDF-INV-META-006/1
+UDF-INV-SPARING-026	-	no-effect	goes	two equal table locations only remove redundancy	UDF-INV-SPARING-018/0
+UDF-INV-SPARING-026	0	no-effect	goes	a reader takes the same table and shows the same data	UDF-INV-SPARING-018/0
+UDF-INV-SPARING-028	-	reads-wrong	stays	two entries for one packet make the reader pick one mapping	
+UDF-INV-SPARING-028	0	reads-wrong	stays	a reader takes the first entry and reads the packet from a spare packet with wrong content	
+UDF-INV-SPARING-029	-	reads-wrong	stays	two packets mapped to one spare packet give wrong data	
+UDF-INV-SPARING-029	0	reads-wrong	stays	a reader reads two different packets from the same spare packet	
+UDF-INV-SPARING-031	-	no-effect	goes	a shorter entry count drops only unused entries	UDF-INV-SPARING-018/0
+UDF-INV-SPARING-031	0	no-effect	goes	a reader shows the same data since the entries past the count are unused	UDF-INV-SPARING-018/0
+UDF-INV-SPARING-032	-	reads-wrong	stays	two maps with one partition number bind to the wrong partition	
+UDF-INV-SPARING-032	0	reads-wrong	stays	a reader takes the sparable partition from the type 1 partition and loses the other one	
+UDF-INV-SPEC-002	-	reads-wrong	stays	a reader that does not check the compression id shows a wrong name or fails the lookups that pass this entry	
+UDF-INV-SPEC-002	0	reads-wrong	stays	a reader that does not check the compression id shows a wrong name or fails the lookups that pass this entry	
+UDF-INV-STREAM-001	-	no-effect	goes	a file entry has no stream directory field, so a reader shows the same	UDF-INV-EFE-003/0
+UDF-INV-STREAM-001	0	no-effect	goes	a file entry has no stream directory field, so a reader shows the same	UDF-INV-EFE-003/0
+UDF-INV-STREAM-002	-	same-mistake	goes	the same check of the tag identifier in the one file entry loader catches it	UDF-INV-FE-001/0
+UDF-INV-STREAM-002	0	same-mistake	goes	the same check of the tag identifier in the one file entry loader catches it	UDF-INV-FE-001/0
+UDF-INV-STREAM-003	-	reads-wrong	stays	a reader that picks the parser by file type does not list the streams (unclear: no-effect, a reader that follows the pointer reads the same entries)	
+UDF-INV-STREAM-003	0	reads-wrong	stays	a reader that picks the parser by file type does not list the streams (unclear: no-effect, a reader that follows the pointer reads the same entries)	
+UDF-INV-STREAM-004	-	unsafe	stays	a reader that follows the stream directory of a stream entry goes round from stream to directory for ever	
+UDF-INV-STREAM-004	0	unsafe	stays	a reader that follows the stream directory of a stream entry goes round from stream to directory for ever	
+UDF-INV-STREAM-005	-	reads-wrong	stays	a reader takes the file itself as its stream directory and lists wrong streams	
+UDF-INV-STREAM-005	0	reads-wrong	stays	a reader takes the file itself as its stream directory and lists wrong streams	
+UDF-INV-STREAM-005	1	same-mistake	goes	the same following of a stream directory pointer from inside the stream tree without a loop guard	UDF-INV-STREAM-004/0
+UDF-INV-STREAM-006	-	same-mistake	goes	the same check that the target of a stream directory pointer is a stream directory catches it	UDF-INV-STREAM-003/0
+UDF-INV-STREAM-006	0	same-mistake	goes	the same check that the target of a stream directory pointer is a stream directory catches it	UDF-INV-STREAM-003/0
+UDF-INV-STREAM-006	1	same-mistake	goes	the same partition bound on an ICB block number in the one ICB loader catches it	UDF-INV-ICB-013/0
+UDF-INV-STREAM-008	-	no-effect	stays	a reader treats an unspecified file type as a regular file and shows the same stream; kept for the named streams	
+UDF-INV-STREAM-008	0	no-effect	stays	a reader treats an unspecified file type as a regular file and shows the same stream; kept for the named streams	
+UDF-INV-STREAM-009	-	same-mistake	goes	the same following of a stream directory pointer of a stream directory without a loop guard	UDF-INV-STREAM-004/0
+UDF-INV-STREAM-009	0	same-mistake	goes	the same following of a stream directory pointer of a stream directory without a loop guard	UDF-INV-STREAM-004/0
+UDF-INV-STREAM-009	1	same-mistake	goes	the same following of a stream directory pointer of a named stream	UDF-INV-STREAM-004/0
+UDF-INV-STREAM-010	-	reads-wrong	stays	a reader lists the same stream name twice, which a collection keyed by name cannot hold (unclear: no-effect, both names reach the same stream)	
+UDF-INV-STREAM-010	0	reads-wrong	stays	a reader lists the same stream name twice, which a collection keyed by name cannot hold (unclear: no-effect, both names reach the same stream)	
+UDF-INV-STREAM-011	-	no-effect	goes	a reader skips the parent FID of a stream directory and shows the same streams	UDF-INV-FID-035/0
+UDF-INV-STREAM-011	0	no-effect	goes	a reader skips the parent FID of a stream directory and shows the same streams	UDF-INV-FID-035/0
+UDF-INV-STREAM-011	1	no-effect	goes	a reader does not show the link count of a stream directory	UDF-INV-FE-005/0
+UDF-INV-STREAM-012	-	no-effect	goes	a reader does not show the unique ID of a stream and reaches it through its FID	UDF-INV-UNIQUE-011/0
+UDF-INV-STREAM-012	0	no-effect	goes	a reader does not show the unique ID of a stream and reaches it through its FID	UDF-INV-UNIQUE-011/0
+UDF-INV-STREAM-013	-	no-effect	goes	a reader lists system streams by name whatever the metadata bit says	UDF-INV-STREAM-025/0
+UDF-INV-STREAM-013	0	no-effect	goes	a reader lists system streams by name whatever the metadata bit says	UDF-INV-STREAM-025/0
+UDF-INV-STREAM-013	1	no-effect	goes	a reader shows the stored stream name of a system stream and nothing else changes	UDF-INV-STREAM-008/0
+UDF-INV-STREAM-014	-	no-effect	goes	the system bit of the stream entry does not change what a reader shows	UDF-INV-STREAM-008/0
+UDF-INV-STREAM-014	0	no-effect	goes	the system bit of the stream entry does not change what a reader shows	UDF-INV-STREAM-008/0
+UDF-INV-STREAM-014	1	same-mistake	goes	the same comparison of the file length with the extents catches the length with no extents behind it	UDF-INV-FE-012/0
+UDF-INV-STREAM-014	2	same-mistake	goes	the same check for an unknown type 2 partition map identifier catches it	UDF-INV-PMAP-028/0
+UDF-INV-STREAM-015	-	write-only	goes	only a writer or checker reads the allocation state of the non-allocatable blocks (one rule per structure: SPACE-043 is kept)	UDF-INV-SPACE-043/0
+UDF-INV-STREAM-015	0	write-only	goes	only a writer or checker reads the allocation state of the non-allocatable blocks (one rule per structure: SPACE-043 is kept)	UDF-INV-SPACE-043/0
+UDF-INV-STREAM-016	-	reads-wrong	stays	a tool that finds files by unique ID lists an object that the volume does not hold	
+UDF-INV-STREAM-016	0	write-only	goes	the order of the mapping entries is bookkeeping a reader of the tree does not use	UDF-INV-STREAM-016/1
+UDF-INV-STREAM-016	1	reads-wrong	stays	a tool that finds files by unique ID lists an object that the volume does not hold	
+UDF-INV-STREAM-017	-	no-effect	goes	a reader does not interpret the power calibration table and shows its bytes as stored	UDF-INV-STREAM-008/0
+UDF-INV-STREAM-017	0	no-effect	goes	a reader does not interpret the power calibration table and shows its bytes as stored	UDF-INV-STREAM-008/0
+UDF-INV-STREAM-018	-	no-effect	goes	a reader does not interpret the backup time stream and shows the same	UDF-INV-STREAM-008/0
+UDF-INV-STREAM-018	0	no-effect	goes	a reader does not interpret the backup time stream and shows the same	UDF-INV-STREAM-008/0
+UDF-INV-STREAM-019	-	no-effect	goes	a reader does not interpret the reserved ACL stream name and shows the same streams	UDF-INV-STREAM-008/0
+UDF-INV-STREAM-019	0	no-effect	goes	a reader does not interpret the reserved ACL stream name and shows the same streams	UDF-INV-STREAM-008/0
+UDF-INV-STREAM-020	-	unsafe	stays	a reader that does not bound the FID header by the stream directory length reads past it	
+UDF-INV-STREAM-020	0	gate	stays	a reader that does not check the tag identifier in the stream directory parses a zeroed FID	
+UDF-INV-STREAM-020	1	gate	stays	A reader checks identifier, length and CRC length of a directory entry but never its CRC, because the entry lies in directory data and does not pass the block descriptor reader: Linux does exactly this (directory.c:20-62) while it passes TAG-007; NetBSD needs a separate call (udf_subr.c:6366), and no kept break has a file identifier with a wrong CRC.	
+UDF-INV-STREAM-020	2	unsafe	stays	a reader that does not bound the FID header by the stream directory length reads past it	
+UDF-INV-STREAM-023	-	reads-wrong	stays	A reader that opens the system stream directory at mount, as NetBSD does (udf_subr.c:3436), treats its failure as fatal and refuses a volume whose files are all good; NetBSD goes on, ICB-013/0 fails only one file, and FSD-014/0 names an entry that loads.	
+UDF-INV-STREAM-023	0	same-mistake	goes	the same partition bound on an ICB block number in the one ICB loader catches it	UDF-INV-STREAM-023/2
+UDF-INV-STREAM-023	1	same-mistake	goes	the same check of the tag identifier in the one file entry loader catches it	UDF-INV-FE-001/0
+UDF-INV-STREAM-023	2	reads-wrong	stays	A reader that opens the system stream directory at mount, as NetBSD does (udf_subr.c:3436), treats its failure as fatal and refuses a volume whose files are all good; NetBSD goes on, ICB-013/0 fails only one file, and FSD-014/0 names an entry that loads.	
+UDF-INV-STREAM-025	-	reads-wrong	stays	a reader that trusts the directory bit shows a named stream as a directory	
+UDF-INV-STREAM-025	0	reads-wrong	stays	a reader that trusts the directory bit shows a named stream as a directory	
+UDF-INV-STREAM-025	1	reads-wrong	stays	a reader skips the stream as a parent entry and loses it	
+UDF-INV-STREAM-026	-	same-mistake	goes	the same check of the compression ID in the one name decoder catches it	UDF-INV-NAME-001/0
+UDF-INV-STREAM-026	0	same-mistake	goes	the same check of the compression ID in the one name decoder catches it	UDF-INV-NAME-001/0
+UDF-INV-STREAM-026	1	same-mistake	goes	the same handling of a duplicate name in a stream directory catches it	UDF-INV-STREAM-010/0
+UDF-INV-STREAM-028	-	reads-wrong	stays	A reader that tests the block number and not the extent length to see whether a stream directory exists follows the null pointer and gives the root the streams of the system stream directory; it is right on sound volumes, and no kept break has a zero length with a location set.	
+UDF-INV-STREAM-028	0	reads-wrong	stays	A reader that tests the block number and not the extent length to see whether a stream directory exists follows the null pointer and gives the root the streams of the system stream directory; it is right on sound volumes, and no kept break has a zero length with a location set.	
+UDF-INV-SYMLINK-001	-	unsafe	stays	a reader that trusts the component length reads past the link data	
+UDF-INV-SYMLINK-001	0	unsafe	stays	a reader that trusts the component length reads past the link data	
+UDF-INV-SYMLINK-001	1	unsafe	stays	a reader that does not check that a component header fits reads past the link data	
+UDF-INV-SYMLINK-002	-	unsafe	stays	a reader that reads informationLength bytes from one block reads outside its buffer	
+UDF-INV-SYMLINK-002	0	unsafe	stays	a reader that reads informationLength bytes from one block reads outside its buffer	
+UDF-INV-SYMLINK-002	1	same-mistake	goes	the same missing bound of the link size against the block	UDF-INV-SYMLINK-002/0
+UDF-INV-SYMLINK-005	-	same-mistake	goes	the same handling of an unrecorded first extent of the link data catches it	UDF-INV-FTYPE-015/1
+UDF-INV-SYMLINK-005	0	same-mistake	goes	the same handling of an unrecorded first extent of the link data catches it	UDF-INV-FTYPE-015/1
+UDF-INV-SYMLINK-007	-	unsafe	stays	a reader that subtracts the compression ID byte from component length 0 gets a negative length	
+UDF-INV-SYMLINK-007	0	unsafe	stays	a reader that subtracts the compression ID byte from component length 0 gets a negative length	
+UDF-INV-SYMLINK-007	1	same-mistake	goes	the same empty name component in the same symlink decoder	UDF-INV-SYMLINK-007/0
+UDF-INV-SYMLINK-008	-	reads-wrong	stays	a reader that skips the stated length of a parent component parses the next header at the wrong place (unclear: no-effect, Linux ignores the length)	
+UDF-INV-SYMLINK-008	0	reads-wrong	stays	a reader that skips the stated length of a parent component parses the next header at the wrong place (unclear: no-effect, Linux ignores the length)	
+UDF-INV-SYMLINK-008	1	same-mistake	goes	the same use of the length of a non-name component	UDF-INV-SYMLINK-008/0
+UDF-INV-SYMLINK-011	-	no-effect	stays	a reader does not look at the reserved component version number	
+UDF-INV-SYMLINK-011	0	no-effect	stays	a reader does not look at the reserved component version number	
+UDF-INV-SYMLINK-012	-	reads-wrong	stays	A reader that tests an in-ICB length only one way (informationLength above lengthAllocDescs) accepts 0 against 11 and shows the link with an empty target, where Linux refuses it (inode.c:1594); PATH-001/0 has both lengths 0, so an empty target is right there, AD-001/0 is the other direction, and FE-012/1 is a file in extents.	
+UDF-INV-SYMLINK-012	0	reads-wrong	stays	A reader that tests an in-ICB length only one way (informationLength above lengthAllocDescs) accepts 0 against 11 and shows the link with an empty target, where Linux refuses it (inode.c:1594); PATH-001/0 has both lengths 0, so an empty target is right there, AD-001/0 is the other direction, and FE-012/1 is a file in extents.	
+UDF-INV-SYMLINK-012	1	same-mistake	goes	the same bound of the component on the link data catches the cut last component	UDF-INV-SYMLINK-012/0
+UDF-INV-SYMLINK-013	-	unsafe	stays	a reader that decodes 16-bit characters from an odd count reads past the component	
+UDF-INV-SYMLINK-013	0	reads-wrong	stays	a reader that does not check the compression ID of a component shows a wrong target	
+UDF-INV-SYMLINK-013	1	unsafe	stays	a reader that decodes 16-bit characters from an odd count reads past the component	
+UDF-INV-TAG-001	-	no-effect	stays	the reserved tag byte is only covered by the checksum; kept for the descriptor tag	
+UDF-INV-TAG-001	0	no-effect	stays	the reserved tag byte is only covered by the checksum; kept for the descriptor tag	
+UDF-INV-TAG-002	-	gate	stays	a reader that does not check the tag version accepts an invalid descriptor instead of the reserve copy	
+UDF-INV-TAG-002	0	gate	stays	a reader that does not check the tag version accepts an invalid descriptor instead of the reserve copy	
+UDF-INV-TAG-003	-	gate	stays	a reader that skips the CRC when its length is zero accepts a descriptor with a wrong CRC	
+UDF-INV-TAG-003	0	gate	stays	a reader that skips the CRC when its length is zero accepts a descriptor with a wrong CRC	
+UDF-INV-TAG-004	-	gate	stays	a reader that does not verify the tag checksum accepts a damaged descriptor instead of the reserve copy	
+UDF-INV-TAG-004	0	gate	stays	a reader that does not verify the tag checksum accepts a damaged descriptor instead of the reserve copy	
+UDF-INV-TAG-004	1	same-mistake	goes	the same checksum comparison fails on another changed byte	UDF-INV-TAG-004/0
+UDF-INV-TAG-005	-	no-effect	goes	bytes after the descriptor are never parsed	UDF-INV-TAG-001/0
+UDF-INV-TAG-005	0	no-effect	goes	bytes after the descriptor are never parsed	UDF-INV-TAG-001/0
+UDF-INV-TAG-006	-	gate	stays	a reader that does not check the file set descriptor identifier parses another descriptor as the file set	
+UDF-INV-TAG-006	0	same-mistake	goes	a primary descriptor with another identifier is the same sequence scan fallback as the missing primary descriptor	UDF-INV-VDS-010/0
+UDF-INV-TAG-006	1	gate	stays	a reader that does not check the file set descriptor identifier parses another descriptor as the file set	
+UDF-INV-TAG-007	-	gate	stays	a reader that does not verify the descriptor CRC uses damaged file set contents	
+UDF-INV-TAG-007	0	gate	stays	a reader that does not verify the descriptor CRC uses damaged file set contents	
+UDF-INV-TAG-007	1	same-mistake	goes	the same udf_read_tagged CRC comparison on another descriptor	UDF-INV-TAG-007/0
+UDF-INV-TAG-007	2	same-mistake	goes	a zero CRC length with a non-zero CRC is the case kept by the zero-length CRC rule	UDF-INV-TAG-003/0
+UDF-INV-TAG-008	-	unsafe	stays	a reader that computes the CRC over this length reads past the block	
+UDF-INV-TAG-008	0	unsafe	stays	a reader that computes the CRC over this length reads past the block	
+UDF-INV-UNIQUE-003	-	write-only	goes	a reader does not care that a unique ID lies in the reserved range, only a writer does	UDF-INV-UNIQUE-011/0
+UDF-INV-UNIQUE-003	0	write-only	goes	a reader does not care that a unique ID lies in the reserved range, only a writer does	UDF-INV-UNIQUE-011/0
+UDF-INV-UNIQUE-005	-	write-only	goes	a reader does not use the unique ID of the system stream directory	UDF-INV-UNIQUE-011/0
+UDF-INV-UNIQUE-005	0	write-only	goes	a reader does not use the unique ID of the system stream directory	UDF-INV-UNIQUE-011/0
+UDF-INV-UNIQUE-005	1	write-only	goes	a reader does not use the unique ID of a system stream	UDF-INV-FE-020/0
+UDF-INV-UNIQUE-005	2	write-only	goes	a reader does not use the unique ID in the stream's identifier	UDF-INV-FE-020/0
+UDF-INV-UNIQUE-006	-	write-only	goes	a reader follows the ICB location and not the unique ID in the identifier	UDF-INV-UNIQUE-011/0
+UDF-INV-UNIQUE-006	0	write-only	goes	a reader follows the ICB location and not the unique ID in the identifier	UDF-INV-UNIQUE-011/0
+UDF-INV-UNIQUE-007	-	write-only	goes	a reader does not use the unique ID of a stream directory	UDF-INV-UNIQUE-011/0
+UDF-INV-UNIQUE-007	0	write-only	goes	a reader does not use the unique ID of a stream directory	UDF-INV-UNIQUE-011/0
+UDF-INV-UNIQUE-011	-	reads-wrong	stays	A library that lists or caches by unique ID (the file ID of UDF) takes /file2 for /file1: it loses one of them, or treats them as hard links and gives the content of the first for the second; no kept break has two files with one unique ID.	
+UDF-INV-UNIQUE-011	0	reads-wrong	stays	A library that lists or caches by unique ID (the file ID of UDF) takes /file2 for /file1: it loses one of them, or treats them as hard links and gives the content of the first for the second; no kept break has two files with one unique ID.	
+UDF-INV-VAT-001	-	unsafe	stays	a VAT shorter than its trailer gives a negative entry count	
+UDF-INV-VAT-001	0	unsafe	stays	a reader subtracts 36 from 35 and gets a huge entry count	
+UDF-INV-VAT-002	-	unsafe	stays	a header longer than the file gives a negative entry count	
+UDF-INV-VAT-002	0	unsafe	stays	a reader subtracts the header length past the file size and reads outside the table	
+UDF-INV-VAT-003	-	unsafe	stays	a virtual block past the table indexes outside it	
+UDF-INV-VAT-003	0	unsafe	stays	a reader that does not bound the index reads past the VAT	
+UDF-INV-VAT-004	-	reads-wrong	stays	without a found VAT the virtual partition cannot be read	
+UDF-INV-VAT-004	0	gate	stays	a reader uses a block with no file entry identifier as the VAT	
+UDF-INV-VAT-004	1	reads-wrong	stays	a reader that looks only near the end loses the volume when the VAT is earlier	
+UDF-INV-VAT-006	-	same-mistake	goes	the edit only breaks the partition number of the virtual map	UDF-INV-VAT-012/0
+UDF-INV-VAT-006	0	same-mistake	goes	the same edit of the virtual map partitionNum is the rule of VAT-012	UDF-INV-VAT-012/0
+UDF-INV-VAT-009	-	unsafe	stays	a VAT entry past the partition is used as a block number	
+UDF-INV-VAT-009	0	unsafe	stays	a reader reads a block outside the partition	
+UDF-INV-VAT-012	-	reads-wrong	stays	a virtual map with no partition descriptor cannot find its VAT	
+UDF-INV-VAT-012	0	reads-wrong	stays	a reader cannot bind the virtual map and loses the file set	
+UDF-INV-VAT-013	-	gate	stays	the map revision selects the VAT form	
+UDF-INV-VAT-013	0	gate	stays	a reader parses a 2.00 VAT as the 1.50 form and maps wrong blocks	
+UDF-INV-VAT-013	1	gate	stays	a reader parses a 1.50 VAT as the 2.00 form and takes a wrong header length	
+UDF-INV-VAT-014	-	gate	stays	the file type identifies the VAT	
+UDF-INV-VAT-014	0	gate	stays	a reader accepts a regular file type as the VAT	
+UDF-INV-VAT-014	1	gate	stays	a reader accepts an undefined file type as the VAT, which Linux refuses	
+UDF-INV-VAT-015	-	gate	stays	the 1.50 trailer identifier identifies the VAT	
+UDF-INV-VAT-015	0	gate	stays	a reader accepts a file as VAT without its trailer identifier	
+UDF-INV-VAT-016	-	reads-wrong	stays	a header length below 152 makes entries start inside the header	
+UDF-INV-VAT-016	0	reads-wrong	stays	a reader takes header bytes as VAT entries and maps wrong blocks	
+UDF-INV-VAT-019	-	unsafe	stays	a VAT extent in the virtual partition needs the VAT to read itself	
+UDF-INV-VAT-019	0	unsafe	stays	a reader recurses without end resolving the VAT through the VAT	
+UDF-INV-VAT-020	-	gate	stays	the tag location of the VAT file entry must be checked	
+UDF-INV-VAT-020	0	gate	stays	a reader accepts a VAT file entry whose location is wrong	
+UDF-INV-VAT-022	-	unsafe	stays	VAT extents outside the volume are read	
+UDF-INV-VAT-022	0	unsafe	stays	a reader reads past the end of the volume for the table	
+UDF-INV-VAT-024	-	reads-wrong	stays	a reader that uses 152 plus lengthImpUse starts the entries 4 bytes late (unclear: no-effect, a reader that uses lengthHeader shows the same)	
+UDF-INV-VAT-024	0	reads-wrong	stays	a reader that uses 152 plus lengthImpUse starts the entries 4 bytes late (unclear: no-effect, a reader that uses lengthHeader shows the same)	
+UDF-INV-VAT-025	-	unsafe	stays	a previous VAT pointer can make a history tool loop or go outside	
+UDF-INV-VAT-025	0	unsafe	stays	a tool that follows earlier VATs loops on the same block	
+UDF-INV-VAT-025	1	unsafe	stays	a tool with loop detection still follows a later block past the end	
+UDF-INV-VAT-026	-	no-effect	stays	a reader that takes the label from the logical volume descriptor shows the same; kept for the VAT	
+UDF-INV-VAT-026	0	no-effect	stays	a reader that takes the label from the logical volume descriptor shows the same; kept for the VAT	
+UDF-INV-VAT-027	-	no-effect	goes	the order of the revision fields changes nothing a reader shows	UDF-INV-REV-001/0
+UDF-INV-VAT-027	0	no-effect	goes	a plain reader shows the same files with read revision above write revision	UDF-INV-REV-001/0
+UDF-INV-VAT-027	1	no-effect	goes	the write revisions only concern writers	UDF-INV-VAT-026/0
+UDF-INV-VAT-029	-	reads-wrong	stays	a later block holding another VAT misleads the search	
+UDF-INV-VAT-029	0	reads-wrong	stays	a reader takes the older table as current and loses the file set	
+UDF-INV-VAT-029	1	reads-wrong	stays	A reader that picks the form of the VAT by its file type (udfinfo does, readdisc.c:1579 and 1662) reads the 2.00 table as the 1.50 form and, without the trailer check, takes the 152 header bytes as entries; VAT-014/0 and /1 use types it knows for neither form, and VAT-013/0 changes only the map, which it does not ask.	
+UDF-INV-VAT-031	-	no-effect	goes	the header file counts are statistics	UDF-INV-VAT-026/0
+UDF-INV-VAT-031	0	no-effect	goes	a reader shows the same files with a huge file count	UDF-INV-VAT-026/0
+UDF-INV-VDS-001	-	unsafe	stays	a reader that follows volume descriptor pointers without a limit loops for ever	
+UDF-INV-VDS-001	0	unsafe	stays	a reader that follows volume descriptor pointers without a limit loops for ever	
+UDF-INV-VDS-002	-	gate	stays	a reader that ignores the partition contents identifier accepts a partition that does not hold NSR data	
+UDF-INV-VDS-002	0	gate	stays	a reader that ignores the partition contents identifier accepts a partition that does not hold NSR data	
+UDF-INV-VDS-003	-	gate	stays	a reader that trusts the logical block size of the descriptor addresses every block at the wrong size	
+UDF-INV-VDS-003	0	gate	stays	a reader that trusts the logical block size of the descriptor addresses every block at the wrong size	
+UDF-INV-VDS-005	-	unsafe	stays	a reader that cuts the map table at its recorded length and then reads the maps reads outside it	
+UDF-INV-VDS-005	0	unsafe	stays	a reader that cuts the map table at its recorded length and then reads the maps reads outside it	
+UDF-INV-VDS-005	1	reads-wrong	stays	A reader that walks the map table to mapTableLength instead of stopping at numPartitionMaps parses six zero bytes as a map of type 0 and length 0 and refuses a readable volume; PMAP-003/0 shows only the reader without a zero-length guard, and in PMAP-015/0 the surplus map is a sound one that changes nothing.	
+UDF-INV-VDS-006	-	same-mistake	goes	the same match of a map's partition number with a partition descriptor catches the identical edit	UDF-INV-PMAP-001/0
+UDF-INV-VDS-006	0	same-mistake	goes	the same match of a map's partition number with a partition descriptor catches the identical edit	UDF-INV-PMAP-001/0
+UDF-INV-VDS-007	-	same-mistake	goes	the tag checksum is one shared udf_read_tagged check kept by the tag checksum rule	UDF-INV-TAG-004/0
+UDF-INV-VDS-007	0	same-mistake	goes	the tag checksum is one shared udf_read_tagged check kept by the tag checksum rule	UDF-INV-TAG-004/0
+UDF-INV-VDS-007	1	same-mistake	goes	the descriptor CRC is one shared udf_read_tagged check kept by the CRC rule	UDF-INV-TAG-007/0
+UDF-INV-VDS-007	2	same-mistake	goes	the CRC length against the block size is one shared udf_read_tagged check	UDF-INV-TAG-008/0
+UDF-INV-VDS-008	-	gate	stays	a reader that does not compare the tag location accepts a misplaced descriptor instead of the reserve copy	
+UDF-INV-VDS-008	0	gate	stays	a reader that does not compare the tag location accepts a misplaced descriptor instead of the reserve copy	
+UDF-INV-VDS-010	-	reads-wrong	stays	a reader that does not fall back to the reserve sequence loses the primary volume descriptor	
+UDF-INV-VDS-010	0	reads-wrong	stays	a reader that does not fall back to the reserve sequence loses the primary volume descriptor	
+UDF-INV-VDS-011	-	unsafe	stays	A reader that takes the first or only partition descriptor without checking that one was found uses a missing object or an empty list; with PMAP-001/0 the descriptor is there, so that reader reads the volume well. It also shows up a reader without fallback to the reserve partition descriptor, which udfinfo has (readdisc.c:1103-1106). PMAP-034/0, the form with both copies gone, is dropped too.	
+UDF-INV-VDS-011	0	reads-wrong	stays	a reader that does not fall back to the reserve sequence loses the volume when the main logical volume descriptor is missing	
+UDF-INV-VDS-011	1	unsafe	stays	A reader that takes the first or only partition descriptor without checking that one was found uses a missing object or an empty list; with PMAP-001/0 the descriptor is there, so that reader reads the volume well. It also shows up a reader without fallback to the reserve partition descriptor, which udfinfo has (readdisc.c:1103-1106). PMAP-034/0, the form with both copies gone, is dropped too.	
+UDF-INV-VDS-012	-	no-effect	stays	the reserve copy is not read while the main one is good; kept for the volume descriptor sequence	
+UDF-INV-VDS-012	0	no-effect	stays	the reserve copy is not read while the main one is good; kept for the volume descriptor sequence	
+UDF-INV-VDS-014	-	no-effect	goes	either valid version is accepted and the volume reads as the sound one	UDF-INV-TAG-002/0
+UDF-INV-VDS-014	0	same-mistake	goes	an invalid tag version is the same udf_read_tagged check as the descriptor tag version rule	UDF-INV-TAG-002/0
+UDF-INV-VDS-014	1	no-effect	goes	either valid version is accepted and the volume reads as the sound one	UDF-INV-TAG-002/0
+UDF-INV-VDS-014	2	no-effect	goes	the tag serial number is not used, so nothing shown changes	UDF-INV-TAG-001/0
+UDF-INV-VDS-015	-	unsafe	stays	a tool that reads the unallocated extents with this count reads far past the descriptor buffer	
+UDF-INV-VDS-015	0	unsafe	stays	a tool that reads the unallocated extents with this count reads far past the descriptor buffer	
+UDF-INV-VDS-017	-	unsafe	stays	a reader that trusts the length byte reads past the 32-byte field	
+UDF-INV-VDS-017	0	reads-wrong	stays	a reader that does not check the compression ID shows a wrong volume identifier	
+UDF-INV-VDS-017	1	unsafe	stays	a reader that trusts the length byte reads past the 32-byte field	
+UDF-INV-VDS-017	2	reads-wrong	stays	a reader that takes the label from the logical volume descriptor shows a wrong label, and Linux does not read this field	
+UDF-INV-VDS-018	-	gate	stays	a reader that does not check the descriptor identifier accepts a volume with no primary volume descriptor in either sequence	
+UDF-INV-VDS-018	0	gate	stays	a reader that does not check the descriptor identifier accepts a volume with no primary volume descriptor in either sequence	
+UDF-INV-VDS-019	-	unsafe	stays	a reader that trusts the map table length reads past the block and the extent	
+UDF-INV-VDS-019	0	unsafe	stays	a reader that trusts the map table length reads past the block and the extent	
+UDF-INV-VDS-019	1	same-mistake	goes	the unallocated extent count is not bounded, the same check as the oversized count	UDF-INV-VDS-015/0
+UDF-INV-VDS-020	-	no-effect	goes	only udfinfo has this length limit; a reader stops at the terminating descriptor and shows the sound volume	UDF-INV-VDS-035/0
+UDF-INV-VDS-020	0	no-effect	goes	only udfinfo has this length limit; a reader stops at the terminating descriptor and shows the sound volume	UDF-INV-VDS-035/0
+UDF-INV-VDS-021	-	no-effect	goes	no rule says which of two equal numbered descriptors wins, and the reader shows the same listing	UDF-INV-VDS-022/1
+UDF-INV-VDS-021	0	no-effect	goes	no rule says which of two equal numbered descriptors wins, and the reader shows the same listing	UDF-INV-VDS-022/1
+UDF-INV-VDS-022	-	reads-wrong	stays	a reader that takes the wrong one of the two primary volume descriptors shows the wrong volume identifier (unclear: no-effect, the listing is the same)	
+UDF-INV-VDS-022	0	no-effect	goes	a reader does not use the number of the only primary volume descriptor	UDF-INV-VDS-022/1
+UDF-INV-VDS-022	1	reads-wrong	stays	a reader that takes the wrong one of the two primary volume descriptors shows the wrong volume identifier (unclear: no-effect, the listing is the same)	
+UDF-INV-VDS-023	-	reads-wrong	stays	a reader that takes the first logical volume descriptor and not the higher sequence number shows the old label	
+UDF-INV-VDS-023	0	reads-wrong	stays	a reader that takes the first logical volume descriptor and not the higher sequence number shows the old label	
+UDF-INV-VDS-024	-	write-only	goes	only a writer uses the unallocated space descriptor	UDF-INV-VDS-015/0
+UDF-INV-VDS-024	0	write-only	goes	only a writer uses the unallocated space descriptor	UDF-INV-VDS-015/0
+UDF-INV-VDS-025	-	no-effect	goes	the second partition has no map, so a reader never uses it	UDF-INV-PMAP-015/0
+UDF-INV-VDS-025	0	no-effect	goes	the second partition has no map, so a reader never uses it	UDF-INV-PMAP-015/0
+UDF-INV-VDS-027	-	same-mistake	goes	the same 32-bit overflow check of partition start plus length catches it	UDF-INV-PMAP-007/0
+UDF-INV-VDS-027	0	same-mistake	goes	the same 32-bit overflow check of partition start plus length catches it	UDF-INV-PMAP-007/0
+UDF-INV-VDS-027	1	same-mistake	goes	the same overlap check of the partition with the descriptor sequence catches it	UDF-INV-PMAP-026/0
+UDF-INV-VDS-030	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-001/0
+UDF-INV-VDS-030	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-001/0
+UDF-INV-VDS-030	1	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-035/0
+UDF-INV-VDS-031	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-031	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-032	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-032	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-033	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-033	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-033	1	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-034	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-034	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-034	1	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-035	-	unsafe	stays	a reader that stops only at a terminating descriptor runs past the sequence extent (unclear: no-effect, a reader bounded by the extent shows the same)	
+UDF-INV-VDS-035	0	unsafe	stays	a reader that stops only at a terminating descriptor runs past the sequence extent (unclear: no-effect, a reader bounded by the extent shows the same)	
+UDF-INV-VDS-036	-	write-only	goes	only a writer needs the unallocated space descriptor	UDF-INV-VDS-072/0
+UDF-INV-VDS-036	0	write-only	goes	only a writer needs the unallocated space descriptor	UDF-INV-VDS-072/0
+UDF-INV-VDS-037	-	no-effect	goes	a plain reader never loads the implementation use descriptor, so the volume shows as sound	UDF-INV-VDS-012/0
+UDF-INV-VDS-037	0	no-effect	goes	a plain reader never loads the implementation use descriptor, so the volume shows as sound	UDF-INV-VDS-012/0
+UDF-INV-VDS-042	-	unsafe	stays	a reader that indexes its partition maps with this number reads outside the table	
+UDF-INV-VDS-042	0	unsafe	stays	a reader that indexes its partition maps with this number reads outside the table	
+UDF-INV-VDS-043	-	unsafe	stays	a reader that subtracts one from the zero length byte gets a negative length (unclear: no-effect, an empty label is what is stored)	
+UDF-INV-VDS-043	0	unsafe	stays	a reader that subtracts one from the zero length byte gets a negative length (unclear: no-effect, an empty label is what is stored)	
+UDF-INV-VDS-044	-	gate	stays	a reader that does not verify the domain identifier reads a volume that does not declare OSTA UDF	
+UDF-INV-VDS-044	0	gate	stays	a reader that does not verify the domain identifier reads a volume that does not declare OSTA UDF	
+UDF-INV-VDS-045	-	gate	stays	the domain flag byte is a domain flag that must limit a reader, which the reference reader does by forcing read-only	
+UDF-INV-VDS-045	0	gate	stays	the domain flag byte is a domain flag that must limit a reader, which the reference reader does by forcing read-only	
+UDF-INV-VDS-047	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-044/0
+UDF-INV-VDS-047	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-044/0
+UDF-INV-VDS-047	1	no-effect	goes	reserved bytes inside the partition map identifier are not read	UDF-INV-VDS-052/0
+UDF-INV-VDS-051	-	unsafe	stays	A reader that cuts out each map by its stored length and guards only against lengths below 2 takes a type 1 map of 4 bytes and reads partitionNum at bytes 4 and 5, outside it; PMAP-003/0 (length 0) stops at the guard, META-006/1 (63 for 64) loses only a reserved byte of a type 2 map, and VDS-005/0 is the length of the whole table.	
+UDF-INV-VDS-051	0	gate	stays	a reader that does not check the map type skips or misreads the only partition map	
+UDF-INV-VDS-051	1	unsafe	stays	A reader that cuts out each map by its stored length and guards only against lengths below 2 takes a type 1 map of 4 bytes and reads partitionNum at bytes 4 and 5, outside it; PMAP-003/0 (length 0) stops at the guard, META-006/1 (63 for 64) loses only a reserved byte of a type 2 map, and VDS-005/0 is the length of the whole table.	
+UDF-INV-VDS-052	-	gate	stays	a reader that does not match the type 2 identifier binds the wrong or no partition mapping	
+UDF-INV-VDS-052	0	gate	stays	a reader that does not match the type 2 identifier binds the wrong or no partition mapping	
+UDF-INV-VDS-054	-	gate	stays	a reader that needs the integrity descriptor for its revision limits finds none at a zero-length extent (unclear: write-only, Linux only loses free counts and write access)	
+UDF-INV-VDS-054	0	gate	stays	a reader that needs the integrity descriptor for its revision limits finds none at a zero-length extent (unclear: write-only, Linux only loses free counts and write access)	
+UDF-INV-VDS-054	1	gate	stays	a reader that does not check the identifier parses another descriptor as the integrity descriptor	
+UDF-INV-VDS-068	-	no-effect	goes	a reader ignores the unknown descriptor and shows the sound volume	UDF-INV-VDS-035/0
+UDF-INV-VDS-068	0	no-effect	goes	a reader ignores the unknown descriptor and shows the sound volume	UDF-INV-VDS-035/0
+UDF-INV-VDS-068	1	no-effect	goes	a second unknown identifier value with the same result	UDF-INV-VDS-035/0
+UDF-INV-VDS-069	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-069	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept	UDF-INV-VDS-012/0
+UDF-INV-VDS-070	-	no-effect	goes	a plain reader never follows the volume abstract extent	UDF-INV-ANCHOR-006/0
+UDF-INV-VDS-070	0	no-effect	goes	a plain reader never follows the volume abstract extent	UDF-INV-ANCHOR-006/0
+UDF-INV-VDS-070	1	no-effect	goes	a plain reader never follows the copyright notice extent	UDF-INV-ANCHOR-006/0
+UDF-INV-VDS-071	-	reads-wrong	stays	a reader that converts the recording time unchecked fails or shows a wrong volume time (unclear: no-effect, Linux does not read it)	
+UDF-INV-VDS-071	0	reads-wrong	stays	a reader that converts the recording time unchecked fails or shows a wrong volume time (unclear: no-effect, Linux does not read it)	
+UDF-INV-VDS-071	1	same-mistake	goes	the same conversion of a timestamp with an invalid month catches it	UDF-INV-VDS-071/0
+UDF-INV-VDS-072	-	write-only	stays	unallocated extent lengths matter only to allocation; kept as the one rule of the unallocated space descriptor	
+UDF-INV-VDS-072	0	write-only	stays	unallocated extent lengths matter only to allocation; kept as the one rule of the unallocated space descriptor	
+UDF-INV-VDS-073	-	no-effect	goes	the longer partition changes only the block total and every file reads the same	UDF-INV-PMAP-026/0
+UDF-INV-VDS-073	0	no-effect	goes	the longer partition changes only the block total and every file reads the same	UDF-INV-PMAP-026/0
+UDF-INV-VOLSET-001	-	no-effect	goes	no reader looks at the volume sequence number	UDF-INV-VDS-012/0
+UDF-INV-VOLSET-001	0	no-effect	goes	no reader looks at the volume sequence number	UDF-INV-VDS-012/0
+UDF-INV-VOLSET-001	1	no-effect	goes	no reader looks at the common volume set flag	UDF-INV-VDS-012/0
+UDF-INV-VRS-001	-	gate	stays	a reader that does not end the sequence or require an NSR identifier mounts a volume that does not declare UDF	
+UDF-INV-VRS-001	0	gate	stays	a reader that does not end the sequence or require an NSR identifier mounts a volume that does not declare UDF	
+UDF-INV-VRS-001	1	same-mistake	goes	also leaves no NSR descriptor, so the same identifier check fails	UDF-INV-VRS-001/0
+UDF-INV-VRS-004	-	no-effect	goes	a reader without the scan limit finds the NSR descriptor and shows the same volume	UDF-INV-VRS-001/0
+UDF-INV-VRS-004	0	no-effect	goes	a reader without the scan limit finds the NSR descriptor and shows the same volume	UDF-INV-VRS-001/0
+UDF-INV-VRS-005	-	no-effect	stays	no reader looks at structType, so the volume reads as the sound one; kept for the volume recognition sequence	
+UDF-INV-VRS-005	0	no-effect	stays	no reader looks at structType, so the volume reads as the sound one; kept for the volume recognition sequence	
+UDF-INV-VRS-006	-	gate	stays	a reader that does not check the structure version accepts a version it does not know (unclear: no-effect, neither program reads it)	
+UDF-INV-VRS-006	0	gate	stays	a reader that does not check the structure version accepts a version it does not know (unclear: no-effect, neither program reads it)	
+UDF-INV-VRS-006	1	same-mistake	goes	the same check of the structure version catches the second wrong value	UDF-INV-VRS-006/0
+UDF-INV-VRS-007	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-007	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-008	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-008	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-009	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-009	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-010	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-001/0
+UDF-INV-VRS-010	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-001/0
+UDF-INV-VRS-011	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-011	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-012	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-012	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-013	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-013	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-014	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-001/0
+UDF-INV-VRS-014	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-001/0
+UDF-INV-VRS-015	-	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-015	0	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-015	1	no-effect	goes	a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept	UDF-INV-VRS-005/0
+UDF-INV-VRS-016	-	no-effect	goes	a reader follows the anchor to the low extent and shows the sound volume	UDF-INV-ANCHOR-006/0
+UDF-INV-VRS-016	0	no-effect	goes	a reader follows the anchor to the low extent and shows the sound volume	UDF-INV-ANCHOR-006/0

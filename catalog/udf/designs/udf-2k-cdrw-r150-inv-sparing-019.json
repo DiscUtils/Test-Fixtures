@@ -1,0 +1,89 @@
+{
+ "slug": "udf-2k-cdrw-r150-inv-sparing-019",
+ "purpose": "Break of UDF-INV-SPARING-019 (Each locSparingTable of the sparable map names a sector inside the medium that holds a sparing table whose tag location is that sector): locSparingTable[1] of the sparablePartitionMap 0, partition map 0 (type 2, *UDF Sparable Partition) of the logical volume descriptor of the main volume descriptor sequence = le32: 0x00FFFFF0 (a sector far beyond the end of the image; choice); locSparingTable[1] of the sparablePartitionMap 0, partition map 0 (type 2, *UDF Sparable Partition) of the logical volume descriptor of the reserve volume descriptor sequence = le32: 0x00FFFFF0 (a sector far beyond the end of the image; choice).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-SPARING-019": "refuses the volume although the other table is there"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPARING-019"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPARING-019"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPARING-019"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPARING-019/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPARING-019/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "@492=f0ffff"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-019"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "@492=f0ffff"
+   ]
+  }
+ ]
+}

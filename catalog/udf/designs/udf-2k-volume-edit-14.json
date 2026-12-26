@@ -1,0 +1,131 @@
+{
+ "slug": "udf-2k-volume-edit-14",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: SPACE, VDS.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=volume-edit-14",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-SPACE-023",
+    "UDF-VDS-017",
+    "UDF-VDS-029"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPACE-023",
+    "$MOUNT/cases/UDF-VDS-017",
+    "$MOUNT/cases/UDF-VDS-029"
+   ]
+  },
+  {
+   "case": [
+    "UDF-SPACE-023"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPACE-023/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPACE-023/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VDS-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VDS-017/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VDS-017/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VDS-029"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VDS-029/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VDS-029/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-SPACE-023"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "@80=+ffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VDS-017"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pvd",
+    "--tag",
+    "both",
+    "predecessor=256"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VDS-029"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pd",
+    "--tag",
+    "both",
+    "@198=4f7468657220496d706c00"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-SPACE-023": "shows the bitmap's count; the driver shows the stale one",
+  "UDF-VDS-017": "follows the address of an earlier sequence",
+  "UDF-VDS-029": "wants the identifier of a known program"
+ }
+}

@@ -1,0 +1,108 @@
+{
+ "slug": "udf-512-r150-inv-ea-037",
+ "purpose": "Break of UDF-INV-EA-037 (An Information Times extended attribute's dataLength is 12 times the number of existence bits set, its attrLength is 20 plus dataLength, and its reserved existence bits are zero): dataLength of the infoTimesExtAttr of path P (EA-space offset 24) = le32 dataLength + 12.",
+ "configuration": {
+  "size": "4M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "shows": {
+  "UDF-INV-EA-037": "reads times that the attribute does not hold"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-EA-037"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-EA-037"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-EA-037"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-EA-037"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-EA-037/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-EA-037/f",
+    "--size",
+    "1536"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-037"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-INV-EA-037/f",
+    "--tag",
+    "both",
+    "--impl",
+    "56",
+    "--app",
+    "56",
+    "raw:0600000001000000200000000c000000010000000010d0070101000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-037"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-037"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-INV-EA-037/f",
+    "--tag",
+    "both",
+    "--impl",
+    "56",
+    "--app",
+    "56",
+    "raw:06000000010000002000000018000000010000000010d0070101000000000000"
+   ]
+  }
+ ]
+}

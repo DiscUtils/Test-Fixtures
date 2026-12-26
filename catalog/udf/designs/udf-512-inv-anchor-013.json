@@ -1,0 +1,102 @@
+{
+ "slug": "udf-512-inv-anchor-013",
+ "purpose": "Break of UDF-INV-ANCHOR-013 (The extLength of a volume descriptor sequence extent is below 2^30 (the two high bits are zero), and the extLocation is 0 when the extLength is 0): mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 256 of the volume = le32: 0x40000000 + 16 * block size (0x40002000); mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 3839 of the volume = le32: 0x40000000 + 16 * block size (0x40002000); mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 4095 of the volume = le32: 0x40000000 + 16 * block size (0x40002000).",
+ "configuration": {
+  "size": "2M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "shows": {
+  "UDF-INV-ANCHOR-013": "refuses the volume for a length with the high bits set"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-ANCHOR-013"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-ANCHOR-013"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-ANCHOR-013"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-ANCHOR-013/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-ANCHOR-013/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-013"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-013"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "anchor:256",
+    "--tag",
+    "both",
+    "main=1073750016:96"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-013"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "anchor:3839",
+    "--tag",
+    "both",
+    "main=1073750016:96"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-013"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "anchor:4095",
+    "--tag",
+    "both",
+    "main=1073750016:96"
+   ]
+  }
+ ]
+}

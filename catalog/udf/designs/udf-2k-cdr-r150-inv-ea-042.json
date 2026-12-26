@@ -1,0 +1,147 @@
+{
+ "slug": "udf-2k-cdr-r150-inv-ea-042",
+ "purpose": "Break of UDF-INV-EA-042 (The VAT file entry of a UDF 1.50 VAT holds the *UDF VAT LVExtension attribute with impUseLength at least the 146-byte LVExtensionEA body and attrLength at least 48 + 146 (the attribute holds the whole body); except a VAT file entry with no extended attribute at all, lengthExtendedAttr 0 (mkudffs up to 2.0, UDF-VAT-296), or, as newfs_udf and makefs write it (UDF-VAT-299), impUseLength 4 with the 144-byte body after the implementation use and attrLength at least 48 + 4 + 144 = 196): impUseLength of the impUseExtAttr of the attribute at EA offset 24 of the VAT file entry = le32 145; headerChecksum (first two bytes of the implementation use, attribute byte 48) of the LVExtensionEA (the implementation use of the attribute at EA offset 24 of the VAT file entry; EA offset 24 + 48) = le16 (old headerChecksum - 1; 0x084B on the base).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdr",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048",
+   "--minblocks=4096"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "reader word of UDF-INV-EA-042: read-only-only",
+   "reason": "the driver opens every volume with a virtual partition for reading only; the record's word is what the break adds to that"
+  }
+ ],
+ "shows": {
+  "UDF-INV-EA-042": "takes the volume's name from an attribute that is too short for it"
+ },
+ "content": {
+  "/file": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "other",
+    "what": "the text the field editor put into the file's entry",
+    "sha256": "ae0ae8436858523cb7a01184a3aeb83252c110bb5f6d98a5211681d5dd7139fa"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:3837",
+    "--tag",
+    "none",
+    "@0=0000000001000000002a554446205669727475616c20416c6c6f632054626c005001040500000000ffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "vat",
+    "--tag",
+    "both",
+    "--form",
+    "long",
+    "--size",
+    "44",
+    "0:44:3837:0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "blocks=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "vat-file",
+    "file",
+    "8",
+    "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "@266=084e616d654f665468655461626c65000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-EA-042"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "@212=91",
+    "@248=4b"
+   ]
+  }
+ ]
+}

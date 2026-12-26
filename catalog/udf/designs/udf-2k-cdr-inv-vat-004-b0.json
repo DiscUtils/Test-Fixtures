@@ -1,0 +1,76 @@
+{
+ "slug": "udf-2k-cdr-inv-vat-004-b0",
+ "purpose": "Break of UDF-INV-VAT-004 (The last recorded block of a volume with a virtual partition map, or one of the three blocks before it, or the last block of the device or one of the three blocks before that, holds a file entry that is the VAT file (no block before the partition start counts)): descTag.tagIdent of the extendedFileEntry of the VAT file entry = le16 0.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdr",
+   "--udfrev=0x0201",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048",
+   "--minblocks=4096"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-VAT-004": "mounts without a virtual allocation table"
+ },
+ "content": {
+  "/file": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "other",
+    "what": "the text the field editor put into the file's entry",
+    "sha256": "ae0ae8436858523cb7a01184a3aeb83252c110bb5f6d98a5211681d5dd7139fa"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "vat-file",
+    "file",
+    "8",
+    "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-VAT-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "crc",
+    "tag.ident=0"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,94 @@
+{
+ "slug": "udf-2k-past-linux-5-17-open",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk, written by the driver of Linux 5.17. It put a new name into the place of a deleted entry that had 4 bytes of implementation use, and wrote the name 4 bytes too far.",
+ "writers": {
+  "linux": "5.17"
+ },
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=past-linux-5-17-open",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-FID-120"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-120"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FID-120"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-FID-120/old12"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FID-120"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/UDF-FID-120/old12"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-FID-120"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-FID-120",
+    "1",
+    "use=08616263"
+   ]
+  },
+  {
+   "case": [
+    "UDF-FID-120"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-FID-120/ZZZZZZZZZ",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-FID-120/ZZZZZZZZZ",
+    "--size",
+    "3000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-FID-120": "shows the name that was meant, ZZZZZZZZZ, which begins 4 bytes behind the place of the entry's name, or takes the entry for a damaged one"
+ },
+ "content": {
+  "/cases/UDF-FID-120/ZZZZZZZZZ": null,
+  "/cases/UDF-FID-120/abc\bZZZZZ": [
+   {
+    "offset": 0,
+    "length": 3000,
+    "kind": "content",
+    "identity": "/cases/UDF-FID-120/ZZZZZZZZZ"
+   }
+  ]
+ }
+}

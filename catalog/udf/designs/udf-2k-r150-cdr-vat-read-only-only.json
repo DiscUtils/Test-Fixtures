@@ -1,0 +1,70 @@
+{
+ "slug": "udf-2k-r150-cdr-vat-read-only-only",
+ "purpose": "UDF 1.50 with 2048-byte blocks as mkudffs formats a CD-R with a virtual partition. The volume's own structures, each changed by the field editor to the form of its case: VAT.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=cdr",
+   "--udfrev=0x0150",
+   "--blocksize=2048",
+   "--label=r150-cdr-vat-read-only-only",
+   "--uuid=0123456789abcdef",
+   "--minblocks=4096"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAT-037"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "vat",
+    "--tag",
+    "both",
+    "tag.crc_length=204",
+    "ea_length=0",
+    "@176=0000000001000000002a554446205669727475616c20416c6c6f632054626c005001040500000000ffffffff00000000000000000000000000000000000000000000000000000000000000",
+    "@262=00000000000000000000000000",
+    "@393=00",
+    "@400=00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "vat-file",
+    "file",
+    "8",
+    "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+   ],
+   "case": []
+  }
+ ],
+ "content": {
+  "/file": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "other",
+    "what": "the text the field editor put into the file's entry",
+    "sha256": "ae0ae8436858523cb7a01184a3aeb83252c110bb5f6d98a5211681d5dd7139fa"
+   }
+  ]
+ },
+ "shows": {
+  "UDF-VAT-037": "wants file type 248 or a link: no table"
+ }
+}

@@ -1,0 +1,78 @@
+{
+ "slug": "udf-2k-inv-anchor-005",
+ "purpose": "Break of UDF-INV-ANCHOR-005 (The descriptor at an anchor position that holds an anchor has tag identifier 2 (Anchor Volume Descriptor Pointer)): the whole descriptor of the anchorVolDescPtr at the sector 256 of the volume = the primary volume descriptor of the main sequence (tagIdent 1), with tagLocation 256 and its tagChecksum computed anew.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "reader word of UDF-INV-ANCHOR-005: reads-as-valid",
+   "reason": "the driver takes the other copy without a line; that it does was seen with that copy broken too (the catalog's build check)"
+  }
+ ],
+ "shows": {
+  "UDF-INV-ANCHOR-005": "takes the sound descriptor at 256 for an anchor, although it is the primary volume descriptor, and finds no volume"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-ANCHOR-005"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-ANCHOR-005"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-ANCHOR-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-ANCHOR-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-ANCHOR-005/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-ANCHOR-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pvd",
+    "sector:256",
+    "--tag",
+    "both"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,111 @@
+{
+ "slug": "udf-2k-inv-unique-011",
+ "purpose": "Break of UDF-INV-UNIQUE-011 (No two file entries or extended file entries of a volume have the same uniqueID, leaving out stream directory and named stream entries, which carry 0 or their file's uniqueID, and extended attribute space entries (ICB file type 8, named by extendedAttrICB), which carry their file's uniqueID (UDF-EA-006, UDF-EA-007), and the metadata, mirror and bitmap file entries (ICB file types 250, 251, 252), which carry 0 (UDF-INV-META-012); the writer-made exception is linux v2.6.12 to v5.0, which gives a file created on a volume without a logical volume integrity descriptor uniqueID 0, the value the root directory also holds (UDF-UNIQUE-095)): uniqueID of the extendedFileEntry of the file entry of path /file2 = le64 uniqueID of the file entry of path /file1.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-UNIQUE-011": "gives the first file's data for the second, as their numbers are equal"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-UNIQUE-011"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-UNIQUE-011"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-UNIQUE-011"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-UNIQUE-011/file1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-UNIQUE-011/file1",
+    "--size",
+    "700"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-UNIQUE-011"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-UNIQUE-011/file2",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-UNIQUE-011/file2",
+    "--size",
+    "900"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-UNIQUE-011"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-UNIQUE-011/dir1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-UNIQUE-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-UNIQUE-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-UNIQUE-011/file2",
+    "--tag",
+    "both",
+    "unique_id=+18446744073709551615"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-UNIQUE-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-INV-UNIQUE-011",
+    "2",
+    "@32=+ffffffff"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,93 @@
+{
+ "slug": "udf-2k-cdrw-r150-inv-sparing-004",
+ "purpose": "Break of UDF-INV-SPARING-004 (A sparing table fits in one block: 56 + 8 * reallocationTableLen is at most the block size, except for the writer-made tables that span several blocks: on mkudffs volumes whose sparing space holds more packets than one block has room for entries (UDF-SPARING-032 at packet length 1; also e.g. --packetlen=32 --sparspace=4096 at 512-byte blocks: 128 entries, 1080 bytes), and on NetBSD newfs_udf / makefs udf sparable volumes on media other than CD, such as DVD-RW and DVD+RW (512 entries, 4152 bytes at 2048-byte blocks; UDF-SPARING-031)): reallocationTableLen of the sparingTable of the sparing table 0 = 250 (le16; (2048 - 56) / 8 + 1).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "reader word of UDF-INV-SPARING-004: reads-as-valid",
+   "reason": "the driver takes the other copy without a line; that it does was seen with that copy broken too (the catalog's build check)"
+  }
+ ],
+ "shows": {
+  "UDF-INV-SPARING-004": "uses the table whose 250 entries do not fit its block and gives other data, or fails without trying the second table"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-SPARING-004"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SPARING-004"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-SPARING-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-SPARING-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-SPARING-004/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "sparing",
+    "/cases/UDF-INV-SPARING-004/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-SPARING-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sparing:0",
+    "--tag",
+    "both",
+    "entries=250"
+   ]
+  }
+ ]
+}

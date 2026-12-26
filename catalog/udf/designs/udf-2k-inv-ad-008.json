@@ -1,0 +1,85 @@
+{
+ "slug": "udf-2k-inv-ad-008",
+ "purpose": "Break of UDF-INV-AD-008 (Every recorded or allocated extent of a file lies inside its partition: extPosition (and extLocation) plus the extent's length in blocks does not exceed the partition length; except file data at block numbers at or past the partition length, taken from set padding bits of the space bitmap (Linux up to v5.3, UDF-SPACE-095)): extPosition of the short_ad (the first allocation descriptor of path /f) = le32 0x00FFFFFF.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-AD-008": "reads the first extent from far behind the partition, or gives zeros for it, and says nothing"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-AD-008"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-AD-008"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-008"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-AD-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-AD-008/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-AD-008/f",
+    "--size",
+    "512"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-AD-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-AD-008/f",
+    "--tag",
+    "both",
+    "ad0.block=16777215"
+   ]
+  }
+ ]
+}

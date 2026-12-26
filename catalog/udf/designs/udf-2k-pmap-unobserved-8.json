@@ -1,0 +1,101 @@
+{
+ "slug": "udf-2k-pmap-unobserved-8",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: PMAP.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=pmap-unobserved-8",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-PMAP-037"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-PMAP-037"
+   ]
+  },
+  {
+   "case": [
+    "UDF-PMAP-037"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-PMAP-037/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-PMAP-037/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-037"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "fsd",
+    "--tag",
+    "both",
+    "root=2048:3:1:000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-037"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=500",
+    "map_table_length=76",
+    "maps=3",
+    "@446=02400000002a55444620556e6b6e6f776e2050617274",
+    "@510=010601"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-037"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=500",
+    "map_table_length=76",
+    "maps=3",
+    "@446=02400000002a55444620556e6b6e6f776e2050617274",
+    "@510=010601"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-PMAP-037": "leaves the unknown map out of the count: number 1 becomes the next map, and the root opens where the driver refuses it"
+ }
+}

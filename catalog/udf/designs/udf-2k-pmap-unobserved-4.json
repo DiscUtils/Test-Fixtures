@@ -1,0 +1,173 @@
+{
+ "slug": "udf-2k-pmap-unobserved-4",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: PMAP.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=pmap-unobserved-4",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-PMAP-018"
+   ]
+  },
+  {
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-PMAP-018/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-PMAP-018/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "fsd",
+    "lb:0:1025",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lb:0:1025",
+    "--tag",
+    "both",
+    "tag.location=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:1",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:1024:2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "make",
+    "lb:0:1024",
+    "sbd",
+    "--tag",
+    "both",
+    "tag.location=0",
+    "bits=2552",
+    "bytes=319",
+    "@24=fcffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=436",
+    "fsd=2048:1:1:000000000000",
+    "map_table_length=12",
+    "maps=2",
+    "@446=0106010001"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pd",
+    "sector:101",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-PMAP-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:101",
+    "--tag",
+    "both",
+    "number=1",
+    "start=+1024",
+    "length=+4294966272"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-PMAP-018": "leaves out the partition number of the file set's address: the block there is blank"
+ }
+}

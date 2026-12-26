@@ -1,0 +1,77 @@
+{
+ "slug": "udf-2k-genisoimage-long-name-hangs",
+ "purpose": "A bridge volume as genisoimage writes it with a file name of 255 letters: the length byte of the name wrapped to 0. NAME.",
+ "configuration": {
+  "size": "8M",
+  "read_only": true,
+  "format": [
+   "genisoimage",
+   "-quiet",
+   "-udf",
+   "-allow-lowercase",
+   "-l",
+   "-o",
+   "$IMG",
+   "$SRC"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "UDF-NAME-225"
+   ],
+   "argv": [
+    "mkdir",
+    "$SRC/sub"
+   ]
+  },
+  {
+   "case": [
+    "UDF-NAME-225"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "case": [
+    "UDF-NAME-225"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/sub/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/sub/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "--size",
+    "300"
+   ]
+  }
+ ],
+ "steps": [],
+ "content": {
+  "/sub/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": null
+ },
+ "accepted": [
+  {
+   "text": "reader word of UDF-NAME-225: hangs",
+   "reason": "the driver takes the length byte 0 for the name's length, so the entry and its CRC length do not agree, and gives the entry before it again at every further call; a right reader lists the name, or stops with an error"
+  }
+ ],
+ "shows": {
+  "UDF-NAME-225": "ends the folder at the entry without a name length, or never gets past it as Linux does"
+ }
+}

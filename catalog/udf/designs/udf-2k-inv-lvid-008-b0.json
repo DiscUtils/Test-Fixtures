@@ -1,0 +1,51 @@
+{
+ "slug": "udf-2k-inv-lvid-008-b0",
+ "purpose": "Break of UDF-INV-LVID-008 (The LVID's numOfPartitions equals the number of partition maps of the logical volume descriptor (numPartitionMaps), so the freeSpaceTable and sizeTable hold one entry per partition): impUse (moved up 8 bytes: bytes 88-133 of the base copied to 96-141) of the genericDesc of the last LVID of the integrity sequence = the 46 bytes of the base at offsets 88 to 133; numOfPartitions of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 2 (numPartitionMaps is 1); freeSpaceTable[1] of the genericDesc of the last LVID of the integrity sequence = le32 of the base's freeSpaceTable[0] (offset 80); sizeTable[0] of the genericDesc of the last LVID of the integrity sequence = le32 of the base's sizeTable[0] (offset 84); sizeTable[1] of the genericDesc of the last LVID of the integrity sequence = le32 of the base's sizeTable[0] (offset 84); descCRCLength of the logicalVolIntegrityDesc of the last LVID of the integrity sequence, tag = le16 descCRCLength + 8.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-INV-LVID-008": "takes the counts of the second partition for the integrity descriptor's own use"
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-LVID-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-LVID-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "tag.crc_length=126",
+    "partitions=2",
+    "@84=f40d0000f80d0000f80d0000002a4c696e75782055444646530000000000",
+    "@120=04050000000000000000000001000000010201020102"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "slug": "udf-512-r150-inv-fe-007-b2",
+ "purpose": "Break of UDF-INV-FE-007 (The fixed part of a file entry (176 bytes) or extended file entry (216), its extended attributes (lengthExtendedAttr) and its allocation descriptors (lengthAllocDescs) together fit in the block, and each of the two lengths is at most the block size, except that a file entry whose full allocation descriptor list Linux v2.6.12 to v4.4 ended with a pointer to a new allocation extent descriptor written over the pointer to an empty one may count lengthAllocDescs past the end of the block (UDF-AD-127)): lengthExtendedAttr (L_EA) of the fileEntry of path /f (FE) = le32 (block size - 176 - 8 + 1), one more than fits with L_AD = 8 (512-byte blocks, the mkudffs default for a new image file: 329; 2048-byte blocks: 1865).",
+ "configuration": {
+  "size": "4M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=512"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "shows": {
+  "UDF-INV-FE-007": "follows the attributes past the entry's block"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-INV-FE-007"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FE-007"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-007"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-INV-FE-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FE-007/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FE-007/f",
+    "--size",
+    "1536"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-INV-FE-007/f",
+    "--tag",
+    "both",
+    "--impl",
+    "24",
+    "--app",
+    "24",
+    "header"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-INV-FE-007"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FE-007/f",
+    "--tag",
+    "both",
+    "tag.crc_length=496",
+    "ea_length=329"
+   ]
+  }
+ ]
+}
