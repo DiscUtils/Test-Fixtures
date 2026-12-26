@@ -1,0 +1,827 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-dirty-growfs",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T09:44:05.195Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "400M",
+        "$WORK/xfs-4k-dirty-growfs-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:05.196Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:05.253Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-de19395175b7",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign,size=300m",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "dirty-growfs",
+        "-K",
+        "$WORK/xfs-4k-dirty-growfs-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:05.267Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:05.372Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:05.422Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirty-growfs-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:11.968Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:07.848Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:08.035Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:08.107Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:08.305Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:08.311Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:08.496Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:08.510Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:11.888Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:11.922Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:12.138Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:12.206Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirty-growfs-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:27.224Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:14.728Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:14.931Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:15.007Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:44:15.218Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:15.248Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:15.434Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "hold-writeback"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:15.649Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:15.850Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:15.876Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:16.069Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-263"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:16.077Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:16.232Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/subject",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/subject",
+        "--size",
+        "8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:16.384Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:16.580Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:16.591Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:16.739Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_growfs",
+        "-d",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:16.761Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:16.923Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d00"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:16.930Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:17.119Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d00/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d00/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:17.295Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:17.508Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d01"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:17.518Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:18.644Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d01/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d01/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:19.365Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:19.540Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d02"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:19.547Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:19.728Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d02/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d02/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:19.899Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:20.094Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d03"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:20.103Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:20.373Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d03/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d03/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:20.586Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:20.810Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d04"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:20.819Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:21.042Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d04/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d04/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:21.225Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:21.504Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d05"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:21.513Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:21.745Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d05/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d05/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:21.956Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:22.190Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d06"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:22.197Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:22.385Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d06/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d06/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:22.595Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:22.813Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d07"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:22.821Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:23.006Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d07/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d07/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:23.185Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:23.389Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d08"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:23.396Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:23.624Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d08/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d08/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:23.830Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:24.028Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d09"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:24.033Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:24.251Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d09/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d09/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:24.469Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:24.719Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d10"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:24.724Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:24.954Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d10/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d10/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:25.163Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:25.413Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-LOG-263/d11"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:25.419Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:25.704Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-263/d11/file",
+        "--seed",
+        "xfs-4k-dirty-growfs",
+        "--identity",
+        "/cases/XFS-LOG-263/d11/file",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:25.933Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:26.179Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:26.200Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:26.464Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "shutdown",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:44:26.686Z",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:44:27.452Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log; the boot ended by the crash step (shutdown) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "XFS-LOG-263"
+      ]
+    }
+  ],
+  "design": "4dca3ddb949d29c9b4c8c3facd67d190dab62545acde9e9438979f48b5139699"
+}

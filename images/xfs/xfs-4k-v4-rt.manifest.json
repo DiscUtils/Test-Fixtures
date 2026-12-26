@@ -1,0 +1,139 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-v4-rt",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-v4-rt-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "12b40f4c584466e925b5fce3caf8c18301aa383d2b162cf452b3e933d1e0d661",
+      "published": {
+        "path": "xfs-3/xfs-4k-v4-rt-img0.vhdx.zst",
+        "bytes": 12716,
+        "sha256": "6304da1d70c9804d64ca53f94646ab543bde57ae2830519f74a3787584b538a4"
+      }
+    },
+    {
+      "file": "xfs-4k-v4-rt-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "5aceeb953d94848f3a2d5c566df7dafcba204600835d739c8af3fdfc5074af8d",
+      "published": {
+        "path": "xfs-3/xfs-4k-v4-rt-img1.vhdx.zst",
+        "bytes": 6043,
+        "sha256": "f3a17593923cf7e6a6dd84a22900b5c971f9108979b38569752347d2480068ee"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-v4-rt.view.jsonl",
+      "bytes": 21265,
+      "sha256": "25633895ea5eadea5a93c2b4ec0d8aad86f0169d416448b75ebf21c3f6aae0d5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-4k-v4-rt.view.jsonl.zst",
+        "bytes": 2539,
+        "sha256": "8f6e1819e8ab603cc85ad4317cbc875a9d403a474bf47fab1cab1fb9ae3405bc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-v4-rt.dump.txt",
+      "bytes": 20744,
+      "sha256": "1048142fb328fa2cac4e9dd8b4940c561d2da20a1497c8a4480b1a0a4a738064",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-4k-v4-rt.dump.txt.zst",
+        "bytes": 2153,
+        "sha256": "eda2d21170996208bdf10543aabc6c2e9cf72cf981f530473b66cf391e814012"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-v4-rt.tally.json",
+      "bytes": 29569,
+      "sha256": "737cee989e27e9c9c937853d5ff1b4d951ad06e46b8011e1ec58041f1db63929",
+      "published": {
+        "path": "xfs-3/xfs-4k-v4-rt.tally.json.zst",
+        "bytes": 3434,
+        "sha256": "de59017cbf133088c1794994a484233c44a60abf2d484dccd1de921ca8b1c16b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-BMAP-085",
+        "paths": [
+          "/cases/XFS-BMAP-085"
+        ],
+        "holds": "xfs:inode.flag.realtime & xfs:inode.format=btree & xfs:inode.type=file & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[tree-on-realtime] reads the blocks of the tree from the realtime device: the file cannot be read; right are 40 blocks with holes between them",
+        "proven": true
+      },
+      {
+        "id": "XFS-INODE-086",
+        "paths": [
+          "/cases/XFS-INODE-086"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:symlink.form=local & xfs:symlink.target_bytes=40 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[flags2-always] takes byte 127 of a version 2 inode for the second flags: the times and the count of extents come out wrong; right are the times of the version 2 inode",
+        "proven": true
+      },
+      {
+        "id": "XFS-SYMLINK-022",
+        "paths": [
+          "/cases/XFS-SYMLINK-022"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:symlink.form=remote & xfs:symlink.target_bytes=450 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[link-to-zero] reads the target up to a zero byte: 450 letters o of an older target follow; right are the 450 bytes of the size",
+        "proven": true
+      }
+    ]
+  }
+}

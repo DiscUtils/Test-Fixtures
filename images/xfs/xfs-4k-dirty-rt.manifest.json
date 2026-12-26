@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-rt",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-rt-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "a732d7015abff68ecb6aa5c0a751572784018e69199e6f843ea356fccbfcb5ec",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-rt-img0.vhdx.zst",
+        "bytes": 13036,
+        "sha256": "a43a06e3b7bbcc30b0f048f024105c56b4dfa6c8fb4a1917271834f7480e08f2"
+      }
+    },
+    {
+      "file": "xfs-4k-dirty-rt-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "b995a32f0d40077526698e5ce21ca8a456b01b3f599a575550c27296543897af",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-rt-img1.vhdx.zst",
+        "bytes": 67983,
+        "sha256": "ec9e2edfc4625899eec2096f4368f584dfca47f67fa5e79be521eb1546236464"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-rt.view.jsonl",
+      "bytes": 7053,
+      "sha256": "1009370b96d60bb6b055e5d28a963bb54b681ff906d4ca7a32259c2511a9beff",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-rt.view.jsonl.zst",
+        "bytes": 1559,
+        "sha256": "67ab5c0bf9697068a08eafabbfabd4316dd1b57b4a842cc89bd4ea51306a0480"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-rt.dump.txt",
+      "bytes": 23165,
+      "sha256": "793733d41b76b6d7fccd06adce79822584bc30eb9fc5715181caeab06af5663f",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-rt.dump.txt.zst",
+        "bytes": 3181,
+        "sha256": "874931a2a6c136b71872802cf00cfb9f2b50b06a2764ed77221dc9efe4ee63c9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-rt.tally.json",
+      "bytes": 21419,
+      "sha256": "b9488203a825f0d6fec8417779120ac71e8ee2dfa4e49ba7a58a22a5252b83bc",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-rt.tally.json.zst",
+        "bytes": 3230,
+        "sha256": "afcc1568118e5a115ec811d5cb48d6de27467b11d4ef12ab363149b5305347fe"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-064",
+        "paths": [
+          "/cases/XFS-LOG-064"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.rtbitmap>0 & xfs:log.buf.type.rtsummary>0 | xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.udquot>0 & xfs:log.buf.type.pdquot>0 & xfs:log.buf.type.gdquot>0",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay the log: the realtime file is missing or empty; right is 1 MiB",
+        "proven": true
+      },
+      {
+        "id": "XFS-RT-052",
+        "paths": [
+          "/cases/XFS-RT-052"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.rtbitmap & xfs:log.buf.type.rtsummary",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay the log: the realtime file is missing or empty; right is 1 MiB",
+        "proven": true
+      }
+    ]
+  }
+}

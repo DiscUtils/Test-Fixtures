@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-rt-edit",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-rt-edit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "b79f188f8735a753aa0fd55e8b284d23a14d0fdd299c1c4f25a4e4de5818cf7b",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-edit-img0.vhdx.zst",
+        "bytes": 15204,
+        "sha256": "a656f54421e24bbcafaeaadf3f77b8eaff7c8108e296ba18a16f901d294cb46b"
+      }
+    },
+    {
+      "file": "xfs-4k-rt-edit-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "c38d13852789e5599b0ed8c0c43522716339e1cd480f627938e9071969949312",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-edit-img1.vhdx.zst",
+        "bytes": 8922,
+        "sha256": "07dfc818cc1d434af60a60e78ac5ff26b731581624e1c2e616d79fddbb768520"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-rt-edit.view.jsonl",
+      "bytes": 7841,
+      "sha256": "2f9f1f3f33c28bc06af6f226aa6bcb4cccc7acd037216d0d69ec3e4b2ff85f0f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-edit.view.jsonl.zst",
+        "bytes": 1629,
+        "sha256": "2204b25cad2d566e9888c2e29f77f9fa5e3d052dfb6001070a783a9a01c41df6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-rt-edit.dump.txt",
+      "bytes": 24406,
+      "sha256": "ed64ddc90a383d3e96d8486197061bf83d54d1de8ed9da04a9c9252a1db8d664",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-edit.dump.txt.zst",
+        "bytes": 2804,
+        "sha256": "080bdbd63ea6da74e82bb57663ae199251115b9dc7ddc7f08feeb490f1b769f6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-rt-edit.tally.json",
+      "bytes": 42331,
+      "sha256": "08a4d918ee4a6443a7f3729d3b394dc16eb3fbf2af47146ce319d36454aaeaf0",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-edit.tally.json.zst",
+        "bytes": 4159,
+        "sha256": "dbf5adb3482073214ad15e9af4b34ed5b52bcad38e14a530225014ac5b2157d0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-INODE-077",
+        "path": "/cases/XFS-INODE-077/subject",
+        "field": "xfs:xflags",
+        "value": [
+          "rtinherit",
+          "extszinherit",
+          "hasattr"
+        ]
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-INODE-077",
+        "paths": [
+          "/cases/XFS-INODE-077"
+        ],
+        "holds": "xfs:inode.type=dir & xfs:inode.flag.rtinherit & xfs:inode.flag.extszinherit & xfs:sb.rextsize>1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that holds the hint of a directory to a multiple of the realtime extent size, as for a realtime file, refuses the directory; right is the directory with its file 'child'",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-RT-045",
+        "paths": [
+          "/cases/XFS-RT-045"
+        ],
+        "holds": "xfs:log.state=clean & xfs:rt.frextents_off",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: files read the same; a tool that trusts the superblock count reports one free realtime extent fewer than the bitmap has",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

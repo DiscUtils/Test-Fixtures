@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-growfs-rt",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-growfs-rt-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "4d57e91cce7cbcbf92ef6813b7c95f0033a020a28c6df75df756624e9e5574d2",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-growfs-rt-img0.vhdx.zst",
+        "bytes": 15924,
+        "sha256": "22421f366672767abc8ad75ab413e6a39f3f08ddb80ae167eaa4288f8bbf67f9"
+      }
+    },
+    {
+      "file": "xfs-4k-dirty-growfs-rt-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "c3872ff6040fe93b0d42d35c619df249b754ee0f30e14b90f61625117327b80d",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-growfs-rt-img1.vhdx.zst",
+        "bytes": 137612,
+        "sha256": "2fc372040ee1084947023a154e8d1d7aee4f4bbbf78c18d02650b6385b1b6b25"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-growfs-rt.view.jsonl",
+      "bytes": 6755,
+      "sha256": "cac642cd3fea166be1e309d48ad34fe4ac318507b207b039e893748866440c89",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-growfs-rt.view.jsonl.zst",
+        "bytes": 1682,
+        "sha256": "2249c565fd2240931b645c368d4b07b9f7c148885df013cfde6202b65852967f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-growfs-rt.dump.txt",
+      "bytes": 31244,
+      "sha256": "fe8b25d6b3045e4d92fda00375309b7bb9a871fcab176eedb4184ca5660790ec",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-growfs-rt.dump.txt.zst",
+        "bytes": 3685,
+        "sha256": "a10d55937d830c74bafb0c3352e9887e0a04576d2dc923ec3e839a2944d989de"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-growfs-rt.tally.json",
+      "bytes": 64396,
+      "sha256": "fc2f7b542ce048c56ee55b12019adb19fd06f4e2fa45c16abd11a501064933ce",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-growfs-rt.tally.json.zst",
+        "bytes": 4421,
+        "sha256": "255e2095db60a3a179b3cb48374eea1411216feda919844d7ffba59feceef564"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-265",
+        "paths": [
+          "/cases/XFS-LOG-265"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.sb_raises_rgcount & xfs:log.buf.sb_raises_rblocks",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-super] does not replay the log: the volume keeps 4 realtime groups and the file written after the growfs is missing or empty; right is 4 MiB, at least 3 MiB of it in the groups that only the log knows",
+        "proven": true
+      }
+    ]
+  }
+}

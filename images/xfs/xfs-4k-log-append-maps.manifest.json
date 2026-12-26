@@ -1,0 +1,225 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-log-append-maps",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-log-append-maps-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "305de1698506051f6996e18b1a33654ccc01c2fef76ef2197414bd29db1030ef",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-maps-img0.vhdx.zst",
+        "bytes": 22772,
+        "sha256": "4ef76ef614c9ebe1d19d3261a3cd1879c33677caf26fd17a3f93ee09a4a02e64"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-log-append-maps.view.jsonl",
+      "bytes": 28066,
+      "sha256": "a2e7e4fb46f3ba523d9a58e0ae08218e348849a3792c2b48efde0642679b70fa",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-maps.view.jsonl.zst",
+        "bytes": 2938,
+        "sha256": "e2b2978895349a5577e5f7af522df73926996eb89a50acdc20b9e635f5527e6f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-log-append-maps.dump.txt",
+      "bytes": 170361,
+      "sha256": "9aa0800e6f35c5f83e18a05fb71ad6e8cb8a36024221540e0e987b70068c9270",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-maps.dump.txt.zst",
+        "bytes": 4634,
+        "sha256": "799245e923e358eac15630541c500ebbfbbb532bdf1eb90b37c56c420b8be281"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-log-append-maps.tally.json",
+      "bytes": 79242,
+      "sha256": "77ae0e91c538c9f0146ad711ad4d872c8ee0a26fad9851442ff579fe4f2c1846",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-maps.tally.json.zst",
+        "bytes": 5058,
+        "sha256": "1455f998b1455307b652e9de3e98914cb6b0d20816c65699e7a870d25bfc529a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-090",
+        "paths": [
+          "/cases/XFS-LOG-090"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.rui>0 | xfs:log.state=dirty & xfs:log.item.rui_rt>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the intent changes only the reverse map or the reference counts, which a reader of files does not use; a checker or writer that skips it works with wrong counts",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-091",
+        "paths": [
+          "/cases/XFS-LOG-091"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.cui>0 | xfs:log.state=dirty & xfs:log.item.cui_rt>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the intent changes only the reverse map or the reference counts, which a reader of files does not use; a checker or writer that skips it works with wrong counts",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-092",
+        "paths": [
+          "/cases/XFS-LOG-092"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.bui>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-all-intents] redoes intents although their done item is in the log: the file's blocks are unmapped and read as a hole; right is the file as it was",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-096",
+        "paths": [
+          "/cases/XFS-LOG-096"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.xmi>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-all-intents] redoes the exchange although it is done: the files a and b have each other's bytes; right is each its own",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-097",
+        "paths": [
+          "/cases/XFS-LOG-097"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.xmi>0 & xfs:log.xmi.flags",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: a reader that runs the finished exchanges again still shows the same files",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-193",
+        "paths": [
+          "/cases/XFS-LOG-193"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.open.rui>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the intent changes only the reverse map or the reference counts, which a reader of files does not use; a checker or writer that skips it works with wrong counts",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-195",
+        "paths": [
+          "/cases/XFS-LOG-195"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.rui.extents_max>=1",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the intent changes only the reverse map or the reference counts, which a reader of files does not use; a checker or writer that skips it works with wrong counts",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-196",
+        "paths": [
+          "/cases/XFS-LOG-196"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.open.cui>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the intent changes only the reverse map or the reference counts, which a reader of files does not use; a checker or writer that skips it works with wrong counts",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-198",
+        "paths": [
+          "/cases/XFS-LOG-198"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.cui.extents_max>=1",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the intent changes only the reverse map or the reference counts, which a reader of files does not use; a checker or writer that skips it works with wrong counts",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-199",
+        "paths": [
+          "/cases/XFS-LOG-199"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.open.bui>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-intents] does not finish the pending intents after the replay: the file's data stays at offset 0; right is offset 16384, and zeros before it. The bytes of the whole file differ; the view's hash leaves out holes and is the same in both, so its ranges say it",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-201",
+        "paths": [
+          "/cases/XFS-LOG-201"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.bui.extents_max=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-intents] does not finish the pending intents after the replay: the file's data stays at offset 0; right is offset 16384, and zeros before it",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-203",
+        "paths": [
+          "/cases/XFS-LOG-203"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.open.bui>0 & xfs:log.item.rui>0 | xfs:log.state=dirty & xfs:log.open.rui>0 & xfs:log.item.cui>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-intents] does not finish the pending intents after the replay: the file's data stays at offset 0; right is offset 16384, and zeros before it",
+        "proven": true
+      }
+    ]
+  }
+}

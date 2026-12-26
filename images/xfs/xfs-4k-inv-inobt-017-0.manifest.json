@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-inv-inobt-017-0",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-inv-inobt-017-0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "3294cd56b8c89b335db6504cdf3632d22ce474d6b7952cb2b3d617f8a05a6a1c",
+      "published": {
+        "path": "xfs-1/xfs-4k-inv-inobt-017-0-img0.vhdx.zst",
+        "bytes": 13444,
+        "sha256": "3b7cc9e427d5a5782730b36b21f91cc227c1f4c838b94d5026fed7c771da480a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-inv-inobt-017-0.view.jsonl",
+      "bytes": 3647,
+      "sha256": "204f5b0a28b86680d4fcd0a2ca6d0074d6412c825ec8583b8ff1839a09ef4236",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-inv-inobt-017-0.view.jsonl.zst",
+        "bytes": 1163,
+        "sha256": "fa6b8b2e1b3af9894595dd18101c888d54848ebf90014c8f7cf523c1c0c82d50"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-inv-inobt-017-0.dump.txt",
+      "bytes": 14803,
+      "sha256": "85b3d19b54a0750d7dd3af04b8805110d0e0686cb1ff5b46284a0f964d047aaf",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-inv-inobt-017-0.dump.txt.zst",
+        "bytes": 2107,
+        "sha256": "242f97f304cbfb45dcf74000b63774c8fc5a7cae85d460d89e792beafecb541e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-inv-inobt-017-0.tally.json",
+      "bytes": 23630,
+      "sha256": "c7cac04f21ba0de20ed7a388b8ba965b34d2b58af2abb8cac44cae60a80253ef",
+      "published": {
+        "path": "xfs-1/xfs-4k-inv-inobt-017-0.tally.json.zst",
+        "bytes": 3189,
+        "sha256": "87b29297e83a0c48e7324ed09ec6acae472cf639c773eadd8f4fa8b60734223e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize",
+      {
+        "case": "XFS-INV-INOBT-017",
+        "path": "/f",
+        "field": "type"
+      }
+    ],
+    "cases": [
+      {
+        "id": "XFS-INV-INOBT-017",
+        "paths": [
+          "/f"
+        ],
+        "edit": "The inode record of AG 0 gets holemask ff00 (was 0000), count 32 (was 64) and freecount 28 (was 60). The inode counts and free counts of AGI 0 and superblock 0 are lowered by 32 to match. In the root folder's shortform data, the inode number of the entry f is changed to the first inode of the hole (ir_startino + 32), which is free. Checksums are recomputed.",
+        "result": "error-on-access",
+        "basis": "defined",
+        "mistake": "A reader that does not check that the inode is free returns /f without an error, as an object with mode 0 and no content.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,344 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-quota",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-quota-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "213f60a6be3222db1c3475bc2112a17adddc8dd6ea6b8f0838b8a5b0e801a484",
+      "published": {
+        "path": "xfs-2/xfs-4k-quota-img0.vhdx.zst",
+        "bytes": 44839,
+        "sha256": "fdba873c594842d0e200c63fa11bdc42ace775829b968c7701496c4a7dc4ffd9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-quota.view.jsonl",
+      "bytes": 45925,
+      "sha256": "189cd8db6eb2056b4ff7d26ad48aa515f15323c1bf30a40922632283a58fb241",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-quota.view.jsonl.zst",
+        "bytes": 4008,
+        "sha256": "46e6ed79f02bf37468cab1063909e7e78f940c4ae7d9e762a6beba2aacc59e81"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-quota.dump.txt",
+      "bytes": 91818,
+      "sha256": "6dacd3a6a0421d582c0b3bb1bba8fd40182423cbddfe622596a4dff0c36c4f40",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-quota.dump.txt.zst",
+        "bytes": 5187,
+        "sha256": "f6e867429fa3087348b5c817c584aa94ee9e09fef88610835400506aadadddde"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-quota.tally.json",
+      "bytes": 132011,
+      "sha256": "10df4381cd40278e36dec3f4105db21c935d55dda6eae0c269b6cce160b8daf6",
+      "published": {
+        "path": "xfs-2/xfs-4k-quota.tally.json.zst",
+        "bytes": 7174,
+        "sha256": "ea8c146c4fa829856c331270aec97bfd31e2608943e8ba540cf19628e1a1c64a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-QUOTA-055",
+        "path": "/cases/XFS-QUOTA-055/u4294967295",
+        "field": "owner",
+        "value": {
+          "uid": 4294967295,
+          "gid": 4294967295
+        }
+      },
+      {
+        "case": "XFS-QUOTA-055",
+        "path": "/cases/XFS-QUOTA-055",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-METADIR-003",
+        "paths": [
+          "/cases/XFS-METADIR-003"
+        ],
+        "holds": "xfs:sb.incompat.metadir & xfs:quota.metadir",
+        "result": "reads-as-valid",
+        "mistake": "[quota-by-superblock] looks for the quota files in the superblock only and finds none: right is that they are in the quota folder",
+        "proven": true
+      },
+      {
+        "id": "XFS-METADIR-007",
+        "volume": true,
+        "holds": "xfs:quota.metadir & xfs:quota.user.inode>0 & xfs:quota.group.inode>0 & xfs:quota.project.inode>0",
+        "result": "reads-as-valid",
+        "mistake": "[quota-by-superblock] looks for quota inodes only in the superblock and never reads the quota directory: no dquot of any type is found",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-METADIR-013",
+        "volume": true,
+        "holds": "xfs:inode.metatype=usrquota",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[list-metadata] walks the inode trees and lists the quota files as the user's; right are the files as the view has them",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-METADIR-014",
+        "volume": true,
+        "holds": "xfs:inode.metatype=grpquota",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[quota-user-file] reads the users' file for the groups too: group 61 has another use",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-METADIR-015",
+        "volume": true,
+        "holds": "xfs:inode.metatype=prjquota",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[quota-by-superblock] looks for the quota files in the superblock only: project 100000 is missing",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-QUOTA-008",
+        "paths": [
+          "/cases/XFS-QUOTA-008"
+        ],
+        "holds": "xfs:sb.qflags=1999 & xfs:quota.user.dquots>0 & xfs:quota.group.dquots>0 & xfs:quota.project.dquots>0",
+        "result": "reads-as-valid",
+        "mistake": "[quota-v4-flags] decodes sb_qflags with the v4 bits: reports another set of quota types as on",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-016",
+        "paths": [
+          "/cases/XFS-QUOTA-016"
+        ],
+        "holds": "xfs:quota.user.holes",
+        "result": "reads-as-valid",
+        "mistake": "[quota-from-block-0] reads the sparse user file as contiguous: user 1000 gets the dquot of another id",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-018",
+        "paths": [
+          "/cases/XFS-QUOTA-018"
+        ],
+        "holds": "xfs:quota.per_block=3 & xfs:quota.user.dquots>0 | xfs:quota.per_block=7 & xfs:quota.user.dquots>0 | xfs:quota.per_block=15 & xfs:quota.user.dquots>0 | xfs:quota.per_block=30 & xfs:quota.user.dquots>0 | xfs:quota.per_block=481 & xfs:quota.user.dquots>0",
+        "result": "reads-as-valid",
+        "mistake": "[quota-31-in-a-block] counts 31 or 32 dquots in a block instead of 30: users 29 and 30 are read at wrong places",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-019",
+        "paths": [
+          "/cases/XFS-QUOTA-019"
+        ],
+        "holds": "xfs:quota.user.blocks>0",
+        "result": "reads-as-valid",
+        "mistake": "[quota-from-block-0] reads the blocks of the file as if none were missing: the records near user 217 are read for other ids",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-020",
+        "paths": [
+          "/cases/XFS-QUOTA-020"
+        ],
+        "holds": "xfs:quota.user.dquots>0",
+        "result": "reads-as-valid",
+        "mistake": "[quota-type-is-one-bit] refuses the record of user 5 for the bigtime bit in its type",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-021",
+        "paths": [
+          "/cases/XFS-QUOTA-021"
+        ],
+        "holds": "xfs:quota.group.dquots>0",
+        "result": "reads-as-valid",
+        "mistake": "[quota-user-file] looks for group 61 in the user file: no dquot or the wrong one",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-022",
+        "paths": [
+          "/cases/XFS-QUOTA-022"
+        ],
+        "holds": "xfs:quota.project.dquots>0",
+        "result": "reads-as-valid",
+        "mistake": "[project-16] keeps a project id in 16 bits: 100000 becomes 34464",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-025",
+        "paths": [
+          "/cases/XFS-QUOTA-025"
+        ],
+        "holds": "xfs:quota.user.over_soft & xfs:quota.user.running_timer",
+        "result": "reads-as-valid",
+        "mistake": "[quota-over-is-damage] treats use above a hard limit as damage and rejects the dquot: right is a valid dquot with a running timer",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-026",
+        "paths": [
+          "/cases/XFS-QUOTA-026"
+        ],
+        "holds": "xfs:quota.user.no_limits",
+        "result": "reads-as-valid",
+        "mistake": "[quota-with-limits] leaves out who has no limit: user 40 is missing; right are no limits and a use",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-030",
+        "paths": [
+          "/cases/XFS-QUOTA-030"
+        ],
+        "holds": "xfs:sb.incompat.bigtime & xfs:quota.user.bigtime & !xfs:quota.user.root_bigtime & xfs:quota.user.running_timer",
+        "result": "reads-as-valid",
+        "mistake": "[quota-seconds] reads the running timer as seconds instead of 4-second units because it ignores the bigtime flag: an expiry decades too early; the root dquot read with the shift is wrong the other way",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-035",
+        "paths": [
+          "/cases/XFS-QUOTA-035"
+        ],
+        "holds": "xfs:sb.version=5 & xfs:quota.user.lsn",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: a reader that ignores dd_lsn reads the same; a writer that leaves it older than the log would let replay overwrite the dquot of user 2000",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-QUOTA-044",
+        "paths": [
+          "/cases/XFS-QUOTA-044"
+        ],
+        "holds": "xfs:quota.user.dquots>0 & xfs:quota.group.dquots>0 & xfs:quota.project.dquots>0",
+        "result": "reads-as-valid",
+        "mistake": "[quota-user-file] reads the users' file for every type: group 401 and project 402 are missing; right are the counts of each",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-048",
+        "volume": true,
+        "holds": "xfs:quota.user.format=extents | xfs:quota.user.format=btree",
+        "result": "reads-as-valid",
+        "mistake": "[quota-from-block-0] reads the blocks of the file as if none were missing: the counts are given to other ids",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-QUOTA-049",
+        "paths": [
+          "/cases/XFS-QUOTA-049"
+        ],
+        "form": "Dquot ids at the block boundary: the last slot of file block 0 (id dqperblk-1) and the first slot of file block 1 (id dqperblk) both in use, 4096-byte blocks...",
+        "result": "reads-as-valid",
+        "mistake": "[quota-31-in-a-block] puts id 30 into slot 30 of block 0 (the slack) or id 29 into block 1: group 29 or 30 is missing or has another id's counts",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-054",
+        "paths": [
+          "/cases/XFS-QUOTA-054"
+        ],
+        "holds": "xfs:quota.project.id_max=4294967295 & xfs:inode.projid>65535 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[project-16] reads only the low 16 bits of the project id: p65536 is charged to project 0, p4294967295 to 65535",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-055",
+        "paths": [
+          "/cases/XFS-QUOTA-055"
+        ],
+        "holds": "xfs:quota.user.id_max=4294967295 & xfs:quota.group.id_max=4294967295",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[ids-16] reads uid or gid as signed or 16 bits: the largest ids become -1, -2 or 65535 and the far dquot block is lost",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-QUOTA-056",
+        "paths": [
+          "/cases/XFS-QUOTA-056"
+        ],
+        "holds": "xfs:sb.incompat.bigtime & xfs:quota.user.bigtime & !xfs:quota.user.root_bigtime",
+        "result": "reads-as-valid",
+        "mistake": "[quota-root-bigtime] demands the bigtime flag on every dquot or applies it to id 0: the root dquot is rejected or its timers are shifted",
+        "proven": true
+      },
+      {
+        "id": "XFS-QUOTA-058",
+        "volume": true,
+        "holds": "xfs:quota.user.root_timers",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[quota-root-expiry] refuses the volume, or reports an error, because of the id 0 dquots. Their timers are default grace periods in seconds, not expiry times. On this disk they are 0, which means the built-in default, so taking a set grace period for a date cannot be seen here",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

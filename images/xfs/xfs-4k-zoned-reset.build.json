@@ -1,0 +1,362 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-zoned-reset",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T08:17:51.483Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-zoned-reset-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:51.484Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:51.606Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "1280M",
+        "$WORK/xfs-4k-zoned-reset-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:51.607Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:51.716Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=0,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-939b9acf5d4d",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "zoned-reset",
+        "-K",
+        "-r",
+        "zoned=1,rtdev=$WORK/xfs-4k-zoned-reset-img1.dd,rgsize=16m",
+        "$WORK/xfs-4k-zoned-reset-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:51.732Z",
+      "cases_introduced": [
+        "XFS-ZONED-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:17:51.824Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: xfs-4k-zoned-reset-img1.dd realtime"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:51.884Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-zoned-reset-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-zoned-reset-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "rtdev=/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:55.496Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:54.607Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:54.848Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:54.894Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:55.150Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:55.158Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:55.369Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:55.383Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:55.628Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:55.664Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:55.698Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:55.791Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-zoned-reset-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-zoned-reset-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "rtdev=/dev/vdb",
+        "--seed",
+        "xfs-4k-zoned-reset",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:18:00.189Z",
+      "cases_introduced": [
+        "XFS-ZONED-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:17:58.358Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:58.902Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:58.994Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:17:59.258Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-ZONED-019"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:59.265Z",
+      "cases_introduced": [
+        "XFS-ZONED-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:17:59.456Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-ZONED-019/subject",
+        "--seed",
+        "xfs-4k-zoned-reset",
+        "--identity",
+        "/cases/XFS-ZONED-019/subject",
+        "--ranges",
+        "0:65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:59.632Z",
+      "cases_introduced": [
+        "XFS-ZONED-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:17:59.857Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "pwrite -q -S 0 -b 1m 65536 16711680",
+        "$MOUNT/cases/XFS-ZONED-019/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:17:59.870Z",
+      "cases_introduced": [
+        "XFS-ZONED-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:18:00.048Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:18:00.067Z",
+      "cases_introduced": [
+        "XFS-ZONED-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:18:00.239Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:18:00.243Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:18:00.431Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:18:00.464Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:18:00.388Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T08:18:00.482Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "xfs_db",
+        "-x",
+        "-c",
+        "path -m /rtgroups/0.rmap",
+        "-c",
+        "write core.used_blocks 0",
+        "$WORK/xfs-4k-zoned-reset-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:18:00.489Z",
+      "cases_introduced": [
+        "XFS-ZONED-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:18:00.586Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: xfs_db -x -c path -m /rtgroups/0.rmap -c write core.used_blocks 0 $WORK/xfs-4k-zoned-reset-img0.dd",
+      "cases_introduced": [
+        "XFS-ZONED-019"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-orphans",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-orphans-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "a2e3b415b58a069300c868fb59284c818c9763891919d40f610a1c8af2710d72",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-orphans-img0.vhdx.zst",
+        "bytes": 20503,
+        "sha256": "9a70043bc0ae6bc0f1a6dedce3a5f90d381a76f1a0f1713efbdba254a9aa33fb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-orphans.view.jsonl",
+      "bytes": 10789,
+      "sha256": "cbf6a1daa61c3130ac5ebb684cc829dc6e7c0504a5e387f372275fa6b16c9dbb",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-orphans.view.jsonl.zst",
+        "bytes": 1824,
+        "sha256": "8864dcccd1dcf76a567de2cc7801f79abc6afd06d0151214bc6b411f9431f285"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-orphans.dump.txt",
+      "bytes": 70891,
+      "sha256": "8f28f0efd558bb145486be403afa022d1aa27eac6561b02f49965bdd051f13da",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-orphans.dump.txt.zst",
+        "bytes": 4962,
+        "sha256": "fbb61e58db1b5ba9c6416e63e10833cfa2d37b34689cdd2d17b87acf1a0406cf"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-orphans.tally.json",
+      "bytes": 48033,
+      "sha256": "142d2c9f075eeb28ab3bc6ff9fd11b0ac984daf563cc3ef1ff122398b7094e0d",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-orphans.tally.json.zst",
+        "bytes": 4554,
+        "sha256": "01742a8b312283b6720e86ce6a2108fee0a44c445f09ef5331c3bfe91c1a18bd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-INODE-078",
+        "paths": [
+          "/cases/XFS-INODE-078"
+        ],
+        "holds": "xfs:sb.incompat.parent & xfs:inode.nlink=0 & xfs:inode.type=file & xfs:pptr.none & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "[list-removed] walks the inode trees and shows the file that was removed while it was open; right is the folder's subject only",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-060",
+        "paths": [
+          "/cases/XFS-LOG-060"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.flag.inode_buf>0",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the subject keeps 8192 bytes; right is 4096",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-189",
+        "paths": [
+          "/cases/XFS-LOG-189"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:agi.unlinked_buckets>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "[no-replay] does not replay: the subject keeps 8192 bytes, and the unlinked inodes stay allocated; right is 4096 and the inodes freed by the mount",
+        "proven": true
+      },
+      {
+        "id": "XFS-PPTR-015",
+        "paths": [
+          "/cases/XFS-PPTR-015"
+        ],
+        "holds": "xfs:sb.incompat.parent & xfs:inode.nlink=0 & xfs:pptr.none & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[list-removed] walks the inode trees and shows the file that never had a name; right is the folder's subject only",
+        "proven": true
+      }
+    ]
+  }
+}

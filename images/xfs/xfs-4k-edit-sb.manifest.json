@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-edit-sb",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-edit-sb-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "29bb3258d66c874081d81af8044e3dfe6458aef2e888b7b7d11230fea0b76502",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-sb-img0.vhdx.zst",
+        "bytes": 16263,
+        "sha256": "13175b5e8b15d36cea0f851d0a29b7ad30cbeeb589fc4dc009756f7e4f0423dc"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-edit-sb.view.jsonl",
+      "bytes": 8806,
+      "sha256": "432e4862349a671aeed5e2b946ea14d15094e211d33414176c6b1f1852c744a7",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-sb.view.jsonl.zst",
+        "bytes": 1642,
+        "sha256": "19d1e1906f26faa98b56b175f2c0895894bb42a62008772633c6d51c513e8a12"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-edit-sb.dump.txt",
+      "bytes": 25730,
+      "sha256": "d9be1aa6ec386a4b39f97afab2e9cbab072e9aa0d31bf429ea6accc6e907a1ba",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-sb.dump.txt.zst",
+        "bytes": 2720,
+        "sha256": "c5619c5104e74354af7b626bfe0982a22ab3cd96b8025baca81fa70f797ad96c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-edit-sb.tally.json",
+      "bytes": 35783,
+      "sha256": "53ad67803436afda6973bee30956f478662dd54956a1db30d3c6b13452cc3d24",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-sb.tally.json.zst",
+        "bytes": 3718,
+        "sha256": "dcd8511ef21a1a45f23af3dacc00041a6c6b854b57412e3c95a9831c2586f3a0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-AG-010",
+        "paths": [
+          "/cases/XFS-AG-010"
+        ],
+        "holds": "xfs:agf.spare_nonzero",
+        "result": "reads-as-valid",
+        "mistake": "takes the reserved bytes for damage or for fields; right is a normal volume",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-LOG-010",
+        "paths": [
+          "/cases/XFS-LOG-010"
+        ],
+        "holds": "xfs:sb.log_incompat.xattrs & xfs:log.state=clean",
+        "result": "reads-as-valid",
+        "mistake": "refuses the volume for the bit although the log is clean; right is the file",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-033",
+        "paths": [
+          "/cases/XFS-SB-033"
+        ],
+        "holds": "xfs:sb.log_incompat.xattrs",
+        "result": "reads-as-valid",
+        "mistake": "refuses the volume for the bit although the log is clean; right is the file",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

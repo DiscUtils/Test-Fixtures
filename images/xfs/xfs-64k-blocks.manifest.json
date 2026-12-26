@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-64k-blocks",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-64k-blocks-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "6191e4c9af7d20fcae11614e4f47e662c7293afb71fe16fd6b2ebba70e581b0a",
+      "published": {
+        "path": "xfs-3/xfs-64k-blocks-img0.vhdx.zst",
+        "bytes": 26246,
+        "sha256": "4872b64c40be5fe0a3587edec210f06649bec2d798efb12329900a8d913ac335"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-64k-blocks.view.jsonl",
+      "bytes": 20217,
+      "sha256": "2c8bfd6785056a3a5ae7996690bab3521583cb6fd243424b7d5832b32803ebec",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-64k-blocks.view.jsonl.zst",
+        "bytes": 2267,
+        "sha256": "eba9a350e00f7001c0636305346f0f71cd65653076e678a105b45064ce901261"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-64k-blocks.dump.txt",
+      "bytes": 43007,
+      "sha256": "0e84428757b5c37334155086261c68580cd7a2f0a7ae73ca8734be3941d2caca",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-64k-blocks.dump.txt.zst",
+        "bytes": 3315,
+        "sha256": "9ab404307be43c7e464c2ed22a1e91d4f8245e3b6a2ab60b5eb5d89dfada421a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-64k-blocks.tally.json",
+      "bytes": 64325,
+      "sha256": "074060ed45475b9bf1062bdb204215e4ac24085bbfdeff5b7cbcc77b032e4515",
+      "published": {
+        "path": "xfs-3/xfs-64k-blocks.tally.json.zst",
+        "bytes": 4967,
+        "sha256": "f39f463c5258da493d35595b63e54ea4b388a7da57a3815cb0cc3c712de4da5d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-ATTR-063",
+        "paths": [
+          "/cases/XFS-ATTR-063"
+        ],
+        "holds": "xfs:sb.version=5 & xfs:sb.blocksize=1024 & xfs:xattr.remote_exact & !xfs:inode.internal | xfs:sb.version=5 & xfs:sb.blocksize=4096 & xfs:xattr.remote_exact & !xfs:inode.internal | xfs:sb.version=5 & xfs:sb.blocksize=65536 & xfs:xattr.remote_exact & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[value-header] leaves the header of the block in the value: right are 65480 bytes, which fill one block behind it",
+        "proven": true
+      },
+      {
+        "id": "XFS-SB-039",
+        "paths": [
+          "/cases/XFS-SB-039"
+        ],
+        "holds": "xfs:sb.version=5 & xfs:sb.blocksize=65536",
+        "result": "reads-as-valid",
+        "mistake": "[value-first-block] reads the first block of the remote value only: the 64 KiB value comes out short; right are 65536 bytes",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,352 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-ci-twins",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T14:39:39.919Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-ci-twins-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:39.920Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:40.026Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-3370c4d6a646",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=ci,ftype=1,parent=0",
+        "-L",
+        "ci-twins",
+        "-K",
+        "$WORK/xfs-4k-ci-twins-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:40.045Z",
+      "cases_introduced": [
+        "XFS-DIR-123"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:40.140Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:40.205Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-ci-twins-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:46.504Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:43.249Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:43.542Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:43.605Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:43.919Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:43.938Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:44.194Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:44.214Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:44.497Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:44.554Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:46.640Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:46.730Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-ci-twins-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-ci-twins",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:52.312Z",
+      "cases_introduced": [
+        "XFS-DIR-123"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:49.779Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:50.034Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:50.102Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:50.398Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-DIR-123"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:50.408Z",
+      "cases_introduced": [
+        "XFS-DIR-123"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:50.697Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-DIR-123/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:50.713Z",
+      "cases_introduced": [
+        "XFS-DIR-123"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:51.026Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-DIR-123/d/a",
+        "--seed",
+        "xfs-4k-ci-twins",
+        "--identity",
+        "/cases/XFS-DIR-123/d/a",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:51.285Z",
+      "cases_introduced": [
+        "XFS-DIR-123"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:51.558Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-DIR-123/d/b",
+        "--seed",
+        "xfs-4k-ci-twins",
+        "--identity",
+        "/cases/XFS-DIR-123/d/b",
+        "--size",
+        "8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:51.793Z",
+      "cases_introduced": [
+        "XFS-DIR-123"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.041Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:52.057Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.278Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:52.305Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.440Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.635Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-DIR-123/d",
+        "--crc",
+        "recompute",
+        "df+18:1=0x41",
+        "$WORK/xfs-4k-ci-twins-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:52.728Z",
+      "cases_introduced": [
+        "XFS-DIR-123"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.798Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-DIR-123/d --crc recompute df+18:1=0x41 $WORK/xfs-4k-ci-twins-img0.dd",
+      "cases_introduced": [
+        "XFS-DIR-123"
+      ]
+    }
+  ],
+  "design": "5517f17d45260aad30c57b8a59d4562ba6acbf39ddcf00ef05f0dfe8cb1ff1d0"
+}

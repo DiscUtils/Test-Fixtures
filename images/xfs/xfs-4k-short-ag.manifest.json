@@ -1,0 +1,147 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-short-ag",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-short-ag-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "5003c35fed454bb65b1f4cc985afe7f7189bf882dbe956be0e17f3ad6cd8b92d",
+      "published": {
+        "path": "xfs-2/xfs-4k-short-ag-img0.vhdx.zst",
+        "bytes": 56528,
+        "sha256": "7f2947fc58d757b5cbf39f5239cebd03541f0889c8876025b26d7b144e981053"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-short-ag.view.jsonl",
+      "bytes": 233478,
+      "sha256": "7c61500c0ca4d1757f247101c25ccc4f1d65c40e6608bb091e204316431e6d45",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-short-ag.view.jsonl.zst",
+        "bytes": 13991,
+        "sha256": "e9ce1186903600a4266ce27dafb79ed92d8d1e4ba8c8a74e2de24a15bc8f7447"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-short-ag.dump.txt",
+      "bytes": 190118,
+      "sha256": "5e072c51fca505d3d2bd10a4c3a6b9b822330c77e27c0a3b556f49301b4858fd",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-short-ag.dump.txt.zst",
+        "bytes": 6021,
+        "sha256": "289b7ed2af32574cda78026b18eebe02978ec24c582d24e67f50a23da5f97be0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-short-ag.tally.json",
+      "bytes": 332577,
+      "sha256": "8212eebf02b69d7404699bb57f0a968d06994021c30a79b63d3c516395fabc84",
+      "published": {
+        "path": "xfs-2/xfs-4k-short-ag.tally.json.zst",
+        "bytes": 10675,
+        "sha256": "977eff2622a008c40a7e1ef6ad2f2f7cac8ffcced61454a02bb123f77ef5ed0e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-AG-002",
+        "volume": true,
+        "holds": "xfs:sb.last_ag_short",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: a checker that expects every group to have the full size refuses the last group, or looks for blocks behind its end",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-AG-021",
+        "volume": true,
+        "form": "The last group is shorter than the others: its AGF has its own length, and every other AGF has sb_agblocks",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: a checker that expects every group to have the full size refuses the last group, or looks for blocks behind its end",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ALLOC-006",
+        "paths": [
+          "/cases/XFS-ALLOC-006"
+        ],
+        "holds": "xfs:sb.last_ag_short & xfs:sb.logstart>0 & xfs:agf.free_to_ag_end",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: reads do not use the free space trees; a checker that bounds the last group's extents by the full group size, or looks for free space where the log lies, is wrong",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-INOBT-012",
+        "paths": [
+          "/cases/XFS-INOBT-012"
+        ],
+        "holds": "xfs:sb.last_ag_short & xfs:inobt.last_of_ag",
+        "result": "reads-as-valid",
+        "mistake": "plain read: files of the subject folder have their inodes in the chunk that ends at the last inode of the short last group; a reader that bounds it wrongly cannot read them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-RMAP-024",
+        "paths": [
+          "/cases/XFS-RMAP-024"
+        ],
+        "holds": "xfs:rmapbt.short_last_ag",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: reads do not use the reverse map; a checker that bounds the last group's records by the full group size accepts records behind the end of the group",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

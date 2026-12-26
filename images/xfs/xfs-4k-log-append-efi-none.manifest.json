@@ -1,0 +1,105 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-log-append-efi-none",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-log-append-efi-none-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "69f90c3c868666588109a94d3b8ead02ed9d50dc90b52e1f151150fa354aeffd",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-efi-none-img0.vhdx.zst",
+        "bytes": 22072,
+        "sha256": "c159cf84d5ca20d7eea2c0304276fe7f1db5993a50d77d35119a2074e9c72a1b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-log-append-efi-none.view.jsonl",
+      "bytes": 4990,
+      "sha256": "af2aa4828bd46920409606d791c0b38722dce53ad117ff7215ea6015a119072c",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-efi-none.view.jsonl.zst",
+        "bytes": 1357,
+        "sha256": "575f3f361753059695e69b00cb257741406906ce29b660812b0bda690aceaf0f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-log-append-efi-none.dump.txt",
+      "bytes": 18904,
+      "sha256": "2631ba4b5219baf32ac31608781ee92d0de729dc59dc486bfb3fdb98feeeb88a",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-efi-none.dump.txt.zst",
+        "bytes": 2536,
+        "sha256": "c6352e66378a846a5207b2112bfb0b2fd9410adb769d80855ef5adace39ff6de"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-log-append-efi-none.tally.json",
+      "bytes": 27440,
+      "sha256": "50ccdb4ac5a185781f0c17b970c398b4191e902d2e80c46601d7d5625e12618c",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-efi-none.tally.json.zst",
+        "bytes": 3470,
+        "sha256": "590a559c3979643db17aa07f8ff18d1c93d0d171847e0065ce5524a652980e54"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-219",
+        "paths": [
+          "/cases/XFS-LOG-219"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.efi>0 & xfs:log.efi.extents_min=0",
+        "result": "reads-as-valid",
+        "mistake": "[log-empty-free] a reader that expects at least one extent fails at the replay and shows nothing; right are the files as the view has them",
+        "proven": true
+      }
+    ]
+  }
+}

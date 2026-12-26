@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-small-fields",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-small-fields-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "aa4317b363fc342e67d30e0d1e7d5d766f827e52f0563bb534c4b365d8add3f6",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-small-fields-img0.vhdx.zst",
+        "bytes": 45929,
+        "sha256": "4054246049d421b4863628916b7ed2372bb3a081be6a7c3beadcd138a8a9f1c7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-small-fields.view.jsonl",
+      "bytes": 84301,
+      "sha256": "0c64c85517b9ed7d9ef564929a8551aedf90f49f5f18e2241f0dc0bc8b68b7b3",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-small-fields.view.jsonl.zst",
+        "bytes": 7269,
+        "sha256": "b99592f867c51db6809909c0b2e6ff0fbc50c0323b96759548a5f05b77a3f3f6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-small-fields.dump.txt",
+      "bytes": 29739,
+      "sha256": "371dadc10b957d33ae94df18831a93eef3d5dd23b245cc34a1da6002670889e8",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-small-fields.dump.txt.zst",
+        "bytes": 3345,
+        "sha256": "ba7b7a0279647f37e816f1398ba5b43ef10b16e11751665e3a45b502b5dc2ce0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-small-fields.tally.json",
+      "bytes": 24492,
+      "sha256": "f379269c3eb372b595b8c943651f902a40a3e753cf372624d0c3d223f38e003e",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-small-fields.tally.json.zst",
+        "bytes": 3381,
+        "sha256": "b0271abce5576127e8acd63ed35551f2579036cd33368eceddde19281d9643f9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-068",
+        "paths": [
+          "/cases/XFS-LOG-068"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.field.dext>0 & xfs:log.inode.field.dbroot>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-root-as-is] does not replay: both files are missing; right are 3 and 200 pieces",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-075",
+        "paths": [
+          "/cases/XFS-LOG-075"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.legacy_time",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the file is missing; right is its time in 2020 (one that takes a logged time for a count of nanoseconds shows another)",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-076",
+        "paths": [
+          "/cases/XFS-LOG-076"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.small_counters",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the file is missing; right are three pieces and the attribute",
+        "proven": true
+      }
+    ]
+  }
+}

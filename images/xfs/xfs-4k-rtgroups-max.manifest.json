@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-rtgroups-max",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-rtgroups-max-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 295698432,
+      "sha256": "0da859fa549107802cdfe2a135cbfbd667a992febdc7603a02108986e6166f61",
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups-max-img0.vhdx.zst",
+        "bytes": 583450,
+        "sha256": "2e9bb087c9642de75edee1c16257200aefa62b9580f3f96dcdded560b2a3f4d7"
+      }
+    },
+    {
+      "file": "xfs-4k-rtgroups-max-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "66df129417eb7619e84717076c42137273324603f31db82f10053ff418a68ad1",
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups-max-img1.vhdx.zst",
+        "bytes": 83140,
+        "sha256": "feaf6169585387c40ae9a02d24a02a803a51d9740f887213d42addefb270056f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-rtgroups-max.view.jsonl",
+      "bytes": 5011,
+      "sha256": "b03479ca3612449a662b6a8d5372edaa500aaaa2ad7e349556082a7e7f0d680b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups-max.view.jsonl.zst",
+        "bytes": 1360,
+        "sha256": "b528c1c605eca8648257277d60127c7e4a5d588a273f39d66bf820563de60960"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-rtgroups-max.dump.txt",
+      "bytes": 19149,
+      "sha256": "b7ff8b2282eef1cbe52c1e2066b4c79b3e9241a3aa2985669cc517d22531defc",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups-max.dump.txt.zst",
+        "bytes": 2521,
+        "sha256": "e5d9323f1c1bef73283348fdd4f67845b251792db41018b497495ed03679bb8b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-rtgroups-max.tally.json",
+      "bytes": 38324,
+      "sha256": "ebcd5712a505f68a2cd38eb03407086a494d4a314bd7641786d27122a74812e9",
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups-max.tally.json.zst",
+        "bytes": 4036,
+        "sha256": "df99026b7aee12f42639e87bdd71947eb156401f95d59ec3b6381808680a12fe"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-RT-025",
+        "paths": [
+          "/cases/XFS-RT-025"
+        ],
+        "holds": "xfs:sb.incompat.metadir & xfs:sb.rextsize=1 & xfs:sb.rgextents=2147483647",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the device has one group, so the largest group size enters no address; a second group would lie behind 8 TiB, and such an image takes more than 30 minutes to build. A reader that keeps the size in a signed or too short field may still refuse the volume",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

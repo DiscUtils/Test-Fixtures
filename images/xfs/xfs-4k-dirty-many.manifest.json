@@ -1,0 +1,345 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-many",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-many-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 26214400,
+      "sha256": "0889d6eae41c84de1d9c01c8e947f49b9be1bcf6fd7ab2ced3f451ebd1123ef3",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-many-img0.vhdx.zst",
+        "bytes": 500629,
+        "sha256": "65707266225511a1bba25b1b4cc3d6da0610c8650dd6d1b0aa93a46cdc1a8851"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-many.view.jsonl",
+      "bytes": 6939231,
+      "sha256": "2be9dad76905fba44742aa2ad9e9e01781581d71702ecd9c7697abd658eea44f",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-many.view.jsonl.zst",
+        "bytes": 122991,
+        "sha256": "8e72001a7af6034fd155d52f0d3883dc49d18ad60865bb9098d97a6359ddba69"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-many.dump.txt",
+      "bytes": 9277913,
+      "sha256": "bc064411b626502eb9bed35d04c2bc459ea723ecd94d2ecb9fc341ded6eaf335",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-many.dump.txt.zst",
+        "bytes": 174279,
+        "sha256": "89c6d5272ade0184412eb355a8b4a628d568af505dbb6a46854ad2506732449c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-many.tally.json",
+      "bytes": 7493794,
+      "sha256": "9050027d3c4bb418ddffbf20cad212af4f09f9f09448dd04b3a81c7d4f62e32b",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-many.tally.json.zst",
+        "bytes": 74886,
+        "sha256": "524f60b0b6ea34edcb7d2ed24601da40f19418180cce2b7635a2ab36c681c729"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-DIR-098",
+        "paths": [
+          "/cases/XFS-DIR-098"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.dir_block",
+        "result": "reads-as-valid",
+        "mistake": "[log-skip-dir_block] does not replay: the added name is missing and the removed one is still listed",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-109",
+        "paths": [
+          "/cases/XFS-DIR-109"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.dir_leafn",
+        "result": "reads-as-valid",
+        "mistake": "[log-skip-dir_leafn] does not replay: the folder is still in leaf form and the last name is missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-045",
+        "paths": [
+          "/cases/XFS-LOG-045"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.records_max>=2 & xfs:log.op.continue>0 & xfs:log.op.was_cont>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-one-record] drops a transaction that continues over two records: the 300 files of many and the subject's bytes are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-055",
+        "paths": [
+          "/cases/XFS-LOG-055"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.flag.cancel>0 & xfs:log.buf.flag.inode_buf>0 & xfs:log.item.inode>0",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the removed names of shrink are still listed and held is missing; a reader that replays cancel items as data writes the freed block back",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-059",
+        "paths": [
+          "/cases/XFS-LOG-059"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.flag.cancel>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-cancel] does not replay: the 20 removed names are still listed",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-063",
+        "paths": [
+          "/cases/XFS-LOG-063"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.btree>0 & xfs:log.buf.type.dir_block>0 & xfs:log.buf.type.attr_leaf>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-skip-btree] does not replay: the extents, attributes, link and folder are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-081",
+        "paths": [
+          "/cases/XFS-LOG-081"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.icreate.count_min<64",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the 200 files of sparse are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-100",
+        "paths": [
+          "/cases/XFS-LOG-100"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.cancelled_earlier",
+        "result": "reads-as-valid",
+        "mistake": "[log-cancel-all] does not replay: the folder is empty; a reader that skips every item of a cancelled block loses the second names",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-144",
+        "paths": [
+          "/cases/XFS-LOG-144"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.mixed",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the 128 files are missing and the subject is empty",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-147",
+        "paths": [
+          "/cases/XFS-LOG-147"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.partial",
+        "result": "reads-as-valid",
+        "mistake": "[log-first-run] does not replay: the added name is missing; a reader that copies only the first run of the bitmap has a directory block whose entries and hash list disagree",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-151",
+        "paths": [
+          "/cases/XFS-LOG-151"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.cancel_twice",
+        "result": "reads-as-valid",
+        "mistake": "[log-cancel-all] skips every item of a buffer that is cancelled anywhere: the last generation of the folder's blocks is lost; right is the folder as the last round left it",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-160",
+        "paths": [
+          "/cases/XFS-LOG-160"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.dir_block>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-skip-dir_block] does not replay: the added name is missing and the removed one is still listed",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-161",
+        "paths": [
+          "/cases/XFS-LOG-161"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.dir_data>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-skip-dir_data] does not replay: the added name of the leaf directory is missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-162",
+        "paths": [
+          "/cases/XFS-LOG-162"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.dir_free>0",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the names added to the node directory are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-163",
+        "paths": [
+          "/cases/XFS-LOG-163"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.dir_leaf1>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-skip-dir_leaf1] does not replay: the added name of the leaf directory is missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-164",
+        "paths": [
+          "/cases/XFS-LOG-164"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.dir_leafn>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-skip-dir_leafn] does not replay: the names added to the node directory are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-165",
+        "paths": [
+          "/cases/XFS-LOG-165"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.da_node>0",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the names added after the leaf blocks split are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-166",
+        "paths": [
+          "/cases/XFS-LOG-166"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.attr_leaf>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-skip-attr_leaf] does not replay: the ninth attribute is missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-174",
+        "paths": [
+          "/cases/XFS-LOG-174"
+        ],
+        "form": "buffer item whose block holds a bad magic but is in the cancel table: skipped without error",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-cancel] does not replay: the subject is empty; a reader that checks the magic of a block before it looks at the cancel table refuses the log",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-183",
+        "paths": [
+          "/cases/XFS-LOG-183"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.cluster_cancelled",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the subject is empty",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-187",
+        "paths": [
+          "/cases/XFS-LOG-187"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.icreate.cancelled",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the subject is empty",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-212",
+        "paths": [
+          "/cases/XFS-LOG-212"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.committed>=2",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the three files are missing; right is all three with their bytes",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-213",
+        "paths": [
+          "/cases/XFS-LOG-213"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.records_max>=2",
+        "result": "reads-as-valid",
+        "mistake": "[log-one-record] drops a transaction that continues over several records: the files of many are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-214",
+        "paths": [
+          "/cases/XFS-LOG-214"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.relogged & xfs:log.inode.relogged",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the subject is empty and the three names are missing; a reader that stops at the first copy of an item has 4096 bytes and one name",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-215",
+        "paths": [
+          "/cases/XFS-LOG-215"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.cancelled_blocks>64",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the subject is empty; a reader whose cancel table holds one entry per bucket replays freed blocks",
+        "proven": true
+      }
+    ]
+  }
+}

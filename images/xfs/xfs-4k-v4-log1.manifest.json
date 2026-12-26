@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-v4-log1",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-v4-log1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "8bbe7d8c8e044edacab7041f725ab3d05562b72abd709d525db2885ecfd38df9",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-log1-img0.vhdx.zst",
+        "bytes": 5716,
+        "sha256": "66d7770ebc67a1ed099f043dc55f404af4b3159d955aa64593e0a7ee7a1c0715"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-v4-log1.view.jsonl",
+      "bytes": 8229,
+      "sha256": "3b72b78538e0396b94ca4e2a8c009b724ca992568138b909501044a943df0f2e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-log1.view.jsonl.zst",
+        "bytes": 1445,
+        "sha256": "773814e33303341e296748fa24c773da0d72f695a095f41a1e770fad7f7b7248"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-v4-log1.dump.txt",
+      "bytes": 19764,
+      "sha256": "9adbab6b6db384306d5e755f2a2f2e15832f2b7ab3ba2514c15a4219b7405504",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-log1.dump.txt.zst",
+        "bytes": 2033,
+        "sha256": "d0a8ca9670501157440b27bac630adb27eda5bca1206b6f3efe35e22747cd21d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-v4-log1.tally.json",
+      "bytes": 21509,
+      "sha256": "c21b72d43f62d2373373025bb8254258fa7d3b3beda8484beffcab51d177e109",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-log1.tally.json.zst",
+        "bytes": 2634,
+        "sha256": "4cfcefe0e7191a8ec5d75989095a7b71d3eb6c57f891eab0106ba149a3e76ff2"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-032",
+        "volume": true,
+        "holds": "xfs:log.rec.len_min<512 & xfs:log.rec.version=1 & xfs:log.state=clean",
+        "result": "reads-as-valid",
+        "mistake": "takes the unmount record's length of 20 bytes for damage, or doesn't find the record, and takes the log for dirty: it refuses the volume or warns; right is the file",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-LOG-110",
+        "paths": [
+          "/cases/XFS-LOG-110"
+        ],
+        "holds": "!xfs:sb.versionnum_bit.logv2 & xfs:log.rec.version=1",
+        "result": "reads-as-valid",
+        "mistake": "reads the log as version 2 (stripe unit, extended headers, h_size) and refuses it; right is the file",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-003",
+        "paths": [
+          "/cases/XFS-SB-003"
+        ],
+        "holds": "xfs:sb.version=4 & !xfs:sb.versionnum_bit.attr",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: no inode has an attribute fork; a writer that adds an attribute must set the bit",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-SB-008",
+        "paths": [
+          "/cases/XFS-SB-008"
+        ],
+        "holds": "xfs:sb.version=4 & !xfs:sb.versionnum_bit.logv2",
+        "result": "reads-as-valid",
+        "mistake": "requires the LOGV2 bit and refuses the volume; right is the file",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

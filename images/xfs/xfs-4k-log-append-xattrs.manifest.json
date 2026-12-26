@@ -1,0 +1,164 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-log-append-xattrs",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-log-append-xattrs-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "4672e5fd775149b942f3ab7f1f361b868834305fe3c08498f083575d067a3dda",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-xattrs-img0.vhdx.zst",
+        "bytes": 21918,
+        "sha256": "46387de45896ee15c48212236c6ae98ddc7df4159e840c09e5fd7d7ef92382f3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-log-append-xattrs.view.jsonl",
+      "bytes": 20434,
+      "sha256": "55ae90eef6b52fd5aee7cec91f98e2632058085e8a4042725b9ebf38902eec7d",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-xattrs.view.jsonl.zst",
+        "bytes": 2591,
+        "sha256": "bc60e0873960df60d4d1ad349a74e23d0f91dcedcedbfb83a92c1dc748a8786a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-log-append-xattrs.dump.txt",
+      "bytes": 53596,
+      "sha256": "40b3b7bc322446cba24d569e9e125d4b34e539f1bd79c44f45658cfbfb964760",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-xattrs.dump.txt.zst",
+        "bytes": 4438,
+        "sha256": "264c065dc3ede6fd37af0622559a22a38d661a2181f23ec5b385954d4d8cb474"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-log-append-xattrs.tally.json",
+      "bytes": 59167,
+      "sha256": "5e4688f23a0401250f1381568a2adab6b80d2aa489c5b31d9f180d85c6f405f4",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-xattrs.tally.json.zst",
+        "bytes": 4756,
+        "sha256": "79779a97dfae4e8ccf3fa02a5fe71decf5a8253004069b6c8f6a95f5f2375d47"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize",
+      {
+        "case": "XFS-LOG-011",
+        "path": "/cases/XFS-LOG-011/s",
+        "field": "ctime"
+      }
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-011",
+        "paths": [
+          "/cases/XFS-LOG-011"
+        ],
+        "holds": "xfs:sb.log_incompat.xattrs & xfs:log.state=dirty & xfs:log.open.attri>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-intents] does not finish the pending attribute intent: the file has no attribute user.new; right is user.new with the value replayed",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-093",
+        "paths": [
+          "/cases/XFS-LOG-093"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.attri.op.1 & xfs:log.attri.op.2 & xfs:log.attri.op.3",
+        "result": "reads-as-valid",
+        "mistake": "[log-all-intents] runs intents that are done: user.added appears, and user.kept is gone or has another value; right is user.kept with old alone",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-094",
+        "paths": [
+          "/cases/XFS-LOG-094"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.attri.op.4 & xfs:log.attri.op.5 & xfs:log.attri.op.6",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for names and data: a reader that runs the finished intents again changes the parent pointers only, which a list of attributes leaves out",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-095",
+        "paths": [
+          "/cases/XFS-LOG-095"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.attri.name_max=255 & xfs:log.attri.value_max=65536 & xfs:log.attri.ns.user & xfs:log.attri.ns.root & xfs:log.attri.ns.secure",
+        "result": "reads-as-valid",
+        "mistake": "[log-all-intents] redoes the done intents: the files get attributes user, trusted and security that they must not have; right is none",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-224",
+        "paths": [
+          "/cases/XFS-LOG-224"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.done.attri>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for names and data: a reader that runs the finished intent again changes the parent pointers only, which a list of attributes leaves out",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-PPTR-019",
+        "paths": [
+          "/cases/XFS-PPTR-019"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.attri>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for names and data: a reader that runs the finished intents again changes the parent pointers only, which a list of attributes leaves out",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-small-record",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-small-record-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "e4f8bc8f46e090b63151e3bde8af11c27b3c74095954f7c590c25df9e0c2eb45",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-small-record-img0.vhdx.zst",
+        "bytes": 14486,
+        "sha256": "3ae48bcb23ee28166076ae0371270ffb5ff97d01e695b9eb1097add440edd2aa"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-small-record.view.jsonl",
+      "bytes": 7033,
+      "sha256": "34861fbeafabed413b65c282fd232a165ce905381eca76698d06dd4d72c47aa0",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-small-record.view.jsonl.zst",
+        "bytes": 1543,
+        "sha256": "ad1892bb65ff16d856a4ba891e337f8a17a398f16e2eecc2e8d053a32b25968d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-small-record.dump.txt",
+      "bytes": 15227,
+      "sha256": "5bd28c385fbc4116e0dc73abaa0c71b04b1b34253e1b0fec556eac78819c17e7",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-small-record.dump.txt.zst",
+        "bytes": 2237,
+        "sha256": "2c343e089cdd1ab6b759c4c9ccc8809a6953aa542afbd2cf83404d0e8da906c7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-small-record.tally.json",
+      "bytes": 24612,
+      "sha256": "b58f0ef843fb1e515165564f7e187a13be7075ccd8e335ff65df4c87b355e5ec",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-small-record.tally.json.zst",
+        "bytes": 3371,
+        "sha256": "e6faf0af1130b71907bd700e310da8cdfc29fe1c09f2c179556c1d7f917e5591"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-044",
+        "paths": [
+          "/cases/XFS-LOG-044"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.op.start>0 & xfs:log.op.commit>0 & xfs:log.tx.records_max=1",
+        "result": "reads-as-valid",
+        "mistake": "[log-headers-by-length] does not replay: the file is missing; right is the file",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-269",
+        "paths": [
+          "/cases/XFS-LOG-269"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.rec.size_max=65536 & xfs:log.rec.len_max<=32768 & xfs:log.rec.header_blocks_max=2",
+        "result": "reads-as-valid",
+        "mistake": "[log-headers-by-length] takes one header block from the length of the data and reads the second for data, or finds the checksum wrong; the file is missing; right is the file",
+        "proven": true
+      }
+    ]
+  }
+}

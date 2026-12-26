@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-meta-uuid",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-meta-uuid-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 79691776,
+      "sha256": "e99e14a4ad16c223afe90b549c060a6ef13566e4695ec90a44fa54728a0162cc",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-meta-uuid-img0.vhdx.zst",
+        "bytes": 27048,
+        "sha256": "823166499275a4d51577157dd80ba0965808ae6c0ed5bb077802431495104531"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-meta-uuid.view.jsonl",
+      "bytes": 8909,
+      "sha256": "7a697471d987ed9b26753c0497c209b18311d93afb7b761f263a2a3ea0d06bac",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-meta-uuid.view.jsonl.zst",
+        "bytes": 1692,
+        "sha256": "8a2a1b6d3a1b955533d0cc709744821773819e6257767fe00f59ef2b8f60dfe9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-meta-uuid.dump.txt",
+      "bytes": 28728,
+      "sha256": "b8c29f9bae10cd0ba6feff741dd30d5b20703075f56528092217faf010b9cfc4",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-meta-uuid.dump.txt.zst",
+        "bytes": 3217,
+        "sha256": "acab0400158f8beecf9b46e52bc46cca0f0b1c0a4ee239f1dd5eae3298fee1b9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-meta-uuid.tally.json",
+      "bytes": 37207,
+      "sha256": "735df701e0ad5c69950e7058e2eb2cfa7974c57a1b34803d6bb617be2e3d8e45",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-meta-uuid.tally.json.zst",
+        "bytes": 3904,
+        "sha256": "22417ca30801b479a395833267d7fe036d58507fd564f0b56aaa6c3f1138aeb9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-119",
+        "paths": [
+          "/cases/XFS-LOG-119"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.one_record & !xfs:log.wrapped",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] finds no dirty log in a single record and does not replay: the subject keeps its old name and mode; right is renamed, mode 600",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-233",
+        "paths": [
+          "/cases/XFS-LOG-233"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:sb.incompat.meta_uuid & xfs:log.rec.uuid_is_sb",
+        "result": "reads-as-valid",
+        "mistake": "[log-meta-uuid] compares the record header's UUID with sb_meta_uuid, takes the log as another volume's and does not replay: old name and mode; right is renamed, mode 600",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-234",
+        "paths": [
+          "/cases/XFS-LOG-234"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:sb.incompat.meta_uuid & xfs:log.inode.uuid_is_meta",
+        "result": "reads-as-valid",
+        "mistake": "[log-meta-uuid] checks the logged inode's UUID against sb_uuid and drops it: old name and mode; right is renamed, mode 600",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,509 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-quota-bigtime",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T11:20:46.991Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-quota-bigtime-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:46.993Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:47.154Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=0,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-a96ae0131e65",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "quota-bigtim",
+        "-K",
+        "$WORK/xfs-4k-quota-bigtime-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:47.182Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:47.343Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:47.442Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-quota-bigtime-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "uquota"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:51.338Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:50.203Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:50.433Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "uquota",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:50.524Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:50.880Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:50.899Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:51.160Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:51.182Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:51.423Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:51.461Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:51.537Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:51.619Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-quota-bigtime-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "uquota",
+        "--seed",
+        "xfs-4k-quota-bigtime",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:55.792Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:54.199Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:54.388Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "uquota",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:54.443Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:54.594Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-QUOTA-033"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:54.599Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:54.808Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-QUOTA-033/subject-a",
+        "--seed",
+        "xfs-4k-quota-bigtime",
+        "--identity",
+        "/cases/XFS-QUOTA-033/subject-a",
+        "--ranges",
+        "0:65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:55.010Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:55.226Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chown",
+        "1000",
+        "$MOUNT/cases/XFS-QUOTA-033/subject-a"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:55.242Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:55.438Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:55.457Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:55.619Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_quota",
+        "-x",
+        "-c",
+        "limit -u bsoft=4k 1000",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:55.624Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:55.786Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:55.793Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:55.974Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:56.008Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:56.015Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:56.219Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "xfs_admin",
+        "-O",
+        "bigtime=1",
+        "$WORK/xfs-4k-quota-bigtime-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:56.299Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:56.418Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: xfs_admin -O bigtime=1 $WORK/xfs-4k-quota-bigtime-img0.dd",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:56.529Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-quota-bigtime-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "uquota",
+        "--seed",
+        "xfs-4k-quota-bigtime",
+        "--file",
+        "$WORK/steps-2.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:21:01.504Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:59.796Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:21:00.016Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "uquota",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:21:00.097Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:21:00.313Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-QUOTA-033/subject-b",
+        "--seed",
+        "xfs-4k-quota-bigtime",
+        "--identity",
+        "/cases/XFS-QUOTA-033/subject-b",
+        "--ranges",
+        "0:65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:21:00.523Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:21:00.819Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chown",
+        "5000",
+        "$MOUNT/cases/XFS-QUOTA-033/subject-b"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:21:00.843Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:21:01.053Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:21:01.075Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:21:01.279Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_quota",
+        "-x",
+        "-c",
+        "limit -u bsoft=4k 5000",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:21:01.286Z",
+      "cases_introduced": [
+        "XFS-QUOTA-033"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:21:01.524Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:21:01.534Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:21:01.780Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:21:01.830Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:21:01.718Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 2): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    }
+  ]
+}

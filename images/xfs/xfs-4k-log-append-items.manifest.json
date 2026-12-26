@@ -1,0 +1,157 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-log-append-items",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-log-append-items-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "8a76359c99c8691f3dde4380cb39f734fe446dc01b081820ff33d9d780a7ee8d",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-items-img0.vhdx.zst",
+        "bytes": 16736,
+        "sha256": "99738f6500843ff1c27453c1b2a6086f8519fd6eef0b359cae4de3dadf1c6576"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-log-append-items.view.jsonl",
+      "bytes": 15538,
+      "sha256": "599b5c4a2dff0e7647523f2c54bc70992c440fe384fa5f447514fd2061128a77",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-items.view.jsonl.zst",
+        "bytes": 2020,
+        "sha256": "0d38b45b1ddc489e14e009779707a6cf88f2428833ff71f7ef09e70e6742fb40"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-log-append-items.dump.txt",
+      "bytes": 42287,
+      "sha256": "f47fe9f72c6013fbfe281168350b1a8297fca95bd29a4ef9e22ad6b03bd7bfbe",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-items.dump.txt.zst",
+        "bytes": 3717,
+        "sha256": "2306fd634fd3ca9d2f9b4441c2305fe4ee91f127320017a20df97f8fc7b6e332"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-log-append-items.tally.json",
+      "bytes": 53418,
+      "sha256": "a8bcdbe11c7a607538385f54696a22db0b97b3dc5a7d4d42da6acfc979df7459",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-items.tally.json.zst",
+        "bytes": 4468,
+        "sha256": "1bd71bab682cf67d33ad6816f12f001de4d5f02c774a3ccd82791c8c6312d7dc"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-065",
+        "paths": [
+          "/cases/XFS-LOG-065"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.disk_newer",
+        "result": "reads-as-valid",
+        "mistake": "[log-always] applies the buffer item whatever the block's LSN says: the link's target begins with N; right is all o",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-079",
+        "paths": [
+          "/cases/XFS-LOG-079"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.version.3>0 & xfs:log.inode.disk_newer",
+        "result": "reads-as-valid",
+        "mistake": "[log-inode-always] applies the inode item although the inode is newer: mode 600; right is 644",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-172",
+        "paths": [
+          "/cases/XFS-LOG-172"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.disk_newer",
+        "result": "reads-as-valid",
+        "mistake": "[log-always] applies the buffer item whatever the block's LSN says: the link's target begins with N; right is all o",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-180",
+        "paths": [
+          "/cases/XFS-LOG-180"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.only_lazy",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-inode-core] skips an item without the core flag: the files a and b keep mode 644; right is 600",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-182",
+        "paths": [
+          "/cases/XFS-LOG-182"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.inode.disk_newer | xfs:log.state=dirty & xfs:sb.version=4 & xfs:log.inode.flushiter_lower",
+        "result": "reads-as-valid",
+        "mistake": "[log-inode-always] applies the inode item although the inode is newer: mode 600; right is 644",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-184",
+        "paths": [
+          "/cases/XFS-LOG-184"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.dm_fields",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-project-as-is] copies the project number in the byte order of the log: right is project 65537 and mode 600",
+        "proven": true
+      }
+    ]
+  }
+}

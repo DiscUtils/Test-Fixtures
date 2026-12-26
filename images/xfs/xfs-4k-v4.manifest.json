@@ -1,0 +1,328 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-v4",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-v4-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "5a0b0b270d95b84bd1db23bc94bebc1c4d742d930b8ed169e4ee13c7cc8dfa2a",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-img0.vhdx.zst",
+        "bytes": 54843,
+        "sha256": "2927176eaaffd4541062f0e22391e94aaa809b2016e67c15f0a368c190aeea13"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-v4.view.jsonl",
+      "bytes": 775664,
+      "sha256": "2383ea09c37f0e3c86c81fb34e438e1869be4e0ac496b4e97304d70ca63c9099",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-v4.view.jsonl.zst",
+        "bytes": 12102,
+        "sha256": "89d4e4a85a2f2e911eb4193923e9062a46bdc0616d32d2c932129c6fb0fd335b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-v4.dump.txt",
+      "bytes": 756002,
+      "sha256": "d623865ba11ccfcc125113c3ddfdbb5a133b50ab07e84902ff31191bcb488be9",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4.dump.txt.zst",
+        "bytes": 5462,
+        "sha256": "7691a0ca05810213c1a43ab7915ff5cffda022ed8e7a5154f4e1da0be999baab"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-v4.tally.json",
+      "bytes": 925623,
+      "sha256": "9d18b6a0fc9057eb84491bb120364178a5afe0b7ba00b1bd0cea39e140b96b9d",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4.tally.json.zst",
+        "bytes": 9328,
+        "sha256": "e6be61e23564ca1b11fbc06a3b5d621a2da64a9e743e08f8162be2d504cdea68"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-ACL-005",
+        "paths": [
+          "/cases/XFS-ACL-005"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:acl.entries=25 & !xfs:inode.internal | xfs:sb.version=5 & xfs:acl.entries=5461 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[acl-as-in-memory] reads an entry as 8 bytes and not as 12: right are the 21 named users and the 4 base entries of the 304 bytes",
+        "proven": true
+      },
+      {
+        "id": "XFS-AG-016",
+        "volume": true,
+        "holds": "xfs:sb.version=4 & xfs:agi.count_max>0 | xfs:sb.version=5 & xfs:agi.count_max>0",
+        "result": "reads-as-valid",
+        "mistake": "a reader that looks for a checksum and a UUID in the group header, as on version 5, refuses the group; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-AG-017",
+        "paths": [
+          "/cases/XFS-AG-017"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:agf.flcount_max>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs in the files; a writer or checker that expects a header on the free list takes the wrong slots",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ALLOC-001",
+        "paths": [
+          "/cases/XFS-ALLOC-001"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:bnobt.records>0 & xfs:agf.bno_level_min=1",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs in the files; a writer or checker that expects the longer version 5 header reads the wrong free extents",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ALLOC-002",
+        "paths": [
+          "/cases/XFS-ALLOC-002"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:cntbt.records>0 & xfs:agf.cnt_level_min=1",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs in the files; a writer or checker that expects the longer version 5 header reads the wrong free extents",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ATTR-016",
+        "paths": [
+          "/cases/XFS-ATTR-016"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:xattr.form=leaf & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[short-attributes] knows attributes in the inode only: it lists none; right are three attributes of 200 bytes from a leaf block",
+        "proven": true
+      },
+      {
+        "id": "XFS-ATTR-035",
+        "paths": [
+          "/cases/XFS-ATTR-035"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:xattr.remote>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[value-first-block] reads the first block of a remote value only: 4096 bytes; right are 10000",
+        "proven": true
+      },
+      {
+        "id": "XFS-BMAP-014",
+        "paths": [
+          "/cases/XFS-BMAP-014"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:inode.format=btree & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[first-leaf] expects the version 5 magic or its longer header in the leaf blocks and finds no records, or follows the first leaf only: the last blocks read as holes; right are all 270 written blocks",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-002",
+        "paths": [
+          "/cases/XFS-DIR-002"
+        ],
+        "holds": "xfs:dir.form=short & xfs:dir.no_ftype & xfs:dir.entries>0 & xfs:dir.i8count=0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[always-ftype] expects a type byte in each entry: inode numbers and names come out wrong",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-014",
+        "paths": [
+          "/cases/XFS-DIR-014"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:dir.form=block & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[folder-short] knows folders in the inode only: the folder comes out empty or wrong; right are 30 names",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-024",
+        "paths": [
+          "/cases/XFS-DIR-024"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:dir.form=leaf & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[folder-first-block] reads the first block of a folder only: some of the 20 names are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-030",
+        "paths": [
+          "/cases/XFS-DIR-030"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:dir.form=node & xfs:dir.node_levels>=1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[folder-first-block] reads the first block of a folder only: most of the 700 names are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-INOBT-001",
+        "paths": [
+          "/cases/XFS-INOBT-001"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:inobt.records>0 & xfs:inobt.levels_max=1",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs in the files; a checker that expects the version 5 header and magic reports the inode tree as damaged",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-INODE-001",
+        "paths": [
+          "/cases/XFS-INODE-001"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:inode.version=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "plain read: a reader that takes the core for the 176 bytes of version 3 looks for the data fork 76 bytes late and gets no file data",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-INODE-051",
+        "paths": [
+          "/cases/XFS-INODE-051"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:inode.version=2 & xfs:inode.type=file & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "plain read: a reader that takes bytes behind the 100-byte core for version 3 fields reads the data fork as flags and checksum",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-LOG-036",
+        "paths": [
+          "/cases/XFS-LOG-036"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:log.rec.crc_zero",
+        "result": "reads-as-valid",
+        "mistake": "a reader that requires a checksum in every log record refuses the volume; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-QUOTA-012",
+        "paths": [
+          "/cases/XFS-QUOTA-012"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.uquotino=0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs in the files; a reader that takes 0 for an inode number reads a quota file that does not exist",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-SB-001",
+        "paths": [
+          "/cases/XFS-SB-001"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.versionnum_bit.nlink & xfs:sb.versionnum_bit.logv2 & xfs:sb.versionnum_bit.dirv2 & xfs:sb.versionnum_bit.morebits",
+        "result": "reads-as-valid",
+        "mistake": "plain read: a reader that requires version 5 or a superblock checksum refuses the volume",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-004",
+        "paths": [
+          "/cases/XFS-SB-004"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.versionnum_bit.nlink",
+        "result": "reads-as-valid",
+        "mistake": "a reader that refuses or ignores the bit would report another set of features; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-006",
+        "paths": [
+          "/cases/XFS-SB-006"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.versionnum_bit.align",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs in the files; a checker that ignores the bit does not check inode chunk alignment",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-SB-016",
+        "paths": [
+          "/cases/XFS-SB-016"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.features2_words=equal",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: both words are equal, so a reader gets the same features from either",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-SYMLINK-003",
+        "paths": [
+          "/cases/XFS-SYMLINK-003"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:symlink.form=remote & xfs:inode.nextents=1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "plain read: a reader that takes the target from the inode returns the extent record; one that strips a version 5 header loses the first bytes",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

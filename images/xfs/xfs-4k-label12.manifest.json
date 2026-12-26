@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-label12",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-label12-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "ec113ea29f6b803e03d9dcc11a2ca301bd775cd81f5a70d49d12f925281a2374",
+      "published": {
+        "path": "xfs-2/xfs-4k-label12-img0.vhdx.zst",
+        "bytes": 16344,
+        "sha256": "4085fd8cff3389d764666c091f2d16734887624dbc56229cef3f8c82042eec86"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-label12.view.jsonl",
+      "bytes": 8820,
+      "sha256": "6bfab7b58293363428be404af8e608c834f644dfa46915b855932b0a2a75d4ff",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-label12.view.jsonl.zst",
+        "bytes": 1648,
+        "sha256": "16bc2ae34a91f8f1eba342f309764deb6569487f10c4fe84eb44ad97f6f86e42"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-label12.dump.txt",
+      "bytes": 25735,
+      "sha256": "14d1bb2567e80165dc56e0e39273463eefb1fb353f08884e73adc183e1b23227",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-label12.dump.txt.zst",
+        "bytes": 2687,
+        "sha256": "deeb33104b32b3c4cdf22adc680c717bf98a06cb2454f42697aa6d4a0542309b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-label12.tally.json",
+      "bytes": 35258,
+      "sha256": "204f94874a0de41c67a3e4262df43ff75d5612d7310a37b5f3e4e130624cc79b",
+      "published": {
+        "path": "xfs-2/xfs-4k-label12.tally.json.zst",
+        "bytes": 3655,
+        "sha256": "455d8624548a646b3cad841245843ffbc468ba6d9157562b2f4dd329b334c0d6"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-SB-048",
+        "paths": [
+          "/cases/XFS-SB-048"
+        ],
+        "holds": "xfs:sb.label_bytes=12 | xfs:sb.label_bytes>0 & xfs:sb.label_bytes<12",
+        "result": "reads-as-valid",
+        "mistake": "expects a NUL inside the 12 bytes and reads on into the next field, or cuts the last byte; right are all 12 bytes",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-051",
+        "paths": [
+          "/cases/XFS-SB-051"
+        ],
+        "holds": "xfs:sb.imax_pct=0 | xfs:sb.imax_pct=100",
+        "result": "reads-as-valid",
+        "mistake": "takes a limit of 0 percent as no room for inodes and rejects every inode; right is no limit, and the files read",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-076",
+        "paths": [
+          "/cases/XFS-SB-076"
+        ],
+        "holds": "xfs:sb.label_not_ascii",
+        "result": "reads-as-valid",
+        "mistake": "decodes the label as ASCII, or drops or replaces the control bytes; right are the raw bytes as stored",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

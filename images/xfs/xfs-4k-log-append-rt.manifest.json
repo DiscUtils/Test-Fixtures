@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-log-append-rt",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-log-append-rt-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "eb834562e246149a17dbaaf6af81678bb111f646f87dd3f0f6e9c73ccb5f9609",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-rt-img0.vhdx.zst",
+        "bytes": 17284,
+        "sha256": "cab3c27dfaca1a20e3b252753f504826b47d5c1a25697cbdf021941c2b851deb"
+      }
+    },
+    {
+      "file": "xfs-4k-log-append-rt-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "53c9b1380c78f3bc6116d5d18e9062e3f671d3fb43a89ec39fbcd4a7156df76d",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-rt-img1.vhdx.zst",
+        "bytes": 2686,
+        "sha256": "83cc70064a0ce36d39142e7a36ac08619942bf50a51d854fdfde3eedbefc7960"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-log-append-rt.view.jsonl",
+      "bytes": 12173,
+      "sha256": "6f278560a68a9978a20876e83da3115022e789981f0d263bd8b0e28b7e868406",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-rt.view.jsonl.zst",
+        "bytes": 1979,
+        "sha256": "0ba39eab5df076326f226c1852627168fbe6f1b527673bfe882beb8ce6a71fc1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-log-append-rt.dump.txt",
+      "bytes": 34625,
+      "sha256": "8e31a52f580168dcfc7123135a201e86f6db481f9f8c5231852ef046f9a1d329",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-rt.dump.txt.zst",
+        "bytes": 3528,
+        "sha256": "0c84b3e2a5cd4c7a7945bc1102802aeffd3637c7233c82c57c7fd472b7280fe4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-log-append-rt.tally.json",
+      "bytes": 83090,
+      "sha256": "83f9b7db5fc1c7dda8b3bf4a34f1a7d9faaf464a8617973ffdcf4866f3af4073",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-append-rt.tally.json.zst",
+        "bytes": 4991,
+        "sha256": "fa389eefe6a9cde2ceb4f791a16aa6969800e3e8c469415dcd0406ec79f92f15"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-089",
+        "paths": [
+          "/cases/XFS-LOG-089"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.efi_rt>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the file: the intent is done. A reader that does not know the item refuses the volume; right is the file",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-202",
+        "paths": [
+          "/cases/XFS-LOG-202"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.efi_rt>0 & xfs:log.item.rui_rt>0 & xfs:log.item.cui_rt>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the file: the intents are done. A reader that does not know the items refuses the volume; right is the file",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-230",
+        "paths": [
+          "/cases/XFS-LOG-230"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.bui.realtime",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-intents] does not replay, or takes the block for one of the data device: the data stays at offset 0; right is offset 16384",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-231",
+        "paths": [
+          "/cases/XFS-LOG-231"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.open.xmi>0 & xfs:sb.rblocks>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-intents] does not replay: the files keep their data; right is each with that of the other",
+        "proven": true
+      }
+    ]
+  }
+}

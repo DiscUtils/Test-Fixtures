@@ -1,0 +1,408 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-dirty-low-count",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-25T11:12:03.218Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-dirty-low-count-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:03.218Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:03.281Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=0,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-5b1782c0a002",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "dirty-low",
+        "-K",
+        "$WORK/xfs-4k-dirty-low-count-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:03.291Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:03.397Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:03.454Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirty-low-count-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:15.436Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:10.455Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:11.243Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:11.361Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:12.101Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:12.165Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:12.833Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:12.890Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:13.620Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:13.718Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:15.613Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:15.693Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirty-low-count-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-dirty-low-count",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:37.467Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:23.653Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:24.341Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:24.456Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:25.223Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:25.317Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:25.969Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "hold-writeback"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:26.611Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:27.265Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:27.359Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:28.063Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-178"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:28.119Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:28.793Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:28.843Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:29.566Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "write-direct",
+        "$MOUNT/cases/XFS-LOG-178/subject",
+        "--seed",
+        "xfs-4k-dirty-low-count",
+        "--identity",
+        "/cases/XFS-LOG-178/subject",
+        "--ranges",
+        "0:4096,8192:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:30.419Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:31.128Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:31.180Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:31.878Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chmod",
+        "600",
+        "$MOUNT/cases/XFS-LOG-178/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:31.929Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:32.639Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:32.687Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:33.405Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "shutdown",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:34.132Z",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:37.645Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log; the boot ended by the crash step (shutdown) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "XFS-LOG-178"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:12:37.713Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/break-edit.py",
+        "{\"edits\": [{\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 33152]], \"nth\": -1, \"region\": 1, \"off\": 24, \"size\": 8, \"value\": 1, \"order\": \"le\"}], \"crc\": \"recompute\"}",
+        "$WORK/xfs-4k-dirty-low-count-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:12:37.938Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:12:38.021Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/break-edit.py {\"edits\": [{\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 33152]], \"nth\": -1, \"region\": 1, \"off\": 24, \"size\": 8, \"value\": 1, \"order\": \"le\"}], \"crc\": \"recompute\"} $WORK/xfs-4k-dirty-low-count-img0.dd"
+    }
+  ],
+  "design": "2033f9fee1def13a28c680916d11c578660e7c25b4190b183c34702ad85bf231"
+}

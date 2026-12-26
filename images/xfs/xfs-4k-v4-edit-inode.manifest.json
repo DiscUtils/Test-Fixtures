@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-v4-edit-inode",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-v4-edit-inode-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "badec447c50bc000dc27a45f5d813ddb9babbd194760a4cf53e746362a2bdfa4",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-edit-inode-img0.vhdx.zst",
+        "bytes": 24806,
+        "sha256": "50c0debbc550fb696b807fcf5ec75111490ffc2dc75b5adb9b5d71cf374643f1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-v4-edit-inode.view.jsonl",
+      "bytes": 7924,
+      "sha256": "9d7beb559936a863c634f33e80aeeaf1d93ece5015ca57f215c5b2bd3ec0c967",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-edit-inode.view.jsonl.zst",
+        "bytes": 1406,
+        "sha256": "592eec3453d03b5ecffe70d2a397c32c2e4f4774ec5d7345bf3baac939d3314f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-v4-edit-inode.dump.txt",
+      "bytes": 19783,
+      "sha256": "5ae7162de771a0b2567ea6c8314227a7f14aa0e27c2d26da12219c9b6069f582",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-edit-inode.dump.txt.zst",
+        "bytes": 2079,
+        "sha256": "e012a97c9eababef4723b4bc31931c43cc7d65d9182ce36092febcee79f80e7a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-v4-edit-inode.tally.json",
+      "bytes": 22417,
+      "sha256": "895177bf7835f7112a25af9e73544c409f1265d88ec484a3de3dfd214cb3b0e9",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-edit-inode.tally.json.zst",
+        "bytes": 2738,
+        "sha256": "7a4470535520765b51328fcc8ddf70a368ed96b691c9dcb778a529226e158d6d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-INODE-053",
+        "paths": [
+          "/cases/XFS-INODE-053"
+        ],
+        "holds": "xfs:inode.version=2 & xfs:inode.flushiter>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "a reader that takes the counter for the padding of version 3 and requires zeros refuses it; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-INODE-056",
+        "paths": [
+          "/cases/XFS-INODE-056"
+        ],
+        "holds": "xfs:inode.dmevmask>0 & xfs:inode.dmstate>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "a reader that requires zeros in these fields refuses it; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-METADIR-029",
+        "paths": [
+          "/cases/XFS-METADIR-029"
+        ],
+        "holds": "xfs:inode.version=1 & xfs:inode.onlink>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[links-v2] takes the link count from version 2's field, which is 0 here: the file looks deleted; right is one link",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-inv-dir-028-1",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-inv-dir-028-1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "bc9f0444e19af34f45ff90df5752578d677ec57ee1b4f79fb75a0724c48c6929",
+      "published": {
+        "path": "xfs-3/xfs-4k-inv-dir-028-1-img0.vhdx.zst",
+        "bytes": 52713,
+        "sha256": "2e531aceb1aa6ee46c6a596cc1d05588a46ebf6e09106bfc1a4f2c474fbc1786"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-inv-dir-028-1.view.jsonl",
+      "bytes": 326226,
+      "sha256": "2564dda04f573c868969b4ea3a938e37a9ca71161008ccaf70d1b5cfe3274819",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-4k-inv-dir-028-1.view.jsonl.zst",
+        "bytes": 18140,
+        "sha256": "1f68a3a30340d633b4836f577b7b3d16185715357d2e203a8aac20000ad02267"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-inv-dir-028-1.dump.txt",
+      "bytes": 318047,
+      "sha256": "94f6a9ef063c85f4a213512a7298168aa2df5ccecf522c409a847b56daa58e4e",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-4k-inv-dir-028-1.dump.txt.zst",
+        "bytes": 11301,
+        "sha256": "0dd24f7cc692227a7b2c0254ddd58212f9be9a91561f27a25e0bf026a3bb8569"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-inv-dir-028-1.tally.json",
+      "bytes": 417845,
+      "sha256": "6228c239ce80504e9c67c1f1a431ec5cc2db86bc398dc2cacdd14cfcabcce123",
+      "published": {
+        "path": "xfs-3/xfs-4k-inv-dir-028-1.tally.json.zst",
+        "bytes": 12211,
+        "sha256": "7bcec16c6a25591764c0d1bea4ab79488324e65ad0ef430dcb95652bce060e4a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-INV-DIR-028",
+        "path": "/cases/XFS-INV-DIR-028/d",
+        "field": "errors",
+        "value": {
+          "readdir": "EIO"
+        }
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/company",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-INV-DIR-028",
+        "paths": [
+          "/cases/XFS-INV-DIR-028/d"
+        ],
+        "edit": "Folder block 0, byte 105 (byte 78704745 of the image), 2 bytes: `2e2e`, was `6162`. Folder block 0, byte 3920 (byte 78708560 of the image), 4 bytes: `0000172e`, was `000030e2`.",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/XFS-INV-DIR-028/d",
+            "field": "errors",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Linux notices nothing and returns: /cases/XFS-INV-DIR-028/d/ab is missing; /cases/XFS-INV-DIR-028/d/ab/inside is missing. One that checks nothing and takes the first two entries of a folder for . and .. and every later one for a child shows: /cases/XFS-INV-DIR-028/d/../inside appears, which the volume does not have; /cases/XFS-INV-DIR-028/d/.. appears, which the volume does not have (4 paths in all). Linux's answer is a choice, not the only right one",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,412 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-edit-grow-cut",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T09:41:40.721Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "375M",
+        "$WORK/xfs-4k-edit-grow-cut-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:40.722Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:40.777Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-0cc6fbb6afbc",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "size=300m,agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "edit-grow-cu",
+        "-K",
+        "$WORK/xfs-4k-edit-grow-cut-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:40.786Z",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:41:40.829Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:40.885Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-edit-grow-cut-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "uquota"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:43.702Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:42.985Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:43.135Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "uquota",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:43.217Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:43.351Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:43.355Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:43.486Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:43.493Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:43.626Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:43.666Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:43.858Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:43.926Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-edit-grow-cut-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "uquota",
+        "--seed",
+        "xfs-4k-edit-grow-cut",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:47.119Z",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:41:45.984Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:46.126Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "uquota",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:46.164Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:46.304Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_growfs",
+        "-D",
+        "96000",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:46.329Z",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:41:46.461Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/d1",
+        "$MOUNT/d2",
+        "$MOUNT/d3",
+        "$MOUNT/d4",
+        "$MOUNT/cases/XFS-SB-103"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:46.475Z",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:41:46.609Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-SB-103/subject",
+        "--seed",
+        "xfs-4k-edit-grow-cut",
+        "--identity",
+        "/cases/XFS-SB-103/subject",
+        "--size",
+        "65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:46.727Z",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:41:46.874Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:46.888Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:47.026Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:47.065Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:47.290Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T09:41:47.471Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "sb:1",
+        "--crc",
+        "recompute",
+        "dblocks=76800",
+        "agcount=4",
+        "inprogress=1",
+        "uquotino=0",
+        "qflags=0",
+        "$WORK/xfs-4k-edit-grow-cut-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:47.549Z",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:41:47.642Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "sb:2",
+        "--crc",
+        "recompute",
+        "dblocks=76800",
+        "agcount=4",
+        "inprogress=1",
+        "uquotino=0",
+        "qflags=0",
+        "$WORK/xfs-4k-edit-grow-cut-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:47.720Z",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:41:47.800Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "sb:3",
+        "--crc",
+        "recompute",
+        "dblocks=76800",
+        "agcount=4",
+        "inprogress=1",
+        "uquotino=0",
+        "qflags=0",
+        "$WORK/xfs-4k-edit-grow-cut-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:47.879Z",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:41:47.964Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "sb:4",
+        "--crc",
+        "recompute",
+        "dblocks=76800",
+        "agcount=4",
+        "inprogress=1",
+        "$WORK/xfs-4k-edit-grow-cut-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:41:48.031Z",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:41:48.132Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set sb:1 --crc recompute dblocks=76800 agcount=4 inprogress=1 uquotino=0 qflags=0 $WORK/xfs-4k-edit-grow-cut-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set sb:2 --crc recompute dblocks=76800 agcount=4 inprogress=1 uquotino=0 qflags=0 $WORK/xfs-4k-edit-grow-cut-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set sb:3 --crc recompute dblocks=76800 agcount=4 inprogress=1 uquotino=0 qflags=0 $WORK/xfs-4k-edit-grow-cut-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set sb:4 --crc recompute dblocks=76800 agcount=4 inprogress=1 $WORK/xfs-4k-edit-grow-cut-img0.dd",
+      "cases_introduced": [
+        "XFS-SB-103"
+      ]
+    }
+  ],
+  "design": "401f64a75fe881ed2973bb253649fb6118c4863c1272286bbc0ec9e8174b0694"
+}

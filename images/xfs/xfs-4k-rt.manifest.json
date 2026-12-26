@@ -1,0 +1,170 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-rt",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-rt-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "a8ff154a3e9b4c5cdc5efab62a128cccd7923b1c4b03a9ed2df51244cf3c5d7c",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-img0.vhdx.zst",
+        "bytes": 18010,
+        "sha256": "7ece03428690b3a8571cdcad77d4186925983880acbcd095346cb6a1b5c1949c"
+      }
+    },
+    {
+      "file": "xfs-4k-rt-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "c6d5042f0f62fdccbe69ad85a5225898e414335bb1b14ad9598923b8408e5da2",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-img1.vhdx.zst",
+        "bytes": 4113,
+        "sha256": "241dab94d63b1d821d19138c7cb2500da10da441cf3482732efb468b55fb4ab6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-rt.view.jsonl",
+      "bytes": 15714,
+      "sha256": "d2e16fad97b602b25d6d81ccb5cc664fbd1878973df9398d202c6f0c6c1c27b2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-rt.view.jsonl.zst",
+        "bytes": 2051,
+        "sha256": "d4af84fb101f48158effcba964c8484a57ff3862c4cec7197072984396fac8bf"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-rt.dump.txt",
+      "bytes": 38567,
+      "sha256": "0553f6a50dfcaa51a550d0e9d828a1aef46a2c0912116141d47be7f8b67e6227",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt.dump.txt.zst",
+        "bytes": 3131,
+        "sha256": "c65856d3a338ad69e7d29e7fbe5a090373f9134979b3699841fba1817654e508"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-rt.tally.json",
+      "bytes": 47416,
+      "sha256": "b1092658ab99d9cc8499e65de2535db6ad741f98290931196f54f96de08b0113",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt.tally.json.zst",
+        "bytes": 3977,
+        "sha256": "856aa4aa4f46036b331a2e2d35ee28f8877eb434b8268d095eb49f1c48ecacd4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-INODE-034",
+        "volume": true,
+        "holds": "xfs:inode.role=rbitmap & xfs:inode.flag.newrtbm",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files; a checker that knows no such flag on that inode reports it",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-002",
+        "paths": [
+          "/cases/XFS-RT-002"
+        ],
+        "holds": "xfs:sb.rblocks>0 & !xfs:sb.incompat.metadir & xfs:sb.rextsize=1",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device",
+        "proven": true
+      },
+      {
+        "id": "XFS-RT-005",
+        "paths": [
+          "/cases/XFS-RT-005"
+        ],
+        "holds": "xfs:sb.rblocks>0 & xfs:sb.rextsize_bytes=4096",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: an extent of one block is where a reader cannot mix up extents and blocks; RT-003, RT-004 and RT-006 show that mistake",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-012",
+        "paths": [
+          "/cases/XFS-RT-012"
+        ],
+        "holds": "xfs:rt.summary_blocks>=1 & !xfs:rt.summary_header & xfs:rt.summary_nonzero | xfs:rt.summary_zero & !xfs:rt.summary_header",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: the summary only guides allocation; a checker that computes the levels wrongly reports it",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-015",
+        "paths": [
+          "/cases/XFS-RT-015"
+        ],
+        "holds": "xfs:rt.device=external",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device",
+        "proven": true
+      },
+      {
+        "id": "XFS-RT-016",
+        "paths": [
+          "/cases/XFS-RT-016"
+        ],
+        "holds": "xfs:inode.type=file & xfs:inode.flag.realtime & xfs:data.written & !xfs:inode.internal & !xfs:sb.incompat.metadir",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device",
+        "proven": true
+      }
+    ]
+  }
+}

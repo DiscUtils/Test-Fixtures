@@ -1,0 +1,107 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-growfs",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-growfs-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "95b9c773e67b614f8699e1b8761734566d28cd11f047c2aaaf0999e3bf04d6fe",
+      "published": {
+        "path": "xfs-1/xfs-4k-growfs-img0.vhdx.zst",
+        "bytes": 16802,
+        "sha256": "3ff9a78a4f47c4e4f8f57ccf5d0326f3f461c673668f749fe8b1d80c4bc713f7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-growfs.view.jsonl",
+      "bytes": 5183,
+      "sha256": "e7433643af87152c42bc70dd8619dfed484669e9d1b26b7c280e5ac71efbd522",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-growfs.view.jsonl.zst",
+        "bytes": 1381,
+        "sha256": "3ff549aaa606f893480693fa7aded7b2f2d1094ea66d071966b1e864881ce45b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-growfs.dump.txt",
+      "bytes": 24194,
+      "sha256": "ed7ca20e1554c7eaf7b0fc544720ac52dfb3740f0f61839bc346dca59192199b",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-growfs.dump.txt.zst",
+        "bytes": 2518,
+        "sha256": "7544f182fa0eac6c3c606299026da917decbe7bee02148521454e1f4f609c400"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-growfs.tally.json",
+      "bytes": 28218,
+      "sha256": "dc8097f77309cd9968d5b2648c8a94d3de6e2c9ba928bddb7321854297a86877",
+      "published": {
+        "path": "xfs-1/xfs-4k-growfs.tally.json.zst",
+        "bytes": 3443,
+        "sha256": "1094a1a145c777675326d77106915029512b64d3aeaf81f0024786431318f3a9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-SB-074",
+        "paths": [
+          "/cases/XFS-SB-074"
+        ],
+        "holds": "xfs:ag.secondary_stale_counters & !xfs:log.fresh & xfs:log.state=clean",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: only the counters of the secondary superblocks are old; a checker or writer that takes them from a secondary gets the wrong inode and free block counts",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

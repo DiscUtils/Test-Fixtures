@@ -1,0 +1,466 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-dirblk",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T17:56:12.519Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-dirblk-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:12.520Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:12.623Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-e8a86abc8991",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=8192,version=2,ftype=1,parent=1",
+        "-L",
+        "dirblk",
+        "-K",
+        "$WORK/xfs-4k-dirblk-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:12.643Z",
+      "cases_introduced": [
+        "XFS-DIR-021",
+        "XFS-DIR-022",
+        "XFS-DIR-100",
+        "XFS-DIR-102"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:12.753Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:12.865Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirblk-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:22.418Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:19.871Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:20.313Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:20.431Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:20.990Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:21.007Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:21.470Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:21.495Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:21.924Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:21.991Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:22.686Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:22.793Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirblk-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-dirblk",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:39.699Z",
+      "cases_introduced": [
+        "XFS-DIR-021",
+        "XFS-DIR-022",
+        "XFS-DIR-100",
+        "XFS-DIR-102",
+        "XFS-SB-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:26.834Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:27.492Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:27.595Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:27.949Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-DIR-021",
+        "$MOUNT/cases/XFS-DIR-022",
+        "$MOUNT/cases/XFS-DIR-100",
+        "$MOUNT/cases/XFS-SB-054"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:27.985Z",
+      "cases_introduced": [
+        "XFS-DIR-021",
+        "XFS-DIR-022",
+        "XFS-DIR-100",
+        "XFS-SB-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:28.310Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-DIR-021/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:28.316Z",
+      "cases_introduced": [
+        "XFS-DIR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:28.773Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/XFS-DIR-021/subject",
+        "--count",
+        "120",
+        "--seed",
+        "xfs-4k-dirblk",
+        "--identity-root",
+        "/cases/XFS-DIR-021/subject",
+        "--prefix",
+        "entry_",
+        "--name-len",
+        "30",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:29.729Z",
+      "cases_introduced": [
+        "XFS-DIR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:30.812Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-DIR-022/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:30.849Z",
+      "cases_introduced": [
+        "XFS-DIR-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:32.340Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/XFS-DIR-022/subject",
+        "--count",
+        "120",
+        "--seed",
+        "xfs-4k-dirblk",
+        "--identity-root",
+        "/cases/XFS-DIR-022/subject",
+        "--prefix",
+        "entry_",
+        "--name-len",
+        "30",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:32.906Z",
+      "cases_introduced": [
+        "XFS-DIR-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:33.517Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-DIR-100/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:33.539Z",
+      "cases_introduced": [
+        "XFS-DIR-100"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:34.277Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/XFS-DIR-100/subject",
+        "--count",
+        "1200",
+        "--seed",
+        "xfs-4k-dirblk",
+        "--identity-root",
+        "/cases/XFS-DIR-100/subject",
+        "--prefix",
+        "entry_",
+        "--name-len",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:34.819Z",
+      "cases_introduced": [
+        "XFS-DIR-100"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:35.291Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-SB-054/subject",
+        "--seed",
+        "xfs-4k-dirblk",
+        "--identity",
+        "/cases/XFS-SB-054/subject",
+        "--size",
+        "8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:35.757Z",
+      "cases_introduced": [
+        "XFS-SB-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:36.407Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-DIR-102/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:36.431Z",
+      "cases_introduced": [
+        "XFS-DIR-102"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:37.095Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/XFS-DIR-102/subject",
+        "--count",
+        "400",
+        "--seed",
+        "xfs-4k-dirblk",
+        "--identity-root",
+        "/cases/XFS-DIR-102/subject",
+        "--prefix",
+        "file_",
+        "--name-len",
+        "20",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:37.808Z",
+      "cases_introduced": [
+        "XFS-DIR-102"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:56:38.589Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:38.633Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:39.236Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:56:39.354Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:56:40.164Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    }
+  ]
+}

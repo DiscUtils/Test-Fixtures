@@ -1,0 +1,157 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-plain-forms",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-plain-forms-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "d4e3f73a6c11bac953971babd531a93e39747f1fe505e43bac18e12d873d59f1",
+      "published": {
+        "path": "xfs-3/xfs-4k-plain-forms-img0.vhdx.zst",
+        "bytes": 48257,
+        "sha256": "7e3625cee3f9a677e0cac1579ce893148fa03ad8d81972fff8c6f39070b335ee"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-plain-forms.view.jsonl",
+      "bytes": 1467414,
+      "sha256": "a61eff1540153c8a81f4a35ce9cb9cd604c59c773927cf3afcd26bb24f1df986",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-4k-plain-forms.view.jsonl.zst",
+        "bytes": 7827,
+        "sha256": "3704168cc649dbe9db3e815c57f471a8cd3c779a12a7f37bf8ae04d8050a5471"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-plain-forms.dump.txt",
+      "bytes": 53277,
+      "sha256": "334395030048231b0784328e60a9a0bdad421c1cd37417949e691023993c6a4f",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-4k-plain-forms.dump.txt.zst",
+        "bytes": 4460,
+        "sha256": "c2d3ecf17aa2458e157910b49618bc37b00bb8aebecd4a12541380a6b2699d56"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-plain-forms.tally.json",
+      "bytes": 89284,
+      "sha256": "35a20ef9a874aab0e1ccd8f8c2dcacc8bc6284856c84d3bb036dcb0196e6ded1",
+      "published": {
+        "path": "xfs-3/xfs-4k-plain-forms.tally.json.zst",
+        "bytes": 6860,
+        "sha256": "4f849fa9f03c858fed6f77662f9a870f521ec286bc5f559b4aadd39df4794927"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-ATTR-007",
+        "paths": [
+          "/cases/XFS-ATTR-007"
+        ],
+        "holds": "xfs:xattr.form=short & xfs:xattr.slack<8 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[forkoff-in-bytes] takes di_forkoff for bytes and bounds the fork by another area: entries are lost; right are five attributes of subject, inside its inode to the last byte, and five of converted, in a block",
+        "proven": true
+      },
+      {
+        "id": "XFS-ATTR-058",
+        "paths": [
+          "/cases/XFS-ATTR-058"
+        ],
+        "holds": "xfs:xattr.form=leaf & xfs:xattr.extents=1 & !xfs:inode.internal | xfs:xattr.form=node & xfs:xattr.extents>1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[first-attribute-block] reads the first block only, or takes the node for a leaf: most of the 150 attributes of node are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-008",
+        "paths": [
+          "/cases/XFS-DIR-008"
+        ],
+        "holds": "xfs:dir.form=short & xfs:dir.entries>=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[short-offsets] takes a gap in the stored offsets for damage and refuses the folder; right are a and c in subject, and c in late",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-037",
+        "paths": [
+          "/cases/XFS-DIR-037"
+        ],
+        "holds": "xfs:inode.type=dir & xfs:inode.format=extents & xfs:dir.form=node & !xfs:inode.internal | xfs:inode.type=dir & xfs:inode.format=btree & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[folder-first-block] reads the first block only: most names of both forms are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-047",
+        "paths": [
+          "/cases/XFS-DIR-047"
+        ],
+        "holds": "xfs:inode.type=file & xfs:inode.names>=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "takes the names for separate files: other inode numbers or a link count of 1",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SPECIAL-016",
+        "paths": [
+          "/cases/XFS-SPECIAL-016"
+        ],
+        "holds": "xfs:inode.type=chardev & xfs:inode.rdev=0:0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[device-zero] takes device 0, 0 for a missing number or a deleted name and hides it; right is a character device 0, 0 with mode 0, beside target, which holds the renamed file",
+        "proven": true
+      }
+    ]
+  }
+}

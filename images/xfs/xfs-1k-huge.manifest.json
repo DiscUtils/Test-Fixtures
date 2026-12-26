@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-1k-huge",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-1k-huge-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 66060288,
+      "sha256": "0cd3ec620a19a242ffda669fd427531e828397e42f607f161bad382426d08971",
+      "published": {
+        "path": "xfs-1/xfs-1k-huge-img0.vhdx.zst",
+        "bytes": 56396,
+        "sha256": "7ec7c3c0bf6247e57f6186cbe86be745d6bbc765efdc447db6a8da06181d633a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-1k-huge.view.jsonl",
+      "bytes": 172631,
+      "sha256": "c1860225d387d881f175725a949e92717c8939cbcef98333716a9da6aaf5737f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-1k-huge.view.jsonl.zst",
+        "bytes": 6856,
+        "sha256": "9264699b3f6e718651798d7b51d3b291404d37dc71c74e7550dc5f698c053d17"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-1k-huge.dump.txt",
+      "bytes": 173523,
+      "sha256": "143a4cdd3715edbb2fca770a14642b80b2f9bf0303692b31a50f07b058998192",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-1k-huge.dump.txt.zst",
+        "bytes": 7349,
+        "sha256": "86f52f76a16cc5ef0f0ed9d9ec5a3088662be974680a99163092eec4da3113ea"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-1k-huge.tally.json",
+      "bytes": 161600,
+      "sha256": "ca69540a8f22ea61d1de95afa5a89678026b0cac320ad8d05558ad643c8358e0",
+      "published": {
+        "path": "xfs-1/xfs-1k-huge.tally.json.zst",
+        "bytes": 7056,
+        "sha256": "97c2462b398a84844922d1f2ad04368968522e9de46f9fdb68432b9b53913a17"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-DIR-004",
+        "paths": [
+          "/cases/XFS-DIR-004"
+        ],
+        "holds": "xfs:dir.form=short & xfs:dir.i8count>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[inode-32] cuts the 8-byte number of an entry: `file` shows the content of another file, INODE-059/group0/2; right is that of group8/6",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-005",
+        "paths": [
+          "/cases/XFS-DIR-005"
+        ],
+        "holds": "xfs:dir.form=short & xfs:dir.inumber_ffffffff & xfs:dir.i8count=0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[number-null-32] takes the number 0xffffffff for `no inode`, or adds one to it in 32 bits: `last` is missing; right is a file of 2048 bytes",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-043",
+        "paths": [
+          "/cases/XFS-DIR-043"
+        ],
+        "holds": "xfs:dir.form=block & xfs:dir.inumber_high & !xfs:inode.internal | xfs:dir.form=leaf & xfs:dir.inumber_high & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[inode-32] cuts the numbers in a block and in a leaf folder: every fourth name, from the first on, shows another file or a folder",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-113",
+        "paths": [
+          "/cases/XFS-DIR-113"
+        ],
+        "holds": "xfs:dir.form=short & xfs:dir.i8count>0 & xfs:dir.ftype.file & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[inode-32] cuts the 8-byte number of an entry with a type byte: `file` shows the content of INODE-059/group0/1; right is that of group8/5",
+        "proven": true
+      },
+      {
+        "id": "XFS-INODE-059",
+        "paths": [
+          "/cases/XFS-INODE-059"
+        ],
+        "holds": "xfs:inode.ag>0 & !xfs:inode.internal | xfs:inode.number>4294967295 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[inode-32] cuts the inode number of an entry to 32 bits: group8/4 to group8/7 show the content of group0/0 to group0/3. One that cuts a file's block number ([block-32]) shows group0/0 for group8/0, and so on to 7",
+        "proven": true
+      },
+      {
+        "id": "XFS-PPTR-020",
+        "paths": [
+          "/cases/XFS-PPTR-020"
+        ],
+        "holds": "xfs:pptr.form=leaf & xfs:pptr.parent_high & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[inode-32] keeps 4 bytes of an inode number: the files below the folder are another's; right is the folder with the 8-byte number that the parent pointer names",
+        "proven": true
+      }
+    ]
+  }
+}

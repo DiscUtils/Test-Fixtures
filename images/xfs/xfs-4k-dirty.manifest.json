@@ -1,0 +1,406 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 28311552,
+      "sha256": "99293a5f35db48e2676be55dffeeef95f3ab8f3cc85dc144391f4d6a4650ecdf",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-img0.vhdx.zst",
+        "bytes": 473153,
+        "sha256": "0ff2bbc1285397c729fe59d5990cf1197f13133eba5c9bda75ae7568e9d0e4df"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty.view.jsonl",
+      "bytes": 1320896,
+      "sha256": "b00242a28a1556ff1d50b1e5e4a46702dc480c367a50ec93687d25c397fbae30",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty.view.jsonl.zst",
+        "bytes": 45627,
+        "sha256": "1fce00a45780c0aef4b00b4dcc0910b4a97724a97f20e904bc1a02445e060a59"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty.dump.txt",
+      "bytes": 428111,
+      "sha256": "47d525b8d59647c4dd6a5c6c13683d8a2cbb3c9264a06f4834359a5cc3b6d98e",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty.dump.txt.zst",
+        "bytes": 13169,
+        "sha256": "72b1cd28439122264557fe29a9d38b60bd9b91adfeedad80153a188b47288ff1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty.tally.json",
+      "bytes": 293261,
+      "sha256": "4ab33d585c08a0e3406e374a4c3f63fe9e43ae644c43172f9995c1992138d448",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty.tally.json.zst",
+        "bytes": 10160,
+        "sha256": "d0d41066090762a915486827b6f651856a3849648b767d1b2141615c94f147f9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-LOG-077",
+        "path": "/cases/XFS-LOG-077",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-LOG-103",
+        "path": "/cases/XFS-LOG-103",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-LOG-176",
+        "path": "/cases/XFS-LOG-176",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-ALLOC-022",
+        "paths": [
+          "/cases/XFS-ALLOC-022"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:sb.features2_bit.lazysbcount & xfs:sb.fdblocks_off",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: only the count of free blocks is the one before the crash",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ALLOC-023",
+        "paths": [
+          "/cases/XFS-ALLOC-023"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.btree",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that skips log replay shows the old state: /cases/XFS-ALLOC-023/second is missing and the folder has its old size (19, not 33), mtime and ctime. A reader that replays the inodes but leaves out only the logged free space tree blocks shows the same files; only free space information can differ.",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-015",
+        "paths": [
+          "/cases/XFS-LOG-015"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.committed>0",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: files made or changed before the crash are missing or old; right is the view (536 differences from the volume as it lies)",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-016",
+        "paths": [
+          "/cases/XFS-LOG-016"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.committed>0",
+        "result": "reads-as-valid",
+        "mistake": "replays although it was told not to, or shows a mix: right is the view, the state after the replay",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-LOG-028",
+        "volume": true,
+        "holds": "xfs:log.state=dirty & xfs:log.rec.len_min<=32768 & xfs:log.rec.size_min=32768",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-first-words] leaves the cycle number in the first word of every block of a record: the logged files are damaged; right is the view after the replay",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-LOG-041",
+        "paths": [
+          "/cases/XFS-LOG-041"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.committed>0 & xfs:log.rec.len_max>512",
+        "result": "reads-as-valid",
+        "mistake": "[log-first-words] does not put the saved first words back: 50 lie in operation headers, so the replay fails or drops items; elsewhere sizes, times, short directories and extended attribute values of the files get the number 1",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-043",
+        "paths": [
+          "/cases/XFS-LOG-043"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.op.start>0",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: everything the log changed stays old",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-051",
+        "paths": [
+          "/cases/XFS-LOG-051"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.op.empty",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "[no-replay] does not replay: everything the log changed stays old",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-052",
+        "paths": [
+          "/cases/XFS-LOG-052"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.checkpoint",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: everything the log changed stays old",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-056",
+        "paths": [
+          "/cases/XFS-LOG-056"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.one_chunk & xfs:log.buf.map_size_max>=1",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay@XFS-LOG-080] does not replay: the files of the filled folders are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-062",
+        "paths": [
+          "/cases/XFS-LOG-062"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.agf>0 & xfs:log.buf.type.agi>0 & xfs:log.buf.type.sb>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-super@volume] does not replay the superblock buffer: the volume keeps its size of 300 MiB; right are 320 MiB, as it was grown before the crash",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-066",
+        "paths": [
+          "/cases/XFS-LOG-066"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.only_core",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-core] skips the inode core: the mode of subject stays; right is 0600",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-067",
+        "paths": [
+          "/cases/XFS-LOG-067"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.field.ddata>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-data-fork] skips the inline fork data: the link subject has no target or an old folder content; right is \"target\"",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-069",
+        "paths": [
+          "/cases/XFS-LOG-069"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.field.dev>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-device] skips the device number of the item: subject is another device; right is character device 1, 3",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-070",
+        "paths": [
+          "/cases/XFS-LOG-070"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.field.aext>0 | xfs:log.state=dirty & xfs:log.inode.field.abroot>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-attr-fork] skips the attribute fork regions: the attributes of subject are missing; right are they with their values",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-077",
+        "paths": [
+          "/cases/XFS-LOG-077"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.metadata",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "[log-ids-as-is] A reader that skips the logged inode core does not get subject as an empty file owned by 70000:70000: its inode was created only in the log. A reader that takes the logged ids as big endian gets 1880162560. A reader that rejects a logged core with a non-zero di_metatype or the METADATA flag fails the replay. The metadir inode itself is not in the listing.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-LOG-080",
+        "paths": [
+          "/cases/XFS-LOG-080"
+        ],
+        "holds": "xfs:sb.version=5 & xfs:log.state=dirty & xfs:log.icreate.count_max=64",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the files of folder are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-103",
+        "paths": [
+          "/cases/XFS-LOG-103"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.inode>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-first-slot] takes the wrong place in the cluster buffer: another inode gets the new content; right are all the changed files",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-LOG-146",
+        "paths": [
+          "/cases/XFS-LOG-146"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.whole_4k",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-first-run] skips or misplaces the 128-byte chunks of a buffer item: entries of the filled folders are missing or damaged",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-155",
+        "paths": [
+          "/cases/XFS-LOG-155"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.btree>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[no-replay@XFS-LOG-080] does not replay: the files of the filled folders are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-156",
+        "paths": [
+          "/cases/XFS-LOG-156"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.agf>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "no file or folder differs, but the volume record does: a reader that replays the log and skips the AGF items keeps the old free counts of AGs 0 to 3 (19184, 17779, 2791, 19185 in xfs:ag_geometry freeblks, not 19133, 16372, 2790, 19159), and its volume free count, which is summed from the AGFs after a dirty log, is wrong too; a checker or writer then works with old free space",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-157",
+        "paths": [
+          "/cases/XFS-LOG-157"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.agfl>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "nothing differs: these headers steer allocation only; a checker or writer that skips them works with old free space",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-158",
+        "paths": [
+          "/cases/XFS-LOG-158"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.agi>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that replays the log but skips the AGI buffer items keeps the old inode counts of the AGs. In the volume field xfs:ag_geometry, icount/ifree stay 64/54 for AG 0 instead of 320/4, 64/56 for AG 1 instead of 64/53, 128/57 for AG 2 instead of 128/53, and 64/58 for AG 3 instead of 256/45. If it sums the AGs, xfs:counts shows allocino 320 and freeino 225 instead of 768 and 155. If it takes the sums from the replayed superblock, they no longer match its AGs. The entry's own folder does not differ.",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-168",
+        "paths": [
+          "/cases/XFS-LOG-168"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.sb>0",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-super@volume] does not replay the superblock buffer: the volume keeps its size of 300 MiB; right are 320 MiB, as it was grown before the crash",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-176",
+        "paths": [
+          "/cases/XFS-LOG-176"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.version.3>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-times-in-parts] copies the core without turning the byte order: sizes, times and owners are wrong; right are those of the view",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "XFS-LOG-178",
+        "paths": [
+          "/cases/XFS-LOG-178"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.nrext64",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs in its folder: subject is empty, so its extent count is 0 in the small field too (other folders of the disk lose data with that mistake); xfs-4k-dirty-big-counts and xfs-4k-dirty-low-count show the case",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-216",
+        "paths": [
+          "/cases/XFS-LOG-216"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.sb>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-super@volume] does not replay the superblock buffer: the volume keeps its size of 300 MiB; right are 320 MiB, as it was grown before the crash",
+        "proven": true
+      }
+    ]
+  }
+}

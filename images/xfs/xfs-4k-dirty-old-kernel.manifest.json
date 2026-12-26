@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-old-kernel",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-old-kernel-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "b297aff9aea452afe8124a15b28d5ae0002a14a550e19a8de34eec9fd7c886a9",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-old-kernel-img0.vhdx.zst",
+        "bytes": 19095,
+        "sha256": "a5c2fedcf9355daa110138106b3525c647dff7ef64589cb92edc517dd35abf3a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-old-kernel.view.jsonl",
+      "bytes": 180423,
+      "sha256": "22fa93fcf6b3fed2bdaffa9b1f221119b172542e5fc95573d5e9be4b6fb2534b",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-old-kernel.view.jsonl.zst",
+        "bytes": 2340,
+        "sha256": "a8b780570ff656c4437b253df2ca0ef002ec0fe8ad65c539b5b4d40cf08e2c7f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-old-kernel.dump.txt",
+      "bytes": 106530,
+      "sha256": "b2a11c3e0dbb61d327cd69a2eccc4787d0298d56289610c2f621884de3b6faf5",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-old-kernel.dump.txt.zst",
+        "bytes": 3343,
+        "sha256": "1314811e9f0b581f72c9c7b8dbb9c51168c3653cb114327b3afc1b625ad406c4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-old-kernel.tally.json",
+      "bytes": 16171,
+      "sha256": "fe1a8d80861c651d50ac99a3a378c780714b783f38021e301ce15922dad15c1a",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-old-kernel.tally.json.zst",
+        "bytes": 2555,
+        "sha256": "be07934aaa1a22d92082d3aeeb6bdacc3ac99c7ba3a24c5793da64029136d19a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-142",
+        "paths": [
+          "/cases/XFS-LOG-142"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.older_type",
+        "result": "reads-as-valid",
+        "mistake": "[no-replay] does not replay: the mode of subject stays 644; right is 600",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-255",
+        "paths": [
+          "/cases/XFS-LOG-255"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.dino>0 & !xfs:log.item.icreate & !xfs:log.buf.flag.inode_buf",
+        "result": "reads-as-valid",
+        "mistake": "[log-skip-dino] skips the inode buffers or the log: the new files are missing; right are 200 files",
+        "proven": true
+      }
+    ]
+  }
+}

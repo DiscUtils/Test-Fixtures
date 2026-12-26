@@ -1,0 +1,350 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-edit-quota-hole",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T11:18:46.255Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-edit-quota-hole-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:18:46.257Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:46.420Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-1353bf6d9f54",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "edit-quota-h",
+        "-K",
+        "$WORK/xfs-4k-edit-quota-hole-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:18:46.442Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:46.680Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:46.889Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-edit-quota-hole-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "uquota"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:18:52.605Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:51.178Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:51.499Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "uquota",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:18:51.582Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:51.861Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:18:51.869Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:52.344Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:18:52.364Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:52.732Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:18:52.788Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:56.264Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T11:18:56.457Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-edit-quota-hole-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "uquota",
+        "--seed",
+        "xfs-4k-edit-quota-hole",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:19:04.435Z",
+      "cases_introduced": [
+        "XFS-QUOTA-051"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:19:00.826Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:19:01.216Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "uquota",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:19:01.406Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:19:02.335Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-QUOTA-051"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:19:02.350Z",
+      "cases_introduced": [
+        "XFS-QUOTA-051"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:19:02.761Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-QUOTA-051/subject",
+        "--seed",
+        "xfs-4k-edit-quota-hole",
+        "--identity",
+        "/cases/XFS-QUOTA-051/subject",
+        "--ranges",
+        "0:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:19:03.230Z",
+      "cases_introduced": [
+        "XFS-QUOTA-051"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:19:03.713Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chown",
+        "31",
+        "$MOUNT/cases/XFS-QUOTA-051/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:19:03.754Z",
+      "cases_introduced": [
+        "XFS-QUOTA-051"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:19:04.195Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:19:04.217Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:19:04.855Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:19:04.926Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:19:04.975Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T11:19:05.340Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "extent:131:1",
+        "--crc",
+        "recompute",
+        "+-16:16=(startoff<<73)|(startblock<<21)|blockcount",
+        "$WORK/xfs-4k-edit-quota-hole-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:19:05.577Z",
+      "cases_introduced": [
+        "XFS-QUOTA-051"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:19:05.778Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:131",
+        "--crc",
+        "recompute",
+        "big_nextents=1",
+        "nblocks=1",
+        "$WORK/xfs-4k-edit-quota-hole-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:19:05.948Z",
+      "cases_introduced": [
+        "XFS-QUOTA-051"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:19:06.108Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set extent:131:1 --crc recompute +-16:16=(startoff<<73)|(startblock<<21)|blockcount $WORK/xfs-4k-edit-quota-hole-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:131 --crc recompute big_nextents=1 nblocks=1 $WORK/xfs-4k-edit-quota-hole-img0.dd",
+      "cases_introduced": [
+        "XFS-QUOTA-051"
+      ]
+    }
+  ]
+}

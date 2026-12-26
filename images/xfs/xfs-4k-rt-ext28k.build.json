@@ -1,0 +1,656 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-rt-ext28k",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T08:36:13.011Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-rt-ext28k-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:13.011Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:13.126Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "64M",
+        "$WORK/xfs-4k-rt-ext28k-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:13.127Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:13.236Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=0,reflink=0,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-0b23741b3622",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-r",
+        "rtdev=$WORK/xfs-4k-rt-ext28k-img1.dd,extsize=28k",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "rt-ext28k",
+        "-K",
+        "$WORK/xfs-4k-rt-ext28k-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:13.247Z",
+      "cases_introduced": [
+        "XFS-RT-003",
+        "XFS-RT-006",
+        "XFS-RT-007",
+        "XFS-RT-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:13.339Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: xfs-4k-rt-ext28k-img1.dd realtime"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:13.395Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:13.450Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-rt-ext28k-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-rt-ext28k-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "rtdev=/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:16.559Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:15.737Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:15.896Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:15.916Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:16.073Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:16.078Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:16.245Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:16.259Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:16.412Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:16.437Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:16.721Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:16.815Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-rt-ext28k-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-rt-ext28k-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "rtdev=/dev/vdb",
+        "--seed",
+        "xfs-4k-rt-ext28k",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:24.699Z",
+      "cases_introduced": [
+        "XFS-RT-003",
+        "XFS-RT-006",
+        "XFS-RT-007",
+        "XFS-RT-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:19.092Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:19.267Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:19.290Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:19.471Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-RT-003",
+        "$MOUNT/cases/XFS-RT-006",
+        "$MOUNT/cases/XFS-RT-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:19.480Z",
+      "cases_introduced": [
+        "XFS-RT-003",
+        "XFS-RT-006",
+        "XFS-RT-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:19.652Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-RT-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:19.662Z",
+      "cases_introduced": [
+        "XFS-RT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:19.830Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-RT-003/old",
+        "--seed",
+        "xfs-4k-rt-ext28k",
+        "--identity",
+        "/cases/XFS-RT-003/old",
+        "--ranges",
+        "0:66043904",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:20.421Z",
+      "cases_introduced": [
+        "XFS-RT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:20.602Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT/cases/XFS-RT-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:20.633Z",
+      "cases_introduced": [
+        "XFS-RT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:20.813Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/XFS-RT-003/old"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:20.819Z",
+      "cases_introduced": [
+        "XFS-RT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:21.005Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT/cases/XFS-RT-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:21.014Z",
+      "cases_introduced": [
+        "XFS-RT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:21.190Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-RT-003/subject",
+        "--seed",
+        "xfs-4k-rt-ext28k",
+        "--identity",
+        "/cases/XFS-RT-003/subject",
+        "--ranges",
+        "0:4096,32768:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:21.334Z",
+      "cases_introduced": [
+        "XFS-RT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:21.525Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "fsync",
+        "$MOUNT/cases/XFS-RT-003/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:21.540Z",
+      "cases_introduced": [
+        "XFS-RT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:21.724Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-RT-006"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:21.736Z",
+      "cases_introduced": [
+        "XFS-RT-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:21.932Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-RT-006/subject",
+        "--seed",
+        "xfs-4k-rt-ext28k",
+        "--identity",
+        "/cases/XFS-RT-006/subject",
+        "--ranges",
+        "0:4096,32768:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:22.086Z",
+      "cases_introduced": [
+        "XFS-RT-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:22.253Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "fsync",
+        "$MOUNT/cases/XFS-RT-006/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:22.264Z",
+      "cases_introduced": [
+        "XFS-RT-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:22.424Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-RT-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:22.432Z",
+      "cases_introduced": [
+        "XFS-RT-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:22.599Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-RT-007/subject",
+        "--seed",
+        "xfs-4k-rt-ext28k",
+        "--identity",
+        "/cases/XFS-RT-007/subject",
+        "--ranges",
+        "0:4096,32768:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:22.774Z",
+      "cases_introduced": [
+        "XFS-RT-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:22.963Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "fsync",
+        "$MOUNT/cases/XFS-RT-007/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:22.975Z",
+      "cases_introduced": [
+        "XFS-RT-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:23.150Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-RT-017"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:23.157Z",
+      "cases_introduced": [
+        "XFS-RT-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:23.331Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-RT-017"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:23.336Z",
+      "cases_introduced": [
+        "XFS-RT-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:23.495Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-RT-017/subject",
+        "--seed",
+        "xfs-4k-rt-ext28k",
+        "--identity",
+        "/cases/XFS-RT-017/subject",
+        "--ranges",
+        "0:57344,114688:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:23.652Z",
+      "cases_introduced": [
+        "XFS-RT-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:23.821Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "fsync",
+        "$MOUNT/cases/XFS-RT-017/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:23.832Z",
+      "cases_introduced": [
+        "XFS-RT-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:23.967Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "fpunch 0 57344",
+        "-c",
+        "fsync",
+        "$MOUNT/cases/XFS-RT-017/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:23.975Z",
+      "cases_introduced": [
+        "XFS-RT-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:24.126Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:24.129Z",
+      "cases_introduced": [
+        "XFS-RT-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:24.268Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "falloc 0 57344",
+        "-c",
+        "fsync",
+        "$MOUNT/cases/XFS-RT-017/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:24.277Z",
+      "cases_introduced": [
+        "XFS-RT-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T08:36:24.415Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:24.419Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:24.578Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T08:36:24.604Z"
+    },
+    {
+      "timestamp": "2026-12-23T08:36:24.853Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "d303c1a037335b61d5d9d6efd045b23e17d716cd3addbfbca86b433f2bef87ec"
+}

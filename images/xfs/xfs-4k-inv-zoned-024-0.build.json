@@ -1,0 +1,869 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-inv-zoned-024-0",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T13:47:55.179Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "512M",
+        "$WORK/xfs-4k-inv-zoned-024-0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:47:55.180Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:55.280Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "384M",
+        "$WORK/xfs-4k-inv-zoned-024-0-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:47:55.282Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:55.419Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "--unsupported",
+        "-m",
+        "metadir=1,uuid=5f3b1c2a-0d4e-4a6b-9c11-7d2ea23ecb99",
+        "-l",
+        "size=64m",
+        "-r",
+        "zoned=1,rtdev=$WORK/xfs-4k-inv-zoned-024-0-img1.dd,rgsize=64m,size=384m",
+        "-K",
+        "$WORK/xfs-4k-inv-zoned-024-0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:47:55.465Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:55.564Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: xfs-4k-inv-zoned-024-0-img1.dd realtime"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:55.656Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:55.739Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-inv-zoned-024-0-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-inv-zoned-024-0-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "rtdev=/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:47:59.890Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:58.792Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:59.025Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:47:59.056Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:59.310Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:47:59.318Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:59.554Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:47:59.569Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:47:59.841Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:47:59.885Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:00.094Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:00.215Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-inv-zoned-024-0-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-inv-zoned-024-0-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "rtdev=/dev/vdb",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:14.136Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:03.251Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:03.486Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:03.514Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:03.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/f",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity",
+        "/f",
+        "--size",
+        "6",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:03.981Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:04.215Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:04.225Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:04.464Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/d/g",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity",
+        "/d/g",
+        "--size",
+        "2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:04.677Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:04.909Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/company"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:04.919Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:05.136Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/company/c0",
+        "$MOUNT/company/c1",
+        "$MOUNT/company/c2",
+        "$MOUNT/company/c3",
+        "$MOUNT/company/c4"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:05.147Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:05.386Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/company/c0",
+        "--count",
+        "40",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity-root",
+        "/company/c0",
+        "--size",
+        "100",
+        "--prefix",
+        "n0",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:05.587Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:05.785Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/company/c1",
+        "--count",
+        "40",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity-root",
+        "/company/c1",
+        "--size",
+        "100",
+        "--prefix",
+        "n1",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:05.965Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:06.142Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/company/c2",
+        "--count",
+        "40",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity-root",
+        "/company/c2",
+        "--size",
+        "100",
+        "--prefix",
+        "n2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:06.331Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:06.510Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/company/c3",
+        "--count",
+        "40",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity-root",
+        "/company/c3",
+        "--size",
+        "100",
+        "--prefix",
+        "n3",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:06.698Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:06.888Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/company/c4",
+        "--count",
+        "40",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity-root",
+        "/company/c4",
+        "--size",
+        "100",
+        "--prefix",
+        "n4",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:07.079Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:07.260Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "write-direct",
+        "$MOUNT/company/c1/extents",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity",
+        "/company/c1/extents",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:07.515Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:07.702Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "write-direct",
+        "$MOUNT/company/c2/tree",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity",
+        "/company/c2/tree",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096,40960:4096,49152:4096,57344:4096,65536:4096,73728:4096,81920:4096,90112:4096,98304:4096,106496:4096,114688:4096,122880:4096,131072:4096,139264:4096,147456:4096,155648:4096,163840:4096,172032:4096,180224:4096,188416:4096,196608:4096,204800:4096,212992:4096,221184:4096,229376:4096,237568:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:07.945Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:08.118Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/company/block"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:08.124Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:08.290Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/company/c0/n000",
+        "$MOUNT/company/c1/n100",
+        "$MOUNT/company/c2/n200",
+        "$MOUNT/company/c3/n300",
+        "$MOUNT/company/c4/n400",
+        "$MOUNT/company/c0/n001",
+        "$MOUNT/company/c1/n101",
+        "$MOUNT/company/c2/n201",
+        "$MOUNT/company/c3/n301",
+        "$MOUNT/company/c4/n401",
+        "$MOUNT/company/c0/n002",
+        "$MOUNT/company/c1/n102",
+        "$MOUNT/company/c2/n202",
+        "$MOUNT/company/c3/n302",
+        "$MOUNT/company/c4/n402",
+        "$MOUNT/company/c0/n003",
+        "$MOUNT/company/c1/n103",
+        "$MOUNT/company/c2/n203",
+        "$MOUNT/company/c3/n303",
+        "$MOUNT/company/c4/n403",
+        "$MOUNT/company/c0/n004",
+        "$MOUNT/company/c1/n104",
+        "$MOUNT/company/c2/n204",
+        "$MOUNT/company/c3/n304",
+        "$MOUNT/company/c4/n404",
+        "$MOUNT/company/c0/n005",
+        "$MOUNT/company/c1/n105",
+        "$MOUNT/company/c2/n205",
+        "$MOUNT/company/c3/n305",
+        "$MOUNT/company/c4/n405",
+        "$MOUNT/company/c0/n006",
+        "$MOUNT/company/c1/n106",
+        "$MOUNT/company/c2/n206",
+        "$MOUNT/company/c3/n306",
+        "$MOUNT/company/c4/n406",
+        "$MOUNT/company/c0/n007",
+        "$MOUNT/company/c1/n107",
+        "$MOUNT/company/c2/n207",
+        "$MOUNT/company/c3/n307",
+        "$MOUNT/company/c4/n407",
+        "$MOUNT/company/c0/n008",
+        "$MOUNT/company/c1/n108",
+        "$MOUNT/company/c2/n208",
+        "$MOUNT/company/c3/n308",
+        "$MOUNT/company/c4/n408",
+        "$MOUNT/company/c0/n009",
+        "$MOUNT/company/c1/n109",
+        "$MOUNT/company/c2/n209",
+        "$MOUNT/company/c3/n309",
+        "$MOUNT/company/c4/n409",
+        "$MOUNT/company/c0/n010",
+        "$MOUNT/company/c1/n110",
+        "$MOUNT/company/c2/n210",
+        "$MOUNT/company/c3/n310",
+        "$MOUNT/company/c4/n410",
+        "$MOUNT/company/c0/n011",
+        "$MOUNT/company/c1/n111",
+        "$MOUNT/company/c2/n211",
+        "$MOUNT/company/c3/n311",
+        "$MOUNT/company/c4/n411",
+        "$MOUNT/company/block"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:08.295Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:08.472Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "-s",
+        "c1/n103",
+        "$MOUNT/company/short"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:08.476Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:08.644Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "-s",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "$MOUNT/company/long"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:08.648Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:08.812Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.k0",
+        "-v",
+        "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "$MOUNT/company/c0/n001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:08.816Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:08.989Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.k1",
+        "-v",
+        "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "$MOUNT/company/c0/n001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:08.994Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:09.167Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.k2",
+        "-v",
+        "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+        "$MOUNT/company/c0/n001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:09.171Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:09.354Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.k3",
+        "-v",
+        "3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+        "$MOUNT/company/c0/n001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:09.358Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:09.544Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.k4",
+        "-v",
+        "4444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+        "$MOUNT/company/c0/n001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:09.547Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:09.718Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-f",
+        "-c",
+        "chattr +t",
+        "$MOUNT/company/realtime"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:09.727Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:09.900Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/company/realtime",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity",
+        "/company/realtime",
+        "--size",
+        "262144",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:10.074Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:10.285Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:10.310Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:10.521Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/company/c0/marker",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity",
+        "/company/c0/marker",
+        "--size",
+        "65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:10.721Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:10.943Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/company/c1/marker",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity",
+        "/company/c1/marker",
+        "--size",
+        "65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:11.142Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:11.340Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/company/c2/marker",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity",
+        "/company/c2/marker",
+        "--size",
+        "65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:11.502Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:11.692Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/company/c3/marker",
+        "--seed",
+        "xfs-4k-inv-zoned-024-0",
+        "--identity",
+        "/company/c3/marker",
+        "--size",
+        "65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:11.856Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:12.063Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:12.082Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:12.315Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/company/c0/marker",
+        "$MOUNT/company/c1/marker",
+        "$MOUNT/company/c2/marker",
+        "$MOUNT/company/c3/marker"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:12.323Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:12.551Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:12.560Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:12.819Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:12.857Z"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:14.270Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T13:48:14.351Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/break-edit.py",
+        "{\"edits\": [{\"ed\": \"sb(0).w(288,8,sb(0).get(8,8))\"}], \"crc\": \"recompute\"}",
+        "$WORK/xfs-4k-inv-zoned-024-0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T13:48:14.747Z",
+      "cases_introduced": [
+        "XFS-INV-ZONED-024"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T13:48:14.859Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/break-edit.py {\"edits\": [{\"ed\": \"sb(0).w(288,8,sb(0).get(8,8))\"}], \"crc\": \"recompute\"} $WORK/xfs-4k-inv-zoned-024-0-img0.dd",
+      "cases_introduced": [
+        "XFS-INV-ZONED-024"
+      ]
+    }
+  ],
+  "design": "a8d6d3926595a66e635ef0b173132ea47bf2d9d7302b68c97fe49b5739cc1cb6"
+}

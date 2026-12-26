@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-log-end-dirty",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-log-end-dirty-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 19922944,
+      "sha256": "19ef8baa4c544c86c466a102998d4f593fd3c5dc0ade89de57a586494bd8f533",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-end-dirty-img0.vhdx.zst",
+        "bytes": 291300,
+        "sha256": "9c40fee923be9f606e8303291523aad002f8a554759b748933490a768c7a886c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-log-end-dirty.view.jsonl",
+      "bytes": 5213,
+      "sha256": "e54e92ae0d5bf81a85c2a860f73e179ecb54481b19e2b9ce1d153257432eef43",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-log-end-dirty.view.jsonl.zst",
+        "bytes": 1438,
+        "sha256": "8cec60f7766a53f79b24fc01237b5c3fcaba729161371987346ac45eae3e8ab1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-log-end-dirty.dump.txt",
+      "bytes": 18985,
+      "sha256": "338543f2bf31c09c3d85c74ab08cddc5c6e7fc9482657c250e2abe809b082d40",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-end-dirty.dump.txt.zst",
+        "bytes": 2587,
+        "sha256": "822f4717024666c7acb035af4b55099e54f667ffca8660504a0818c6edb42508"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-log-end-dirty.tally.json",
+      "bytes": 28384,
+      "sha256": "21f8a88b9035f4935a827fc30f74dbb6b4f848ea8ca62239afb49797d380caf9",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-end-dirty.tally.json.zst",
+        "bytes": 3580,
+        "sha256": "6acece64785ab11e3a2d72248a1e6c3078120aeed59f865c0117ffcab0bac75c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-123",
+        "paths": [
+          "/cases/XFS-LOG-123"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.ends_at_log_end",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-intents] does not replay, or does not take a record ending at the last block as the last one before the head at block 0: the file keeps its data at offset 0; right is offset 16384",
+        "proven": true
+      }
+    ]
+  }
+}

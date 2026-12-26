@@ -1,0 +1,246 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-trees",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-trees-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 45088768,
+      "sha256": "a89aa1a61b506087221d7be4d989637d46a8c086df396ed711fdc1fd3a1bb843",
+      "published": {
+        "path": "xfs-2/xfs-4k-trees-img0.vhdx.zst",
+        "bytes": 1487095,
+        "sha256": "0c46e4a5a69fe86bfb32ccea67abd5272603639ac048708bb58fc3157de437f0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-trees.view.jsonl",
+      "bytes": 833619,
+      "sha256": "8df353dbacdf7fe12be0c9b294253f8a294c3ed2dba16789a9e9e99f96517d59",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-trees.view.jsonl.zst",
+        "bytes": 47462,
+        "sha256": "c2b5268cf2f0a3512ff61f01723eaea8010b96b9c51c5de6d482a86fc0f99399"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-trees.dump.txt",
+      "bytes": 484073,
+      "sha256": "1880654014751a33acf129819285f9eba3deccd4ca9c6242981c78a82a03d51c",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-trees.dump.txt.zst",
+        "bytes": 14706,
+        "sha256": "02883bc8ff5421f48f52689face3032a475430389ecf6216fb036cc8f1883f1b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-trees.tally.json",
+      "bytes": 800149,
+      "sha256": "d7d123626bfa54b9e3a054f5d67a4d591f318250d64ee1a117b2e4cfb7c30bb3",
+      "published": {
+        "path": "xfs-2/xfs-4k-trees.tally.json.zst",
+        "bytes": 23335,
+        "sha256": "d15e02d547ef2e046a9797b5b68f7b0433f4b6b75ac15343c5f2496b1678eed1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-AG-006",
+        "paths": [
+          "/cases/XFS-AG-006"
+        ],
+        "holds": "xfs:agf.bno_level_max=2 | xfs:agf.bno_level_max=3",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: reads do not use the free space trees; a writer that takes every AG's free space trees for one block reads a node of keys and pointers as free extents",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-AG-035",
+        "paths": [
+          "/cases/XFS-AG-035"
+        ],
+        "holds": "xfs:sb.ro_compat.rmapbt & xfs:rmapbt.levels_max>=2 & xfs:agf.flcount_max>=8",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: the free list is not read for files; a writer that expects the smaller list of a volume without a reverse map takes blocks of this list as lost or used",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ALLOC-004",
+        "paths": [
+          "/cases/XFS-ALLOC-004"
+        ],
+        "holds": "xfs:bnobt.levels_max>=2 & xfs:cntbt.levels_max>=2",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: reads do not use the free space trees; a checker that reads the root only, or takes it for a leaf, loses the free extents of the leaves",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ALLOC-007",
+        "paths": [
+          "/cases/XFS-ALLOC-007"
+        ],
+        "holds": "xfs:agf.btreeblks_max>=2",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: a checker that counts the roots too, or ignores the count, gets the free block total of the group wrong",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ALLOC-008",
+        "paths": [
+          "/cases/XFS-ALLOC-008"
+        ],
+        "holds": "xfs:bnobt.leaf_full & xfs:bnobt.levels_max>=2 & xfs:sb.blocksize=4096 | xfs:bnobt.leaf_full & xfs:bnobt.levels_max>=2 & xfs:sb.blocksize=1024",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: a checker that refuses a leaf with every record slot used rejects a valid tree",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ALLOC-014",
+        "paths": [
+          "/cases/XFS-ALLOC-014"
+        ],
+        "holds": "xfs:agf.free_after_roots & xfs:agf.free_to_ag_end",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: a checker whose bounds are off by one refuses the free extent right behind the roots or the one that ends at the group's end",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ALLOC-020",
+        "paths": [
+          "/cases/XFS-ALLOC-020"
+        ],
+        "holds": "xfs:agf.levels_differ",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: a checker that takes one level for both free space trees reads the root of one of them wrongly",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-INOBT-003",
+        "paths": [
+          "/cases/XFS-INOBT-003"
+        ],
+        "holds": "xfs:inobt.levels_max>=2",
+        "result": "reads-as-valid",
+        "mistake": "[list-first-block] walks the inode tree and reads its first leaf only: the files of the later chunks are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-REFLINK-005",
+        "paths": [
+          "/cases/XFS-REFLINK-005"
+        ],
+        "holds": "xfs:refcountbt.levels_max>=2",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: a checker that reads the root of the reference count tree as a leaf finds most shared blocks unrecorded",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-REFLINK-036",
+        "paths": [
+          "/cases/XFS-REFLINK-036"
+        ],
+        "holds": "xfs:refcountbt.leaf_full",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: a checker that refuses a leaf with every record slot used rejects a valid tree",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-REFLINK-037",
+        "paths": [
+          "/cases/XFS-REFLINK-037"
+        ],
+        "holds": "xfs:refcountbt.to_ag_end",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: a checker whose bound is off by one refuses the shared extent that ends at the group's last block",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RMAP-004",
+        "paths": [
+          "/cases/XFS-RMAP-004"
+        ],
+        "holds": "xfs:rmapbt.levels_max>=2",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: reads do not use the reverse map; a checker that reads its root only misses the owners in the leaves",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RMAP-034",
+        "volume": true,
+        "holds": "xfs:rmapbt.leaf_full",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for any file: a checker that refuses a leaf with every record slot used rejects a valid tree",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RMAP-037",
+        "paths": [
+          "/cases/XFS-RMAP-037"
+        ],
+        "holds": "xfs:rmapbt.attr_bmbt",
+        "result": "reads-as-valid",
+        "mistake": "[short-attributes] plain read: the attributes of the subject lie in a fork that is a tree, and a reader without that form lists or reads none of them",
+        "proven": true
+      }
+    ]
+  }
+}

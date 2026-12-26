@@ -1,0 +1,153 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-rt-bitmap",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-rt-bitmap-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "996af1e24221c773d7afaa558138b5a5cfd46116369d8a4e11a0dce5e9a720b1",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-bitmap-img0.vhdx.zst",
+        "bytes": 21021,
+        "sha256": "18f62817b0a06825cc1268417a729b2560467ca349af1c35e1198ee769dc1718"
+      }
+    },
+    {
+      "file": "xfs-4k-rt-bitmap-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "e55e1dd60bacadf943e0803421911346f956675cec092f30434d6196e67103c6",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-bitmap-img1.vhdx.zst",
+        "bytes": 37880,
+        "sha256": "70856d2603fb460079750601a2a6e21f8ff35d5484f5c93fdeb9c039e0814b12"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-rt-bitmap.view.jsonl",
+      "bytes": 11189,
+      "sha256": "47c40c2ff09630ae017f29bb48dfb4cb33b704ce8a23f54ce1d96f5abe9d46e0",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-bitmap.view.jsonl.zst",
+        "bytes": 1863,
+        "sha256": "cfb60b040d4e2f61d396a4ec0834b7ea5c4d439cf6dba74ae3e6c41881b7d6ec"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-rt-bitmap.dump.txt",
+      "bytes": 31520,
+      "sha256": "16c0fce4314f5c2aedd38d0c6cc65a3c6952168c2d26f44e424d10f24827095e",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-bitmap.dump.txt.zst",
+        "bytes": 2908,
+        "sha256": "825f68b87e15eac386757e808172da24a03268242c9579a54a8aa2b7adaea3f9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-rt-bitmap.tally.json",
+      "bytes": 38795,
+      "sha256": "4ff7fadbd46fafdc1616e2ce434fc263796793bc384c670ae7ddd77ae6b8cee8",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-bitmap.tally.json.zst",
+        "bytes": 3789,
+        "sha256": "c44eeb2cc5b04f16571a17f6480e66477279c929aae418b88b81d7343c48cd8c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-RT-008",
+        "paths": [
+          "/cases/XFS-RT-008"
+        ],
+        "holds": "xfs:rt.bitmap_blocks>=2",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: the bitmap says what is free; a checker or writer that stops at the first block or the wrong bit finds other free space",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-009",
+        "paths": [
+          "/cases/XFS-RT-009"
+        ],
+        "holds": "xfs:rt.bitmap_partial_word",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: the bitmap says what is free; a checker or writer that stops at the first block or the wrong bit finds other free space",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-010",
+        "paths": [
+          "/cases/XFS-RT-010"
+        ],
+        "holds": "xfs:rt.bitmap_blocks>=1 & !xfs:rt.bitmap_header",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the file; a checker that expects a header or the other byte order in the bitmap reads other bits",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-011",
+        "paths": [
+          "/cases/XFS-RT-011"
+        ],
+        "holds": "xfs:rt.bitmap_word_crossing & xfs:rt.bitmap_block_crossing",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: the bitmap says what is free; a checker or writer that stops at the first block or the wrong bit finds other free space",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

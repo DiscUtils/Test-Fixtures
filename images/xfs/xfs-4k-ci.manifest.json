@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-ci",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-ci-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "9df33661dba77f913b1162f20434c26a6631c843921bd58d5412e241899864da",
+      "published": {
+        "path": "xfs-1/xfs-4k-ci-img0.vhdx.zst",
+        "bytes": 61458,
+        "sha256": "7e09fb1641986f2eb933c6fd925f792d9dbb74c2ecfb768cbfc15caa8cdbe51d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-ci.view.jsonl",
+      "bytes": 913366,
+      "sha256": "6e9eb8cbae2eb22005b987cdddd4f451f44e56f6c783874f561be5a861e05120",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-ci.view.jsonl.zst",
+        "bytes": 14077,
+        "sha256": "114179a4f8a060446bbae9ebf167f7b6002d13d9ae26a7b94ab115cab1ca490d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-ci.dump.txt",
+      "bytes": 1502100,
+      "sha256": "4452c454d8b91e54a41191be45b3918f430c6c9d922ad85a38ce33db812978e6",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-ci.dump.txt.zst",
+        "bytes": 24221,
+        "sha256": "4eeb410861e5eba91463416abde810e2738f81ca7d2326d036de9d0b687656b7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-ci.tally.json",
+      "bytes": 1781003,
+      "sha256": "a32c3a5274185433113fd237bed85e8451929916050762be5f38c9aa8e1e6f71",
+      "published": {
+        "path": "xfs-1/xfs-4k-ci.tally.json.zst",
+        "bytes": 17767,
+        "sha256": "60a56007c5eaac69291bff85c75a9d91b3b415410b1cac96b3885cc368f02e50"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-DIR-040",
+        "paths": [
+          "/cases/XFS-DIR-040"
+        ],
+        "holds": "xfs:sb.versionnum_bit.borg & xfs:dir.entries>0 & xfs:dir.form=block & !xfs:inode.internal | xfs:sb.versionnum_bit.borg & xfs:dir.entries>0 & xfs:dir.form=short & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[hash-as-written] a reader that hashes a name as written when it looks it up in subject-b or subject-c: the stored hash is that of the folded name, so ReadMe.Txt is not found",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-041",
+        "paths": [
+          "/cases/XFS-DIR-041"
+        ],
+        "holds": "xfs:sb.versionnum_bit.borg & xfs:dir.name_latin1_upper & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the folder is in its inode, where a name is looked up without its hash; DIR-104 has the larger folder",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-DIR-104",
+        "paths": [
+          "/cases/XFS-DIR-104"
+        ],
+        "holds": "xfs:sb.versionnum_bit.borg & xfs:dir.form=leaf & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[hash-ascii] a reader that folds only ASCII letters, or none: the leaf hashes of ÉCOLE and ÜBER (folded from 0xc3 to 0xe3) and of NAME_0001 do not match, so the lookup fails",
+        "proven": true
+      },
+      {
+        "id": "XFS-PPTR-021",
+        "paths": [
+          "/cases/XFS-PPTR-021"
+        ],
+        "holds": "xfs:sb.versionnum_bit.borg & xfs:pptr.name_upper & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[hash-as-written] a reader that looks a parent pointer up by the hash of the stored bytes: no leaf entry has that hash, so the names of f are not found",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dir-large",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dir-large-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 76546048,
+      "sha256": "1b2f42954668f1894ecca839b03f20df39ee6e50f29d2475c8c93b1d57a4ac56",
+      "published": {
+        "path": "xfs-1/xfs-4k-dir-large-img0.vhdx.zst",
+        "bytes": 1718534,
+        "sha256": "f64d6d5c674ef08ae96cc7f40ed70f45105741333f9b75fe8f586b7957e12568"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dir-large.view.jsonl",
+      "bytes": 7290293,
+      "sha256": "2f08d4d23d2f7d863f13b13a2e3d70f064a231a9360ca3898921875068a4600d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dir-large.view.jsonl.zst",
+        "bytes": 15925,
+        "sha256": "eea47c39c75981ff8261ab31ccaa52744bddd2d6143e40f725a2f948c7c009ab"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dir-large.dump.txt",
+      "bytes": 35687,
+      "sha256": "c098f6115ee330598031295331bfc4c3a9320fb7f2230fc25d5e576d0a815eaf",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dir-large.dump.txt.zst",
+        "bytes": 3525,
+        "sha256": "964b9884569260f61fe5e464d35ead12284193635f344aacf942de7b2142dc3f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dir-large.tally.json",
+      "bytes": 59718,
+      "sha256": "370158bca3e3932fdb3d9d84da2d2821c67bb8b56386e931df05dd133fb78436",
+      "published": {
+        "path": "xfs-1/xfs-4k-dir-large.tally.json.zst",
+        "bytes": 5697,
+        "sha256": "3e8633978dc267406dd3e4473034ef6f9cf484841214d943268cbf2e49e11175"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases/XFS-DIR-036",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases/XFS-DIR-037",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases/XFS-DIR-099",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases/XFS-DIR-101",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-DIR-036",
+        "paths": [
+          "/cases/XFS-DIR-036"
+        ],
+        "holds": "xfs:dir.form=node & xfs:dir.hole & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[folder-first-block] reads the first block only: the names behind the hole are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-099",
+        "paths": [
+          "/cases/XFS-DIR-099"
+        ],
+        "holds": "xfs:dir.form=node & xfs:dir.free_full & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[folder-first-block] reads the first block only: all but one name is missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-101",
+        "paths": [
+          "/cases/XFS-DIR-101"
+        ],
+        "holds": "xfs:dir.form=node & xfs:dir.free_hole & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[folder-first-block] reads the first block only: names are missing; a reader that stops at the first unmapped block loses the names of the last data block",
+        "proven": true
+      }
+    ]
+  }
+}

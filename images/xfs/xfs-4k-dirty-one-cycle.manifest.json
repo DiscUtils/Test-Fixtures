@@ -1,0 +1,105 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-one-cycle",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-one-cycle-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 19922944,
+      "sha256": "eccea1fd3a6b7a7dd62fcee0ec525f5b20ce397522ec69aa87e682f9c908bc35",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-one-cycle-img0.vhdx.zst",
+        "bytes": 188578,
+        "sha256": "cce345c90a37325b91a3a3550e5e97df7111ed51cb1bc10875494646dbcffb70"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-one-cycle.view.jsonl",
+      "bytes": 110269,
+      "sha256": "51d7f183f39e5894ed0e80a8cf3067e6912a4b0d3c4bc9fb32cafc29d704b5f0",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-one-cycle.view.jsonl.zst",
+        "bytes": 4247,
+        "sha256": "0a0d0dae4cf3533570fd758c02dc527890081e1baf79470466e90a4c0b580c0a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-one-cycle.dump.txt",
+      "bytes": 305493,
+      "sha256": "7419205ba5952389a2b6adb2ed611896e0e5e11756ac73cb9d703684ff1911aa",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-one-cycle.dump.txt.zst",
+        "bytes": 9241,
+        "sha256": "cc524c2e6c6c8677dd091e386e8923da4db438d27d8f634332cb5ad2b4d3e4ec"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-one-cycle.tally.json",
+      "bytes": 34720,
+      "sha256": "c651904046ee002e0fdfdaaed1af62dda13b85f66cb0ef18276bed0c43220583",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-one-cycle.tally.json.zst",
+        "bytes": 4039,
+        "sha256": "5d70f808f78db3afb6d7013b3a9b5603abf5de3fd0c2a39f24e8797cb72bb640"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-018",
+        "paths": [
+          "/cases/XFS-LOG-018"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.same_cycle",
+        "result": "reads-as-valid",
+        "mistake": "[log-two-cycles] finds no change of cycle in the log and takes it for empty or clean: the folder's files made since the last freeze are missing and the subject keeps its old mode; right is the view, with the log replayed",
+        "proven": true
+      }
+    ]
+  }
+}

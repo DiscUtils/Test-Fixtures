@@ -1,0 +1,158 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-edit-attr-fixed",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-edit-attr-fixed-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "4c71692e83ab625c316f0916bfd1828eaa67acfcb938c31729854a4adf94fc5f",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-attr-fixed-img0.vhdx.zst",
+        "bytes": 31718,
+        "sha256": "702cfa575a11d886dd429a79c3fdcf74584454ad55f5c199d032e69f30a863d5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-edit-attr-fixed.view.jsonl",
+      "bytes": 10106,
+      "sha256": "b91a4637c912d02eb35aa0284641e1812a2fe9c61ef08711c410df44cd6ebad5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-attr-fixed.view.jsonl.zst",
+        "bytes": 2024,
+        "sha256": "72231facda3287f4359f2c9d0d11752e458c0536a9153b894d780d28c76e9297"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-edit-attr-fixed.dump.txt",
+      "bytes": 26388,
+      "sha256": "19c991b65e59c8f8393f7b74757238b5d0c4112a880835840ae6f3b33b4e0cd2",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-attr-fixed.dump.txt.zst",
+        "bytes": 2847,
+        "sha256": "41b827f877edfe3bbe75ea1a5bbf7e2ee1b0cef099e93e97ae06c4a8694fe37a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-edit-attr-fixed.tally.json",
+      "bytes": 36504,
+      "sha256": "45411f6c176a337a22c6d2da4af4b9990b6434058629957abed30bde589cc871",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-attr-fixed.tally.json.zst",
+        "bytes": 3884,
+        "sha256": "ea0e181b09d615e0f2de8c30152d3edc659b3ed8d2f8c63fb3a0561321d843a5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases/XFS-ACL-007",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases/XFS-ACL-012",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      },
+      {
+        "case": "XFS-METADIR-022",
+        "path": "/cases/XFS-ATTR-025",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-ACL-007",
+        "paths": [
+          "/cases/XFS-ACL-007"
+        ],
+        "holds": "xfs:acl.access & xfs:acl.entries=0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[acl-not-empty] rejects the empty list or invents entries; right is an ACL without entries",
+        "proven": true
+      },
+      {
+        "id": "XFS-ACL-012",
+        "paths": [
+          "/cases/XFS-ACL-012"
+        ],
+        "holds": "xfs:acl.perm_high & !xfs:inode.internal | xfs:acl.pad_nonzero & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[acl-perm-32] shows bits outside rwx in a permission, or rejects the entry; right are the entries with the pad ignored",
+        "proven": true
+      },
+      {
+        "id": "XFS-ATTR-025",
+        "paths": [
+          "/cases/XFS-ATTR-025"
+        ],
+        "holds": "xfs:xattr.empty_leaf & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[no-attributes-is-damage] takes the block without entries for damage: an error; right is a file without attributes",
+        "proven": true
+      }
+    ]
+  }
+}

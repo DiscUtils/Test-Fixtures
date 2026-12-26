@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-quota-project",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-quota-project-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "6cb0620744808c7b58bacbd111ef2e0f6d08341a2a40d84ac6f8a117ef6c9417",
+      "published": {
+        "path": "xfs-2/xfs-4k-quota-project-img0.vhdx.zst",
+        "bytes": 14220,
+        "sha256": "965958883893ecbeae8ad63af79b8969846eaf7b95569e5ee199b61e21e916d9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-quota-project.view.jsonl",
+      "bytes": 5069,
+      "sha256": "21cd219db3059853ea04c1a4d5fc5725f9392f2842c52f260362c3764e51ce56",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-quota-project.view.jsonl.zst",
+        "bytes": 1369,
+        "sha256": "acdda0bdd26668aa339869e9302e186a2731ddaf15b912f1874308a96357490a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-quota-project.dump.txt",
+      "bytes": 17894,
+      "sha256": "23216d44072e583211092da061fe7a09ececabc5be8c6d529d1cd851f28cbdb7",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-quota-project.dump.txt.zst",
+        "bytes": 2285,
+        "sha256": "3d628c3f6b53b17ca278d019af2583de6e77ed0914f72fcdbcb52748685057ea"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-quota-project.tally.json",
+      "bytes": 27507,
+      "sha256": "2fa66d31812ad7d5049068bf8921224127f6e53a11e0141aaa25b3526e9998d6",
+      "published": {
+        "path": "xfs-2/xfs-4k-quota-project.tally.json.zst",
+        "bytes": 3560,
+        "sha256": "474ac2dde491b605fdfc45f8e12c072ffd5bfa9fc5cc333123b8220a15decb26"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-QUOTA-005",
+        "paths": [
+          "/cases/XFS-QUOTA-005"
+        ],
+        "holds": "xfs:sb.version=5 & xfs:sb.qflags=1544 & xfs:quota.project.dquots>0",
+        "result": "reads-as-valid",
+        "mistake": "[quota-shared-slot] takes the project file from the shared group field, as on version 4: it finds no project dquots, so project 42 has no usage and no limits",
+        "proven": true
+      },
+      {
+        "id": "XFS-SB-056",
+        "volume": true,
+        "holds": "xfs:sb.version=5 & xfs:quota.project.dquots>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "nothing differs in the files: a reader that takes the project file from the shared group field, as on version 4, finds no project dquots",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

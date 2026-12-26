@@ -1,0 +1,147 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-512-v4",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-512-v4-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "03d4e6445dcec8d4e010871e87a4cdf73185112bbea2b57fa4ebb725c8b50a33",
+      "published": {
+        "path": "xfs-2/xfs-512-v4-img0.vhdx.zst",
+        "bytes": 22255,
+        "sha256": "01ad28e7fd1df9fa13c3a81be5873ecc971b59813977c74760aa03c59cd8a30c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-512-v4.view.jsonl",
+      "bytes": 54542,
+      "sha256": "6c989e23ae16cb912afdd1b9c0709d81841cedb17d85a5956e8f2a062d6a40bc",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-512-v4.view.jsonl.zst",
+        "bytes": 5169,
+        "sha256": "1dbb4a582ff95f0e34cd71c8282d595b019539d30f2c4e04e1e9cedabe3285c4"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-512-v4.dump.txt",
+      "bytes": 26972,
+      "sha256": "ed1877d69017d1e11515de9b6e0d87dc84978ba42a90241f43ece66cc2e7fbbb",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-512-v4.dump.txt.zst",
+        "bytes": 2708,
+        "sha256": "6007f62f307b6f80ddd1b3d04a51ac27dec61093a61a5b8c9d6efdb9a834608d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-512-v4.tally.json",
+      "bytes": 52964,
+      "sha256": "dc2dc407b13c3ec669c24c155f6921a025b2d6ec6d1d5b53f4e136b1d794e568",
+      "published": {
+        "path": "xfs-2/xfs-512-v4.tally.json.zst",
+        "bytes": 4977,
+        "sha256": "68735781eebc872886a66bcea62bef900b9914ad2a7141403a3f29a263c73bb0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-ALLOC-021",
+        "paths": [
+          "/cases/XFS-ALLOC-021"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.blocksize=512 & xfs:bnobt.records>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs in the files; a checker or writer that expects 4096-byte blocks or the version 5 header misreads the free space trees",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ATTR-028",
+        "paths": [
+          "/cases/XFS-ATTR-028"
+        ],
+        "holds": "xfs:sb.blocksize=512 & xfs:xattr.form=leaf & !xfs:inode.internal | xfs:sb.blocksize=1024 & xfs:xattr.form=leaf & !xfs:inode.internal | xfs:sb.blocksize=65536 & xfs:xattr.form=leaf & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[short-attributes] knows attributes in the inode only: it lists none; right are three of 100 bytes from a leaf block of 512 bytes",
+        "proven": true
+      },
+      {
+        "id": "XFS-ATTR-032",
+        "paths": [
+          "/cases/XFS-ATTR-032"
+        ],
+        "holds": "xfs:xattr.form=node & xfs:xattr.levels>=2 & !xfs:inode.internal | xfs:xattr.form=node & xfs:xattr.node_full & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[first-attribute-block] follows the first child of a node only: most attributes are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-SB-036",
+        "paths": [
+          "/cases/XFS-SB-036"
+        ],
+        "holds": "xfs:sb.blocksize=512",
+        "result": "reads-as-valid",
+        "mistake": "[blocks-4096] plain read: a reader that takes a block for at least 1024 bytes reads other places; right are three runs of blocks of 512 bytes with holes between them",
+        "proven": true
+      },
+      {
+        "id": "XFS-SYMLINK-007",
+        "paths": [
+          "/cases/XFS-SYMLINK-007"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.blocksize=512 & xfs:symlink.form=remote & xfs:symlink.blocks=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[link-first-block] reads the first block of the target only: 512 bytes; right are 1023",
+        "proven": true
+      }
+    ]
+  }
+}

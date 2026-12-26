@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-kernel-2-6-12",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-kernel-2-6-12-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "3572ae8c9b26a376f3dd6f2505a03fe24145a3cac04c0553a6a309f55cd81945",
+      "published": {
+        "path": "xfs-2/xfs-4k-kernel-2-6-12-img0.vhdx.zst",
+        "bytes": 4955,
+        "sha256": "d5b43a12ad6fee0123da76eb27c7c5022ff20ca685931f09a83615b78795e0e4"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-kernel-2-6-12.view.jsonl",
+      "bytes": 9308,
+      "sha256": "5a7c0a41d532e965c95109b731610ad68ee279365d1efba1ee3309d5d71d42d3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-kernel-2-6-12.view.jsonl.zst",
+        "bytes": 1454,
+        "sha256": "ce9c4031303cf1c758101ecb45522da141c56a0240891eca7f6d8da27572eb71"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-kernel-2-6-12.dump.txt",
+      "bytes": 481,
+      "sha256": "da97ab21b80b41fc176cf7199ce6e02236446e19e107d8a2fe2789c820c61222",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-kernel-2-6-12.dump.txt.zst",
+        "bytes": 301,
+        "sha256": "42c21fbe9011177119b1b74a90d307f653707535940d83a3f4719841c8aa655a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-kernel-2-6-12.tally.json",
+      "bytes": 22159,
+      "sha256": "0078da03476fc8237fb22c8f612f85fde5c7863454b0a4532a6501f870befa17",
+      "published": {
+        "path": "xfs-2/xfs-4k-kernel-2-6-12.tally.json.zst",
+        "bytes": 2716,
+        "sha256": "f5b33779124355b5c0546c4ec3e6469b049a57c5d5446bebe7edcedcf98d387c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-INODE-003",
+        "paths": [
+          "/cases/XFS-INODE-003"
+        ],
+        "holds": "xfs:inode.version=1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "this kernel wrote it in both places. A reader that refuses version 1, or takes the count for a metadata type, loses the file. xfs-4k-v4-edit-inode has a count in the old field only; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-011",
+        "paths": [
+          "/cases/XFS-SB-011"
+        ],
+        "holds": "xfs:sb.version=4 & !xfs:sb.versionnum_bit.morebits",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: sb_features2 is 0 in this image, so a reader that uses it without its bit finds no feature either; SB-066 has a value there",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-extlog",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-extlog-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "1ba44aaa65a7374afc3e9f01336717df43924ba9aa45bd83555e2b3c920dfbca",
+      "published": {
+        "path": "xfs-1/xfs-4k-extlog-img0.vhdx.zst",
+        "bytes": 49650,
+        "sha256": "36869ba470f82f50e1230815cad6a2ea4926269acb2f66b53e21815951435108"
+      }
+    },
+    {
+      "file": "xfs-4k-extlog-img1.vhdx",
+      "role": "log",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "a12dd7d6d9a8c1d0c0acdcb268d5bd54238ebdf073cb6c0e21c56b31c5ebcba9",
+      "published": {
+        "path": "xfs-1/xfs-4k-extlog-img1.vhdx.zst",
+        "bytes": 11354,
+        "sha256": "e6c0d3516c37be45d70d74802fa7bc863af2896c70e843fe9989d6e0d337e096"
+      }
+    },
+    {
+      "file": "xfs-4k-extlog-img2.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "8785b71cdc93607d64bb5ade306c0ba161105bbc71e14053cc7aa0ba1fc14745",
+      "published": {
+        "path": "xfs-1/xfs-4k-extlog-img2.vhdx.zst",
+        "bytes": 83136,
+        "sha256": "e6115565cf08a07c7d487732d9a44af9453043b200ae43cfd9678b37ab886d03"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-extlog.view.jsonl",
+      "bytes": 7795,
+      "sha256": "7147cd9c6d4d9efdc2930f311244be2a511213d2089a15f57958c36d745faa56",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "logdev=/dev/vdb",
+        "rtdev=/dev/vdc"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-extlog.view.jsonl.zst",
+        "bytes": 1606,
+        "sha256": "cc892f56e6b225a7a3045aa39bf6358ac07791819ab4e9a4f7091883ebbc408d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-extlog.dump.txt",
+      "bytes": 25303,
+      "sha256": "a9a498cfcb5c9ddaabbb5583f649a94bb7d548268142a02095b4d7e27ad2a409",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-extlog.dump.txt.zst",
+        "bytes": 2829,
+        "sha256": "26176d116c7513668f8d6180271f600e892a1b68fa4a7fdf365c66d5e48dfaab"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-extlog.tally.json",
+      "bytes": 70818,
+      "sha256": "e660abe19fe12e2029a5233e40132ae8f09af9c8e46d5d9512e57f388cc62567",
+      "published": {
+        "path": "xfs-1/xfs-4k-extlog.tally.json.zst",
+        "bytes": 4509,
+        "sha256": "f5e27d8fbc0f9875c830c9d3ad353d4532b0f64e7e83d8f9baa1df9233b6ab51"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-002",
+        "paths": [
+          "/cases/XFS-LOG-002"
+        ],
+        "holds": "xfs:log.external & xfs:log.state=clean",
+        "result": "reads-as-valid",
+        "mistake": "[state-in-data] looks for the log in the data device and finds no record; right is a clean log on its own device",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-106",
+        "paths": [
+          "/cases/XFS-LOG-106"
+        ],
+        "holds": "xfs:log.external",
+        "result": "reads-as-valid",
+        "mistake": "[state-in-data] looks for the log in the data device and finds no record; right is a clean log on its own device",
+        "proven": true
+      }
+    ]
+  }
+}

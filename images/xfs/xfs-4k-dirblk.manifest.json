@@ -1,0 +1,146 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirblk",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirblk-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "00555069379fcc1b4285b08b2ef3df710a3ac5a9b7b4cc7ee25b2f71524b5ca9",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirblk-img0.vhdx.zst",
+        "bytes": 110211,
+        "sha256": "f8e7abc457202a74769856666e2cd21872b1da910de636617b66301907253826"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirblk.view.jsonl",
+      "bytes": 1780314,
+      "sha256": "c6f70785579055f2d7f702f20a21822baf6412b443b2d979c6a63f7b4a1551dc",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirblk.view.jsonl.zst",
+        "bytes": 25531,
+        "sha256": "2c5f2e25ea269c4a38c8539bde712ab397a0c27a3cb11bd2cf81e2e87907f26f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirblk.dump.txt",
+      "bytes": 2981897,
+      "sha256": "c2b1567fa7678720074cbee712a9975e1d34bc6af63a5b0256895d4ecd3037f2",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirblk.dump.txt.zst",
+        "bytes": 43724,
+        "sha256": "c69652c615c23db8895a5eb7a4104274f214771e58183385ec3668edd5ce3a40"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirblk.tally.json",
+      "bytes": 3442074,
+      "sha256": "2e478b1036f8e7660a3cc08707e15ecc243640975b5dcf0d0348c82acfc74caf",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirblk.tally.json.zst",
+        "bytes": 29152,
+        "sha256": "6695caaf196cb10f01d4d731b317c5c29ebcdedaf6668e1fefa48fdab769e171"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-DIR-021",
+        "paths": [
+          "/cases/XFS-DIR-021"
+        ],
+        "holds": "xfs:dir.form=block & xfs:dir.dirblk_blocks>1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[dirblk-is-block] a reader that reads only the first file system block of the folder block: the entries behind byte 4096 are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-022",
+        "paths": [
+          "/cases/XFS-DIR-022"
+        ],
+        "holds": "xfs:sb.version=5 & xfs:dir.form=block & xfs:dir.dirblk_blocks>1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[dirblk-is-block] a reader that takes the block, and the area its checksum covers, as 4096 bytes: the checksum fails or entries are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-100",
+        "paths": [
+          "/cases/XFS-DIR-100"
+        ],
+        "holds": "xfs:dir.form=node & xfs:dir.dirblk_blocks>1 & xfs:dir.free_blocks>=1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[dirblk-is-block] a reader that takes a folder block as one file system block: half of the names of every data block are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-DIR-102",
+        "paths": [
+          "/cases/XFS-DIR-102"
+        ],
+        "holds": "xfs:dir.form=leaf & xfs:dir.dirblk_blocks>1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[dirblk-is-block] a reader that takes a folder block as one file system block: half of the names of every data block are missing, and the counts at the end of the leaf block are not found",
+        "proven": true
+      },
+      {
+        "id": "XFS-SB-054",
+        "paths": [
+          "/cases/XFS-SB-054"
+        ],
+        "holds": "xfs:sb.dirblklog>0 & xfs:sb.dirblklog<4 | xfs:sb.dirblklog=4",
+        "result": "reads-as-valid",
+        "mistake": "[dirblk-is-block@XFS-DIR-021] subject is a plain file; a reader that ignores sb_dirblklog fails on the folders of the other cases; right are the files as the view has them",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-32bit",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-32bit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "c9e2113fa7887a70484b3918d4b323e11702bae940212fe44a38fd31b550b9e0",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-32bit-img0.vhdx.zst",
+        "bytes": 16144,
+        "sha256": "6e7597f007e3cadc26c409723ec87fa841c9ebad6beba738a1e33216d53197ae"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-32bit.view.jsonl",
+      "bytes": 8156,
+      "sha256": "a682d761644eae3dbe778947c17c0522977a3585f8953a66792ac0f37db72899",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-32bit.view.jsonl.zst",
+        "bytes": 1718,
+        "sha256": "847d184a9d3ae546f297bad5675a1de8146ca8baea8bff1a2686053c2babab6d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-32bit.dump.txt",
+      "bytes": 25252,
+      "sha256": "d066085d861c1a2c60b1558b665f29cf1355f241ae771b75ae7ab32e36aa6dbb",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-32bit.dump.txt.zst",
+        "bytes": 3091,
+        "sha256": "333b1d05c296440dc0c0f54497c68fd2fe2ffa4183b41c43bd77fc077ef807e9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-32bit.tally.json",
+      "bytes": 35091,
+      "sha256": "95961a7218d33fad34439b628fb29d653096346936fb1d710c3e49d97abc06a2",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-32bit.tally.json.zst",
+        "bytes": 3934,
+        "sha256": "9c88673eca84d99fa18de50058e534a2f33c76c21df3f4a90d02ee005e5943e8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-088",
+        "paths": [
+          "/cases/XFS-LOG-088"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.efi.layout32",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: subject is empty in its inode before and after, and kept is whole; a reader that reads extents of 16 bytes frees wrong blocks or misses that the second intent is done, which a writer would then turn into damage",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-LOG-181",
+        "paths": [
+          "/cases/XFS-LOG-181"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.layout32",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-inode-56] refuses an inode item of 52 bytes: the mode of subject stays 644; right is 600",
+        "proven": true
+      }
+    ]
+  }
+}

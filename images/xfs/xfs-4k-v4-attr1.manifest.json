@@ -1,0 +1,168 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-v4-attr1",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-v4-attr1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "be643d96d45a84c77d298043c5ea22d8bdeab4cf6e8c980b24abd972ca1ef28f",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-attr1-img0.vhdx.zst",
+        "bytes": 12733,
+        "sha256": "457c12f5ac05f476ccbcb51a18dda234d654337adb69f43d466004dae20b4dae"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-v4-attr1.view.jsonl",
+      "bytes": 7995,
+      "sha256": "bf47490c3a9d47f037331fcfe365f8eebf0b6a51c5abd263c54be79974d8219d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-attr1.view.jsonl.zst",
+        "bytes": 1685,
+        "sha256": "94171642a8d0e5ccb70ca2f4ec5cd9c8bca9e5b59a79fd5f02a2bbb053764f63"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-v4-attr1.dump.txt",
+      "bytes": 23776,
+      "sha256": "7e80e605924bc58402158745ca8ce878294403c5407acf783905d47ed9ca20bb",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-attr1.dump.txt.zst",
+        "bytes": 2294,
+        "sha256": "6ff29314b704ab549c2503458f38ac8add756404467a6888a6779e2bed26064e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-v4-attr1.tally.json",
+      "bytes": 21619,
+      "sha256": "500701f7abac07ac2e3efbfaf85542dd5c45b88d4bff5e1294c6004ebf0da673",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-attr1.tally.json.zst",
+        "bytes": 2765,
+        "sha256": "7e0ffea003c3341c561f6c8b690716471d8dbb2d2071e970a207666401a47908"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-SB-012",
+        "path": "volume",
+        "field": "xfs:geometry",
+        "value": {
+          "blocksize": 4096,
+          "rtextsize": 1,
+          "agblocks": 19200,
+          "agcount": 4,
+          "logblocks": 16384,
+          "sectsize": 1024,
+          "inodesize": 512,
+          "imaxpct": 25,
+          "datablocks": 76800,
+          "rtblocks": 0,
+          "rtextents": 0,
+          "logstart": 65540,
+          "sunit": 0,
+          "swidth": 0,
+          "flags": [
+            "attr",
+            "nlink",
+            "ialign",
+            "extflg",
+            "dirv2",
+            "logv2",
+            "sector"
+          ],
+          "logsectsize": 1024,
+          "rtsectsize": 4096,
+          "dirblocksize": 4096,
+          "logsunit": 4096,
+          "rgextents": 0,
+          "rgcount": 0,
+          "rtstart": 0,
+          "rtreserved": 0
+        }
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-ATTR-066",
+        "paths": [
+          "/cases/XFS-ATTR-066"
+        ],
+        "holds": "xfs:sb.version=4 & !xfs:sb.features2_bit.attr2 & xfs:xattr.count>0 & !xfs:inode.internal | xfs:sb.version=4 & xfs:sb.features2_bit.attr2 & xfs:xattr.count>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "a reader that places the attribute fork by the size of the data fork (after its records): it reads the attributes of subject-a and subject-b at the wrong bytes; right is di_forkoff, the same for both",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-012",
+        "volume": true,
+        "holds": "xfs:sb.version=4 & !xfs:sb.features2_bit.lazysbcount",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "nothing differs after a clean unmount: a reader that sums the group counters, or takes those of the superblock, gets the same free space",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-SB-013",
+        "paths": [
+          "/cases/XFS-SB-013"
+        ],
+        "holds": "xfs:sb.version=4 & !xfs:sb.features2_bit.attr2",
+        "result": "reads-as-valid",
+        "mistake": "[attr2-only] a reader that requires the ATTR2 bit, or takes it for the sign that attributes exist, loses the attribute of subject; right are the files as the view has them",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

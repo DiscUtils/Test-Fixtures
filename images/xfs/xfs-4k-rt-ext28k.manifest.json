@@ -1,0 +1,150 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-rt-ext28k",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-rt-ext28k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "bf191176f90eb912eb61af34940abcb5da0b0bec12fcb9835c97471d9f776003",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-ext28k-img0.vhdx.zst",
+        "bytes": 16722,
+        "sha256": "451350ddf6c242cf04be90e08e2bf0f51ddfc0365163163be890734dd18aaeee"
+      }
+    },
+    {
+      "file": "xfs-4k-rt-ext28k-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 74448896,
+      "sha256": "cd713ad0021cf31b6450ae1c00a24eec5e5b80f5e3d3ea577f2cd16b1237b8b9",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-ext28k-img1.vhdx.zst",
+        "bytes": 2193749,
+        "sha256": "33de42b13c7cca9bbcdf5e4864d9533c69cdf9d6954692f80cc8d5822dee2d5e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-rt-ext28k.view.jsonl",
+      "bytes": 12308,
+      "sha256": "8c8e74f97cb609944801018a2579007bc2c3baa44e251856a27cff81821854f4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-ext28k.view.jsonl.zst",
+        "bytes": 1964,
+        "sha256": "25401760f76176b3761f089543ae6317c4e3c9bad18bc6e5574086ec00510f4e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-rt-ext28k.dump.txt",
+      "bytes": 29894,
+      "sha256": "6c0f9839d88c43232c940116bc479c2d578e45790455a899ed8f12d3e7fb69c4",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-ext28k.dump.txt.zst",
+        "bytes": 2856,
+        "sha256": "e168bce0919fca7018c1094099880ca3906b95f7cbe133170dc9209030ebb348"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-rt-ext28k.tally.json",
+      "bytes": 38567,
+      "sha256": "af25db935d0eb04bb5fb5be262512d9c751dc30488a87920465ddd34868eb271",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-ext28k.tally.json.zst",
+        "bytes": 3782,
+        "sha256": "701bb4612f463e8d7f0fa2108b6394f23d9bbe7fb8cb04e87a48ef3b7525abfd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-RT-003",
+        "paths": [
+          "/cases/XFS-RT-003"
+        ],
+        "holds": "xfs:sb.rblocks>0 & xfs:sb.rextsize>1",
+        "result": "reads-as-valid",
+        "mistake": "[rt-in-extents] takes the place of the data in extents and not in blocks: another part of the device; right are the bytes of the file. Here an extent is 7 blocks; xfs-4k-rt-split-extent and xfs-4k-rt-edit have the 16 blocks of the record",
+        "proven": true
+      },
+      {
+        "id": "XFS-RT-006",
+        "paths": [
+          "/cases/XFS-RT-006"
+        ],
+        "holds": "xfs:sb.rblocks>0 & !xfs:sb.rextsize_power_of_two",
+        "result": "reads-as-valid",
+        "mistake": "[rt-in-extents] takes the place of the data in extents and not in blocks: another part of the device; right are the bytes of the file",
+        "proven": true
+      },
+      {
+        "id": "XFS-RT-007",
+        "paths": [
+          "/cases/XFS-RT-007"
+        ],
+        "holds": "xfs:sb.rt_tail_blocks>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the blocks behind the last whole extent belong to no file",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-017",
+        "paths": [
+          "/cases/XFS-RT-017"
+        ],
+        "holds": "xfs:inode.flag.realtime & xfs:data.unwritten & xfs:data.hole_middle & !xfs:inode.internal & !xfs:sb.incompat.metadir",
+        "result": "reads-as-valid",
+        "mistake": "[unwritten] ignores the unwritten flag: returns the punched bytes in the first 57344 bytes; right is zeros",
+        "proven": true
+      }
+    ]
+  }
+}

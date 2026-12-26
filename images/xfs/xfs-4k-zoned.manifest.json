@@ -1,0 +1,181 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-zoned",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-zoned-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "7272eafd57beb0746f2350eeaf804fba0314a9fea6ebf5aa6791681f9cbca1e3",
+      "published": {
+        "path": "xfs-2/xfs-4k-zoned-img0.vhdx.zst",
+        "bytes": 19216,
+        "sha256": "6de027addb1ac0eef5df8b88b8fa1f6d497d3b8d16a3d856c422fcc39b404461"
+      }
+    },
+    {
+      "file": "xfs-4k-zoned-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "c96838c67b987959e5d12f14d147bf5e1a1ef5cb271f2ee68dae9b604da1559c",
+      "published": {
+        "path": "xfs-2/xfs-4k-zoned-img1.vhdx.zst",
+        "bytes": 238629,
+        "sha256": "6d1d3a763d275cffc9a375f633d71324aef298fc4b659250608d152eda8874c7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-zoned.view.jsonl",
+      "bytes": 18758,
+      "sha256": "4ac42f5e3b6deb71bc2e3ba6aed1c99e253acaaaf3c2bc140b5a02dbd4be7a7d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-zoned.view.jsonl.zst",
+        "bytes": 2238,
+        "sha256": "35983585cfdab036cfbe32b35b06367ed300afa82b75795aa6b90891dc954331"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-zoned.dump.txt",
+      "bytes": 46104,
+      "sha256": "5c1d3f8a4ca70dc6eacd59e0164d742e7d0494d0a9739e0ba91f363548f7689f",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-zoned.dump.txt.zst",
+        "bytes": 3913,
+        "sha256": "7be33719ff8105ee23ad061029c2e62ecfd89c6aeb26236ad4a286dcc1babbf2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-zoned.tally.json",
+      "bytes": 216139,
+      "sha256": "840ee85783478ee99acf1517df81754dc6d43e15cd475cba4a8dee03b8ced169",
+      "published": {
+        "path": "xfs-2/xfs-4k-zoned.tally.json.zst",
+        "bytes": 5603,
+        "sha256": "6cb99403036badf261ce1cacd324d73c973cccb392e4c9d229baa1d8fc844c4a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-INODE-074",
+        "volume": true,
+        "holds": "xfs:sb.incompat.zoned & xfs:inode.metatype=rtrmap & xfs:inode.used_blocks>=0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files; a checker that reads the field as the copy-on-write hint reports it",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-SB-031",
+        "paths": [
+          "/cases/XFS-SB-031"
+        ],
+        "holds": "xfs:sb.incompat.zoned",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] looks for a bitmap that is not there, or reads the file from the data device; right is the content from the realtime device",
+        "proven": true
+      },
+      {
+        "id": "XFS-ZONED-001",
+        "paths": [
+          "/cases/XFS-ZONED-001"
+        ],
+        "holds": "xfs:sb.incompat.zoned & !xfs:sb.incompat.zone_gaps & xfs:sb.rextsize=1 & xfs:rt.device=external",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] looks for a bitmap that is not there, or reads the file from the data device; right is the content from the realtime device",
+        "proven": true
+      },
+      {
+        "id": "XFS-ZONED-003",
+        "paths": [
+          "/cases/XFS-ZONED-003"
+        ],
+        "holds": "xfs:sb.incompat.zoned & xfs:sb.rtstart=0",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] looks for a bitmap that is not there, or reads the file from the data device; right is the content from the realtime device",
+        "proven": true
+      },
+      {
+        "id": "XFS-ZONED-004",
+        "paths": [
+          "/cases/XFS-ZONED-004"
+        ],
+        "holds": "xfs:sb.incompat.zoned & xfs:sb.rtreserved=0 | xfs:sb.incompat.zoned & xfs:sb.rtreserved>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: the reserve lowers the free space only",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ZONED-008",
+        "paths": [
+          "/cases/XFS-ZONED-008"
+        ],
+        "holds": "xfs:sb.incompat.zoned & !xfs:rt.bitmap_blocks & xfs:rt.rmap.records>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the bitmap and the summary, which are missing here, serve a writer",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-ZONED-009",
+        "paths": [
+          "/cases/XFS-ZONED-009"
+        ],
+        "form": "Zoned rtgroup states derived at mount: empty, partly written (open), full with all blocks used, full with freed blocks (reclaimable)",
+        "result": "reads-as-valid",
+        "mistake": "returns the old blocks of a rewritten range, or takes a full zone for damage; right are the contents of the three files",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

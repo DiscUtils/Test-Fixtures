@@ -1,0 +1,340 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-quota-one-block",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T09:39:31.655Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-quota-one-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:31.657Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:31.762Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-c4dd64d091eb",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "quota-one-bl",
+        "-K",
+        "$WORK/xfs-4k-quota-one-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:31.779Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:31.898Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:31.958Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-quota-one-block-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "uquota"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:35.491Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:34.405Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:34.603Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "uquota",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:34.695Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:34.928Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:34.935Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:35.135Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:35.148Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:35.353Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:35.395Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:35.673Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:35.746Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-quota-one-block-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "uquota",
+        "--seed",
+        "xfs-4k-quota-one-block",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:40.531Z",
+      "cases_introduced": [
+        "XFS-QUOTA-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:39:38.191Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:38.385Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "uquota",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:38.457Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:38.639Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-QUOTA-015"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:38.651Z",
+      "cases_introduced": [
+        "XFS-QUOTA-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:39:38.864Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-QUOTA-015/subject",
+        "--seed",
+        "xfs-4k-quota-one-block",
+        "--identity",
+        "/cases/XFS-QUOTA-015/subject",
+        "--ranges",
+        "0:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:39.038Z",
+      "cases_introduced": [
+        "XFS-QUOTA-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:39:39.264Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chown",
+        "5",
+        "$MOUNT/cases/XFS-QUOTA-015/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:39.279Z",
+      "cases_introduced": [
+        "XFS-QUOTA-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:39:39.487Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-QUOTA-015/second",
+        "--seed",
+        "xfs-4k-quota-one-block",
+        "--identity",
+        "/cases/XFS-QUOTA-015/second",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:39.699Z",
+      "cases_introduced": [
+        "XFS-QUOTA-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:39:39.909Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chown",
+        "29",
+        "$MOUNT/cases/XFS-QUOTA-015/second"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:39.917Z",
+      "cases_introduced": [
+        "XFS-QUOTA-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:39:40.143Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:40.161Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:40.409Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:39:40.449Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:39:40.702Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "9f7503087deea7e822a3555e4751c231f1ce3f75b0fb2d9bd952a1a855c12cad"
+}

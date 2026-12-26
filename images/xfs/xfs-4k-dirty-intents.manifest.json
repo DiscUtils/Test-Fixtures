@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-intents",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-intents-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "1000095157084ab30cd5ff868251ca4b2ceb8d2d46298aa35df1e57e2a38f588",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-intents-img0.vhdx.zst",
+        "bytes": 18114,
+        "sha256": "36567add14b09d434c4593dea9c2c4c68f11c3a4e7f10d9135446dcb77bd2cbd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-intents.view.jsonl",
+      "bytes": 13354,
+      "sha256": "ddc11ef60150b63fdab3c9b23d272122aca05a132d788738a79b302c6f7536f0",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-intents.view.jsonl.zst",
+        "bytes": 2150,
+        "sha256": "b8207c75b3d9f325cfb43e7fac3b54bf16da57e526f4788e9a4eda4a4e6cd161"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-intents.dump.txt",
+      "bytes": 35545,
+      "sha256": "78b8d1adbbf8ee9b1bff6a9e545e4219f5f327b6786b16483f926e59c8d541e7",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-intents.dump.txt.zst",
+        "bytes": 3485,
+        "sha256": "48320a3e3c755bce0cfaf8b61d0d05a13a550289425dcc256f6a5d6075f401c4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-intents.tally.json",
+      "bytes": 46583,
+      "sha256": "ce1b4d2ee47a3c864b5406d960a49fa3248b00247453d441bddcdc682bc936f1",
+      "published": {
+        "path": "xfs-1/xfs-4k-dirty-intents.tally.json.zst",
+        "bytes": 4259,
+        "sha256": "26989bb430ac96a3d0f543f0f6e4770f186fb07675aa668a2c1a0d76bb04d471"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize",
+      {
+        "case": "XFS-LOG-099",
+        "path": "/cases/XFS-LOG-099/g",
+        "field": "ctime"
+      }
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-098",
+        "paths": [
+          "/cases/XFS-LOG-098"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.efi>0 & xfs:log.item.bui>0 & xfs:log.tx.committed>=2",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-intents] does not finish the pending intents after the replay: the file's data stays at offset 0; right is offset 16384, and zeros before it. The log holds the free of the file's two last blocks first, then the unmap and the map of the other two, in three transactions",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-099",
+        "paths": [
+          "/cases/XFS-LOG-099"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.open.efi>0 & xfs:log.open.rui>0 | xfs:log.state=dirty & xfs:log.open.rui>0 & xfs:log.open.cui>0 | xfs:log.state=dirty & xfs:log.open.bui>0 & xfs:log.open.rui>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-intents] does not finish the pending intents after the replay: f's data stays at offset 0 (right: offset 16384), g has no user.new, h and i keep their own bytes (right: each has the other's); what the free, reverse map and reference count intents change no reader of files sees",
+        "proven": true
+      }
+    ]
+  }
+}

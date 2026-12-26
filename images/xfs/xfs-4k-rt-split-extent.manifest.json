@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-rt-split-extent",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-rt-split-extent-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "4c453adf0deb1b7a6f53637a385194570ecd8e13260eb99a9d68e0896c567bfd",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-split-extent-img0.vhdx.zst",
+        "bytes": 12928,
+        "sha256": "cb168841dd980d0de15fdca8c93c481bcda0841852964691740714c184062f1b"
+      }
+    },
+    {
+      "file": "xfs-4k-rt-split-extent-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "dea99895e345f641caa83eb89ff67e1453a3b92d5651b2b21cc00706ed5ad788",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-split-extent-img1.vhdx.zst",
+        "bytes": 4824,
+        "sha256": "b4c1d7a752cff24003bae2cde12354060114487ed8c26939f3662304a034c594"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-rt-split-extent.view.jsonl",
+      "bytes": 5137,
+      "sha256": "8c9e15f9e08d529dbea316bcff9ff186fb383ea318a915c615292619b66437d2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-split-extent.view.jsonl.zst",
+        "bytes": 1413,
+        "sha256": "15b0181bc211e7dbe7ab8efdafe7431f27097a5dcc1d22da6c78d63a6ab67c07"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-rt-split-extent.dump.txt",
+      "bytes": 19111,
+      "sha256": "19cd21a28019d340f346b11251296a7ca5f089ad7a95d66bc8e13d1e7b83c54b",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-split-extent.dump.txt.zst",
+        "bytes": 2298,
+        "sha256": "ffe3bd304bc160f2f9986b3f0ba70368fe078903e7cc4e65a329ba29df3237ce"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-rt-split-extent.tally.json",
+      "bytes": 24136,
+      "sha256": "1700605fed105cedb4b3f1f1f3246f335ff22209c6d060cd4b7525ef27211885",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-split-extent.tally.json.zst",
+        "bytes": 3251,
+        "sha256": "f966fa9118e70d2bca7434cc71fb35c5348f2f2f6c459e7542ace7b0677a0c24"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-RT-057",
+        "paths": [
+          "/cases/XFS-RT-057"
+        ],
+        "holds": "xfs:inode.flag.realtime & xfs:data.rt_extent_split & xfs:data.beyond_eof & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "wants every record of a realtime file to fill whole realtime extents and refuses the file; right are its first 4096 bytes",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

@@ -1,0 +1,423 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-rtgroups",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-rtgroups-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "893a70746c8323becd34ddc022bc7ee66befb6e17dc13e3fd2a1c8d67d11eaa6",
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups-img0.vhdx.zst",
+        "bytes": 26420,
+        "sha256": "1190f8887bbc937c2676cb0e788f03afa837972ad3cc7cdc238ccc9f3b67d1cc"
+      }
+    },
+    {
+      "file": "xfs-4k-rtgroups-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "3bc324995a5fb253856c36890cdd57b70848cc8ef41d0569d6c65160d5e6959f",
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups-img1.vhdx.zst",
+        "bytes": 10433,
+        "sha256": "a4dd4ec2a0acde2261c52cb38b7d608cdb43220df64d78522a42f021d6d52b3c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-rtgroups.view.jsonl",
+      "bytes": 41117,
+      "sha256": "e4df31e3988c7c038a1fec3a8b4f6dbb6851343fe1989b1774e1a360a96fcebf",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups.view.jsonl.zst",
+        "bytes": 3982,
+        "sha256": "57334d47722a3ad56217ae803ba76316d95428243ecd2f53dd5d13a1d5140f6e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-rtgroups.dump.txt",
+      "bytes": 83344,
+      "sha256": "3bc5a36018d3a6e51bc1f57d95b6a46bac70b853a983c176d35c55b2842f00e2",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups.dump.txt.zst",
+        "bytes": 5066,
+        "sha256": "c163d29614a350c539ca5fcb5090b63a22fd794a2410d39fdac0a3fe5094c065"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-rtgroups.tally.json",
+      "bytes": 164124,
+      "sha256": "42de6732ebc82cb501d48f8939670bd238980aa01d81137a13c0504ead98fadb",
+      "published": {
+        "path": "xfs-2/xfs-4k-rtgroups.tally.json.zst",
+        "bytes": 7297,
+        "sha256": "153f4fa88807ab2f0073852701974b4fbd2a61199e17fef4cd22f41a8fcda742"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-ATTR-044",
+        "paths": [
+          "/cases/XFS-ATTR-044"
+        ],
+        "holds": "xfs:inode.type=symlink & xfs:xattr.count>0 & !xfs:inode.internal | xfs:inode.type=chardev & xfs:xattr.count>0 & !xfs:inode.internal | xfs:inode.flag.realtime & xfs:xattr.count>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device, and the attribute user.r from the inode",
+        "proven": true
+      },
+      {
+        "id": "XFS-BMAP-026",
+        "paths": [
+          "/cases/XFS-BMAP-026"
+        ],
+        "holds": "xfs:inode.flag.realtime & xfs:data.count>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device",
+        "proven": true
+      },
+      {
+        "id": "XFS-INODE-020",
+        "volume": true,
+        "holds": "xfs:inode.format=meta_btree",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[list-metadata] walks the inode trees and lists the files with this fork format as the user's; right are the files as the view has them",
+        "proven": true
+      },
+      {
+        "id": "XFS-INODE-032",
+        "paths": [
+          "/cases/XFS-INODE-032"
+        ],
+        "holds": "xfs:inode.type=file & xfs:inode.flag.realtime & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device",
+        "proven": true
+      },
+      {
+        "id": "XFS-METADIR-005",
+        "paths": [
+          "/cases/XFS-METADIR-005"
+        ],
+        "holds": "xfs:sb.incompat.metadir & xfs:sb.rgcount>=1 & xfs:rt.groups",
+        "result": "reads-as-valid",
+        "mistake": "[list-metadata] walks the inode trees and lists the group files as the user's; right are the files as the view has them",
+        "proven": true
+      },
+      {
+        "id": "XFS-METADIR-010",
+        "volume": true,
+        "holds": "xfs:inode.flag2.metadata & xfs:inode.type=file & xfs:inode.mode=32768",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "nothing differs for the files: a checker that expects other flags, mode or type on these inodes reports them",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-METADIR-016",
+        "volume": true,
+        "holds": "xfs:inode.metatype=rtbitmap",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: the bitmap only guides allocation; a writer that reads it wrongly hands out used space",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-METADIR-017",
+        "volume": true,
+        "holds": "xfs:inode.metatype=rtsummary",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: the summary only guides allocation; a checker that computes it wrongly reports it",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-METADIR-018",
+        "volume": true,
+        "holds": "xfs:inode.metatype=rtrmap & xfs:inode.format=meta_btree",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: a checker that reads the realtime reverse map wrongly reports it",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-METADIR-019",
+        "volume": true,
+        "holds": "xfs:inode.metatype=rtrefcount & xfs:inode.format=meta_btree",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "nothing differs for the files: a writer that ignores the realtime reference counts would free or overwrite shared blocks",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-METADIR-021",
+        "volume": true,
+        "holds": "xfs:inode.format=meta_btree & xfs:inode.metatype=rtrmap | xfs:inode.format=meta_btree & xfs:inode.metatype=rtrefcount",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "a reader that refuses this fork format refuses the volume; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-METADIR-034",
+        "volume": true,
+        "holds": "xfs:inode.metatype=rtbitmap & xfs:inode.projid>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: a checker that expects project number 0 on a metadata inode reports these",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-REFLINK-035",
+        "paths": [
+          "/cases/XFS-REFLINK-035"
+        ],
+        "holds": "xfs:inode.flag.realtime & xfs:inode.flag2.reflink & xfs:rt.refcount.shared>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] reads both files from the data device: other bytes; right is the shared content, and the copy's own bytes at 16384",
+        "proven": true
+      },
+      {
+        "id": "XFS-RT-013",
+        "paths": [
+          "/cases/XFS-RT-013"
+        ],
+        "holds": "xfs:rt.bitmap_header & xfs:rt.summary_header",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the bitmap and the summary serve a writer; a reader finds the data by the file's map",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-014",
+        "paths": [
+          "/cases/XFS-RT-014"
+        ],
+        "holds": "xfs:rt.bitmap_header",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the bitmap and the summary serve a writer; a reader finds the data by the file's map",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-019",
+        "paths": [
+          "/cases/XFS-RT-019"
+        ],
+        "holds": "xfs:sb.incompat.metadir & xfs:sb.rgcount>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the groups lie behind each other without a gap, so a reader that does not know them and counts straight through finds the same blocks",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-021",
+        "paths": [
+          "/cases/XFS-RT-021"
+        ],
+        "holds": "xfs:sb.rgcount>=2 & xfs:sb.last_rtgroup_short",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for this file: a checker or writer that takes every group for full size finds blocks behind the end of the last group",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-022",
+        "paths": [
+          "/cases/XFS-RT-022"
+        ],
+        "holds": "xfs:sb.rgcount>=1 & xfs:sb.rgblocks_power_of_two",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for this file: with a power-of-two group size a block number splits the same by shift and by division; a checker that computes another shift reports it",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-027",
+        "volume": true,
+        "holds": "xfs:sb.rgcount>=1 & xfs:rt.groups",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: a checker that expects other inodes per group reports them",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-029",
+        "paths": [
+          "/cases/XFS-RT-029"
+        ],
+        "holds": "xfs:rt.sb.magic_ok",
+        "result": "reads-as-valid",
+        "mistake": "a reader that allocates or checks the rt superblock block as file space, or refuses its magic, fails on the volume; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-RT-030",
+        "paths": [
+          "/cases/XFS-RT-030"
+        ],
+        "holds": "xfs:rt.sb.crc_ok & xfs:rt.sb.uuid_matches & xfs:rt.sb.label_matches & xfs:rt.sb.meta_uuid_matches",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for this file: a checker that compares the rt superblock with the wrong fields reports a mismatch",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-031",
+        "paths": [
+          "/cases/XFS-RT-031"
+        ],
+        "holds": "xfs:rt.sb.label & xfs:rt.sb.label_matches",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for this file: a reader that takes the label from the rt superblock gets the same name; a tool that relabels only the data superblock leaves a mismatch the driver refuses",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-033",
+        "volume": true,
+        "holds": "xfs:rt.rmap.in_inode",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "nothing differs for the files: a checker that reads the inode root of the reverse map wrongly reports it",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-035",
+        "paths": [
+          "/cases/XFS-RT-035"
+        ],
+        "holds": "xfs:rt.rmap.written & xfs:rt.rmap.shared & xfs:rt.rmap.unwritten",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: a checker that drops the unwritten bit or one of two owners reports a mismatch",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-036",
+        "volume": true,
+        "holds": "xfs:rt.rmap.owner_fs",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: a checker that takes the record of the rt superblock for a file reports it",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-040",
+        "volume": true,
+        "holds": "xfs:rt.refcount.shared>0 | xfs:rt.refcount.cow>0 | xfs:rt.refcount.refcount_max=4294967295",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "nothing differs for the files: a writer that ignores the reference count frees or overwrites shared blocks",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-RT-049",
+        "paths": [
+          "/cases/XFS-RT-049"
+        ],
+        "holds": "xfs:inode.type=dir & xfs:inode.flag.rtinherit & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[flags-in-a-row] numbers the inode flags without the gap: the folder shows another flag; right is the one that makes new files realtime ones",
+        "proven": true
+      },
+      {
+        "id": "XFS-RT-051",
+        "paths": [
+          "/cases/XFS-RT-051"
+        ],
+        "holds": "xfs:data.rt_group_max>=1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[realtime] reads the file from the data device: other bytes; right is the content from a later realtime group (dropping the group bits reads group 0)",
+        "proven": true
+      },
+      {
+        "id": "XFS-RT-053",
+        "paths": [
+          "/cases/XFS-RT-053"
+        ],
+        "holds": "xfs:rt.rmap.root_empty",
+        "result": "reads-as-valid",
+        "mistake": "the group added by growing holds nothing; a reader that refuses an inode root with no records refuses the volume; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-RT-054",
+        "volume": true,
+        "holds": "xfs:rt.refcount.root_empty",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "a reader that refuses an inode root with no records refuses the volume; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-059",
+        "paths": [
+          "/cases/XFS-SB-059"
+        ],
+        "holds": "xfs:sb.incompat.metadir & !xfs:sb.incompat.zoned & xfs:sb.rgcount>0 | xfs:sb.incompat.zoned & xfs:sb.rgcount>0",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: the groups lie behind each other without a gap, so a reader that does not know them and counts straight through finds the same blocks",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

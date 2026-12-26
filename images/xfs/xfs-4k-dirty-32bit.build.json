@@ -1,0 +1,418 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-dirty-32bit",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T14:41:42.818Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-dirty-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:42.818Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:42.878Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-9035f53595db",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "dirty-32bit",
+        "-K",
+        "$WORK/xfs-4k-dirty-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:43.328Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:43.403Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:43.456Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirty-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:46.379Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:45.727Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:45.896Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:45.956Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:46.112Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:46.118Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:46.278Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:46.290Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:46.441Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:46.462Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:46.490Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:46.562Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirty-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-dirty-32bit",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:51.074Z",
+      "cases_introduced": [
+        "XFS-LOG-088",
+        "XFS-LOG-181"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:41:48.959Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:49.160Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:49.230Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:49.474Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-181",
+        "$MOUNT/cases/XFS-LOG-088"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:49.487Z",
+      "cases_introduced": [
+        "XFS-LOG-181",
+        "XFS-LOG-088"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:41:49.691Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-181/subject",
+        "--seed",
+        "xfs-4k-dirty-32bit",
+        "--identity",
+        "/cases/XFS-LOG-181/subject",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:49.838Z",
+      "cases_introduced": [
+        "XFS-LOG-181"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:41:50.009Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chmod",
+        "644",
+        "$MOUNT/cases/XFS-LOG-181/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:50.013Z",
+      "cases_introduced": [
+        "XFS-LOG-181"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:41:50.162Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-088/subject",
+        "--seed",
+        "xfs-4k-dirty-32bit",
+        "--identity",
+        "/cases/XFS-LOG-088/subject",
+        "--ranges",
+        "0:4096,8192:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:50.296Z",
+      "cases_introduced": [
+        "XFS-LOG-088"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:41:50.459Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-088/kept",
+        "--seed",
+        "xfs-4k-dirty-32bit",
+        "--identity",
+        "/cases/XFS-LOG-088/kept",
+        "--ranges",
+        "0:4096,8192:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:50.616Z",
+      "cases_introduced": [
+        "XFS-LOG-088"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:41:50.802Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:50.819Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:51.007Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:51.042Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:51.195Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T14:41:51.403Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-LOG-181/subject",
+        "--crc",
+        "recompute",
+        "gen=4098",
+        "$WORK/xfs-4k-dirty-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:51.505Z",
+      "cases_introduced": [
+        "XFS-LOG-181"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:41:51.567Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "log-append",
+        "[{\"tid\":2,\"items\":[[{\"join\":[{\"le\":\"HHIHHQ\",\"v\":[4667,2,1,0,0,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-181/subject'))>>18)*19200+((((ino('/cases/XFS-LOG-181/subject'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-181/subject'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,4098,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c119035f53595db\"}]}]]},{\"tid\":3,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,3]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',1)\",1]}]}]]},{\"tid\":4,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]},{\"tid\":5,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4663,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]}]",
+        "$WORK/xfs-4k-dirty-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:51.746Z",
+      "cases_introduced": [
+        "XFS-LOG-181",
+        "XFS-LOG-088"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:41:51.829Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-LOG-088/subject",
+        "--crc",
+        "recompute",
+        "size=0",
+        "nblocks=0",
+        "big_nextents=0",
+        "$WORK/xfs-4k-dirty-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:41:51.921Z",
+      "cases_introduced": [
+        "XFS-LOG-088"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:41:51.996Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-LOG-181/subject --crc recompute gen=4098 $WORK/xfs-4k-dirty-32bit-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py log-append [{\"tid\":2,\"items\":[[{\"join\":[{\"le\":\"HHIHHQ\",\"v\":[4667,2,1,0,0,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-181/subject'))>>18)*19200+((((ino('/cases/XFS-LOG-181/subject'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-181/subject'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,4098,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c119035f53595db\"}]}]]},{\"tid\":3,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,3]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',1)\",1]}]}]]},{\"tid\":4,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]},{\"tid\":5,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4663,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]}] $WORK/xfs-4k-dirty-32bit-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-LOG-088/subject --crc recompute size=0 nblocks=0 big_nextents=0 $WORK/xfs-4k-dirty-32bit-img0.dd",
+      "cases_introduced": [
+        "XFS-LOG-088",
+        "XFS-LOG-181"
+      ]
+    }
+  ],
+  "design": "3a08935a95ff1d5cbd25f924f315c7f9694f5a22f2a262573ece2c71a40ff936"
+}

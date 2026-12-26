@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-log-append-reuse",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-log-append-reuse-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "ce7fe2b1d07ed66d8828bc99cc1801e0d21cfe41b51473aff3dd2e60daa7cc50",
+      "published": {
+        "path": "xfs-3/xfs-4k-log-append-reuse-img0.vhdx.zst",
+        "bytes": 15467,
+        "sha256": "8345bfd604f44f2723ab73d79cd026abe6f9ab62bcc59f910e7576656e8d1d53"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-log-append-reuse.view.jsonl",
+      "bytes": 6945,
+      "sha256": "6d3f702f0a1c396b540381cd0c7fbae7b235da70091b40fb9e11502ec8c9171f",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-4k-log-append-reuse.view.jsonl.zst",
+        "bytes": 1580,
+        "sha256": "add03a401dcc56c3cdcbbbf13223a07375a07573d107ade416c30cbb13b0ceb3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-log-append-reuse.dump.txt",
+      "bytes": 23313,
+      "sha256": "64cdf8bae1cfbe90eda70b21c2fb2ad6b6622aca7601be93f406e25d024907b5",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-4k-log-append-reuse.dump.txt.zst",
+        "bytes": 2830,
+        "sha256": "7ab97e4d0721cd62743f3e3930177a8b7649e45e116a482e01acca5608e142d7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-log-append-reuse.tally.json",
+      "bytes": 33076,
+      "sha256": "83f46f47efc42ee41106cd444649d231377a4606035be99c4fcf820fbc6f1b40",
+      "published": {
+        "path": "xfs-3/xfs-4k-log-append-reuse.tally.json.zst",
+        "bytes": 3783,
+        "sha256": "8190ab7a35252db33bcb6bc6005be1f4e0ea1bd407a56beec9c5a1522158c3b6"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-271",
+        "paths": [
+          "/cases/XFS-LOG-271"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.flag.cancel>0 & xfs:log.buf.type.symlink",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-cancel] writes the logged block although a later transaction cancels it: the file's first 128 bytes are a link block's; right is the file as it was",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-272",
+        "paths": [
+          "/cases/XFS-LOG-272"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.open.bui>0 & xfs:log.bui.unwritten",
+        "result": "reads-as-valid",
+        "mistake": "[log-bui-written] maps the blocks as if they had data: the old bytes at offset 16384; right is zeros in the whole file",
+        "proven": true
+      }
+    ]
+  }
+}

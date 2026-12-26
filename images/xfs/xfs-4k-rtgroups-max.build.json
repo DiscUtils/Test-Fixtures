@@ -1,0 +1,335 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-rtgroups-max",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T06:20:10.667Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1500M",
+        "$WORK/xfs-4k-rtgroups-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:10.668Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:10.773Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "64M",
+        "$WORK/xfs-4k-rtgroups-max-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:10.774Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:10.915Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-0000000000a4,metadir=1",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512",
+        "-l",
+        "internal=1,version=2,size=64m",
+        "-r",
+        "rtdev=$WORK/xfs-4k-rtgroups-max-img1.dd,rgsize=8796093018112",
+        "-n",
+        "size=4096,ftype=1,parent=1",
+        "-L",
+        "rtgroups-max",
+        "-K",
+        "$WORK/xfs-4k-rtgroups-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:11.724Z",
+      "cases_introduced": [
+        "XFS-RT-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T06:20:11.906Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: xfs-4k-rtgroups-max-img1.dd realtime"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:12.095Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-rtgroups-max-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-rtgroups-max-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "rtdev=/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:19.549Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:17.697Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:18.420Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:18.478Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:18.924Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:18.935Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:19.330Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:19.354Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:19.799Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:19.836Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:19.882Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:19.963Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-rtgroups-max-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-rtgroups-max-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "rtdev=/dev/vdb",
+        "--seed",
+        "xfs-4k-rtgroups-max",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:21:14.796Z",
+      "cases_introduced": [
+        "XFS-RT-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T06:20:25.665Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:26.671Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:26.812Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:20:27.428Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-RT-025"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:27.459Z",
+      "cases_introduced": [
+        "XFS-RT-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T06:20:28.860Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/XFS-RT-025/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:28.925Z",
+      "cases_introduced": [
+        "XFS-RT-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T06:20:30.984Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +r",
+        "$MOUNT/cases/XFS-RT-025/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:31.193Z",
+      "cases_introduced": [
+        "XFS-RT-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T06:20:37.264Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-RT-025/subject",
+        "--seed",
+        "xfs-4k-rtgroups-max",
+        "--identity",
+        "/cases/XFS-RT-025/subject",
+        "--ranges",
+        "0:81920"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:20:46.127Z",
+      "cases_introduced": [
+        "XFS-RT-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T06:20:56.557Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:21:01.480Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:21:09.449Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T06:21:09.822Z"
+    },
+    {
+      "timestamp": "2026-12-22T06:21:15.030Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    }
+  ]
+}

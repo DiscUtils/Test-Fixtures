@@ -1,0 +1,489 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-edit-orphans",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T08:22:49.228Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-edit-orphans-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:49.229Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:49.333Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-b6d417cbb397",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "edit-orphans",
+        "-K",
+        "$WORK/xfs-4k-edit-orphans-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:49.347Z",
+      "cases_introduced": [
+        "XFS-INODE-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:22:49.453Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-edit-orphans-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:52.803Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:51.933Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:52.116Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:52.196Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:52.505Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:52.515Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:52.736Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:52.750Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:52.928Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:52.950Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:52.979Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:53.065Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-edit-orphans-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-edit-orphans",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:57.208Z",
+      "cases_introduced": [
+        "XFS-INODE-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:22:55.844Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:56.089Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:56.154Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:56.418Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-INODE-055"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:56.430Z",
+      "cases_introduced": [
+        "XFS-INODE-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:22:56.635Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-055/subject",
+        "--seed",
+        "xfs-4k-edit-orphans",
+        "--identity",
+        "/cases/XFS-INODE-055/subject",
+        "--ranges",
+        "0:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:56.789Z",
+      "cases_introduced": [
+        "XFS-INODE-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:22:56.965Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/XFS-INODE-055/f000",
+        "$MOUNT/cases/XFS-INODE-055/f001",
+        "$MOUNT/cases/XFS-INODE-055/f002",
+        "$MOUNT/cases/XFS-INODE-055/f003",
+        "$MOUNT/cases/XFS-INODE-055/f004",
+        "$MOUNT/cases/XFS-INODE-055/f005",
+        "$MOUNT/cases/XFS-INODE-055/f006",
+        "$MOUNT/cases/XFS-INODE-055/f007",
+        "$MOUNT/cases/XFS-INODE-055/f008",
+        "$MOUNT/cases/XFS-INODE-055/f009",
+        "$MOUNT/cases/XFS-INODE-055/f010",
+        "$MOUNT/cases/XFS-INODE-055/f011",
+        "$MOUNT/cases/XFS-INODE-055/f012",
+        "$MOUNT/cases/XFS-INODE-055/f013",
+        "$MOUNT/cases/XFS-INODE-055/f014",
+        "$MOUNT/cases/XFS-INODE-055/f015",
+        "$MOUNT/cases/XFS-INODE-055/f016",
+        "$MOUNT/cases/XFS-INODE-055/f017",
+        "$MOUNT/cases/XFS-INODE-055/f018",
+        "$MOUNT/cases/XFS-INODE-055/f019",
+        "$MOUNT/cases/XFS-INODE-055/f020",
+        "$MOUNT/cases/XFS-INODE-055/f021",
+        "$MOUNT/cases/XFS-INODE-055/f022",
+        "$MOUNT/cases/XFS-INODE-055/f023",
+        "$MOUNT/cases/XFS-INODE-055/f024",
+        "$MOUNT/cases/XFS-INODE-055/f025",
+        "$MOUNT/cases/XFS-INODE-055/f026",
+        "$MOUNT/cases/XFS-INODE-055/f027",
+        "$MOUNT/cases/XFS-INODE-055/f028",
+        "$MOUNT/cases/XFS-INODE-055/f029",
+        "$MOUNT/cases/XFS-INODE-055/f030",
+        "$MOUNT/cases/XFS-INODE-055/f031",
+        "$MOUNT/cases/XFS-INODE-055/f032",
+        "$MOUNT/cases/XFS-INODE-055/f033",
+        "$MOUNT/cases/XFS-INODE-055/f034",
+        "$MOUNT/cases/XFS-INODE-055/f035",
+        "$MOUNT/cases/XFS-INODE-055/f036",
+        "$MOUNT/cases/XFS-INODE-055/f037",
+        "$MOUNT/cases/XFS-INODE-055/f038",
+        "$MOUNT/cases/XFS-INODE-055/f039",
+        "$MOUNT/cases/XFS-INODE-055/f040",
+        "$MOUNT/cases/XFS-INODE-055/f041",
+        "$MOUNT/cases/XFS-INODE-055/f042",
+        "$MOUNT/cases/XFS-INODE-055/f043",
+        "$MOUNT/cases/XFS-INODE-055/f044",
+        "$MOUNT/cases/XFS-INODE-055/f045",
+        "$MOUNT/cases/XFS-INODE-055/f046",
+        "$MOUNT/cases/XFS-INODE-055/f047",
+        "$MOUNT/cases/XFS-INODE-055/f048",
+        "$MOUNT/cases/XFS-INODE-055/f049",
+        "$MOUNT/cases/XFS-INODE-055/f050",
+        "$MOUNT/cases/XFS-INODE-055/f051",
+        "$MOUNT/cases/XFS-INODE-055/f052",
+        "$MOUNT/cases/XFS-INODE-055/f053",
+        "$MOUNT/cases/XFS-INODE-055/f054",
+        "$MOUNT/cases/XFS-INODE-055/f055",
+        "$MOUNT/cases/XFS-INODE-055/f056",
+        "$MOUNT/cases/XFS-INODE-055/f057",
+        "$MOUNT/cases/XFS-INODE-055/f058",
+        "$MOUNT/cases/XFS-INODE-055/f059",
+        "$MOUNT/cases/XFS-INODE-055/f060",
+        "$MOUNT/cases/XFS-INODE-055/f061",
+        "$MOUNT/cases/XFS-INODE-055/f062",
+        "$MOUNT/cases/XFS-INODE-055/f063",
+        "$MOUNT/cases/XFS-INODE-055/f064",
+        "$MOUNT/cases/XFS-INODE-055/f065",
+        "$MOUNT/cases/XFS-INODE-055/f066",
+        "$MOUNT/cases/XFS-INODE-055/f067",
+        "$MOUNT/cases/XFS-INODE-055/f068",
+        "$MOUNT/cases/XFS-INODE-055/f069",
+        "$MOUNT/cases/XFS-INODE-055/f070",
+        "$MOUNT/cases/XFS-INODE-055/f071",
+        "$MOUNT/cases/XFS-INODE-055/f072",
+        "$MOUNT/cases/XFS-INODE-055/f073",
+        "$MOUNT/cases/XFS-INODE-055/f074",
+        "$MOUNT/cases/XFS-INODE-055/f075",
+        "$MOUNT/cases/XFS-INODE-055/f076",
+        "$MOUNT/cases/XFS-INODE-055/f077",
+        "$MOUNT/cases/XFS-INODE-055/f078",
+        "$MOUNT/cases/XFS-INODE-055/f079",
+        "$MOUNT/cases/XFS-INODE-055/f080",
+        "$MOUNT/cases/XFS-INODE-055/f081",
+        "$MOUNT/cases/XFS-INODE-055/f082",
+        "$MOUNT/cases/XFS-INODE-055/f083",
+        "$MOUNT/cases/XFS-INODE-055/f084",
+        "$MOUNT/cases/XFS-INODE-055/f085",
+        "$MOUNT/cases/XFS-INODE-055/f086",
+        "$MOUNT/cases/XFS-INODE-055/f087",
+        "$MOUNT/cases/XFS-INODE-055/f088",
+        "$MOUNT/cases/XFS-INODE-055/f089",
+        "$MOUNT/cases/XFS-INODE-055/f090",
+        "$MOUNT/cases/XFS-INODE-055/f091",
+        "$MOUNT/cases/XFS-INODE-055/f092",
+        "$MOUNT/cases/XFS-INODE-055/f093",
+        "$MOUNT/cases/XFS-INODE-055/f094",
+        "$MOUNT/cases/XFS-INODE-055/f095",
+        "$MOUNT/cases/XFS-INODE-055/f096",
+        "$MOUNT/cases/XFS-INODE-055/f097",
+        "$MOUNT/cases/XFS-INODE-055/f098",
+        "$MOUNT/cases/XFS-INODE-055/f099",
+        "$MOUNT/cases/XFS-INODE-055/f100",
+        "$MOUNT/cases/XFS-INODE-055/f101",
+        "$MOUNT/cases/XFS-INODE-055/f102",
+        "$MOUNT/cases/XFS-INODE-055/f103",
+        "$MOUNT/cases/XFS-INODE-055/f104",
+        "$MOUNT/cases/XFS-INODE-055/f105",
+        "$MOUNT/cases/XFS-INODE-055/f106",
+        "$MOUNT/cases/XFS-INODE-055/f107",
+        "$MOUNT/cases/XFS-INODE-055/f108",
+        "$MOUNT/cases/XFS-INODE-055/f109",
+        "$MOUNT/cases/XFS-INODE-055/f110",
+        "$MOUNT/cases/XFS-INODE-055/f111",
+        "$MOUNT/cases/XFS-INODE-055/f112",
+        "$MOUNT/cases/XFS-INODE-055/f113",
+        "$MOUNT/cases/XFS-INODE-055/f114",
+        "$MOUNT/cases/XFS-INODE-055/f115",
+        "$MOUNT/cases/XFS-INODE-055/f116",
+        "$MOUNT/cases/XFS-INODE-055/f117",
+        "$MOUNT/cases/XFS-INODE-055/f118",
+        "$MOUNT/cases/XFS-INODE-055/f119",
+        "$MOUNT/cases/XFS-INODE-055/f120",
+        "$MOUNT/cases/XFS-INODE-055/f121",
+        "$MOUNT/cases/XFS-INODE-055/f122",
+        "$MOUNT/cases/XFS-INODE-055/f123",
+        "$MOUNT/cases/XFS-INODE-055/f124",
+        "$MOUNT/cases/XFS-INODE-055/f125",
+        "$MOUNT/cases/XFS-INODE-055/f126",
+        "$MOUNT/cases/XFS-INODE-055/f127",
+        "$MOUNT/cases/XFS-INODE-055/f128",
+        "$MOUNT/cases/XFS-INODE-055/f129"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:56.974Z",
+      "cases_introduced": [
+        "XFS-INODE-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:22:57.169Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:57.191Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:57.381Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:57.412Z"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:57.433Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T08:22:57.709Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-INODE-055/f000",
+        "--crc",
+        "recompute",
+        "+16:4=0",
+        "+96:4=ino(\"/cases/XFS-INODE-055/f064\")",
+        "$WORK/xfs-4k-edit-orphans-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:57.815Z",
+      "cases_introduced": [
+        "XFS-INODE-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:22:57.926Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-INODE-055/f064",
+        "--crc",
+        "recompute",
+        "+16:4=0",
+        "$WORK/xfs-4k-edit-orphans-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:58.038Z",
+      "cases_introduced": [
+        "XFS-INODE-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:22:58.139Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "agi:0",
+        "--crc",
+        "recompute",
+        "unlinked[5]=ino(\"/cases/XFS-INODE-055/f000\")",
+        "$WORK/xfs-4k-edit-orphans-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T08:22:58.254Z",
+      "cases_introduced": [
+        "XFS-INODE-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T08:22:58.379Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-INODE-055/f000 --crc recompute +16:4=0 +96:4=ino(\"/cases/XFS-INODE-055/f064\") $WORK/xfs-4k-edit-orphans-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-INODE-055/f064 --crc recompute +16:4=0 $WORK/xfs-4k-edit-orphans-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set agi:0 --crc recompute unlinked[5]=ino(\"/cases/XFS-INODE-055/f000\") $WORK/xfs-4k-edit-orphans-img0.dd",
+      "cases_introduced": [
+        "XFS-INODE-055"
+      ]
+    }
+  ]
+}

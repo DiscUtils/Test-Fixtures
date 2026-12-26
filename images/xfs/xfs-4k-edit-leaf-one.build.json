@@ -1,0 +1,453 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-edit-leaf-one",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T09:38:33.952Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-edit-leaf-one-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:33.953Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:34.017Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=0,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-c536b651442b",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "edit-leaf-on",
+        "-K",
+        "$WORK/xfs-4k-edit-leaf-one-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:34.027Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:34.096Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:34.159Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-edit-leaf-one-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:37.519Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:36.602Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:36.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:36.852Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:37.035Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:37.041Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:37.224Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:37.234Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:37.429Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:37.449Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:37.680Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:37.754Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-edit-leaf-one-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-edit-leaf-one",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:43.601Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:40.186Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:40.363Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:40.427Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:40.605Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-BMAP-081"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:40.611Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:40.798Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-BMAP-081/old",
+        "--seed",
+        "xfs-4k-edit-leaf-one",
+        "--identity",
+        "/cases/XFS-BMAP-081/old",
+        "--size",
+        "2457600",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:40.981Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:41.167Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:41.183Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:41.363Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/XFS-BMAP-081/old"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:41.368Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:41.542Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:41.549Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:41.709Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "fallocate",
+        "-l",
+        "2457600",
+        "$MOUNT/cases/XFS-BMAP-081/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:41.717Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:41.880Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "write-direct",
+        "$MOUNT/cases/XFS-BMAP-081/subject",
+        "--seed",
+        "xfs-4k-edit-leaf-one",
+        "--identity",
+        "/cases/XFS-BMAP-081/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096,40960:4096,49152:4096,57344:4096,65536:4096,73728:4096,81920:4096,90112:4096,98304:4096,106496:4096,114688:4096,122880:4096,131072:4096,139264:4096,147456:4096,155648:4096,163840:4096,172032:4096,180224:4096,188416:4096,196608:4096,204800:4096,212992:4096,221184:4096,229376:4096,237568:4096,245760:4096,253952:4096,262144:4096,270336:4096,278528:4096,286720:4096,294912:4096,303104:4096,311296:4096,319488:4096,327680:4096,335872:4096,344064:4096,352256:4096,360448:4096,368640:4096,376832:4096,385024:4096,393216:4096,401408:4096,409600:4096,417792:4096,425984:4096,434176:4096,442368:4096,450560:4096,458752:4096,466944:4096,475136:4096,483328:4096,491520:4096,499712:4096,507904:4096,516096:4096,524288:4096,532480:4096,540672:4096,548864:4096,557056:4096,565248:4096,573440:4096,581632:4096,589824:4096,598016:4096,606208:4096,614400:4096,622592:4096,630784:4096,638976:4096,647168:4096,655360:4096,663552:4096,671744:4096,679936:4096,688128:4096,696320:4096,704512:4096,712704:4096,720896:4096,729088:4096,737280:4096,745472:4096,753664:4096,761856:4096,770048:4096,778240:4096,786432:4096,794624:4096,802816:4096,811008:4096,819200:4096,827392:4096,835584:4096,843776:4096,851968:4096,860160:4096,868352:4096,876544:4096,884736:4096,892928:4096,901120:4096,909312:4096,917504:4096,925696:4096,933888:4096,942080:4096,950272:4096,958464:4096,966656:4096,974848:4096,983040:4096,991232:4096,999424:4096,1007616:4096,1015808:4096,1024000:4096,1032192:4096,1040384:4096,1048576:4096,1056768:4096,1064960:4096,1073152:4096,1081344:4096,1089536:4096,1097728:4096,1105920:4096,1114112:4096,1122304:4096,1130496:4096,1138688:4096,1146880:4096,1155072:4096,1163264:4096,1171456:4096,1179648:4096,1187840:4096,1196032:4096,1204224:4096,1212416:4096,1220608:4096,1228800:4096,1236992:4096,1245184:4096,1253376:4096,1261568:4096,1269760:4096,1277952:4096,1286144:4096,1294336:4096,1302528:4096,1310720:4096,1318912:4096,1327104:4096,1335296:4096,1343488:4096,1351680:4096,1359872:4096,1368064:4096,1376256:4096,1384448:4096,1392640:4096,1400832:4096,1409024:4096,1417216:4096,1425408:4096,1433600:4096,1441792:4096,1449984:4096,1458176:4096,1466368:4096,1474560:4096,1482752:4096,1490944:4096,1499136:4096,1507328:4096,1515520:4096,1523712:4096,1531904:4096,1540096:4096,1548288:4096,1556480:4096,1564672:4096,1572864:4096,1581056:4096,1589248:4096,1597440:4096,1605632:4096,1613824:4096,1622016:4096,1630208:4096,1638400:4096,1646592:4096,1654784:4096,1662976:4096,1671168:4096,1679360:4096,1687552:4096,1695744:4096,1703936:4096,1712128:4096,1720320:4096,1728512:4096,1736704:4096,1744896:4096,1753088:4096,1761280:4096,1769472:4096,1777664:4096,1785856:4096,1794048:4096,1802240:4096,1810432:4096,1818624:4096,1826816:4096,1835008:4096,1843200:4096,1851392:4096,1859584:4096,1867776:4096,1875968:4096,1884160:4096,1892352:4096,1900544:4096,1908736:4096,1916928:4096,1925120:4096,1933312:4096,1941504:4096,1949696:4096,1957888:4096,1966080:4096,1974272:4096,1982464:4096,1990656:4096,1998848:4096,2007040:4096,2015232:4096,2023424:4096,2031616:4096,2039808:4096,2048000:4096,2056192:4096,2064384:4096,2072576:4096,2080768:4096,2088960:4096,2097152:4096,2105344:4096,2113536:4096,2121728:4096,2129920:4096,2138112:4096,2146304:4096,2154496:4096,2162688:4096,2170880:4096,2179072:4096,2187264:4096,2195456:4096,2203648:4096,2211840:4096,2220032:4096,2228224:4096,2236416:4096,2244608:4096,2252800:4096,2260992:4096,2269184:4096,2277376:4096,2285568:4096,2293760:4096,2301952:4096,2310144:4096,2318336:4096,2326528:4096,2334720:4096,2342912:4096,2351104:4096,2359296:4096,2367488:4096,2375680:4096,2383872:4096,2392064:4096,2400256:4096,2408448:4096,2416640:4096,2424832:4096,2433024:4096,2441216:4096,2449408:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:42.215Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:42.389Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:42.398Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:42.572Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:42.576Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:42.743Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:42.770Z"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:43.772Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T09:38:43.956Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "extent:/cases/XFS-BMAP-081/subject:0",
+        "--crc",
+        "recompute",
+        "blockcount=251",
+        "$WORK/xfs-4k-edit-leaf-one-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:44.044Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:44.116Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "bmbt:/cases/XFS-BMAP-081/subject:0:0",
+        "--crc",
+        "recompute",
+        "numrecs=1",
+        "$WORK/xfs-4k-edit-leaf-one-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:44.320Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:44.435Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-BMAP-081/subject",
+        "--crc",
+        "recompute",
+        "+24:8=350",
+        "$WORK/xfs-4k-edit-leaf-one-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T09:38:44.528Z",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:38:44.591Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set extent:/cases/XFS-BMAP-081/subject:0 --crc recompute blockcount=251 $WORK/xfs-4k-edit-leaf-one-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set bmbt:/cases/XFS-BMAP-081/subject:0:0 --crc recompute numrecs=1 $WORK/xfs-4k-edit-leaf-one-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-BMAP-081/subject --crc recompute +24:8=350 $WORK/xfs-4k-edit-leaf-one-img0.dd",
+      "cases_introduced": [
+        "XFS-BMAP-081"
+      ]
+    }
+  ],
+  "design": "f53e3fe4c1b8ed4aaa5d19eb3e355ac3b7c25d623123e5b488dc5361d5b2c478"
+}

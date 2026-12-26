@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-edit-orphan-fifo",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-edit-orphan-fifo-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "5a0ded3d48b84406a088c619191ae0207d06235e9bd311dfd23b5b3a7a48ade3",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-orphan-fifo-img0.vhdx.zst",
+        "bytes": 13620,
+        "sha256": "4e85ade15117fae552e1c6e9c152a6688cae1d89d51903fc77c1bad873aa02a2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-edit-orphan-fifo.view.jsonl",
+      "bytes": 4780,
+      "sha256": "0dd8ac938834b0ddbb945be889f839fd53756e8773cd58f22cd2942ac5b1b8f0",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-orphan-fifo.view.jsonl.zst",
+        "bytes": 1241,
+        "sha256": "30c26dd4d331225e43c4633c1d1344b631529970e27ebaa4231a7376e59a8230"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-edit-orphan-fifo.dump.txt",
+      "bytes": 18542,
+      "sha256": "cab4ef3dd7a67bbb50219caff67052c7debc7adb21188dfa498ab4986df0b665",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-orphan-fifo.dump.txt.zst",
+        "bytes": 2366,
+        "sha256": "31b7562fcc41ec61efe29470598dc7d3e5a3487470a5964e0ebb0b11bc4e8393"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-edit-orphan-fifo.tally.json",
+      "bytes": 27238,
+      "sha256": "a0ec539d359cfc105747313e3486423fad7921a00676db8eda1c6b1d39951cbf",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-orphan-fifo.tally.json.zst",
+        "bytes": 3397,
+        "sha256": "b2af06c825c414902166137637e843cda9e2e9a1fd1b80ee7be1092972588135"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-SPECIAL-019",
+        "paths": [
+          "/cases/XFS-SPECIAL-019"
+        ],
+        "holds": "xfs:inode.type=fifo & xfs:inode.nlink>65535 & !xfs:inode.internal | xfs:inode.type=fifo & xfs:inode.nlink=0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[names-without-links] takes a link count of 0 for a removed file and leaves out its name; right is the FIFO",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+# xfs-4k-rtgroups
+
+**Facts** (generated from the build log and the tally): a 300 MiB image; XFS version 5 with 4096-byte blocks, 512-byte sectors, 512-byte inodes, 4 allocation groups; features attr2, bigtime, crc, exchrange, finobt, ftype, inobtcnt, lazysbcount, metadir, nrext64, parent, projid32, reflink, rmapbt, spinodes; an internal log of 16384 blocks, clean; an external realtime section of 22528 blocks.
+
+A volume with a separate realtime device divided into groups. The realtime section was made smaller than its device, filled with files, and then grown: the group that was short became full, and a new short group appeared that holds nothing, so its reverse map and reference count tree are empty. Each group has a bitmap, a summary, a reverse map and a reference count tree in the metadata directory, and the first block of the device is a realtime superblock that repeats the label and identifiers. Files lie in several groups, some with holes, unwritten space or shared blocks. A reader goes wrong if it drops the group number from a block number, reads realtime files from the data device, or refuses an empty tree.

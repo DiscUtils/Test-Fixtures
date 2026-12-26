@@ -1,0 +1,169 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-edit-inode",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-edit-inode-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "48003685d681468c9d188b5a828fcaafef44b6029bb1260e42e994306c761755",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-inode-img0.vhdx.zst",
+        "bytes": 18022,
+        "sha256": "a0720c19bf1a643fc2fd9cadf2d2e94bea68d7dab0101585073a11b7e74ee65d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-edit-inode.view.jsonl",
+      "bytes": 17379,
+      "sha256": "de8a425fd8bcdf3e082ea2ae8a94586fadf260e56d449f9a564d30b8d59feb96",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-inode.view.jsonl.zst",
+        "bytes": 2371,
+        "sha256": "71e01abbbbf4b4b77a614fb4842a6bdf90ecb0286c4c5d5eba20c4fe0412bb99"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-edit-inode.dump.txt",
+      "bytes": 41628,
+      "sha256": "945fe00c368e79699111caefc34c98d03e578ba02380e9691fb07060e1e58c4d",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-inode.dump.txt.zst",
+        "bytes": 3529,
+        "sha256": "568b0232e0e843bc400a16b716cf955d2600cf49a669ff4e00233f7cde2be0de"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-edit-inode.tally.json",
+      "bytes": 56413,
+      "sha256": "1cb2a2c5af51cd63606e52e352f2b8081b9e23048fb57954581db1d10f940905",
+      "published": {
+        "path": "xfs-1/xfs-4k-edit-inode.tally.json.zst",
+        "bytes": 4600,
+        "sha256": "22c958754f3ade9a07d4ceda58a016232ea8d0a57bb3f7dfc7b6715e70eed47f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-INODE-013",
+        "path": "/cases/XFS-INODE-013/subject",
+        "field": "owner",
+        "value": {
+          "uid": 4294967295,
+          "gid": 4294967295
+        }
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-BMAP-009",
+        "paths": [
+          "/cases/XFS-BMAP-009"
+        ],
+        "holds": "xfs:data.startoff_max>=18014398509481983 & !xfs:inode.internal | xfs:data.startoff_max>=2251799813685247 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[offset-32] cuts the file offset in blocks to 32 bits: the block appears as the last one of the file; right are zeros up to the size of 16 TiB, and the block far behind it",
+        "proven": true
+      },
+      {
+        "id": "XFS-INODE-013",
+        "paths": [
+          "/cases/XFS-INODE-013"
+        ],
+        "holds": "xfs:inode.setid & xfs:inode.uid=65534 & xfs:inode.gid=65534 & !xfs:inode.internal | xfs:inode.setid & xfs:inode.uid=4294967295 & xfs:inode.gid=4294967295 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "[mode-9|ids-16] drops setuid, setgid or sticky, or shows owner and group -1 as signed or 16-bit; right is 07777 and 4294967295",
+        "proven": true
+      },
+      {
+        "id": "XFS-INODE-030",
+        "paths": [
+          "/cases/XFS-INODE-030"
+        ],
+        "holds": "xfs:inode.flag2.bigtime & xfs:inode.time_edge & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[no-bigtime] treats the seconds as signed or with the epoch of 1970: other dates; right are 1901, 1970 and 2486",
+        "proven": true
+      },
+      {
+        "id": "XFS-INODE-054",
+        "paths": [
+          "/cases/XFS-INODE-054"
+        ],
+        "holds": "xfs:inode.generation=4294967295 & xfs:inode.changecount=18446744073709551615 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "both fields are only passed on; a reader that checks them refuses a good file; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-INODE-069",
+        "paths": [
+          "/cases/XFS-INODE-069"
+        ],
+        "holds": "xfs:inode.type=file & xfs:inode.flag.prealloc & xfs:inode.flag.immutable & xfs:inode.flag.append & xfs:inode.flag.sync & xfs:inode.flag.noatime & xfs:inode.flag.nodump & xfs:inode.flag.extsize & xfs:inode.flag.nodefrag & xfs:inode.flag.filestream & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[flags-in-a-row] maps the bits to other flags, or treats the reserved combination as damage; right are the flags as the view lists them, and a readable file and folder",
+        "proven": true
+      },
+      {
+        "id": "XFS-SPECIAL-008",
+        "paths": [
+          "/cases/XFS-SPECIAL-008"
+        ],
+        "holds": "xfs:inode.setid & xfs:inode.type=file & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=dir & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=chardev & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=blockdev & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=fifo & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=socket & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=symlink & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "mistake": "[mode-9] takes the type from more bits than 0170000: the link is no link; right is a symbolic link with mode 07777",
+        "proven": true
+      }
+    ]
+  }
+}

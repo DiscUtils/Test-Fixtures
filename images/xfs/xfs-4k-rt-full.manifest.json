@@ -1,0 +1,130 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-rt-full",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-rt-full-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "cce2b1518da22826132560b1a4f3ecdb6001a139cdf9614b870c04d6911eee5a",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-full-img0.vhdx.zst",
+        "bytes": 14482,
+        "sha256": "f558d263b36136a4c15b5960be79f90e399859c7b19c7673dcfecb7b4ea5297e"
+      }
+    },
+    {
+      "file": "xfs-4k-rt-full-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "75d3ed304a29c514653b6252f3d32a7715ca0892729e558844e298f6b90504aa",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-full-img1.vhdx.zst",
+        "bytes": 2445,
+        "sha256": "a514cced2e18d48d63adcf0954b22066e61fae11a0461664b4faada2914c3f8c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-rt-full.view.jsonl",
+      "bytes": 9907,
+      "sha256": "5701fceca48e908b3371b1890daddca6f5daa0921de19205e57b152d28d12144",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-full.view.jsonl.zst",
+        "bytes": 1881,
+        "sha256": "1ffa3a4f7b788b51356e8e7d741fc9b577707502752177fbea0e214c1c2a1653"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-rt-full.dump.txt",
+      "bytes": 26308,
+      "sha256": "e82b53a0d0ae392ce11d5c2b5ad4a04ac2564dfa9d20dec7cf3110291494d8b6",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-full.dump.txt.zst",
+        "bytes": 2705,
+        "sha256": "a48177cf43cf3b1c9eaeea6cf982a390c6c10063241533103433e103bcf173a0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-rt-full.tally.json",
+      "bytes": 33059,
+      "sha256": "c8d3fd3920fb53e9d90cb9187853c874805288f15f74dad66260967fc87b561b",
+      "published": {
+        "path": "xfs-2/xfs-4k-rt-full.tally.json.zst",
+        "bytes": 3698,
+        "sha256": "0db6e7da94bd71098fc1c39b81b2d509b3bddf0111a79dce5a859218240dd91b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-RT-004",
+        "paths": [
+          "/cases/XFS-RT-004"
+        ],
+        "holds": "xfs:sb.rblocks>0 & xfs:sb.rextsize_bytes=1073741824",
+        "result": "reads-as-valid",
+        "mistake": "[rt-in-extents] takes the place of the data in extents and not in blocks: another part of the device, or beyond its end; right are the bytes of the file",
+        "proven": true
+      },
+      {
+        "id": "XFS-RT-050",
+        "paths": [
+          "/cases/XFS-RT-050"
+        ],
+        "holds": "xfs:rt.bitmap_all_free | xfs:rt.bitmap_full & xfs:rt.summary_zero",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs for the files: the bitmap says what is free; a writer or checker that misreads an empty bitmap finds room that is not there",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

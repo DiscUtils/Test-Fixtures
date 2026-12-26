@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-v4-bits",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-v4-bits-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 20971520,
+      "sha256": "1795eac2eb69383471cb1cacd346f798643785933f12de3f129368f440148d40",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-bits-img0.vhdx.zst",
+        "bytes": 14252,
+        "sha256": "ff65591f8d8aceda82a02c98f4f8066d8be6bb227d2ef48fd7c7c6fcafa140f0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-v4-bits.view.jsonl",
+      "bytes": 11967,
+      "sha256": "630a789079a81bdff7a74f463a487d4681b8201f8b5210440426473040368b9e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-bits.view.jsonl.zst",
+        "bytes": 1692,
+        "sha256": "868424c3914d75ba959846797c8206984f8ef7704879334bd833dff65debe388"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-v4-bits.dump.txt",
+      "bytes": 99837,
+      "sha256": "880e277f3fbbc48a8253d45174b5885e8ca67797dfb91e200f8821e85c1a2b28",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-bits.dump.txt.zst",
+        "bytes": 3361,
+        "sha256": "fe1577bb04634101f40bb3067c6624b9434ab8b4299d851306a2be73eaedb027"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-v4-bits.tally.json",
+      "bytes": 29887,
+      "sha256": "977efca6ac59997ec687f24e2541e37f0e31d76881116489bd55caa86932975e",
+      "published": {
+        "path": "xfs-2/xfs-4k-v4-bits.tally.json.zst",
+        "bytes": 3123,
+        "sha256": "9d4cead42b836f40fde3d68b8fb8e6523527e39919d63bfa13e2b04f1213980e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-SB-007",
+        "paths": [
+          "/cases/XFS-SB-007"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.versionnum_bit.dalign",
+        "result": "reads-as-valid",
+        "mistake": "a writer that ignores the stripe unit allocates unaligned, and a reader that refuses a version 4 volume with the alignment bit loses the file; right are the files as the view has them",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "XFS-SB-009",
+        "paths": [
+          "/cases/XFS-SB-009"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.versionnum_bit.sector",
+        "result": "reads-as-valid",
+        "mistake": "[list-sector-512] looks for the group headers at bytes 512, 1024 and 1536 of a group and finds none; right are 4096, 8192 and 12288",
+        "proven": true
+      },
+      {
+        "id": "XFS-SB-014",
+        "paths": [
+          "/cases/XFS-SB-014"
+        ],
+        "holds": "xfs:sb.version=4 & !xfs:sb.features2_bit.projid32",
+        "result": "reads-as-valid",
+        "mistake": "nothing differs: without PROJID32 the high half of the project id is 0, so a reader that joins the halves gets 4321 too; a writer would accept an id above 65535",
+        "proven": false,
+        "unproven": "nothing-differs"
+      },
+      {
+        "id": "XFS-SB-015",
+        "paths": [
+          "/cases/XFS-SB-015"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.features2_bit.ftype",
+        "result": "reads-as-valid",
+        "mistake": "[no-ftype] does not skip the type byte after each name: it reads the next entry one byte early and gets wrong inode numbers or names; right is a file, a folder and a symbolic link",
+        "proven": true
+      }
+    ]
+  }
+}

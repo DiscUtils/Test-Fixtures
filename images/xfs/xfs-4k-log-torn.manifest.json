@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-log-torn",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-log-torn-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "0b0abbb74c414cb29b46594e5911ff9f2f1469264b2f7b89d45f95d9e5b34dba",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-torn-img0.vhdx.zst",
+        "bytes": 17646,
+        "sha256": "f76c61b3d95cf710d827b16e2fbc693816123184a85fd52cbee4378760b11acb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-log-torn.view.jsonl",
+      "bytes": 12529,
+      "sha256": "4d2ba27be2b1c5145de9ade98666ec56a6ef488d8dec1b66452e673c2c754696",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-2/xfs-4k-log-torn.view.jsonl.zst",
+        "bytes": 1977,
+        "sha256": "6ec6d5fc02e600ec3c5e2573b43c75657b1c1c660749cac7aa08de07b8de681a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-log-torn.dump.txt",
+      "bytes": 32923,
+      "sha256": "eb745ef484edb1a453671109418e7ccccaee7a7ef278d06091c7cdfb10be144c",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-torn.dump.txt.zst",
+        "bytes": 3142,
+        "sha256": "5711e5175f3806ec6c95110bc0d0ce2a90098e04bf39bcbd5315e1b137dd761f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-log-torn.tally.json",
+      "bytes": 43578,
+      "sha256": "cf401b022382b6ca8f65cf3af880234cd009ecdf84de798c21edd3bfa2f8b047",
+      "published": {
+        "path": "xfs-2/xfs-4k-log-torn.tally.json.zst",
+        "bytes": 4052,
+        "sha256": "52214ac1cbde4109c37fc5dfb6149a47fc478e728430d7c8a86588e13d1fe97d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-020",
+        "paths": [
+          "/cases/XFS-LOG-020"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.torn_crc",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-whole] the control file before moves to offset 16384 only by replay. A reader that does not notice that the last record is half written and that the one before fails its checksum moves s too; right is s at offset 0",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-127",
+        "paths": [
+          "/cases/XFS-LOG-127"
+        ],
+        "holds": "xfs:log.torn_crc",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "[log-no-crc] before moves to offset 16384 only by replay. A reader that does not check record checksums replays the bad record and moves s; right is s at offset 0",
+        "proven": true
+      },
+      {
+        "id": "XFS-LOG-140",
+        "paths": [
+          "/cases/XFS-LOG-140"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.torn_crc & xfs:log.torn_commit",
+        "result": "reads-as-valid",
+        "mistake": "[log-no-commit] before moves to offset 16384 only by replay. A reader that takes the commit from the record with the wrong checksum, or replays a transaction without a commit, moves s; right is s at offset 0",
+        "proven": true
+      }
+    ]
+  }
+}

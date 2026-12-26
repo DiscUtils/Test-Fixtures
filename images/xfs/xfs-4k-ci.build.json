@@ -1,0 +1,822 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-ci",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T13:02:41.043Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-ci-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:02:41.044Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:41.168Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-7acebfa42eca",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=ci,ftype=1,parent=1",
+        "-L",
+        "ci",
+        "-K",
+        "$WORK/xfs-4k-ci-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:02:41.190Z",
+      "cases_introduced": [
+        "XFS-DIR-040",
+        "XFS-DIR-041",
+        "XFS-DIR-104",
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:02:41.319Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:41.416Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-ci-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:02:55.660Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:50.396Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:52.263Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:02:52.332Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:52.592Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:02:52.602Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:52.893Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:02:52.919Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:53.207Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:02:53.251Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:55.903Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:56.005Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-ci-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-ci",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:14.004Z",
+      "cases_introduced": [
+        "XFS-DIR-040",
+        "XFS-DIR-041",
+        "XFS-DIR-104",
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:02:59.370Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:59.644Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:02:59.690Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:02:59.959Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-DIR-040",
+        "$MOUNT/cases/XFS-DIR-104",
+        "$MOUNT/cases/XFS-PPTR-021"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:02:59.971Z",
+      "cases_introduced": [
+        "XFS-DIR-040",
+        "XFS-DIR-104",
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:00.258Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-DIR-040/subject-a",
+        "$MOUNT/cases/XFS-DIR-040/subject-b",
+        "$MOUNT/cases/XFS-DIR-040/subject-c"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:00.275Z",
+      "cases_introduced": [
+        "XFS-DIR-040"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:00.595Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/XFS-DIR-040/subject-a/ReadMe.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-a/Été.Txt"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:00.606Z",
+      "cases_introduced": [
+        "XFS-DIR-040"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:00.901Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/ReadMe.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-000.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-001.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-002.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-003.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-004.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-005.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-006.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-007.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-008.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-009.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-010.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-011.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-012.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-013.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-014.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-015.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-016.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-017.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-018.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-019.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-020.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-021.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-022.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-023.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-024.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-025.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-026.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-027.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-028.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-029.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-030.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-031.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-032.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-033.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-034.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-035.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-036.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-037.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-038.Txt",
+        "$MOUNT/cases/XFS-DIR-040/subject-b/Été-Mixed-Name-039.Txt"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:00.913Z",
+      "cases_introduced": [
+        "XFS-DIR-040"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:01.241Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/XFS-DIR-040/subject-c",
+        "--count",
+        "700",
+        "--seed",
+        "xfs-4k-ci",
+        "--identity-root",
+        "/cases/XFS-DIR-040/subject-c",
+        "--prefix",
+        "Mixed-Case-",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:01.607Z",
+      "cases_introduced": [
+        "XFS-DIR-040"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:02.456Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-DIR-104/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:02.504Z",
+      "cases_introduced": [
+        "XFS-DIR-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:03.178Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/XFS-DIR-104/subject",
+        "--count",
+        "200",
+        "--seed",
+        "xfs-4k-ci",
+        "--identity-root",
+        "/cases/XFS-DIR-104/subject",
+        "--prefix",
+        "NAME_",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:03.504Z",
+      "cases_introduced": [
+        "XFS-DIR-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:03.836Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/XFS-DIR-104/subject/ÉCOLE",
+        "$MOUNT/cases/XFS-DIR-104/subject/ÜBER"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:03.844Z",
+      "cases_introduced": [
+        "XFS-DIR-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:04.385Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-PPTR-021/d1",
+        "$MOUNT/cases/XFS-PPTR-021/d2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:04.393Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:04.674Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "--seed",
+        "xfs-4k-ci",
+        "--identity",
+        "/cases/XFS-PPTR-021/d1/f",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:04.965Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:05.264Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:05.272Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:05.550Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:05.559Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:05.844Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-002"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:05.852Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:06.168Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:06.179Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:06.501Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-004"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:06.506Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:06.984Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:06.997Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:07.483Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-006"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:07.492Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:07.982Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:07.992Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:08.724Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-008"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:08.738Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:09.170Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:09.185Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:09.744Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-010"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:09.758Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:10.170Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-011"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:10.176Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:10.616Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:10.625Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:11.094Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-013"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:11.108Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:11.515Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-014"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:11.525Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:11.918Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-015"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:11.927Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:12.328Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-016"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:12.335Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:12.659Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-017"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:12.668Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:13.073Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-018"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:13.081Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:13.557Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d1/MiXeD-É"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:13.569Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:13.924Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-PPTR-021/d1/f",
+        "$MOUNT/cases/XFS-PPTR-021/d2/MiXeD-000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:13.935Z",
+      "cases_introduced": [
+        "XFS-PPTR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:14.286Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-DIR-041/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:14.296Z",
+      "cases_introduced": [
+        "XFS-DIR-041"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:14.621Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/XFS-DIR-041/subject/Cafe",
+        "$MOUNT/cases/XFS-DIR-041/subject/CAFÉ",
+        "$MOUNT/cases/XFS-DIR-041/subject/x×",
+        "$MOUNT/cases/XFS-DIR-041/subject/Straße"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:14.633Z",
+      "cases_introduced": [
+        "XFS-DIR-041"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:03:15.058Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:15.134Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:03:15.629Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:03:15.687Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:03:14.303Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    }
+  ]
+}

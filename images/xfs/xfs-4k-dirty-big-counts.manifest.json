@@ -1,0 +1,113 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-dirty-big-counts",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-dirty-big-counts-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "0dbb83a666f10863b593a0af96df35bff91db7fb4b60ed78fc43941d282f25d9",
+      "published": {
+        "path": "xfs-3/xfs-4k-dirty-big-counts-img0.vhdx.zst",
+        "bytes": 14203,
+        "sha256": "9e581f8aabc398c2b40fa8e10117f9766e7620a4e96f72c878130eba05df52f6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-dirty-big-counts.view.jsonl",
+      "bytes": 5404,
+      "sha256": "1b288df6adf1555875b0189996b70656a42447d4fdcbf59cbcfeb5a75365e3d3",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-4k-dirty-big-counts.view.jsonl.zst",
+        "bytes": 1453,
+        "sha256": "4acef873df9cbe18149b2dde38169eb1ed34a35213bda8438ddecc77cc255392"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-dirty-big-counts.dump.txt",
+      "bytes": 20404,
+      "sha256": "c89b069aa4a13f37309ffa271e8fd583c2024edfebd1bba5b3004309b46cbf7a",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-4k-dirty-big-counts.dump.txt.zst",
+        "bytes": 2905,
+        "sha256": "795d0e6a088f72241c4d6fde8f2564fba0ac44876b7188b85ea5c5c2a4640f25"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-dirty-big-counts.tally.json",
+      "bytes": 23847,
+      "sha256": "dad8181b49d13a3ed02b5d722db7c00a43324082a34047b397f250502f1fbd5b",
+      "published": {
+        "path": "xfs-3/xfs-4k-dirty-big-counts.tally.json.zst",
+        "bytes": 3313,
+        "sha256": "2787cf8fcb1f9cb91969a5c8e3a2d2d0b734a6af784fa0d3a260fe44454023ce"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-LOG-178",
+        "path": "/cases/XFS-LOG-178",
+        "field": "xfs:fsx_nextents",
+        "value": 0
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-178",
+        "paths": [
+          "/cases/XFS-LOG-178"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.nrext64",
+        "result": "reads-as-valid",
+        "mistake": "[log-small-counts] takes the extent count from the small field: the count is 0 and the file reads as zeros; right are two extents of 4096 bytes, at 0 and at 8192, with a hole between them",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,382 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "xfs-4k-kernel-3-10",
+  "catalog": "xfs",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "3.1.11-g906b762f",
+      "pin": "v3.1.11-g906b762f (git 906b762f5533)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "3.10.0",
+      "pin": "v3.10 (kernel.org git 8bb495e3f024, debian-jessie gcc 4.9.2 (Release sha256 f5b6409b287484bb612f6542a1ebd8cf046dcb0fdb4dcd8d677493d9aaf7d348))",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T18:04:44.728Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-kernel-3-10-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:04:44.730Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:04:44.872Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "$TOOLS/tools/xfsprogs-3.1.11-g906b762f/sbin/mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4",
+        "-i",
+        "size=512,maxpct=25",
+        "-l",
+        "internal=1,version=2,size=64m",
+        "-n",
+        "size=4096,version=2",
+        "-L",
+        "kernel-3-10",
+        "-K",
+        "$WORK/xfs-4k-kernel-3-10-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:04:44.975Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:04:45.179Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T18:04:45.362Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "3.10-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-kernel-3-10-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "--writer",
+        "xfsprogs=3.1.11-g906b762f",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:04:58.655Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:04:53.438Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T18:04:53.816Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:04:53.889Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:04:54.299Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:04:54.320Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:04:54.745Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:04:54.771Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:04:55.898Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:04:56.030Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:04:59.152Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 3.10.0; 2 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T18:04:59.380Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "3.10-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-kernel-3-10-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "--writer",
+        "xfsprogs=3.1.11-g906b762f",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-kernel-3-10",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:14.610Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:06.910Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:07.364Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:07.435Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:07.810Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-INODE-085"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:07.822Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:08.135Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-085/subject",
+        "--seed",
+        "xfs-4k-kernel-3-10",
+        "--identity",
+        "/cases/XFS-INODE-085/subject",
+        "--ranges",
+        "0:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:08.428Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:08.820Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "punch-half",
+        "$MOUNT/cases/XFS-INODE-085/churn",
+        "--count",
+        "7260"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:09.317Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:09.621Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "0",
+        "$MOUNT/cases/XFS-INODE-085/churn"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:09.761Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:10.041Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:10.081Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:10.350Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "punch-half",
+        "$MOUNT/cases/XFS-INODE-085/churn",
+        "--count",
+        "7000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:11.058Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:11.670Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "0",
+        "$MOUNT/cases/XFS-INODE-085/churn"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:11.809Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:12.307Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:12.325Z",
+      "cases_introduced": [
+        "XFS-INODE-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:12.759Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:12.773Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:13.103Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:13.148Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:14.919Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 3.10.0; 2 xfs warning or error line(s) in its kernel log"
+    }
+  ]
+}
