@@ -1,0 +1,68 @@
+CASE = 'UDF-VDS-007'; ROUTE = 0
+# base UDF-VDS-001; block copies by dd in HOST
+HOST = r'''
+$MKUDFFS --new-file img.img 4096
+dd if=img.img of=b98 bs=512 skip=98 count=1 status=none
+dd if=img.img of=b101 bs=512 skip=101 count=1 status=none
+dd if=b98 of=img.img bs=512 seek=104 conv=notrunc status=none
+dd if=b101 of=img.img bs=512 seek=105 conv=notrunc status=none
+'''
+EDITS = [
+    {'structure': 'partitionDesc copy', 'field': 'descTag.tagLocation', 'offset': 12, 'size': 4, 'value': 104, 'at': 'sector:104'},
+    {'structure': 'terminatingDesc copy', 'field': 'descTag.tagLocation', 'offset': 12, 'size': 4, 'value': 105, 'at': 'sector:105'},
+    {'structure': 'volDescPtr at position 2', 'field': 'descTag.tagIdent', 'offset': 0, 'size': 2, 'value': 3, 'at': 'sector:98'},
+    {'structure': 'volDescPtr at position 2', 'field': 'descTag.descCRCLength', 'offset': 10, 'size': 2, 'value': 12, 'at': 'sector:98'},
+    {'structure': 'volDescPtr at position 2', 'field': 'nextVolDescSeqExt.extLength', 'offset': 20, 'size': 4, 'value': 1024, 'at': 'sector:98'},
+    {'structure': 'volDescPtr at position 2', 'field': 'nextVolDescSeqExt.extLocation', 'offset': 24, 'size': 4, 'value': 104, 'at': 'sector:98'},
+    {'structure': 'volDescPtr at position 2', 'field': 'reserved', 'offset': 28, 'size': 484, 'value': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'at': 'sector:98'},
+]
+CHECKSUM = 'recompute'
+
+def u(b, o, n=4):
+    return int.from_bytes(b[o:o + n], 'little')
+def crc(b):
+    c = 0
+    for x in b:
+        c ^= x << 8
+        for _ in range(8):
+            c = (c << 1 ^ (0x1021 if c & 0x8000 else 0)) & 0xFFFF
+    return c
+def cks(b):
+    return (sum(b[:4]) + sum(b[5:16])) & 0xFF
+def sealed(loc):
+    """tag checksum and CRC of the descriptor hold"""
+    return [(loc, 4, 1, lambda i: cks(i.get(loc))), (loc, 8, 2, lambda i: crc(i.get(loc)[16:16 + u(i.get(loc), 10, 2)]))]
+def holds(cond):
+    # reads the tag identifier of the file set descriptor (256) and expects it only when the condition holds
+    return ('fsd', 0, 2, lambda i: 256 if cond(i) else 0)
+def whole(b):
+    return b[4] == cks(b) and u(b, 8, 2) == crc(b[16:16 + u(b, 10, 2)])
+CHECKS = [
+    ('seq:0', 0, 2, 1),
+    ('seq:0', 12, 4, 96),
+    *sealed('seq:0'),
+    ('seq:1', 0, 2, 6),
+    ('seq:1', 12, 4, 97),
+    *sealed('seq:1'),
+    ('seq:2', 0, 2, 3),
+    ('seq:2', 12, 4, 98),
+    *sealed('seq:2'),
+    ('seq:2', 10, 2, 12),
+    ('seq:2', 20, 4, 1024),
+    ('seq:2', 24, 4, 104),
+    ('seq:2', 28, 484, bytes(484)),
+    ('seq:8', 0, 2, 5),
+    ('seq:8', 12, 4, 104),
+    *sealed('seq:8'),
+    ('seq:9', 0, 2, 8),
+    ('seq:9', 12, 4, 105),
+    *sealed('seq:9'),
+    ('pd', 12, 4, 104),
+    ('seq:8', 16, 496, lambda i: i.get('rseq:2')[16:]),
+    ('rseq:0', 0, 2, 1),
+    ('rseq:1', 0, 2, 6),
+    ('rseq:2', 0, 2, 5),
+    ('rseq:3', 0, 2, 7),
+    ('rseq:4', 0, 2, 4),
+    ('rseq:5', 0, 2, 8),
+]
