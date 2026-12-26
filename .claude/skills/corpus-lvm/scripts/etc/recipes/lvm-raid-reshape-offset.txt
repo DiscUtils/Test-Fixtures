@@ -1,0 +1,17 @@
+purpose: A raid5 gaining a stripe, edited back to the commit of lvm2 whose text says the data offset before the superblocks do.
+accept: disagreement: {"path": "/main/raid-030.new", "fact": "size" => the superblocks show no reshape and four images, and the kernel shows that size; the text has that of after the reshape
+accept: disagreement: {"path": "/main/raid-030.new", "fact": "content" => lvmdisk.py takes the size of the text, past the array of the superblocks; the first 24 MiB are the same bytes
+disks: 5*100M
+size: a reshape needs a volume large enough to stay unfinished, on five PVs
+flags: kernel_warnings_expected
+group main 0-4 -s 64k
+@ RAID-030
+mk %.new -L 24M --type raid5 -i 3 -I 64k
+sync %.new
+fill %.new 24M
+lvchange --maxrecoveryrate 4k ^.new
+lvchange --minrecoveryrate 4k ^.new
+lvconvert --stripes 4 ^.new
+sleep 3
+lvchange -an ^.new
+edit text:main/logical_volumes/raid-030.new/segment1: stripe_size = 128 => stripe_size = 128\ndata_offset = 2048 ;; text:main/logical_volumes/raid-030.new_rimage_4/segment1: type = "striped" => type = "striped+RESHAPE_DELTA_DISKS_PLUS" ;; rsb:^.new_rmeta_0:num_devices=le32:4 ;; rsb:^.new_rmeta_0:delta_disks=le32:0 ;; rsb:^.new_rmeta_0:flags=le32:0 ;; rsb:^.new_rmeta_0:reshape_position=le64:0xffffffffffffffff ;; rsb:^.new_rmeta_0:data_offset=le64:0 ;; rsb:^.new_rmeta_1:num_devices=le32:4 ;; rsb:^.new_rmeta_1:delta_disks=le32:0 ;; rsb:^.new_rmeta_1:flags=le32:0 ;; rsb:^.new_rmeta_1:reshape_position=le64:0xffffffffffffffff ;; rsb:^.new_rmeta_1:data_offset=le64:0 ;; rsb:^.new_rmeta_2:num_devices=le32:4 ;; rsb:^.new_rmeta_2:delta_disks=le32:0 ;; rsb:^.new_rmeta_2:flags=le32:0 ;; rsb:^.new_rmeta_2:reshape_position=le64:0xffffffffffffffff ;; rsb:^.new_rmeta_2:data_offset=le64:0 ;; rsb:^.new_rmeta_3:num_devices=le32:4 ;; rsb:^.new_rmeta_3:delta_disks=le32:0 ;; rsb:^.new_rmeta_3:flags=le32:0 ;; rsb:^.new_rmeta_3:reshape_position=le64:0xffffffffffffffff ;; rsb:^.new_rmeta_3:data_offset=le64:0 ;; lv:^.new_rmeta_4:+0=zero:4096

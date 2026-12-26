@@ -1,0 +1,18 @@
+purpose: A raid1 whose integrity metadata lies in two pieces on each disk: superblock, journal and tags cross from one to the other.
+disks: 2*100M
+size: the journal takes 4 MiB or more on each leg
+flags: kernel_warnings_expected
+group main 0-1 -s 64k
+@ INTEG-139
+raid -L 1M --type raid1 -m 1
+mk %.t0 -l 70 $P0
+mk %.k0 -l 1 $P0
+mk %.t1 -l 70 $P0
+mk %.k1 -l 100%PVS $P0
+mk %.t2 -l 70 $P1
+mk %.k2 -l 1 $P1
+mk %.t3 -l 70 $P1
+mk %.k3 -l 100%PVS $P1
+lvremove main/%.t0 main/%.t1 main/%.t2 main/%.t3
+lvconvert --raidintegrity y ^
+sync %

@@ -1,0 +1,22 @@
+purpose: Writecache: a detach interrupted between its commits, and two committed entries for one sector.
+disks: 2*300M
+size: two writecache volumes on their own groups
+group detach 0 -s 64k
+@ WCACHE-067
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings block_size=4096 ^
+edit text:detach/logical_volumes/%/segment1: type = "writecache" => type = "striped" ;; text:detach/logical_volumes/%/segment1: writecache = "%_fast_cvol" => stripe_count = 1\nstripes = ["pv0", 0] ;; text:detach/logical_volumes/%/segment1: origin = "%_wcorig" => \t ;; text:detach/logical_volumes/%/segment1: writecache_block_size = 4096 => \t ;; text:detach/logical_volumes/%_wcorig/segment1/stripes: * => \t ;; text:detach/logical_volumes/%_wcorig/segment1: stripe_count = 1 => \t ;; text:detach/logical_volumes/%_wcorig/segment1: type = "striped" => type = "error"
+group twice 1 -s 64k
+@ WCACHE-069
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings block_size=4096 ^
+edit wc:twice/%_fast_cvol:+24=le64:3 ;; wc:twice/%_fast_cvol:+64=le64:8 ;; wc:twice/%_fast_cvol:+72=le64:1 ;; wc:twice/%_fast_cvol:+80=le64:8 ;; wc:twice/%_fast_cvol:+88=le64:2 ;; lv:twice/%_fast_cvol:+16384=old:4096*$SEED*/old/wcache-069 ;; py:edit('lv:twice/%_fast_cvol:+20480=hex:' + '5a' * 4096)
+holds % 0+4K=% 4K+4K=0x5a 8K+248K=% 448K+64K=%
+@ WCACHE-069 WCACHE-008
+lv %.order -L 512K
+mk %.order_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %.order_fast --cachesettings block_size=4096 twice/%.order
+edit wc:twice/%.order_fast_cvol:+24=le64:3 ;; wc:twice/%.order_fast_cvol:+64=le64:8 ;; wc:twice/%.order_fast_cvol:+72=le64:2 ;; wc:twice/%.order_fast_cvol:+80=le64:8 ;; wc:twice/%.order_fast_cvol:+88=le64:1 ;; wc:twice/%.order_fast_cvol:+96=le64:16 ;; wc:twice/%.order_fast_cvol:+104=le64:1 ;; wc:twice/%.order_fast_cvol:+112=le64:16 ;; wc:twice/%.order_fast_cvol:+120=le64:3 ;; py:edit('lv:twice/wcache-069.order_fast_cvol:+16384=hex:' + '5a' * 4096) ;; lv:twice/%.order_fast_cvol:+20480=old:4096*$SEED*/old/wcache-069 ;; py:edit('lv:twice/wcache-069.order_fast_cvol:+24576=hex:' + '3c' * 4096) ;; lv:twice/%.order_fast_cvol:+28672=old:4096*$SEED*/old/wcache-069
+holds %.order 0+4K=%.order 4K+4K=0x5a 8K+4K=0x3c 12K+244K=%.order@12K 448K+64K=%.order@448K

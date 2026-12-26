@@ -1,0 +1,32 @@
+purpose: Integrity superblocks and a data_sectors that the table lvm2 builds does not open: keyed discard, journal MAC, an image shorter than its LV.
+accept: content of /main/integ-009 => what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it
+accept: content of /main/integ-009. => a part of the device that dmsetup made
+accept: content of /main/integ-055 => what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it
+accept: content of /main/integ-055. => a part of the device that dmsetup made
+disks: 2*600M
+size: a journal of 4 MiB or more on each leg when dm-integrity formats
+flags: refuses
+group main 0-1 -s 64k
+@ INTEG-009
+mk -L 1M --type raid1 -m 1 --raidintegrity y
+sync %
+fill % 1M
+mk %.s -L 1M
+mk %.t -L 4M
+dmsetup create %-i --table "0 2048 integrity /dev/main/%.s 0 32 J 4 meta_device:/dev/main/%.t journal_sectors:1024 internal_hash:hmac(sha256):00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff allow_discards_keyed"
+$OPS write /dev/mapper/%-i 0:1048576 --seed $SEED --identity /main/%
+dmsetup remove %-i
+edit lv:^_rimage_0_imeta:+0=copy:main/%.t+0*1048576 ;; lv:^_rimage_1_imeta:+0=copy:main/%.t+0*1048576
+@ INTEG-031
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit integrity:^_rimage_0_imeta:flags=le32:0x40 ;; integrity:^_rimage_1_imeta:flags=le32:0x40
+@ INTEG-055
+mk -L 1M --type raid1 -m 1 --raidintegrity y
+sync %
+fill % 1M
+mk %.s -L 1M
+mk %.t -L 4M
+dmsetup create %-i --table "0 2048 integrity /dev/main/%.s 0 4 J 4 meta_device:/dev/main/%.t journal_sectors:1024 internal_hash:crc32c journal_mac:hmac(sha256):00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+$OPS write /dev/mapper/%-i 0:1048576 --seed $SEED --identity /main/%
+dmsetup remove %-i
+edit lv:^_rimage_0_imeta:+0=copy:main/%.t+0*1048576 ;; lv:^_rimage_1_imeta:+0=copy:main/%.t+0*1048576

@@ -1,0 +1,30 @@
+purpose: Mirrors whose log or text a crash or a conversion left behind: regions out of sync with legs that differ, a log that failed to flush, one leg, sizes of the region bitmap at a word's end, unused volumes of a conversion.
+disks: 2*200M
+accept: reader word of LVM-MIRROR-029: warn-continue => lvm2 warns that the active segment is linear and not a mirror (lvm2:lib/activate/dev_manager.c:363), and reads the one leg
+group main 0-1 -s 64k
+@ MIRROR-021
+raid %.1 -l 1 --type mirror -m 1 --mirrorlog disk --alloc anywhere --regionsize 64k
+raid %.64 -l 64 --type mirror -m 1 --mirrorlog disk --alloc anywhere --regionsize 64k
+raid %.65 -l 65 --type mirror -m 1 --mirrorlog disk --alloc anywhere --regionsize 64k
+@ MIRROR-020
+raid -l 8 --type mirror -m 1 --mirrorlog disk --alloc anywhere --regionsize 4k
+edit lv:^_mlog:+1024=hex:00 ;; lv:^_mimage_1:+0=old:32768*$SEED*/old/mirror-020
+@ MIRROR-022
+raid -l 8 --type mirror -m 1 --mirrorlog disk --alloc anywhere --regionsize 4k
+edit lv:^_mlog:+1024=hex:00 ;; lv:^_mimage_1:+0=old:32768*$SEED*/old/mirror-022
+@ MIRROR-047
+raid -l 8 --type mirror -m 1 --mirrorlog disk --alloc anywhere --regionsize 4k
+edit lv:^_mlog:+1024=zero:16 ;; lv:^_mimage_1:+0=old:262144*$SEED*/old/mirror-047 ;; lv:main/mirror-021.65_mlog:+1032=hex:00 ;; lv:main/mirror-021.65_mimage_1:+4194304=old:65536*$SEED*/old/mirror-021
+@ MIRROR-003
+raid -l 8 --type mirror -m 1 --mirrorlog core --alloc anywhere
+beside lv:^_mimage_1:+0=old:65536*$SEED*/old/mirror-003
+@ MIRROR-029
+raid -l 4 --type mirror -m 1 --mirrorlog core
+edit text:main/logical_volumes/%/segment1: mirror_count = 2 => mirror_count = 1 ;; text:main/logical_volumes/%/segment1: "%_mimage_0", 0, => "%_mimage_0", 0 ;; text:main/logical_volumes/%/segment1: "%_mimage_1", 0 => \t
+@ MIRROR-116
+raid -l 4 --type mirror -m 1 --mirrorlog disk --alloc anywhere
+edit text:main: logical_volumes { => logical_volumes {\n\n%_mimagetmp_2 {\nid = "Tmp000-0000-0000-0000-0000-0000-000002"\nstatus = ["READ", "WRITE"]\nflags = []\ncreation_time = 1700000000\ncreation_host = "corpus-vm"\nsegment_count = 1\n\nsegment1 {\nstart_extent = 0\nextent_count = 4\n\ntype = "error"\n}\n}
+@ MIRROR-118
+lv -l 4
+mk %.log -l 1 -an -Zn
+edit text:main/logical_volumes: %.log { => %_mlog {

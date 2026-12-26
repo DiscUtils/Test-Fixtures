@@ -1,0 +1,40 @@
+purpose: Segments as another writer leaves them: the type word linear, a stripe size on one stripe, two segments that a reader joins or keeps apart, a zero segment with stripes, a stripe on another LV; and zero segments as lvm2 writes them.
+disks: 2*100M
+accept: "path": "/main/seg-015", "fact": "segments" => lvm2 joins the two adjacent segments when it reads the text (lvm2:lib/format_text/import_vsn1.c:626)
+group main 0-1 -s 64k
+@ SEG-002
+lv -L 512K main $DEV
+edit text:main/logical_volumes/%/segment1: "striped" => "linear"
+@ SEG-010
+lv -L 512K main $DEV
+edit text:main/logical_volumes/%/segment1: stripe_count = 1 => stripe_count = 1\nstripe_size = 128
+@ SEG-015
+lv -l 10 main $DEV:200-209
+edit text:main/logical_volumes/%: segment_count = 1 => segment_count = 2 ;; text:main/logical_volumes/%/segment1: * => segment1 {\nstart_extent = 0\nextent_count = 5\n\ntype = "striped"\nstripe_count = 1\n\nstripes = [\n"pv0", 200\n]\n}\nsegment2 {\nstart_extent = 5\nextent_count = 5\n\ntype = "striped"\nstripe_count = 1\n\nstripes = [\n"pv0", 205\n]\n}
+@ SEG-022
+old 512K main $DEV:210-217
+mk --type zero -L 512K
+has 0 14811136 65536
+edit text:main/logical_volumes/%/segment1: "zero" => "zero"\nstripe_count = 1\n\nstripes = [\n"pv0", 210\n]
+@ SEG-049
+lv -l 10 main $DEV:220-224 $DEV:232-236
+edit text:main/logical_volumes/%/segment2: "striped" => "linear"
+@ SEG-014
+mk %.part -l 4 main $DEV:240-243
+lv -i 2 -I 64k -l 8 main $DEV:250-253 $DEV1:250-253
+edit text:main/logical_volumes/%/segment1: "pv1", 250 => "%.part", 0 ;; text:main/logical_volumes/%.part/segment1: "pv0", 240 => "pv1", 250
+holds %.part 0+64K=%@64K 64K+64K=%@192K 192K+64K=%@448K
+@ SEG-021
+mk --type zero -L 512K
+@ SEG-078
+old 768K main $DEV:300-311
+mk -L 512K main $DEV:300-307
+fill % 512K
+lvextend --type zero -l +4 ^
+has 0 21233664 262144
+@ SEG-029
+lv -l 10 main $DEV:400-409
+edit text:main/logical_volumes/%: segment_count = 1 => segment_count = 2 ;; text:main/logical_volumes/%/segment1: * => segment1 {\nstart_extent = 0\nextent_count = 5\ntags = ["t1"]\n\ntype = "striped"\nstripe_count = 1\n\nstripes = [\n"pv0", 400\n]\n}\nsegment2 {\nstart_extent = 5\nextent_count = 5\ntags = []\n\ntype = "striped"\nstripe_count = 1\n\nstripes = [\n"pv0", 405\n]\n}
+@ SEG-076
+lv -l 8 main $DEV:420-427
+edit text:main/logical_volumes/%/segment1: extent_count = 8 => extent_count = 8\nreshape_count = 1\ndata_copies = 2

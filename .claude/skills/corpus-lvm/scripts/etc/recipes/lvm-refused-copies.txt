@@ -1,0 +1,27 @@
+purpose: Groups whose disks disagree in a way that keeps their volumes down: different texts of one seqno, a rename cut off between the two disks, and a new PV uuid that the text does not have yet.
+accept: checker word of LVM-MDA-210: report-only => vgck says that the group misses a PV, whose uuid in the text no disk has
+disks: 5*100M
+flags: refuses
+own MDA-209 2
+mk %.a -l 1 $P0
+mk %.b -l 1 $P1
+lv -l 1 $P0
+mk %.d -l 1 $P1
+vgchange -an %
+$OPS copy $DEV1 kept-q 1
+$OPS copy /dev/zero $DEV1 1
+lvremove %/%.a
+$OPS copy $DEV kept-p 1
+$OPS copy /dev/zero $DEV 1
+$OPS copy kept-q $DEV1 1
+lvremove %/%.b
+$OPS copy kept-p $DEV 1
+gone %.a
+own VG-108 2
+lv -l 1
+vgchange -an vg-108
+vgrename vg-108 vg-108n
+edit mda1:$PV@1:+64=from:4136*24 ;; slot:$PV@1:mda1.slot0=seqno:2
+own MDA-210
+lv -l 1
+edit pvh:$PV:+0=str:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA

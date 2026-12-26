@@ -1,0 +1,15 @@
+purpose: RAID volumes as commands leave them: a split leg that is tracked, a set never synced, 64 legs.
+disks: 2*200M
+accept: content of /main/raid-286_rimage_0 => the leg that was split off with its changes tracked keeps the older data
+accept: active with 1 out of 2 mirrors => the leg of RAID-286 that was split off (linux:drivers/md/raid1.c:3247)
+accept: reader word of LVM-RAID-286: warn-continue => the kernel names the leg that was split off (linux:drivers/md/raid1.c:3247)
+flags: kernel_warnings_expected
+group main 0-1 -s 64k
+@ RAID-286
+raid -L 512K --type raid1 -m 1 main $DEV $DEV1
+lvconvert --splitmirrors 1 --trackchanges ^ $DEV
+w % 0:65536
+@ RAID-292
+lv -L 512K --type raid1 -m 1 --nosync
+@ RAID-154
+raid -L 128K --type raid1 -m 63 --alloc anywhere

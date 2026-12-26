@@ -1,0 +1,14 @@
+purpose: VDO pools as lvm2 2.03.02 wrote them, with keys that later releases renamed or dropped; the current lvm2 refuses the groups.
+disks: 2*4G
+size: each case needs a group of its own, and a formatted VDO pool writes about 10 MiB of its own structures
+writer: lvm2=2.03.02
+flags: refuses kernel_warnings_expected
+accept: version mismatch between kernel module and tools => lvm2 2.03.02 builds a table of version 0, which the driver still takes (linux:drivers/md/dm-vdo/dm-vdo-target.c:245)
+accept: "path": "/vdo-275", "fact": "listed" => lvm2 refuses the text without minimum_io_size (lvm2:lib/vdo/vdo.c:244); the dump reads it without that check
+accept: "path": "/vdo-275/ => lvm2 refuses the text without minimum_io_size (lvm2:lib/vdo/vdo.c:244); the dump reads it without that check
+accept: "path": "/vdo-276", "fact": "listed" => lvm2 refuses the text without minimum_io_size (lvm2:lib/vdo/vdo.c:244); the dump reads it without that check
+accept: "path": "/vdo-276/ => lvm2 refuses the text without minimum_io_size (lvm2:lib/vdo/vdo.c:244); the dump reads it without that check
+own VDO-275 vg: -s 4m
+lvcreate --type vdo --config "allocation/vdo_slab_size_mb=128 global/vdo_format_executable=\"/opt/corpus/tools/vdo-6.2.0.35/bin/vdoformat\"" -L 3g -V 1g -n % vdo-275/%_pool
+own VDO-276 vg: -s 4m
+lvcreate --type vdo --config "allocation/vdo_slab_size_mb=128 global/vdo_format_executable=\"/opt/corpus/tools/vdo-6.2.0.35/bin/vdoformat\" allocation/vdo_use_read_cache=1 allocation/vdo_read_cache_size_mb=128" -L 3g -V 1g -n % vdo-276/%_pool

@@ -1,0 +1,28 @@
+purpose: Stripes at the largest count, over other striped volumes and in reverse PV order; a snapshot waiting to merge and one with a stale exception.
+disks: 2*200M
+group main 0-1 -s 64k
+@ SEG-006
+lv % -l 128 --type striped -i 128 -I 4k --alloc anywhere
+@ SEG-075
+lv -l 8 -i 2 -I 64k main $DEV:200-203 $DEV1:200-203
+edit text:main/logical_volumes/%/segment1: * => segment1 {\nstart_extent = 0\nextent_count = 8\n\ntype = "striped"\nstripe_count = 2\nstripe_size = 128\n\nstripes = [\n"pv1", 200,\n"pv0", 200\n]\n}
+holds % 0+64K=%@64K 64K+64K=%@0 128K+64K=%@192K 192K+64K=%@128K 384K+64K=%@448K
+@ SEG-073
+lv %.s0 -l 8 -i 2 -I 64k
+lv %.s1 -l 8 -i 2 -I 64k
+mk -l 16
+edit text:main/logical_volumes/%/segment1: * => segment1 {\nstart_extent = 0\nextent_count = 16\n\ntype = "striped"\nstripe_count = 2\nstripe_size = 128\n\nstripes = [\n"%.s0", 0,\n"%.s1", 0\n]\n}
+holds % 0+64K=%.s0@0 64K+64K=%.s1@0 128K+64K=%.s0@64K 192K+64K=%.s1@64K 256K+64K=%.s0@128K 320K+64K=%.s1@128K 384K+64K=%.s0@192K 448K+64K=%.s1@192K 896K+64K=%.s0@448K 960K+64K=%.s1@448K
+@ SNAP-004
+lv -L 512K
+lvcreate -s -L 256K -c 4k -n %.snap ^
+w % 0:4096
+dmsetup create %.hold --table "0 1024 linear /dev/main/% 0"
+lvconvert --merge main/%.snap
+dmsetup remove %.hold
+holds % 0+256K=% 448K+64K=%
+@ SNAP-099
+lv -L 512K
+lvcreate -s -L 256K -c 4k -n %.snap ^
+edit lv:^.snap:+8192=copy:^+36864*4096 ;; lv:^.snap:+4096=le64:1 ;; lv:^.snap:+4104=le64:2
+holds %.snap 0+4K=% 4K+4K=%@36K 8K+248K=% 448K+64K=%

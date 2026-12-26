@@ -1,0 +1,42 @@
+purpose: Thin pools the kernel and lvm2 write: a new pool, trees of one and more levels, shared blocks, a metadata snapshot, a grown metadata LV.
+also: THIN-040
+disks: 200M
+size: a mapping tree of 768 entries and a pool of its own for each case
+group main 0
+@ THIN-017
++ THIN-013 THIN-020 THIN-025 THIN-028 THIN-045 THIN-051 THIN-067 THIN-082
+mk % --type thin-pool -L 4M --poolmetadatasize 2M main
+@ THIN-035
++ THIN-027 THIN-030 THIN-032 THIN-078
+old 12M
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+mk % -V 8M --thinpool %_pool main
+has ^_pool_tdata 0 65536
+@ THIN-006
++ THIN-039
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+@ THIN-033
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+lvcreate -s -n %.snap -kn ^
+@ THIN-038
+mk %_pool --type thin-pool -L 12M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+lvcreate -s -n %.snap -kn ^
+w % 0:65536 1048576:65536
+@ THIN-031
++ THIN-026
+mk %_pool --type thin-pool -L 64M --poolmetadatasize 2M -c 64k main
+mk % -V 48M --thinpool %_pool main
+map % 48M
+@ THIN-018
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+dmsetup message main-thin--018_pool-tpool 0 reserve_metadata_snap
+w % 0:65536 1048576:65536
+@ THIN-016
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+lvextend --poolmetadatasize +4M ^_pool
+w % 0:65536 1048576:65536

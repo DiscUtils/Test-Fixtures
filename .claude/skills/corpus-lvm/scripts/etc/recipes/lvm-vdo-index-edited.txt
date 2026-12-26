@@ -1,0 +1,17 @@
+purpose: VDO volumes whose saved deduplication index is without its open chapter, or whose newest record points to no data block.
+disks: 12G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+flags: kernel_warnings_expected
+group main 0 -s 4m
+@ VDO-332
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").discard_open_chapter()
+@ VDO-344
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").advice(state=0)
+@ VDO-345
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").advice(pbn=1)

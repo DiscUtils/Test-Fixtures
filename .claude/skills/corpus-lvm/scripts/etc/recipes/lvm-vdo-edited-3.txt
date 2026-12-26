@@ -1,0 +1,16 @@
+purpose: VDO volumes that say a rebuild is asked for, by the user or for an upgrade.
+accept: "dump": "Unsupported: the VDO volume was not cleanly stopped" => lvmdisk.py does no recovery; the ranges of the view say whose bytes the driver returns
+accept: Rebuilding reference counts to clear read-only mode => the state force_rebuild of the case (linux:drivers/md/dm-vdo/repair.c:1709)
+accept: Rebuilding reference counts for upgrade => the state of VDO-045 (linux:drivers/md/dm-vdo/repair.c:1712)
+disks: 20G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+group main 0 -s 4m
+@ VDO-042
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit vsb:^_pool_vdata:state=le32:4
+@ VDO-045
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+$OPS write ^ 0:262144 --seed $SEED --identity /^ --fsync
+$OPS crash-copy ^ ^_pool_vdata
+edit vsb:^_pool_vdata:state=le32:7

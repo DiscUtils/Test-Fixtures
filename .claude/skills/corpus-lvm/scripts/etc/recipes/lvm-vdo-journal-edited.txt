@@ -1,0 +1,37 @@
+purpose: VDO volumes after a crash whose recovery journal has a hole below its newest block, a torn newest block, or a block in the old format.
+accept: "dump": "Unsupported: the VDO volume was not cleanly stopped" => lvmdisk.py does no recovery; the ranges of the view say whose bytes the driver returns
+accept: Rebuilding reference counts to clear read-only mode => the state force_rebuild of the case (linux:drivers/md/dm-vdo/repair.c:1709)
+disks: 16G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+flags: kernel_warnings_expected
+group main 0 -s 4m
+@ VDO-330
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+$OPS write ^ 0:3145728 --seed $SEED --identity /^ --one-by-one
+$OPS crash-copy ^ ^_pool_vdata
+edit py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").hole()
+holds % 0+1720K=% 1720K+1352K=zero
+@ VDO-109
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+$OPS write ^ 0:262144 --seed $SEED --identity /^ --one-by-one
+$OPS crash-copy ^ ^_pool_vdata
+edit py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").torn(3)
+holds % 0+232K=% 232K+24K=zero
+@ VDO-329
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 --deduplication n --compression n -L 3g -V 1g -n % main/%_pool
+$OPS write ^ 0:262144 --seed $SEED --identity /^
+lvchange -an ^
+lvchange -ay ^
+$OPS write ^ 0:262144 --seed $SEED --identity /^\x232 --fsync
+$OPS crash-copy ^ ^_pool_vdata
+edit vsb:^_pool_vdata:state=le32:4
+edit py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").old_entries()
+@ VDO-331
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n vdo-331.hole main/vdo-331.hole_pool
+$OPS write main/vdo-331.hole 0:3145728 --seed $SEED --identity /main/vdo-331.hole --one-by-one
+$OPS crash-copy main/vdo-331.hole main/vdo-331.hole_pool_vdata
+edit py:import vdoedit as v; v.Volume(lv, edit, "main/vdo-331.hole_pool_vdata").bad_entry()
+edit py:import vdoedit as v; v.Volume(lv, edit, "main/vdo-331.hole_pool_vdata").torn(4, back=2)
+edit py:import vdoedit as v; v.Volume(lv, edit, "main/vdo-331.hole_pool_vdata").hole()
+edit vsb:main/vdo-331.hole_pool_vdata:state=le32:4
+holds vdo-331.hole 0+872448=vdo-331.hole 872448+4096=zero 876544+376832=vdo-331.hole 1253376+126976=zero 1380352+380928=vdo-331.hole 1761280+888832=zero 2650112+495616=vdo-331.hole

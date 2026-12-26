@@ -1,0 +1,14 @@
+purpose: Mirrors with an exact and a roomy log, nine images, a layer being added, and derived status bits.
+disks: 3*200M
+size: a 96 MiB mirror fills a 4 KiB log exactly
+group main 0-1 -s 4k
+@ MIRROR-023
+lv %.exact --type mirror -m 1 --mirrorlog disk --regionsize 4k --nosync --alloc anywhere -L 96M
+lv %.roomy --type mirror -m 1 --mirrorlog disk --regionsize 4k --nosync --alloc anywhere -L 512K
+@ LV-045
+raid %.mirror -L 8M --type mirror -m 1 --mirrorlog core
+raid %.raid -L 8M --type raid1 -m 1
+@ MIRROR-056
+raid -L 512K --type mirror -m 7 --mirrorlog core --alloc anywhere
+mk %.i8 -L 512K
+edit text:main/logical_volumes/%/segment1: mirror_count = 8 => mirror_count = 9 ;; text:main/logical_volumes/%/segment1: "%_mimage_7", 0 => "%_mimage_7", 0,\n"%.i8", 0 ;; text:main/logical_volumes/%.i8: , "VISIBLE"] => ]

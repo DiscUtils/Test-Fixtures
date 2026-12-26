@@ -1,0 +1,18 @@
+purpose: VDO volumes with block map headers full of ignored bytes, a compressed block of one large fragment, and a reference block whose sectors are of two times.
+disks: 12G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+flags: kernel_warnings_expected
+group main 0 -s 4m
+@ VDO-325
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").leaf_unused()
+@ VDO-057
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 --compression y --vdosettings use_deduplication=0 -L 3g -V 1g -n % main/%_pool
+$OPS compressible ^ 0:57344 --seed $SEED --identity /^
+edit py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").one_fragment(0x5a)
+holds % 0+56K=0x5a
+@ VDO-116
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").commit_behind()

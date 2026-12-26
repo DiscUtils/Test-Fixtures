@@ -1,0 +1,31 @@
+purpose: dm-raid layouts and parity placement of the levels, and a raid1 whose images differ.
+disks: 5*200M
+size: raid6 needs five PVs
+group main 0-4 -s 64k
+@ RAID-056
+lv %.0 -L 1M --type raid0_meta -i 2 -I 64k
+raid %.5 -L 1M --type raid5 -i 2 -I 64k
+raid %.6 -L 1500K --type raid6 -i 3 -I 64k
+raid %.10 -L 1M --type raid10 -i 2 -m 1 -I 64k
+@ RAID-065
+raid -L 1M --type raid10 -i 2 -m 1 -I 64k
+@ RAID-170
+raid %.zr -L 1500K --type raid6_zr -i 3 -I 64k
+raid %.nr -L 1500K --type raid6_nr -i 3 -I 64k
+raid %.nc -L 1500K --type raid6_nc -i 3 -I 64k
+@ RAID-171
+raid %.4 -L 1M --type raid4 -i 2 -I 64k
+raid %.5n -L 1M --type raid5_n -i 2 -I 64k
+raid %.6n -L 1500K --type raid6_n_6 -i 3 -I 64k
+@ RAID-172
+raid -L 1500K --type raid6 -i 3 -I 64k
+@ RAID-293
+raid -L 1M --type raid1 -m 1
+lvchange --writemostly $P1 ^      # md reads the first image: without it either one, by chance
+edit lv:^_rimage_1:+0=xor8:0xFF
+@ RAID-304
+raid -L 1M --type raid5 -i 2 -I 64k
+edit lv:^_rimage_2:+0=xor8:0xFF
+@ RAID-305
+raid -L 1M --type raid4 -i 2 -I 64k
+edit rsb:^_rmeta_0:new_level=le32:6 ;; rsb:^_rmeta_1:new_level=le32:6 ;; rsb:^_rmeta_2:new_level=le32:6

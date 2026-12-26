@@ -1,0 +1,21 @@
+purpose: VDO pools unformatted under VDOFORMAT, with a slab size that is no power of two, and after a finished read-only rebuild.
+disks: 12G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+flags: kernel_warnings_expected
+group main 0 -s 4m
+@ VDO-340
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit lv:^_pool_vdata:+0=zero:4096 ;; text:main/logical_volumes/%_pool/segment1:type = "vdo-pool" => type = "vdo-pool+VDOFORMAT"
+holds % 0+4K=zero
+@ VDO-341
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit text:main/logical_volumes/%_pool/segment1:slab_size_mb = 128 => slab_size_mb = 200
+@ VDO-348
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+lvchange -an ^
+now vsb:^_pool_vdata:state=le32:4
+lvchange -ay ^
+lvchange -an ^

@@ -1,0 +1,43 @@
+purpose: The keys, flags and names of LV sections: allocation policies, read-ahead, tags of every allowed character, flags, hidden parts, removed volumes kept in the history.
+also: LV-046
+disks: 2*200M 100M
+size: an LV on two PVs and a group of its own need three disks
+group main 0-1
+@ LV-004
++ LV-001 LV-002 LV-028
+lv -l 1 --alloc contiguous
+@ LV-009
+lv -l 1 --readahead 256
+@ LV-015
+lv -l 1
+@ LV-016
++ LV-010 LV-014
+mk -l 2 main $DEV:100-101
+lvextend -l +2 ^ $DEV1:100-101
+fill % 4M
+mk %.many -l 11 main $DEV:160-160:162-162:164-164:166-166:168-168:170-170:172-172:174-174:176-176:178-178:180-180
+fill %.many 11M
+@ LV-025
+lv %.skip -l 1
+lvchange -ky ^.skip
+lv %.noauto -l 1 --setautoactivation n
+mk %.full_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+lvchange --errorwhenfull y ^.full_pool
+@ LV-029
++ LV-023
+lv -l 4
+lvcreate -s -L 4M -c 4k -n %.snap ^
+@ LV-030
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+@ LV-031
++ LV-064
+raid -l 4 --type raid1 -m 1
+@ LV-065
+lv -l 1 --addtag llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll --addtag a!b --addtag a#b --addtag a&b --addtag a+b --addtag a-b --addtag a.b --addtag a/b --addtag a:b --addtag a=b --addtag a_b
+own LV-032
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k lv-032
+lv % -V 4M --thinpool %_pool lv-032
+lvcreate -s -n %.middle -kn ^
+lvcreate -s -n %.last -kn ^.middle
+lvremove --config "metadata{record_lvs_history=1}" ^.middle

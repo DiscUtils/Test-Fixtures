@@ -1,0 +1,43 @@
+purpose: Thin pools as written: fresh superblock and space maps, times, sizes that are not whole chunks, mappings past a reduced LV, deeper trees.
+accept: reader word of LVM-THIN-307: reads-as-valid => lvm2 gives this warning only when it activates the pool (lvm2:lib/metadata/thin_manip.c:1146), and the reader's word is taken from the reports after it
+accept: reader word of LVM-THIN-317: reads-as-valid => lvm2 gives this warning only when it activates the pool (lvm2:lib/metadata/thin_manip.c:1146), and the reader's word is taken from the reports after it
+disks: 300M
+size: a pool of its own for each form
+group main 0
+@ THIN-001
+mk %_pool --type thin-pool -L 6M --poolmetadatasize 2M -c 64k main
+@ THIN-021
+mk %_pool --type thin-pool -L 6M --poolmetadatasize 2M -c 64k main
+@ THIN-022
+mk %_pool --type thin-pool -L 6M --poolmetadatasize 2M -c 64k main
+@ THIN-005
+mk %_pool --type thin-pool -L 6M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+lvcreate -s -n %.snap -kn ^
+@ THIN-307 THIN-317
+mk %_pool --type thin-pool -L 7M --poolmetadatasize 2M -c 192k main
+lv % -V 4M --thinpool %_pool main
+fill % 4M
+@ THIN-309
+mk %_pool --type thin-pool -L 6M --poolmetadatasize 2M -c 64k main
+mk % -V 32M --thinpool %_pool main
+w % 0:65536 33488896:65536
+lvreduce -f -L 16m ^
+holds % 0+64K=%#2
+@ THIN-312
+mk %_pool --type thin-pool -L 24M --poolmetadatasize 2M -c 64k main
+mk % -V 32M --thinpool %_pool main
+fill % 16192K
+$OPS discard ^ 16515072:65536 16449536:65536 16384000:65536 16318464:65536 16252928:65536 16187392:65536 16121856:65536 16056320:65536 15990784:65536 15925248:65536 15859712:65536 15794176:65536 15728640:65536 15663104:65536 15597568:65536 15532032:65536 15466496:65536 15400960:65536 15335424:65536 15269888:65536 15204352:65536 15138816:65536 15073280:65536 15007744:65536 14942208:65536 14876672:65536 14811136:65536 14745600:65536 14680064:65536 14614528:65536 14548992:65536 14483456:65536 14417920:65536 14352384:65536 14286848:65536 14221312:65536 14155776:65536 14090240:65536 14024704:65536 13959168:65536 13893632:65536 13828096:65536 13762560:65536 13697024:65536 13631488:65536 13565952:65536 13500416:65536 13434880:65536 13369344:65536 13303808:65536 13238272:65536 13172736:65536 13107200:65536 13041664:65536 12976128:65536 12910592:65536 12845056:65536 12779520:65536 12713984:65536 12648448:65536 12582912:65536 12517376:65536 12451840:65536 12386304:65536 12320768:65536 12255232:65536 12189696:65536 12124160:65536 12058624:65536 11993088:65536 11927552:65536 11862016:65536 11796480:65536 11730944:65536 11665408:65536 11599872:65536 11534336:65536 11468800:65536 11403264:65536 11337728:65536 11272192:65536 11206656:65536 11141120:65536 11075584:65536
+holds % 0+10816K=%
+@ THIN-313
+mk %_pool --type thin-pool -L 24M --poolmetadatasize 2M -c 64k main
+mk % -V 32M --thinpool %_pool main
+fill % 16192K
+$OPS discard ^ 0:65536
+holds % 64K+16128K=%@64K
+mk %.gap_pool --type thin-pool -L 24M --poolmetadatasize 2M -c 64k main
+mk %.gap -V 32M --thinpool %.gap_pool main
+w %.gap 0:16580608
+$OPS discard main/thin-313.gap 8257536:65536
+holds %.gap 0+8064K=%.gap#2 8128K+8064K=%.gap#2@8128K

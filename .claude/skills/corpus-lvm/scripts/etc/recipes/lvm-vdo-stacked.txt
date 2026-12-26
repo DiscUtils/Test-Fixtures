@@ -1,0 +1,17 @@
+purpose: VDO pools whose data volume is striped, a mirror, or cached.
+disks: 2*12G
+size: a formatted VDO pool writes about 10 MiB of its own structures, a mirror twice
+group main 0-1 -s 4m
+@ VDO-135
+mk %_pool -L 3g --type striped -i 2 -I 64k main
+lvconvert --type vdo-pool --config allocation/vdo_slab_size_mb=128 -V 1g -n % main/%_pool
+fill % 256K
+mk %.r_pool -L 3g --type raid1 -m 1 --nosync main
+lvconvert --type vdo-pool --config allocation/vdo_slab_size_mb=128 -V 1g -n %.r main/%.r_pool
+fill %.r 256K
+@ VDO-137
+mk %_pool -L 3g main
+mk %_fast -L 16M -an -Zn main
+lvconvert --type cache --cachevol %_fast --chunksize 64k --cachemode writeback main/%_pool
+lvconvert --type vdo-pool --config allocation/vdo_slab_size_mb=128 -V 1g -n % main/%_pool
+fill % 256K

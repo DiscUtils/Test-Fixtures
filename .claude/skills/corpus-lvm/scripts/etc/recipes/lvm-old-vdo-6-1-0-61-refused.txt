@@ -1,0 +1,19 @@
+purpose: VDO pools on devices that vdo 6.1 formatted: a geometry block of version 2.0 without a magic, which the driver refuses.
+disks: 2*8G
+size: each case is read by a volume of its own; a formatted VDO pool writes about 10 MiB of its own structures
+writer: vdo=6.1.0.61
+flags: refuses
+own VDO-315 vg: -s 4m
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % vdo-315/%_pool
+lvchange -an ^
+mk %.v -L 3g
+/opt/corpus/tools/vdo-6.1.0.61/bin/vdoformat --force --slab-bits=15 /dev/vdo-315/%.v
+now text:vdo-315/logical_volumes/%_pool_vdata/segment1: "pv0", 0 => "pv0", 768 ;; text:vdo-315/logical_volumes/%.v/segment1: "pv0", 768 => "pv0", 0
+lvremove vdo-315/%.v
+own VDO-316 vg: -s 4m
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % vdo-316/%_pool
+lvchange -an ^
+mk %.v -L 3g
+/opt/corpus/tools/vdo-6.1.0.61/bin/vdoformat --force --slab-bits=15 /dev/vdo-316/%.v
+now text:vdo-316/logical_volumes/%_pool_vdata/segment1: "pv0", 0 => "pv0", 768 ;; text:vdo-316/logical_volumes/%.v/segment1: "pv0", 768 => "pv0", 0
+lvremove vdo-316/%.v

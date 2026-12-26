@@ -1,0 +1,13 @@
+purpose: A pvmove under way as lvm2 2.00.15 writes it, its mirror segment without region_size and mirror_log: current lvm2 refuses the whole group for it (lvm2:lib/metadata/merge.c:460).
+disks: 2*100M
+size: the move needs two PVs, and a disk takes 8 MiB in the store before its data
+writer: lvm2=2.00.15
+flags: refuses
+accept: "path": "/mirror-107", "fact": "listed" => lvm2 refuses the group: a mirror segment with region size zero (lvm2:lib/metadata/merge.c:460)
+accept: "path": "/mirror-107/lv", "fact": "listed" => lvm2 refuses the group: a mirror segment with region size zero (lvm2:lib/metadata/merge.c:460)
+accept: "path": "/mirror-107/pvmove0", "fact": "listed" => lvm2 refuses the group: a mirror segment with region size zero (lvm2:lib/metadata/merge.c:460)
+accept: content of /mirror-107/lv => lvm2 refuses the group (lvm2:lib/metadata/merge.c:460), so the driver shows no volume
+own MIRROR-107 2
+mk lv -l 16 $P0
+fill lv 1M
+pvmove -b -i 600 $P0 $P1

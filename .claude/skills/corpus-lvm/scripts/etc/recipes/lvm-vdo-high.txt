@@ -1,0 +1,11 @@
+purpose: A VDO volume whose block numbers need more than 32 bits: they count from 2^32 blocks before its device, as an offset that lvm_import_vdo could leave.
+disks: 8G
+size: a formatted VDO pool writes about 10 MiB of its own structures. Its data volume is 16 TiB of zero target and 3 GiB of disk, for which lvm2 asks about 5 GiB of memory to start it: build and view with CORPUS_VM_MEM=6G
+group main 0 -s 4m
+@ VDO-053
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -Zn -Wn -L 3g -V 1g -n % main/%_pool
+lvchange -an ^
+now text:main/logical_volumes/%_pool_vdata: segment_count = 1 => segment_count = 2 ;; text:main/logical_volumes/%_pool_vdata/segment1: * => segment1 {\nstart_extent = 0\nextent_count = 768\n\ntype = "striped"\nstripe_count = 1\n\nstripes = [\n"pv0", 0\n]\n}\nsegment2 {\nstart_extent = 768\nextent_count = 4194304\n\ntype = "zero"\n};; text:main/logical_volumes/%_pool/segment1: extent_count = 768 => extent_count = 4195072 ;; py:import vdoedit as v; v.Volume(lv, edit, "^_pool_vdata").shift(4294967296)
+lvchange -ay ^
+$OPS write ^ 0:262144 --seed $SEED --identity /^
+$OPS write ^ 524288:65536 --stream 1 --seed $SEED --identity /^

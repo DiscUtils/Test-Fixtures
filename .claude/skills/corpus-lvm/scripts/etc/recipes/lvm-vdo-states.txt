@@ -1,0 +1,20 @@
+purpose: VDO block map states, saturated reference counts and two saved index slots.
+disks: 12G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+group main 0 -s 4m
+@ VDO-053
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 --vdosettings use_deduplication=0 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+$OPS write ^ 1048576:65536 --stream 1 --seed $SEED --identity /^
+@ VDO-068
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+$OPS fill ^ 0:1228800 --byte 0xaa
+holds % 0+1200K=0xaa
+@ VDO-328
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+lvchange -an ^
+lvchange -ay ^
+w % 4194304:1048576
+lvchange -an ^
+holds % 0+256K=% 4M+1M=%#2

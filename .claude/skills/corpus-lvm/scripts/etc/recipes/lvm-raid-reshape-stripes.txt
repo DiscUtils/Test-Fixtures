@@ -1,0 +1,15 @@
+purpose: A raid5 changing its stripe size, written whole and stopped well inside the reshape.
+accept: disagreement: {"path": "/main/raid-039", "fact": "content" => lvmdisk.py follows no reshape under way; the ranges of the view say whose bytes the driver returns
+disks: 4*100M
+size: a reshape needs a volume large enough to stay unfinished; alone on its disks, or another reshape delays it
+flags: kernel_warnings_expected
+group main 0-3 -s 64k
+@ RAID-039
+mk -L 24M --type raid5 -i 3 -I 64k
+sync %
+fill % 24M
+lvchange --maxrecoveryrate 256k ^
+lvchange --minrecoveryrate 256k ^
+lvconvert --stripesize 32k ^
+sleep 15
+lvchange -an ^

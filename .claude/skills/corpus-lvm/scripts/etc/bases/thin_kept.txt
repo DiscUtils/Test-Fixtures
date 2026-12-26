@@ -1,0 +1,15 @@
+disks: 128M
+group vg 0 -s 4m
+mk pool --type thin-pool -L 16M --chunksize 64k vg
+mk thin -V 24M --thinpool pool vg
+w thin 0:262144
+mk kept -L 4M vg
+vgchange -an vg
+lvchange -ay vg/pool_tmeta
+lvchange -ay vg/kept
+$OPS copy /dev/vg/pool_tmeta /dev/vg/kept 4
+vgchange -an vg
+lvchange -ay vg/thin
+lvcreate -s -n snap vg/thin
+lvcreate -s -n snap2 vg/thin
+w thin 0:262144

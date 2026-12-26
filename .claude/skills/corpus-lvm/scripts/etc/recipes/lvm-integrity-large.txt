@@ -1,0 +1,16 @@
+purpose: A superblock of the internal-metadata layout with the largest interleave, 2^31 sectors, which the kernel wrote on a data LV under an lvm2 integrity segment without meta_dev: the data begins behind a tag run of 8 GiB, on a sparse disk.
+size: an interleave of 2^31 sectors puts a tag run of 8 GiB before the first data sector, so the data LV is that large; the disk is sparse and holds little
+accept: content of /main/integ-013 => what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it
+accept: content of /main/integ-013. => a part of the device that dmsetup made
+accept: reader word of LVM-INTEG-013: refuses => lvm2 builds no integrity table without a metadata device (lvm2:libdm/libdm-deptree.c:4161); the kernel alone reads the form, by a table made with dmsetup
+disks: 9G
+flags: refuses
+group main 0 -s 4m
+@ INTEG-013
+mk % -L 4M
+mk %.d -L 8300M
+dmsetup create %-i --table "0 8192 integrity /dev/main/%.d 0 4 J 3 internal_hash:crc32c interleave_sectors:2147483648 journal_sectors:1024"
+$OPS write /dev/mapper/%-i 0:4194304 --seed $SEED --identity /main/%
+dmsetup remove %-i
+edit text:main/logical_volumes: %.d { => %_iorig { ;; text:main/logical_volumes/%/segment1: type = "striped" => type = "integrity"\norigin = "%_iorig"\ndata_sectors = 8192\nmode = "J"\ntag_size = 4\nblock_size = 512\ninternal_hash = "crc32c" ;; text:main/logical_volumes/%_iorig: , "VISIBLE"] => ]
+holds % 0+4M=%

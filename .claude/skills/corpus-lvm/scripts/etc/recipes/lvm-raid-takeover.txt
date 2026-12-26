@@ -1,0 +1,39 @@
+purpose: What takeover and a reshape that adds a stripe leave.
+disks: 5*200M
+size: reshape needs five PVs with free extents
+accept: active with 2 out of 4 devices => RAID-289 turns two stripes into raid10: the two new legs wait for their first copy (linux:drivers/md/raid10.c:4071)
+accept: reader word of LVM-RAID-303: hangs => the large volume activates and its first 24 MiB are right, but the table is 32 MiB long and a read behind the end of the array does not finish; the record's word is that of the small volume, which the driver refuses (lvm-refused-reshape)
+flags: kernel_warnings_expected
+group main 0-4 -s 64k
+@ RAID-283
+raid -L 1M --type raid1 -m 1
+lvconvert --type raid5_n --stripesize 64k ^
+sync %
+@ RAID-289
+lv -L 2M --type raid0_meta -i 2 -I 64k
+lvconvert --type raid10 ^
+sync %
+@ RAID-059
+mk -L 1M --type raid5 -i 2 -I 64k
+sync %
+fill % 512K
+lvconvert --stripes 3 ^
+sync %
+lvchange -an ^
+holds % 0+512K=%
+@ RAID-303
+mk %.large -L 32M --type raid5 -i 4 -I 64k
+sync %.large
+fill %.large 4M
+lvconvert --force --stripes 3 ^.large
+sync %.large
+lvchange -an ^.large
+holds %.large 0+4M=%.large
+@ RAID-311
+mk -L 8M --type raid5 -i 2 -I 64k
+sync %
+fill % 8M
+lvconvert --stripesize 32k ^
+sync %
+lvchange -an ^
+holds % 0+8M=%

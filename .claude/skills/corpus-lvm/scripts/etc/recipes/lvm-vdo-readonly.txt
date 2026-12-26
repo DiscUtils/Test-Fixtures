@@ -1,0 +1,17 @@
+purpose: A VDO volume in read-only mode.
+accept: "dump": "Unsupported: the VDO volume was not cleanly stopped" => lvmdisk.py does no recovery; the ranges of the view say whose bytes the driver returns
+disks: 4G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+group main 0 -s 4m
+@ VDO-041
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+$OPS write ^ 0:262144 --seed $SEED --identity /^
+# two reloads: the driver lists the partitions the other way round with each save after a load, and LVM-VDO-080 wants the order of a format
+lvchange -an ^
+lvchange -ay ^
+lvchange -an ^
+lvchange -ay ^
+$OPS write ^ 0:262144 --seed $SEED --identity /^\x232 --fsync
+$OPS crash-copy ^ ^_pool_vdata
+edit vsb:^_pool_vdata:state=le32:3
+holds % 0+256K=%

@@ -1,0 +1,8 @@
+purpose: A raid1 with one leg on a lost PV, whose remaining superblock lists that leg as failed.
+disks: 2*100M
+accept: active with 1 out of 2 mirrors => the PV of the second leg is a blank disk: the case
+accept: Failed to read superblock of device at position => the PV of the second leg is a blank disk: the case
+accept: kernel (checked): => the checker's copy: pvck --repair writes the blank disk's headers again, so the lost leg comes back empty, without a superblock (linux:drivers/md/dm-raid.c super_init_validation)
+own RAID-078 2
+raid -l 16 --type raid1 -m 1
+edit rsb:^_rmeta_0:failed_devices=le64:2 ;; text:raid-078/physical_volumes/pv1: flags = [] => flags = ["MISSING"] ;; disk:$PD@1:+0=zero:104857600

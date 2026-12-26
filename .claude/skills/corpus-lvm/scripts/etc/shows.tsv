@@ -1,0 +1,795 @@
+case	line	readers
+LVM-CACHE-001	A reader that takes cache_blocks 0 or the zero policy name for damaged metadata refuses the volume; the origin holds the data.	
+LVM-CACHE-005	Takes the dirty bits from the version 2 bitset, or ignores M_DIRTY and the mapping: the first 64 KiB come out as the origin's old bytes (#1), not the cache's newer ones.	origin-only
+LVM-CACHE-006	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-007	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-008	A reader that trusts the clear dirty state of an unclean cache, or ignores the mappings, returns the origin's older data: also for a mapped block whose entry says clean.	origin-only stored-dirty
+LVM-CACHE-009	Reads the cache although it is marked for a check: the pinned kernel gives a read-only table at best.	origin-only
+LVM-CACHE-010	Lets the clean flag win over needs_check and reads the cache.	origin-only
+LVM-CACHE-011	Refuses a superblock with a policy name, version and 4-byte hints; the data is whole.	
+LVM-CACHE-012	Refuses a policy it does not know. The cleaner has written every block back, so nothing else can differ.	
+LVM-CACHE-013	A reader that wants a NUL within the 16 name bytes, or runs past them, refuses the full name; the newer block 0 is in the cache alone.	origin-only
+LVM-CACHE-014	A reader that requires a hint array (or none) refuses one of the two forms; the data is whole.	
+LVM-CACHE-015	Refuses a hint root without a hint size, or misplaces the mapping: the newer block in the cache is missed.	origin-only
+LVM-CACHE-016	Trusts a field that no reader needs (space map, hints, discards, block size) and refuses or misplaces the next one: the three dirty blocks of this cache would then show the origin's old bytes.	origin-only
+LVM-CACHE-017	A reader that takes an empty mapping array for a missing one refuses; the origin holds the data.	
+LVM-CACHE-018	Trusts a field that no reader needs (space map, hints, discards, block size) and refuses or misplaces the next one: the three dirty blocks of this cache would then show the origin's old bytes.	origin-only
+LVM-CACHE-019	Gives discard state a meaning for reads: a discarded range of the origin reads as the origin does (zeros here), and the cached block still holds the newer bytes.	origin-only
+LVM-CACHE-020	A reader that limits the block size to a small range refuses 1 GiB or 32 KiB blocks; the data is whole.	
+LVM-CACHE-021	Trusts a field that no reader needs (space map, hints, discards, block size) and refuses or misplaces the next one: the three dirty blocks of this cache would then show the origin's old bytes.	origin-only
+LVM-CACHE-022	Refuses the smallest metadata volume lvm2 makes, 1280 blocks; the data is whole.	
+LVM-CACHE-023	Reads one array block only, or takes 512 entries a block for 509: the dirty blocks sit at cache blocks 508, 509 and 1279 (last of the first array block, first of the second, last of all); each missed one shows the origin's old 32 KiB.	origin-only first-array-block
+LVM-CACHE-024	A reader that reads only the first array block misses entry 509 and returns origin block 1 in place of the newer cached data.	first-array-block
+LVM-CACHE-025	Trusts a field that no reader needs (space map, hints, discards, block size) and refuses or misplaces the next one: the three dirty blocks of this cache would then show the origin's old bytes.	origin-only
+LVM-CACHE-026	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-027	Misplaces the fields after the statistics (needs their size): the newer block of the cache is missed.	origin-only
+LVM-CACHE-028	Reads one array block only, or takes 512 entries a block for 509: the dirty blocks sit at cache blocks 508, 509 and 1279 (last of the first array block, first of the second, last of all); each missed one shows the origin's old 32 KiB.	origin-only first-array-block
+LVM-CACHE-029	Takes every mapped block for unmapped or reads the wrong cache block: a clean block is the same in cache and origin, so only a wrong place in the cache shows.	same-number
+LVM-CACHE-030	Takes the dirty bits from the version 2 bitset, or ignores M_DIRTY and the mapping: the first 64 KiB come out as the origin's old bytes (#1), not the cache's newer ones.	origin-only
+LVM-CACHE-032	Takes the entry of origin block 0 for an unmapped one, as its block number is 0: the first 64 KiB show the origin's old bytes.	origin-only
+LVM-CACHE-033	Treats a full array as empty or uses the origin block number as the cache block: both volumes hold newer data in the cache at another block number than in the origin.	origin-only same-number
+LVM-CACHE-034	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-035	Reads only the first 64-bit word of the bitset, or one too many: with 65 blocks the dirty one is number 64, with 64 it is 63, with 63 it is 62; missed, the first 64 KiB are the origin's old bytes.	first-dirty-word
+LVM-CACHE-036	Gives discard state a meaning for reads: a discarded range of the origin reads as zeros where the origin still holds bytes, or the dirty block is lost.	origin-only discard-holes
+LVM-CACHE-037	Trusts a field that no reader needs (space map, hints, discards, block size) and refuses or misplaces the next one: the three dirty blocks of this cache would then show the origin's old bytes.	origin-only
+LVM-CACHE-038	Reads one array block only, or takes 512 entries a block for 509: the dirty blocks sit at cache blocks 508, 509 and 1279 (last of the first array block, first of the second, last of all); each missed one shows the origin's old 32 KiB.	origin-only first-array-block
+LVM-CACHE-039	Reads one array block only, or takes 512 entries a block for 509: the dirty blocks sit at cache blocks 508, 509 and 1279 (last of the first array block, first of the second, last of all); each missed one shows the origin's old 32 KiB.	origin-only first-dirty-word first-array-block
+LVM-CACHE-040	Looks for a next array block when the first is exactly full, or skips its last entry: the dirty block is entry 508 of 509.	origin-only first-dirty-word
+LVM-CACHE-041	Reads one array block only, or takes 512 entries a block for 509: the dirty blocks sit at cache blocks 508, 509 and 1279 (last of the first array block, first of the second, last of all); each missed one shows the origin's old 32 KiB.	origin-only first-array-block
+LVM-CACHE-042	Reads one array block only, or takes 512 entries a block for 509: the dirty blocks sit at cache blocks 508, 509 and 1279 (last of the first array block, first of the second, last of all); each missed one shows the origin's old 32 KiB.	origin-only first-array-block
+LVM-CACHE-043	Trusts a field that no reader needs (space map, hints, discards, block size) and refuses or misplaces the next one: the three dirty blocks of this cache would then show the origin's old bytes.	origin-only
+LVM-CACHE-044	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-049	Shows the pool as a volume, or fails on it: no data hangs on it, the list of volumes differs.	
+LVM-CACHE-050	Shows the hidden origin's bytes for the cached volume: they differ where the cache is dirty.	origin-only
+LVM-CACHE-051	Takes the cachevol for a plain volume or the data for starting at 0: the newer blocks of the cache are missed.	origin-only
+LVM-CACHE-052	Ignores the cache whatever the mode says: right for writethrough and passthrough, wrong for the writeback caches beside them, whose newer blocks it misses.	origin-only
+LVM-CACHE-053	Refuses or misreads format 1 or 2. Passthrough and writethrough caches are clean by definition, so the origin holds the same bytes; block 0 of the cache holds older data, which must not appear.	passthrough-cached
+LVM-CACHE-054	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-055	A reader that expects a power of two, or at least 64 KiB, refuses the chunk size; the data is whole.	
+LVM-CACHE-056	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-057	Shows the pool as a volume, or fails on it: no data hangs on it, the list of volumes differs.	
+LVM-CACHE-058	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-059	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-072	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-084	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-087	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-088	Takes the dirty bits from the version 2 bitset, or ignores M_DIRTY and the mapping: the first 64 KiB come out as the origin's old bytes (#1), not the cache's newer ones.	origin-only
+LVM-CACHE-090	Takes the cachevol for a plain volume or the data for starting at 0: the newer blocks of the cache are missed.	origin-only
+LVM-CACHE-091	Shows the pool as a volume, or fails on it: no data hangs on it, the list of volumes differs.	
+LVM-CACHE-107	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-108	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-115	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-116	Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.	origin-only
+LVM-CACHE-171	Refuses a pool without the keys, or takes a missing metadata_format for 2: it then looks for a dirty bitset that version 1 has not.	
+LVM-CACHE-180	Refuses the pool for its missing policy and format; both have a default.	
+LVM-CACHE-187	Refuses a pool without the keys, or takes a missing metadata_format for 2: it then looks for a dirty bitset that version 1 has not.	
+LVM-CACHE-195	Looks for the metadata format in the segment type only and reads the format 2 metadata as format 1.	
+LVM-CACHE-219	Does not take the word CACHE_VOL in the status list and refuses the group.	
+LVM-CACHE-220	Refuses the two ids in the segment, or shows the cachevol as a volume of its own.	
+LVM-CACHE-245	Takes the cachevol for an ordinary LV or refuses the cache for the missing flag, and returns the origin's blocks without the newer dirty block.	
+LVM-CACHE-246	Refuses the segment for the missing cache_mode (writethrough is meant); the data is whole.	
+LVM-CACHE-247	Takes the all-zero metadata block for damage and refuses the LV; the data is whole on the origin.	
+LVM-CACHE-248	Parses the superblock as format 2 as the text says, reads dirty state from the wrong place and returns the origin's old block instead of the cached one.	
+LVM-CACHE-249	Follows the visible _corig's cache segment, which names this LV as origin, and loops or shows the pool's metadata layout; the LV's own segments hold the data.	
+LVM-CACHE-250	Shows the origin as the LV, though the cache that is absent may hold newer blocks.	
+LVM-CACHE-251	A reader that sizes the volume as whole chunks loses the last 64 KiB.	
+LVM-CACHE-252	A reader that ignores the unclean passthrough state reads the volume; the kernel refuses it and the data is whole.	
+LVM-CACHE-253	Refuses a metadata LV above 16 GiB; the data is whole.	
+LVM-CACHE-254	Applies the placeholder settings of the _corig segment (chunk size 1 GiB) or refuses them; the LV's own segments hold the data.	
+LVM-CACHE-255	Refuses the unknown flag bit; the data is whole.	
+LVM-INTEG-002	Refuses the leg for want of an integrity superblock. The data is in the origin volume and the same either way.	
+LVM-INTEG-003	A reader that expects data at sector 0 of the data LV reads the superblock and journal; the volume's bytes lie behind them, between tag runs.	integrity-flat
+LVM-INTEG-005	Takes the bitmap for a journal and replays it: false data over the origin's.	
+LVM-INTEG-006	Refuses the superblock for its flag or version; its padding is no other than without the flag, as a tag run fills 128 KiB here.	
+LVM-INTEG-007	A reader that computes tags without the superblock's salt rejects every block.	
+LVM-INTEG-008	A reader that does not know the flag of tags inside the sectors looks for the data behind a journal and a run of tags, and returns bytes from 216 KiB further on.	behind-journal
+LVM-INTEG-009	A reader that ignores the DISCARD_KEYED flag and the tag size opens what lvm2's table is refused for; its own crc32c tags then match nothing.	
+LVM-INTEG-010	Refuses the image for a field of the integrity superblock. The data is in the origin volume and the same either way.	
+LVM-INTEG-011	A reader that takes the data as contiguous gets a 4 KiB tag run after every 8 data sectors in place of data.	integrity-flat
+LVM-INTEG-012	A reader that takes the data as contiguous from the superblock on returns journal and tag bytes; it must use the interleave of 32768 sectors.	integrity-flat
+LVM-INTEG-016	Assumes 4-byte tags: every checksum differs once the volume was opened for writing. The data is the same either way.	
+LVM-INTEG-017	Assumes 4-byte tags: every checksum differs once the volume was opened for writing. The data is the same either way.	
+LVM-INTEG-018	Assumes 4-byte tags: every checksum differs once the volume was opened for writing. The data is the same either way.	
+LVM-INTEG-021	A reader that takes 0 journal sections for damage refuses the volume; one that works out the start of the data as in the other modes adds a run of tags that is not there.	behind-journal
+LVM-INTEG-023	Refuses the image for a field of the integrity superblock. The data is in the origin volume and the same either way.	
+LVM-INTEG-024	Refuses the image for a field of the integrity superblock. The data is in the origin volume and the same either way.	
+LVM-INTEG-027	Refuses the image for a flag, position or key of a recalculation. The data is the same either way.	
+LVM-INTEG-028	Refuses the image for a field of the integrity superblock. The data is in the origin volume and the same either way.	
+LVM-INTEG-029	Leaves the salt out of the tag, so no block matches its tag, or refuses the flag without a key; the data is whole.	
+LVM-INTEG-031	Refuses keyed discard under a table without it; the data is whole.	
+LVM-INTEG-032	Refuses the image for a flag, position or key of a recalculation. The data is the same either way.	
+LVM-INTEG-033	Refuses the image for a flag, position or key of a recalculation. The data is the same either way.	
+LVM-INTEG-034	Refuses the image for a field of the integrity superblock. The data is in the origin volume and the same either way.	
+LVM-INTEG-035	Computes the tags' places for 512-byte blocks: every checksum differs.	
+LVM-INTEG-036	Computes the tags' places for 512-byte blocks: every checksum differs.	
+LVM-INTEG-037	Computes the tags' places for 512-byte blocks: every checksum differs.	
+LVM-INTEG-038	Computes the tags' places for 512-byte blocks: every checksum differs.	
+LVM-INTEG-039	Takes the bitmap for a journal and replays it: false data over the origin's.	
+LVM-INTEG-042	Refuses the image for a flag, position or key of a recalculation. The data is the same either way.	
+LVM-INTEG-043	A reader that checks every tag whatever recalc_sector says refuses sectors 1024 and up, whose tags are zeros and, for sector 1024, stale over 0x5a.	
+LVM-INTEG-045	Refuses the image for a flag, position or key of a recalculation. The data is the same either way.	
+LVM-INTEG-046	A reader that leaves the salt out of the hash because no key is set rejects every block.	
+LVM-INTEG-049	Replays entries that are marked unused.	
+LVM-INTEG-050	Does not replay the journal: sectors 8 and 9 come back as the older data under the committed entries. In the volume with 4096-byte blocks, one that takes a block or an entry for 512-byte ones gets old data or the journal's commit ids.	journal-ignored
+LVM-INTEG-051	Replays an entry whose sector is not final, or refuses the journal.	
+LVM-INTEG-052	Does not replay the journal: sectors 8 and 9 come back as the older data under the committed entries.	journal-ignored
+LVM-INTEG-053	Does not replay the journal: sectors 8 and 9 come back as the older data under the committed entries.	journal-ignored
+LVM-INTEG-054	A reader that takes only the low 32 bits of a journal entry's sector replays other data over sector 8.	
+LVM-INTEG-055	A reader that keeps 21 entries or 504 bytes per journal sector misreads a journal with MACs; lvm2's table is refused and the data is whole.	
+LVM-INTEG-058	A reader that pads tag runs to 128 KiB, or takes the data as contiguous, returns tag bytes or data from the wrong place.	integrity-pad
+LVM-INTEG-060	A reader that takes blocks nobody wrote as untagged and fails them returns errors where the recalculated tags are valid and the blocks read as zeros.	
+LVM-INTEG-061	Checks the tags of a discarded block and reports damage: it must read without an error.	
+LVM-INTEG-062	A reader that requires meta_dev cannot open the volume; one that reads the origin from sector 0 returns the superblock instead of the data.	integrity-flat
+LVM-INTEG-064	Refuses the image for a flag, position or key of a recalculation. The data is the same either way.	
+LVM-INTEG-065	Refuses the segment for its optional keys, or puts the tags at the default journal's end: its check of the data then fails.	
+LVM-INTEG-066	Interleaves tags with the data as the key says; with a metadata device the image is plain data from its first sector.	
+LVM-INTEG-067	Refuses the image for a flag, position or key of a recalculation. The data is the same either way.	
+LVM-INTEG-071	Refuses the image for a flag, position or key of a recalculation. The data is the same either way.	
+LVM-INTEG-074	Knows only crc32c and its 4-byte tags: refuses the leg, or takes every sector for damaged.	
+LVM-INTEG-087	Computes the tags' places for 512-byte blocks: every checksum differs.	
+LVM-INTEG-090	Assumes 4-byte tags: every checksum differs once the volume was opened for writing. The data is the same either way.	
+LVM-INTEG-094	A reader that takes the LV's size for data_sectors reads past what the integrity image of one leg covers.	
+LVM-INTEG-110	A reader that does not check sb_mac accepts a changed superblock; a table without journal_mac is refused and the data is whole.	
+LVM-INTEG-115	A reader that replays an entry without comparing its tag returns sector 8 of the first leg with a byte flipped.	
+LVM-INTEG-117	A reader that replays the journal without decrypting it finds no valid commit ids, or takes ciphertext for entries.	
+LVM-INTEG-122	Takes the bitmap for a journal and replays it: false data over the origin's.	
+LVM-INTEG-123	A reader that requires the superblock magic refuses a volume that recovery mode opens; the data on the origin is whole.	
+LVM-INTEG-124	Returns the flipped byte 100 of the first leg: the tag tells it is bad, and the other leg holds the right one.	unchecked:INTEG-037
+LVM-INTEG-125	Refuses the image for a flag, position or key of a recalculation. The data is the same either way.	
+LVM-INTEG-127	Refuses the image for a field of the integrity superblock. The data is in the origin volume and the same either way.	
+LVM-INTEG-128	A reader that keeps x as a linear LV, or looks for integrity only under RAID, returns the old extents of x instead of the data of x_iorig.	
+LVM-INTEG-129	Refuses the image for a field of the integrity superblock. The data is in the origin volume and the same either way.	
+LVM-INTEG-130	Skips the tags and returns zeros for the discarded range, where the read must fail.	
+LVM-INTEG-131	A reader that expects the 0xf6 filler for discarded blocks rejects the keyed tags of sectors 0 to 7.	
+LVM-INTEG-132	A reader that checks the stored tag without reading the bitmap rejects block 0; with a fixed 32768 sectors per bit it rejects sectors 24..31; one that takes the area for a journal writes zeros over sectors 0 and 8.	
+LVM-INTEG-133	A reader that replays sections in number order, or takes the largest sequence for the newest, ends with the older bytes in sector 8 instead of 0xbb.	
+LVM-INTEG-134	A reader that replays the partly written section changes sector 16; one that drops the whole journal loses the 0xbb of sector 8.	
+LVM-INTEG-135	Refuses a journal with two commit sequences and no used entry; the data is whole.	
+LVM-INTEG-136	Takes the bitmap for a journal and replays it: false data over the origin's.	
+LVM-INTEG-137	Takes the journal for a bitmap because the text says mode B: the committed entries for sectors 8 and 9 are lost.	journal-ignored
+LVM-INTEG-138	A reader that derives the provided size from the device size without tags and padding reads past the last data area.	
+LVM-INTEG-139	Reads the metadata LV as one run from its first extent: the tags behind the first piece come from another LV and every check fails.	
+LVM-INTEG-140	Wants both images or an integrity segment on each and refuses the LV; image 0 holds the data.	
+LVM-INTEG-141	A reader that follows the name _iorig or the leftover imeta looks for integrity that is gone; the images are plain linear LVs and _iorig is an error segment.	
+LVM-LABEL-001	Looks in sector 1 only: the PV and its group are missing.	
+LVM-LABEL-003	Looks in sector 1 only: the PV and its group are missing.	
+LVM-LABEL-004	Looks in sector 1 only: the PV and its group are missing.	
+LVM-LABEL-007	Takes the PV header at byte 32 whatever offset_xl says: no metadata area is found.	
+LVM-LABEL-017	Uses the last label: the one in sector 1 names no metadata area, so the group is missing.	
+LVM-LABEL-018	Stops at the first sector with the id: it holds no PV header.	
+LVM-LABEL-023	Looks in sector 1 only: the PV and its group are missing.	
+LVM-LABEL-024	Takes the metadata area for damage of the label, or looks at 4096: the group is found only through the area at 1024.	
+LVM-LABEL-025	Looks in sector 1 only: the PV and its group are missing.	
+LVM-LV-005	A reader that does not know the tags or profile keys refuses the text; the data is whole.	
+LVM-LV-006	Refuses the unknown status word or keys major and minor; the data is whole.	
+LVM-LV-016	Reads the volume from its first segment alone: the bytes behind it are wrong.	first-segment
+LVM-LV-024	Hides the locked volumes or shows pvmove0 as a volume of its own.	
+LVM-LV-026	Shows a locked or read-only volume as writable.	
+LVM-LV-027	Fails on a segment type with a + suffix, or takes the cache volume for one with data of its own and shows the origin alone.	
+LVM-LV-033	Looks for the '-' origin of a removed volume among the live ones and refuses the group.	
+LVM-LV-039	Refuses the volume for the key, or shows the stated numbers: lvm2 gives its default.	
+LVM-LV-040	Refuses the volume for the key, or shows the stated numbers: lvm2 gives its default.	
+LVM-LV-041	Refuses the volume for the key, or shows the stated numbers: lvm2 gives its default.	
+LVM-LV-045	A reader that expects MIRRORED or RAID status words finds none and may treat the volume as plain, reading an image's place wrongly; the data is whole.	
+LVM-LV-047	Hides or shows a volume by its name alone.	
+LVM-LV-055	Counts segments as volumes, or refuses two that touch. The bytes run on, so nothing else can differ.	
+LVM-LV-058	Computes the size in 32 bits: 4294967295 extents wrap to a small volume.	
+LVM-LV-059	Requires reshape_count and data_copies, or takes LV .q's quoted strings as numbers; the data is whole.	
+LVM-LV-061	Shows the time as stated, or overflows: lvm2 gives another one.	
+LVM-LV-066	Reads the pool's data from its old place only.	
+LVM-LV-067	A reader that reads pvmove0 from its destination returns old data for the extents not moved yet.	
+LVM-LV-068	A reader that refuses lock_args on a move volume, or reads the destination, fails or returns old data past extent 1.	
+LVM-LV-110	Requires a key or list that the old writer did not write: the group is missing.	
+LVM-LV-111	Refuses the volume for the key, or shows the stated numbers: lvm2 gives its default.	
+LVM-LV-112	Refuses the volume for the key, or shows the stated numbers: lvm2 gives its default.	
+LVM-LV-113	Takes the LV named pvmove0 for a running move and fails the group or hides it; lv-113 reads through its linear mapping.	
+LVM-LV-114	Hides or shows a volume by its name alone.	
+LVM-LV-115	Takes the volume for one that is not in sync and refuses it; the data is whole.	
+LVM-MDA-004	Prefers slot 1 when it is not empty: with MDA-005 no text is there; with MDA-004 it is the same text, and nothing can differ.	
+LVM-MDA-005	Prefers slot 1 when it is not empty: with MDA-005 no text is there; with MDA-004 it is the same text, and nothing can differ.	
+LVM-MDA-006	Falls back to slot 1: a group appears that was never committed.	
+LVM-MDA-010	Reads a text past the area's end. The area has none, so no group may appear.	
+LVM-MDA-012	Reads the first area only. Both hold the same text, so nothing can differ; MDA-014's image needs the second.	
+LVM-MDA-013	Refuses a PV without an area: its extents are missing although the other PV's text names it.	
+LVM-MDA-014	Computes the second area's place from the start, or ignores it: the first is marked ignored and holds an older text, without the tags.	first-area
+LVM-MDA-015	Uses the last slot: its location holds no text.	
+LVM-MDA-019	Wraps one byte too early: the text's last bytes come from the area's start.	
+LVM-MDA-020	Reads on past the area's end and not from its byte 512: the text breaks and the group is missing.	no-wrap
+LVM-MDA-021	Reads on past the area's end and not from its byte 512: the text breaks and the group is missing.	no-wrap
+LVM-MDA-023	A reader that looks for the newest text after the previous one, or near the end of the area, finds an old fragment and not the text at byte 512.	
+LVM-MDA-024	Reads into a buffer of fixed size: the text is cut and the group is missing.	
+LVM-MDA-025	Reads into a buffer of fixed size: the text is cut and the group is missing.	
+LVM-MDA-027	Takes slot 1, the newer text, and shows the LV as 'renamed' instead of mda-027.	
+LVM-MDA-028	Takes the newest text in the area and not the one that slot 0 names: a tag appears that was not committed.	
+LVM-MDA-029	Refuses a slot whose flags are zero; the data is whole.	
+LVM-MDA-030	Reads the ignored area as if it were current, or gives up: the group is in the other PV's area.	
+LVM-MDA-032	Takes any flag for "ignored": the only area is left out and the group is missing.	
+LVM-MDA-033	Takes any flag for "ignored": the only area is left out and the group is missing.	
+LVM-MDA-034	Misses the flag in the other byte order: the ignored area holds a text of a higher seqno with a tag that must not appear.	first-area ignored-areas
+LVM-MDA-037	Takes the first PV's or the lowest seqno's text: the volume is missing.	first-area lowest-seqno
+LVM-MDA-038	Takes the other copy: the second one has a tag, the first has none.	
+LVM-MDA-039	Refuses the group because a PV is absent, though the other PV's metadata area names every LV.	
+LVM-MDA-040	Trusts the group a disk had before: shows the LV `other`, which no text on the disk names any more.	
+LVM-MDA-044	Falls back to slot 1: a group appears that was never committed.	
+LVM-MDA-048	Expects an area at 4096: the group is missing.	
+LVM-MDA-059	Scans the area for text and does not look at the slots: a removed or foreign text appears.	
+LVM-MDA-065	Looks for the text from the start of the area and takes the end of the older, wrapped one that is left there; slot 0 names the current text.	
+LVM-MDA-074	Reads the ignored area as if it were current, or gives up: the group is in the other PV's area.	
+LVM-MDA-075	Reads the ignored area as if it were current, or gives up: the group is in the other PV's area.	
+LVM-MDA-078	Takes the group from the disk that left it: shows it with one PV too many and an older sequence number.	
+LVM-MDA-081	Looks for the area at 4096: the group is missing.	
+LVM-MDA-082	Scans the area for text and does not look at the slots: a removed or foreign text appears.	
+LVM-MDA-083	Reads on past the area's end and not from its byte 512: the text breaks and the group is missing.	no-wrap
+LVM-MDA-088	Lists the moved PV's LVs in the old group; two texts claim that PV.	
+LVM-MDA-089	Computes the second area's place from the start, or ignores it: the first is marked ignored and holds an older text, without the tags.	first-area
+LVM-MDA-090	Refuses bytes behind the slots. Nothing else can differ.	
+LVM-MDA-130	Looks for the area at 4096: the group is missing.	
+LVM-MDA-202	Takes the text for starting at byte 512 of the area: the group is missing or old.	
+LVM-MDA-203	Takes the text for starting at byte 512 of the area: the group is missing or old.	
+LVM-MDA-205	Takes the PV scanned first, possibly the older text, and shows the removed LV mda-205.b.	
+LVM-MDA-206	Takes slot 1 or the ignored area and reports seqno 3 instead of 2; the data is whole.	
+LVM-MDA-207	Finds the old mda header by signature at the old place and reads the text with no LV.	
+LVM-MDA-208	Caps the text at a few MiB or one buffer and refuses it; the data is whole.	
+LVM-MDA-209	Merges the two texts or picks by seqno alone and shows an LV that the used text removed.	
+LVM-MDA-210	Matches the PV by position and reads mda-210, which has no disk under the text's id.	
+LVM-MDA-211	Refuses the header whose area size differs from the mda header's; the data is whole.	
+LVM-MIRROR-001	Takes the legs for stripes or adds their sizes: size and content differ. The legs are the same, so the choice of leg cannot show; MIRROR-016 and MIRROR-018 test that.	
+LVM-MIRROR-002	Takes the legs for stripes or adds their sizes: size and content differ. The legs are the same, so the choice of leg cannot show; MIRROR-016 and MIRROR-018 test that.	
+LVM-MIRROR-003	Takes the legs for stripes or adds their sizes, or reads the second leg, which no log vouches for: its first 64 KiB hold older data.	last-leg
+LVM-MIRROR-004	Takes the legs for stripes or adds their sizes: size and content differ. The legs are the same, so the choice of leg cannot show; MIRROR-016 and MIRROR-018 test that.	
+LVM-MIRROR-008	Refuses a mirror that was never synced, or holds its log for damage. Both legs hold the same data, so nothing else can differ.	
+LVM-MIRROR-009	Treats the clear bitmap as lost data and returns zeros; both legs hold the same data.	
+LVM-MIRROR-011	Reads the whole LV from the source of the move, or the whole from its target.	
+LVM-MIRROR-014	Takes the legs for stripes or adds their sizes: size and content differ. The legs are the same, so the choice of leg cannot show; MIRROR-016 and MIRROR-018 test that.	
+LVM-MIRROR-016	Takes the region bits of a log whose magic is gone for valid and calls every region in sync, so it may read any leg: the second leg's first 256 KiB hold older data; only the first leg is right.	last-leg
+LVM-MIRROR-017	Refuses version 1 of the log. Both legs are the same, so nothing else can differ.	
+LVM-MIRROR-018	Takes the regions beyond the log's count as in sync: the second leg's last 64 KiB hold older data, the first leg is right.	last-leg
+LVM-MIRROR-019	Refuses a log with too many regions. All regions of the volume are in sync, so nothing else can differ.	
+LVM-MIRROR-020	Reads the second leg in regions the log calls out of sync: older data in the first 32 KiB.	last-leg
+LVM-MIRROR-021	Takes one word of the region bitmap only: the 65th region, which is out of sync, comes from the second leg with older data.	last-leg
+LVM-MIRROR-022	Reads the second leg in regions the log calls out of sync: older data in the first 32 KiB.	last-leg
+LVM-MIRROR-023	A reader that wants the log to be exactly the bitmap's size refuses the roomy log; the data is whole.	
+LVM-MIRROR-024	Refuses the mirror, though the leg that is there holds everything.	
+LVM-MIRROR-025	Reads only the first segment of a leg: the bytes behind the second extent are wrong.	first-segment
+LVM-MIRROR-027	Refuses a log on the PV of an image; the data is whole.	
+LVM-MIRROR-029	Refuses a mirror with a single leg.	
+LVM-MIRROR-036	Reads every segment from the first area: those moved already show old data.	
+LVM-MIRROR-039	Refuses a nr_regions that is not all ones; the data is whole.	
+LVM-MIRROR-040	Refuses a mirror that was never synced, or holds its log for damage. All writes went to both legs, so nothing else can differ.	
+LVM-MIRROR-045	Refuses a log LV of several extents; the data is whole.	
+LVM-MIRROR-047	Reads the second leg though the log failed and says nothing is in sync: older data.	last-leg
+LVM-MIRROR-049	Refuses a mirror that was never synced, or holds its log for damage. All writes went to both legs, so nothing else can differ.	
+LVM-MIRROR-051	Takes the legs for stripes or adds their sizes: size and content differ. The legs are the same, so the choice of leg cannot show; MIRROR-016 and MIRROR-018 test that.	
+LVM-MIRROR-052	Reads a clear region from the second leg: older data from byte 262144.	
+LVM-MIRROR-053	Reads the leg as linear: the second 64 KiB come from the wrong place.	
+LVM-MIRROR-056	A reader that limits a mirror to the 8 images lvcreate allows refuses; the data is whole.	
+LVM-MIRROR-061	Knows only areas on PVs in a mirror: cannot follow the image that is itself a mirror.	
+LVM-MIRROR-062	Gives the snapshot the mirror's present bytes: the first 4 KiB differ between origin and snapshot.	snapshot-ignored
+LVM-MIRROR-066	A reader that reads the destination of pvmove0 returns old data for the extents not moved yet.	
+LVM-MIRROR-107	Shows a move without region size as a plain mirror, where current lvm2 refuses the group.	
+LVM-MIRROR-115	Refuses the mirror for its short log, or reads past the log's end.	
+LVM-MIRROR-116	Refuses the group for a volume that a conversion left behind, or lists the hidden one.	
+LVM-MIRROR-117	Takes lv0_mimage_2 for a third leg of the mirror and fails on its error segment.	
+LVM-MIRROR-118	Refuses the group for a volume that a conversion left behind, or lists the hidden one.	
+LVM-MIRROR-119	Refuses a mirror without mirror_log beside a visible former log LV; the data is whole.	
+LVM-PV-012	Refuses the group for a limit, order or gap that lvm2 accepts.	
+LVM-PV-014	Refuses or hides an exported PV; its volume would read.	
+LVM-PV-015	Shows zeros for the LV on the PV that is marked missing.	
+LVM-PV-018	Refuses the whole group, or shows zeros for the LV on the absent PV.	
+LVM-PV-032	Invents a group for a PV that has none, or fails.	
+LVM-PV-033	Refuses the group for a limit, order or gap that lvm2 accepts.	
+LVM-PV-034	Refuses the group for a limit, order or gap that lvm2 accepts.	
+LVM-PV-036	Refuses the group for a limit, order or gap that lvm2 accepts.	
+LVM-PV-037	Recomputes the extent count from the device size and offers 25344 extents instead of 24576.	
+LVM-PVHDR-003	Takes the size from another place than lvm2: the PV's size differs, and extents near the end may be refused.	
+LVM-PVHDR-006	Takes the size for the extents' limit and refuses the PV. Nothing else can differ.	
+LVM-PVHDR-008	Refuses a PV without an area: its extents are missing although the other PV's text names it.	
+LVM-PVHDR-010	Reads the first area only. Both hold the same text, so nothing can differ; MDA-014's image needs the second.	
+LVM-PVHDR-011	Reads two areas at most: the third holds the newest text, with a tag.	first-area
+LVM-PVHDR-012	Goes on after an entry with offset 0: the extension's bytes become areas.	
+LVM-PVHDR-013	Keeps a small fixed list, or looks for the extension at a fixed place. All entries name the one area, so nothing else can differ.	
+LVM-PVHDR-014	Refuses the extension for its version or flag. Nothing else can differ.	
+LVM-PVHDR-015	Refuses the extension for its version or flag. Nothing else can differ.	
+LVM-PVHDR-017	Refuses the extension for its version or flag. Nothing else can differ.	
+LVM-PVHDR-019	Invents a group for a PV that has none, or fails.	
+LVM-PVHDR-020	Refuses the extension for its version or flag. Nothing else can differ.	
+LVM-PVHDR-022	Takes the bootloader area for data or the other way round: the PV's areas differ in the view.	
+LVM-PVHDR-023	Takes the bootloader area for data or the other way round: the PV's areas differ in the view.	
+LVM-PVHDR-027	Takes the extents for starting at 1 MiB: every volume is shifted.	pe-1m
+LVM-PVHDR-028	Takes the extents for starting at 1 MiB: every volume is shifted.	pe-1m
+LVM-PVHDR-029	Computes the extents' start from the header: the volume's bytes are shifted; the text's pe_start is right.	pe-header
+LVM-PVHDR-033	Invents a group for a PV that has none, or fails.	
+LVM-PVHDR-035	Lists the group twice, or mixes the two disks with one uuid.	
+LVM-PVHDR-036	Takes the size from another place than lvm2: the PV's size differs, and extents near the end may be refused.	
+LVM-PVHDR-037	Takes the size from another place than lvm2: the PV's size differs, and extents near the end may be refused.	
+LVM-PVHDR-045	Looks for the area at 4096: the group is missing.	
+LVM-PVHDR-054	Takes the extents for starting at 1 MiB: every volume is shifted.	pe-1m
+LVM-PVHDR-055	Takes the bootloader area for data or the other way round: the PV's areas differ in the view.	
+LVM-PVHDR-056	Takes the size from another place than lvm2: the PV's size differs, and extents near the end may be refused.	
+LVM-PVHDR-057	Takes the size from another place than lvm2: the PV's size differs, and extents near the end may be refused.	
+LVM-PVHDR-058	Refuses an area among the extents, or takes the second area to start 1 MiB before the end of the device instead of where its disk_locn says: the newer text is not found and the volume is missing.	first-area
+LVM-PVHDR-060	Takes the other signature for what the disk is and shows no PV.	
+LVM-PVHDR-063	Takes a member of an md array for a PV.	
+LVM-PVHDR-064	Takes the other signature for what the disk is and shows no PV.	
+LVM-PVHDR-066	Takes the other signature for what the disk is and shows no PV.	
+LVM-PVHDR-067	Takes the other signature for what the disk is and shows no PV.	
+LVM-PVHDR-068	Ignores the partition table and shows the label behind it as a PV, which lvm2 does not.	
+LVM-PVHDR-109	Takes the extents for starting at 1 MiB: every volume is shifted.	pe-1m
+LVM-PVHDR-110	Invents a group for a PV that has none, or fails.	
+LVM-PVHDR-112	Refuses a PV under 2 MiB and finds no group; the data is whole.	
+LVM-PVHDR-113	Refuses a uuid with '#' and '!' and drops the PV; there is no data.	
+LVM-PVHDR-114	Bounds the PV by the header's 50 MiB and fails on the LV in extents 60 to 63.	
+LVM-PVHDR-115	Takes the PV without metadata areas for free, though its header says it is in use.	
+LVM-PVHDR-116	Takes the other signature for what the disk is and shows no PV.	
+LVM-PVHDR-117	Finds no bootloader area in the header list and reports none; the data is whole.	
+LVM-RAID-003	Reads the write-mostly leg as the only one, or refuses the status. The legs are the same, so nothing else can differ.	
+LVM-RAID-004	Uses the default stripe size or looks for a superblock: chunks in the wrong order, or a refusal.	wrong-chunk
+LVM-RAID-005	Uses the default stripe size or looks for a superblock: chunks in the wrong order, or a refusal.	wrong-chunk
+LVM-RAID-006	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-007	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-008	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-009	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-010	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-011	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-012	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-013	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-014	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-015	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-016	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-017	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-018	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-019	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-020	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-021	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-022	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-023	Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.	wrong-layout
+LVM-RAID-028	Uses the default stripe size or looks for a superblock: chunks in the wrong order, or a refusal.	wrong-chunk
+LVM-RAID-030	Takes the data offset from the superblocks, which still say 0, not from the key in the text: every image is read 1 MiB early. Or refuses the key.	
+LVM-RAID-031	Takes the reshape space for lying before the data in each leg; here it lies behind it, and the data starts at offset 0.	reshape-first
+LVM-RAID-035	Reads the first leg without looking at WRITEMOSTLY: it is the lagging one and holds older data in its first 256 KiB; or refuses the status.	first-leg
+LVM-RAID-036	Reads the first leg, which waits for its rebuild: older data in the first 256 KiB.	first-leg
+LVM-RAID-037	Maps the sectors by the new number of stripes in the text: the reshape has not begun, and the chunks come from the wrong places.	
+LVM-RAID-038	A reader that drops the image marked for removal returns wrong chunks for the part still in the old geometry.	
+LVM-RAID-039	A reader that applies the new stripe size to the whole LV returns wrong chunks past the reshape position.	
+LVM-RAID-040	A reader that starts each image's data at 0 and ignores data_offset returns the reshape space in place of data.	
+LVM-RAID-051	Refuses an array without a superblock or bitmap. Nothing else can differ.	
+LVM-RAID-052	Takes the first leg without comparing events: its first 256 KiB hold older data; the newer superblock marks that leg failed.	first-leg
+LVM-RAID-053	Reads the leg that the other superblocks mark as failed: older data, where parity gives the right data.	no-parity
+LVM-RAID-054	Reads the first leg above its recovery offset: older data in the last 64 KiB.	no-recovery
+LVM-RAID-055	Reads any leg although the resync stopped at 512 KiB: the second leg's last 64 KiB hold older data.	last-leg
+LVM-RAID-056	Applies one layout number to all levels and returns chunks of the wrong image, or parity.	
+LVM-RAID-057	Takes stripe_sectors in another unit than sectors of 512 bytes, or for the size of a whole stripe: chunks in the wrong order.	wrong-chunk
+LVM-RAID-059	Takes the superblock's sectors for the size of a leg and reads reshape space as data at the end of the LV.	
+LVM-RAID-062	A reader that ignores RESHAPE_ACTIVE takes one geometry for the whole LV and returns wrong chunks on one side of the reshape position.	
+LVM-RAID-063	A reader that reads delta_disks as unsigned, or takes the reshape as forward, uses the wrong geometry on each side of the position.	
+LVM-RAID-064	Reads the fields that this kernel did not write (flags, reshape position), or refuses their absence: stripes come from the wrong places, or nothing.	
+LVM-RAID-065	Reads the near layout word as another layout and returns chunks of the wrong image.	
+LVM-RAID-068	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-069	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-071	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-072	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-073	Refuses the array for its dirty regions. The legs are equal: a read may come from either.	
+LVM-RAID-074	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-075	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-076	Refuses an array without a superblock or bitmap. Nothing else can differ.	
+LVM-RAID-077	Uses the default stripe size or looks for a superblock: chunks in the wrong order, or a refusal.	wrong-chunk
+LVM-RAID-078	Refuses a mirror with a leg missing, though the other holds everything.	
+LVM-RAID-103	A reader that takes the near layout from the lvm2 text returns wrong chunks; the superblock says far.	
+LVM-RAID-104	A reader that takes the near layout from the lvm2 text returns wrong chunks; the superblock says offset.	
+LVM-RAID-107	Refuses a raid1 of one leg. Nothing else can differ.	
+LVM-RAID-123	Orders or counts the legs by the superblock and not by the text, and refuses. The legs of a raid1 are the same, so nothing else can differ.	
+LVM-RAID-124	Orders the images by the array_position of their superblocks and not by the text (or refuses): on the raid10 whose superblocks say 2,0,3,1 the chunks come from the wrong images. The legs of the raid1 are the same.	by-position
+LVM-RAID-129	Uses the new layout or stripe size although no reshape runs: the stripes come out in the wrong order.	wrong-layout
+LVM-RAID-130	Uses the new layout or stripe size although no reshape runs: the stripes come out in the wrong order.	wrong-layout
+LVM-RAID-138	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-141	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-152	Reads only the first segment of an image: what lies on the second PV is wrong.	first-segment
+LVM-RAID-154	Refuses a set of 64 legs, or keeps the legs in 32 bits.	
+LVM-RAID-155	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-156	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-157	Takes data_copies for 1 or refuses without it: a wrong size or chunk order.	
+LVM-RAID-158	A reader that takes the journal device for a member, or expects a superblock and bitmap on it, assembles the set wrongly.	
+LVM-RAID-159	Reads the leg that the other superblocks mark as failed: older data, where parity gives the right data.	no-parity
+LVM-RAID-163	A reader that computes the meta block checksum without the uuid seed or over less than the page rejects every block.	
+LVM-RAID-164	A reader that takes one checksum for every payload misparses the P and Q payloads and loses the rest of the block.	
+LVM-RAID-165	A reader that reads the members alone, without replaying the journal, returns the data from before the last writes.	
+LVM-RAID-167	A reader that takes only the low two bytes of the layout word reads a far or offset array as near.	
+LVM-RAID-168	A reader that uses one stripe count for the whole raid10 returns wrong chunks on one side of the reshape position.	
+LVM-RAID-169	A reader that ignores reshape_position computes parity and data places with one geometry and returns wrong chunks past it.	
+LVM-RAID-170	Uses the left-symmetric rotation and returns P or Q bytes as data.	
+LVM-RAID-171	Rotates the parity or ignores the raid4 parity image being first, and returns parity as data.	
+LVM-RAID-172	Refuses a P or Q that it computes with another field or index; the data is whole.	
+LVM-RAID-173	Reads the missing images' chunks as zeros, or leaves the missing images out of the list, or takes the exponents of raid6_zr for raid6_ls_6: two of five images are gone.	no-parity
+LVM-RAID-206	Reads the raid4 with its parity first: the second half of each stripe is wrong.	
+LVM-RAID-278	Reads the whole volume with one number of stripes. The driver refuses the table, as the text asks for a reshape that is under way.	
+LVM-RAID-279	Does not take the words of the leaving images, or reads the whole volume with the new number of stripes.	
+LVM-RAID-280	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-281	Refuses bytes behind the structure. Nothing else can differ.	
+LVM-RAID-282	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-283	Refuses a raid5 of two images; the data is whole.	
+LVM-RAID-284	Takes the volumes with RAID names for an array and hides them, or the linear volume with them.	
+LVM-RAID-285	Counts the third image to the array by its name, or hides the two extracted volumes.	
+LVM-RAID-286	Reads the first leg without looking at its status: it is the split image, whose first 64 KiB are older.	first-leg
+LVM-RAID-287	Assembles the renamed images and returns data for a group that lvm2 refuses.	
+LVM-RAID-288	Takes each image's role from the number in its name and not from its place in the list: the stripes come out of order.	
+LVM-RAID-289	Takes the role from the rimage number instead of the position in the list and returns chunks in the wrong order.	
+LVM-RAID-290	Refuses the volume for its error sub-LVs, or reads the first leg whatever it is: it is the error one, and the data is on the other.	
+LVM-RAID-291	Refuses a raid LV with ACTIVATION_SKIP and visible rmeta LVs; the data is whole.	
+LVM-RAID-292	Refuses the array or calls it damaged because it was never synced.	
+LVM-RAID-293	Refuses the volume because its legs differ. They differ on purpose, in the byte at offset 0, and either leg is a right answer; the driver reads the first one here, since the second is marked write-mostly.	
+LVM-RAID-294	Refuses a bitmap chunksize that differs from region_size; the data is whole.	
+LVM-RAID-295	Refuses the array for a word of the write-intent bitmap. The legs are the same, so nothing else can differ.	
+LVM-RAID-297	Replays the old meta blocks past the seq jump of 10000 wrongly, or stops there, and returns old chunks.	
+LVM-RAID-298	A reader that takes a journal with one empty meta block as absent or damaged refuses a new, sound journal.	
+LVM-RAID-299	A reader that splits five devices into equal far sets puts the second copy of a chunk on the wrong device.	
+LVM-RAID-300	Rebuilds the missing image from parity that was never synced, or refuses a volume the driver rejects as dirty degraded.	
+LVM-RAID-301	Refuses the key, or takes its number for the shape: volume missing or of the wrong size.	
+LVM-RAID-302	Refuses the key, or takes its number for the shape: volume missing or of the wrong size.	
+LVM-RAID-303	Counts the freed image among the data images and returns chunks from it.	
+LVM-RAID-304	Reconstructs a data chunk from parity and gets one byte inverted.	
+LVM-RAID-305	Reads the volume as new_level (raid6) and returns chunks in the wrong order.	
+LVM-RAID-306	Checks the parity and corrects the data by it, or refuses the set: the data chunks are whole, and the driver never looks at the parity.	
+LVM-RAID-307	Reads the leg that is not recovered yet past its recovery offset: those chunks are older bytes. The driver calculates them from the other two.	no-recovery
+LVM-RAID-308	Does not see that the text still asks for the reshape that is under way: one part of the volume comes out in the wrong geometry. The driver refuses the table.	
+LVM-RAID-309	Does not see that the text still asks for the reshape that is under way: one part of the volume comes out in the wrong geometry. The driver refuses the table.	
+LVM-RAID-310	Refuses the set because its superblocks are those of a raid1; the data is whole, as each chunk of parity equals its data.	
+LVM-SEG-002	Uses or refuses a key that lvm2 leaves alone. Nothing else can differ.	
+LVM-SEG-004	Uses one start for all stripes, or a wrong stripe size: chunks in the wrong order.	wrong-chunk
+LVM-SEG-005	Uses one start for all stripes, or a wrong stripe size: chunks in the wrong order.	wrong-chunk
+LVM-SEG-006	A reader that wants a different PV for each stripe, or caps the count below 128, refuses; the data is whole.	
+LVM-SEG-007	Uses one start for all stripes, or a wrong stripe size: chunks in the wrong order.	wrong-chunk
+LVM-SEG-008	Uses one start for all stripes, or a wrong stripe size: chunks in the wrong order.	wrong-chunk
+LVM-SEG-009	Uses one start for all stripes, or a wrong stripe size: chunks in the wrong order.	wrong-chunk
+LVM-SEG-010	Uses or refuses a key that lvm2 leaves alone. Nothing else can differ.	
+LVM-SEG-013	Looks for a PV with the name of an LV and refuses the segment.	
+LVM-SEG-014	Takes the stripe on an LV for one on a PV: every other chunk is wrong.	
+LVM-SEG-015	Counts segments as volumes, or refuses two that touch. The bytes run on, so nothing else can differ.	
+LVM-SEG-016	Reads the volume from its first segment alone: the bytes behind it are wrong.	first-segment
+LVM-SEG-017	Reads the volume from its first segment alone: the bytes behind it are wrong.	first-segment
+LVM-SEG-020	Uses one start for all stripes, or a wrong stripe size: chunks in the wrong order.	wrong-chunk
+LVM-SEG-021	Refuses the type, or takes it for an error: the range must read as zeros.	
+LVM-SEG-022	Follows the stripes that the zero segment names: an earlier volume's data lies there, and the range must read as zeros.	zero-stripes
+LVM-SEG-023	Shows zeros for an error segment instead of an error.	
+LVM-SEG-024	Shows zeros for the error segment in front, or moves the data behind it to the start.	
+LVM-SEG-027	Shows an LV for a segment type it does not know, or refuses the whole group.	
+LVM-SEG-037	Shows zeros for the stripes on the absent PV and no error.	
+LVM-SEG-046	Reads the volume from its first segment alone: the bytes behind it are wrong.	first-segment
+LVM-SEG-047	Reads the volume from its first segment alone: the bytes behind it are wrong.	first-segment
+LVM-SEG-049	Reads the volume from its first segment alone: the bytes behind it are wrong.	first-segment
+LVM-SEG-057	Shows an LV for a segment type it does not know, or refuses the whole group.	
+LVM-SEG-061	Refuses the last extent of a PV: the volume's end is missing.	
+LVM-SEG-063	Refuses the last extent of a PV: the volume's end is missing.	
+LVM-SEG-069	Takes the mirror areas for PVs and finds none; the data is in the hidden image LVs.	
+LVM-SEG-071	Reads the volume from its first segment alone: the bytes behind it are wrong.	first-segment
+LVM-SEG-073	A reader that takes the inner volume's first area for the whole of it, and ignores its striping, returns other chunks.	
+LVM-SEG-074	Matches the type name without case and shows an LV that lvm2 refuses.	
+LVM-SEG-075	A reader that orders stripes by PV number returns the chunks swapped in pairs.	
+LVM-SEG-077	Reads on behind the first segment on the same PV: the other segments lie elsewhere, and old data lies there.	first-segment
+LVM-SEG-078	Reads the volume from its first segment alone: the bytes behind it are wrong.	first-segment
+LVM-SEG-079	Maps one extent at a time to a stripe and returns the other stripe's bytes after the first 128 KiB.	
+LVM-SEG-080	Refuses the second use of one LV, or reads the striped LV's own old extents instead of lv0.	
+LVM-SNAP-001	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-002	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-003	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-004	A reader that reads the origin's own extents returns the write made after the snapshot; a merging origin reads as before it.	
+LVM-SNAP-006	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-007	Refuses a store without magic, or reads its first exception area by the chunk size of the text: the area holds a stale exception, and chunk 9 of the snapshot comes out as 0x5a in place of the origin.	zero-magic-store
+LVM-SNAP-008	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-009	Uses the chunk size of the text and not of the store's header: takes the exceptions from the wrong places.	
+LVM-SNAP-011	Shows the snapshot although its header says it is invalid.	
+LVM-SNAP-012	Takes only 1 for valid: the snapshot is refused or shows the origin's present bytes.	snapshot-ignored
+LVM-SNAP-013	Takes what an earlier volume left in the store for exceptions or chunks: the snapshot must equal its origin.	
+LVM-SNAP-014	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-015	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-016	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-017	Takes the chunks for in order, or stops at a hole: the first and third saved chunk are swapped.	in-order
+LVM-SNAP-018	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-019	Uses the entry that the merge has cleared, or gives up: the snapshot must show the merged chunk from the origin.	
+LVM-SNAP-020	Refuses a store without exceptions. The snapshot then equals its origin by definition, so nothing else can differ.	
+LVM-SNAP-021	Masks the top bits away or refuses them: the second chunk has no entry of its own then and shows the origin's bytes, where the entry before it covers it.	
+LVM-SNAP-022	Shows the snapshot although it overflowed: chunks after the overflow show the origin's new bytes.	
+LVM-SNAP-023	Refuses the smallest store. The one exception holds the old first 64 KiB, which a missed store shows as new.	snapshot-ignored
+LVM-SNAP-024	Refuses a cow LV larger than lvm2 uses; the data is whole.	
+LVM-SNAP-029	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-030	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-038	Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.	snapshot-ignored
+LVM-SNAP-052	Reads the store or the origin beneath the wrong layer: the changed chunks show the new bytes.	snapshot-ignored
+LVM-SNAP-053	Reads the store or the origin beneath the wrong layer: the changed chunks show the new bytes.	snapshot-ignored
+LVM-SNAP-094	Takes the snapshot's own section for a volume: one volume too many.	
+LVM-SNAP-095	Refuses a cow with no data chunk; the data is whole.	
+LVM-SNAP-096	Takes the snapshot's size from the origin, which has grown since: a longer snapshot, with bytes past its end.	
+LVM-SNAP-097	Refuses a virtual origin of type zero; the data is whole.	
+LVM-SNAP-098	Reads the whole last chunk or refuses it: the last 64 KiB must be the old bytes.	snapshot-ignored
+LVM-SNAP-099	A reader that takes a fresh snapshot's exception area for empty returns origin bytes 4096-8191; the kernel returns cow chunk 2.	
+LVM-SNAP-100	Reads the snapshot with a chunk size that lvm2 no longer takes; today's lvm2 refuses the whole group, the origin with it.	
+LVM-TEXT-003	Ignores the system id and shows the group on any host.	
+LVM-TEXT-005	A reader that restricts group names to letters and digits, or to a short length, refuses; the data is whole.	
+LVM-TEXT-008	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-009	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-014	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-015	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-021	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-023	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-024	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-025	Shows the time as stated, or overflows: lvm2 gives another one.	
+LVM-TEXT-026	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-027	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-029	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-035	Has a stricter parser than lvm2 or takes the other of two values: the group is missing or the value differs in the view.	
+LVM-TEXT-036	Reads into a buffer of fixed size: the text is cut and the group is missing.	
+LVM-TEXT-038	Shows the time as stated, or overflows: lvm2 gives another one.	
+LVM-TEXT-079	Requires a key or list that the old writer did not write: the group is missing.	
+LVM-TEXT-080	Keeps the name with '/' as one key and finds no physical_volumes; there is no data.	
+LVM-THIN-001	Refuses a pool with time 0, trans_id 0 and empty trees; the data is whole.	
+LVM-THIN-005	Refuses a non-zero time field; the data is whole.	
+LVM-THIN-008	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-009	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-011	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-012	A reader that limits the pool block size refuses 64 KiB or 1 GiB; no data differs.	
+LVM-THIN-014	Refuses a pool with 512 metadata blocks; the data is whole.	
+LVM-THIN-016	Compares the pool's own size with the metadata volume's and refuses. Nothing else can differ.	
+LVM-THIN-018	Follows held_root and not the current roots: the block written after the reserved copy reads as zeros.	held-root
+LVM-THIN-021	Takes the 96 bytes behind the data space map root for fields; refuses, the data is whole.	
+LVM-THIN-022	Takes the 96 bytes behind the metadata space map root for fields; refuses, the data is whole.	
+LVM-THIN-026	Reads the root as a leaf or only its first child: later blocks come out as zeros; the last 64 KiB hold data.	first-child
+LVM-THIN-031	Reads the root as a leaf or only its first child: later blocks come out as zeros; the last 64 KiB hold data.	first-child
+LVM-THIN-033	Counts a shared subtree as damage. Origin and snapshot are the same here by definition; THIN-038 has them differ.	
+LVM-THIN-034	Splits the value at the wrong bit: the data block is wrong once the time has all its bits.	
+LVM-THIN-035	Takes an unmapped block for block 0 of the pool, which holds data (THIN-035: an earlier volume's): bytes appear where zeros belong.	unmapped-raw
+LVM-THIN-037	Takes an unmapped block for block 0 of the pool, which holds data (THIN-035: an earlier volume's): bytes appear where zeros belong.	unmapped-raw
+LVM-THIN-038	Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.	origin-map
+LVM-THIN-041	Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.	origin-map
+LVM-THIN-042	Hides a device that is as new as the pool, or refuses the pool for a device id the text does not name.	
+LVM-THIN-043	Cuts the device id to 16 bits, or takes 0 for none: one volume reads as zeros or as the other.	
+LVM-THIN-047	Reads the root as a leaf or only its first child: later blocks come out as zeros; the last 64 KiB hold data.	first-child
+LVM-THIN-048	Reads the root as a leaf or only its first child: later blocks come out as zeros; the last 64 KiB hold data.	first-child
+LVM-THIN-049	Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.	origin-map
+LVM-THIN-050	Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.	origin-map
+LVM-THIN-061	Refuses the pool for the key, or applies a pending message (the volume would be gone). Nothing else can differ.	
+LVM-THIN-062	Refuses the pool for the key, or applies a pending message (the volume would be gone). Nothing else can differ.	
+LVM-THIN-063	Refuses the pool for the key, or applies a pending message (the volume would be gone). Nothing else can differ.	
+LVM-THIN-064	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-065	Expects zeros in the rest of a new block although the pool does not zero: 60 KiB of an earlier volume's data stay readable there.	
+LVM-THIN-069	Refuses the pool for the key, or applies a pending message (the volume would be gone). Nothing else can differ.	
+LVM-THIN-073	Refuses a volume for its transaction id. Each volume holds its own bytes, so a mix-up shows.	
+LVM-THIN-074	Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.	origin-map
+LVM-THIN-075	Reads unmapped blocks as zeros and not from the external origin.	no-external
+LVM-THIN-076	Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.	origin-map
+LVM-THIN-077	Leaves the merge out, or merges twice: the origin must read as the snapshot from the next activation on.	
+LVM-THIN-079	Finds the volume by its place among the devices and not by its id: the third would read as the second, which is gone.	
+LVM-THIN-081	Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.	origin-map
+LVM-THIN-094	Refuses the pool for a transaction id one ahead of the text; every mapping is whole.	
+LVM-THIN-100	Takes an unmapped block for block 0 of the pool, which holds data (THIN-035: an earlier volume's): bytes appear where zeros belong.	unmapped-raw
+LVM-THIN-131	Takes the presence of the key for yes; reading does not depend on it. Unwritten blocks read as zeros either way.	
+LVM-THIN-139	Refuses a read-only volume. Nothing else can differ.	
+LVM-THIN-141	A reader that wants non-root nodes more than a third full refuses a leaf of 84 entries; no data differs.	
+LVM-THIN-142	Stops at the first or second level below the pool: reads the raid, or the integrity LV, as plain extents of the group.	
+LVM-THIN-143	Takes the first root it finds: an older one lacks the later volumes and blocks.	
+LVM-THIN-144	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-145	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-152	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-298	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-299	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-300	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-301	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-302	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-303	Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way.	
+LVM-THIN-304	Reads unmapped blocks as zeros and not from the external origin.	no-external
+LVM-THIN-305	A reader that reads the data volume's extents as plain blocks, not through the VDO map, returns wrong data.	
+LVM-THIN-307	Rounds the LV down to whole chunks and loses the tail of the last, partly mapped chunk.	
+LVM-THIN-308	Refuses a data space map of 0 blocks; the pool holds no thin data.	
+LVM-THIN-309	Sizes the volume from its highest mapping and returns 32 MiB instead of the text's 16 MiB.	
+LVM-THIN-310	Takes the pool for empty because the text names no thin LV and misses device 0's data.	
+LVM-THIN-311	Reads past the external origin's end: the part behind it must be zeros.	
+LVM-THIN-312	Assumes a root with one entry is a leaf, or stops at it, and loses every mapping.	
+LVM-THIN-313	Takes keys[0] of the internal node as the leaf's first key, reads entries past nr_entries, or looks for the next mapping in one leaf only: the discarded chunk's old data comes back, or all after it reads as zeros.	leaf-only
+LVM-THIN-314	Reads unmapped blocks as zeros and not from the external origin.	no-external
+LVM-THIN-315	Refuses the pool for the key, or applies a pending message (the volume would be gone). Nothing else can differ.	
+LVM-THIN-316	Refuses a device transaction_id above the superblock's trans_id; the data is whole.	
+LVM-THIN-317	Computes chunk offsets with shifts for a power-of-2 size and returns data from the wrong places.	
+LVM-THIN-318	Uses the text's chunk_size (128 KiB) in place of the superblock's data_block_size and returns data from the wrong places.	
+LVM-THIN-319	Refuses the pool, as its space map covers fewer blocks than it says; no reader needs the space map.	
+LVM-VDO-002	Shows the pool's data volume in place of the volume: VDO structures, not the data.	
+LVM-VDO-003	Reads the LV from the start of the pool's logical space, without its vdo_offset.	
+LVM-VDO-004	Refuses thread keys; the data is whole.	
+LVM-VDO-005	Refuses other sizes than the defaults; with a fixed slab size it looks for the slabs' data in the wrong places.	
+LVM-VDO-006	Refuses a pool with or without use_compression; the data is whole.	
+LVM-VDO-007	Refuses a pool with or without use_deduplication; the data is whole.	
+LVM-VDO-008	Refuses a pool with or without use_metadata_hints; the data is whole.	
+LVM-VDO-009	Refuses the setting; it changes nothing in the data.	
+LVM-VDO-011	Refuses the write policy; it changes nothing in the data.	
+LVM-VDO-012	Refuses the write policy; it changes nothing in the data.	
+LVM-VDO-013	Refuses the write policy; it changes nothing in the data.	
+LVM-VDO-014	Refuses the write policy that lvm2 leaves out; it changes nothing in the data.	
+LVM-VDO-015	Refuses a pool without write_policy; the data is whole.	
+LVM-VDO-017	Looks for VDO structures in a pool that was never formatted, or shows its zeros as an error.	
+LVM-VDO-031	Refuses geometry version 5.0 and its bio_offset field; the data is whole.	
+LVM-VDO-032	Refuses the older geometry version, or reads its regions 8 bytes too late.	
+LVM-VDO-034	Takes the data region to start where the default index ends: finds no super block behind the larger index.	
+LVM-VDO-035	Takes the index for one size: the partitions behind a sparse index start later, so every block is read from the wrong place.	
+LVM-VDO-036	Refuses super block version 12.0; the data is whole.	
+LVM-VDO-037	Refuses volume version 67.0 or component version 41.0; the data is whole.	
+LVM-VDO-038	Reads the volume by its block map alone: the newest writes are in the recovery journal.	journal-ignored
+LVM-VDO-039	Refuses the state 'new'; the volume reads as zeros.	
+LVM-VDO-040	Refuses the clean state; the data is whole.	
+LVM-VDO-041	Refuses the volume because it is in read-only mode.	
+LVM-VDO-042	Refuses the volume for its state although the block map is whole.	
+LVM-VDO-043	Refuses the volume for its state although the block map is whole.	
+LVM-VDO-044	Refuses the volume for its state although the block map is whole.	
+LVM-VDO-045	Refuses the volume for its state although the block map is whole.	
+LVM-VDO-046	Refuses counters that are not zero; the data is whole.	
+LVM-VDO-047	Refuses the default slab and journal sizes; the data is whole.	
+LVM-VDO-048	Assumes slabs of 128 MiB or more: finds the blocks of the smallest slabs in the wrong places.	
+LVM-VDO-049	Refuses the four partitions; the data is whole.	
+LVM-VDO-050	Takes the block map roots from the start of the volume, not from root_origin: reads zeros.	
+LVM-VDO-051	Takes the data of a logical block from the same block of the pool: shows other blocks.	
+LVM-VDO-052	Reads a never written page as entries, or fails on it, where its range is empty and reads as zeros.	
+LVM-VDO-053	Ignores the compressed mapping states and returns the compressed block's packed bytes in place of the data.	
+LVM-VDO-055	Walks a tree of another height: takes interior pages for data and shows block map pages.	
+LVM-VDO-056	Returns the compressed block as stored: the header and fragments in place of the data.	
+LVM-VDO-057	Refuses a fragment of the largest size, or takes the block for plain data and returns its header.	
+LVM-VDO-058	Refuses the recovery journal state; the data is whole.	
+LVM-VDO-059	Refuses a volume whose journal holds old blocks; the data is whole.	
+LVM-VDO-060	Replays entries in the wrong format, or returns zeros, where the driver refuses the volume.	
+LVM-VDO-061	Refuses the journal entries of a clean volume; the data is whole.	
+LVM-VDO-062	Replays the journal of a volume that was stopped cleanly: old entries put back the first data of the first blocks.	
+LVM-VDO-063	Reads the volume by its block map alone: the newest writes are in the recovery journal.	journal-ignored
+LVM-VDO-065	Refuses a zone count of 0 or 1; the data is whole.	
+LVM-VDO-066	Refuses the derived slab configuration; the data is whole.	
+LVM-VDO-067	Refuses a volume of one slab or of several; the data is whole.	
+LVM-VDO-068	Takes a count of 254 for free or invalid and returns zeros or refuses where the shared block holds the data.	
+LVM-VDO-069	Refuses a physical block that two logical blocks share; the data is whole.	
+LVM-VDO-070	Refuses the slab journal blocks; the data is whole.	
+LVM-VDO-071	Refuses slab journal blocks without block map increments; the data is whole.	
+LVM-VDO-072	Refuses slab journal blocks with block map increments; the data is whole.	
+LVM-VDO-073	Refuses the slab summary tails; the data is whole.	
+LVM-VDO-074	Trusts the slab summary of a volume that was not stopped; the data does not depend on it.	
+LVM-VDO-075	Refuses more than one physical zone; the data is whole.	
+LVM-VDO-080	Refuses a volume never started; it reads as zeros.	
+LVM-VDO-081	Assumes slabs of 128 MiB or more: finds the blocks of the smallest slabs in the wrong places.	
+LVM-VDO-082	Refuses the index layout and configuration blocks; the data is whole.	
+LVM-VDO-084	Shows old data for the blocks that were never written.	
+LVM-VDO-099	Shows an LV of the super block's size and not the text's: the end of the LV is missing.	
+LVM-VDO-106	Refuses a dirty volume with an empty journal; it reads as zeros.	
+LVM-VDO-109	Replays the torn sector too: shows data at 232 KiB that the driver returns as zeros.	
+LVM-VDO-116	Refuses reference counts of two times; the data does not depend on them.	
+LVM-VDO-128	Refuses a pool with or without use_kernel_format; the data is whole.	
+LVM-VDO-133	Keeps logical block numbers in 32 bits: the last blocks of the volume read from the wrong place.	
+LVM-VDO-134	Refuses a super block of the largest size; the data is whole.	
+LVM-VDO-135	Takes the pool's data for linear: finds no VDO structures behind the first stripe.	
+LVM-VDO-136	Refuses a slab journal that has wrapped; the data is whole.	
+LVM-VDO-137	Reads the pool's data from the cache's origin only: misses newer VDO blocks.	
+LVM-VDO-138	Refuses a saved index; the data is whole.	
+LVM-VDO-140	Refuses the index geometry; the data is whole.	
+LVM-VDO-141	Takes the size of the LV from another field than the super block's logical_blocks.	
+LVM-VDO-142	Refuses the saved delta index stream; the data is whole.	
+LVM-VDO-143	Refuses closed chapter index pages; the data is whole.	
+LVM-VDO-144	Refuses the volume index save of a dense or sparse index; the data is whole.	
+LVM-VDO-145	Refuses the open chapter save; the data is whole.	
+LVM-VDO-146	Refuses the index page map; the data is whole.	
+LVM-VDO-147	Refuses the index configuration version; the data is whole.	
+LVM-VDO-148	Always uses the first root or leaf: the end of the volume shows the data of its start.	
+LVM-VDO-149	Refuses chapter index delta pages; the data is whole.	
+LVM-VDO-154	Refuses the record names of the index; the data is whole.	
+LVM-VDO-155	Refuses a volume whose index was never saved; reading needs no index.	
+LVM-VDO-156	Refuses an unused field that is not zero; the data is whole.	
+LVM-VDO-275	Takes a pool without the three keys that the current lvm2 needs, or fails on its unknown ones without naming the group.	
+LVM-VDO-276	Takes a pool with a read cache, which no current lvm2 knows, for a current one.	
+LVM-VDO-291	Expects quotes around the write policy and fails on the whole text.	
+LVM-VDO-315	Reads the block at its later offsets and takes other bytes for the regions; the driver refuses it for the missing magic.	
+LVM-VDO-316	Refuses the super block for a field that is not zero, or opens the volume in spite of its geometry block.	
+LVM-VDO-323	Refuses a volume whose unused field is not zero.	
+LVM-VDO-324	Refuses the volume for its index; only deduplication needs the index.	
+LVM-VDO-325	Refuses a block map page for bytes that no reader looks at: 256 KiB of data are missing.	
+LVM-VDO-326	Refuses an unused field that is not zero; the data is whole.	
+LVM-VDO-327	Refuses the volume for its index; only deduplication needs the index.	
+LVM-VDO-328	Takes slot 0's save for current by its number; reading the volume is unaffected, the index is the older one.	
+LVM-VDO-329	Reads the 11-byte entries as 16-byte ones: the blocks map to wrong places or stay zeros.	
+LVM-VDO-330	Jumps over the hole and replays the newest block: shows data at 1720 KiB that the driver returns as zeros.	
+LVM-VDO-331	Reads the volume by its block map alone: the newest writes are in the recovery journal.	
+LVM-VDO-332	Fails on the index without its open chapter; the data does not depend on it.	
+LVM-VDO-333	Looks for the recovery journal and slab summary at the old end and reads stale blocks.	
+LVM-VDO-334	Refuses the thread and cache combination; the data is whole.	
+LVM-VDO-336	Fails on the index page and with it on the volume; the data does not depend on the index.	
+LVM-VDO-337	Takes filler record copies in unused slots for real records; the volume's data is unaffected.	
+LVM-VDO-339	Refuses one name recorded in two chapters; the data is whole.	
+LVM-VDO-340	Takes the pool for formatted, finds a zero geometry block and fails, where activation formats it and the volume reads as zeros.	
+LVM-VDO-341	Uses the text's slab size (200 MiB) in place of the super block's and looks for data in the wrong places.	
+LVM-VDO-342	Adds the partition's unused base to its offset and reads every block from the wrong place.	
+LVM-VDO-343	Takes the data of a block from the index advice: shows what the named block holds now.	
+LVM-VDO-344	Follows the index's advice to no block; the data is whole.	
+LVM-VDO-345	Reads a data block from a place that is no data block, by the index's advice; the data is whole.	
+LVM-VDO-346	Refuses the record pages of a closed chapter; the data is whole.	
+LVM-VDO-348	Refuses slab journals that are all zero, or replays none and loses the saved reference counts; the data is whole.	
+LVM-VDO-349	Refuses a super block larger than the data LV; the data is whole inside the committed size.	
+LVM-VDO-350	Reads the pool without comparing its size with the super block's; the driver refuses it.	
+LVM-VDO-351	Shows the volume with its pool's virtual size, twice its own.	
+LVM-VDO-352	Does not subtract bio_offset from the stored block numbers: it finds no super block, or reads the block map in the wrong place.	
+LVM-VG-009	Ignores the system id and shows the group on any host.	
+LVM-VG-010	Refuses the group for its status, or reads the text that is only precommitted (VG-031: a tag that must not appear).	
+LVM-VG-011	A reader that does not know lock_type and lock_args refuses the text; the data is whole.	
+LVM-VG-012	A reader that does not know the profile key refuses the text; the data is whole.	
+LVM-VG-013	A reader that does not know the pr list refuses the text; the data is whole.	
+LVM-VG-019	Refuses the policy word, or drops the LV; the data does not depend on it.	
+LVM-VG-025	Refuses the clustered group, as lvm2 does now; the volume in it is a plain linear one.	
+LVM-VG-026	Refuses the group for its status, or reads the text that is only precommitted (VG-031: a tag that must not appear).	
+LVM-VG-027	Shows a locked or read-only volume as writable.	
+LVM-VG-028	Refuses the group for its status, or reads the text that is only precommitted (VG-031: a tag that must not appear).	
+LVM-VG-029	Takes a group without WRITE for damaged; the volume in it is a plain linear one.	
+LVM-VG-030	Refuses the group for its status, or reads the text that is only precommitted (VG-031: a tag that must not appear).	
+LVM-VG-031	Refuses the group for its status, or reads the text that is only precommitted (VG-031: a tag that must not appear).	
+LVM-VG-032	Refuses or hides an exported group; its volume would read.	
+LVM-VG-042	Refuses the group for its status, or reads the text that is only precommitted (VG-031: a tag that must not appear).	
+LVM-VG-045	Refuses the group for a limit, order or gap that lvm2 accepts.	
+LVM-VG-046	Refuses the group for a limit, order or gap that lvm2 accepts.	
+LVM-VG-052	Refuses the group for a limit, order or gap that lvm2 accepts.	
+LVM-VG-053	Refuses the group for a limit, order or gap that lvm2 accepts.	
+LVM-VG-054	A reader that splits lock_args at every colon or rejects the flags refuses; the data is whole.	
+LVM-VG-056	Ignores the system id and shows the group on any host.	
+LVM-VG-097	Requires a key or list that the old writer did not write: the group is missing.	
+LVM-VG-098	Requires a key or list that the old writer did not write: the group is missing.	
+LVM-VG-099	Keys groups by VG id and returns one group's volume for the other, which holds other data.	
+LVM-VG-100	A reader that keys groups by name merges the two or keeps one, and loses a volume.	
+LVM-VG-101	Refuses a tag that starts with '@'; the data is whole.	
+LVM-VG-102	Keys volumes by LV id alone and returns vg-102's data for the clone, or the reverse.	
+LVM-VG-103	Takes any lock_type for a shared group and refuses it; the data is whole.	
+LVM-VG-104	Takes the old text on the returned PV, which lists PVs of other groups.	
+LVM-VG-105	Counts the hidden legs against max_lv and refuses the group.	
+LVM-VG-106	Shows the group of the other host, or mixes the two of one name; lvm2 leaves out the one with a system id.	
+LVM-VG-107	Refuses the group for a policy that it does not know; its volume reads.	
+LVM-VG-108	Takes the old name, or the two texts for two groups with a copy of the volume each.	
+LVM-VG-109	Looks for the exported mark on the PVs only: the group's volume is read. lvm2 goes by the group's own status.	
+LVM-WCACHE-001	Takes a fresh cache's empty entries for blocks: the cache device holds an earlier volume's data, which must not appear.	
+LVM-WCACHE-002	Takes a fresh cache's empty entries for blocks: the cache device holds an earlier volume's data, which must not appear.	
+LVM-WCACHE-003	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-004	Leaves out the committed entries: the newer blocks come out as the origin's old bytes.	origin-only
+LVM-WCACHE-005	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-006	Leaves out the committed entries: the newer blocks come out as the origin's old bytes.	origin-only
+LVM-WCACHE-007	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-008	A reader that takes every entry with a sector as valid returns the cache block in place of the origin's bytes 4096-8191.	freed-entries
+LVM-WCACHE-009	Compares sequence numbers as signed or 32-bit: the entry looks uncommitted and block 1 shows the origin's own bytes, not block 0's.	origin-only
+LVM-WCACHE-011	Reads entries of a flushed cache as if they held other data; cache and origin agree, so a wrong place shows only.	
+LVM-WCACHE-012	Uses entries that the discard has cleared: old cached bytes come back in the first 128 KiB.	freed-entries
+LVM-WCACHE-013	A reader that looks for the superblock at byte 0 finds none and returns the origin's older first block.	origin-only
+LVM-WCACHE-015	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-016	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-017	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-018	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-019	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-020	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-021	Opens the volume; the driver takes fua and nofua only for a cache on persistent memory.	
+LVM-WCACHE-022	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-023	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-024	A reader that does not know the generic setting keys refuses the text, or ignores the cache and returns the older first block.	origin-only
+LVM-WCACHE-026	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-027	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-028	Refuses the settings, or takes a writecache with cleaner set for flushed and reads the origin alone: the first 64 KiB of a volume come out as older data.	cleaner-is-clean
+LVM-WCACHE-055	Refuses the text for two settings that exclude each other; the data is a plain writecache's.	
+LVM-WCACHE-056	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-058	Opens the volume without these settings; the driver takes none of the sets with fua.	
+LVM-WCACHE-059	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-060	Leaves out the committed entries: the newer blocks come out as the origin's old bytes.	origin-only
+LVM-WCACHE-061	Works out the number of entries from the size of the cache volume and starts the data at 16384: bytes 4096-8191 come out as older data. Reading the origin alone gives the origin's own bytes there.	size-count origin-only
+LVM-WCACHE-062	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-063	Shows the origin as the LV, though the writecache that is absent holds newer blocks.	
+LVM-WCACHE-064	Refuses a cache of one block; the data is whole.	
+LVM-WCACHE-065	Refuses a setting above the kernel limit; the data is whole.	
+LVM-WCACHE-066	Refuses a setting above the kernel limit; the data is whole.	
+LVM-WCACHE-067	Refuses a hidden CACHE_VOL that no segment names; the data is whole.	
+LVM-WCACHE-068	Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.	origin-only
+LVM-WCACHE-069	Takes the last of two committed entries for one block, or the lower sequence: the older block comes back at byte 4096.	last-entry
+LVM-WCACHE-070	Refuses a cachevol too small for one block; the data is whole.	
+LVM-WCACHE-071	Refuses to load it only when both watermarks are given; the driver compares the one with its default for the other.	
+LVM-INTEG-013	A reader that takes the data as following the journal returns the tags and zeros of the tag run; the data begins 8 GiB further on.	
+LVM-THIN-015	A reader that refuses a metadata LV above the limit fails on a sound pool; the data is whole.	
+LVM-PVHDR-118	Takes 55 aa and an entry with sectors for a partition table although its boot flag is neither 0 nor 0x80: the group is not shown.	
+LVM-PVHDR-119	Takes the 0xEE entry for a partition or the disk for a GPT disk although no GPT header stands at sector 1: the group is not shown.	
+LVM-LV-116	Keeps sector numbers in 32 bits: the size is about 512 GiB too little or the second segment is put there, and the last bytes are zeros or an error.	
+LVM-SEG-081	Multiplies the extent by the extent size in 32 bits: the far volume shows the bytes of the near one.	
+LVM-RAID-311	Reads every image from its start: 1 MiB of old stripes comes first and all else is shifted.	
+LVM-RAID-312	Refuses the set for two lost images, or reads the first copy of each chunk only and shows zeros.	
+LVM-MIRROR-120	Serves the leg that is left whole and returns older bytes in the regions that are not in sync, without an error.	
+LVM-SNAP-101	Lays the exceptions of the invalid snapshot over the origin it was to merge into: the first 4 KiB come out as older data.	merge-ignores-valid
+LVM-VDO-129	Takes the length of the volume from another field or keeps a block number in 32 bits: the end of the volume is missing or shows the data of its start.	
+LVM-VDO-064	Fixes the slab depot component to another version or length and refuses a sound volume.	
+LVM-THIN-071	Maps the start of a chunk through the striped data volume and reads the whole chunk from that one place: from byte 65536 of each chunk on, bytes of other chunks come out.	chunk-once

@@ -1,0 +1,33 @@
+purpose: Pools driven with dmsetup: a foreign application's device and ids, and metadata formatted by the kernel that was never resumed.
+accept: content of /main/thin-308_meta => the metadata volume the pool had before the swap, now a volume of its own
+disks: 200M
+size: a pool of its own for each form
+group main 0
+@ THIN-310
+mk %_pool --type thin-pool -L 4M --poolmetadatasize 2M -c 64k main
+dmsetup message main-thin--310_pool 0 "create_thin 0"
+dmsetup message main-thin--310_pool 0 "set_transaction_id 0 2"
+dmsetup create f310 --table "0 8192 thin /dev/mapper/main-thin--310_pool 0"
+$OPS write /dev/mapper/f310 0:262144 --seed $SEED --identity /foreign/thin-310
+dmsetup remove f310
+lvchange -an ^_pool
+@ THIN-316
+mk %_pool --type thin-pool -L 4M --poolmetadatasize 2M -c 64k main
+dmsetup message main-thin--316_pool 0 "set_transaction_id 0 4096"
+dmsetup message main-thin--316_pool 0 "create_thin 0"
+dmsetup message main-thin--316_pool 0 "set_transaction_id 4096 2"
+dmsetup create f316 --table "0 8192 thin /dev/mapper/main-thin--316_pool 0"
+$OPS write /dev/mapper/f316 0:262144 --seed $SEED --identity /foreign/thin-316
+dmsetup remove f316
+lvchange -an ^_pool
+@ THIN-308
+mk %_pool --type thin-pool -L 4M --poolmetadatasize 2M -c 64k main
+lvchange -an ^_pool
+mk %_meta -L 2M
+mk %_data -L 4M
+$OPS zero-fill /dev/^_meta
+dmsetup create h308 --notable
+dmsetup load h308 --table "0 8192 thin-pool /dev/main/thin-308_meta /dev/main/thin-308_data 128 0"
+dmsetup remove h308
+lvchange -an ^_meta ^_data
+lvconvert --swapmetadata --poolmetadata main/%_meta ^_pool

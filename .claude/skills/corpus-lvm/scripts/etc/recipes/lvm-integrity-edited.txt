@@ -1,0 +1,25 @@
+purpose: Integrity superblock fields that the driver ignores, tolerates or works out again: an older version, sizes other than the device allows, undefined flags, reserved bytes.
+disks: 2*300M
+size: dm-integrity writes a journal of 4 MiB or more on each leg when it formats
+group main 0-1 -s 64k
+@ INTEG-010
+raid -L 1M --type raid1 -m 1 --raidintegrity y 
+edit integrity:^_rimage_0_imeta:version=le8:1 ;; integrity:^_rimage_0_imeta:flags=le32:8 ;; integrity:^_rimage_1_imeta:version=le8:1 ;; integrity:^_rimage_1_imeta:flags=le32:8
+@ INTEG-023
+raid -L 1M --type raid1 -m 1 --raidintegrity y 
+edit integrity:^_rimage_0_imeta:provided_data_sectors=le64:0x400 ;; integrity:^_rimage_1_imeta:provided_data_sectors=le64:0x400
+@ INTEG-024
+raid -L 1M --type raid1 -m 1 --raidintegrity y --raidintegrityblocksize 4096
+edit integrity:^_rimage_0_imeta:provided_data_sectors=le64:0x405 ;; integrity:^_rimage_1_imeta:provided_data_sectors=le64:0x405
+@ INTEG-028
+raid -L 1M --type raid1 -m 1 --raidintegrity y 
+edit integrity:^_rimage_0_imeta:flags=le32:8 ;; integrity:^_rimage_1_imeta:flags=le32:8
+@ INTEG-034
+raid -L 1M --type raid1 -m 1 --raidintegrity y 
+edit integrity:^_rimage_0_imeta:+27=hex:80 ;; integrity:^_rimage_1_imeta:+27=hex:80
+@ INTEG-127
+raid -L 1M --type raid1 -m 1 --raidintegrity y 
+edit integrity:^_rimage_0_imeta:provided_data_sectors=le64:0x100000000 ;; integrity:^_rimage_1_imeta:provided_data_sectors=le64:0x100000000
+@ INTEG-129
+raid -L 1M --type raid1 -m 1 --raidintegrity y 
+edit integrity:^_rimage_0_imeta:+30=hex:ffff ;; integrity:^_rimage_0_imeta:+40=hex:ffffffffffffffff ;; integrity:^_rimage_1_imeta:+30=hex:ffff ;; integrity:^_rimage_1_imeta:+40=hex:ffffffffffffffff

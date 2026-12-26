@@ -1,0 +1,14 @@
+purpose: A thin pool whose data space map covers fewer blocks than it says, as thin_restore --nr-data-blocks leaves it.
+accept: content of /main/thin-319_meta => the pool's first metadata, which lvconvert put there in exchange
+disks: 1500M
+group main 0
+@ THIN-319
+mk %_pool --type thin-pool -L 1280M --poolmetadatasize 2M -c 64k main
+mk % -V 16M --thinpool %_pool main
+fill % 256K
+lvchange -an ^
+lvchange -an ^_pool
+mk %_meta -L 2M main
+$OPS thin-meta ^_meta 128 1024 20480 1 1 4
+lvchange -an ^_meta
+lvconvert --thinpool ^_pool --poolmetadata ^_meta

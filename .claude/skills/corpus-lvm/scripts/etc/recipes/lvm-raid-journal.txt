@@ -1,0 +1,108 @@
+purpose: dm-raid sets that only dmsetup makes, on plain LVs: raid4/5/6 write journals (new, written, left by a power cut) and raid10 far and offset on five devices.
+accept: content of /main/raid-158. => a part of a dm-raid set: what the kernel wrote through the set
+accept: content of /main/raid-164. => a part of a dm-raid set: what the kernel wrote through the set
+accept: content of /main/raid-165. => a part of a dm-raid set: what the kernel wrote through the set
+accept: content of /main/raid-298. => a part of a dm-raid set: what the kernel wrote through the set
+accept: content of /main/raid-299. => a part of a dm-raid set: what the kernel wrote through the set
+disks: 600M
+size: several small arrays of plain LVs
+group main 0 -s 64k
+@ RAID-158 RAID-163
+mk %.m0 -L 64K
+mk %.d0 -L 1M
+mk %.m1 -L 64K
+mk %.d1 -L 1M
+mk %.m2 -L 64K
+mk %.d2 -L 1M
+mk %.j -L 4M
+dmsetup create %-r --table "0 4096 raid raid5_ls 5 128 journal_dev /dev/main/%.j journal_mode writethrough 3 /dev/main/%.m0 /dev/main/%.d0 /dev/main/%.m1 /dev/main/%.d1 /dev/main/%.m2 /dev/main/%.d2"
+sleep 5
+$OPS write /dev/mapper/%-r 0:1048576 --seed $SEED --identity /main/%
+dmsetup remove %-r
+@ RAID-164
+mk %.m0 -L 64K
+mk %.d0 -L 1M
+mk %.m1 -L 64K
+mk %.d1 -L 1M
+mk %.m2 -L 64K
+mk %.d2 -L 1M
+mk %.m3 -L 64K
+mk %.d3 -L 1M
+mk %.j -L 4M
+dmsetup create %-r --table "0 4096 raid raid6_zr 5 128 journal_dev /dev/main/%.j journal_mode writeback 4 /dev/main/%.m0 /dev/main/%.d0 /dev/main/%.m1 /dev/main/%.d1 /dev/main/%.m2 /dev/main/%.d2 /dev/main/%.m3 /dev/main/%.d3"
+sleep 5
+$OPS write /dev/mapper/%-r 0:1048576 --seed $SEED --identity /main/% --fsync
+sleep 35
+dmsetup remove %-r
+@ RAID-165
+mk %.m0 -L 64K
+mk %.d0 -L 1M
+mk %.m1 -L 64K
+mk %.d1 -L 1M
+mk %.m2 -L 64K
+mk %.d2 -L 1M
+mk %.j -L 4M
+dmsetup create %-r --table "0 4096 raid raid5_ls 5 128 journal_dev /dev/main/%.j journal_mode writeback 3 /dev/main/%.m0 /dev/main/%.d0 /dev/main/%.m1 /dev/main/%.d1 /dev/main/%.m2 /dev/main/%.d2"
+sleep 5
+$OPS write /dev/mapper/%-r 0:65536 --seed $SEED --identity /main/% --fsync
+mk %.m0c -L 64K
+mk %.d0c -L 1M
+mk %.m1c -L 64K
+mk %.d1c -L 1M
+mk %.m2c -L 64K
+mk %.d2c -L 1M
+mk %.jc -L 4M
+$OPS copy main/%.m0 main/%.m0c
+$OPS copy main/%.d0 main/%.d0c
+$OPS copy main/%.m1 main/%.m1c
+$OPS copy main/%.d1 main/%.d1c
+$OPS copy main/%.m2 main/%.m2c
+$OPS copy main/%.d2 main/%.d2c
+$OPS copy main/%.j main/%.jc
+dmsetup remove %-r
+$OPS copy main/%.m0c main/%.m0
+$OPS copy main/%.d0c main/%.d0
+$OPS copy main/%.m1c main/%.m1
+$OPS copy main/%.d1c main/%.d1
+$OPS copy main/%.m2c main/%.m2
+$OPS copy main/%.d2c main/%.d2
+$OPS copy main/%.jc main/%.j
+@ RAID-298
+mk %.m0 -L 64K
+mk %.d0 -L 1M
+mk %.m1 -L 64K
+mk %.d1 -L 1M
+mk %.m2 -L 64K
+mk %.d2 -L 1M
+mk %.j -L 4M
+dmsetup create %-r --table "0 4096 raid raid5_ls 6 128 journal_dev /dev/main/%.j journal_mode writethrough nosync 3 /dev/main/%.m0 /dev/main/%.d0 /dev/main/%.m1 /dev/main/%.d1 /dev/main/%.m2 /dev/main/%.d2"
+dmsetup remove %-r
+@ RAID-299
+mk %.m0 -L 64K
+mk %.d0 -L 1M
+mk %.m1 -L 64K
+mk %.d1 -L 1M
+mk %.m2 -L 64K
+mk %.d2 -L 1M
+mk %.m3 -L 64K
+mk %.d3 -L 1M
+mk %.m4 -L 64K
+mk %.d4 -L 1M
+dmsetup create %-m --table "0 5120 raid raid10 7 128 raid10_format far raid10_copies 2 region_size 1024 5 /dev/main/%.m0 /dev/main/%.d0 /dev/main/%.m1 /dev/main/%.d1 /dev/main/%.m2 /dev/main/%.d2 /dev/main/%.m3 /dev/main/%.d3 /dev/main/%.m4 /dev/main/%.d4"
+sleep 5
+$OPS write /dev/mapper/%-m 0:2621440 --seed $SEED --identity /main/%.far
+dmsetup remove %-m
+mk %.n0 -L 64K
+mk %.e0 -L 1M
+mk %.n1 -L 64K
+mk %.e1 -L 1M
+mk %.n2 -L 64K
+mk %.e2 -L 1M
+mk %.n3 -L 64K
+mk %.e3 -L 1M
+mk %.n4 -L 64K
+mk %.e4 -L 1M
+dmsetup create %-n --table "0 5120 raid raid10 7 128 raid10_format offset raid10_copies 2 region_size 1024 5 /dev/main/%.n0 /dev/main/%.e0 /dev/main/%.n1 /dev/main/%.e1 /dev/main/%.n2 /dev/main/%.e2 /dev/main/%.n3 /dev/main/%.e3 /dev/main/%.n4 /dev/main/%.e4"
+sleep 5
+$OPS write /dev/mapper/%-n 0:2621440 --seed $SEED --identity /main/%.offset
+dmsetup remove %-n

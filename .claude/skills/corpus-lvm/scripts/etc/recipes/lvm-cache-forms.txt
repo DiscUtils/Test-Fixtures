@@ -1,0 +1,36 @@
+purpose: Cachevol and cache-pool forms: flag or mode key missing, never-formatted metadata, a format-2 text over a format-1 superblock, an undefined flag bit.
+accept: reader word of LVM-CACHE-246: reads-as-valid => lvm2 logs its line about cache mode 0 while it activates (lvm2:lib/cache_segtype/cache.c:616); the reader's word is taken from what its reports say, and they are silent
+disks: 500M
+size: each cache has an origin and a metadata and data volume
+group main 0 -s 64k
+@ CACHE-245
+lv -L 512K
+mk %_fast -L 8M -an -Zn
+lvconvert --type cache --cachevol %_fast --cachemode writeback ^
+dirty %
+edit text:main/logical_volumes/%_fast_cvol: flags = ["CACHE_VOL"] => flags = []
+@ CACHE-246
+lv -L 512K
+mk %_fast -L 8M -an -Zn
+lvconvert --type cache --cachevol %_fast --cachemode writethrough ^
+edit text:main/logical_volumes/%/segment1:cache_mode = "writethrough" => \n
+@ CACHE-247
+lv -L 512K
+lvchange -an ^
+mk %_fast -L 8M -an -Zn -Wn
+lvconvert --type cache --cachevol %_fast ^
+lv %.p -L 512K
+lvchange -an ^.p
+mk %.p_fast --type cache-pool -L 4M --poolmetadatasize 2M -c 64k -an
+lvconvert --type cache --cachepool main/%.p_fast ^.p
+@ CACHE-248
+lv -L 512K
+mk %_fast --type cache-pool -L 4M --poolmetadatasize 2M -c 64k --cachemetadataformat 1
+lvconvert --type cache --cachepool main/%_fast --cachemode writeback ^
+lvconvert --splitcache ^
+lvconvert --type cache --cachepool main/%_fast --cachemetadataformat 2 --cachemode writeback --zero n ^
+dirty %
+@ CACHE-255
+lv -L 512K
+cached % 2 64K 4M 5=0
+edit cache:^_fast_cpool_cmeta:flags=le32:5

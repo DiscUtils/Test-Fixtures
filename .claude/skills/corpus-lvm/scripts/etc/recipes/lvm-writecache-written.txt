@@ -1,0 +1,82 @@
+purpose: Writecache cachevols: block sizes, every setting, newest data in the cache, a cleaned and a discarded cache, striped and raid1 origins, one under a thin pool.
+also: WCACHE-015 WCACHE-022
+disks: 2*300M
+size: striped and raid1 origins need two PVs
+group main 0-1 -s 64k
+@ WCACHE-001
+lv -L 512K
+old 4M
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings block_size=512 ^
+has ^_fast_cvol 3145728 65536
+@ WCACHE-003 WCACHE-005 WCACHE-007 WCACHE-026
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings block_size=512 ^
+w % 0:65536
+@ WCACHE-004
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings block_size=4096 ^
+w % 0:262144
+@ WCACHE-002
+mk -L 512K -an -Zn
+old 4M
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast ^
+has ^_fast_cvol 1048576 65536
+@ WCACHE-011
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings block_size=4096 ^
+w % 0:262144
+dmsetup message main-wcache--011 0 flush
+@ WCACHE-012
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings block_size=4096 ^
+w % 0:262144
+$OPS discard ^ 0:131072
+holds % 0+128K=% 128K+128K=%#2 448K+64K=%
+@ WCACHE-016 WCACHE-017
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings "high_watermark=80 low_watermark=20" ^
+w % 0:65536
+@ WCACHE-018 WCACHE-019 WCACHE-020
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings "writeback_jobs=8 autocommit_blocks=64 autocommit_time=2000" ^
+w % 0:65536
+@ WCACHE-028
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings "cleaner=1 max_age=100" ^
+w % 0:65536
+@ WCACHE-023
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings "pause_writeback=100" ^
+w % 0:65536
+edit text:main/logical_volumes/%/segment1: pause_writeback = 100 => metadata_only = 1\npause_writeback = 100
+@ WCACHE-056
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %_fast --cachesettings "high_watermark=100 low_watermark=0" ^
+w % 0:65536
+@ WCACHE-027
++ WCACHE-059
+lv %.striped -L 512K -i 2
+mk %.striped_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %.striped_fast ^.striped
+w %.striped 0:65536
+raid %.raid1 -L 512K --type raid1 -m 1
+mk %.raid1_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %.raid1_fast ^.raid1
+w %.raid1 0:65536
+@ WCACHE-028 WCACHE-022
+lv %.dirty -L 512K
+mk %.dirty_fast -L 4M -an -Zn
+lvconvert --type writecache --cachevol %.dirty_fast --cachesettings "pause_writeback=100" main/%.dirty
+w %.dirty 0:65536
+beside text:main/logical_volumes/%.dirty/segment1: pause_writeback = 100 => cleaner = 1\npause_writeback = 100

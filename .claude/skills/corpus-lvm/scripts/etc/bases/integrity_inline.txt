@@ -1,0 +1,10 @@
+disks: 128M
+group vg 0 -s 64k
+mk lv0 -L 1M vg
+mk lv0.m -L 4M vg
+mk lv0.d -L 8M vg
+dmsetup create lv0-low --table "0 8192 integrity /dev/vg/lv0.d 0 8 J 0"
+dmsetup create lv0-i --table "0 2048 integrity /dev/mapper/lv0-low 0 4 I 1 internal_hash:crc32c"
+$OPS write /dev/mapper/lv0-i 0:1048576 --seed $SEED --identity /vg/lv0
+dmsetup remove lv0-i
+dmsetup remove lv0-low

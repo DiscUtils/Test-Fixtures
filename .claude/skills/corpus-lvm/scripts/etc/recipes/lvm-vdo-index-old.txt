@@ -1,0 +1,14 @@
+purpose: VDO volumes whose deduplication index has the layout version of an older release: the driver leaves the index closed and the data stays readable.
+disks: 8G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+accept: reader word of LVM-VDO-324: warn-continue => the driver logs that it does not know the version of the index and goes on without it, as for LVM-VDO-327 (linux:drivers/md/dm-vdo/indexer/index-layout.c read_super_block_data)
+flags: kernel_warnings_expected
+group main 0 -s 4m
+@ VDO-324
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit lv:^_pool_vdata:+4360=le32:1
+@ VDO-327
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit lv:^_pool_vdata:+4360=le32:2

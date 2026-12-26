@@ -1,0 +1,16 @@
+purpose: dm-integrity under RAID images: the tuning keys of the text, discarded blocks, the layout with a metadata device.
+disks: 2*400M
+size: dm-integrity writes a journal or a bitmap area on each leg when it formats
+group main 0-1 -s 64k
+@ INTEG-041
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+@ INTEG-061
+raid -L 1M --type raid1 -m 1 --raidintegrity y --raidintegritymode bitmap --integritysettings allow_discards=1
+$OPS fill ^ 0:524288 --byte 0
+$OPS discard ^ 0:524288
+@ INTEG-068
+raid -L 1M --type raid1 -m 1 --raidintegrity y --integritysettings journal_watermark=60
+@ INTEG-069
+raid -L 1M --type raid1 -m 1 --raidintegrity y --integritysettings commit_time=1000
+@ INTEG-070
+raid -L 1M --type raid1 -m 1 --raidintegrity y --raidintegritymode bitmap --integritysettings bitmap_flush_interval=2000

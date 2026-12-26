@@ -1,0 +1,26 @@
+purpose: RAID sets of lvm2 2.02.171 cut off inside lvconvert, between its two commits: the text still asks for the reshape that the superblocks say is under way, so the kernel refuses the table.
+disks: 6*100M
+size: a reshape needs six PVs and volumes large enough to stay unfinished
+flags: refuses
+writer: lvm2=2.02.171
+group main 0-5 -s 64k
+@ RAID-278
+mk -L 24M --type raid5 -i 3 -I 64k
+sync %
+fill % 4M
+lvchange --maxrecoveryrate 4k ^
+lvchange --minrecoveryrate 4k ^
+lvconvert --stripes 4 ^
+sleep 3
+lvchange -an ^
+edit py:import re; b=open(disks[0], "rb").read(1 << 20); i=b.index(b"RESHAPE_DELTA_DISKS_PLUS"); t=b[b.rindex(b"\nseqno = ", 0, i):b.index(b"\0", i)].decode(); now=stack().vgs["main"].source["raw"].decode(); f=lambda x, n: re.search(r"\n" + n + r" \{(?s:.*?)(status = \[.*?\])", x)[1]; [edit(f"text:main/logical_volumes/{n}: {f(now, n)} => {f(t, n)}") for n in dict.fromkeys(re.findall(r"\n(raid-278\w*) \{", now)) if f(now, n) != f(t, n)]
+@ RAID-308
+mk -L 32M --type raid5 -i 4 -I 64k
+sync %
+fill % 4M
+lvchange --maxrecoveryrate 4k ^
+lvchange --minrecoveryrate 4k ^
+lvconvert --force --stripes 3 ^
+sleep 3
+lvchange -an ^
+edit py:import re; b=open(disks[0], "rb").read(1 << 20); i=b.index(b"RESHAPE_DELTA_DISKS_MINUS"); t=b[b.rindex(b"\nseqno = ", 0, i):b.index(b"\0", i)].decode(); now=stack().vgs["main"].source["raw"].decode(); f=lambda x, n: re.search(r"\n" + n + r" \{(?s:.*?)(status = \[.*?\])", x)[1]; [edit(f"text:main/logical_volumes/{n}: {f(now, n)} => {f(t, n)}") for n in dict.fromkeys(re.findall(r"\n(raid-308\w*) \{", now)) if f(now, n) != f(t, n)]

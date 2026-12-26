@@ -1,0 +1,11 @@
+purpose: A dm-cache metadata LV above 16 GiB, more than the kernel uses.
+disks: 20G
+size: the metadata LV is over 16 GiB, but only its start is written
+flags: kernel_warnings_expected
+group main 0 -s 4m
+@ CACHE-253
+lv -L 4M
+mk %_meta -L 16388M -an -Zn
+mk %_fast -L 100M -an -Zn
+lvconvert --type cache-pool --poolmetadataspare n --poolmetadata main/%_meta main/%_fast
+lvconvert --type cache --cachepool main/%_fast ^
