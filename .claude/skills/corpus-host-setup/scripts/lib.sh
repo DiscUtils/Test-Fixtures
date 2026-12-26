@@ -1,0 +1,81 @@
+# Sourced by the corpus-host-setup scripts. Everything they add lives under /opt/corpus beside what corpus-base-setup made.
+ROOT=/opt/corpus
+SRCDIR=$ROOT/src
+TOOLSDIR=$ROOT/tools
+LOG=$ROOT/logs
+DL=$ROOT/downloads
+KVER=7.3
+KNAME=7.3-all
+KDIR=$ROOT/kernels/linux-$KNAME
+KSHA=87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953
+mkdir -p "$LOG" "$SRCDIR" "$TOOLSDIR" "$DL"
+. "${here:?}/older-lib.sh"
+step() { echo "$(date +%H:%M:%S) $*"; }
+die() { echo "$*" >&2; exit 1; }
+
+# The pinned tools: the tags and commits of each catalog's sources.json (mtools: the release tarball and its SHA-256).
+MTOOLS_SHA=7f078accae7551c6b3a316ccd8296357329f7bbbc09583dcd1a2bbaeb081a7a4
+# pin <name>: sets V (version), TAG, COMMIT, URL
+pin() {
+  case "$1" in
+    dosfstools) V=4.2; TAG=v4.2; COMMIT=697f7692c951173c1b732901e13f72bd3182d575; URL=https://github.com/dosfstools/dosfstools ;;
+    mtools) V=4.0.50; TAG=; COMMIT=; URL=https://ftp.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz ;;
+    squashfs-tools) V=4.7.5; TAG=4.7.5; COMMIT=708c59ae80853b0845017c33b42e56061cc546cd; URL=https://github.com/plougher/squashfs-tools.git ;;
+    squashfs-tools-ng) V=1.3.2; TAG=v1.3.2; COMMIT=667faf69cc35215e33e747b4bffdcba3643c2629; URL=https://github.com/AgentD/squashfs-tools-ng.git ;;
+    udftools) V=2.3; TAG=2.3; COMMIT=a9bbe6a80fe208304770035e99149f2131bc7571; URL=https://github.com/pali/udftools ;;
+    xfsprogs) V=7.3.0; TAG=v7.3.0; COMMIT=e02d0a8efd81d454481641c9bd5680b5febb1261; URL=https://git.kernel.org/pub/scm/fs/xfs/xfsprogs-dev.git ;;
+    lvm2) V=2.03.44; TAG=v2_03_44; COMMIT=78606201edbdb0d1a47d622dd4a58fd52aaae4a1; URL=https://gitlab.com/lvmteam/lvm2 ;;
+    thin-provisioning-tools) V=1.3.5; TAG=v1.3.5; COMMIT=32d994b7be9a86749100d8c88267b97b1104a3f5; URL=https://github.com/jthornber/thin-provisioning-tools ;;
+    vdo) V=8.3.2.1; TAG=8.3.2.1; COMMIT=53a0f58da4e02e4fc5efc28ee711d4bb325da1d8; URL=https://github.com/dm-vdo/vdo ;;
+    *) die "unknown tool $1" ;;
+  esac
+}
+prefix() { ( pin "$1"; echo "$TOOLSDIR/$1-$V" ); }
+
+# What a tool was built from, as recorded in <prefix>/.built and its env row.
+ident() { ( pin "$1"; echo "${COMMIT:-sha256:$MTOOLS_SHA}" ); }
+
+# Ubuntu libraries the image writers link dynamically, so that their versions shape the image bytes (mksquashfs, gensquashfs):
+# recorded in env-squashfs.tsv like env.tsv's quota row, and checked against these pins.
+PKG_PINS="zlib1g=1:1.3.dfsg-3.1ubuntu2.3 liblzma5=5.6.1+really5.4.5-1ubuntu0.4 libzstd1=1.5.5+dfsg2-2ubuntu0.1
+ liblz4-1=1.9.4-1build1.1 liblzo2-2=2.10-2build4"
+PKG_LIBDIR=/usr/lib/x86_64-linux-gnu
+# Ubuntu programs that write images themselves: genisoimage, the UDF 1.02 bridge (recorded in env-udf.tsv with their folder).
+UDF_PKG_PINS="genisoimage=9:1.1.11-3.5"
+
+tools_of() {   # tools_of <fs>: the tools of a format
+  case "$1" in
+    fat) echo "dosfstools mtools" ;;
+    squashfs) echo "squashfs-tools squashfs-tools-ng" ;;
+    udf) echo udftools ;;
+    xfs) echo xfsprogs ;;
+    lvm) echo "lvm2 thin-provisioning-tools vdo" ;;
+    *) die "unknown format $1" ;;
+  esac
+}
+
+config_sha() { sha256sum "$KDIR/config" | cut -d' ' -f1; }
+
+# env_rows <fs>: the rows env-<fs>.tsv must hold on this machine; fails when the kernel or a tool is missing or is not the
+# pin, or a library is not at its pinned version.
+env_rows() {
+  [ -f "$KDIR/bzImage" ] && [ -f "$KDIR/config" ] || { echo "no kernel $KDIR (setup-kernel.sh)" >&2; return 1; }
+  printf 'linux\t%s\t%s\t%s\tconfig:%s\n' "$KNAME" "$KSHA" "$KDIR" "$(config_sha)"
+  for t in $(tools_of "$1"); do
+    pin "$t"; p=$TOOLSDIR/$t-$V
+    [ "$(cat "$p/.built" 2>/dev/null)" = "$(ident "$t")" ] || { echo "$t $V is not installed from its pin in $p (setup-tools.sh)" >&2; return 1; }
+    printf '%s\t%s\t%s\t%s\n' "$t" "$V" "$p" "$(ident "$t")"
+  done
+  case "$1" in
+    squashfs) pins=$PKG_PINS; at=$PKG_LIBDIR ;;
+    udf) pins=$UDF_PKG_PINS; at="/usr/bin\tubuntu-noble" ;;
+    *) pins= ;;
+  esac
+  for kv in $pins; do
+    have=$(dpkg-query -W -f '${Version}' "${kv%%=*}")
+    [ "$have" = "${kv#*=}" ] || { echo "${kv%%=*} is $have, pinned ${kv#*=} (lib.sh)" >&2; return 1; }
+    printf "%s\t%s\t$at\n" "${kv%%=*}" "$have"
+  done
+  older_rows "$1" || return 1
+  printf 'wsl-kernel\t%s\t-\n' "$(uname -r)"
+}
