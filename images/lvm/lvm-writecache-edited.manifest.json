@@ -1,0 +1,155 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-writecache-edited",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-writecache-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "84b287ad7a728fffdae19dc404fc5a9360c9852eb7dc2d38b0c1564789dffa72",
+      "published": {
+        "path": "lvm-4/lvm-writecache-edited-img0.vhdx.zst",
+        "bytes": 11894,
+        "sha256": "b65820ed49db7acda5b24c1f98301177bf0b366a265c8f1fe777b33d7e8c2ad6"
+      }
+    },
+    {
+      "file": "lvm-writecache-edited-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "32686aa661be28b28e0ef92a98808ac24024832ec484f239c672da5933a568e0",
+      "published": {
+        "path": "lvm-4/lvm-writecache-edited-img1.vhdx.zst",
+        "bytes": 22644,
+        "sha256": "b1c21beb65d6dc4137d6f832546de71d33e1b4e62b3e34c3ee0cb8b3a163e20d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-writecache-edited.view.jsonl",
+      "bytes": 36995,
+      "sha256": "c955ee17fe8c14a60ccc5301b456e39a98d8b80e21083f56d23260d2cff6ddb5",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-writecache-edited.view.jsonl.zst",
+        "bytes": 2448,
+        "sha256": "02707e649b41552d7691e6bee4447d67169f97bf0f4c0fce7b8e3d01e7da3de9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-writecache-edited.dump.txt",
+      "bytes": 9511,
+      "sha256": "e0946fb970946cf3811e1647d0628be239b01f3251dd1da8a16e97e8dc40873b",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-writecache-edited.dump.txt.zst",
+        "bytes": 2028,
+        "sha256": "085988cee6580c6d1e3af3f15f0e15abbc61ac8fe00c49b780c8af48a4c260b8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-writecache-edited.tally.json",
+      "bytes": 28037,
+      "sha256": "a45b1e7e75888561bf793fb7771030c33823ab5d57fc2e2e7097e6ef93869ddb",
+      "published": {
+        "path": "lvm-4/lvm-writecache-edited.tally.json.zst",
+        "bytes": 3528,
+        "sha256": "6d72c1963ec647a4b4f95e4de7c3fcb5bc1a1e1607bac986c55b66e465bdb03d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-WCACHE-067",
+        "path": "/detach/wcache-067_wcorig",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-WCACHE-008",
+        "paths": [
+          "/twice/wcache-069.order"
+        ],
+        "holds": "lvm:wc.uncommitted>0",
+        "result": "reads-as-valid",
+        "mistake": "A reader that takes every entry with a sector as valid returns the cache block in place of the origin's bytes 4096-8191.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-067",
+        "paths": [
+          "/detach/wcache-067_wcorig"
+        ],
+        "holds": "lvm:lv.tail=_wcorig & lvm:seg.type=error",
+        "result": "error-on-access",
+        "basis": "written",
+        "mistake": "Returns zeros or the old origin data for the _wcorig volume, whose only segment is an error segment, instead of a read error; or refuses the volume group because of the hidden leftovers.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-WCACHE-069",
+        "paths": [
+          "/twice/wcache-069"
+        ],
+        "holds": "lvm:wc.twice>0",
+        "result": "reads-as-valid",
+        "mistake": "Takes the last of two committed entries for one block, or the lower sequence: the older block comes back at byte 4096.",
+        "proven": true
+      }
+    ]
+  }
+}

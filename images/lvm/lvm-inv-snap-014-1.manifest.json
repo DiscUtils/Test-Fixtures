@@ -1,0 +1,111 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-snap-014-1",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-snap-014-1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "b26599c469c2439a354e0efb745e1601bf43d3d6adbcdf5776ea301c9b30229f",
+      "published": {
+        "path": "lvm-2/lvm-inv-snap-014-1-img0.vhdx.zst",
+        "bytes": 14841,
+        "sha256": "79b7769d7a99635dc194f198bf6a02ca29dc86e7ce456bd3f196f9ac5488f8a6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-snap-014-1.view.jsonl",
+      "bytes": 11384,
+      "sha256": "6822ec99c29c09def1841d443c668c40c25e08e6bc9c2f7d8461067b9837922d",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-snap-014-1.view.jsonl.zst",
+        "bytes": 1698,
+        "sha256": "5137af4fa598b7a0a46f980062aca1358e677faa67b45e2b1fdf4952f859fba3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-snap-014-1.dump.txt",
+      "bytes": 4027,
+      "sha256": "5062e4b5e698ac030031c421563f1082bdb53b2bf9bd46a2f860814a6ae73c0a",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-snap-014-1.dump.txt.zst",
+        "bytes": 1424,
+        "sha256": "5258f3287e0c47553eaf5613e8a46dc8d5a4b805ed1a27065482596569681901"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-snap-014-1.tally.json",
+      "bytes": 14890,
+      "sha256": "481d6661f89e8f862b176acd0cb6e3dd5a9887ba4ca8e0c83ec0028e16f3fb70",
+      "published": {
+        "path": "lvm-2/lvm-inv-snap-014-1.tally.json.zst",
+        "bytes": 2688,
+        "sha256": "107de15b85f5abc610f8c960914523f081bf1c3deb456e84767f5c6eb2a59241"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-SNAP-014",
+        "paths": [
+          "/vg/snap1"
+        ],
+        "edit": "snapshot_disk_exception 0 of exception area 0 of the snapshot LV snap: new_chunk = le64:0x00000000000fffff",
+        "result": "error-on-access",
+        "mistake": "Does not check that the chunk lies in the store: the first chunk of the snapshot comes out as what stands behind the store on the disk, or as zeros. The driver fails the read.",
+        "proven": true
+      }
+    ]
+  }
+}

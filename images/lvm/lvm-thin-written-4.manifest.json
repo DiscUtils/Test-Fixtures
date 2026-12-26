@@ -1,0 +1,173 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-thin-written-4",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-thin-written-4-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 33554432,
+      "sha256": "7bfe4a9a12e83ca693ba8f30c9e2ee73b2ca0a295692602a1fd60500b97e1bac",
+      "published": {
+        "path": "lvm-4/lvm-thin-written-4-img0.vhdx.zst",
+        "bytes": 115576,
+        "sha256": "b7753af1f6c3d2959f780df389b87c5543b82d148124e2074b0a92a7da0396c3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-thin-written-4.view.jsonl",
+      "bytes": 132366,
+      "sha256": "22f51702bde12d5a6cf26a09fdd890375790c8fef5d19ed673322623eeee8edb",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-thin-written-4.view.jsonl.zst",
+        "bytes": 5487,
+        "sha256": "926c8526845c5a39b843071990d6ef386b103a04a91f6e23eb2d4bd1a1504376"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-thin-written-4.dump.txt",
+      "bytes": 25716,
+      "sha256": "de98f89df36eff7bc24f8a1b77e37b0a905e1f8eb5fdaf84c3be5b39fdddffe9",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-thin-written-4.dump.txt.zst",
+        "bytes": 4491,
+        "sha256": "eb81477a089a0e78e703fac3d6d00eadba269a4aedcbddf7d57fbf3f0df58f49"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-thin-written-4.tally.json",
+      "bytes": 96941,
+      "sha256": "3ae7abc158e9105f498b3abb17499e199cbd7ae23b343958915914939a03ea9d",
+      "published": {
+        "path": "lvm-4/lvm-thin-written-4.tally.json.zst",
+        "bytes": 7491,
+        "sha256": "da1871a125b5f55a6ab1c78916eb761d6785f6c90175a61efc0817071893070e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-THIN-029",
+        "volume": true,
+        "holds": "lvm:set.has.tbt.empty_root & lvm:set.has.tbt.full",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses an empty or a completely full root leaf, and the pool or volume is missing.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-043",
+        "volume": true,
+        "holds": "lvm:set.seg.thin.device_id.0 & lvm:set.seg.thin.device_id.16777215",
+        "result": "reads-as-valid",
+        "mistake": "Cuts the device id to 16 bits, or takes 0 for none: one volume reads as zeros or as the other.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-066",
+        "paths": [
+          "/main/thin-066_pool"
+        ],
+        "holds": "lvm:seg.type=thin-pool & lvm:seg.crop_metadata",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Does not split the segment type at '+', so 'thin-pool+CROP_METADATA' is unknown and the group is refused.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-073",
+        "volume": true,
+        "holds": "lvm:set.has.tdev.seg_trans_is.equal & lvm:set.has.tdev.seg_trans_is.behind & lvm:set.has.tdev.seg_trans_is.ahead",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses a volume for its transaction id. Each volume holds its own bytes, so a mix-up shows.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-304",
+        "paths": [
+          "/main/thin-304"
+        ],
+        "holds": "lvm:seg.type=thin & lvm:seg.origin & lvm:seg.external_origin",
+        "result": "reads-as-valid",
+        "mistake": "Reads unmapped blocks as zeros and not from the external origin.",
+        "proven": true
+      },
+      {
+        "id": "LVM-THIN-311",
+        "paths": [
+          "/main/thin-311"
+        ],
+        "holds": "lvm:seg.type=thin & lvm:tdev.ext_shorter & lvm:tdev.ext_cut",
+        "result": "reads-as-valid",
+        "mistake": "Reads past the external origin's end: the part behind it must be zeros.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-314",
+        "paths": [
+          "/main/thin-314.middle"
+        ],
+        "holds": "lvm:seg.type=thin & lvm:seg.external_origin & lvm:lv.used_as.external_origin",
+        "result": "reads-as-valid",
+        "mistake": "Reads unmapped blocks as zeros and not from the external origin.",
+        "proven": true
+      }
+    ]
+  }
+}

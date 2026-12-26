@@ -1,0 +1,181 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-vdo-index",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-vdo-index-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 35651584,
+      "sha256": "d0e350fe93726cbaef835a76c256094c0845dd4c3e98c4835d665cdbcccc9d9d",
+      "published": {
+        "path": "lvm-4/lvm-vdo-index-img0.vhdx.zst",
+        "bytes": 25924,
+        "sha256": "bd2945fee1f1e9b5b0a7d24047810ecc2a860944edb9328314ef7856e9c0a75d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-vdo-index.view.jsonl",
+      "bytes": 25062,
+      "sha256": "5fba6580be961d777bf37c59e2f29a4bf7cf90a4089ecfefa59448ab3554433d",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-vdo-index.view.jsonl.zst",
+        "bytes": 2357,
+        "sha256": "ec1ba316ad66e8ebe2837e150a09ee87f85c942dcaafa6d8911e78a2d476caae"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-vdo-index.dump.txt",
+      "bytes": 9947,
+      "sha256": "d0e08b6be6769f55eecab573fbb4cdf603a08db43f180609fd392bbd0043c65a",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-vdo-index.dump.txt.zst",
+        "bytes": 2848,
+        "sha256": "61b4d650ce51749567c297b4a73025989f2531323d837064a69eff60d21455b2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-vdo-index.tally.json",
+      "bytes": 31296,
+      "sha256": "022b56b273af55f7e3d3cd0f0b4565cddfb437220da9dbaaf3576c9a18f136e6",
+      "published": {
+        "path": "lvm-4/lvm-vdo-index.tally.json.zst",
+        "bytes": 4305,
+        "sha256": "e70cc27363ca38e570b1a340ad90043f873a145aaeeeba61ce39d078502e139c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VDO-082",
+        "paths": [
+          "/main/vdo-144.sparse_pool"
+        ],
+        "holds": "lvm:uds.layout_magic & lvm:uds.config_version",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the index layout and configuration blocks; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-138",
+        "paths": [
+          "/main/vdo-144.sparse_pool"
+        ],
+        "holds": "lvm:uds.layout_magic & lvm:uds.saved>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses a saved index; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-140",
+        "volume": true,
+        "form": "UDS index geometry derived values: records_per_page = bytes_per_page/32, chapter_delta_list_bits = bits_per((records_per_chapter-1)|077)-6, chapter_address_b...",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses the index geometry; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-142",
+        "volume": true,
+        "form": "UDS saved delta index stream (in the volume index save regions, one per zone and sub-index; the open chapter save is a record stream, LVM-VDO-145): header ma...",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the saved delta index stream; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-144",
+        "volume": true,
+        "form": "UDS volume index save file (non-sparse): sub_index_data (magic 'MI5-0005', u64 volume_nonce, virtual_chapter_low, virtual_chapter_high, u32 first_list, list_...",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the volume index save of a dense or sparse index; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-145",
+        "volume": true,
+        "form": "UDS open chapter save file: magic 'ALBOC' (5 bytes), version '02.00' (5 bytes), u32 record_count (LE), then record_count records of 32 bytes (16-byte name + ...",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the open chapter save; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-146",
+        "volume": true,
+        "form": "UDS index page map save file: magic 'ALBIPM02' (8 bytes), u64 last_update (LE), then u16 LE entries, one per (index pages per chapter - 1) per chapter (get_e...",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the index page map; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-147",
+        "paths": [
+          "/main/vdo-144.sparse_pool"
+        ],
+        "holds": "lvm:uds.config_version=06.02 | lvm:uds.config_version=08.02",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the index configuration version; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

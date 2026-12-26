@@ -1,0 +1,232 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-old-lvm2-2-02-117",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.02.117",
+      "pin": "v2.02.117 (git 930fa3290deb)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T15:58:40.646Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "100M",
+        "$WORK/lvm-old-lvm2-2-02-117-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T15:58:40.648Z"
+    },
+    {
+      "timestamp": "2026-12-22T15:58:40.767Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T15:58:40.944Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-old-lvm2-2-02-117-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "--writer",
+        "lvm2=2.02.117",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-old-lvm2-2-02-117",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T15:59:01.190Z",
+      "cases_introduced": [
+        "LVM-CACHE-180"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T15:58:48.054Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T15:58:49.780Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmctl.py",
+        "open"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T15:58:51.285Z"
+    },
+    {
+      "timestamp": "2026-12-22T15:58:52.737Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "env",
+        "LVM_SYSTEM_DIR=$REPO/.claude/skills/corpus-lvm/scripts/etc/old",
+        "$TOOLS/tools/lvm2-2.02.117/sbin/pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T15:58:53.365Z"
+    },
+    {
+      "timestamp": "2026-12-22T15:58:54.361Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "env",
+        "LVM_SYSTEM_DIR=$REPO/.claude/skills/corpus-lvm/scripts/etc/old",
+        "$TOOLS/tools/lvm2-2.02.117/sbin/vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "1m",
+        "main",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T15:58:54.454Z"
+    },
+    {
+      "timestamp": "2026-12-22T15:58:55.688Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "env",
+        "LVM_SYSTEM_DIR=$REPO/.claude/skills/corpus-lvm/scripts/etc/old",
+        "$TOOLS/tools/lvm2-2.02.117/sbin/lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "16M",
+        "-n",
+        "cache-180",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T15:58:55.884Z",
+      "cases_introduced": [
+        "LVM-CACHE-180"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T15:58:56.636Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-180",
+        "0:262144",
+        "16711680:65536",
+        "--seed",
+        "lvm-old-lvm2-2-02-117",
+        "--identity",
+        "/main/cache-180",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T15:58:57.442Z",
+      "cases_introduced": [
+        "LVM-CACHE-180"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T15:58:58.176Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "env",
+        "LVM_SYSTEM_DIR=$REPO/.claude/skills/corpus-lvm/scripts/etc/old",
+        "$TOOLS/tools/lvm2-2.02.117/sbin/lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "-L",
+        "8M",
+        "-n",
+        "cache-180_fast",
+        "main/cache-180"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T15:58:58.384Z",
+      "cases_introduced": [
+        "LVM-CACHE-180"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T15:58:58.832Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmctl.py",
+        "close"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T15:58:59.362Z"
+    },
+    {
+      "timestamp": "2026-12-22T15:59:01.524Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    }
+  ]
+}

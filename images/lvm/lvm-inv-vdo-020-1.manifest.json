@@ -1,0 +1,111 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-vdo-020-1",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-vdo-020-1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 29360128,
+      "sha256": "40496a967a9d3f98be570f006cdbca052e7237f980d37028e279755aa0943b86",
+      "published": {
+        "path": "lvm-4/lvm-inv-vdo-020-1-img0.vhdx.zst",
+        "bytes": 459066,
+        "sha256": "9a4823a8bdf2da4ff9bc091290e13638e3a11996f6f40a88103153c9dfabf8f7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-vdo-020-1.view.jsonl",
+      "bytes": 14525,
+      "sha256": "916eedb304e2bf5945a58df4dcdf09771d4dff48cb28ea4f4366aa48689d8af2",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-inv-vdo-020-1.view.jsonl.zst",
+        "bytes": 1943,
+        "sha256": "95b19b27aafadc344195faf0d4c7d941ae77cf09c6370e808b3d114c237127d7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-vdo-020-1.dump.txt",
+      "bytes": 4911,
+      "sha256": "480df23f56296467e0d2c52c74fe56ae050287984bf20af247c309d767e7d84b",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-inv-vdo-020-1.dump.txt.zst",
+        "bytes": 1823,
+        "sha256": "e141d4d5de22812169a83f06b534ecec54034a899708caa7b4ef6a95db609428"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-vdo-020-1.tally.json",
+      "bytes": 21629,
+      "sha256": "88536bef610464a847bd85a8acb1abbfd76c0fc92e68f8679a85a8030b2b536d",
+      "published": {
+        "path": "lvm-4/lvm-inv-vdo-020-1.tally.json.zst",
+        "bytes": 3765,
+        "sha256": "7733735f8cb25f683029d363510ec31c0f531165ac49f48171d1de745499e812"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-VDO-020",
+        "paths": [
+          "/vg/vdov"
+        ],
+        "edit": "block_map_entry of logical block 128 of the vdo volume (slot 128 of its leaf block map page, found from root page 0): pbn_low_word = le32:<last block of the last slab> (744724 on the image)",
+        "result": "error-on-access",
+        "mistake": "An entry of the block map names the last slab journal block of the last slab: inside the slabs and no data block, and older bytes lie there. Checks the depot's range at most: takes them for the data. The driver fails the read.",
+        "proven": true
+      }
+    ]
+  }
+}

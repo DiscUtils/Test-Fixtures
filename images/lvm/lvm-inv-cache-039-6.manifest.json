@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-cache-039-6",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-cache-039-6-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "42144c970256ccb875033bda1f9203e306f526a8d667ca66d053afcb1a436b5e",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-039-6-img0.vhdx.zst",
+        "bytes": 12246,
+        "sha256": "0b7d3f42f2df461acb8fd5256fefff01e6b382569f6eb525b1815f551862c232"
+      }
+    },
+    {
+      "file": "lvm-inv-cache-039-6-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "00c2b89ba36cf6e14befcaeb6d84b7dced50805322e2eafa27af5c8900e5863f",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-039-6-img1.vhdx.zst",
+        "bytes": 6114,
+        "sha256": "f9c863fedfb506a1c2cc32302611da628a65cb1316a19159e17720cdd7470cc1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-cache-039-6.view.jsonl",
+      "bytes": 24189,
+      "sha256": "1f5b720f6c4c5e77842d4f2ae817e9cd753c86b61e6c4324fe02d9023ac19350",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-039-6.view.jsonl.zst",
+        "bytes": 1801,
+        "sha256": "ae4bb4647779d1c0bb908c765e6a471c53d66a72c2095bd679e4b09edaed24cb"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-cache-039-6.dump.txt",
+      "bytes": 10935,
+      "sha256": "ef98419f5337d65bbe7fda02c2ad2054ec360ae539d2d9540224dbb35a6a8248",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-039-6.dump.txt.zst",
+        "bytes": 1870,
+        "sha256": "f2683b82e185268e15e034baac8c64563781560e9b0b7ea13c599063329abbce"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-cache-039-6.tally.json",
+      "bytes": 29192,
+      "sha256": "39ad055c9b949dcb81286365e82ca0516df912134e02933f16646a380373375f",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-039-6.tally.json.zst",
+        "bytes": 3882,
+        "sha256": "85616aa16b1b1a17c482b64216c6f668d3c523e55b116623a38a41821753a74f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-CACHE-039",
+        "paths": [
+          "/vg/origin"
+        ],
+        "edit": "thin_btree_node of the leaf at mapping_root (cache superblock offset 192) of the metadata of LV L: max_entries = le32:0x000000fd",
+        "result": "error-on-access",
+        "mistake": "Goes by the 253 entries that the root of the mapping array says it has room for: it looks for the array blocks 8 bytes further on, so every mapping counts for another cache block, and that one holds older bytes of another file. The driver refuses the cache. The reader also leaves out the check of LVM-INV-CACHE-009, which this break fails too.",
+        "proven": true
+      }
+    ]
+  }
+}

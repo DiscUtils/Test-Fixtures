@@ -1,0 +1,145 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-integrity-written-3",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-integrity-written-3-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 34603008,
+      "sha256": "e9f5dc77b60869620370766176a7187cb5dae919451163baa86f98d789bc4d95",
+      "published": {
+        "path": "lvm-1/lvm-integrity-written-3-img0.vhdx.zst",
+        "bytes": 830822,
+        "sha256": "ceba30c512084c62d5a5526dec6afd959bc1f2e1b7fd5bcd1aed2f72e3dfb2c0"
+      }
+    },
+    {
+      "file": "lvm-integrity-written-3-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 34603008,
+      "sha256": "481a306f5d7494d3e1b56421d24097f5350049bc8bf431340a35d4067db0fa3a",
+      "published": {
+        "path": "lvm-1/lvm-integrity-written-3-img1.vhdx.zst",
+        "bytes": 830834,
+        "sha256": "cfd74d1785bd2f8a65cadb563ab5d79dcbd01c5138c4f1011123cb0a97d5277e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-integrity-written-3.view.jsonl",
+      "bytes": 167223,
+      "sha256": "3e69d88ed03e0d8b4904d18664877fe6ed986a1366ac8c8156e8569ae25342a0",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-integrity-written-3.view.jsonl.zst",
+        "bytes": 5210,
+        "sha256": "07c5c79facb6c95b54cdd2c1f523f97fc0270473fd80d6ee4a13a8a400733426"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-integrity-written-3.dump.txt",
+      "bytes": 51261,
+      "sha256": "a98815e653443a1a7a8dd9ab5bca59e65eed2453b1a9c6ebb041eca8faa58046",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-integrity-written-3.dump.txt.zst",
+        "bytes": 4343,
+        "sha256": "5222de9d9553504c2cc52e2162b85928f21190cf3ee519cd3270e14c2c28f889"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-integrity-written-3.tally.json",
+      "bytes": 128860,
+      "sha256": "06f7a0c2c3847ab58f7f88c47e64f25736d99618038d065b1f0deed99980bbee",
+      "published": {
+        "path": "lvm-1/lvm-integrity-written-3.tally.json.zst",
+        "bytes": 6955,
+        "sha256": "4d46f08b43b9ded5efab93e670c054829350b8cb933f8c338862ce567f7445b6"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INTEG-072",
+        "paths": [
+          "/main/integ-072_rimage_0"
+        ],
+        "holds": "lvm:seg.type=integrity & lvm:seg.allow_discards",
+        "result": "reads-as-valid",
+        "mistake": "Ignores allow_discards, so the table lacks the option the image has.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-INTEG-087",
+        "volume": true,
+        "holds": "lvm:set.seg.integrity.block_size.512 & lvm:set.seg.integrity.block_size.1024 & lvm:set.seg.integrity.block_size.2048",
+        "result": "reads-as-valid",
+        "mistake": "Computes the tags' places for 512-byte blocks: every checksum differs.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-INTEG-126",
+        "paths": [
+          "/main/integ-126_rimage_0"
+        ],
+        "holds": "lvm:seg.type=integrity & lvm:seg.part.meta_dev.segments>=2 | lvm:seg.type=integrity & lvm:seg.part.origin.segments>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes only the first segment of the metadata volume and shows it as 8 MiB.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-wcache-004",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-wcache-004-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "7f97e7ae9a872e6b8a64f009c74dfa2cf9420a1a281647c65f9fa46e28d54d52",
+      "published": {
+        "path": "lvm-3/lvm-inv-wcache-004-img0.vhdx.zst",
+        "bytes": 14080,
+        "sha256": "04133c9100fc38678d52f015b3e2f7d67bf4057c094dd06cc9a4d778f9b48c1c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-wcache-004.view.jsonl",
+      "bytes": 13296,
+      "sha256": "76ef98bffbb01d5bfbfdc826e20d5b5334844e4ee4ff1b141d083b4f374ab33b",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-3/lvm-inv-wcache-004.view.jsonl.zst",
+        "bytes": 1431,
+        "sha256": "ba5644d21e54f21619da72116b3df84292c9d6e1ec22de9b9ab99ec14d675b0a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-wcache-004.dump.txt",
+      "bytes": 4060,
+      "sha256": "a6df184b4806bd4b9bf5c96dc8ece859f4ebf9c8bb09473d450efc76c805a8c7",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-3/lvm-inv-wcache-004.dump.txt.zst",
+        "bytes": 1450,
+        "sha256": "9e8ca3783f2c251c9d070289b2c8ded930ac752a6312f00900e916ae6ce0b8d1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-wcache-004.tally.json",
+      "bytes": 14301,
+      "sha256": "0a838fc0ef8a0c1adde1dc7a8c3d921ee1352b354542648610066035e40632fe",
+      "published": {
+        "path": "lvm-3/lvm-inv-wcache-004.tally.json.zst",
+        "bytes": 2555,
+        "sha256": "f8f945af87ffc194cc9af5cc0b5096f46840657cfe9832ce9c76ffe7c7ed13ff"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-WCACHE-004",
+        "paths": [
+          "/vg/lv0"
+        ],
+        "edit": "writecache_superblock of the cache of LV lv0 (LV fast_cvol): magic = le32:0x23489322",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/lv0",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/lv0",
+            "field": "content",
+            "value": {
+              "sha256": "284c78c9f4e0cee4aab693ec5e22921eb8eb0eec82fedd8646c9a120f0573718",
+              "holes": []
+            }
+          }
+        ],
+        "mistake": "Takes a superblock with another magic for one that was never formatted and reads the origin: its first 64 KiB are the older bytes. The driver refuses the volume.",
+        "proven": true
+      }
+    ]
+  }
+}

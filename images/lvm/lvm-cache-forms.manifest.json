@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-cache-forms",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-cache-forms-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 20971520,
+      "sha256": "b647f75e1e30bef8094f92d26001bc652d92e7d703e1e87076e1b68f6908765b",
+      "published": {
+        "path": "lvm-1/lvm-cache-forms-img0.vhdx.zst",
+        "bytes": 74715,
+        "sha256": "738e7d1f9141d803abd8eb9b5c3cd6c4f813c8b11f6d01931c7768cdf3e98b3a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-cache-forms.view.jsonl",
+      "bytes": 79741,
+      "sha256": "89d779f2cf76435e1654bcb875da94842e53fe10cfb9dc625f94b909ce45cae6",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-cache-forms.view.jsonl.zst",
+        "bytes": 3713,
+        "sha256": "4604c3d677ff012c80ee60f6020a7b40c2375d755875b16f3ada32f2a0523499"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-cache-forms.dump.txt",
+      "bytes": 15455,
+      "sha256": "3f489f21b95a4bfaa1da5fdf1d505238efd002de114b1fdce1b56d485b1f34fd",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-cache-forms.dump.txt.zst",
+        "bytes": 3212,
+        "sha256": "c15e88dd3ee18bf162e0888720a0b1aa8aa9034ff73f5ff1dbddbba6dc9bac83"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-cache-forms.tally.json",
+      "bytes": 63932,
+      "sha256": "776cf980bc7dd051528ff4b9cd8c7b3604a3ce40e3d728ab90ab6eb765e620df",
+      "published": {
+        "path": "lvm-1/lvm-cache-forms.tally.json.zst",
+        "bytes": 5709,
+        "sha256": "d88c43aa1a7441537a82bac04787e2447cc5d73778e1fefd3984fb57a7414842"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CACHE-245",
+        "paths": [
+          "/main/cache-245_fast_cvol"
+        ],
+        "holds": "lvm:lv.used_as.cache_pool & lvm:seg.type=striped & !lvm:lv.flag.CACHE_VOL",
+        "result": "reads-as-valid",
+        "mistake": "Takes the cachevol for an ordinary LV or refuses the cache for the missing flag, and returns the origin's blocks without the newer dirty block.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-CACHE-246",
+        "paths": [
+          "/main/cache-246"
+        ],
+        "holds": "lvm:seg.type=cache & lvm:seg.metadata_start & !lvm:seg.cache_mode",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the segment for the missing cache_mode (writethrough is meant); the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-CACHE-247",
+        "paths": [
+          "/main/cache-247"
+        ],
+        "holds": "lvm:seg.type=cache & lvm:csb.zero",
+        "result": "reads-as-valid",
+        "mistake": "Takes the all-zero metadata block for damage and refuses the LV; the data is whole on the origin.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-CACHE-248",
+        "paths": [
+          "/main/cache-248_fast_cpool"
+        ],
+        "holds": "lvm:seg.type=cache-pool & lvm:seg.metadata_format=2 & lvm:csb.version=1",
+        "result": "reads-as-valid",
+        "mistake": "Parses the superblock as format 2 as the text says, reads dirty state from the wrong place and returns the origin's old block instead of the cached one.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-CACHE-255",
+        "paths": [
+          "/main/cache-255"
+        ],
+        "holds": "lvm:csb.unknown_flags>0 & lvm:csb.clean_shutdown",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the unknown flag bit; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

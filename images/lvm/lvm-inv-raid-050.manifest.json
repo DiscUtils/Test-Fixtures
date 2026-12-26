@@ -1,0 +1,149 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-raid-050",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-raid-050-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "06b8356fe44f18bc90cfa7d2e005501fefb957eda4308b6f0df7a9d0abe61888",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-050-img0.vhdx.zst",
+        "bytes": 12012,
+        "sha256": "def95808787c6030219ed26aae5c18e49aa0f594a22ac3a8fb7d43aa8868eee8"
+      }
+    },
+    {
+      "file": "lvm-inv-raid-050-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "4919905fbf14f04c550815b0725cc6f3f0d2468ffd03fe474e8a5467ee926db5",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-050-img1.vhdx.zst",
+        "bytes": 12073,
+        "sha256": "fc294a1605a716ace4877eaa19735d52edc536c1e1a2ebbc008134234f33a051"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-raid-050.view.jsonl",
+      "bytes": 21257,
+      "sha256": "4d7f321555ff0f02960f14f326562f026cd3d87701cb2d1fdc5bc2d1c2876b2d",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-050.view.jsonl.zst",
+        "bytes": 1597,
+        "sha256": "707ee8caecb3d3fbd791d8905995b1473b62c237ff5532b2db06943f55d0aff2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-raid-050.dump.txt",
+      "bytes": 9332,
+      "sha256": "7deb62c08a1ac5cca7b1ab687776400cf111bea71e6cb6d4ddc8c1829e220e43",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-050.dump.txt.zst",
+        "bytes": 1530,
+        "sha256": "f36c11aa6b3d770b1f670caebfb6cd2919c2502b2c1c29eaaa501c8dd3c3b3a3"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-raid-050.tally.json",
+      "bytes": 21595,
+      "sha256": "1388b379c3a49ba70b4b16acc3efac730f79315cd382d0fff6000505fcd01cb5",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-050.tally.json.zst",
+        "bytes": 3163,
+        "sha256": "81dcb63a93d0b7c12606e790f0feda5db4fc719b7c531b30627cac87171a63f3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-RAID-050",
+        "path": "/vg/r",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-RAID-050",
+        "paths": [
+          "/vg/r"
+        ],
+        "edit": "raid_superblock of the rmeta sub-LV r_rmeta_1 of LV r: magic = le32:0x00000000",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/r",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/r",
+            "field": "content",
+            "value": {
+              "sha256": "85f8738771840a54542c4990ef94af7409661c28c67da2ff74458b980b88cfce",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Does not see that the first image has no superblock, as one that was put in and never rebuilt: its first 64 KiB are older bytes. The driver refuses the set.",
+        "proven": true
+      }
+    ]
+  }
+}

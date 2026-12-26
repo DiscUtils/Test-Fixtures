@@ -1,0 +1,136 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-integrity-text",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-integrity-text-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "3125ed5086fb39d88efb4f6900f735146cfe308078f4c163790990f64b91fc2e",
+      "published": {
+        "path": "lvm-1/lvm-integrity-text-img0.vhdx.zst",
+        "bytes": 41933,
+        "sha256": "05f1f9a7cd3ca2291adba47748fb57e115928d1e8cb905ad52099365e026bdac"
+      }
+    },
+    {
+      "file": "lvm-integrity-text-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "fa82b73609300b8a6f379d2680c10463a6f6de4eb8fd8a0d57b25c0c90ba8d5e",
+      "published": {
+        "path": "lvm-1/lvm-integrity-text-img1.vhdx.zst",
+        "bytes": 21435,
+        "sha256": "a6fa740f17e9c264ab7aaf6989ed5892c99e5e0cc6a26fe1d51570de0687dc73"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-integrity-text.view.jsonl",
+      "bytes": 42459,
+      "sha256": "408c7b2c2a1a039ab82b27abcc1983cc9fefa6f27a82eb71c6544dd3c6231d7a",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-integrity-text.view.jsonl.zst",
+        "bytes": 2698,
+        "sha256": "f1317d8dcb99d0ff7027cf659e007cfeb8fb119a344464261096626c8b420482"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-integrity-text.dump.txt",
+      "bytes": 16028,
+      "sha256": "31098b3b7e216b883086d93c962e5dc7997f7528c4c97d10fe83f5bc45f018e3",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-integrity-text.dump.txt.zst",
+        "bytes": 2096,
+        "sha256": "ae385d20aa583083a08174c922c919d51c8b10e0d539457d2125f5151fd90ac7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-integrity-text.tally.json",
+      "bytes": 37086,
+      "sha256": "1e74c1dd33929a017177d89637bad5096bb157ff95bcca2b87bfe43ed0f5a3c2",
+      "published": {
+        "path": "lvm-1/lvm-integrity-text.tally.json.zst",
+        "bytes": 4318,
+        "sha256": "f3b019e51de38854af89761ac36c7f04100d0749e8b02087f64e32214b12be9b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INTEG-128",
+        "paths": [
+          "/main/integ-128"
+        ],
+        "holds": "lvm:seg.type=integrity & !lvm:lv.used_as.area",
+        "result": "reads-as-valid",
+        "mistake": "A reader that keeps x as a linear LV, or looks for integrity only under RAID, returns the old extents of x instead of the data of x_iorig.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-INTEG-141",
+        "paths": [
+          "/main/integ-141_rimage_0_iorig",
+          "/main/integ-141_rimage_1_iorig"
+        ],
+        "holds": "lvm:lv.tail=_rimage_N_iorig & lvm:lv.status.VISIBLE & lvm:seg.type=error",
+        "result": "error-on-access",
+        "mistake": "A reader that follows the name _iorig or the leftover imeta looks for integrity that is gone; the images are plain linear LVs and _iorig is an error segment.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

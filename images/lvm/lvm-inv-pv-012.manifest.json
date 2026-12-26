@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-pv-012",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-pv-012-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "2a72f098fafe8858e6ca4ba0e160158533c996b8d46014a13f376a89d3e99a53",
+      "published": {
+        "path": "lvm-2/lvm-inv-pv-012-img0.vhdx.zst",
+        "bytes": 11706,
+        "sha256": "27ed1e062f753512aad73ea9d137fe32f84ea20c6bb29ab997e474a54606a6ce"
+      }
+    },
+    {
+      "file": "lvm-inv-pv-012-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "5eda2b10e966a491b99101325536bd9011db3a0c44b89aa9909eb233c06517b0",
+      "published": {
+        "path": "lvm-2/lvm-inv-pv-012-img1.vhdx.zst",
+        "bytes": 11766,
+        "sha256": "745414cefba7ae4c72ef943f79869492f3daad0131f15288fa77775646f3b336"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-pv-012.view.jsonl",
+      "bytes": 15974,
+      "sha256": "85e5434d39fbfe72648940843d03bc2ff89fd294b1807aea71d000824f55d5c6",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-pv-012.view.jsonl.zst",
+        "bytes": 1676,
+        "sha256": "8715ee2385b13bbfd05c178d6e1da831d0e697cc24216ca864ba5b05f25765e1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-pv-012.dump.txt",
+      "bytes": 6545,
+      "sha256": "4a10285f54dda218240df0b093da338f0c217ae86b6f6d1368c3f5a6d879a0a9",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-pv-012.dump.txt.zst",
+        "bytes": 1426,
+        "sha256": "e969800732811c57e52dca9ae82abfc0e4062d1b3568fd6ea5d893a4cf9296fd"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-pv-012.tally.json",
+      "bytes": 15564,
+      "sha256": "3685c752ed530a8f271a2a33f89634304490b4e411e8f75705244bd699f0361c",
+      "published": {
+        "path": "lvm-2/lvm-inv-pv-012.tally.json.zst",
+        "bytes": 2259,
+        "sha256": "d51995318684fc33d44de629f04093913597db6b6e79cc99db04d06072e47651"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-PV-012",
+        "paths": [
+          "/vg/lva"
+        ],
+        "edit": "lvm2_text_metadata of VG vg (current text on PV 0): physical_volumes/pv1 is added, a copy of pv0 with the id of PV 1, which belongs to VG vh; logical_volumes/lva/segment1/stripes = [ \"pv0\", 0 ] -> [ \"pv1\", 0 ]",
+        "result": "error-on-access",
+        "mistake": "The group vg names the disk of the group vh as its own, and lva lies on it. Does not ask which group the disk itself belongs to: lva has the data of vh's lvb. The driver lists vg and does not start lva.",
+        "proven": true
+      }
+    ]
+  }
+}

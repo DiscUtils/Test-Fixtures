@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-integ-037",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-integ-037-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "fedece568c09080e9c4c391fe0f20dbd505c92d25f55329f61b0547f436827a9",
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-037-img0.vhdx.zst",
+        "bytes": 78657,
+        "sha256": "c700ecc1178c002a4b9deb4713d35e6dc4cb041cdb25a011e57105751ada4216"
+      }
+    },
+    {
+      "file": "lvm-inv-integ-037-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "7a95662066d7457458782b8a762cca57f626053455e34ea5ac2d661dd0c20b6e",
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-037-img1.vhdx.zst",
+        "bytes": 78655,
+        "sha256": "24a0824f42572e8e20fcf2e63082bfa868196405c785dfe9da4525e1f973db17"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-integ-037.view.jsonl",
+      "bytes": 33247,
+      "sha256": "e82c6704d4916397855020043283d989d63c6389646d696d604d4c59b4019f5a",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-037.view.jsonl.zst",
+        "bytes": 2168,
+        "sha256": "644956e6b3940d7dc845161edd41aecfa88d0e3953f310a32c5badf59c5166d5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-integ-037.dump.txt",
+      "bytes": 12925,
+      "sha256": "dc7820f6d759435877f7d087751d1b8ce0cb83840a4e109bce4a2e9ca22bda20",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-037.dump.txt.zst",
+        "bytes": 1859,
+        "sha256": "9cf8353e7fe34755415d551b845493d33617dd45914bc255734e66629d15d726"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-integ-037.tally.json",
+      "bytes": 33754,
+      "sha256": "8fda0d384b778a3383907a1cf64631c0b7dc928eb1d5fd19934a918e14cfd641",
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-037.tally.json.zst",
+        "bytes": 3946,
+        "sha256": "2f1b9e168f27b9e4e044e7b2d42c6459e2e77d8a4674f210667c5793a5de2e59"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-INTEG-037",
+        "paths": [
+          "/vg/r"
+        ],
+        "edit": "lv_data_extent extent 0 of LV r_rimage_0_iorig: payload byte = xor 0xFF of the byte read from the base; lv_data_extent extent 0 of LV r_rimage_1_iorig: payload byte = xor 0xFF of the byte read from the base",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/r",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/r",
+            "field": "content",
+            "value": {
+              "sha256": "97c2f28510e2d7cfefe89e88e3f1ca9c59705b6c57b43fd95947f6023037455e",
+              "holes": []
+            }
+          },
+          {
+            "path": "/vg/r",
+            "field": "lvm:readable",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Finds that the first block is not that of its tag, and gives zeros for it without an error. The driver fails the read of both images.",
+        "proven": true
+      }
+    ]
+  }
+}

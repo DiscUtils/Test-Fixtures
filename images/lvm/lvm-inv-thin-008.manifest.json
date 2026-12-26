@@ -1,0 +1,159 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-thin-008",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-thin-008-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "e32eca6b526e3ea191c510dae8718e1e28857c8408f54f22141fdc9657aecadc",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-008-img0.vhdx.zst",
+        "bytes": 18800,
+        "sha256": "f1a5b300e4513db97cd0a6ccfbd77fa29273ab42ef956a3283c1efbb5fcd75f7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-thin-008.view.jsonl",
+      "bytes": 21608,
+      "sha256": "2dca92a821d1eab5d93132542b7c6a8f9b9fe41f68c9a11bdf1df5fd058ffc97",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-008.view.jsonl.zst",
+        "bytes": 1761,
+        "sha256": "90f3a260c1c90a7a2346565a23f1998ef3b0d689ac17a14a7ff479e488de7ec7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-thin-008.dump.txt",
+      "bytes": 5865,
+      "sha256": "41b9d0426ceeef90d3617b7e6ef6582bd8b5f8d6805a9a1ca14ae22570a50dc9",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-008.dump.txt.zst",
+        "bytes": 1838,
+        "sha256": "3c9f9b282f3adb38d2306e4309c2530df38a5b45a281aa49c718593a797c5daa"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-thin-008.tally.json",
+      "bytes": 24319,
+      "sha256": "aa09b6e8ab241dc521812d3c41a7bea0b9522e6e027c7ecdd93d637397ba1677",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-008.tally.json.zst",
+        "bytes": 3735,
+        "sha256": "58a86b5c9ca6d183ad98726816e6669c3619acdabbdd3e893db9b62e6f2ee144"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-THIN-008",
+        "path": "/vg/thin1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-008",
+        "path": "/vg/thin2",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-THIN-008",
+        "paths": [
+          "/vg/thin1",
+          "/vg/thin2"
+        ],
+        "edit": "block:vg/pool_tmeta:0+336=le32:0x40:thin_super",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/thin1",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/thin1",
+            "field": "content",
+            "value": {
+              "sha256": "593a1c1285b952dcb19d35273cf3947b7abe86792f874f6412c7f54ebcb9aa49",
+              "holes": []
+            }
+          },
+          {
+            "path": "/vg/thin2",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/thin2",
+            "field": "content",
+            "value": {
+              "sha256": "0e0d96c68c56af4b03c528aa8866e76233d8cd40067e3d90afa9eddd9cba7f62",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Goes by the superblock's block size of 32 KiB, which is less than a pool can have: the mapped blocks lie elsewhere. The driver refuses the pool.",
+        "proven": true
+      }
+    ]
+  }
+}

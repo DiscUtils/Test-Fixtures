@@ -1,0 +1,169 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-vdo-new",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-vdo-new-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 25165824,
+      "sha256": "23a7d62fbe80494db134194558ee6fbe325efbcdeb29588854c7fe154a7f7569",
+      "published": {
+        "path": "lvm-4/lvm-vdo-new-img0.vhdx.zst",
+        "bytes": 5347,
+        "sha256": "a1f0c9ab1a16820d95872b8d3961aa659fef33c02f8bbc1c7971843f93072336"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-vdo-new.view.jsonl",
+      "bytes": 34114,
+      "sha256": "df0b9559fa36e3923869b72c1754686c6a2b5d35c1e35e240ff66bc98697966f",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-vdo-new.view.jsonl.zst",
+        "bytes": 2385,
+        "sha256": "f47a25416edd8338ba71e3394990fa0036c25f8845b7c832de334dcb5ea98314"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-vdo-new.dump.txt",
+      "bytes": 8343,
+      "sha256": "92e0babf27999edbb5d930309ce9374827716408d3dfc3984c3f3dcbac77d957",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-vdo-new.dump.txt.zst",
+        "bytes": 2296,
+        "sha256": "ef0fb2685e58c0e51761acc2179ab8313b74dc1113a648195a0b15e02c0e15cb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-vdo-new.tally.json",
+      "bytes": 33880,
+      "sha256": "638b6596173623d720f978e2b17ddd3685782670c429c6944038e2315af38e3c",
+      "published": {
+        "path": "lvm-4/lvm-vdo-new.tally.json.zst",
+        "bytes": 4336,
+        "sha256": "9eeb8a4a08a7e80ca11b66274fbcabfd1ccdd1570d4745bcd6281d332705e640"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VDO-017",
+        "paths": [
+          "/main/vdo-017_pool"
+        ],
+        "holds": "lvm:seg.suffix.VDOFORMAT",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Looks for VDO structures in a pool that was never formatted, or shows its zeros as an error.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-039",
+        "paths": [
+          "/main/vdo-039_pool"
+        ],
+        "holds": "lvm:vsb.state_name=new",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the state 'new'; the volume reads as zeros.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-048",
+        "paths": [
+          "/main/vdo-081_pool"
+        ],
+        "holds": "lvm:vsb.slab_size=8192 | lvm:vsb.slab_size=8388608",
+        "result": "reads-as-valid",
+        "mistake": "Assumes slabs of 128 MiB or more: finds the blocks of the smallest slabs in the wrong places.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-081",
+        "paths": [
+          "/main/vdo-081_pool"
+        ],
+        "holds": "lvm:vsb.slabs=1 & lvm:vsb.slab_size=8192",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Assumes slabs of 128 MiB or more, or takes the slab size from LVM's slab_size_mb (128) instead of the VDO super block (8192 blocks): finds no room for a slab and refuses the pool, or gives a wrong lvm:data_percent.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-084",
+        "paths": [
+          "/main/vdo-039_pool"
+        ],
+        "holds": "lvm:vsb.state_name=new & lvm:vmap.entries=0",
+        "result": "reads-as-valid",
+        "mistake": "Shows old data for the blocks that were never written.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-141",
+        "paths": [
+          "/main/vdo-039_pool"
+        ],
+        "holds": "lvm:geo.formatted & lvm:geo.id=5 & lvm:vsb.logical_blocks",
+        "result": "reads-as-valid",
+        "mistake": "Takes the size of the LV from another field than the super block's logical_blocks.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

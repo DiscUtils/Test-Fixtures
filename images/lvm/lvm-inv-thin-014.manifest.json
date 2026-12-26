@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-thin-014",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-thin-014-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "936e2628e68f56b9801765d8ddabbd9f35ec57a168bdb330cd9a6fee9fa21283",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-014-img0.vhdx.zst",
+        "bytes": 18791,
+        "sha256": "51c7bc43075759c61e8632bcb46aeb02163649fc47971d4a009db14f2cd610b8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-thin-014.view.jsonl",
+      "bytes": 21608,
+      "sha256": "f6328d89715628569bdab0fba6c7a92efdf9019e92e50a983869eb64aefe1508",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-014.view.jsonl.zst",
+        "bytes": 1755,
+        "sha256": "78c829fee9e68e3ed4b774fca55f5c56a6344631aca4655d31f3f186295ed384"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-thin-014.dump.txt",
+      "bytes": 5447,
+      "sha256": "a8a35072d3ccda0186ece633dbe3a118fbc21a6438e400b5a95c114118c633f7",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-014.dump.txt.zst",
+        "bytes": 1719,
+        "sha256": "104eda320e0ef0f3cfc3a66ce2f63595a58e794565cd879be70ab078a8ec7943"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-thin-014.tally.json",
+      "bytes": 20472,
+      "sha256": "6fbaa4fe79aa7896d27cfe75d947db50100426c1a4184e9da658deaa2f9375ec",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-014.tally.json.zst",
+        "bytes": 3215,
+        "sha256": "2a13a0301d5dcc0e378c85bda23c2b68e0a726a3e6097a1ca065a21429542774"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-THIN-014",
+        "path": "/vg/thin1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-014",
+        "path": "/vg/thin2",
+        "field": "content",
+        "value": {
+          "sha256": "0e0d96c68c56af4b03c528aa8866e76233d8cd40067e3d90afa9eddd9cba7f62",
+          "holes": []
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-014",
+        "path": "/vg/thin2",
+        "field": "errors",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-THIN-014",
+        "paths": [
+          "/vg/thin1"
+        ],
+        "edit": "thin_btree_node, the mapping-tree leaf of thin1 in LV pool_tmeta: the first two mappings are exchanged and the csum of before is kept, so it no longer matches the block",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/thin1",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/thin1",
+            "field": "content",
+            "value": {
+              "sha256": "6397febbd839077436b5d64c20b65f972b544619986b72188f2f6ca217f97c14",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Finds the leaf's checksum wrong and fails the whole pool, thin2 too, whose mappings are in a sound leaf; or gives zeros for thin1 without an error. lvm2 refuses to activate the pool, as thin_check finds the node; the kernel fails reads of thin1 only.",
+        "proven": true
+      }
+    ]
+  }
+}

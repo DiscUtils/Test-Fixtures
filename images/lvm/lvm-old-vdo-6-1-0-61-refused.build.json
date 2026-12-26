@@ -1,0 +1,456 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-old-vdo-6-1-0-61-refused",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "6.1.0.61",
+      "pin": "v6.1.0.61 (git 5354aa375285)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T18:05:51.700Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8G",
+        "$WORK/lvm-old-vdo-6-1-0-61-refused-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:51.702Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:51.848Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "8G",
+        "$WORK/lvm-old-vdo-6-1-0-61-refused-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:51.850Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:51.971Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-old-vdo-6-1-0-61-refused-img1.dd pv"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:52.092Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:52.212Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-old-vdo-6-1-0-61-refused-img0.dd",
+        "--disk",
+        "$WORK/lvm-old-vdo-6-1-0-61-refused-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "--writer",
+        "vdo=6.1.0.61",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-old-vdo-6-1-0-61-refused",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:21.535Z",
+      "cases_introduced": [
+        "LVM-VDO-315",
+        "LVM-VDO-316"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:57.311Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:57.755Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:57.926Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:05:58.362Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:58.553Z",
+      "cases_introduced": [
+        "LVM-VDO-315"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:59.083Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4m",
+        "vdo-315",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:05:59.212Z",
+      "cases_introduced": [
+        "LVM-VDO-315"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:05:59.817Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "vdo",
+        "--config",
+        "allocation/vdo_slab_size_mb=128",
+        "-L",
+        "3g",
+        "-V",
+        "1g",
+        "-n",
+        "vdo-315",
+        "vdo-315/vdo-315_pool"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:00.495Z",
+      "cases_introduced": [
+        "LVM-VDO-315"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:01.199Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "vdo-315/vdo-315"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:01.388Z",
+      "cases_introduced": [
+        "LVM-VDO-315"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:02.130Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "3g",
+        "-n",
+        "vdo-315.v",
+        "vdo-315"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:02.221Z",
+      "cases_introduced": [
+        "LVM-VDO-315"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:02.775Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/tools/vdo-6.1.0.61/bin/vdoformat",
+        "--force",
+        "--slab-bits=15",
+        "/dev/vdo-315/vdo-315.v"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:02.946Z",
+      "cases_introduced": [
+        "LVM-VDO-315"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:03.478Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "edit",
+        "/dev/vda",
+        "/dev/vdb",
+        "--",
+        "text:vdo-315/logical_volumes/vdo-315_pool_vdata/segment1: \"pv0\", 0 => \"pv0\", 768",
+        "text:vdo-315/logical_volumes/vdo-315.v/segment1: \"pv0\", 768 => \"pv0\", 0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:04.684Z",
+      "cases_introduced": [
+        "LVM-VDO-315"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:05.203Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvremove",
+        "-qq",
+        "-y",
+        "vdo-315/vdo-315.v"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:05.309Z",
+      "cases_introduced": [
+        "LVM-VDO-315"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:06.034Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000002",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:06.243Z",
+      "cases_introduced": [
+        "LVM-VDO-316"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:06.865Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4m",
+        "vdo-316",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:07.017Z",
+      "cases_introduced": [
+        "LVM-VDO-316"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:07.888Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "vdo",
+        "--config",
+        "allocation/vdo_slab_size_mb=128",
+        "-L",
+        "3g",
+        "-V",
+        "1g",
+        "-n",
+        "vdo-316",
+        "vdo-316/vdo-316_pool"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:09.453Z",
+      "cases_introduced": [
+        "LVM-VDO-316"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:11.395Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "vdo-316/vdo-316"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:11.648Z",
+      "cases_introduced": [
+        "LVM-VDO-316"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:12.859Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "3g",
+        "-n",
+        "vdo-316.v",
+        "vdo-316"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:13.194Z",
+      "cases_introduced": [
+        "LVM-VDO-316"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:14.682Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/tools/vdo-6.1.0.61/bin/vdoformat",
+        "--force",
+        "--slab-bits=15",
+        "/dev/vdo-316/vdo-316.v"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:14.964Z",
+      "cases_introduced": [
+        "LVM-VDO-316"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:16.644Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "edit",
+        "/dev/vda",
+        "/dev/vdb",
+        "--",
+        "text:vdo-316/logical_volumes/vdo-316_pool_vdata/segment1: \"pv0\", 0 => \"pv0\", 768",
+        "text:vdo-316/logical_volumes/vdo-316.v/segment1: \"pv0\", 768 => \"pv0\", 0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:19.403Z",
+      "cases_introduced": [
+        "LVM-VDO-316"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:20.308Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvremove",
+        "-qq",
+        "-y",
+        "vdo-316/vdo-316.v"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:20.433Z",
+      "cases_introduced": [
+        "LVM-VDO-316"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T18:06:21.124Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T18:06:21.219Z"
+    },
+    {
+      "timestamp": "2026-12-22T18:06:22.053Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    }
+  ]
+}

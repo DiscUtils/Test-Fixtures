@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-refused-thin",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-refused-thin-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "a1eaf060700781933871fc08144632a647df92e241111b9dfa63ba77ed2a74f1",
+      "published": {
+        "path": "lvm-3/lvm-refused-thin-img0.vhdx.zst",
+        "bytes": 13002,
+        "sha256": "95a2fd7ab74d97c2fd2e295435bd70477dea23efbb8f0422907f425eb7261161"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-refused-thin.view.jsonl",
+      "bytes": 18956,
+      "sha256": "cf7856d7a9e5cc02533cb7b3b093f985cb7d2bcac89ec50f0d376a229068232f",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-3/lvm-refused-thin.view.jsonl.zst",
+        "bytes": 1703,
+        "sha256": "9a6e041accb95fd44bd14e33118b8e90d0632d34290c41ca415f2c97e2a11ea9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-refused-thin.dump.txt",
+      "bytes": 5640,
+      "sha256": "ff792a176898647f29909d3370ce2f6c8a86a075da0ec016f89f0e3e660c2f2d",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-3/lvm-refused-thin.dump.txt.zst",
+        "bytes": 1818,
+        "sha256": "4bf18f35961971f455b00941ac27b988ae4a7295630d1bdca7317d48115e2e06"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-refused-thin.tally.json",
+      "bytes": 23278,
+      "sha256": "48439757f6688232b363a528aa9e3f571693ed790068441db463c6bcda7e1c44",
+      "published": {
+        "path": "lvm-3/lvm-refused-thin.tally.json.zst",
+        "bytes": 3605,
+        "sha256": "54dcebb61de510f0524343c77ecc08358c1df9b7b09e57576c21c396cd01066c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-THIN-318",
+        "path": "/main/thin-318",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-THIN-318",
+        "paths": [
+          "/main/thin-318"
+        ],
+        "holds": "lvm:seg.type=thin-pool & lvm:seg.chunk_size=256 & lvm:tsb.data_block_size=128",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/main/thin-318",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/main/thin-318",
+            "field": "content",
+            "value": {
+              "sha256": "0d5905d159d56f36a25039691ad3f62ba057ba98d502d28d73ea5edc2aab0f9a",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Uses the text's chunk_size (128 KiB) in place of the superblock's data_block_size and returns data from the wrong places.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

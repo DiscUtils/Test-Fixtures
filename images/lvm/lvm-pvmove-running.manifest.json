@@ -1,0 +1,185 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-pvmove-running",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-pvmove-running-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "e3d3f991f02e76f2092feddb21911acedaafad2c159bd675aae2060c37146452",
+      "published": {
+        "path": "lvm-3/lvm-pvmove-running-img0.vhdx.zst",
+        "bytes": 28802,
+        "sha256": "8d23894b71b479e9c699bbb178e9ec944d3141a00a560ce361acd885f9e87fad"
+      }
+    },
+    {
+      "file": "lvm-pvmove-running-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "93047b326d223ebf4342dfd531ce9bc1328458d82b019d4a4bc09c5003fb8167",
+      "published": {
+        "path": "lvm-3/lvm-pvmove-running-img1.vhdx.zst",
+        "bytes": 22537,
+        "sha256": "a03db14dc9ba2709fe0cdd975dfeb3eedbd0aaba90ed5e357d46b5023bf49d3c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-pvmove-running.view.jsonl",
+      "bytes": 31642,
+      "sha256": "5dcdb1c361dd481c9f1e33b682dc98b2a602502ca1027cc3fe2c5d4ea387e653",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-3/lvm-pvmove-running.view.jsonl.zst",
+        "bytes": 2291,
+        "sha256": "4b746868a53642c579cf2eeed2f75d2e6711fd4a52ee6b5d9301f51b4ad8c9eb"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-pvmove-running.dump.txt",
+      "bytes": 13333,
+      "sha256": "02502e30f3c816a1659eee606e840e518b7a3eca09343817142b02a7d54804ed",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-3/lvm-pvmove-running.dump.txt.zst",
+        "bytes": 1822,
+        "sha256": "aed15e16fdd6b35fd721fc840d177341ed55a52ecb64bb538ba6ffb8fbd4b9f1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-pvmove-running.tally.json",
+      "bytes": 35752,
+      "sha256": "e753cbd5182ebdb5a1a2a4a5ba438d41c1ba3def1c5e510d38a432671699c4b0",
+      "published": {
+        "path": "lvm-3/lvm-pvmove-running.tally.json.zst",
+        "bytes": 3882,
+        "sha256": "b7d2f634ef1682554140d5ef354cac000aa48daa0002bbe9a7bf22e2ab93fcac"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-MIRROR-036",
+        "path": "/main/pvmove0",
+        "field": "content",
+        "value": {
+          "sha256": "4459524bf2ce0ebb28cfdaf8d079b234997d2813154c913bf0f7336a041fcf6c",
+          "holes": []
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-LV-024",
+        "paths": [
+          "/main/pvmove0"
+        ],
+        "holds": "lvm:lv.status.PVMOVE",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Hides or refuses the locked volumes, shows pvmove0 as an ordinary public volume, or reads the moved data from the destination that is not filled yet.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-LV-066",
+        "paths": [
+          "/main/lv-066_rimage_0"
+        ],
+        "holds": "lvm:lv.status.LOCKED & lvm:lv.hidden",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses or leaves out the raid image because it is LOCKED or because its segment points to pvmove1, or reads the new place although pvmove1's segment is not yet marked as moved (extents_moved below the segment length).",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-MIRROR-011",
+        "paths": [
+          "/main/pvmove0",
+          "/main/moved"
+        ],
+        "holds": "lvm:seg.type=mirror & lvm:lv.status.PVMOVE & lvm:seg.extents_moved & !lvm:seg.mirror_log",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Reads the whole LV from the source of the move, or the whole from its target.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-MIRROR-036",
+        "paths": [
+          "/main/pvmove0"
+        ],
+        "holds": "lvm:seg.type=mirror & lvm:lv.status.PVMOVE & lvm:lv.segments>=3",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Reads every segment from the first area: those moved already show old data.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-SEG-013",
+        "paths": [
+          "/main/lv-066_rimage_0"
+        ],
+        "holds": "lvm:seg.type=striped & lvm:seg.area_kind=lv",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Looks for a PV with the name of an LV and refuses the segment.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

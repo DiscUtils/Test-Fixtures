@@ -1,0 +1,487 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-inv-thin-037-1",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T02:56:07.665Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/lvm-inv-thin-037-1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:07.666Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:07.778Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "64M",
+        "$WORK/lvm-inv-thin-037-1-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:07.779Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:07.889Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-inv-thin-037-1-img1.dd pv"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:07.949Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:08.014Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-inv-thin-037-1-img0.dd",
+        "--disk",
+        "$WORK/lvm-inv-thin-037-1-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "base-pair-thin",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:18.078Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:10.606Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:10.803Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:10.861Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:11.086Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:11.121Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:11.352Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000002",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:11.387Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:11.592Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4m",
+        "vg",
+        "/dev/vda",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:11.639Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:11.853Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "1",
+        "-n",
+        "a",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:11.888Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:12.105Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/a",
+        "0:262144",
+        "4128768:65536",
+        "--seed",
+        "base-pair-thin",
+        "--identity",
+        "/vg/a",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:12.387Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:12.595Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "1",
+        "-n",
+        "b",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:12.640Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:12.843Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/b",
+        "0:262144",
+        "4128768:65536",
+        "--seed",
+        "base-pair-thin",
+        "--identity",
+        "/vg/b",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:13.113Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:13.322Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "1",
+        "-n",
+        "ext",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:13.366Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:13.592Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/ext",
+        "0:262144",
+        "4128768:65536",
+        "--seed",
+        "base-pair-thin",
+        "--identity",
+        "/vg/ext",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:13.842Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:14.094Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "--permission",
+        "r",
+        "vg/ext"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:14.153Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:14.387Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "vg/ext"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:14.433Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:14.680Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "thin-pool",
+        "-L",
+        "8M",
+        "--chunksize",
+        "64k",
+        "-n",
+        "pool",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:14.750Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:15.000Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-V",
+        "8M",
+        "--thinpool",
+        "pool",
+        "-n",
+        "thin1",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:16.132Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:16.355Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/thin1",
+        "0:262144",
+        "--seed",
+        "base-pair-thin",
+        "--identity",
+        "/vg/thin1",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:16.637Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:16.861Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "-kn",
+        "-n",
+        "snap",
+        "vg/thin1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:16.950Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:17.168Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "-kn",
+        "--thinpool",
+        "vg/pool",
+        "-n",
+        "thin2",
+        "vg/ext"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:17.236Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:17.481Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "thin-pool",
+        "-L",
+        "4M",
+        "--chunksize",
+        "64k",
+        "-n",
+        "pool2",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:17.546Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:17.784Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:18.404Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:18.278Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:18.377Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 74a555b71b0804606a9523ea78d6749e461352ebbbf7defc7cd7ce44bbaa5e63, content seed base-pair-thin: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T02:56:18.449Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-inv-thin-037-1-img0.dd",
+        "$WORK/lvm-inv-thin-037-1-img1.dd",
+        "--",
+        "py:newest()",
+        "text@pv0.mda1:vg/logical_volumes/pool/segment1: chunk_size = 128 => chunk_size = 192"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:56:18.568Z",
+      "cases_introduced": [
+        "LVM-INV-THIN-037"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:56:18.665Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-inv-thin-037-1-img0.dd $WORK/lvm-inv-thin-037-1-img1.dd -- py:newest() text@pv0.mda1:vg/logical_volumes/pool/segment1: chunk_size = 128 => chunk_size = 192",
+      "cases_introduced": [
+        "LVM-INV-THIN-037"
+      ]
+    }
+  ]
+}

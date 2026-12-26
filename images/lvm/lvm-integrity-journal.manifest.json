@@ -1,0 +1,151 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-integrity-journal",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-integrity-journal-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 34603008,
+      "sha256": "5dc9ee33ad013330f2a80830294cbae446d44c65e96325e9654f4a9811b3a944",
+      "published": {
+        "path": "lvm-4/lvm-integrity-journal-img0.vhdx.zst",
+        "bytes": 305530,
+        "sha256": "85b2ca3e04b8375e3b84e29f4a29834b8fd0d5f0e940e164afd28b10b6d94aa1"
+      }
+    },
+    {
+      "file": "lvm-integrity-journal-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 34603008,
+      "sha256": "0bed31477321227bd137906f6e82225b3819bdbd14a8f24542a47bea2cdd6a7e",
+      "published": {
+        "path": "lvm-4/lvm-integrity-journal-img1.vhdx.zst",
+        "bytes": 305547,
+        "sha256": "bdb99583073ac75ab8804514b5cbc99ab7ead3ac5ded6e2620c54daaf3a740af"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-integrity-journal.view.jsonl",
+      "bytes": 165997,
+      "sha256": "6fbfd74da183caf671104cdd34c3b9f3ecef14660a2a5709b9dc9437c8639433",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-integrity-journal.view.jsonl.zst",
+        "bytes": 5142,
+        "sha256": "93c313add3e5e6481283e11ee73ec46b887c9e59a7cee29da4d8b304ea471295"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-integrity-journal.dump.txt",
+      "bytes": 50543,
+      "sha256": "4a1f6ef6e4766c5a686d0eb1b4bbf7793bd8f04453bed3681300f60a6399d419",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-integrity-journal.dump.txt.zst",
+        "bytes": 4313,
+        "sha256": "7775399173190f5fba7accd17f78c3798b52e1e81eb74f640dc43fdcf9605485"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-integrity-journal.tally.json",
+      "bytes": 122945,
+      "sha256": "a0f9ed1641beeee9cdb6f3eafff1119cbd3cd73a2ea93271ca3bc835803a2f95",
+      "published": {
+        "path": "lvm-4/lvm-integrity-journal.tally.json.zst",
+        "bytes": 6759,
+        "sha256": "7b6fbf9b24b66daa570711ebae82ed1e38995324b5dc5a3f6f1286ba47a11908"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INTEG-050",
+        "paths": [
+          "/main/integ-050.blk_rimage_0"
+        ],
+        "holds": "lvm:ij.used>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Does not replay the journal: sectors 8 and 9 come back as the older data under the committed entries. In the volume with 4096-byte blocks, one that takes a block or an entry for 512-byte ones gets old data or the journal's commit ids.",
+        "proven": true
+      },
+      {
+        "id": "LVM-INTEG-132",
+        "volume": true,
+        "form": "Unclean stop in bitmap mode: a set bitmap bit over a block whose stored tag is stale",
+        "result": "reads-as-valid",
+        "mistake": "A reader that checks the stored tag without reading the bitmap rejects block 0; with a fixed 32768 sectors per bit it rejects sectors 24..31; one that takes the area for a journal writes zeros over sectors 0 and 8.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-INTEG-133",
+        "volume": true,
+        "form": "Unclean stop: one sector journalled twice in committed sections, the older entry in a higher-numbered section than the newer one",
+        "result": "reads-as-valid",
+        "mistake": "A reader that replays sections in number order, or takes the largest sequence for the newest, ends with the older bytes in sector 8 instead of 0xbb.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-INTEG-134",
+        "volume": true,
+        "form": "Unclean stop during a commit: a second journal section partly written (mixed commit ids) after a complete one",
+        "result": "reads-as-valid",
+        "mistake": "A reader that replays the partly written section changes sector 16; one that drops the whole journal loses the 0xbb of sector 8.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

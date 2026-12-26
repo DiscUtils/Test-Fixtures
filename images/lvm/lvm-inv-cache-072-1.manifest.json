@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-cache-072-1",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-cache-072-1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "41b30fba5243e57c3bf9ea3aea6bf5b89f27fcc47319eed9825b26844476875c",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-072-1-img0.vhdx.zst",
+        "bytes": 12044,
+        "sha256": "b745bd480c3f0f8150d12013e599b1972e97c08883acf29e749e297b6ef22496"
+      }
+    },
+    {
+      "file": "lvm-inv-cache-072-1-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "6feac63068909814fa275d34573764a06eccb485d3578e550bf844e42194732f",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-072-1-img1.vhdx.zst",
+        "bytes": 4878,
+        "sha256": "4cfb29768ac98aa10d53725488679a087072afa0db316bcbd1bdd1a637d2c6a0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-cache-072-1.view.jsonl",
+      "bytes": 16810,
+      "sha256": "17bbe6cd00c8833cbb4dfdef935740c5f3eed97cc5dd02b127e055ef60b2e5a4",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-072-1.view.jsonl.zst",
+        "bytes": 1966,
+        "sha256": "bbded66162b29a05d2ff079f8c35e618828e42ada03b76970d7cb6de5798d795"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-cache-072-1.dump.txt",
+      "bytes": 9149,
+      "sha256": "47ff2c0c28f1695d2292074816cce5b0d6cfe6695c2f761e4ac21e22ef23f6b8",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-072-1.dump.txt.zst",
+        "bytes": 1778,
+        "sha256": "c909af5b4377b4d1d39dba4ade9d3e65457f83036b841618a8788697249cd380"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-cache-072-1.tally.json",
+      "bytes": 21193,
+      "sha256": "bbf2a671a6e6383fe73b6437263a2e183b53205a774e843759ddea723013e3b6",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-072-1.tally.json.zst",
+        "bytes": 3451,
+        "sha256": "ec8b97666d41344d9db5d4a24f8a2ef982d8b6655f8dca845ca36d5beaa8110d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-CACHE-072",
+        "volume": true,
+        "edit": "lvm2_text_metadata of VG vg: logical_volumes/origin/segment1/metadata_start = 0 -> metadata_start = 114688 (seqno 5, on /@pv0; /@pv1 keeps seqno 4). An older copy of the cache metadata, without origin block 1, is written at sector 114688 of the cachevol.",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "The text puts the metadata over the end of the data range, where unused cache blocks hold an older copy that does not have origin block 1 yet. Takes the metadata from the start of the cache volume, as lvm2 always puts it: block 1 comes from the cache and not from the origin.",
+        "proven": true
+      }
+    ]
+  }
+}

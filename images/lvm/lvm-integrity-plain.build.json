@@ -1,0 +1,828 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-integrity-plain",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T19:53:20.152Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "600M",
+        "$WORK/lvm-integrity-plain-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:20.153Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:53:20.266Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T19:53:20.348Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-integrity-plain-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-integrity-plain",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:39.262Z",
+      "cases_introduced": [
+        "LVM-INTEG-110",
+        "LVM-INTEG-117",
+        "LVM-INTEG-131",
+        "LVM-INTEG-138"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:23.143Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T19:53:23.408Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:23.521Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:53:23.754Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:23.794Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:53:24.051Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "64k",
+        "main",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:24.093Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:53:24.327Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "-n",
+        "integ-110.s",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:24.360Z",
+      "cases_introduced": [
+        "LVM-INTEG-110"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:24.600Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4M",
+        "-n",
+        "integ-110.t",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:24.638Z",
+      "cases_introduced": [
+        "LVM-INTEG-110"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:24.874Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "create",
+        "integ-110-i",
+        "--table",
+        "0 2048 integrity /dev/main/integ-110.s 0 4 J 5 meta_device:/dev/main/integ-110.t journal_sectors:1024 internal_hash:crc32c journal_mac:hmac(sha256):00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff fix_hmac"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:24.896Z",
+      "cases_introduced": [
+        "LVM-INTEG-110"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:25.136Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "/dev/mapper/integ-110-i",
+        "0:1048576",
+        "--seed",
+        "lvm-integrity-plain",
+        "--identity",
+        "/main/integ-110",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:25.671Z",
+      "cases_introduced": [
+        "LVM-INTEG-110"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:25.932Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "remove",
+        "integ-110-i"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:25.975Z",
+      "cases_introduced": [
+        "LVM-INTEG-110"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:26.214Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "-n",
+        "integ-117.s",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:26.247Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:26.501Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4M",
+        "-n",
+        "integ-117.t",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:26.543Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:26.784Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "-n",
+        "integ-117.sc",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:26.817Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:27.036Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4M",
+        "-n",
+        "integ-117.tc",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:27.072Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:27.317Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "create",
+        "integ-117-i",
+        "--table",
+        "0 2048 integrity /dev/main/integ-117.s 0 4 J 4 meta_device:/dev/main/integ-117.t journal_sectors:1024 internal_hash:crc32c journal_crypt:ctr(aes):00112233445566778899aabbccddeeff"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:27.344Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:27.600Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "/dev/mapper/integ-117-i",
+        "0:65536",
+        "--seed",
+        "lvm-integrity-plain",
+        "--identity",
+        "/main/integ-117",
+        "--fsync",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:27.878Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:28.107Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "copy",
+        "main/integ-117.s",
+        "main/integ-117.sc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:28.376Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:28.690Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "copy",
+        "main/integ-117.t",
+        "main/integ-117.tc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:29.008Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:29.320Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "remove",
+        "integ-117-i"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:29.370Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:29.790Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "copy",
+        "main/integ-117.sc",
+        "main/integ-117.s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:30.090Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:30.369Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "copy",
+        "main/integ-117.tc",
+        "main/integ-117.t"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:30.711Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:30.938Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "-n",
+        "integ-117.cbc.s",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:30.975Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:31.248Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4M",
+        "-n",
+        "integ-117.cbc.t",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:31.294Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:31.567Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "-n",
+        "integ-117.cbc.sc",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:31.608Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:31.955Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4M",
+        "-n",
+        "integ-117.cbc.tc",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:31.999Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:32.295Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "create",
+        "integ-117.cbc-i",
+        "--table",
+        "0 2048 integrity /dev/main/integ-117.cbc.s 0 4 J 4 meta_device:/dev/main/integ-117.cbc.t journal_sectors:1024 internal_hash:crc32c journal_crypt:cbc(aes):00112233445566778899aabbccddeeff"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:32.326Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:32.572Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "/dev/mapper/integ-117.cbc-i",
+        "0:65536",
+        "--seed",
+        "lvm-integrity-plain",
+        "--identity",
+        "/main/integ-117.cbc",
+        "--fsync",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:32.893Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:33.157Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "copy",
+        "main/integ-117.cbc.s",
+        "main/integ-117.cbc.sc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:33.460Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:33.717Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "copy",
+        "main/integ-117.cbc.t",
+        "main/integ-117.cbc.tc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:34.049Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:34.319Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "remove",
+        "integ-117.cbc-i"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:34.361Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:34.629Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "copy",
+        "main/integ-117.cbc.sc",
+        "main/integ-117.cbc.s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:34.951Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:35.188Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "copy",
+        "main/integ-117.cbc.tc",
+        "main/integ-117.cbc.t"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:35.473Z",
+      "cases_introduced": [
+        "LVM-INTEG-117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:35.693Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "-n",
+        "integ-131.s",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:35.724Z",
+      "cases_introduced": [
+        "LVM-INTEG-131"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:35.930Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4M",
+        "-n",
+        "integ-131.t",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:35.969Z",
+      "cases_introduced": [
+        "LVM-INTEG-131"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:36.271Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "create",
+        "integ-131-i",
+        "--table",
+        "0 2048 integrity /dev/main/integ-131.s 0 32 J 4 meta_device:/dev/main/integ-131.t journal_sectors:1024 internal_hash:hmac(sha256):00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff allow_discards_keyed"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:36.300Z",
+      "cases_introduced": [
+        "LVM-INTEG-131"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:36.531Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "/dev/mapper/integ-131-i",
+        "0:1048576",
+        "--seed",
+        "lvm-integrity-plain",
+        "--identity",
+        "/main/integ-131",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:36.853Z",
+      "cases_introduced": [
+        "LVM-INTEG-131"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:37.128Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "discard",
+        "/dev/mapper/integ-131-i",
+        "0:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:37.436Z",
+      "cases_introduced": [
+        "LVM-INTEG-131"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:37.675Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "remove",
+        "integ-131-i"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:37.718Z",
+      "cases_introduced": [
+        "LVM-INTEG-131"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:37.962Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "100M",
+        "-n",
+        "integ-138",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:38.005Z",
+      "cases_introduced": [
+        "LVM-INTEG-138"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:38.245Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "create",
+        "integ-138-i",
+        "--table",
+        "0 201416 integrity /dev/main/integ-138 0 4 J 1 block_size:512"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:38.290Z",
+      "cases_introduced": [
+        "LVM-INTEG-138"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:38.548Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "remove",
+        "integ-138-i"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:38.569Z",
+      "cases_introduced": [
+        "LVM-INTEG-138"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:53:38.798Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:53:38.853Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:53:39.485Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    }
+  ]
+}

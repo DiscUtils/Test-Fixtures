@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-vdo-written-1",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-vdo-written-1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 42991616,
+      "sha256": "160473ab31d3802f96909cfec06297a66ded1d6b74c4d0c69562dfdb91eeb1ba",
+      "published": {
+        "path": "lvm-4/lvm-vdo-written-1-img0.vhdx.zst",
+        "bytes": 152947,
+        "sha256": "8552b55608a84ce4ddb758cf4464a0eccba062c13eedf770c76e2fb1a38da744"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-vdo-written-1.view.jsonl",
+      "bytes": 35016,
+      "sha256": "7bfee8325f56bd278d2dc4119afa7d9f2e92ce635915bd88494de6c8acb1f53f",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-vdo-written-1.view.jsonl.zst",
+        "bytes": 2684,
+        "sha256": "2e02f9427c9b48d92b18dee939b860478091d60c0e017163421358a388af7356"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-vdo-written-1.dump.txt",
+      "bytes": 12815,
+      "sha256": "c45baa9d935b25f7715f69eb7729af2f14dd3c176c61e00de7fc9042bc859107",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-vdo-written-1.dump.txt.zst",
+        "bytes": 2613,
+        "sha256": "2dff7952367c7a425e26580e4eae05f9af443ea5733f91c98e5b32c02fb7e603"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-vdo-written-1.tally.json",
+      "bytes": 38472,
+      "sha256": "9c5c486180717c8f05bb22990a0ccc8deb8c7ad614d3a49640ca4853b8b6d326",
+      "published": {
+        "path": "lvm-4/lvm-vdo-written-1.tally.json.zst",
+        "bytes": 4548,
+        "sha256": "b3a2eb9d1c3ebc31b9f7c10e199da78209bba9bdc36923eac5bb64d2bda6ee2c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VDO-010",
+        "paths": [
+          "/main/vdo-010_pool"
+        ],
+        "holds": "lvm:seg.type=vdo-pool & lvm:seg.use_kernel_format=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "proven": false,
+        "unproven": "not-in-view"
+      },
+      {
+        "id": "LVM-VDO-083",
+        "paths": [
+          "/main/vdo-083_pool"
+        ],
+        "holds": "lvm:vsb.state_name=clean & lvm:vmap.uncompressed>0 & lvm:vmap.compressed>0 & lvm:vmap.zero_block>0 & lvm:vmap.shared>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads every mapping as an uncompressed block and gives wrong bytes for compressed and zero-block mappings.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-129",
+        "paths": [
+          "/main/vdo-129_pool"
+        ],
+        "holds": "lvm:seg.type=vdo-pool & lvm:seg.header_size & lvm:seg.virtual_extents",
+        "result": "reads-as-valid",
+        "mistake": "Assumes the usual header size and maps the volume at the wrong pool offset, so the content is shifted.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

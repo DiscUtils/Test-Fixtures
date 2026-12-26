@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-writecache-start",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-writecache-start-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "f5da9f31d20d061c292e9daa641c5f2bf2f4c1c6a744ea364c1a34cccaf13457",
+      "published": {
+        "path": "lvm-4/lvm-writecache-start-img0.vhdx.zst",
+        "bytes": 33253,
+        "sha256": "e5389ef0e48c71f6c3f394c5820bbf19d7f12c88ddc1ef2539cc83dbe8d7792c"
+      }
+    },
+    {
+      "file": "lvm-writecache-start-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "a208610c144a6fd56fa82709b4cea866e7bb1787daa8e5810cadfbb7160388cf",
+      "published": {
+        "path": "lvm-4/lvm-writecache-start-img1.vhdx.zst",
+        "bytes": 12076,
+        "sha256": "9ca966f9203157b9f0c4c0df63e65f8f494c889926ea1ae0d254d6f7d158d7e2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-writecache-start.view.jsonl",
+      "bytes": 45837,
+      "sha256": "6a31911d1faefac38e3cc1a8df88e0181f8698528e13867e54119b3c6d36fbae",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-writecache-start.view.jsonl.zst",
+        "bytes": 2690,
+        "sha256": "61d203e7ad4111811d08b214c85552d7b2ad4ddad98abbe445c6a2d4bee4f19f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-writecache-start.dump.txt",
+      "bytes": 10942,
+      "sha256": "559fc5f2faa0f3cbbabed703a166f4d67f9f7d4e37dec1983471e9cdb44289bb",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-writecache-start.dump.txt.zst",
+        "bytes": 2244,
+        "sha256": "ef9a907479035fc1fb3831c9f96ba65ccf140a988ceca3b1e34f9788e2b76633"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-writecache-start.tally.json",
+      "bytes": 31636,
+      "sha256": "3bfeda935bb5b07db614d7953ff3d9604fc795b2caa5f80aeb0d7c147a171a27",
+      "published": {
+        "path": "lvm-4/lvm-writecache-start.tally.json.zst",
+        "bytes": 3748,
+        "sha256": "0526faa704465b472bfb11acc6492a9664922b8596d02b1abe115f1a89ffed83"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-WCACHE-008",
+        "paths": [
+          "/main/wcache-008"
+        ],
+        "holds": "lvm:wc.uncommitted>0",
+        "result": "reads-as-valid",
+        "mistake": "A reader that takes every entry with a sector as valid returns the cache block in place of the origin's bytes 4096-8191.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-013",
+        "volume": true,
+        "form": "Table option start_sector nonzero: the writecache superblock sits at that sector offset on the cache device instead of at byte 0",
+        "result": "reads-as-valid",
+        "mistake": "A reader that looks for the superblock at byte 0 finds none and returns the origin's older first block.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-024",
+        "paths": [
+          "/main/wcache-024"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.writecache_setting_key & lvm:seg.writecache_setting_val",
+        "result": "reads-as-valid",
+        "mistake": "A reader that does not know the generic setting keys refuses the text, or ignores the cache and returns the older first block.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-064",
+        "paths": [
+          "/wcache-064/wcache-064"
+        ],
+        "holds": "lvm:wc.n_blocks=1",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a cache of one block; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

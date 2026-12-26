@@ -1,0 +1,113 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-thin-022",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-thin-022-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "4d938f92992c8cb3376ea45d83e0b5226cd4f993ac30ce65a9fb1dcd149da384",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-022-img0.vhdx.zst",
+        "bytes": 92300,
+        "sha256": "5c8c5621f18e92a4e4bc7908890753d12a981d48401c45bc558b4dea2973a748"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-thin-022.view.jsonl",
+      "bytes": 18865,
+      "sha256": "5bcb556b860a6305d85024badd93c30acf4adc929a16939c9ed08395e3d896e0",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-022.view.jsonl.zst",
+        "bytes": 1730,
+        "sha256": "e3c7821d7ae2bd363241d88ae8c528e0bfc927d331b0450c5ab65a1a44821e6e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-thin-022.dump.txt",
+      "bytes": 4961,
+      "sha256": "635d7f0fdff62d6ee21313140d7343bc0881c257b3b3682ef820db0e3651ac6d",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-022.dump.txt.zst",
+        "bytes": 1655,
+        "sha256": "e9ad94d81bb1b228e27f60ec829696577555b074d8410fb7cda26fb3b399b5dc"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-thin-022.tally.json",
+      "bytes": 18092,
+      "sha256": "25c1371cf2ce9c713c9b0b24bfced0945f1f30b592c31dd9f653ea9ca7cde80c",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-022.tally.json.zst",
+        "bytes": 2900,
+        "sha256": "520f7fe43552fe04d939130b9c5982165553e2b211d5d1c8b99aa1a143f2bcf1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-THIN-022",
+        "paths": [
+          "/vg/thin1"
+        ],
+        "edit": "thin_btree_node of the root internal node of a device's mapping tree of LV pool_tmeta: values[0] = le64: the node's own block number",
+        "result": "error-on-access",
+        "basis": "defined",
+        "mistake": "Follows a node of the mapping tree that names itself as its first child, and never comes to an end; or takes the lost range as unmapped and returns zeros without an error. thin_check finds the damage, so lvm2 refuses to activate the pool. With the check switched off, the kernel's own read does not return.",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

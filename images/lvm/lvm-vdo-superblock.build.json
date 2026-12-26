@@ -1,0 +1,311 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-vdo-superblock",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T13:20:31.096Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16G",
+        "$WORK/lvm-vdo-superblock-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:31.097Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:20:31.208Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T13:20:31.305Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-vdo-superblock-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-vdo-superblock",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:43.905Z",
+      "cases_introduced": [
+        "LVM-VDO-031",
+        "LVM-VDO-036",
+        "LVM-VDO-037",
+        "LVM-VDO-040",
+        "LVM-VDO-047",
+        "LVM-VDO-049",
+        "LVM-VDO-050",
+        "LVM-VDO-058",
+        "LVM-VDO-065",
+        "LVM-VDO-066",
+        "LVM-VDO-067",
+        "LVM-VDO-134"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:20:34.965Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T13:20:35.206Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:35.320Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:20:35.557Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:35.592Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:20:35.901Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4m",
+        "main",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:35.964Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:20:36.296Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "vdo",
+        "-L",
+        "6g",
+        "-V",
+        "1g",
+        "-n",
+        "vdo-047",
+        "main/vdo-047_pool"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:36.962Z",
+      "cases_introduced": [
+        "LVM-VDO-047",
+        "LVM-VDO-067",
+        "LVM-VDO-031",
+        "LVM-VDO-036",
+        "LVM-VDO-037",
+        "LVM-VDO-040"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:20:37.479Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/vdo-047",
+        "0:262144",
+        "1073676288:65536",
+        "--seed",
+        "lvm-vdo-superblock",
+        "--identity",
+        "/main/vdo-047",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:37.936Z",
+      "cases_introduced": [
+        "LVM-VDO-047",
+        "LVM-VDO-067",
+        "LVM-VDO-031",
+        "LVM-VDO-036",
+        "LVM-VDO-037",
+        "LVM-VDO-040"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:20:38.226Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "main/vdo-047"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:38.447Z",
+      "cases_introduced": [
+        "LVM-VDO-047",
+        "LVM-VDO-067",
+        "LVM-VDO-031",
+        "LVM-VDO-036",
+        "LVM-VDO-037",
+        "LVM-VDO-040"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:20:38.791Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "vdo",
+        "--config",
+        "allocation/vdo_slab_size_mb=128",
+        "-L",
+        "4g",
+        "-V",
+        "1g",
+        "-n",
+        "vdo-067",
+        "main/vdo-067_pool"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:39.396Z",
+      "cases_introduced": [
+        "LVM-VDO-067",
+        "LVM-VDO-049",
+        "LVM-VDO-050",
+        "LVM-VDO-058",
+        "LVM-VDO-065",
+        "LVM-VDO-066",
+        "LVM-VDO-134"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:20:40.104Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/vdo-067",
+        "0:262144",
+        "1073676288:65536",
+        "--seed",
+        "lvm-vdo-superblock",
+        "--identity",
+        "/main/vdo-067",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:40.609Z",
+      "cases_introduced": [
+        "LVM-VDO-067",
+        "LVM-VDO-049",
+        "LVM-VDO-050",
+        "LVM-VDO-058",
+        "LVM-VDO-065",
+        "LVM-VDO-066",
+        "LVM-VDO-134"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:20:41.036Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:20:41.281Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:20:44.206Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    }
+  ]
+}

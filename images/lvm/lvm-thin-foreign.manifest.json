@@ -1,0 +1,132 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-thin-foreign",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-thin-foreign-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "6c27ea30ddfc7e2c81db5022d17b2b32be485609639bd1310d87ee197c6e80b8",
+      "published": {
+        "path": "lvm-4/lvm-thin-foreign-img0.vhdx.zst",
+        "bytes": 19926,
+        "sha256": "95f3ed2842824da36dde37665ba84e0f1703c6b9c23cdf427592c77ce8b8fb8a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-thin-foreign.view.jsonl",
+      "bytes": 39234,
+      "sha256": "b5c6b2de0fbbf68668bcb6cf5888e880d2e92baf1fd2890800996eb97d19acbf",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-thin-foreign.view.jsonl.zst",
+        "bytes": 2365,
+        "sha256": "b919fb3009e5c1e8d1fa4913ed2b0049a544be776b143ee78751b4cc3a10a511"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-thin-foreign.dump.txt",
+      "bytes": 8569,
+      "sha256": "3a5f286acd5f7fb357b5c02201e11f660fad39480037561c862ff4d8fe485b7c",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-thin-foreign.dump.txt.zst",
+        "bytes": 2171,
+        "sha256": "5c2e09f2417b3b913d1dbfc06db112a03c85afa36de208a13011086e753f9fcc"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-thin-foreign.tally.json",
+      "bytes": 34203,
+      "sha256": "12934befd08cb2e143820c936d496b361127830548ce761342dfe17097bff4db",
+      "published": {
+        "path": "lvm-4/lvm-thin-foreign.tally.json.zst",
+        "bytes": 3936,
+        "sha256": "745b41fbe8cbc75d4fa2d65ce7c03b145602b9b83c75e024dd7ed7dfd660bd97"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-THIN-308",
+        "paths": [
+          "/main/thin-308_pool"
+        ],
+        "holds": "lvm:tsb.formatted & lvm:dsm.nr_blocks=0",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a data space map of 0 blocks; the pool holds no thin data.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-310",
+        "paths": [
+          "/main/thin-310_pool"
+        ],
+        "holds": "lvm:tsb.trans_is=ahead & lvm:seg.transaction_id=0",
+        "result": "reads-as-valid",
+        "mistake": "Takes the pool for empty because the text names no thin LV and misses device 0's data.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-316",
+        "volume": true,
+        "form": "Device details transaction_id above the superblock trans_id",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a device transaction_id above the superblock's trans_id; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

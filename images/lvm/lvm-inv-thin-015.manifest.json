@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-thin-015",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-thin-015-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "94d592e8aada5d1f98729e8422fe9f150a20a13f49270e99de9ace5b116c53ec",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-015-img0.vhdx.zst",
+        "bytes": 18779,
+        "sha256": "9b0c7d97333822fb3d1cf9787644960ac8bee4c8de3f7b85629b4da11e39d720"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-thin-015.view.jsonl",
+      "bytes": 21608,
+      "sha256": "34d3fc5b819d94be7c690f8dc98396c2fa2e07cad730976e666a38e54eae7fe7",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-015.view.jsonl.zst",
+        "bytes": 1762,
+        "sha256": "720b78deeca724bcc171ab4404bfe7b57bccf71c6d5dbad44c9041c776c1668d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-thin-015.dump.txt",
+      "bytes": 5863,
+      "sha256": "959cd6b3a1331ae2a1e8c7dc7e2fd7b66e848d22a1d3cb8b9989c5f487fea2f8",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-015.dump.txt.zst",
+        "bytes": 1837,
+        "sha256": "7b6ca10ce51077bb635af2954a81b889d678a09cac4124e0a6a753816bcc40b8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-thin-015.tally.json",
+      "bytes": 24381,
+      "sha256": "edd98c847fb036cfe2eb56dd3d16c4a7929f238fbc3a12146209c692c229df44",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-015.tally.json.zst",
+        "bytes": 3687,
+        "sha256": "b42a26fa089525af2f4845153e2f06309f74f97dced05db7eea5c07926740b47"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-THIN-015",
+        "path": "/vg/thin2",
+        "field": "content",
+        "value": {
+          "sha256": "0e0d96c68c56af4b03c528aa8866e76233d8cd40067e3d90afa9eddd9cba7f62",
+          "holes": []
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-THIN-015",
+        "paths": [
+          "/vg/thin1"
+        ],
+        "edit": "The mapping leaf of thin2 (pool_tmeta) is copied whole over the mapping leaf of thin1. Its checksum is right; its blocknr is that of thin2's leaf, not of the block where it now stands. thin2's own leaf is unchanged.",
+        "result": "error-on-access",
+        "basis": "defined",
+        "mistake": "Takes a mapping leaf that names another block as its own place: thin1 reads as thin2. The kernel's node check fails every read of thin1; thin2 still reads. lvm2 by default does not activate the pool, because thin_check reports the node.",
+        "proven": true
+      }
+    ]
+  }
+}

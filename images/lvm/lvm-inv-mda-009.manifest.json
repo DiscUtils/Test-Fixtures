@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-mda-009",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-mda-009-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "43f80b5e501a71eb1cf96fd1bc0404042ea374fc7f013bb910b20d1a52fe959d",
+      "published": {
+        "path": "lvm-1/lvm-inv-mda-009-img0.vhdx.zst",
+        "bytes": 22956,
+        "sha256": "f1d1ea84ada4dbb19f41cb1cd14ac463469c53df6e455281fadfd274fff790a3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-mda-009.view.jsonl",
+      "bytes": 11622,
+      "sha256": "41e7e63c92f46d7ca8a3475be03f4badea948c0ed460c536e3d31e33d54af22c",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-mda-009.view.jsonl.zst",
+        "bytes": 1687,
+        "sha256": "a47a123633b91fc6ca9d60a7780b6f91423e8aa0c790e27762032994be37ba94"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-mda-009.dump.txt",
+      "bytes": 4886,
+      "sha256": "8a6f458e25e98e6fd03298593252b01601e71c0b9b0fe80f44198b0e741096c6",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-mda-009.dump.txt.zst",
+        "bytes": 1525,
+        "sha256": "ecb929a82dc0aa7d66251cb6728348663944aeaa8b13e5da8cf558c31f2c3119"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-mda-009.tally.json",
+      "bytes": 11557,
+      "sha256": "02342e75f5ad3290db3e56861aeb4e3367ccaf570c7dc8c89553f0d1daa20d30",
+      "published": {
+        "path": "lvm-1/lvm-inv-mda-009.tally.json.zst",
+        "bytes": 2226,
+        "sha256": "1ef7bb779ba633fff93550590774498e0e1ab14fe20e0bcf084fb967e53b018a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-MDA-009",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-MDA-009",
+        "path": "/vg",
+        "field": "lvm:vg_mda_count",
+        "value": 2
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode",
+      {
+        "case": "LVM-INV-MDA-009",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_used_count"
+      },
+      {
+        "case": "LVM-INV-MDA-009",
+        "path": "/vg",
+        "field": "lvm:vg_mda_used_count"
+      }
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-MDA-009",
+        "volume": true,
+        "edit": "mda_header 0 of PV P: checksum_xl = le32:<stored value xor 0x1>",
+        "result": "reads-as-valid",
+        "mistake": "Takes the metadata header of the second area without its checksum: it names a text with the highest seqno, where lv0 and lv1 have each other's extents. The driver takes the text of the first area. The reader also leaves out the check of LVM-INV-MDA-003, which this break fails too.",
+        "proven": true
+      }
+    ]
+  }
+}

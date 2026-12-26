@@ -1,0 +1,340 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-inv-thin-021",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T04:42:39.697Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/lvm-inv-thin-021-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:39.698Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:39.797Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:39.895Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-inv-thin-021-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "base-thin2",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:53.998Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:44.115Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:44.600Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:44.721Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:45.111Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:45.167Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:45.512Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4m",
+        "vg",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:45.576Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:45.950Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "thin-pool",
+        "-L",
+        "28M",
+        "--chunksize",
+        "64k",
+        "-n",
+        "pool",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:46.073Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:46.472Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-V",
+        "16M",
+        "--thinpool",
+        "pool",
+        "-n",
+        "thin1",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:47.691Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:48.089Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "fill",
+        "vg/thin1",
+        "0:16777216",
+        "--byte",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:48.649Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:49.027Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/thin1",
+        "0:262144",
+        "16711680:65536",
+        "--seed",
+        "base-thin2",
+        "--identity",
+        "/vg/thin1",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:49.491Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:49.835Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-V",
+        "8M",
+        "--thinpool",
+        "pool",
+        "-n",
+        "origin",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:49.933Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:50.272Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/origin",
+        "0:262144",
+        "--seed",
+        "base-thin2",
+        "--identity",
+        "/vg/origin",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:50.704Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:51.101Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "-kn",
+        "-n",
+        "snap",
+        "vg/origin"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:51.202Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:51.563Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/origin",
+        "0:131072",
+        "--seed",
+        "base-thin2",
+        "--identity",
+        "/vg/origin#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:51.987Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:52.348Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:52.443Z"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:54.272Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:54.378Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: a9abe3211824223ce7bdd68a67364020ff78036e9a53cae17a587a6ffc62e41f, content seed base-thin2: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T04:42:54.477Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-inv-thin-021-img0.dd",
+        "--",
+        "py:t=lv('vg/pool_tmeta')\ndef node(b): return t.read(b*4096,4096)\ndef u32(n,o): return struct.unpack_from('<I',n,o)[0]\ndef u64(n,o): return struct.unpack_from('<Q',n,o)[0]\nsb=node(0)\nassert u64(sb,32)==27022010, 'no thin superblock'\ndef hdr(b):\n    n=node(b); f,nr,mx=u32(n,4),u32(n,16),u32(n,20)\n    assert u64(n,8)==b and f in (1,2) and nr<=mx, 'no btree node at %d'%b\n    return n,f,nr,mx\ndef first(n,mx): return u64(n,32+8*mx)\ndef leftleaf(b):\n    n,f,nr,mx=hdr(b)\n    while f==1:\n        b=first(n,mx); n,f,nr,mx=hdr(b)\n    return b,n,nr,mx\ntop,tn,tnr,tmx=leftleaf(u64(sb,320))\nb=first(tn,tmx)\nn,f,nr,mx=hdr(b)\nassert f==1, 'device root is a leaf'\nassert u64(tn,32)==1, 'first device is not thin1'\nassert hdr(first(n,mx))[1]==2, 'tree is not depth 2'\nprint('device root block',b,nr,mx)\nassert u64(n,32)==u64(node(first(n,mx)),32), 'keys[0] not the child minimum'\nedit('block:vg/pool_tmeta:%d+32=le64:%s:btree'%(b,u64(n,32)+1))\n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T04:42:54.657Z",
+      "cases_introduced": [
+        "LVM-INV-THIN-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T04:42:54.797Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-inv-thin-021-img0.dd -- py:t=lv('vg/pool_tmeta')\ndef node(b): return t.read(b*4096,4096)\ndef u32(n,o): return struct.unpack_from('<I',n,o)[0]\ndef u64(n,o): return struct.unpack_from('<Q',n,o)[0]\nsb=node(0)\nassert u64(sb,32)==27022010, 'no thin superblock'\ndef hdr(b):\n    n=node(b); f,nr,mx=u32(n,4),u32(n,16),u32(n,20)\n    assert u64(n,8)==b and f in (1,2) and nr<=mx, 'no btree node at %d'%b\n    return n,f,nr,mx\ndef first(n,mx): return u64(n,32+8*mx)\ndef leftleaf(b):\n    n,f,nr,mx=hdr(b)\n    while f==1:\n        b=first(n,mx); n,f,nr,mx=hdr(b)\n    return b,n,nr,mx\ntop,tn,tnr,tmx=leftleaf(u64(sb,320))\nb=first(tn,tmx)\nn,f,nr,mx=hdr(b)\nassert f==1, 'device root is a leaf'\nassert u64(tn,32)==1, 'first device is not thin1'\nassert hdr(first(n,mx))[1]==2, 'tree is not depth 2'\nprint('device root block',b,nr,mx)\nassert u64(n,32)==u64(node(first(n,mx)),32), 'keys[0] not the child minimum'\nedit('block:vg/pool_tmeta:%d+32=le64:%s:btree'%(b,u64(n,32)+1))\n",
+      "cases_introduced": [
+        "LVM-INV-THIN-021"
+      ]
+    }
+  ]
+}

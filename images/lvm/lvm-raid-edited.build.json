@@ -1,0 +1,800 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-raid-edited",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T21:00:59.641Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "200M",
+        "$WORK/lvm-raid-edited-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:00:59.642Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:00:59.756Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "200M",
+        "$WORK/lvm-raid-edited-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:00:59.757Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:00:59.859Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-raid-edited-img1.dd pv"
+    },
+    {
+      "timestamp": "2026-12-22T21:00:59.932Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T21:01:00.027Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-raid-edited-img0.dd",
+        "--disk",
+        "$WORK/lvm-raid-edited-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-raid-edited",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:13.810Z",
+      "cases_introduced": [
+        "LVM-RAID-069",
+        "LVM-RAID-071",
+        "LVM-RAID-141",
+        "LVM-RAID-156",
+        "LVM-RAID-280",
+        "LVM-RAID-281",
+        "LVM-RAID-282"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:02.826Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T21:01:03.018Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:03.077Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:01:03.282Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:03.319Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:01:03.519Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000002",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:03.548Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:01:03.761Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "64k",
+        "main",
+        "/dev/vda",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:03.805Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:01:04.053Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "-n",
+        "raid-069",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:04.190Z",
+      "cases_introduced": [
+        "LVM-RAID-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:04.424Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/raid-069"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:04.728Z",
+      "cases_introduced": [
+        "LVM-RAID-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:04.944Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/raid-069",
+        "0:262144",
+        "983040:65536",
+        "--seed",
+        "lvm-raid-edited",
+        "--identity",
+        "/main/raid-069",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:05.207Z",
+      "cases_introduced": [
+        "LVM-RAID-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:05.417Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "-n",
+        "raid-071",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:05.517Z",
+      "cases_introduced": [
+        "LVM-RAID-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:05.728Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/raid-071"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:06.021Z",
+      "cases_introduced": [
+        "LVM-RAID-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:06.245Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/raid-071",
+        "0:262144",
+        "983040:65536",
+        "--seed",
+        "lvm-raid-edited",
+        "--identity",
+        "/main/raid-071",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:06.524Z",
+      "cases_introduced": [
+        "LVM-RAID-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:06.748Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "-n",
+        "raid-141",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:06.850Z",
+      "cases_introduced": [
+        "LVM-RAID-141"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:07.153Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/raid-141"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:07.583Z",
+      "cases_introduced": [
+        "LVM-RAID-141"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:07.792Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/raid-141",
+        "0:262144",
+        "983040:65536",
+        "--seed",
+        "lvm-raid-edited",
+        "--identity",
+        "/main/raid-141",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:08.044Z",
+      "cases_introduced": [
+        "LVM-RAID-141"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:08.243Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "-n",
+        "raid-156",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:08.349Z",
+      "cases_introduced": [
+        "LVM-RAID-156"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:08.565Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/raid-156"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:08.840Z",
+      "cases_introduced": [
+        "LVM-RAID-156"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:09.050Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/raid-156",
+        "0:262144",
+        "983040:65536",
+        "--seed",
+        "lvm-raid-edited",
+        "--identity",
+        "/main/raid-156",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:09.323Z",
+      "cases_introduced": [
+        "LVM-RAID-156"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:09.525Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "-n",
+        "raid-280",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:09.659Z",
+      "cases_introduced": [
+        "LVM-RAID-280"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:09.878Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/raid-280"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:10.156Z",
+      "cases_introduced": [
+        "LVM-RAID-280"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:10.373Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/raid-280",
+        "0:262144",
+        "983040:65536",
+        "--seed",
+        "lvm-raid-edited",
+        "--identity",
+        "/main/raid-280",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:10.742Z",
+      "cases_introduced": [
+        "LVM-RAID-280"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:10.947Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "-n",
+        "raid-281",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:11.068Z",
+      "cases_introduced": [
+        "LVM-RAID-281"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:11.277Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/raid-281"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:11.602Z",
+      "cases_introduced": [
+        "LVM-RAID-281"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:11.823Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/raid-281",
+        "0:262144",
+        "983040:65536",
+        "--seed",
+        "lvm-raid-edited",
+        "--identity",
+        "/main/raid-281",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:12.135Z",
+      "cases_introduced": [
+        "LVM-RAID-281"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:12.410Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "-n",
+        "raid-282",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:12.517Z",
+      "cases_introduced": [
+        "LVM-RAID-282"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:12.808Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/raid-282"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:13.120Z",
+      "cases_introduced": [
+        "LVM-RAID-282"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:13.358Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/raid-282",
+        "0:262144",
+        "983040:65536",
+        "--seed",
+        "lvm-raid-edited",
+        "--identity",
+        "/main/raid-282",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:13.648Z",
+      "cases_introduced": [
+        "LVM-RAID-282"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:13.877Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:14.075Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:01:14.044Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T21:01:14.207Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-raid-edited-img0.dd",
+        "$WORK/lvm-raid-edited-img1.dd",
+        "--",
+        "bitmap:main/raid-069_rmeta_0:state=le32:2",
+        "bitmap:main/raid-069_rmeta_1:state=le32:2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:14.328Z",
+      "cases_introduced": [
+        "LVM-RAID-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:14.440Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-raid-edited-img0.dd",
+        "$WORK/lvm-raid-edited-img1.dd",
+        "--",
+        "bitmap:main/raid-071_rmeta_0:state=le32:0x10",
+        "bitmap:main/raid-071_rmeta_1:state=le32:0x10"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:14.586Z",
+      "cases_introduced": [
+        "LVM-RAID-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:14.697Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-raid-edited-img0.dd",
+        "$WORK/lvm-raid-edited-img1.dd",
+        "--",
+        "bitmap:main/raid-141_rmeta_0:sync_size=le64:0x40000",
+        "bitmap:main/raid-141_rmeta_1:sync_size=le64:0x40000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:14.825Z",
+      "cases_introduced": [
+        "LVM-RAID-141"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:14.912Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-raid-edited-img0.dd",
+        "$WORK/lvm-raid-edited-img1.dd",
+        "--",
+        "bitmap:main/raid-156_rmeta_0:state=le32:0x100000",
+        "bitmap:main/raid-156_rmeta_1:state=le32:0x100000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:15.022Z",
+      "cases_introduced": [
+        "LVM-RAID-156"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:15.126Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-raid-edited-img0.dd",
+        "$WORK/lvm-raid-edited-img1.dd",
+        "--",
+        "bitmap:main/raid-280_rmeta_0:+136=hex:ffffffff",
+        "bitmap:main/raid-280_rmeta_1:+136=hex:ffffffff"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:15.250Z",
+      "cases_introduced": [
+        "LVM-RAID-280"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:15.343Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-raid-edited-img0.dd",
+        "$WORK/lvm-raid-edited-img1.dd",
+        "--",
+        "rsb:main/raid-281_rmeta_0:+148=hex:ffffffff",
+        "rsb:main/raid-281_rmeta_1:+148=hex:ffffffff"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:15.469Z",
+      "cases_introduced": [
+        "LVM-RAID-281"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:15.557Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-raid-edited-img0.dd",
+        "$WORK/lvm-raid-edited-img1.dd",
+        "--",
+        "bitmap:main/raid-282_rmeta_0:nodes=le32:2",
+        "bitmap:main/raid-282_rmeta_0:+72=hex:78",
+        "bitmap:main/raid-282_rmeta_1:nodes=le32:2",
+        "bitmap:main/raid-282_rmeta_1:+72=hex:78"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:01:15.686Z",
+      "cases_introduced": [
+        "LVM-RAID-282"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:01:15.775Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-raid-edited-img0.dd $WORK/lvm-raid-edited-img1.dd -- bitmap:main/raid-069_rmeta_0:state=le32:2 bitmap:main/raid-069_rmeta_1:state=le32:2; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-raid-edited-img0.dd $WORK/lvm-raid-edited-img1.dd -- bitmap:main/raid-071_rmeta_0:state=le32:0x10 bitmap:main/raid-071_rmeta_1:state=le32:0x10; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-raid-edited-img0.dd $WORK/lvm-raid-edited-img1.dd -- bitmap:main/raid-141_rmeta_0:sync_size=le64:0x40000 bitmap:main/raid-141_rmeta_1:sync_size=le64:0x40000; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-raid-edited-img0.dd $WORK/lvm-raid-edited-img1.dd -- bitmap:main/raid-156_rmeta_0:state=le32:0x100000 bitmap:main/raid-156_rmeta_1:state=le32:0x100000; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-raid-edited-img0.dd $WORK/lvm-raid-edited-img1.dd -- bitmap:main/raid-280_rmeta_0:+136=hex:ffffffff bitmap:main/raid-280_rmeta_1:+136=hex:ffffffff; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-raid-edited-img0.dd $WORK/lvm-raid-edited-img1.dd -- rsb:main/raid-281_rmeta_0:+148=hex:ffffffff rsb:main/raid-281_rmeta_1:+148=hex:ffffffff; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-raid-edited-img0.dd $WORK/lvm-raid-edited-img1.dd -- bitmap:main/raid-282_rmeta_0:nodes=le32:2 bitmap:main/raid-282_rmeta_0:+72=hex:78 bitmap:main/raid-282_rmeta_1:nodes=le32:2 bitmap:main/raid-282_rmeta_1:+72=hex:78",
+      "cases_introduced": [
+        "LVM-RAID-069",
+        "LVM-RAID-071",
+        "LVM-RAID-141",
+        "LVM-RAID-156",
+        "LVM-RAID-280",
+        "LVM-RAID-281",
+        "LVM-RAID-282"
+      ]
+    }
+  ]
+}

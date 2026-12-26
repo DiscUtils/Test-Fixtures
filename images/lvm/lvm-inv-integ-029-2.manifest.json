@@ -1,0 +1,154 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-integ-029-2",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-integ-029-2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "ca90b860644252cb946cde0fb8775dc81514537dd189672f10cc30823155e7b9",
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-029-2-img0.vhdx.zst",
+        "bytes": 49644,
+        "sha256": "3c45dfb59348a2c49428970c03bf2b9ca18ad5aa1f49c96e6308f464d37eae9a"
+      }
+    },
+    {
+      "file": "lvm-inv-integ-029-2-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "b1b3c58cc74616f35afa5f87c89eca2385de3c9f5e7aa09e5164e921002ab40f",
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-029-2-img1.vhdx.zst",
+        "bytes": 29609,
+        "sha256": "d3c0aafc51a739f42eaf83ca443d17feba23483f978b8952a7eaca2a78c206fb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-integ-029-2.view.jsonl",
+      "bytes": 40025,
+      "sha256": "13b093092d380e54c19cd878e1ea8c6d49fd09b3012b815521075f38cd39e820",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-029-2.view.jsonl.zst",
+        "bytes": 2615,
+        "sha256": "d107a63b2b5d06b9ec9b86f51cb897d29d9ff49346591177c890c29224f149f1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-integ-029-2.dump.txt",
+      "bytes": 14569,
+      "sha256": "2a5bace2a258a0540c9655a0683f947d27b0581499112df7ee94100d7c1a413f",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-029-2.dump.txt.zst",
+        "bytes": 2056,
+        "sha256": "2a9a6684ce177cc6757b123932283a13b1775a13df554e26bbe2c6aa7408b4b9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-integ-029-2.tally.json",
+      "bytes": 35863,
+      "sha256": "6825941942e83a9f122ce98e7a4ef67a8e3e04468e47b7dd0c56ccbc73a4fb63",
+      "published": {
+        "path": "lvm-1/lvm-inv-integ-029-2.tally.json.zst",
+        "bytes": 4225,
+        "sha256": "d6370f230eb2b39e2d416498eac5403cd42bdeef77e6331d08d569e6a1156fa8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-INTEG-029",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_count",
+        "value": 1
+      },
+      {
+        "case": "LVM-INV-INTEG-029",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_size",
+        "value": 1044480
+      },
+      {
+        "case": "LVM-INV-INTEG-029",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_used_count",
+        "value": 1
+      },
+      {
+        "case": "LVM-INV-INTEG-029",
+        "path": "/vg",
+        "field": "lvm:vg_mda_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-INTEG-029",
+        "path": "/vg",
+        "field": "lvm:vg_mda_used_count",
+        "value": 2
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-INTEG-029",
+        "volume": true,
+        "edit": "lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0/segment1/internal_hash = internal_hash = \"crc32c\" -> internal_hash = \"crc32c\" recalculate = \"x\"",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Takes the newest text, in the first area, although an integrity volume's recalculate is a string: there the volumes a and b have each other's extents. The driver takes the text of the second area.",
+        "proven": true
+      }
+    ]
+  }
+}

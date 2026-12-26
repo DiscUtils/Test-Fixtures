@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-pv-021-2",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-pv-021-2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "aecb399ced805a7af340601bfdf49f19f18e2a4af13b9f71b742947d99b407a9",
+      "published": {
+        "path": "lvm-2/lvm-inv-pv-021-2-img0.vhdx.zst",
+        "bytes": 21905,
+        "sha256": "bf7822543b214b6ca9848214cd4cc42d13a56606ada8261c27d410e93b080e58"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-pv-021-2.view.jsonl",
+      "bytes": 10995,
+      "sha256": "1e8d83c95858c220f062f0ef53ee164d156b45c050e179e412fb767feb8d1c23",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-pv-021-2.view.jsonl.zst",
+        "bytes": 1550,
+        "sha256": "f6ceb9153d24f50c9e15e71c9342e9abdf01ca39cb5366eeb98e3dc3ad5a4477"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-pv-021-2.dump.txt",
+      "bytes": 3605,
+      "sha256": "709790c45d7cfeead919fb9468f4836be155fc3b590761969fe714822cf94f04",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-pv-021-2.dump.txt.zst",
+        "bytes": 1309,
+        "sha256": "8fafecf84f0076e4d3329f07ee4a8c98cdeeb78cdb38b5978ee99f78461898c3"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-pv-021-2.tally.json",
+      "bytes": 10714,
+      "sha256": "0cea3927ac847774123dbc39ea35427416486b5eeb93c60a366452ac0bee61b8",
+      "published": {
+        "path": "lvm-2/lvm-inv-pv-021-2.tally.json.zst",
+        "bytes": 2142,
+        "sha256": "b357b14b5844823d120b2a3e04bf5e3fb8c6afb933b77cb51d24c49c6003b96a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-PV-021",
+        "path": "/vg/lv1",
+        "field": "content",
+        "value": null
+      },
+      {
+        "case": "LVM-INV-PV-021",
+        "path": "/vg/lv1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-PV-021",
+        "paths": [
+          "/vg/lv0",
+          "/vg/lv1"
+        ],
+        "edit": "lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): physical_volumes/pv0/pe_start = 2048 -> -2048",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/lv0",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/lv0",
+            "field": "content",
+            "value": {
+              "sha256": "64efa633c0b67876c7aad3f1e8539aaeb2dd5b34133d2661faa1e9ff6f7c290a",
+              "holes": []
+            }
+          },
+          {
+            "path": "/vg/lv1",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/lv1",
+            "field": "content",
+            "value": {
+              "sha256": "4d5f3d2428e17ef3e4cc75508bc864664aefa2192e19c9b98f263ff4ea1c4bd0",
+              "holes": []
+            }
+          }
+        ],
+        "mistake": "Takes a disk's data start of -2048 for one before the disk's beginning and counts from there: lv1 comes out with the bytes from 2 MiB before its place. The driver refuses lv0, which would begin before the disk, and gives such bytes for lv1.",
+        "proven": true
+      }
+    ]
+  }
+}

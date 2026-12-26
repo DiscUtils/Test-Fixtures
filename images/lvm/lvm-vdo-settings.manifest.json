@@ -1,0 +1,158 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-vdo-settings",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-vdo-settings-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 51380224,
+      "sha256": "7bd3e6e8f0f2e5beaad47c84361c4e7ce3922a99e05d1c4ec7bdc12d4f71816f",
+      "published": {
+        "path": "lvm-4/lvm-vdo-settings-img0.vhdx.zst",
+        "bytes": 49091,
+        "sha256": "109be0f42c3fa0cc5cfaed3d103de9c7c1e131021e112be49ff71953df9d7e24"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-vdo-settings.view.jsonl",
+      "bytes": 44895,
+      "sha256": "5ea4aa7dfd9208082dc11b78cbb85efa1d754d4c58461c523820a11863f17491",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-vdo-settings.view.jsonl.zst",
+        "bytes": 2890,
+        "sha256": "37dd7f8b22800a4de97058509bbb1b71e5b124c6cefcc817a1fdbb1aa2e94eba"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-vdo-settings.dump.txt",
+      "bytes": 11607,
+      "sha256": "333b8fd3bc33a02f16967cfcd607db52445c2bbd79e24de678b220b0d1bc4f41",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-vdo-settings.dump.txt.zst",
+        "bytes": 2672,
+        "sha256": "1ac1a2c3f8e48cb5b5ea252b07240d0aa4abd3175170210fd8bb0c905f0d5c6d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-vdo-settings.tally.json",
+      "bytes": 46653,
+      "sha256": "4e5aa91d039a9549a770d0ddb88ee24c4de170881835685e5299dcf07d3a0a37",
+      "published": {
+        "path": "lvm-4/lvm-vdo-settings.tally.json.zst",
+        "bytes": 4891,
+        "sha256": "b98756915c16f23820db7f226bf8a6a2efd945eac99071bcd14bda2dfc573949"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VDO-004",
+        "volume": true,
+        "holds": "lvm:set.seg.vdo-pool.threads.default & lvm:set.seg.vdo-pool.threads.other",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses thread keys; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-006",
+        "volume": true,
+        "holds": "lvm:set.seg.vdo-pool.use_compression.1 & lvm:set.seg.vdo-pool.use_compression.none",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a pool with or without use_compression; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-007",
+        "volume": true,
+        "holds": "lvm:set.seg.vdo-pool.use_deduplication.1 & lvm:set.seg.vdo-pool.use_deduplication.none",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a pool with or without use_deduplication; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-008",
+        "volume": true,
+        "holds": "lvm:set.seg.vdo-pool.use_metadata_hints.1 & lvm:set.seg.vdo-pool.use_metadata_hints.none",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a pool with or without use_metadata_hints; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-015",
+        "paths": [
+          "/main/vdo-004.default_pool"
+        ],
+        "holds": "lvm:seg.type=vdo-pool & !lvm:seg.write_policy",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a pool without write_policy; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-128",
+        "volume": true,
+        "holds": "lvm:set.seg.vdo-pool.use_kernel_format.1 & lvm:set.seg.vdo-pool.use_kernel_format.none",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a pool with or without use_kernel_format; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

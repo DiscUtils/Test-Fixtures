@@ -1,0 +1,154 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-mirror-003",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-mirror-003-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "34b1c5b9842ee461fa1c120fdb2dca2c666ed62fc794240651140420059955d7",
+      "published": {
+        "path": "lvm-1/lvm-inv-mirror-003-img0.vhdx.zst",
+        "bytes": 32389,
+        "sha256": "118dfe87088f9963c694b7f47032d5486cb6fd6fd8a2b4d8470d5fbdba0ba48d"
+      }
+    },
+    {
+      "file": "lvm-inv-mirror-003-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "fea890c4bda7522f7f3d00b64a38b6a97fd50415df2c11133e68c900861afc50",
+      "published": {
+        "path": "lvm-1/lvm-inv-mirror-003-img1.vhdx.zst",
+        "bytes": 12126,
+        "sha256": "8c184194782c468664f98cd43fdbcfe89d0869b7a3db6b7444c3b602da3c654f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-mirror-003.view.jsonl",
+      "bytes": 25556,
+      "sha256": "18567e9cea412fe649c74c8e78a998f509dd68d5f2d45b2147eead4fb3dfbd9d",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-mirror-003.view.jsonl.zst",
+        "bytes": 2153,
+        "sha256": "07e131d38b4bc6c06dfb78af69837be793fbd9bd969fc3234ea00a38d15b14d6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-mirror-003.dump.txt",
+      "bytes": 10432,
+      "sha256": "ef84b37c062bac5faca132214d0405e929cd2c72f769979e1164bd9ee26528cf",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-mirror-003.dump.txt.zst",
+        "bytes": 1688,
+        "sha256": "573803036369d4a6ddd2f6158cf7129642071057d20e360a8bb765ccd4866512"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-mirror-003.tally.json",
+      "bytes": 20727,
+      "sha256": "a864638c41bfcb6394daf4ed253e3e6bd587ad7cbd10fcf5ebe57b68e712e208",
+      "published": {
+        "path": "lvm-1/lvm-inv-mirror-003.tally.json.zst",
+        "bytes": 3051,
+        "sha256": "1a40d37d8b4cada6a6379510467031bc29ae985614b28c6259e0249e22237041"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-MIRROR-003",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_count",
+        "value": 1
+      },
+      {
+        "case": "LVM-INV-MIRROR-003",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_size",
+        "value": 1044480
+      },
+      {
+        "case": "LVM-INV-MIRROR-003",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_used_count",
+        "value": 1
+      },
+      {
+        "case": "LVM-INV-MIRROR-003",
+        "path": "/vg",
+        "field": "lvm:vg_mda_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-MIRROR-003",
+        "path": "/vg",
+        "field": "lvm:vg_mda_used_count",
+        "value": 2
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-MIRROR-003",
+        "volume": true,
+        "edit": "lvm2_text_metadata current text of VG vg, segment1 of lv0: logical_volumes/lv0/segment1/region_size = region_size -> region_sizx",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the newest text, in the first area, although a mirror has a log and no region_size: there the volumes a and b have each other's extents. The driver takes the text of the second area.",
+        "proven": true
+      }
+    ]
+  }
+}

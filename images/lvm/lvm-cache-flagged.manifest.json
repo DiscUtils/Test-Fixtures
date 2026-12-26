@@ -1,0 +1,141 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-cache-flagged",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-cache-flagged-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 19922944,
+      "sha256": "185844435947e1c6b916b39840402535f77f49de09ae0b97748f532888ac6713",
+      "published": {
+        "path": "lvm-1/lvm-cache-flagged-img0.vhdx.zst",
+        "bytes": 61410,
+        "sha256": "e4666e345702124dcdee29166274590787c886f5f48f364b8b3333c6e2a9cab4"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-cache-flagged.view.jsonl",
+      "bytes": 67268,
+      "sha256": "1c8eee43e42e2531fb1e1f75884cb868799c20e537162f55c1f6f821da8fd639",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-cache-flagged.view.jsonl.zst",
+        "bytes": 3083,
+        "sha256": "dfe77112718e5f14fd6fd07594563151282736be3f6059fae8adcf717e2927ad"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-cache-flagged.dump.txt",
+      "bytes": 13011,
+      "sha256": "3fbc7dd873458838cd18a50eb4fee4ee413fb14119cffa078d10617fb839b596",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-cache-flagged.dump.txt.zst",
+        "bytes": 2781,
+        "sha256": "e3879f130e48b738bd319a511f1c40cb816ed4c4196b28acd1e6f2c8badd3075"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-cache-flagged.tally.json",
+      "bytes": 61389,
+      "sha256": "eef33b4cf26c228eaa5d252780a9ff292923619ca42b599c452ef6ff1035f46b",
+      "published": {
+        "path": "lvm-1/lvm-cache-flagged.tally.json.zst",
+        "bytes": 4899,
+        "sha256": "a7f0ac9edfd4459cc2b59fd63765bcbfc127f448512a2fbf9f1b33add0ca8302"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CACHE-009",
+        "paths": [
+          "/main/cache-009"
+        ],
+        "holds": "lvm:csb.csum_ok & lvm:csb.needs_check & !lvm:csb.clean_shutdown",
+        "result": "reads-as-valid",
+        "mistake": "Reads the cache although it is marked for a check: the pinned kernel gives a read-only table at best.",
+        "proven": true
+      },
+      {
+        "id": "LVM-CACHE-010",
+        "paths": [
+          "/main/cache-010"
+        ],
+        "holds": "lvm:csb.csum_ok & lvm:csb.needs_check & lvm:csb.clean_shutdown",
+        "result": "reads-as-valid",
+        "mistake": "Lets the clean flag win over needs_check and reads the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-CACHE-015",
+        "paths": [
+          "/main/cache-015"
+        ],
+        "holds": "lvm:csb.formatted & lvm:csb.policy_hint_size=0 & lvm:csb.hint_root>0",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a hint root without a hint size, or misplaces the mapping: the newer block in the cache is missed.",
+        "proven": true
+      },
+      {
+        "id": "LVM-CACHE-019",
+        "paths": [
+          "/main/cache-019"
+        ],
+        "holds": "lvm:csb.discard_block_size>0 & lvm:csb.discard_nr_blocks=0",
+        "result": "reads-as-valid",
+        "mistake": "Gives discard state a meaning for reads: a discarded range of the origin reads as the origin does (zeros here), and the cached block still holds the newer bytes.",
+        "proven": true
+      }
+    ]
+  }
+}

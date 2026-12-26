@@ -1,0 +1,201 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-thin-shapes",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-thin-shapes-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 76546048,
+      "sha256": "94ead9e9d2bd6accf860dcd68eefd81b3392e48be18d92e0b1ea7473d918168e",
+      "published": {
+        "path": "lvm-4/lvm-thin-shapes-img0.vhdx.zst",
+        "bytes": 1803723,
+        "sha256": "20691849d190af8af2e5358bb0c375e50ebbd8639b74ffc36a95d32b5994528d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-thin-shapes.view.jsonl",
+      "bytes": 107585,
+      "sha256": "9e9cd8e759ebf85b6f51f1209729f47913f745f5ed0aca4ecf24ec9192fe7ee3",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-thin-shapes.view.jsonl.zst",
+        "bytes": 4314,
+        "sha256": "a80e4e73a3a38514bc1d2bb2a5a38b2a2e24fd2b1264eec2941b37853fa628fd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-thin-shapes.dump.txt",
+      "bytes": 20752,
+      "sha256": "a3c79be1654b1e5dab9e6d113d4802fd613f492be6ba23b1687d329f1a2e118d",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-thin-shapes.dump.txt.zst",
+        "bytes": 3767,
+        "sha256": "07db3d3443d2a9eafd059566b9b1c6f12d56825f3f4555005219f29e5d8f24c0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-thin-shapes.tally.json",
+      "bytes": 84195,
+      "sha256": "d9c8f3e457bb53e8f26cceb0479b4cea439c504878c6fe4f55808cd0eba9f808",
+      "published": {
+        "path": "lvm-4/lvm-thin-shapes.tally.json.zst",
+        "bytes": 6215,
+        "sha256": "f08d4f0fcd277cda5a658b937de580926f3563b3dfc32261435adde9896646d7"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-THIN-001",
+        "paths": [
+          "/main/thin-001_pool"
+        ],
+        "holds": "lvm:tsb.formatted & lvm:tsb.version=2 & lvm:tsb.time=0 & lvm:tsb.trans_id=0 & lvm:tsb.held_root=0 & lvm:tsb.uuid_zero & lvm:tsb.flags=0",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a pool with time 0, trans_id 0 and empty trees; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-005",
+        "paths": [
+          "/main/thin-005_pool"
+        ],
+        "holds": "lvm:tsb.time>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses a non-zero time field; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-021",
+        "paths": [
+          "/main/thin-021_pool"
+        ],
+        "holds": "lvm:dsm.nr_blocks & lvm:dsm.bitmap_root & lvm:dsm.ref_count_root",
+        "result": "reads-as-valid",
+        "mistake": "Takes the 96 bytes behind the data space map root for fields; refuses, the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-022",
+        "paths": [
+          "/main/thin-022_pool"
+        ],
+        "holds": "lvm:tsb.formatted & lvm:msm.nr_blocks & lvm:msm.bitmap_root & lvm:msm.ref_count_root",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Takes the 96 bytes behind the metadata space map root for fields; refuses, the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-307",
+        "paths": [
+          "/main/thin-307"
+        ],
+        "holds": "lvm:seg.type=thin & lvm:tdev.size_cut & !lvm:tdev.hole_end",
+        "result": "reads-as-valid",
+        "mistake": "Rounds the LV down to whole chunks and loses the tail of the last, partly mapped chunk.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-309",
+        "paths": [
+          "/main/thin-309"
+        ],
+        "holds": "lvm:seg.type=thin & lvm:tdev.past_end",
+        "result": "reads-as-valid",
+        "mistake": "Sizes the volume from its highest mapping and returns 32 MiB instead of the text's 16 MiB.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-312",
+        "paths": [
+          "/main/thin-312"
+        ],
+        "holds": "lvm:tdev.depth>1 & lvm:tdev.mapped_blocks=169",
+        "result": "reads-as-valid",
+        "mistake": "Assumes a root with one entry is a leaf, or stops at it, and loses every mapping.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-THIN-313",
+        "paths": [
+          "/main/thin-313"
+        ],
+        "holds": "lvm:tdev.depth>1 & lvm:tdev.hole_start & lvm:tdev.mapped_blocks=252",
+        "result": "reads-as-valid",
+        "mistake": "Takes keys[0] of the internal node as the leaf's first key, reads entries past nr_entries, or looks for the next mapping in one leaf only: the discarded chunk's old data comes back, or all after it reads as zeros.",
+        "proven": true
+      },
+      {
+        "id": "LVM-THIN-317",
+        "paths": [
+          "/main/thin-307_pool"
+        ],
+        "holds": "lvm:seg.type=thin-pool & lvm:seg.chunk_odd",
+        "result": "reads-as-valid",
+        "mistake": "Computes chunk offsets with shifts for a power-of-2 size and returns data from the wrong places.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

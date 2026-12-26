@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-raid-094",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-raid-094-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "4c2f17e63a274477b02313a33e11cf44d8693b53b0607b6e87606aaf5ac4a940",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-094-img0.vhdx.zst",
+        "bytes": 14197,
+        "sha256": "86aa91e679f19574d3bc353ddac18cae142f643b2bfa9510a645ccdd41b921d9"
+      }
+    },
+    {
+      "file": "lvm-inv-raid-094-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "fb264096f1209229aeae36faf15c9512033e3e715e97b0a7cb4be367ee5b5c63",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-094-img1.vhdx.zst",
+        "bytes": 12085,
+        "sha256": "ab1f45475ee4d8ce79a51c6cf702d84a522e84f34e858e9021527a13d78675d3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-raid-094.view.jsonl",
+      "bytes": 21914,
+      "sha256": "71dc35d807d33cb013881d834f8395a8254672b664c7031d59d8473061e2b00b",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-094.view.jsonl.zst",
+        "bytes": 1858,
+        "sha256": "c4e7aa0535beae98fc2c845c1ce8be19bafc2f233de427ef05e988e0b1194307"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-raid-094.dump.txt",
+      "bytes": 9330,
+      "sha256": "54b9160a1569508e9d399441f34735b33f61647d86ada44eea401f1db243ec13",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-094.dump.txt.zst",
+        "bytes": 1524,
+        "sha256": "e3efa0ecc94d5cc02e9979492826944c66305525958ece75f49758b7eaa78830"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-raid-094.tally.json",
+      "bytes": 23427,
+      "sha256": "46792394bcbecd22dc0004d0c74f815c44678e20cfc986c7e8531b09a000b393",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-094.tally.json.zst",
+        "bytes": 3153,
+        "sha256": "373cd1e91f72621d0f2c659d2c806340624bce0cc19870d1ff139687fa743dc1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-RAID-094",
+        "volume": true,
+        "edit": "raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r (raid1): data_offset = le64:16384 and new_data_offset = le64:16384 (sectors, exactly the size of the 8 MiB image). Also 65536 other bytes written on disk 0 at byte 13631488, directly after r_rimage_0.",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Applies the superblock's data offset on a raid1 set, and so reads what follows the first image on the disk: the first 65536 bytes of /vg/r are other bytes. The driver sets the offset to 0 on raid1 and reads the image from its start.",
+        "proven": true
+      }
+    ]
+  }
+}

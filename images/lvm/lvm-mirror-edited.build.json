@@ -1,0 +1,1032 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-mirror-edited",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T13:06:47.922Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "200M",
+        "$WORK/lvm-mirror-edited-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:47.923Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:06:48.098Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "200M",
+        "$WORK/lvm-mirror-edited-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:48.099Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:06:48.225Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-mirror-edited-img1.dd pv"
+    },
+    {
+      "timestamp": "2026-12-24T13:06:48.365Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-24T13:06:48.529Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-mirror-edited-img0.dd",
+        "--disk",
+        "$WORK/lvm-mirror-edited-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-mirror-edited",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:34.601Z",
+      "cases_introduced": [
+        "LVM-MIRROR-003",
+        "LVM-MIRROR-020",
+        "LVM-MIRROR-021",
+        "LVM-MIRROR-022",
+        "LVM-MIRROR-029",
+        "LVM-MIRROR-047",
+        "LVM-MIRROR-116",
+        "LVM-MIRROR-118"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:06:53.758Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T13:06:54.231Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:54.323Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:06:54.684Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:54.837Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:06:55.394Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000002",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:55.463Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:06:56.074Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "64k",
+        "main",
+        "/dev/vda",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:56.295Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:06:56.831Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "1",
+        "--type",
+        "mirror",
+        "-m",
+        "1",
+        "--mirrorlog",
+        "disk",
+        "--alloc",
+        "anywhere",
+        "--regionsize",
+        "64k",
+        "-n",
+        "mirror-021.1",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:56.944Z",
+      "cases_introduced": [
+        "LVM-MIRROR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:06:57.422Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/mirror-021.1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:58.090Z",
+      "cases_introduced": [
+        "LVM-MIRROR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:06:58.564Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-021.1",
+        "0:65536",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-021.1",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:58.995Z",
+      "cases_introduced": [
+        "LVM-MIRROR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:06:59.361Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "64",
+        "--type",
+        "mirror",
+        "-m",
+        "1",
+        "--mirrorlog",
+        "disk",
+        "--alloc",
+        "anywhere",
+        "--regionsize",
+        "64k",
+        "-n",
+        "mirror-021.64",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:06:59.667Z",
+      "cases_introduced": [
+        "LVM-MIRROR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:00.168Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/mirror-021.64"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:00.809Z",
+      "cases_introduced": [
+        "LVM-MIRROR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:01.309Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-021.64",
+        "0:262144",
+        "4128768:65536",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-021.64",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:02.110Z",
+      "cases_introduced": [
+        "LVM-MIRROR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:02.990Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "65",
+        "--type",
+        "mirror",
+        "-m",
+        "1",
+        "--mirrorlog",
+        "disk",
+        "--alloc",
+        "anywhere",
+        "--regionsize",
+        "64k",
+        "-n",
+        "mirror-021.65",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:03.640Z",
+      "cases_introduced": [
+        "LVM-MIRROR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:04.230Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/mirror-021.65"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:04.993Z",
+      "cases_introduced": [
+        "LVM-MIRROR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:05.434Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-021.65",
+        "0:262144",
+        "4194304:65536",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-021.65",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:06.097Z",
+      "cases_introduced": [
+        "LVM-MIRROR-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:06.598Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "8",
+        "--type",
+        "mirror",
+        "-m",
+        "1",
+        "--mirrorlog",
+        "disk",
+        "--alloc",
+        "anywhere",
+        "--regionsize",
+        "4k",
+        "-n",
+        "mirror-020",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:07.028Z",
+      "cases_introduced": [
+        "LVM-MIRROR-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:07.519Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/mirror-020"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:10.386Z",
+      "cases_introduced": [
+        "LVM-MIRROR-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:10.925Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-020",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-020",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:11.471Z",
+      "cases_introduced": [
+        "LVM-MIRROR-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:11.888Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "8",
+        "--type",
+        "mirror",
+        "-m",
+        "1",
+        "--mirrorlog",
+        "disk",
+        "--alloc",
+        "anywhere",
+        "--regionsize",
+        "4k",
+        "-n",
+        "mirror-022",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:12.294Z",
+      "cases_introduced": [
+        "LVM-MIRROR-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:12.833Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/mirror-022"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:15.441Z",
+      "cases_introduced": [
+        "LVM-MIRROR-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:15.913Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-022",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-022",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:16.537Z",
+      "cases_introduced": [
+        "LVM-MIRROR-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:17.029Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "8",
+        "--type",
+        "mirror",
+        "-m",
+        "1",
+        "--mirrorlog",
+        "disk",
+        "--alloc",
+        "anywhere",
+        "--regionsize",
+        "4k",
+        "-n",
+        "mirror-047",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:17.360Z",
+      "cases_introduced": [
+        "LVM-MIRROR-047"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:17.916Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/mirror-047"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:20.717Z",
+      "cases_introduced": [
+        "LVM-MIRROR-047"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:21.091Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-047",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-047",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:21.670Z",
+      "cases_introduced": [
+        "LVM-MIRROR-047"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:22.166Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "8",
+        "--type",
+        "mirror",
+        "-m",
+        "1",
+        "--mirrorlog",
+        "core",
+        "--alloc",
+        "anywhere",
+        "-n",
+        "mirror-003",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:22.235Z",
+      "cases_introduced": [
+        "LVM-MIRROR-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:22.670Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/mirror-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:23.326Z",
+      "cases_introduced": [
+        "LVM-MIRROR-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:23.757Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-003",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-003",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:24.211Z",
+      "cases_introduced": [
+        "LVM-MIRROR-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:24.605Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "4",
+        "--type",
+        "mirror",
+        "-m",
+        "1",
+        "--mirrorlog",
+        "core",
+        "-n",
+        "mirror-029",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:24.674Z",
+      "cases_introduced": [
+        "LVM-MIRROR-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:25.043Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/mirror-029"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:25.643Z",
+      "cases_introduced": [
+        "LVM-MIRROR-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:26.143Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-029",
+        "0:262144",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-029",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:26.590Z",
+      "cases_introduced": [
+        "LVM-MIRROR-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:26.923Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "4",
+        "--type",
+        "mirror",
+        "-m",
+        "1",
+        "--mirrorlog",
+        "disk",
+        "--alloc",
+        "anywhere",
+        "-n",
+        "mirror-116",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:27.111Z",
+      "cases_introduced": [
+        "LVM-MIRROR-116"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:27.445Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/mirror-116"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:27.896Z",
+      "cases_introduced": [
+        "LVM-MIRROR-116"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:28.284Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-116",
+        "0:262144",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-116",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:28.835Z",
+      "cases_introduced": [
+        "LVM-MIRROR-116"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:29.266Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "4",
+        "-n",
+        "mirror-118",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:29.470Z",
+      "cases_introduced": [
+        "LVM-MIRROR-118"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:30.225Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/mirror-118",
+        "0:262144",
+        "--seed",
+        "lvm-mirror-edited",
+        "--identity",
+        "/main/mirror-118",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:31.198Z",
+      "cases_introduced": [
+        "LVM-MIRROR-118"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:32.003Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "1",
+        "-an",
+        "-Zn",
+        "-n",
+        "mirror-118.log",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:32.118Z",
+      "cases_introduced": [
+        "LVM-MIRROR-118"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:32.697Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:32.847Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:07:35.028Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T13:07:35.347Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-mirror-edited-img0.dd",
+        "$WORK/lvm-mirror-edited-img1.dd",
+        "--",
+        "lv:main/mirror-020_mlog:+1024=hex:00",
+        "lv:main/mirror-020_mimage_1:+0=old:32768*lvm-mirror-edited*/old/mirror-020"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:35.761Z",
+      "cases_introduced": [
+        "LVM-MIRROR-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:35.919Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-mirror-edited-img0.dd",
+        "$WORK/lvm-mirror-edited-img1.dd",
+        "--",
+        "lv:main/mirror-022_mlog:+1024=hex:00",
+        "lv:main/mirror-022_mimage_1:+0=old:32768*lvm-mirror-edited*/old/mirror-022"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:36.152Z",
+      "cases_introduced": [
+        "LVM-MIRROR-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:36.271Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-mirror-edited-img0.dd",
+        "$WORK/lvm-mirror-edited-img1.dd",
+        "--",
+        "lv:main/mirror-047_mlog:+1024=zero:16",
+        "lv:main/mirror-047_mimage_1:+0=old:262144*lvm-mirror-edited*/old/mirror-047",
+        "lv:main/mirror-021.65_mlog:+1032=hex:00",
+        "lv:main/mirror-021.65_mimage_1:+4194304=old:65536*lvm-mirror-edited*/old/mirror-021"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:36.568Z",
+      "cases_introduced": [
+        "LVM-MIRROR-047"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:36.776Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-mirror-edited-img0.dd",
+        "$WORK/lvm-mirror-edited-img1.dd",
+        "--",
+        "lv:main/mirror-003_mimage_1:+0=old:65536*lvm-mirror-edited*/old/mirror-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:37.112Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:07:37.268Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-mirror-edited-img0.dd",
+        "$WORK/lvm-mirror-edited-img1.dd",
+        "--",
+        "text:main/logical_volumes/mirror-029/segment1: mirror_count = 2 => mirror_count = 1",
+        "text:main/logical_volumes/mirror-029/segment1: \"mirror-029_mimage_0\", 0, => \"mirror-029_mimage_0\", 0",
+        "text:main/logical_volumes/mirror-029/segment1: \"mirror-029_mimage_1\", 0 => \\t"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:37.666Z",
+      "cases_introduced": [
+        "LVM-MIRROR-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:37.854Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-mirror-edited-img0.dd",
+        "$WORK/lvm-mirror-edited-img1.dd",
+        "--",
+        "text:main: logical_volumes { => logical_volumes {\\n\\nmirror-116_mimagetmp_2 {\\nid = \"Tmp000-0000-0000-0000-0000-0000-000002\"\\nstatus = [\"READ\", \"WRITE\"]\\nflags = []\\ncreation_time = 1700000000\\ncreation_host = \"corpus-vm\"\\nsegment_count = 1\\n\\nsegment1 {\\nstart_extent = 0\\nextent_count = 4\\n\\ntype = \"error\"\\n}\\n}"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:38.166Z",
+      "cases_introduced": [
+        "LVM-MIRROR-116"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:38.365Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-mirror-edited-img0.dd",
+        "$WORK/lvm-mirror-edited-img1.dd",
+        "--",
+        "text:main/logical_volumes: mirror-118.log { => mirror-118_mlog {"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:07:38.667Z",
+      "cases_introduced": [
+        "LVM-MIRROR-118"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:07:38.820Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-mirror-edited-img0.dd $WORK/lvm-mirror-edited-img1.dd -- lv:main/mirror-020_mlog:+1024=hex:00 lv:main/mirror-020_mimage_1:+0=old:32768*lvm-mirror-edited*/old/mirror-020; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-mirror-edited-img0.dd $WORK/lvm-mirror-edited-img1.dd -- lv:main/mirror-022_mlog:+1024=hex:00 lv:main/mirror-022_mimage_1:+0=old:32768*lvm-mirror-edited*/old/mirror-022; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-mirror-edited-img0.dd $WORK/lvm-mirror-edited-img1.dd -- lv:main/mirror-047_mlog:+1024=zero:16 lv:main/mirror-047_mimage_1:+0=old:262144*lvm-mirror-edited*/old/mirror-047 lv:main/mirror-021.65_mlog:+1032=hex:00 lv:main/mirror-021.65_mimage_1:+4194304=old:65536*lvm-mirror-edited*/old/mirror-021; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-mirror-edited-img0.dd $WORK/lvm-mirror-edited-img1.dd -- lv:main/mirror-003_mimage_1:+0=old:65536*lvm-mirror-edited*/old/mirror-003; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-mirror-edited-img0.dd $WORK/lvm-mirror-edited-img1.dd -- text:main/logical_volumes/mirror-029/segment1: mirror_count = 2 => mirror_count = 1 text:main/logical_volumes/mirror-029/segment1: \"mirror-029_mimage_0\", 0, => \"mirror-029_mimage_0\", 0 text:main/logical_volumes/mirror-029/segment1: \"mirror-029_mimage_1\", 0 => \\t; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-mirror-edited-img0.dd $WORK/lvm-mirror-edited-img1.dd -- text:main: logical_volumes { => logical_volumes {\\n\\nmirror-116_mimagetmp_2 {\\nid = \"Tmp000-0000-0000-0000-0000-0000-000002\"\\nstatus = [\"READ\", \"WRITE\"]\\nflags = []\\ncreation_time = 1700000000\\ncreation_host = \"corpus-vm\"\\nsegment_count = 1\\n\\nsegment1 {\\nstart_extent = 0\\nextent_count = 4\\n\\ntype = \"error\"\\n}\\n}; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-mirror-edited-img0.dd $WORK/lvm-mirror-edited-img1.dd -- text:main/logical_volumes: mirror-118.log { => mirror-118_mlog {",
+      "cases_introduced": [
+        "LVM-MIRROR-020",
+        "LVM-MIRROR-022",
+        "LVM-MIRROR-029",
+        "LVM-MIRROR-047",
+        "LVM-MIRROR-116",
+        "LVM-MIRROR-118"
+      ]
+    }
+  ],
+  "design": "e5ef61bb053913e4a2166a00bf0c1e0be810a848ee39fac65f0e7dd2ffe66725"
+}

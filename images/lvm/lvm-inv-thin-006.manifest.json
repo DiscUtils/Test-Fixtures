@@ -1,0 +1,131 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-thin-006",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-thin-006-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "4299d15ad8dd3f6ddec072b648acf7998d00f9e988f41673233f731f86002913",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-006-img0.vhdx.zst",
+        "bytes": 14881,
+        "sha256": "8557f319a5651384f9e6ddc5fbfbfd436214ad1c7dec77facb1154a312013eff"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-thin-006.view.jsonl",
+      "bytes": 21662,
+      "sha256": "57493f1094c3f1aabde75adc7105c7d0d64add4571f769303634389dba98fc60",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-006.view.jsonl.zst",
+        "bytes": 1797,
+        "sha256": "ca6957bc6ef4e1832062be3ec2d36d23d7054b7977e940c977acfc0ea0f0cb5e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-thin-006.dump.txt",
+      "bytes": 5696,
+      "sha256": "666ee0462388eb6879979866242f4734fa1e8553b2070484fb01045c5b129ce6",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-006.dump.txt.zst",
+        "bytes": 1834,
+        "sha256": "fee77be3adae18b06c16f4bd08ad6dc4f6a147e7d0d5ef9cc59e96314d7d3505"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-thin-006.tally.json",
+      "bytes": 22906,
+      "sha256": "c6849ab457b5d0c0ffac8aa45bfc8a5cd0f7c7cde50726cca2ff28c6bbb4e877",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-006.tally.json.zst",
+        "bytes": 3562,
+        "sha256": "eb84bc300c91ff44fb039b7fb5e65f650b8d418338af32b963403d32f7fea497"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-THIN-006",
+        "path": "/vg/snap",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-006",
+        "path": "/vg/thin1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-THIN-006",
+        "paths": [
+          "/vg/snap",
+          "/vg/thin1"
+        ],
+        "edit": "thin_superblock of LV pool_tmeta: blocknr = le64:0x1",
+        "result": "error-on-access",
+        "basis": "defined",
+        "mistake": "Block 0 holds the superblock of the metadata snapshot, sound but for its block number. Goes on without a look at that number, nor at the counts, which are 0 there: thin1 comes out as it was at the snapshot, with older bytes, and the later volume is missing. The driver refuses the pool. So does a reader that compares the counts with the mappings.",
+        "proven": true
+      }
+    ]
+  }
+}

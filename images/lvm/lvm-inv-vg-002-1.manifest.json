@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-vg-002-1",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-vg-002-1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "a20e8c7c2155d00cde81138ec12b4038f14e4e1350bada8cd2a004ad3e04b722",
+      "published": {
+        "path": "lvm-3/lvm-inv-vg-002-1-img0.vhdx.zst",
+        "bytes": 33212,
+        "sha256": "84e5f93c8933728cb27a65dd56a579e5668b43534577037d1e683e5d06609ce3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-vg-002-1.view.jsonl",
+      "bytes": 14855,
+      "sha256": "4961e789df080e6bc013767e856d499293b51e834f60a8939716151a982fc64e",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-3/lvm-inv-vg-002-1.view.jsonl.zst",
+        "bytes": 1770,
+        "sha256": "2d22c2168c22b90aab7eaa4641278d5eaddbfcdb1c638516002a513562bc03d3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-vg-002-1.dump.txt",
+      "bytes": 5393,
+      "sha256": "339ed558c49ba9a7b77c2ffa71232d1deff3d42545d43095c309fa45f01a2411",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-3/lvm-inv-vg-002-1.dump.txt.zst",
+        "bytes": 1615,
+        "sha256": "26f880343b5aee5a7cd7dc00debe2cfcc9bab318e468d45c1c61d532c2736e9d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-vg-002-1.tally.json",
+      "bytes": 14066,
+      "sha256": "4ff883596ff2ce7aecff26941c058a675317dd526e63d1c150b079d4afc239c6",
+      "published": {
+        "path": "lvm-3/lvm-inv-vg-002-1.tally.json.zst",
+        "bytes": 2431,
+        "sha256": "c2ceecac5ac761a624a2c8ad10010c157b04dcad674a17a7d77939259ed5f351"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-VG-002",
+        "volume": true,
+        "edit": "lvm2_text_metadata of VG vg, newest text, in the first metadata area: vg/seqno set above 32 bits. The command names 4294967297; lvm2 reports low 32 bits 2, so the disk most likely holds 4294967298. The second area keeps a sound text with seqno 5.",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Takes the newest text, in the first area, although its seqno is 2^32 + 2, of which the driver takes the low 32 bits: there the volumes a and b have each other's extents. The driver takes the text of the second area.",
+        "proven": true
+      }
+    ]
+  }
+}

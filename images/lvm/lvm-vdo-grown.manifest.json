@@ -1,0 +1,155 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-vdo-grown",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-vdo-grown-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 36700160,
+      "sha256": "4eb3810a8215da6b16a4a914624f8f2b533675993c9575fd285fdf3a97903033",
+      "published": {
+        "path": "lvm-4/lvm-vdo-grown-img0.vhdx.zst",
+        "bytes": 29236,
+        "sha256": "bbaa30ce00850310fafa9000259ab80221b837d87613c10d972116671a268de9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-vdo-grown.view.jsonl",
+      "bytes": 25206,
+      "sha256": "abfbcdbe3b8d1c51e1a303e01565333ad75776c86e46b6cdb5cf2c0857b169b3",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-vdo-grown.view.jsonl.zst",
+        "bytes": 2558,
+        "sha256": "51523563ffa5ab712c7d4cdc51c3dc300b726c8840aae550477d2c6793a3c41f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-vdo-grown.dump.txt",
+      "bytes": 7768,
+      "sha256": "d5d4bb75ab3121902ffdf5c24d840ae7506f94ff6a72ae2c59a744b171f4e253",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-vdo-grown.dump.txt.zst",
+        "bytes": 2268,
+        "sha256": "c3ff794a015bd03ca5143b7058f536d3d2686a32f64d7fa2bd61d1b6478b5e29"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-vdo-grown.tally.json",
+      "bytes": 31697,
+      "sha256": "feb790feb42544bc7a360aa9297c8e379adec1a1f6926ec2ccd626850673a061",
+      "published": {
+        "path": "lvm-4/lvm-vdo-grown.tally.json.zst",
+        "bytes": 4531,
+        "sha256": "66725af638095c452cd52826c2a97e34a3d30c59956e2cc7e390d376726e22ce"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VDO-002",
+        "paths": [
+          "/main/vdo-055.large"
+        ],
+        "holds": "lvm:seg.type=vdo & lvm:seg.vdo_pool & lvm:seg.vdo_offset",
+        "result": "reads-as-valid",
+        "mistake": "Shows the pool's data volume in place of the volume: VDO structures, not the data.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-055",
+        "paths": [
+          "/main/vdo-055.large_pool"
+        ],
+        "holds": "lvm:vmap.leaves>0 & lvm:vmap.interior>0 & lvm:vmap.roots<60",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Walks a tree of another height: takes interior pages for data and shows block map pages.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-129",
+        "paths": [
+          "/main/vdo-055.large_pool"
+        ],
+        "holds": "lvm:seg.type=vdo-pool & lvm:seg.header_size & lvm:seg.virtual_extents",
+        "result": "reads-as-valid",
+        "mistake": "Takes the length of the volume from another field or keeps a block number in 32 bits: the end of the volume is missing or shows the data of its start.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-148",
+        "paths": [
+          "/main/vdo-055.large_pool"
+        ],
+        "holds": "lvm:vmap.leaves>=2 & lvm:vmap.roots<60",
+        "result": "reads-as-valid",
+        "mistake": "Always uses the first root or leaf: the end of the volume shows the data of its start.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VDO-333",
+        "volume": true,
+        "form": "VDO volume whose physical size was grown: recovery journal and slab summary moved to the new end of the device, slab depot partition and last_block enlarged,...",
+        "result": "reads-as-valid",
+        "mistake": "Looks for the recovery journal and slab summary at the old end and reads stale blocks.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

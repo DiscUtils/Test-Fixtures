@@ -1,0 +1,246 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-raid-large-region",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T14:35:07.043Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "4200M",
+        "$WORK/lvm-raid-large-region-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:07.044Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:07.144Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "4200M",
+        "$WORK/lvm-raid-large-region-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:07.146Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:07.207Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-raid-large-region-img1.dd pv"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:07.290Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:07.366Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-raid-large-region-img0.dd",
+        "--disk",
+        "$WORK/lvm-raid-large-region-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-raid-large-region",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:12.615Z",
+      "cases_introduced": [
+        "LVM-RAID-294"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:35:10.488Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:10.713Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:10.791Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:11.023Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:11.065Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:11.282Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000002",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:11.333Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:11.584Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "1m",
+        "main",
+        "/dev/vda",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:11.640Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:11.919Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4G",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "--nosync",
+        "--regionsize",
+        "4g",
+        "-n",
+        "raid-294",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:12.076Z",
+      "cases_introduced": [
+        "LVM-RAID-294"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:35:12.281Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/raid-294",
+        "0:65536",
+        "--seed",
+        "lvm-raid-large-region",
+        "--identity",
+        "/main/raid-294#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:12.597Z",
+      "cases_introduced": [
+        "LVM-RAID-294"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:35:12.839Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:35:12.929Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:35:12.882Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    }
+  ]
+}

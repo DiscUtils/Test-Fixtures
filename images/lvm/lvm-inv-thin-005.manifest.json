@@ -1,0 +1,159 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-thin-005",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-thin-005-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "595e0c2f4171ea55c0eaa8cccd2c83da7de10c2db3e97614832a8226607217bd",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-005-img0.vhdx.zst",
+        "bytes": 18909,
+        "sha256": "fdc998aeea9fe9a0fb9c8b04f1003cc93f6dd20258bcbd19f8e8eba191ea1439"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-thin-005.view.jsonl",
+      "bytes": 21608,
+      "sha256": "e2da36842e78ab53b0c2c3c87924934853eef7d0fe9b74a523fecfa303007da2",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-005.view.jsonl.zst",
+        "bytes": 1761,
+        "sha256": "5cc512dfc346442404c731e4108cf159aa2e9c624e369d5ff50e0afb1d4132bc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-thin-005.dump.txt",
+      "bytes": 5442,
+      "sha256": "19aea03882468c1914e60e49ebe0892e7c0a694df806663ed5e58d968f6d110b",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-005.dump.txt.zst",
+        "bytes": 1723,
+        "sha256": "4b6195225ffb58a427c3be4e075695fe7c98bc32fd182cdb03d7a463c0c60f74"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-thin-005.tally.json",
+      "bytes": 23062,
+      "sha256": "392445281b0a8ab9ca8bd85e443eaad08d5c053464b50387e7698cd1495b32fe",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-005.tally.json.zst",
+        "bytes": 3609,
+        "sha256": "3caf7fc46c6c041ff1c86f8117364e3a8448cbc2f88b3147e4237cf2fcb9549a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-THIN-005",
+        "path": "/vg/thin1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-005",
+        "path": "/vg/thin2",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-THIN-005",
+        "paths": [
+          "/vg/thin1",
+          "/vg/thin2"
+        ],
+        "edit": "thin_superblock of LV pool_tmeta: the mapping tree is replaced by one in which thin1 and thin2 have each other's mappings; csum keeps the value from before the edit, so it no longer matches",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/thin1",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/thin1",
+            "field": "content",
+            "value": {
+              "sha256": "0e0d96c68c56af4b03c528aa8866e76233d8cd40067e3d90afa9eddd9cba7f62",
+              "holes": []
+            }
+          },
+          {
+            "path": "/vg/thin2",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/thin2",
+            "field": "content",
+            "value": {
+              "sha256": "593a1c1285b952dcb19d35273cf3947b7abe86792f874f6412c7f54ebcb9aa49",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Finds the superblock's checksum wrong, takes the pool for an empty one and gives zeros for both volumes, without an error. The driver refuses the pool.",
+        "proven": true
+      }
+    ]
+  }
+}

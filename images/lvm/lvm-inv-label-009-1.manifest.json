@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-label-009-1",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-label-009-1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "eac4a8d8104e3389445041460acaca9be87c87acfda024d412aaad161840ee96",
+      "published": {
+        "path": "lvm-1/lvm-inv-label-009-1-img0.vhdx.zst",
+        "bytes": 22042,
+        "sha256": "e804eeae1eb3dfccf0a08be91afe04d913ea56d11a31e3ba4715e93cbc6cac12"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-label-009-1.view.jsonl",
+      "bytes": 11409,
+      "sha256": "d418bdcde711e63cae692b0a0dd11b6726c8ad413415cdaaeb589e23b3864196",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-label-009-1.view.jsonl.zst",
+        "bytes": 1570,
+        "sha256": "4f9cdf13c6e20cffbdbbc5f88b725c94a23c9bb51c2237d699fd0ff55cc29089"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-label-009-1.dump.txt",
+      "bytes": 4018,
+      "sha256": "23140063f9debbb8302768789eda83892b7ef69d8ad39558f524608e4cc90d9c",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-label-009-1.dump.txt.zst",
+        "bytes": 1394,
+        "sha256": "b94ba9695a2a94d0c1bd2700dee1ba1dba8a82785673542a9a6eb1781a90edf8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-label-009-1.tally.json",
+      "bytes": 10811,
+      "sha256": "b0a3b0c8aeac07eacc375a4fd779ae2cf52011238e7c4986117e2532b1fd88a7",
+      "published": {
+        "path": "lvm-1/lvm-inv-label-009-1.tally.json.zst",
+        "bytes": 2149,
+        "sha256": "ba79ea8d4a4e31e242fa12db80287546ccecc0767e4b8fd4b0479080f125550a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-LABEL-009",
+        "volume": true,
+        "edit": "Label header of PV 0: offset_xl points at a second pv_header behind the first in the label sector, whose metadata area is the bootloader area with an older text (seqno one lower, the extents of lv0 and lv1 exchanged); crc_xl recomputed",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "The label header puts the rest of the label further back than byte 32, and there a second one leads to an older text, in which lv0 and lv1 have each other's extents. The driver follows it, too. Looks for the header at byte 32, its usual place, and shows the newer text's volumes.",
+        "proven": true
+      }
+    ]
+  }
+}

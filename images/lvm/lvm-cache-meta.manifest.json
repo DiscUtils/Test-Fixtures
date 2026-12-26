@@ -1,0 +1,183 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-cache-meta",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-cache-meta-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 26214400,
+      "sha256": "bc4302eb6b7efb04eb2385b572a820e594b7c989f464db96df3a1c48a66a997e",
+      "published": {
+        "path": "lvm-4/lvm-cache-meta-img0.vhdx.zst",
+        "bytes": 97505,
+        "sha256": "598af26c19de2ae89809433a2541b76074dfb45ed060e28df90de99eb89db9bc"
+      }
+    },
+    {
+      "file": "lvm-cache-meta-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "172a1c375363a51c2bcd79b37362a522efad138d132495657c6da37f178c02e8",
+      "published": {
+        "path": "lvm-4/lvm-cache-meta-img1.vhdx.zst",
+        "bytes": 4803,
+        "sha256": "c2c1fb30f7e2b09922f3c3e1f92c4fda5cb8d1d407b0fa42c3d365e167f1de26"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-cache-meta.view.jsonl",
+      "bytes": 114659,
+      "sha256": "4cb058a7d91d28fbc96542940ba97f60aad44ac0499d5346f2b591c83b1d8510",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-cache-meta.view.jsonl.zst",
+        "bytes": 4479,
+        "sha256": "a258a53906dedfb279b81ac56e590610dd2d76e20c5498d0cf2a9d033ca8f68d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-cache-meta.dump.txt",
+      "bytes": 39166,
+      "sha256": "93a5d2242eb949d6909def9bed92bbaf9ef8a550b26bec662126fcd3d2115c2b",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-cache-meta.dump.txt.zst",
+        "bytes": 3816,
+        "sha256": "2623bc3f45d8428db793700e2caa304e86542e121fa49d0585289a6ac45191b4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-cache-meta.tally.json",
+      "bytes": 98577,
+      "sha256": "1595bb13d9f262b3e8b6eba0f4090ab70247c7bf584661f8fdbca29acb38be54",
+      "published": {
+        "path": "lvm-4/lvm-cache-meta.tally.json.zst",
+        "bytes": 6600,
+        "sha256": "151a69f8a1f6ebd7658f235135da38961e3c146ea9d00cc9fb0f8bc5e1866774"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CACHE-001",
+        "paths": [
+          "/main/cache-001"
+        ],
+        "holds": "lvm:csb.formatted & lvm:csb.version=2 & lvm:csb.cache_blocks=0",
+        "result": "reads-as-valid",
+        "mistake": "A reader that takes cache_blocks 0 or the zero policy name for damaged metadata refuses the volume; the origin holds the data.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-CACHE-008",
+        "paths": [
+          "/main/cache-008"
+        ],
+        "holds": "lvm:csb.formatted & !lvm:csb.clean_shutdown & !lvm:csb.needs_check & lvm:cmap.valid>0",
+        "result": "reads-as-valid",
+        "mistake": "A reader that trusts the clear dirty state of an unclean cache, or ignores the mappings, returns the origin's older data: also for a mapped block whose entry says clean.",
+        "proven": true
+      },
+      {
+        "id": "LVM-CACHE-011",
+        "paths": [
+          "/main/cache-011"
+        ],
+        "holds": "lvm:csb.policy=smq & lvm:csb.policy_hint_size=4 & lvm:csb.clean_shutdown",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a superblock with a policy name, version and 4-byte hints; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-CACHE-013",
+        "paths": [
+          "/main/cache-013.v1"
+        ],
+        "holds": "lvm:csb.name_len=15 | lvm:csb.name_full",
+        "result": "reads-as-valid",
+        "mistake": "A reader that wants a NUL within the 16 name bytes, or runs past them, refuses the full name; the newer block 0 is in the cache alone.",
+        "proven": true
+      },
+      {
+        "id": "LVM-CACHE-014",
+        "volume": true,
+        "holds": "lvm:set.has.csb.hints.none & lvm:set.has.csb.hints.array",
+        "result": "reads-as-valid",
+        "mistake": "A reader that requires a hint array (or none) refuses one of the two forms; the data is whole.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-CACHE-017",
+        "paths": [
+          "/main/cache-001"
+        ],
+        "holds": "lvm:csb.mapping_root>0 & lvm:cmap.blocks=0",
+        "result": "reads-as-valid",
+        "mistake": "A reader that takes an empty mapping array for a missing one refuses; the origin holds the data.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-CACHE-024",
+        "volume": true,
+        "holds": "lvm:set.has.csb.cache_blocks.509 & lvm:set.has.csb.cache_blocks.510",
+        "result": "reads-as-valid",
+        "mistake": "A reader that reads only the first array block misses entry 509 and returns origin block 1 in place of the newer cached data.",
+        "proven": true
+      }
+    ]
+  }
+}

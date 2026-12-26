@@ -1,0 +1,320 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-writecache-written",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-writecache-written-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 35651584,
+      "sha256": "52d53074b251e02a02ce6c0c3aebf10dd437e70506028cfc978ecf2cf544b980",
+      "published": {
+        "path": "lvm-4/lvm-writecache-written-img0.vhdx.zst",
+        "bytes": 437559,
+        "sha256": "a441b8cc35188f5e47366b32a936645d4fe785a02f60d0e04676696e336286c7"
+      }
+    },
+    {
+      "file": "lvm-writecache-written-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "0c4fe7dc279cd018913bc2dbb30d013d1215593bbb1c188517c6cf6e56b44836",
+      "published": {
+        "path": "lvm-4/lvm-writecache-written-img1.vhdx.zst",
+        "bytes": 21864,
+        "sha256": "6501d29401ea6f325f7f24a255338497b19cf486088bc933e25ad1197b099b8f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-writecache-written.view.jsonl",
+      "bytes": 145239,
+      "sha256": "ee69590a893c961457fb3cd29479cc78f2869745b7925cd82601810d945b17df",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-writecache-written.view.jsonl.zst",
+        "bytes": 5316,
+        "sha256": "d66911c9d9504abe8fec7d13ec148e855dc771edc4ee5f5c6b3f4bb02c0b1816"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-writecache-written.dump.txt",
+      "bytes": 45766,
+      "sha256": "0e5a2d321e610ef77848b9d7228345a8637a7ec00bbc5a9053a96dc54cfd5244",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-writecache-written.dump.txt.zst",
+        "bytes": 4208,
+        "sha256": "9e7356dc83cc02400c9b5e22cb9f8e06439bc40d03552591220f19a5475726cd"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-writecache-written.tally.json",
+      "bytes": 82332,
+      "sha256": "b9d88499ff247e9fec0c4a7e061cb2cdedf6712540075113f61d43df6d348557",
+      "published": {
+        "path": "lvm-4/lvm-writecache-written.tally.json.zst",
+        "bytes": 6843,
+        "sha256": "033732767e148cf153f3efbb8f9573a111b9d5c0aa6949656dedd279a3d31699"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-WCACHE-001",
+        "paths": [
+          "/main/wcache-001"
+        ],
+        "holds": "lvm:wc.formatted & lvm:wc.version=1 & lvm:wc.seq_count=0 & lvm:wc.all_free & lvm:wc.n_is=equal",
+        "result": "reads-as-valid",
+        "mistake": "Takes a fresh cache's empty entries for blocks: the cache device holds an earlier volume's data, which must not appear.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-WCACHE-002",
+        "paths": [
+          "/main/wcache-002"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:wc.zero",
+        "result": "reads-as-valid",
+        "mistake": "Takes a fresh cache's empty entries for blocks: the cache device holds an earlier volume's data, which must not appear.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-WCACHE-003",
+        "paths": [
+          "/main/wcache-003"
+        ],
+        "holds": "lvm:wc.formatted & lvm:wc.reserved_zero",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-004",
+        "volume": true,
+        "holds": "lvm:set.has.wc.block_size.512 & lvm:set.has.wc.block_size.4096",
+        "result": "reads-as-valid",
+        "mistake": "Leaves out the committed entries: the newer blocks come out as the origin's old bytes.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-005",
+        "paths": [
+          "/main/wcache-001"
+        ],
+        "holds": "lvm:wc.formatted & lvm:wc.n_blocks>0",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-007",
+        "paths": [
+          "/main/wcache-001"
+        ],
+        "holds": "lvm:wc.free_full",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-011",
+        "paths": [
+          "/main/wcache-011"
+        ],
+        "holds": "lvm:wc.all_free & lvm:wc.seq_count>0",
+        "result": "reads-as-valid",
+        "mistake": "Reads entries of a flushed cache as if they held other data; cache and origin agree, so a wrong place shows only.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-WCACHE-012",
+        "paths": [
+          "/main/wcache-012"
+        ],
+        "holds": "lvm:wc.freed>0 & lvm:wc.committed>0",
+        "result": "reads-as-valid",
+        "mistake": "Uses entries that the discard has cleared: old cached bytes come back in the first 128 KiB.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-015",
+        "volume": true,
+        "holds": "lvm:set.seg.writecache.writecache_block_size.512 & lvm:set.seg.writecache.writecache_block_size.4096",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-016",
+        "paths": [
+          "/main/wcache-016"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.high_watermark",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-017",
+        "paths": [
+          "/main/wcache-016"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.low_watermark",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-018",
+        "paths": [
+          "/main/wcache-018"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.writeback_jobs",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-019",
+        "paths": [
+          "/main/wcache-018"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.autocommit_blocks",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-020",
+        "paths": [
+          "/main/wcache-018"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.autocommit_time",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-022",
+        "volume": true,
+        "holds": "lvm:set.seg.writecache.cleaner & lvm:set.seg.writecache.max_age",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-023",
+        "paths": [
+          "/main/wcache-023"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.metadata_only=1 & lvm:seg.pause_writeback",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-026",
+        "paths": [
+          "/main/wcache-001"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:lv.status.VISIBLE & lvm:lv.segments=1",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-027",
+        "paths": [
+          "/main/wcache-027.raid1"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.part.origin.raid1 | lvm:seg.type=writecache & lvm:seg.part.origin.stripes>=2",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-028",
+        "paths": [
+          "/main/wcache-028"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.cleaner=1 & lvm:seg.max_age",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the settings, or takes a writecache with cleaner set for flushed and reads the origin alone: the first 64 KiB of a volume come out as older data.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-056",
+        "paths": [
+          "/main/wcache-056"
+        ],
+        "holds": "lvm:seg.type=writecache & lvm:seg.high_watermark=100 & lvm:seg.low_watermark=0",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      },
+      {
+        "id": "LVM-WCACHE-059",
+        "paths": [
+          "/main/wcache-001_fast_cvol"
+        ],
+        "holds": "lvm:lv.used_as.writecache & lvm:lv.flag.CACHE_VOL & lvm:lv.hidden",
+        "result": "reads-as-valid",
+        "mistake": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+        "proven": true
+      }
+    ]
+  }
+}

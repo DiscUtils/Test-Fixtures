@@ -1,0 +1,154 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-vdo-100",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-vdo-100-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "3c6fa39204b9791758ea44c4138c036cd31894e0718e3fade6edc9125b6231b3",
+      "published": {
+        "path": "lvm-3/lvm-inv-vdo-100-img0.vhdx.zst",
+        "bytes": 22439,
+        "sha256": "d895908bbcc4d7f5a6d3057ead81564914f48ffcdeb16c6ae50610557f04b094"
+      }
+    },
+    {
+      "file": "lvm-inv-vdo-100-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 22020096,
+      "sha256": "f31daa18a5bba1b511070b3387fe23ae6918ce1926f5adb00587bd0ded73f3e1",
+      "published": {
+        "path": "lvm-3/lvm-inv-vdo-100-img1.vhdx.zst",
+        "bytes": 13897,
+        "sha256": "53337a4403291a7f64d4bf6bfc7ef949cc682ef8da06d22fe895489d10179722"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-vdo-100.view.jsonl",
+      "bytes": 23868,
+      "sha256": "c4d8c8525e0c2e880ad1f0e0ae9d8a8ff0bdd6b46f2715c06be575396aa56eff",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-3/lvm-inv-vdo-100.view.jsonl.zst",
+        "bytes": 2454,
+        "sha256": "2f495652a0452428146779334afad138c9acf4a6f0968f42ccb94e702e272ffa"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-vdo-100.dump.txt",
+      "bytes": 11405,
+      "sha256": "04734e0ef19eb34a3b7f9cd0ade79b5e53bf067aa4386028aa4fe20730ab98df",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-3/lvm-inv-vdo-100.dump.txt.zst",
+        "bytes": 2065,
+        "sha256": "c1d5f381a587173775a945a8287b513ccd9eedd2738cb107435d01c5aaff2aa5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-vdo-100.tally.json",
+      "bytes": 26583,
+      "sha256": "93918e3fb7f5fc6b17da3bbc7e7363c71478606fdeb8c51ac3a3749937b102ac",
+      "published": {
+        "path": "lvm-3/lvm-inv-vdo-100.tally.json.zst",
+        "bytes": 4201,
+        "sha256": "e841ea4e74e11e0dc3886ed3833c34e84f52a3ecfc6c45402a7e05712551f072"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-VDO-100",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_count",
+        "value": 1
+      },
+      {
+        "case": "LVM-INV-VDO-100",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_size",
+        "value": 1044480
+      },
+      {
+        "case": "LVM-INV-VDO-100",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_used_count",
+        "value": 1
+      },
+      {
+        "case": "LVM-INV-VDO-100",
+        "path": "/vg",
+        "field": "lvm:vg_mda_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-VDO-100",
+        "path": "/vg",
+        "field": "lvm:vg_mda_used_count",
+        "value": 2
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-VDO-100",
+        "volume": true,
+        "edit": "lvm2_text_metadata of VG vg (current text): logical_volumes/vpool0/segment1/data = data = \"vpool0_vdata\" -> data = \"vpool0_nodat\"",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the newest text, in the first area, although a VDO pool's data is no volume of the group: there the volumes a and b have each other's extents. The driver takes the text of the second area.",
+        "proven": true
+      }
+    ]
+  }
+}

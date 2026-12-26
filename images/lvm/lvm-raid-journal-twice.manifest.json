@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-raid-journal-twice",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-raid-journal-twice-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "3c4d072c62fc50be02dbd2250faeba6da2ce25cf8f3caff7bedb5aa46134c2a3",
+      "published": {
+        "path": "lvm-3/lvm-raid-journal-twice-img0.vhdx.zst",
+        "bytes": 45793,
+        "sha256": "9ca53800fe8c8fb0f1b1eeddbc675dfdb1f5356e2935c916fb2ba140b88f522b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-raid-journal-twice.view.jsonl",
+      "bytes": 44870,
+      "sha256": "52d7a97fb1a166f0aaa62cbc6b9ece451eefc562e64dfdb147b803afc06c9cce",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-3/lvm-raid-journal-twice.view.jsonl.zst",
+        "bytes": 2427,
+        "sha256": "5b13062a26e5641960bcc65026092f2652b7483d6819e23b32fcf18b6e1ba8db"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-raid-journal-twice.dump.txt",
+      "bytes": 8437,
+      "sha256": "5279394e728abb7481c334782eb6dd9922714bccddea76da6c1117e247a2bc36",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-3/lvm-raid-journal-twice.dump.txt.zst",
+        "bytes": 2047,
+        "sha256": "b93bbeba08a996dd2aecf0b78686b3c19ac203f1939e537d9403b57d7c00bb19"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-raid-journal-twice.tally.json",
+      "bytes": 22885,
+      "sha256": "203d9dd391fc71cc70dee378450e44323d7c67cacbf795b936d6eb4d99680812",
+      "published": {
+        "path": "lvm-3/lvm-raid-journal-twice.tally.json.zst",
+        "bytes": 3083,
+        "sha256": "e22f0c8878ddfacbc1a487b669b13c2a6526d53f440bbd64edb9ade9825ec904"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-RAID-297",
+        "volume": true,
+        "form": "dm-raid raid4/5/6 journal loaded more than once: old meta blocks from sector 0 with consecutive seq, then at the old log end a block with a contiguous positi...",
+        "result": "reads-as-valid",
+        "mistake": "Replays the old meta blocks past the seq jump of 10000 wrongly, or stops there, and returns old chunks.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

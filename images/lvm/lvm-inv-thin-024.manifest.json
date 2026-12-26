@@ -1,0 +1,169 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-thin-024",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-thin-024-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "3a71e37403f7515a6ecbebb12f435361e2003d9e276b0a31b859ed89804923f4",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-024-img0.vhdx.zst",
+        "bytes": 25658,
+        "sha256": "0da1def4473e03c74c8b4e2ea30e3cf6dd92850bad751daa44dd91cf1d38fa52"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-thin-024.view.jsonl",
+      "bytes": 24415,
+      "sha256": "3bfddd94d724a407bc2046d6226386f5f2c07a57989630fc26843f1f9a8309c9",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-024.view.jsonl.zst",
+        "bytes": 1860,
+        "sha256": "194549abb7a7fc5bf1ab3608d770395d233323ef141e9a271dcb542bc177a68e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-thin-024.dump.txt",
+      "bytes": 6702,
+      "sha256": "f8bb4649b5ca44670a73f3f5b50a7b4d7ccbb761bcc5ae1f4ef8d9b6290b7a04",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-024.dump.txt.zst",
+        "bytes": 1996,
+        "sha256": "191df00032bd01a17ed46a161b2aeb023303395e177bd7ac5bd9c0691eb9fa25"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-thin-024.tally.json",
+      "bytes": 26670,
+      "sha256": "3ec7b02f926f80e710e40b7585978824315889eba4edb80b306e06842b74af9a",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-024.tally.json.zst",
+        "bytes": 4020,
+        "sha256": "afec10f5835d0a9c62f8ae542a0133b4db1c097ed9bc0f7e0ccd16df1f46a356"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-THIN-024",
+        "path": "/vg/origin",
+        "field": "content",
+        "value": {
+          "sha256": "52746bc52e34c61be21a78b2c79ca189254956ef9f676efb97769aced55169c5",
+          "holes": []
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-024",
+        "path": "/vg/origin",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-024",
+        "path": "/vg/snap",
+        "field": "content",
+        "value": {
+          "sha256": "75ace4eeb1abaff679298d8aa20d40be8e30d6d39647d7e8e8e1b933041c97be",
+          "holes": []
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-024",
+        "path": "/vg/snap",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-024",
+        "path": "/vg/thin1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-THIN-024",
+        "paths": [
+          "/vg/origin",
+          "/vg/snap"
+        ],
+        "edit": "thin_btree_node of the first mapping-tree leaf of thin device 1 (thin1) in LV pool_tmeta: values[0] = le64: ((2^32 + the data block of origin's first mapping) << 24) | the time of origin's first mapping; the checksum is recomputed. The block is far beyond the 448 blocks of the data space map.",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/origin",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/snap",
+            "field": "errors",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Keeps the low 32 bits of the number of a data block: the first block of thin1 comes out as that of origin. LVM refuses to activate the pool, as thin_check finds the mapping; without thin_check the kernel loads the pool and only reads of the first 64 KiB of thin1 fail.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-cache-006",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-cache-006-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "ce6aec963ef487950fb1246b57946c161539719eb0eb101e455809a125a71283",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-006-img0.vhdx.zst",
+        "bytes": 12208,
+        "sha256": "4808cba39ee52dfdb38d6859a233d0cfa3360acbe13c27fd6b409cf638ed92ff"
+      }
+    },
+    {
+      "file": "lvm-inv-cache-006-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "9182ecb377f62e564837c24aacf71b41438efb38a848fd5fe619128e19db9bb4",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-006-img1.vhdx.zst",
+        "bytes": 6784,
+        "sha256": "6d396614118a69ef538f30b43f320b6cd7df9141d92927cf4df89320aa3b7ee2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-cache-006.view.jsonl",
+      "bytes": 24184,
+      "sha256": "0fe7dd6685ba738d2bd3910184481763be958fca7d8f9966575ce35b39e1b2d2",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-006.view.jsonl.zst",
+        "bytes": 1796,
+        "sha256": "efcfe69f537da8ac533eacc4cecb19e0e0a1925dfebf57089f86c6a2841af7e1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-cache-006.dump.txt",
+      "bytes": 11114,
+      "sha256": "834458a9dfa5bb64dab371fcff2a1dcc05ad396df562b12ad944076d5ebb85d7",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-006.dump.txt.zst",
+        "bytes": 1869,
+        "sha256": "e285fe1649e12feec541a406c5162f22056c530bca2a56f5dd030332a859a7f7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-cache-006.tally.json",
+      "bytes": 29211,
+      "sha256": "8a4c2c6852e5d6e1b73c9314131f8397ea3fa3166b1842b774d71798f29a128e",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-006.tally.json.zst",
+        "bytes": 3870,
+        "sha256": "d24bd14340a5dafc6d4baef0764167d5d33f4ebe1360ec855c1ccf0b490a8dc0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-CACHE-006",
+        "path": "/vg/origin",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-CACHE-006",
+        "paths": [
+          "/vg/origin"
+        ],
+        "edit": "cache:vg/cpool_cpool_cmeta:data_block_size=le32:0x20",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/origin",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/origin",
+            "field": "content",
+            "value": {
+              "sha256": "73adff823c7cd2078d5e85a96e20211c7aadde822ccbbd9de5cd6a36b1e13e36",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Goes by the superblock's block size of 16 KiB, though the text says 64 KiB: the cached blocks lie elsewhere, and older bytes of the origin come out. The driver refuses the cache.",
+        "proven": false,
+        "unproven": "choice"
+      }
+    ]
+  }
+}

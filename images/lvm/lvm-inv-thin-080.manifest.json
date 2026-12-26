@@ -1,0 +1,154 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-thin-080",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-thin-080-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "bdc33a176ae644a78376126f010f27d8a88c996a157c6b30b368f680be7349e5",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-080-img0.vhdx.zst",
+        "bytes": 41184,
+        "sha256": "a73d9147e2bda7f906b24eab2660de7d31160ac82cb8c4c18ae64cac79ea7ea2"
+      }
+    },
+    {
+      "file": "lvm-inv-thin-080-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "2a98d112d33eddeceeeb50c5db259eda11c06520e843c104737815cfa849d0b7",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-080-img1.vhdx.zst",
+        "bytes": 3618,
+        "sha256": "043c7ecc6d190c22141937a85fb5696e2310fd2dfb9f84c173af64a1fe2c60ac"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-thin-080.view.jsonl",
+      "bytes": 46341,
+      "sha256": "ff7076a60dde908c64bb4d5b49ac2611aaaa32f4818363b103fd0bb8b64babec",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-080.view.jsonl.zst",
+        "bytes": 2895,
+        "sha256": "15263b519afea8b5f572c50277301f66a4ad061be39fe40ba2020a0f4a5ac18f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-thin-080.dump.txt",
+      "bytes": 17726,
+      "sha256": "f3899e0adf12196af85ba3ef96ef95a2e5eff12e0ef83abb0978d44f833b7432",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-080.dump.txt.zst",
+        "bytes": 2453,
+        "sha256": "5f40d8a6d5f721e547effe3aaed300f28f62575aa1800d53763755ec505a9e9d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-thin-080.tally.json",
+      "bytes": 38648,
+      "sha256": "61d870a317c224a0944b48cc1374917ed51f4bb4cb08c9e7d3dc4fbf77421a44",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-080.tally.json.zst",
+        "bytes": 4656,
+        "sha256": "2243071ad701ccd245cc1df082505160bde05bb337a7e4cab07e4ae358c03272"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-THIN-080",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_count",
+        "value": 1
+      },
+      {
+        "case": "LVM-INV-THIN-080",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_size",
+        "value": 1044480
+      },
+      {
+        "case": "LVM-INV-THIN-080",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_used_count",
+        "value": 1
+      },
+      {
+        "case": "LVM-INV-THIN-080",
+        "path": "/vg",
+        "field": "lvm:vg_mda_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-THIN-080",
+        "path": "/vg",
+        "field": "lvm:vg_mda_used_count",
+        "value": 2
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-THIN-080",
+        "volume": true,
+        "edit": "lvm2_text_metadata of VG vg, newest text (seqno 17) in pv0.mda1: logical_volumes/snap/segment1/origin = \"thin1\" -> \"thinX\"",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Takes the newest text, in the first area, although a thin snapshot's origin is no volume of the group: there the volumes a and b have each other's extents. The driver takes the text of the second area.",
+        "proven": true
+      }
+    ]
+  }
+}

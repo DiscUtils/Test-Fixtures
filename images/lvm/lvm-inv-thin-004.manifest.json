@@ -1,0 +1,182 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-thin-004",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-thin-004-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "b691767dcf2428cf6f11d5362eeafac1fc9083fa595c85de44c00ac3fba01953",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-004-img0.vhdx.zst",
+        "bytes": 25636,
+        "sha256": "a5bc8ab2b03238c75b14f03bfbfeb41ab4c476807e91ac928726feb74b018aba"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-thin-004.view.jsonl",
+      "bytes": 24415,
+      "sha256": "a1093ac4dacdf81d6a6f6f69ba956435ac1006b1a99d06be924eb42cbdfa026d",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-004.view.jsonl.zst",
+        "bytes": 1860,
+        "sha256": "dc6c840134e9b85c4b6a81125b60d789fe96bea78d0d7969aa9453486d4c6432"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-thin-004.dump.txt",
+      "bytes": 6630,
+      "sha256": "aac362dfbf605bbadc36c5acd389b8fbe8379f80b5c6d664a4621eb9d69e867f",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-004.dump.txt.zst",
+        "bytes": 1967,
+        "sha256": "39287f3462ca679216d3b146e521f01f39e1367fa9aa5dcb135425862faac751"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-thin-004.tally.json",
+      "bytes": 21022,
+      "sha256": "ce2998fe7e9a5dafa49ee824d08a1fbfafd59bf302973c72db3cbce7f7dae6ce",
+      "published": {
+        "path": "lvm-2/lvm-inv-thin-004.tally.json.zst",
+        "bytes": 3139,
+        "sha256": "b7d09ac36d50086cc3949d31c875f61d9019812a963e0dc11d828e2796c14f3b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-THIN-004",
+        "path": "/vg/origin",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-004",
+        "path": "/vg/snap",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INV-THIN-004",
+        "path": "/vg/thin1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-THIN-004",
+        "paths": [
+          "/vg/origin",
+          "/vg/snap",
+          "/vg/thin1"
+        ],
+        "edit": "block:vg/pool_tmeta:0+32=le64:0x0:thin_super",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/origin",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/origin",
+            "field": "content",
+            "value": {
+              "sha256": "52746bc52e34c61be21a78b2c79ca189254956ef9f676efb97769aced55169c5",
+              "holes": []
+            }
+          },
+          {
+            "path": "/vg/snap",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/snap",
+            "field": "content",
+            "value": {
+              "sha256": "75ace4eeb1abaff679298d8aa20d40be8e30d6d39647d7e8e8e1b933041c97be",
+              "holes": []
+            }
+          },
+          {
+            "path": "/vg/thin1",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/thin1",
+            "field": "content",
+            "value": {
+              "sha256": "16c4350e596543503be9c306368117b2490d69188296059fb3711186b72a0b53",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Refuses the whole volume group for a fault in one pool's superblock, or returns zeros or wrong bytes for the thin volumes without an error.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

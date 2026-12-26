@@ -1,0 +1,149 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-cache-011",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-cache-011-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "abe40edeab8d1901a2ade711f6884acee3a409d317b5a18ffed9c81808a13c3b",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-011-img0.vhdx.zst",
+        "bytes": 16953,
+        "sha256": "8449ceb15c9dc12472b194e50cc522f9e320b9bc22cadcc0748019c3917cd922"
+      }
+    },
+    {
+      "file": "lvm-inv-cache-011-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "7d244ee42ac1bd4a700fde5a503e557d32ef1b13f9d0795c6893741a9b2874dc",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-011-img1.vhdx.zst",
+        "bytes": 2292,
+        "sha256": "880a552a53cd8fdcd8c2382e6f5b48dcc2b59cb98ae3ead5649f399c8b54212c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-cache-011.view.jsonl",
+      "bytes": 24245,
+      "sha256": "38dfe219dcaddbb1832ffe0bc846f6dabf9b7bdd05c4f08944ec69945e13675e",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-011.view.jsonl.zst",
+        "bytes": 1818,
+        "sha256": "d25e394ff666c817373fe8508b2a0ff146452efa9115f128cfba77bd2efa3a86"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-cache-011.dump.txt",
+      "bytes": 11350,
+      "sha256": "ada75fefb84a2248005f12efaaecdc08aa44673acc99a76683be94764464e7fe",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-011.dump.txt.zst",
+        "bytes": 1904,
+        "sha256": "90eebf8d0a4048aff957d0487da8ff7d92c2ea9f928b11201d7cd47d314622db"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-cache-011.tally.json",
+      "bytes": 29094,
+      "sha256": "2179e3185bc054f152deec4f014a3555734121f0d02abf2fe7f8e56a4d4e9c54",
+      "published": {
+        "path": "lvm-1/lvm-inv-cache-011.tally.json.zst",
+        "bytes": 3905,
+        "sha256": "c51b5b11a36e25e515c59c8fdcdf9550e67b6350717a1580a99ed6e85eec40f2"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-CACHE-011",
+        "path": "/vg/origin",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-CACHE-011",
+        "paths": [
+          "/vg/origin"
+        ],
+        "edit": "dm_array_block of the metadata of LV L: first array block of the mapping array named through mapping_root of the cache_superblock: max_entries = le32:0x000001fe",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/origin",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/origin",
+            "field": "content",
+            "value": {
+              "sha256": "fb55e779a35658be64e742d7a3ef53e2b89eb12da5a35b0428fa1c769f670c33",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "The second array block says that it has room for 508 entries and not 509. Numbers its entries from 1 times 508 on: each mapping there belongs to the cache block before, and origin block 3 reads as block 2. The driver refuses the cache.",
+        "proven": true
+      }
+    ]
+  }
+}

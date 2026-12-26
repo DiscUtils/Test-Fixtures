@@ -1,0 +1,404 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-thin-unsent",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T14:08:05.768Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "128M",
+        "$WORK/lvm-thin-unsent-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:05.769Z"
+    },
+    {
+      "timestamp": "2026-12-24T14:08:05.837Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-24T14:08:05.901Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-thin-unsent-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-thin-unsent",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:12.711Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:08.129Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T14:08:08.284Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:08.365Z"
+    },
+    {
+      "timestamp": "2026-12-24T14:08:08.518Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:08.542Z"
+    },
+    {
+      "timestamp": "2026-12-24T14:08:08.702Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "1m",
+        "main",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:08.735Z"
+    },
+    {
+      "timestamp": "2026-12-24T14:08:08.886Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "thin-pool",
+        "-L",
+        "6M",
+        "--poolmetadatasize",
+        "2M",
+        "-c",
+        "64k",
+        "-n",
+        "thin-069.u_pool",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:08.952Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:09.115Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-V",
+        "4M",
+        "--thinpool",
+        "thin-069.u_pool",
+        "-n",
+        "thin-069.u",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:10.240Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:10.398Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/thin-069.u",
+        "0:262144",
+        "4128768:65536",
+        "--seed",
+        "lvm-thin-unsent",
+        "--identity",
+        "/main/thin-069.u",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:10.617Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:10.762Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "2M",
+        "-n",
+        "thin-069.kept",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:10.804Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:10.965Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-y",
+        "-an",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:11.024Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:11.176Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-ay",
+        "main/thin-069.u_pool_tmeta"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:11.212Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:11.366Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-ay",
+        "main/thin-069.kept"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:11.389Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:11.541Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "copy",
+        "/dev/main/thin-069.u_pool_tmeta",
+        "/dev/main/thin-069.kept",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:11.728Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:11.888Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-y",
+        "-an",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:11.927Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:12.079Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-V",
+        "4M",
+        "--thinpool",
+        "thin-069.u_pool",
+        "-n",
+        "thin-069.new",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:12.641Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:12.798Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-y",
+        "-an",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:12.845Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:12.998Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:13.019Z"
+    },
+    {
+      "timestamp": "2026-12-24T14:08:12.899Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T14:08:13.008Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-thin-unsent-img0.dd",
+        "--",
+        "lv:main/thin-069.u_pool_tmeta:+0=copy:main/thin-069.kept+0*2097152",
+        "text:main/logical_volumes/thin-069.u_pool/segment1:zero_new_blocks = 1 => zero_new_blocks = 1\\n\\nmessage1 {\\ncreate = \"thin-069.new\"\\n}",
+        "lv:main/thin-069.kept:+0=zero:2097152"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T14:08:13.119Z",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T14:08:13.221Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-thin-unsent-img0.dd -- lv:main/thin-069.u_pool_tmeta:+0=copy:main/thin-069.kept+0*2097152 text:main/logical_volumes/thin-069.u_pool/segment1:zero_new_blocks = 1 => zero_new_blocks = 1\\n\\nmessage1 {\\ncreate = \"thin-069.new\"\\n} lv:main/thin-069.kept:+0=zero:2097152",
+      "cases_introduced": [
+        "LVM-THIN-069"
+      ]
+    }
+  ],
+  "design": "a9b7d00fa0906073cfb1335a3021e3f65309effcd16e30e2b68c769a9f620c31"
+}

@@ -1,0 +1,379 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "lvm-inv-cache-072-1",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T06:30:44.786Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "128M",
+        "$WORK/lvm-inv-cache-072-1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:44.787Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:44.923Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "128M",
+        "$WORK/lvm-inv-cache-072-1-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:44.925Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:45.033Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-inv-cache-072-1-img1.dd pv"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:45.117Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:45.191Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-inv-cache-072-1-img0.dd",
+        "--disk",
+        "$WORK/lvm-inv-cache-072-1-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "base-cachevol",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:54.754Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:48.858Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:49.217Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:49.293Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:49.590Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:49.637Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:49.925Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000002",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:49.969Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:50.288Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4m",
+        "vg",
+        "/dev/vda",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:50.374Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:50.725Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "32M",
+        "-n",
+        "origin",
+        "vg",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:50.776Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:51.063Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/origin",
+        "0:262144",
+        "33488896:65536",
+        "--seed",
+        "base-cachevol",
+        "--identity",
+        "/vg/origin",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:51.446Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:51.761Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "64M",
+        "-n",
+        "fast",
+        "vg",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:51.815Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:52.090Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachevol",
+        "fast",
+        "--chunksize",
+        "32k",
+        "--cachemode",
+        "writeback",
+        "vg/origin"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:52.173Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:52.495Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "promote",
+        "vg/origin",
+        "2",
+        "0:32768",
+        "32768:32768"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:53.233Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:53.518Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "message",
+        "vg-origin",
+        "0",
+        "migration_threshold",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:53.528Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:53.819Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/origin",
+        "0:32768",
+        "32768:32768",
+        "--seed",
+        "base-cachevol",
+        "--identity",
+        "/vg/origin#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:54.159Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:54.445Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/origin",
+        "0:32768",
+        "32768:32768",
+        "--seed",
+        "base-cachevol",
+        "--identity",
+        "/vg/origin#3",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:54.824Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:55.120Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:55.231Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:55.016Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:55.181Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 7fb820eda2c82c73c41a3359d82ea577544c824c415ca40d42706649d66cf6c8, content seed base-cachevol: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T06:30:55.250Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-inv-cache-072-1-img0.dd",
+        "$WORK/lvm-inv-cache-072-1-img1.dd",
+        "--",
+        "py:vg = stack().vgs['vg']; m = ld.CacheMeta(stack().cache_parts(vg, vg.lvs['origin'].segments[0])[0]); D = 114688 * 512; k = next(i for i, x in enumerate(m.mapping) if x[1] & 1 and x[0] == 1); B = {n: bytearray(b) for n in range(2048) if any(b := m.dev.read(n * 4096, 4096))}; leaf = lambda root: next(struct.unpack('<Q', v)[0] for i, v in m.walk(root, 'array')[0] if i == 0); a = leaf(m.sb['mapping_root']); struct.pack_into('<Q', B[a], 24 + 8 * k, 0); w = leaf(m.sb['dirty_root']); B[w][24 + k // 8] &= 255 ^ (1 << k % 8); [struct.pack_into('<I', B[n], 0, ld.block_csum(bytes(B[n]), 'array')) for n in (a, w)]; assert not any(lv('vg/fast_cvol').read(D, 8 << 20)); [edit(f'lv:vg/fast_cvol:+{D + n * 4096}=hex:{bytes(b).hex()}') for n, b in B.items()]",
+        "py:newest()",
+        "text@pv0.mda1:vg/logical_volumes/origin/segment1: metadata_start = 0 => metadata_start = 114688"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:30:55.501Z",
+      "cases_introduced": [
+        "LVM-INV-CACHE-072"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:30:55.589Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-inv-cache-072-1-img0.dd $WORK/lvm-inv-cache-072-1-img1.dd -- py:vg = stack().vgs['vg']; m = ld.CacheMeta(stack().cache_parts(vg, vg.lvs['origin'].segments[0])[0]); D = 114688 * 512; k = next(i for i, x in enumerate(m.mapping) if x[1] & 1 and x[0] == 1); B = {n: bytearray(b) for n in range(2048) if any(b := m.dev.read(n * 4096, 4096))}; leaf = lambda root: next(struct.unpack('<Q', v)[0] for i, v in m.walk(root, 'array')[0] if i == 0); a = leaf(m.sb['mapping_root']); struct.pack_into('<Q', B[a], 24 + 8 * k, 0); w = leaf(m.sb['dirty_root']); B[w][24 + k // 8] &= 255 ^ (1 << k % 8); [struct.pack_into('<I', B[n], 0, ld.block_csum(bytes(B[n]), 'array')) for n in (a, w)]; assert not any(lv('vg/fast_cvol').read(D, 8 << 20)); [edit(f'lv:vg/fast_cvol:+{D + n * 4096}=hex:{bytes(b).hex()}') for n, b in B.items()] py:newest() text@pv0.mda1:vg/logical_volumes/origin/segment1: metadata_start = 0 => metadata_start = 114688",
+      "cases_introduced": [
+        "LVM-INV-CACHE-072"
+      ]
+    }
+  ]
+}

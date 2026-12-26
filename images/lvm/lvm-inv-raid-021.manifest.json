@@ -1,0 +1,150 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-raid-021",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-raid-021-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "d1b71899dde2f2fd68e0065bec41d859921bb1dfb9f9383a70c84e2cd98bbfbc",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-021-img0.vhdx.zst",
+        "bytes": 12073,
+        "sha256": "c250ddaf0c4f356f1bc23e6dfa06eaaf7364ff883ca35465db13fb407e5c9c82"
+      }
+    },
+    {
+      "file": "lvm-inv-raid-021-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "a31bd2ab6bbf3f50f3bc20a821f7ca2895a9c0ea1e4278b746caf7b3d1f73318",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-021-img1.vhdx.zst",
+        "bytes": 12073,
+        "sha256": "73fe1057fcf65e9a3ecd656196b8a2453aa9db8b6fd4d5d7e4275d75a57eb40c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-raid-021.view.jsonl",
+      "bytes": 21257,
+      "sha256": "e600400ac132285d23e5258d9d98072dc1dd5121f28ceecb26300e750ce474ba",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-021.view.jsonl.zst",
+        "bytes": 1599,
+        "sha256": "0a21e26f1bf01c3e11da8df3c0001d8a9d390c7b494b54cd682dffaa20079f6a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-raid-021.dump.txt",
+      "bytes": 9332,
+      "sha256": "4beddcce5b2778d11fc75dabfaed1c40411bef96f9aee9d28d97929a510e3a40",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-021.dump.txt.zst",
+        "bytes": 1530,
+        "sha256": "9915c0adcd11c3a763670fa10d7fbac686e2c178a6203f11eb9b33e1a2ebdf10"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-raid-021.tally.json",
+      "bytes": 23339,
+      "sha256": "3a5de2b492f10100312c298a44e44976b81f3e6cf3ed827c75e76ee2472ac8ae",
+      "published": {
+        "path": "lvm-2/lvm-inv-raid-021.tally.json.zst",
+        "bytes": 3162,
+        "sha256": "5579d6c908cab0e2cdaaf27424b7701ba8f4dfdead7a976e6dfe568cceddd1e5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-RAID-021",
+        "path": "/vg/r",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-RAID-021",
+        "paths": [
+          "/vg/r"
+        ],
+        "edit": "rsb:vg/r_rmeta_0:+4=le32:0x00000002 --checksum stale",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/r",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/r",
+            "field": "content",
+            "value": {
+              "sha256": "85f8738771840a54542c4990ef94af7409661c28c67da2ff74458b980b88cfce",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Ignores a feature flag that it does not know: the volume is read. The driver refuses the set.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

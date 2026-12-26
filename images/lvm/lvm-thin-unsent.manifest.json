@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-thin-unsent",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-thin-unsent-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "a1f514d52db846db23bcceb98be7782dd8eecf9cd6f25c9dd0f11008d43e7260",
+      "published": {
+        "path": "lvm-4/lvm-thin-unsent-img0.vhdx.zst",
+        "bytes": 12872,
+        "sha256": "236ada2d69e14a79ae94df10afe60ac4b1a89fa163a2475b5844315b459ce435"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-thin-unsent.view.jsonl",
+      "bytes": 25369,
+      "sha256": "7512fe2f7adeb44a5c65fea707a6c7683b1dc7c711c31767fc03446ff0dfaddb",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-thin-unsent.view.jsonl.zst",
+        "bytes": 2210,
+        "sha256": "57249f0b6d8dd2e4f123fdefe2af634bf5bf41c0e9914d74b6356102185cecf8"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-thin-unsent.dump.txt",
+      "bytes": 6334,
+      "sha256": "e261843e79e1e30c1d6490255a78bf3cf2396cec49997e7301cd6ccbf89a5fd5",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-thin-unsent.dump.txt.zst",
+        "bytes": 1951,
+        "sha256": "fc803c6957640f9a985fcf5d48189097d3e0e6a36455fe2772034928cb8f7452"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-thin-unsent.tally.json",
+      "bytes": 25626,
+      "sha256": "c4e82c458b50569019007831345c371ea20b9bc4d5d0b4a22a6067d0d5df6a09",
+      "published": {
+        "path": "lvm-4/lvm-thin-unsent.tally.json.zst",
+        "bytes": 3864,
+        "sha256": "048ad4df89a6a7a4ec0a0f5d5a748a098a3b35f85d6b42d38e1389acceda23d5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-THIN-069",
+        "path": "/main/thin-069.new",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-THIN-069",
+        "path": "/main/thin-069.new",
+        "field": "lvm:lv_permissions",
+        "value": "writeable"
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-THIN-069",
+        "paths": [
+          "/main/thin-069.new"
+        ],
+        "holds": "lvm:seg.type=thin-pool & lvm:seg.message>0",
+        "result": "error-on-access",
+        "basis": "defined",
+        "mistake": "Refuses the pool for the key, or applies the message that was never sent and shows thin-069.new as a volume that reads.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

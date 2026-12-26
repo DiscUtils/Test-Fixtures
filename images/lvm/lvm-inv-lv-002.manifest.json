@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-lv-002",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-lv-002-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "f128ba11c5574889eb27c93d9b98202a22345d086ea8c3ebbe259573337e80b8",
+      "published": {
+        "path": "lvm-1/lvm-inv-lv-002-img0.vhdx.zst",
+        "bytes": 33224,
+        "sha256": "9e09ccb2d38046cc128ea4f5c9ae971d54cd29cc0eaf000fa3469f9f34faadd7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-lv-002.view.jsonl",
+      "bytes": 14975,
+      "sha256": "bac03e0e39a45b7ce7b9cd357b26b7b59bd85903aa89b767467167d6ba69bd0f",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-1/lvm-inv-lv-002.view.jsonl.zst",
+        "bytes": 1814,
+        "sha256": "a02a1164b45a3cc19b56104c6dffddff4233a80a14153be8182ffaf8e00c970b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-lv-002.dump.txt",
+      "bytes": 5382,
+      "sha256": "988546e1a05b2e5e6aac1f364b4c02ae997207d1b41b03d1edce32184e06c434",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-1/lvm-inv-lv-002.dump.txt.zst",
+        "bytes": 1606,
+        "sha256": "aabe58c0e77159272af6aed0ff08de2c55005479350fa19b264c63a77f9b9c10"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-lv-002.tally.json",
+      "bytes": 14053,
+      "sha256": "f2d6cd497de8675469feda7f9ae5cdec6de5cba3d3e1d00ee1d820da15e59908",
+      "published": {
+        "path": "lvm-1/lvm-inv-lv-002.tally.json.zst",
+        "bytes": 2424,
+        "sha256": "11621418ccb5d7aa38a53061a8babbf8ab417d4285bad5b27b126f7b385166f5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-LV-002",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-LV-002",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_size",
+        "value": 1044480
+      },
+      {
+        "case": "LVM-INV-LV-002",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_used_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-LV-002",
+        "path": "/vg",
+        "field": "lvm:vg_mda_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-LV-002",
+        "path": "/vg",
+        "field": "lvm:vg_mda_used_count",
+        "value": 2
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-LV-002",
+        "volume": true,
+        "edit": "lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): logical_volumes/lv0/segment2/start_extent = start_extent = 20 -> start_extent = 21; lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv1): logical_volumes/lv0/segment2/start_extent = start_extent = 20 -> start_extent = 21",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Takes the newest text, in the first area, although there is a gap between two segments of a volume: there the volumes a and b have each other's extents. The driver takes the text of the second area.",
+        "proven": true
+      }
+    ]
+  }
+}

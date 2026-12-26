@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-vdo-165",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-vdo-165-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 28311552,
+      "sha256": "a22e51fd287b0eeae4d3e15899f3d084805e69decf7ad2d5d772d7c7e702a82e",
+      "published": {
+        "path": "lvm-3/lvm-inv-vdo-165-img0.vhdx.zst",
+        "bytes": 459015,
+        "sha256": "6e8c90261fb2292c3d4d88ed6e208036b6ca340287c76f5d0d82b4aec2e2cdc1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-vdo-165.view.jsonl",
+      "bytes": 14958,
+      "sha256": "69bbac7808abc91d506a13742d63112571a819cda1dcf9628942e8df6acc7397",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-3/lvm-inv-vdo-165.view.jsonl.zst",
+        "bytes": 2018,
+        "sha256": "de6c902916e3537a93ca2d088d79c438485ce222f80f44568d6de0e301d4798b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-vdo-165.dump.txt",
+      "bytes": 4909,
+      "sha256": "526601763331e3068ae7f34f8e21f1c82cd30c3c0cc1a9b9c86c30c247406a6f",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-3/lvm-inv-vdo-165.dump.txt.zst",
+        "bytes": 1811,
+        "sha256": "c26aea2a7274782d26d6de49cb14c58f59ca7c74d8d07cff81fa8f7ddeddd660"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-vdo-165.tally.json",
+      "bytes": 21617,
+      "sha256": "1fd4f4187ab865935848a1364bd577a28c85b63c7827922ee54b7b5d306ff4c0",
+      "published": {
+        "path": "lvm-3/lvm-inv-vdo-165.tally.json.zst",
+        "bytes": 3746,
+        "sha256": "8bc730e94523607147601154f0048d521b0b7b8b12e0ab47f85996d1b0c6b81e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-VDO-165",
+        "volume": true,
+        "edit": "recovery_journal_state_7_0 of the super block of the vdo volume (super block bytes 265:24): journal_start = le64: the highest journal block sequence_number on the base plus 1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "The first 4 MiB were overwritten, and only the recovery journal knows the newer blocks. Replays a journal that ends before the block at which the super block says it starts. The driver finds no entry, and all of these blocks are older.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-vdo-slab-sizes",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-vdo-slab-sizes-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 35651584,
+      "sha256": "ef0db068370b8aa471fe8fdd0b719a40b879f32c359d56dfc1e8f02b107cbfec",
+      "published": {
+        "path": "lvm-4/lvm-vdo-slab-sizes-img0.vhdx.zst",
+        "bytes": 21961,
+        "sha256": "3f578f0e15f8aedf555087a0d8f9cb01de09e6e868b03984008b2d8e3ff4fff8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-vdo-slab-sizes.view.jsonl",
+      "bytes": 24750,
+      "sha256": "8501ad49bd5806eac6edea777912ac68c0a20c29977781818622795d0b48c515",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-4/lvm-vdo-slab-sizes.view.jsonl.zst",
+        "bytes": 2354,
+        "sha256": "30b2ab54152293f986b4079059b8e6ac062318b6ec5d006504637919b6c082d5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-vdo-slab-sizes.dump.txt",
+      "bytes": 6993,
+      "sha256": "510120ab1d8f232a294c418c4046761200050efc6423bd9a7962f39bfa350d91",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-4/lvm-vdo-slab-sizes.dump.txt.zst",
+        "bytes": 2121,
+        "sha256": "ef972be2dbb623cd57b2afb9f943c56b522a01933a4235683a081176267a9797"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-vdo-slab-sizes.tally.json",
+      "bytes": 30873,
+      "sha256": "37464b64d26f0df983b9c9c345d668f8e498f624593b6051399b542fb9620ebc",
+      "published": {
+        "path": "lvm-4/lvm-vdo-slab-sizes.tally.json.zst",
+        "bytes": 4288,
+        "sha256": "ca975361e2e69a821b7babc50f6508050f16d54be3b203fbd9e260562f5f595e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-VDO-005",
+        "path": "/main/vdo-005_pool",
+        "field": "lvm:lv_permissions",
+        "value": "writeable"
+      },
+      {
+        "case": "LVM-VDO-005",
+        "path": "/main/vdo-005.default_pool",
+        "field": "lvm:lv_permissions",
+        "value": "writeable"
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VDO-005",
+        "volume": true,
+        "holds": "lvm:set.seg.vdo-pool.sizes.default & lvm:set.seg.vdo-pool.sizes.other",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses other sizes than the defaults; or counts the slabs with a fixed slab size of 2 GiB, finds none in the pool with 256 MiB slabs, and rejects its valid block numbers.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

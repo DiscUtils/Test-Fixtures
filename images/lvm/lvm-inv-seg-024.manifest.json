@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-seg-024",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-seg-024-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "0e05e9f99a54905786c77e2967638b8e951271ea987e7cbdb7ab53e8a1348dca",
+      "published": {
+        "path": "lvm-2/lvm-inv-seg-024-img0.vhdx.zst",
+        "bytes": 33291,
+        "sha256": "de16f8e35c3359db78d02afc1866c08083746854072cf25a169ea307f2a5eb60"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-seg-024.view.jsonl",
+      "bytes": 14976,
+      "sha256": "d7832f2361aca57149771829da2842472f918880daedb989491fcc3089fb7df0",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-seg-024.view.jsonl.zst",
+        "bytes": 1816,
+        "sha256": "799e73df85ffcbfd2ddcdde544269f7b12a9ddc96d4bdcabec1b4a49d9d93c62"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-seg-024.dump.txt",
+      "bytes": 5170,
+      "sha256": "5c04b78f547725ebe8bb11fb1b6bde4d7403acf7b29f481c8e5968164118ac5a",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-seg-024.dump.txt.zst",
+        "bytes": 1596,
+        "sha256": "13cd18d145858dbc38589fddfa946d5c4ba83ac94b49dda37737e91984b942a4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-seg-024.tally.json",
+      "bytes": 14056,
+      "sha256": "11261deee3a071f74e41db67bac9005d6d3830caf9748d0c6321408722a19019",
+      "published": {
+        "path": "lvm-2/lvm-inv-seg-024.tally.json.zst",
+        "bytes": 2431,
+        "sha256": "e77bcb1b8beae34f33b7ce8c767d627333a4b8771d23d8c9f4301387b3920e18"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-SEG-024",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-SEG-024",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_size",
+        "value": 1044480
+      },
+      {
+        "case": "LVM-INV-SEG-024",
+        "path": "/@pv0",
+        "field": "lvm:pv_mda_used_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-SEG-024",
+        "path": "/vg",
+        "field": "lvm:vg_mda_count",
+        "value": 2
+      },
+      {
+        "case": "LVM-INV-SEG-024",
+        "path": "/vg",
+        "field": "lvm:vg_mda_used_count",
+        "value": 2
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-SEG-024",
+        "volume": true,
+        "edit": "lvm2_text_metadata of VG vg: logical_volumes/lv0/segment_count = segment_count = 1 -> segment_count = 0; lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1 = segment1 { ... } -> (section removed)",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the newest text, in the first area, although a volume has no segment: there the volumes a and b have each other's extents. The driver takes the text of the second area.",
+        "proven": true
+      }
+    ]
+  }
+}

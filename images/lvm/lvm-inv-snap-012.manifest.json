@@ -1,0 +1,146 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-inv-snap-012",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-inv-snap-012-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "40f676be7275fb2bc715f03c53609ce2a8491821932fd60072a0cdd7c394c0dd",
+      "published": {
+        "path": "lvm-2/lvm-inv-snap-012-img0.vhdx.zst",
+        "bytes": 12722,
+        "sha256": "526a1204f7849e6042d012cf8c3a1030f5e8ae5667ed5634c4170c6d6d4839b7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-inv-snap-012.view.jsonl",
+      "bytes": 10584,
+      "sha256": "5d537d8bd73804410759a263a3fffb971f2cd67e8654287c57cfd5f538680f7d",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-2/lvm-inv-snap-012.view.jsonl.zst",
+        "bytes": 1367,
+        "sha256": "1484afcc41a88d8c2b16f0d6754274101e47d1cbd5f38a48fbba04fc2d85789b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-inv-snap-012.dump.txt",
+      "bytes": 4025,
+      "sha256": "560e7a985f2350291d50a96576dc0ed938af4bed39a07f6fb5a5159580147342",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-2/lvm-inv-snap-012.dump.txt.zst",
+        "bytes": 1424,
+        "sha256": "b5588bf230abee8fecc686bcbc6736cf56625067650cb2c0aeea87f8e1ccea44"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-inv-snap-012.tally.json",
+      "bytes": 14157,
+      "sha256": "a6457d3eafb1a6fd1e43437351aafd25b714727955bb1158a89d762706fc1473",
+      "published": {
+        "path": "lvm-2/lvm-inv-snap-012.tally.json.zst",
+        "bytes": 2519,
+        "sha256": "dda37abc607d030294d516e45f556312ddaf9c1f35ff2b08c82a5d42981537a4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-INV-SNAP-012",
+        "path": "/vg/snap1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INV-SNAP-012",
+        "path": "/vg/origin",
+        "field": "content",
+        "value": {
+          "sha256": "b746843b4cf0f7c46608a539e0fb0480dda6c7deeacb0d3156041f06ad752941",
+          "holes": []
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-INV-SNAP-012",
+        "paths": [
+          "/vg/snap1"
+        ],
+        "edit": "snapshot_disk_header of the snapshot LV snap1: magic = le32:0x00000001",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/snap1",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/snap1",
+            "field": "content",
+            "value": {
+              "sha256": "cf10c08b183b289779ac6d01da85d75e187f33baced03729556085326651679c",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Takes a store with another magic for an empty one: the first 16 KiB of the snapshot come out as the origin's new bytes. The driver refuses the snapshot.",
+        "proven": true
+      }
+    ]
+  }
+}
