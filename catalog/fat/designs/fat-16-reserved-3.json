@@ -1,0 +1,160 @@
+{
+ "slug": "fat-16-reserved-3",
+ "purpose": "FAT16 whose first FAT lies behind 3 reserved sectors.",
+ "seed": "fat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "16",
+   "-s",
+   "4",
+   "-a",
+   "-R",
+   "3",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ],
+   "case": [
+    "FAT-BPB-005"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "6244"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "2048",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "40967"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "2049"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-BPB-005": "looks for the first FAT behind the boot sector; takes a FAT12/16 volume only with one reserved sector (reserved-is-1: free 8124 for 8126; reserved-1-on-16: no volume)"
+ }
+}

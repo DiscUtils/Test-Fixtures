@@ -1,0 +1,202 @@
+{
+ "slug": "fat-12-entry-over-sectors-4096",
+ "purpose": "A FAT12 entry of which one half lies in the next sector of 4096 bytes.",
+ "seed": "fat",
+ "configuration": {
+  "size": "12000K",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "12",
+   "-S",
+   "4096",
+   "-s",
+   "1",
+   "-r",
+   "512",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "12388"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "12288"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "4096",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "81927"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "4097"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/STRADDLE.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/STRADDLE.BIN",
+    "--size",
+    "12188"
+   ],
+   "case": [
+    "FAT-TABLE-011"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "move",
+    "/STRADDLE.BIN",
+    "2",
+    "2735"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-TABLE-011"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "move",
+    "/STRADDLE.BIN",
+    "1",
+    "2730"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-TABLE-011"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-TABLE-011": "reads a FAT12 entry in the last byte of a sector without its second half (fat12-within-sector: STRADDLE.BIN: other data)"
+ }
+}

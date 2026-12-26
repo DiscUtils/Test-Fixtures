@@ -1,0 +1,167 @@
+{
+ "slug": "fat-32-backup-other-oem",
+ "purpose": "The backup boot sector has another OEM name than the boot sector.",
+ "seed": "fat",
+ "configuration": {
+  "size": "40M",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "32",
+   "-s",
+   "1",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "1636"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "1024"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "1536"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "512",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "10247"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "513"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "put",
+    "bpb+3",
+    "4652444f53352e31"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-BPB-050"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-BPB-050": "no reader needs the field: one that takes something from it, or refuses the volume for it, is wrong"
+ }
+}

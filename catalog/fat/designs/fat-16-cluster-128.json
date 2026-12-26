@@ -1,0 +1,217 @@
+{
+ "slug": "fat-16-cluster-128",
+ "purpose": "FAT16 with 128 sectors to a cluster.",
+ "seed": "fat",
+ "configuration": {
+  "size": "320M",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "16",
+   "-s",
+   "128",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ],
+   "case": [
+    "FAT-BPB-003",
+    "FAT-CHAIN-009"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "6244"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "2048",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "40967"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "2049"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/FAT-FILE-021"
+   ],
+   "case": [
+    "FAT-FILE-021"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-FILE-021/A.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-FILE-021/A.DAT",
+    "--size",
+    "65536"
+   ],
+   "case": [
+    "FAT-FILE-021"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-FILE-021/B.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-FILE-021/B.DAT",
+    "--size",
+    "65537"
+   ],
+   "case": [
+    "FAT-FILE-021"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-FILE-021/C.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-FILE-021/C.DAT",
+    "--size",
+    "98304"
+   ],
+   "case": [
+    "FAT-FILE-021"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-BPB-003": "reads the sectors per cluster as a signed byte (cluster-signed: cluster_size 512 for 65536)",
+  "FAT-CHAIN-009": "reads the sectors per cluster as a signed byte (cluster-signed: cluster_size 512 for 65536)",
+  "FAT-FILE-021": "takes the length of the chain for the size of a file (size-from-chain: B.DAT: size 131072 for 65537)"
+ }
+}

@@ -1,0 +1,86 @@
+{
+ "slug": "fat-12-root-17",
+ "purpose": "A root of 17 entries, as mkfs.fat -r makes it: they end inside a sector, and Linux refuses the volume.",
+ "seed": "fat",
+ "configuration": {
+  "size": "1440K",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "12",
+   "-r",
+   "32",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "read_only": true
+ },
+ "source": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/A long name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/A long name.txt",
+    "--size",
+    "700"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "argv": [
+    "mcopy",
+    "-i",
+    "$IMG",
+    "$SRC/README.TXT",
+    "$SRC/A long name.txt",
+    "::"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "bpb+root_entries",
+    "17"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-ROOT-015"
+   ]
+  }
+ ],
+ "refuses": true,
+ "shows": {
+  "FAT-ROOT-015": "rounds the root's sectors up (root-entries-rounded-up: a volume that is none, with 2 names in it)"
+ }
+}

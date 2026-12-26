@@ -1,0 +1,132 @@
+{
+ "slug": "fat-32-root-deleted-then-end",
+ "purpose": "A root whose first entry is deleted and whose second is the end marker, before live entries and slots.",
+ "seed": "fat",
+ "configuration": {
+  "size": "40M",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "32",
+   "-s",
+   "1",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "read_only": true
+ },
+ "source": [
+  {
+   "argv": [
+    "touch",
+    "$SRC/X.TXT"
+   ],
+   "case": [
+    "FAT-DIR-019"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$SRC/Y.TXT"
+   ],
+   "case": [
+    "FAT-DIR-019"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$SRC/Long file name.txt"
+   ],
+   "case": [
+    "FAT-DIR-019"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "argv": [
+    "mcopy",
+    "-i",
+    "$IMG",
+    "$SRC/X.TXT",
+    "::"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-019"
+   ]
+  },
+  {
+   "argv": [
+    "mcopy",
+    "-i",
+    "$IMG",
+    "$SRC/Y.TXT",
+    "::"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-019"
+   ]
+  },
+  {
+   "argv": [
+    "mcopy",
+    "-i",
+    "$IMG",
+    "$SRC/Long file name.txt",
+    "::"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-019"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "put",
+    "root+0",
+    "e5"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-019"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "put",
+    "root+32",
+    "00"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-019"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-DIR-019": "reads on behind the end marker of a folder (zero-is-free: shows Long file name.txt)"
+ },
+ "content": {
+  "/X.TXT": null,
+  "/Y.TXT": null,
+  "/Long file name.txt": null
+ }
+}

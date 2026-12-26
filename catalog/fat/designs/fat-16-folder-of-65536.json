@@ -1,0 +1,93 @@
+{
+ "slug": "fat-16-folder-of-65536",
+ "purpose": "A folder of 65536 slots on FAT16, 4096 clusters of 512 bytes.",
+ "seed": "fat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "16",
+   "-s",
+   "1",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/BIG"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "grow",
+    "/BIG",
+    "4095"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-010"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "rows",
+    "/BIG:2",
+    "2",
+    "65535",
+    "F%07d.TXT"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-010"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "erase",
+    "/BIG:20",
+    "32750"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-010"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "erase",
+    "/BIG:32775",
+    "32750"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-010"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-DIR-010": "counts the entries of a folder in 16 bits (dir-slots-16-bits: BIG: error no . and .. for None)"
+ }
+}

@@ -1,0 +1,103 @@
+{
+ "slug": "fat-12-folder-deleted-kept",
+ "purpose": "A deleted folder whose entry and clusters are as they were: only the first byte of its name is gone.",
+ "seed": "fat",
+ "configuration": {
+  "size": "1440K",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "12",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/FAT-DIR-004"
+   ],
+   "case": [
+    "FAT-DIR-004"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/FAT-DIR-004/D1"
+   ],
+   "case": [
+    "FAT-DIR-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-DIR-004/D1/INSIDE.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-DIR-004/D1/INSIDE.TXT",
+    "--size",
+    "504"
+   ],
+   "case": [
+    "FAT-DIR-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-DIR-004/STAYS.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-DIR-004/STAYS.TXT",
+    "--size",
+    "505"
+   ],
+   "case": [
+    "FAT-DIR-004"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "delete",
+    "/cases/FAT-DIR-004/D1",
+    "--keep"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-DIR-004"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "checker word of FAT-DIR-004: fix-no-loss",
+   "reason": "the folder was deleted before; fsck.fat makes its clusters a file of the root, and takes nothing from the case's folder"
+  }
+ ],
+ "shows": {
+  "FAT-DIR-004": "shows deleted entries (deleted-shown: shows \u03c31)"
+ },
+ "content": {
+  "/cases/FAT-DIR-004/D1/INSIDE.TXT": null
+ }
+}

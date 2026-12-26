@@ -1,0 +1,232 @@
+{
+ "slug": "fat-inv-lfn-004-b0",
+ "purpose": "The short entry behind a long name begins with 0: the folder ends there.",
+ "seed": "fat",
+ "configuration": {
+  "size": "1440K",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "12",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "1636"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "1024"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "1536"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "512",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "10247"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "513"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/FAT-INV-LFN-004"
+   ],
+   "case": [
+    "FAT-INV-LFN-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-INV-LFN-004/BEFORE.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-INV-LFN-004/BEFORE.TXT",
+    "--size",
+    "300"
+   ],
+   "case": [
+    "FAT-INV-LFN-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-INV-LFN-004/LongFileName14",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-INV-LFN-004/LongFileName14",
+    "--size",
+    "700"
+   ],
+   "case": [
+    "FAT-INV-LFN-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-INV-LFN-004/AFTER.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-INV-LFN-004/AFTER.TXT",
+    "--size",
+    "400"
+   ],
+   "case": [
+    "FAT-INV-LFN-004"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "put",
+    "entry:/cases/FAT-INV-LFN-004/LongFileName14+0",
+    "00"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-INV-LFN-004"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "checker word of FAT-INV-LFN-004: fix-no-loss",
+   "reason": "fsck.fat takes away slots that the driver does not show, and makes the clusters of the file that the break took a file of the root"
+  }
+ ],
+ "shows": {
+  "FAT-INV-LFN-004": "reads on behind the end marker of a folder; lists a set of slots without a short entry as an empty file (zero-is-free: shows AFTER.TXT; orphan-set-shown: shows LongFileName14)"
+ },
+ "content": {
+  "/cases/FAT-INV-LFN-004/LongFileName14": null,
+  "/cases/FAT-INV-LFN-004/AFTER.TXT": null
+ }
+}

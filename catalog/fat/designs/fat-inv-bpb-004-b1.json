@@ -1,0 +1,216 @@
+{
+ "slug": "fat-inv-bpb-004-b1",
+ "purpose": "The volume says that it has three FATs and holds two: the root is looked for in the data area, where an old folder lies.",
+ "seed": "fat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "16",
+   "-s",
+   "4",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "6244"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "2048",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "40967"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "2049"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "entry",
+    "cluster:2+0",
+    "OLDFILE TXT",
+    "0x20",
+    "13",
+    "500"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-INV-BPB-004"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "fill",
+    "cluster:2+32",
+    "32",
+    "0"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-INV-BPB-004"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "bpb+fats",
+    "3"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-INV-BPB-004"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-INV-BPB-004": "looks for the data behind two FATs (fats-is-2: clusters 8167 for 8159)"
+ },
+ "content": {
+  "/OLDFILE.TXT": [
+   {
+    "offset": 0,
+    "length": 500,
+    "kind": "other",
+    "what": "what the edit of the image left there: 0000000000001000 1445aac4 /PIECES2.BIN",
+    "sha256": "83fbaa3bb8cf5fc0994ce7dd5240d348b36df5becb7062271463851a1a9387f6"
+   }
+  ],
+  "/README.TXT": null,
+  "/Long folder name/A long file name.txt": null,
+  "/Long folder name/Second folder/DEEP.BIN": null,
+  "/EMPTY.TXT": null,
+  "/PIECES1.BIN": null,
+  "/PIECES2.BIN": null,
+  "/BIG.BIN": null,
+  "/After the big one.data": null
+ }
+}

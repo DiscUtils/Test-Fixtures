@@ -1,0 +1,384 @@
+{
+ "slug": "fat-16-rename-stopped",
+ "purpose": "FAT16: a rename that stopped half way: the old and the new entry name one chain.",
+ "seed": "fat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "16",
+   "-s",
+   "4",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "6244"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "2048",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "40967"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "2049"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/FAT-CHAIN-034"
+   ],
+   "case": [
+    "FAT-CHAIN-034"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-CHAIN-034/OLD.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-CHAIN-034/OLD.TXT",
+    "--size",
+    "8183"
+   ],
+   "case": [
+    "FAT-CHAIN-034"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/FAT-CHAIN-034/NEW.TXT"
+   ],
+   "case": [
+    "FAT-CHAIN-034"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "start",
+    "/cases/FAT-CHAIN-034/NEW.TXT",
+    "clus:/cases/FAT-CHAIN-034/OLD.TXT:0"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-034"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-CHAIN-034/NEW.TXT+size",
+    "8183"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-034"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/FAT-CHAIN-035"
+   ],
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-CHAIN-035/ONE.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-CHAIN-035/ONE.TXT",
+    "--size",
+    "1500"
+   ],
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/FAT-CHAIN-035/TWO.TXT"
+   ],
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "start",
+    "/cases/FAT-CHAIN-035/TWO.TXT",
+    "clus:/cases/FAT-CHAIN-035/ONE.TXT:0"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-CHAIN-035/ONE.TXT+size",
+    "1500"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-CHAIN-035/ONE.TXT+attr",
+    "0x20"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-CHAIN-035/ONE.TXT+date",
+    "0x5821"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-CHAIN-035/ONE.TXT+time",
+    "0x6000"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-CHAIN-035/TWO.TXT+size",
+    "700"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-CHAIN-035/TWO.TXT+attr",
+    "0x21"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-CHAIN-035/TWO.TXT+date",
+    "0x5821"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-CHAIN-035/TWO.TXT+time",
+    "0x5000"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-CHAIN-035"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-CHAIN-034": "both names give the same bytes: a reader that takes the second for damage shows less (shared-refused: NEW.TXT: error a cluster of two files for None)",
+  "FAT-CHAIN-035": "two entries of one chain with their own size, attributes and time: a reader that keeps one record for a first cluster shows one of them twice (keyed-by-first-cluster: TWO.TXT: size 1500 for 700)"
+ },
+ "content": {
+  "/cases/FAT-CHAIN-035/TWO.TXT": [
+   {
+    "offset": 0,
+    "length": 700,
+    "kind": "content",
+    "identity": "/cases/FAT-CHAIN-035/ONE.TXT"
+   }
+  ],
+  "/cases/FAT-CHAIN-034/NEW.TXT": [
+   {
+    "offset": 0,
+    "length": 8183,
+    "kind": "content",
+    "identity": "/cases/FAT-CHAIN-034/OLD.TXT"
+   }
+  ]
+ }
+}

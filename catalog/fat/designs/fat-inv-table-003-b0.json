@@ -1,0 +1,217 @@
+{
+ "slug": "fat-inv-table-003-b0",
+ "purpose": "The FAT has 2^32 entries: a count of 32 bits is 0. An old folder lies where the root is looked for.",
+ "seed": "fat",
+ "configuration": {
+  "size": "136314891K",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "32",
+   "-s",
+   "1",
+   "-a",
+   "-R",
+   "33",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "1636"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "1024"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "1536"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "512",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "10247"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "513"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "entry",
+    "sector:67108897+0",
+    "OLDFILE TXT",
+    "0x20",
+    "15",
+    "500"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-INV-TABLE-003"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "fill",
+    "sector:67108897+32",
+    "32",
+    "0"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-INV-TABLE-003"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "bpb+fat_length32",
+    "33554432"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-INV-TABLE-003"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-INV-TABLE-003": "holds the length of a FAT in bytes in 32 bits (fat-bytes-32-bit: no volume)"
+ },
+ "content": {
+  "/OLDFILE.TXT": [
+   {
+    "offset": 0,
+    "length": 500,
+    "kind": "zero"
+   }
+  ],
+  "/README.TXT": null,
+  "/Long folder name/A long file name.txt": null,
+  "/Long folder name/Second folder/DEEP.BIN": null,
+  "/EMPTY.TXT": null,
+  "/PIECES1.BIN": null,
+  "/PIECES2.BIN": null,
+  "/BIG.BIN": null,
+  "/After the big one.data": null
+ }
+}

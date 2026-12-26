@@ -1,0 +1,394 @@
+{
+ "change_points": [
+  {
+   "id": "CP-OEM",
+   "change_key": "mkfs boot sector OEM name (BS_OEMName): 'mkdosfs' -> 'mkfs.fat'",
+   "kind": "new default",
+   "what": "mkdosfs wrote OEM name 'mkdosfs'; since the rename to mkfs.fat it writes 'mkfs.fat' (Atari 'kdosf' unchanged).",
+   "past_cases": [],
+   "current_cases": [
+    "FAT-BOOT-005"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "23056a89"
+   ],
+   "at": [
+    "dosfstools v3.0.18"
+   ],
+   "older_form": [
+    {
+     "from": "dosfstools v2.11",
+     "to": "dosfstools v3.0.17",
+     "writer": "mkdosfs"
+    }
+   ],
+   "notes": "v2.11 mkdosfs/mkdosfs.c:810 strcpy(bs.system_id,\"mkdosfs\"); v3.0.18 src/mkfs.fat.c:749 \"mkfs.fat\"; rename commit ea8f712."
+  },
+  {
+   "id": "CP-ALIGN",
+   "change_key": "mkfs alignment of reserved/FAT/root/data to cluster size: default on at 3.0.8, FAT32 alignment dropped 3.0.20, reinstated 4.0",
+   "kind": "new default",
+   "what": "Before 3.0.8 mkdosfs did not align structures to the cluster size; 247ba06 (3.0.8) aligns by default; 17c956c (3.0.20) dropped FAT32 alignment; 5571d29 (4.0) reinstated it. v4.2 also aligns the root directory (RootEntCnt rounding).",
+   "past_cases": [],
+   "current_cases": [
+    "FAT-TABLE-006",
+    "FAT-TABLE-009",
+    "FAT-BPB-005",
+    "FAT-BPB-038"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "f0244c99",
+    "fac31a2c",
+    "bd4dab01",
+    "2be68e21"
+   ],
+   "at": [
+    "dosfstools v3.0.8",
+    "dosfstools v3.0.20",
+    "dosfstools v4.0"
+   ],
+   "older_form": [
+    {
+     "from": "dosfstools v2.11",
+     "to": "dosfstools v3.0.7",
+     "writer": "mkdosfs"
+    },
+    {
+     "from": "dosfstools v3.0.20",
+     "to": "dosfstools v3.0.28",
+     "writer": "mkdosfs (FAT32 unaligned)"
+    }
+   ],
+   "areas": [
+    "FAT-TABLE",
+    "FAT-BPB"
+   ],
+   "area_reason": "alignment moves the reserved size, FAT length and data start (TABLE) and the root entry count (BPB)",
+   "notes": "commits 247ba06 (v3.0.8), 62f806a root dir (v3.0.8), 17c956c (v3.0.20), 5571d29 (v4.0)."
+  },
+  {
+   "id": "CP-CLUSTERLIM",
+   "change_key": "mkfs cluster-count limits: FAT12/FAT16 threshold 4085 -> 4087 (4085/4086 refused), MAX_CLUST_32 and FAT32 below 65525",
+   "kind": "new default",
+   "what": "c01f78b (v4.2) replaced FAT12_THRESHOLD 4085, MAX_CLUST_16 (1<<16)-16, MAX_CLUST_32 (1<<28)-16 and MIN_CLUST_32 65529 with MAX_CLUST_12 4084, MIN_CLUST_16 4087, MAX_CLUST_16 65524, MIN_CLUST_32 65525, MAX_CLUST_32 268435446; the volumes mkfs produces at the boundaries differ.",
+   "past_cases": [],
+   "current_cases": [
+    "FAT-BPB-019",
+    "FAT-BPB-021",
+    "FAT-BPB-045",
+    "FAT-CHAIN-003",
+    "FAT-BPB-022"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "ed551288",
+    "3ab3e396",
+    "0d17e31b",
+    "ff847851",
+    "818bc99f",
+    "2e5a9fe6"
+   ],
+   "at": [
+    "dosfstools v4.2"
+   ],
+   "older_form": [
+    {
+     "from": "dosfstools v2.11",
+     "to": "dosfstools v4.1",
+     "writer": "mkdosfs/mkfs.fat"
+    }
+   ],
+   "areas": [
+    "FAT-BPB",
+    "FAT-CHAIN"
+   ],
+   "area_reason": "the cluster-count limits decide the FAT type in the BPB and the chain end values of the table",
+   "notes": "src/mkfs.fat.c at v4.2 vs v4.1; commit c01f78b."
+  },
+  {
+   "id": "CP-BKBOOT",
+   "change_key": "mkfs.fat FAT32 BPB_BkBootSec default location and backup FSInfo copy",
+   "kind": "new default",
+   "what": "3cca83a fixed the location of the FAT32 backup boot sector (6, reserved-2, reserved-1 or 0 by reserved count and FSInfo sector) and da36707 writes the backup info sector after it (v4.2).",
+   "past_cases": [],
+   "current_cases": [
+    "FAT-BPB-034",
+    "FAT-BPB-035",
+    "FAT-BPB-036",
+    "FAT-FSINFO-015"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "6a4d7394",
+    "ce45aac3",
+    "39ed7dd7",
+    "72ecb586"
+   ],
+   "at": [
+    "dosfstools v4.2"
+   ],
+   "older_form": [
+    {
+     "from": "dosfstools v2.11",
+     "to": "dosfstools v4.1",
+     "writer": "mkdosfs/mkfs.fat"
+    }
+   ],
+   "areas": [
+    "FAT-BPB",
+    "FAT-FSINFO"
+   ],
+   "area_reason": "BkBootSec is a BPB field, the backup FSInfo copy is FSInfo content",
+   "notes": "commits 3cca83a, da36707, c5e35e7 (2019-02-17), first in v4.2."
+  },
+  {
+   "id": "CP-LABELDEL",
+   "change_key": "deleted volume-label entry: ATTR_VOLUME cleared (fatlabel --reset)",
+   "kind": "new layout",
+   "what": "0901aa8 (v4.2): removing the label clears ATTR_VOLUME on the 0xE5 entry; older dosfslabel left 0xE5 with attr 0x08.",
+   "past_cases": [],
+   "current_cases": [
+    "FAT-LABEL-014",
+    "FAT-LABEL-018"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "bc521281",
+    "f805eed8"
+   ],
+   "at": [
+    "dosfstools v4.2"
+   ],
+   "older_form": [
+    {
+     "from": "dosfstools v3.0.7",
+     "to": "dosfstools v4.1",
+     "writer": "dosfslabel"
+    }
+   ],
+   "notes": "fatlabel path; dosfslabel set the label from 3.0.7 (28708fc is the earliest label fix in that range)."
+  },
+  {
+   "id": "CP-SHORTNAME",
+   "change_key": "linux vfat shortname= default: lower -> mixed",
+   "kind": "new default",
+   "what": "955234755ce4 (v2.6.32): vfat default changed from shortname=lower (DISPLAY_LOWER|CREATE_WIN95) to shortname=mixed (DISPLAY_WINNT|CREATE_WIN95); names created with lower/mixed case are stored differently (NTRes bits vs LFN).",
+   "past_cases": [],
+   "current_cases": [
+    "FAT-SFN-018",
+    "FAT-SFN-020",
+    "FAT-SFN-024"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "15209982",
+    "4919ebee",
+    "4efcfa74"
+   ],
+   "at": [
+    "v2.6.32"
+   ],
+   "older_form": [
+    {
+     "from": "v2.6.12",
+     "to": "v2.6.31",
+     "writer": "linux"
+    }
+   ],
+   "notes": "v2.6.12 fs/fat/inode.c:845 default DISPLAY_LOWER|CREATE_WIN95; v3.0 fs/fat/inode.c:997 WINNT|WIN95."
+  },
+  {
+   "id": "CP-LABELROOT",
+   "change_key": "dosfslabel on a volume without a root label entry: writes the boot label only -> also creates the root entry",
+   "kind": "new layout",
+   "what": "a9fa87e: dosfslabel makes a root label entry where none exists; before, it changed only the boot sector.",
+   "past_cases": [
+    "FAT-LABEL-004"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "dosfstools v3.0.16"
+   ],
+   "older_form": [
+    {
+     "from": "dosfstools v3.0.0",
+     "to": "dosfstools v3.0.15",
+     "writer": "dosfslabel"
+    }
+   ],
+   "areas": [
+    "FAT-LABEL"
+   ],
+   "area_reason": "where the volume label is stored",
+   "notes": "found by audit wave 6"
+  },
+  {
+   "id": "CP-NONAME",
+   "change_key": "mkfs boot sector label (BS_VolLab) without -n: eleven spaces -> 'NO NAME    '",
+   "kind": "new default",
+   "what": "63938f0: without -n the boot sector label is 'NO NAME    ' instead of eleven spaces.",
+   "past_cases": [
+    "FAT-LABEL-009"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "dosfstools v3.0.16"
+   ],
+   "older_form": [
+    {
+     "from": "dosfstools v2.11",
+     "to": "dosfstools v3.0.15",
+     "writer": "mkdosfs"
+    }
+   ],
+   "areas": [
+    "FAT-LABEL"
+   ],
+   "area_reason": "content of BS_VolLab",
+   "notes": "found by audit wave 6"
+  },
+  {
+   "id": "CP-BKBOOT2",
+   "change_key": "mkfs.fat -F 32 -R 2 default BPB_BkBootSec: 1 (over the FSInfo sector) -> 0",
+   "kind": "new default",
+   "what": "3cca83a: with 2 reserved sectors no backup boot sector is written; before, it went over the FSInfo sector.",
+   "past_cases": [
+    "FAT-BPB-057"
+   ],
+   "current_cases": [
+    "FAT-BPB-048"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "dosfstools v4.2"
+   ],
+   "older_form": [
+    {
+     "from": "dosfstools v2.11",
+     "to": "dosfstools v4.1",
+     "writer": "mkdosfs/mkfs.fat"
+    }
+   ],
+   "areas": [
+    "FAT-BPB",
+    "FAT-FSINFO"
+   ],
+   "area_reason": "BkBootSec is a BPB field, the overwritten sector is the FSInfo",
+   "notes": "found by audit wave 6"
+  }
+ ],
+ "not_change_points": [
+  {
+   "candidates": [
+    "76b8db66",
+    "4d4290c0",
+    "8f49949e",
+    "6445b715"
+   ],
+   "reason": "mtools is not a tree in TREES (no release range between cut-off and pinned tag); mtools-side defaults are not surveyed here"
+  },
+  {
+   "candidates": [
+    "d62dc206",
+    "1d675f18",
+    "a688bd9c",
+    "eec4c8c6",
+    "e466adae",
+    "92d11e80",
+    "7d94b140"
+   ],
+   "reason": "FreeDOS kernel/format are not trees in TREES; no cut-off range; observations within one release or banner/version marks"
+  },
+  {
+   "candidates": [
+    "a3142aaa",
+    "00378d0c"
+   ],
+   "reason": "mkfs.fat --mbr is a new feature (5199d68, first in v4.2); older releases did not write it at all: merely new"
+  },
+  {
+   "candidates": [
+    "c7ad58af"
+   ],
+   "reason": "linux dos1xfloppy is a new feature (190a8843ded2, v3.16), merely new"
+  },
+  {
+   "candidates": [
+    "93c83ef2",
+    "c3e82ddf"
+   ],
+   "reason": "sb->s_uuid hook (e2f7dd6e55d2, v6.9) is in-memory only; no on-disk bytes change"
+  },
+  {
+   "candidates": [
+    "bb5d5bbe"
+   ],
+   "reason": "spelling of the numeric-tail option in the source, not an on-disk change"
+  },
+  {
+   "candidates": [
+    "ded4ea15"
+   ],
+   "reason": "FAT_NO_83NAME handling in fsck was added at v3.0.5 (d42a273): a new feature of the checker, no writer's on-disk form changed"
+  },
+  {
+   "candidates": [
+    "ef94d30b"
+   ],
+   "reason": "name-buffer limit for converted long names is unreachable with 20 slots; no on-disk form change found"
+  },
+  {
+   "candidates": [
+    "0f653719",
+    "9dbadff0",
+    "c56a3811",
+    "a9c64787",
+    "67db32df",
+    "8678bf7a"
+   ],
+   "reason": "cross-program differences at the latest releases, not a change between releases"
+  },
+  {
+   "candidates": [
+    "83599464"
+   ],
+   "reason": "FAT32 ceiling differs by program at the latest releases; the dosfstools release change is in CP-CLUSTERLIM"
+  },
+  {
+   "candidates": [
+    "3a72e75c",
+    "237abe26"
+   ],
+   "reason": "fsck.fat reader behaviour (FAT[0] vs FAT_EXTD), no written bytes change"
+  },
+  {
+   "candidates": [
+    "17707758",
+    "156a326b",
+    "d1107b69"
+   ],
+   "reason": "mkfs.fat -r range and floppy defaults: no change between releases identified; alignment effect is in CP-ALIGN"
+  }
+ ],
+ "rejected": [
+  {
+   "candidates": [
+    "f1f8198c",
+    "32551bfd",
+    "4410378a",
+    "572f877e",
+    "f8ca1ad5",
+    "f6c7acde",
+    "429b7fae"
+   ],
+   "reason": "media-vs-FAT[0] and SecPerTrk/NumHeads checks were already gone at the cut-off: linux v2.6.12 fs/fat/inode.c:1101 ('Earlier we checked here that b->secs_track and b->head are nonzero') and :1267 (FAT_FIRST_ENT check in a comment); no release between v2.6.12 and v7.3 changed that."
+  }
+ ]
+}

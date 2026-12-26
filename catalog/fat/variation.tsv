@@ -1,0 +1,684 @@
+object	dimension	class	kind	basis	ids
+directory	members	-	n/a	a directory is a chain of 32-byte entries; its structs belong to directory entry and long name	
+directory	length-count	chain of several clusters, entries continue across the boundary	case	linux fs/fat/dir.c fat_get_entry	FAT-DIR-009
+directory	length-count	directory entries end exactly at the last slot of the last cluster (no 0x00 terminator)	case	linux fs/fat/dir.c fat_get_entry	FAT-DIR-002
+directory	length-count	empty: only . and .. then 0x00	case	linux fs/fat/dir.c fat_dir_empty	FAT-DIR-005
+directory	length-count	entries per cluster with 512-byte one-sector clusters and larger sectors	case	linux fs/fat/dir.c	FAT-DIR-011
+directory	length-count	first cluster above 0xFFFF in '.' and the child's '..'	case	fs/fat/namei_vfat.c	FAT-DIR-028
+directory	length-count	maximum: 65536 entries (2 MiB)	case	fatgen directory limit; linux fs/fat/inode.c FAT_MAX_DIR_SIZE	FAT-DIR-010
+directory	length-count	past the maximum: chain larger than 2 MiB	case	linux fs/fat/inode.c fat_calc_dir_size	FAT-DIR-030
+directory	length-count	typical: entries fit one cluster, size field 0	case	fatgen directory structure; linux fs/fat/inode.c	FAT-DIR-008
+directory	encoding-case	hidden or system entries listed with a leading dot (dotsOK)	case	linux fs/fat/namei_msdos.c	FAT-DIR-020
+directory	encoding-case	minimal entry (name[0] non-zero, rest zero) and all-space name	invariant	dosfstools src/fsck.fat check	FAT-INV-SFN-002
+directory	encoding-case	short name whose first byte is 0x2E but is neither . nor ..	invariant	linux fs/fat/dir.c	FAT-INV-SFN-002
+directory	encoding-case	two entries with the same short name (case-insensitive duplicate), file and directory	invariant	dosfstools src/check.c	FAT-INV-SFN-004
+directory	encoding-case	typical: 8.3 ASCII short names, space padded	case	fatgen directory structure	FAT-DIR-005
+directory	representation	.. of a directory directly under a FAT32 root holds BPB_RootClus instead of 0	case	mtools NEWS; dosfstools src/check.c handle_dot	FAT-DIR-031
+directory	representation	.. of a directory directly under the root holds cluster 0, also on FAT32	case	fatgen directory structure; linux fs/fat/dir.c	FAT-DIR-006
+directory	representation	cluster size and sector size move entries per cluster	case	linux fs/fat/dir.c	FAT-DIR-011
+directory	representation	directory chain not contiguous (clusters out of order)	case	linux fs/fat/cache.c fat_get_cluster	FAT-DIR-022
+directory	representation	first cluster above 0xFFFF on FAT32 (starthi non-zero)	case	linux fs/fat/inode.c fat_get_start	FAT-DIR-014
+directory	representation	starthi non-zero on FAT12/FAT16 (ignored by linux)	case	linux fs/fat/inode.c fat_get_start	FAT-DIR-013
+directory	representation	typical: a chain of data clusters, . own first cluster, .. parent first cluster	case	fatgen directory structure	FAT-DIR-005
+directory	nesting-depth	deep nesting (many levels, no on-disk limit)	case	none: path length is a host limit not on-disk	FAT-DIR-023
+directory	nesting-depth	depth 2 and more, .. points at a non-root parent	case	linux fs/fat/dir.c	FAT-DIR-012
+directory	nesting-depth	subdirectory entry pointing at an ancestor's first cluster (tree loop)	invariant	dosfstools src/check.c	FAT-INV-FILE-005
+directory	nesting-depth	two entries share one first cluster (cross-linked)	invariant	dosfstools src/check.c	FAT-INV-CHAIN-004
+directory	nesting-depth	typical: depth 1 directly under the root	case	fatgen directory structure	FAT-DIR-006
+directory	ordering	. and .. not the first two entries or swapped	invariant	none: treated as corruption	FAT-INV-DIR-002
+directory	ordering	deleted LFN slot skipped	case	linux fs/fat/dir.c	FAT-LFN-008
+directory	ordering	deleted entry in the middle or end before 0x00; scan continues	case	linux fs/fat/dir.c fat__get_entry	FAT-DIR-003
+directory	ordering	deleted entry that was a directory with its chain intact	case	linux fs/fat/dir.c	FAT-DIR-004
+directory	ordering	end marker as last slot of a cluster, live entry in the next	case	fatgen DIR_Name[0]=0	FAT-DIR-029
+directory	ordering	non-zero entries after the 0x00 end marker	case	dosfstools src/check.c	FAT-DIR-001
+directory	ordering	typical: entries in creation order, no sorting	case	fatgen directory structure	FAT-DIR-009
+directory	holes-sparse	deleted entries between live ones (holes in the middle)	case	linux fs/fat/dir.c	FAT-DIR-003
+directory	holes-sparse	deleted entry then 0x00 then LFN-looking bytes in slot 0 of a cluster	case	linux fs/fat/dir.c	FAT-DIR-019
+directory	holes-sparse	typical: no holes, live entries then 0x00	case	linux fs/fat/dir.c	FAT-DIR-001
+directory	holes-sparse	unwritten region after the end marker (cluster tail ignored)	case	linux fs/fat/dir.c	FAT-DIR-001
+directory	version-feature	. and .. with own timestamps and attributes (readers must not use them)	case	linux fs/fat/dir.c	FAT-DIR-007
+directory	version-feature	DOS/mkdosfs . and .. times all equal vs Windows . and .. times	case	fatgen; mkfs.fat	FAT-DIR-017
+directory	version-feature	FreeDOS creation time equals write time	case	freedos kernel fatfs.c	FAT-DIR-021
+directory	version-feature	entry size field of a subdirectory is 0; non-zero size set by a writer	case	linux fs/fat/inode.c	FAT-DIR-008
+directory	version-feature	link count of a directory computed from subdirectory entries plus 2	case	linux fs/fat/inode.c fat_subdirs	FAT-DIR-018
+directory	version-feature	typical: FAT12, FAT16 and FAT32 as a variant of the same form	case	rules.md section 7	FAT-DIR-005
+directory	redundancy	. or .. disagrees with the real cluster	invariant	dosfstools src/check.c	FAT-INV-DIR-003
+directory	redundancy	empty file vs empty first cluster field disagree (size 0 with chain)	case	linux fs/fat/inode.c	FAT-DIR-015
+directory	redundancy	typical: . agrees with own first cluster and .. with the parent	case	fatgen directory structure	FAT-DIR-005
+directory	damage-interrupted	'.' or '..' without the directory bit	invariant	fs/fat/dir.c; check.c	FAT-INV-DIR-009
+directory	damage-interrupted	. and .. missing, first entry a normal name	invariant	dosfstools src/check.c	FAT-INV-DIR-002
+directory	damage-interrupted	. or .. in the root directory	invariant	dosfstools src/check.c	FAT-INV-DIR-001
+directory	damage-interrupted	FAT32 starthi bits 28 to 31 set	invariant	dosfstools src/check.c	FAT-INV-DIR-007
+directory	damage-interrupted	chain ends in a bad or free cluster before the end marker	invariant	dosfstools src/check.c	FAT-INV-DIR-008
+directory	damage-interrupted	chain loops back	invariant	dosfstools src/check.c	FAT-INV-DIR-005
+directory	damage-interrupted	first cluster 0 on a non-root directory	invariant	dosfstools src/check.c	FAT-INV-DIR-006
+directory	damage-interrupted	first cluster out of range, bad or reserved	invariant	dosfstools src/check.c	FAT-INV-DIR-007
+directory	damage-interrupted	interrupted mkdir: directory cluster allocated but all zero	invariant	none: treated as corruption	FAT-INV-DIR-002
+directory	damage-interrupted	most entries bad, whole directory dropped	invariant	dosfstools src/check.c	FAT-INV-SFN-002
+directory	damage-interrupted	subdirectory entry with non-zero DIR_FileSize	invariant	dosfstools src/check.c	FAT-INV-DIR-004
+directory	damage-interrupted	typical: undamaged directory, . and .. present, no interrupted mkdir	case	none: undamaged state	FAT-DIR-005
+directory	damage-interrupted	volume-label entry inside a subdirectory	case	dosfstools src/check.c	FAT-ATTR-009
+directory entry	members	8 FAT Directory Structure / Directory Entry Structure, dosfstools:DIR_ENT, dosfstools:msdos_dir_entry, freedos-kernel:dirent, msdos_dir_entry, mtools:directory	n/a	struct anchors (struct-fields.tsv); rules.md section 6	
+directory entry	length-count	creation tenths byte 0, 100 and 199 (valid)	case	linux fs/fat/misc.c	FAT-TIME-007
+directory entry	length-count	creation tenths byte 200 to 255 (past the limit)	case	fatgen DIR_CrtTimeTenth	FAT-TIME-007
+directory entry	length-count	date or time fields past their widths (month 0 or 13 to 15, day 0, hour 24 to 31, minute 60 to 63, seconds field 30, 31)	case	fatgen date format; linux fs/fat/misc.c	FAT-TIME-013,FAT-TIME-006
+directory entry	length-count	file size 0 with first cluster 0, and size 0 with first cluster non-zero	case	linux fs/fat/inode.c fat_fill_inode	FAT-DIR-015,FAT-FILE-001
+directory entry	length-count	file size 0xFFFFFFFF, the largest representable (4 GiB - 1)	case	fatgen DIR_FileSize	FAT-FILE-016
+directory entry	length-count	first cluster above 0xFFFF on FAT32 (starthi non-zero)	case	linux fs/fat/inode.c fat_get_start	FAT-DIR-014
+directory entry	length-count	first cluster out of range (above the last cluster, 1, bad or reserved value)	invariant	dosfstools src/check.c	FAT-INV-DIR-007,FAT-INV-FILE-002
+directory entry	length-count	first cluster past 28 bits (starthi bits 12-15 set)	out-of-limit	linux fs/fat/fatent.c MAX_FAT32 mask	FAT-INV-DIR-007
+directory entry	length-count	name field with a space inside the base or extension	case	fatgen DIR_Name	FAT-SFN-006
+directory entry	length-count	root label entry of 11 characters and of 1 character	case	fatgen DIR_Name label	FAT-LABEL-006
+directory entry	length-count	shortest name: one-character base and one-character extension	case	fatgen DIR_Name	FAT-SFN-005
+directory entry	length-count	size beyond what the volume can hold (chain shorter than size)	invariant	dosfstools src/check.c	FAT-INV-FILE-003
+directory entry	length-count	time of day at both ends: 00:00:00 and 23:59:58	case	fatgen DIR_WrtTime	FAT-TIME-014
+directory entry	length-count	typical: 8.3 name, base 1 to 8 and extension 0 to 3 characters, space padded	case	fatgen DIR_Name	FAT-SFN-003,FAT-SFN-004
+directory entry	length-count	write date at the 1980-01-01 minimum and the 2107-12-31 maximum (year field 0 and 127)	case	fatgen date format	FAT-TIME-001,FAT-TIME-003
+directory entry	encoding-case	DEL byte 0x7F in a short name	invariant	dosfstools check.c bad_name	FAT-INV-SFN-002
+directory entry	encoding-case	DOS device names	case	kernel:kernel/dosfns.c:1379-1383	FAT-SFN-045
+directory entry	encoding-case	byte 0x7F in a short name	case	linux fs/fat/namei_vfat.c to_shortname_char	FAT-SFN-043
+directory entry	encoding-case	byte 0x80 or above that is no double-byte lead byte	case	linux:fs/nls/nls_cp950.c:9446-9455 char2uni	FAT-SFN-040
+directory entry	encoding-case	byte with no mapping in the code page, read as ?	case	linux fs/nls	FAT-SFN-013
+directory entry	encoding-case	bytes 0x80 to 0xFF as single-byte OEM characters (code page not recorded)	case	linux fs/fat/dir.c; fs/nls	FAT-SFN-012,FAT-SFN-030
+directory entry	encoding-case	case bit on a base with a double-byte pair	case	fs/fat/dir.c fat_short2lower_uni	FAT-SFN-035
+directory entry	encoding-case	case bit on bytes 0x80-0xFF that are upper-case letters in the code page	case	fs/fat/dir.c fat_short2lower_uni	FAT-SFN-036
+directory entry	encoding-case	case bits of the NT reserved byte: base lower 0x08, extension lower 0x10, both, on a field with no extension or no letters	case	linux fs/fat/dir.c; fatgen DIR_NTRes	FAT-SFN-018,FAT-SFN-019,FAT-SFN-020,FAT-SFN-021
+directory entry	encoding-case	case bits with an LFN present, or a mixed-case 8.3 name that needs an LFN	case	linux fs/fat/dir.c	FAT-SFN-022,FAT-SFN-024
+directory entry	encoding-case	characters fatgen forbids, a space or control lead byte, an all-space name, a blank base with an extension	invariant	fatgen DIR_Name	FAT-INV-SFN-001,FAT-INV-SFN-002,FAT-INV-SFN-003
+directory entry	encoding-case	date 0x0000 (no date)	case	linux fs/fat/misc.c	FAT-TIME-002
+directory entry	encoding-case	date with day 0 and month non-zero, or month 0 and day non-zero	case	linux fs/fat/misc.c	FAT-TIME-013
+directory entry	encoding-case	dates and times packed in 2-second units from the 1980 epoch; odd seconds lost	case	fatgen date and time format	FAT-TIME-006,FAT-TIME-012
+directory entry	encoding-case	double-byte lead byte followed by a byte that makes no pair	case	linux:fs/nls/nls_cp932.c:7899-7907 char2uni	FAT-SFN-042
+directory entry	encoding-case	double-byte names (cp932, cp936, cp949, cp950); lead byte at a field end	case	linux fs/nls	FAT-SFN-014,FAT-SFN-015,FAT-SFN-016,FAT-SFN-044
+directory entry	encoding-case	first byte 0x00 with non-zero later bytes (end marker, no name)	case	linux fs/fat/dir.c	FAT-SFN-011
+directory entry	encoding-case	first byte 0x05 standing for 0xE5	case	fatgen DIR_Name[0]	FAT-SFN-002,FAT-SFN-017
+directory entry	encoding-case	first byte 0xE5 (deleted) against 0xE5 later in the name	case	fatgen DIR_Name[0]	FAT-SFN-009,FAT-SFN-010
+directory entry	encoding-case	generated aliases: ~1 to ~9, ~10 and above, hash form, long extension, a real name ending ~1	case	linux fs/fat/namei_vfat.c vfat_create_shortname	FAT-SFN-025,FAT-SFN-026,FAT-SFN-027,FAT-SFN-028,FAT-SFN-031
+directory entry	encoding-case	leap days and the year 2100 (not a leap year)	case	linux fs/fat/misc.c	FAT-TIME-004,FAT-TIME-005
+directory entry	encoding-case	lower-case letters stored literally, or a case bit on already lower-case bytes	case	fatgen DIR_Name upper case	FAT-SFN-021
+directory entry	encoding-case	name beginning with 0x2E that is neither . nor ..	invariant	linux fs/fat/dir.c	FAT-INV-SFN-002
+directory entry	encoding-case	reserved bit 0x20 of DIR_NTRes on a short-only entry	n/a	fatgen DIR_NTRes; no reader is harmed (pruned.tsv)	
+directory entry	encoding-case	reserved bits of the NT reserved byte; non-zero on dot, dot-dot and label entries	case	linux fs/fat/dir.c; dosfstools	FAT-SFN-023,FAT-ATTR-013,FAT-ATTR-014
+directory entry	encoding-case	short name bytes a path parser rejects ([ ] + = ; ,)	case	FreeDOS kernel	FAT-SFN-037
+directory entry	encoding-case	short name stored in lower-case ASCII, case byte 0	case	linux:fs/fat/namei_msdos.c:72 nocase keeps the case	FAT-SFN-039
+directory entry	encoding-case	shortname=lower with both case bits clear	case	fs/fat/dir.c fat_shortname2uni	FAT-SFN-034
+directory entry	encoding-case	single-byte katakana 0xA1-0xDF under cp932	case	nls_cp932	FAT-SFN-038
+directory entry	encoding-case	typical: upper-case ASCII letters, digits and legal special characters	case	fatgen DIR_Name	FAT-SFN-003,FAT-SFN-007
+directory entry	representation	LFN slot attribute 0x0F	case	fatgen ATTR_LONG_NAME	FAT-ATTR-015
+directory entry	representation	LFN slot bytes read where times sit	case	fatgen slot layout	FAT-TIME-018
+directory entry	representation	access date alone (no time): 0, equal, later than write, earlier than creation	case	fatgen DIR_LstAccDate	FAT-TIME-009,FAT-TIME-011
+directory entry	representation	attribute combinations: read-only|hidden|system with and without archive, read-only or hidden directories	case	fatgen DIR_Attr	FAT-ATTR-007,FAT-ATTR-008
+directory entry	representation	attribute lookalikes of 0x0F (0x1F, 0x2F, 0x3F): short entry for linux, LFN slot for a mask test	invariant	linux fs/fat/dir.c; FreeDOS kernel	FAT-INV-ATTR-002
+directory entry	representation	attribute single bits: none, read-only, hidden, system	case	fatgen DIR_Attr	FAT-ATTR-001,FAT-ATTR-002,FAT-ATTR-003,FAT-ATTR-004
+directory entry	representation	creation and access fields: zero, absent on DOS-era entries, or other data on FAT12/16	case	linux fs/fat/inode.c	FAT-TIME-010,FAT-TIME-015
+directory entry	representation	creation tenths carrying into the next second	case	linux fs/fat/misc.c	FAT-TIME-008
+directory entry	representation	deleted entry (0xE5): with each attribute bit, as directory, as LFN slot, in the middle of a directory	case	linux fs/fat/dir.c	FAT-SFN-001,FAT-ATTR-011,FAT-DIR-004,FAT-LFN-008,FAT-DIR-003
+directory entry	representation	directory entry: attribute 0x10 alone or with 0x20, size 0	case	fatgen DIR_Attr	FAT-ATTR-006,FAT-DIR-008
+directory entry	representation	dosfstools, mtools and FreeDOS written names and times	case	writers	FAT-LABEL-008,FAT-SFN-029,FAT-DIR-021
+directory entry	representation	dot and dot-dot entries: name bytes, own cluster and parent cluster, parent 0 under the root	case	fatgen dot and dotdot	FAT-SFN-008,FAT-DIR-005,FAT-DIR-006
+directory entry	representation	entries per sector and cluster for 512 to 4096 byte sectors	case	fatgen directory layout	FAT-DIR-011
+directory entry	representation	first cluster split in two words: starthi on FAT32, ignored data on FAT12/16	case	linux fs/fat/inode.c fat_get_start	FAT-DIR-013,FAT-DIR-014
+directory entry	representation	flag 0x20 in byte 12 with a dummy short name for a long name	case	patched Linux kernel writer	FAT-SFN-032
+directory entry	representation	msdos view: access time from write time, hidden shown with a dot	case	linux mount options	FAT-TIME-016,FAT-DIR-020
+directory entry	representation	read with an offset from UTC	case	linux:fs/fat/misc.c:233	FAT-TIME-023
+directory entry	representation	reserved attribute bits 0x40 and 0x80 on a file; 0x2E on a non-label entry	case	linux include/uapi/linux/msdos_fs.h	FAT-ATTR-010,FAT-ATTR-012
+directory entry	representation	typical: live short entry, archive attribute, first cluster in start, size in bytes	case	linux fs/fat/dir.c	FAT-ATTR-005,FAT-SFN-003
+directory entry	representation	volume label entry inside a subdirectory	case	linux fs/fat/dir.c ATTR_VOLUME skip	FAT-ATTR-016
+directory entry	representation	volume label entry: 0x08 alone or 0x28; with read-only, hidden or system; with times set	case	fatgen DIR_Attr; linux fs/fat/dir.c	FAT-ATTR-009,FAT-LABEL-013,FAT-LABEL-015
+directory entry	representation	write date month 13 to 15	case	fs/fat/misc.c fat_time_fat2unix	FAT-TIME-021
+directory entry	representation	write time fields past their range	case	fs/fat/misc.c fat_time_fat2unix	FAT-TIME-022
+directory entry	nesting-depth	n/a	n/a	an entry is one 32-byte record with no children; depth and parent chains belong to the directory object	
+directory entry	ordering	deleted entry followed by live entries	case	linux fs/fat/dir.c	FAT-DIR-003
+directory entry	ordering	dot and dot-dot first in a subdirectory	case	fatgen dot and dotdot	FAT-DIR-005
+directory entry	ordering	dot entries with times differing from the entry in the parent	case	linux fs/fat/dir.c	FAT-DIR-007,FAT-TIME-017
+directory entry	ordering	dot or dot-dot in the root, or a subdirectory without them	invariant	dosfstools src/check.c	FAT-INV-DIR-001,FAT-INV-DIR-002
+directory entry	ordering	entries after the 0x00 end marker are ignored	case	linux fs/fat/dir.c	FAT-DIR-001
+directory entry	ordering	label entry placement: last slot of the FAT12/16 root, second cluster of the FAT32 root, first entry	case	linux fs/fat/dir.c	FAT-LABEL-010,FAT-LABEL-011,FAT-ROOT-012
+directory entry	ordering	non-zero entries after the end marker in the same sector	case	dosfstools src/check.c	FAT-DIR-001
+directory entry	ordering	typical: live entries in creation order, not sorted by name	case	linux fs/fat/dir.c fat_get_entry reads in stored order	FAT-DIR-024
+directory entry	holes-sparse	deleted entry in slot 0 followed by an end marker and LFN-looking bytes	case	linux fs/fat/dir.c	FAT-DIR-019
+directory entry	holes-sparse	deleted entry in the middle and at the end of a directory	case	linux fs/fat/dir.c	FAT-DIR-003
+directory entry	holes-sparse	deleted label entry with the live label in slot 1	case	linux fs/fat/dir.c	FAT-LABEL-014
+directory entry	holes-sparse	directory whose every slot is a deleted entry before the end marker	case	linux fs/fat/dir.c	FAT-DIR-025
+directory entry	holes-sparse	file entry with a size but no first cluster	invariant	dosfstools src/check.c	FAT-INV-FILE-001
+directory entry	holes-sparse	file entry with size 0 and a first cluster, or size 0 and no first cluster	case	fatgen DIR_FileSize	FAT-DIR-015
+directory entry	holes-sparse	garbage after the end marker	case	dosfstools src/check.c	FAT-DIR-001
+directory entry	holes-sparse	typical: directory with no deleted slots, last entry in the last slot	case	fatgen directory end	FAT-DIR-002
+directory entry	holes-sparse	unwritten slots after the end marker	case	linux fs/fat/dir.c	FAT-DIR-001
+directory entry	version-feature	DIR_NTRes bit 0x20 in the dot entries (old mtools)	case	dosfstools:src/check.c:431-437 handle_dot	FAT-ATTR-017
+directory entry	version-feature	FreeDOS creation time equal to write time	case	FreeDOS kernel	FAT-DIR-021
+directory entry	version-feature	Windows against DOS dot and dot-dot times	case	fatgen	FAT-DIR-017
+directory entry	version-feature	case bits against an LFN and against none	case	linux fs/fat/dir.c	FAT-SFN-022,FAT-SFN-024
+directory entry	version-feature	fsck.fat auto-renamed names (FSCKnnnn)	case	dosfstools fsck.fat -a	FAT-SFN-033
+directory entry	version-feature	mkfs.fat label entry times, with and without --invariant	case	dosfstools src/mkfs.fat.c	FAT-TIME-020
+directory entry	version-feature	starthi on FAT12/16 against FAT32, FreeDOS applying it only on FAT32	case	linux fat_get_start; FreeDOS kernel	FAT-DIR-013,FAT-DIR-014
+directory entry	version-feature	typical: vfat view of a FAT32 entry with creation, access and case fields	case	linux fs/fat/inode.c	FAT-TIME-010
+directory entry	version-feature	vfat and msdos mounts, dotsOK, sys_immutable	case	linux Documentation/filesystems/vfat.rst	FAT-ATTR-004,FAT-ATTR-003,FAT-DIR-020
+directory entry	redundancy	directory entry with a non-zero size field	invariant	fatgen DIR_FileSize	FAT-INV-DIR-004
+directory entry	redundancy	dot or dot-dot with a wrong cluster value	invariant	dosfstools src/check.c	FAT-INV-DIR-003
+directory entry	redundancy	duplicate short names, or a short name equal to another file long name	invariant	fatgen	FAT-INV-SFN-004,FAT-INV-SFN-005
+directory entry	redundancy	label entry against boot sector label: agree, differ, one missing	case	fatgen	FAT-LABEL-002,FAT-LABEL-003,FAT-LABEL-004,FAT-LABEL-005
+directory entry	redundancy	label entry with a first cluster or size, two label entries, or a label in a subdirectory	case	fatgen	FAT-LABEL-012,FAT-ATTR-009
+directory entry	redundancy	two entries naming the same first cluster	invariant	dosfstools src/check.c	FAT-INV-CHAIN-004
+directory entry	redundancy	typical: dot holds the directory own first cluster, dot-dot the parent first cluster	case	fatgen dot and dotdot	FAT-DIR-005
+directory entry	damage-interrupted	ATTR_DIR with size or first cluster 0, or without dot entries	invariant	fatgen	FAT-INV-DIR-004,FAT-INV-DIR-006,FAT-INV-DIR-002
+directory entry	damage-interrupted	attribute combinations that cannot be: 0x18, 0xFF, 0xC0, 0x0F on a non-slot	invariant	fatgen DIR_Attr	FAT-INV-LFN-003
+directory entry	damage-interrupted	attribute combinations that cannot be: 0x18, 0xFF, 0xC0, 0x0F on a non-slot (read as a form)	case	fatgen DIR_Attr	FAT-ATTR-010
+directory entry	damage-interrupted	date and time fields out of range	case	fatgen	FAT-TIME-013,FAT-TIME-006
+directory entry	damage-interrupted	deleted file whose entry keeps start cluster and size	case	linux fs/fat/dir.c	FAT-CHAIN-027
+directory entry	damage-interrupted	directory and volume attribute bits both set: the rule that they are not	invariant	linux:fs/fat/dir.c:523-524 fat_search_long	FAT-INV-ATTR-001
+directory entry	damage-interrupted	directory with most entries bad	invariant	dosfstools src/check.c	FAT-INV-SFN-002
+directory entry	damage-interrupted	first cluster out of range, directory chain loop or chain ending in a bad or free cluster	invariant	dosfstools src/check.c	FAT-INV-DIR-005,FAT-INV-DIR-007,FAT-INV-DIR-008
+directory entry	damage-interrupted	recorded size stale after a crash (chain longer than size)	case	dosfstools src/check.c	FAT-FILE-029
+directory entry	damage-interrupted	times of a deleted entry	case	fatgen	FAT-TIME-019
+directory entry	damage-interrupted	typical: undamaged entry	case	fatgen	FAT-SFN-003
+fat	members	-	n/a	an array of 12, 16 or 32-bit entries with no struct	
+fat	length-count	FAT larger than needed (unused FAT sectors)	case	fatgen BPB_FATSz	FAT-TABLE-006
+fat	length-count	FAT size not a power of two sectors, last sector not filled (FAT32)	case	fatgen BPB_FATSz32	FAT-TABLE-008
+fat	length-count	FAT too small for the cluster count (entries past the FAT): reader clamps the count	invariant	linux fs/fat/inode.c fat_fill_super (clamp)	FAT-INV-TABLE-001
+fat	length-count	FAT too small for the cluster count: the rule that the FAT holds an entry for every cluster	invariant	linux fs/fat/inode.c fat_fill_super (clamp)	FAT-INV-TABLE-001
+fat	length-count	FAT with more entries than 32 bits count	invariant	dosfstools boot.c	FAT-INV-TABLE-003
+fat	length-count	FAT12 largest count 4084	case	fatgen FAT Type Determination	FAT-CHAIN-001
+fat	length-count	FAT16 smallest count 4085 and largest 65524	case	fatgen FAT Type Determination	FAT-CHAIN-003,FAT-CHAIN-004
+fat	length-count	FAT32 smallest count 65525 and largest 268435445	case	fatgen FAT Type Determination	FAT-CHAIN-005,FAT-BPB-022
+fat	length-count	FAT32 with fewer than 65525 clusters (type decided by the fields)	case	linux fs/fat/inode.c fat_fill_super	FAT-BPB-021
+fat	length-count	chain length differs from the file size	invariant	linux fs/fat/cache.c fat_bmap	FAT-INV-FILE-003
+fat	length-count	chain of one cluster; contiguous chain	case	fatgen	FAT-CHAIN-017,FAT-CHAIN-018
+fat	length-count	count past the type limit: FAT32 0x0FFFFFF7 allocatable, FAT16 above 65524, FAT12 4085 by a FAT12-only tool	out-of-limit	fatgen FAT Type Determination	FAT-INV-CHAIN-001,FAT-INV-BPB-011
+fat	length-count	count past the type limit: FAT32 0x0FFFFFF7 allocatable, FAT16 above 65524, FAT12 4085 by a FAT12-only tool (read as a form)	case	fatgen FAT Type Determination	FAT-CHAIN-003
+fat	length-count	full volume: no free entry	case	fatgen	FAT-CHAIN-023
+fat	length-count	one FAT copy; two (typical in representation); three or more	case	fatgen BPB_NumFATs	FAT-TABLE-002,FAT-TABLE-003
+fat	length-count	smallest: one data cluster (FAT12)	case	fatgen	FAT-CHAIN-002
+fat	length-count	typical: FAT16 with an ordinary cluster count, FAT sized exactly for it	case	fatgen FAT Type Determination; linux fs/fat/inode.c	FAT-TABLE-005,FAT-CHAIN-008
+fat	length-count	zero FAT copies or no FAT size	out-of-limit	fatgen BPB_NumFATs	FAT-INV-BPB-004,FAT-INV-BPB-009
+fat	encoding-case	n/a	n/a	entries are numbers, not text; byte order is under representation	
+fat	representation	FAT placement: after 1, 2+ or 32 reserved sectors	case	fatgen BPB_RsvdSecCnt	FAT-TABLE-009,FAT-BPB-005
+fat	representation	FAT size field: FATSz16 or FATSz32	case	fatgen BPB_FATSz32	FAT-TABLE-007
+fat	representation	FAT12 entry straddling a sector boundary	case	linux fs/fat/fatent.c fat12_ent_bread	FAT-CHAIN-021,FAT-TABLE-011
+fat	representation	FAT12 packed 12-bit entries (even low, odd high)	case	linux fs/fat/fatent.c fat12_ent_get	FAT-TABLE-012,FAT-TABLE-013
+fat	representation	FAT32 32-bit entries, low 28 bits the value	case	fatgen FAT32 entry	FAT-TABLE-015
+fat	representation	FAT32 entry with nonzero high 4 bits	case	linux fs/fat/fatent.c fat32_ent_get	FAT-TABLE-016,FAT-CHAIN-011,FAT-CHAIN-015
+fat	representation	FAT[0] low byte differs from BPB_Media	case	dosfstools fat.c	FAT-TABLE-028
+fat	representation	bad-cluster mark 0x0FFFFFF0 (FreeDOS format)	case	format:recordbc.c:353-373 bad mark 0x0ffffff0	FAT-CHAIN-031
+fat	representation	chain start 0 or the chain of the FAT32 root	case	fatgen	FAT-FILE-001,FAT-CHAIN-026
+fat	representation	cluster size not a power of two or 0	invariant	fatgen BPB_SecPerClus	FAT-INV-BPB-002
+fat	representation	end-of-chain entry with reserved top 4 bits set	case	fatgen; fs/fat/fatent.c	FAT-CHAIN-029
+fat	representation	entry values: free, next, last valid cluster, reserved range, bad, end-of-chain	case	fatgen FAT entry values	FAT-CHAIN-010,FAT-CHAIN-012,FAT-CHAIN-013,FAT-CHAIN-014,FAT-CHAIN-016,FAT-CHAIN-025
+fat	representation	entry values: the rules a reserved value or a bad mark breaks	invariant	fatgen FAT entry values	FAT-INV-TABLE-004,FAT-INV-CHAIN-007
+fat	representation	geometry: cluster size 512 B to 32 KiB; 64 KiB; sector size 1024 to 4096; small floppy	case	fatgen BPB_SecPerClus	FAT-CHAIN-008,FAT-CHAIN-009,FAT-TABLE-010
+fat	representation	partial last cluster	case	fatgen	FAT-CHAIN-006
+fat	representation	total sectors in the 16-bit or 32-bit field	case	fatgen BPB_TotSec	FAT-CHAIN-007
+fat	representation	typical: FAT16 16-bit little-endian entries	case	fatgen FAT16 entry	FAT-TABLE-014
+fat	nesting-depth	n/a	n/a	a FAT is a flat array; chains are singly linked with no parents; cycles are under damage-interrupted	
+fat	ordering	chain at the top of the table (last valid cluster)	case	fatgen	FAT-CHAIN-020,FAT-CHAIN-033
+fat	ordering	chain starting at cluster 2	case	fatgen FAT_START_ENT	FAT-CHAIN-012
+fat	ordering	fragmented chain, links backwards and forwards	case	linux fs/fat/cache.c fat_get_cluster	FAT-CHAIN-019
+fat	ordering	typical: contiguous ascending chain	case	fatgen	FAT-CHAIN-018
+fat	holes-sparse	clusters in use that no directory reaches (lost chain)	invariant	dosfstools fat.c	FAT-INV-CHAIN-005
+fat	holes-sparse	free clusters between allocated chains (deleted file leaves a hole)	case	linux fs/fat	FAT-CHAIN-027
+fat	holes-sparse	free entry inside a chain: reader stops at the premature free	invariant	linux fs/fat/cache.c fat_get_cluster	FAT-INV-CHAIN-008
+fat	holes-sparse	free entry inside a chain: the rule that a chain has no free entry	invariant	linux fs/fat/cache.c fat_get_cluster	FAT-INV-CHAIN-008
+fat	holes-sparse	huge sparse FAT32	case	fatgen	FAT-BPB-022
+fat	holes-sparse	typical: all free beyond the allocated clusters (fresh volume)	case	fatgen	FAT-CHAIN-010
+fat	holes-sparse	unused entries past the last cluster hold nonzero values	case	fatgen:fatgen103.txt:368-373 last FAT sector	FAT-TABLE-030
+fat	version-feature	Atari-style end-of-chain in FAT32	case	mkfs.fat atari	FAT-TABLE-021
+fat	version-feature	ExtFlags reserved bits set; FAT12/16 bytes 40-41 nonzero	case	fatgen BPB_ExtFlags	FAT-TABLE-025,FAT-TABLE-026
+fat	version-feature	FAT12 / FAT16 / FAT32 each (variants)	case	mkfs.fat:-F	FAT-TABLE-001,FAT-CHAIN-016
+fat	version-feature	FAT32 free count in FSInfo equals free entries	case	fatgen FSInfo	FAT-CHAIN-022
+fat	version-feature	active FAT number at or past NumFATs	case	fatgen BPB_ExtFlags	FAT-TABLE-023
+fat	version-feature	entries 0 and 1 dirty bits	case	fatgen FAT[1]	FAT-TABLE-020,FAT-STATE-007,FAT-STATE-008,FAT-STATE-009,FAT-STATE-010,FAT-STATE-011
+fat	version-feature	entries 0 and 1 with media and end-of-chain values	case	fatgen	FAT-CHAIN-024,FAT-TABLE-020
+fat	version-feature	media in FAT[0]: 0xF8, 0xF0, other legal values	case	fatgen FAT[0]	FAT-TABLE-017,FAT-TABLE-018,FAT-TABLE-019
+fat	version-feature	mirroring on, active FAT 0, active FAT 1 (FAT32 ExtFlags)	case	fatgen BPB_ExtFlags	FAT-TABLE-022,FAT-TABLE-023,FAT-TABLE-024,FAT-TABLE-031
+fat	version-feature	typical: FAT type set by the cluster count	case	fatgen FAT Type Determination	FAT-CHAIN-003,FAT-CHAIN-005
+fat	redundancy	copies differ (second copy stale)	case	linux fs/fat/fatent.c fat_mirror_bhs	FAT-TABLE-004
+fat	redundancy	copy 0 overwritten at its start by boot-area sectors, copy 1 intact	case	mtools:mlabel.c:319-327 boot and backup write	FAT-TABLE-029
+fat	redundancy	mirroring disabled, clean-shutdown bit differs between copies	case	fatgen BPB_ExtFlags	FAT-STATE-017
+fat	redundancy	one copy	case	fatgen BPB_NumFATs	FAT-TABLE-002
+fat	redundancy	only copy 1 holds a chain, copy 0 bad: one bad copy	case	none: treated as corruption	FAT-TABLE-027
+fat	redundancy	second copy is the live one (copy 0 stale)	case	fatgen BPB_ExtFlags	FAT-TABLE-024
+fat	redundancy	typical: two identical copies	case	fatgen BPB_NumFATs	FAT-TABLE-001
+fat	damage-interrupted	BPB_Media illegal; RsvdSecCnt 0	invariant	fatgen BPB_Media	FAT-INV-BPB-003
+fat	damage-interrupted	bad mark at the chain start or start cluster out of range	invariant	linux fs/fat	FAT-INV-CHAIN-007,FAT-INV-FILE-002
+fat	damage-interrupted	bad mark inside a chain: the rule it breaks	invariant	linux fs/fat/fatent.c	FAT-INV-CHAIN-007
+fat	damage-interrupted	bad mark on an unowned cluster; at the chain end	case	linux fs/fat/fatent.c	FAT-CHAIN-014
+fat	damage-interrupted	chain cycle, self loop, headless cycle	invariant	linux fs/fat/cache.c fat_get_cluster (loop check)	FAT-INV-CHAIN-003
+fat	damage-interrupted	cross-linked chains	invariant	dosfstools fat.c	FAT-INV-CHAIN-004
+fat	damage-interrupted	entry of 1, a reserved value or a number past the last cluster, in or out of a chain	invariant	dosfstools fat.c, check.c	FAT-INV-CHAIN-002,FAT-INV-CHAIN-006
+fat	damage-interrupted	entry points past the last cluster, to 0 or 1	invariant	linux fs/fat/fatent.c fat_ent_next	FAT-INV-CHAIN-002,FAT-INV-CHAIN-006
+fat	damage-interrupted	interrupted write: FAT entry allocated, directory entry not written (and the reverse)	case	none: treated as corruption	FAT-CHAIN-028
+fat	damage-interrupted	media in FAT[0] disagrees with BPB or has upper bits clear; FAT[1] low byte not 0xFF	invariant	dosfstools boot.c	FAT-INV-TABLE-002
+fat	damage-interrupted	media in FAT[0] disagrees with BPB or has upper bits clear; FAT[1] low byte not 0xFF (read as a form)	case	dosfstools boot.c	FAT-TABLE-017,FAT-STATE-008
+fat	damage-interrupted	typical: chain ends in end-of-chain	case	fatgen	FAT-CHAIN-016
+file data	members	-	n/a	a cluster chain and the bytes it holds, no struct	
+file data	length-count	chain length at every legal cluster size (512 B to 64 KiB)	case	fatgen BPB_SecPerClus	FAT-FILE-021,FAT-CHAIN-008,FAT-CHAIN-009
+file data	length-count	chain longer than the size needs	invariant	dosfstools fsck.fat check_file (truncates)	FAT-INV-FILE-003
+file data	length-count	chain shorter than the size needs, or size with no chain	invariant	dosfstools fsck.fat check_file	FAT-INV-FILE-003,FAT-INV-FILE-001
+file data	length-count	cluster count at the type maximum (FAT12 4084, FAT16 65524, FAT32 0x0FFFFFF5), chain to the last valid cluster	case	fatgen FAT type determination	FAT-CHAIN-001,FAT-CHAIN-004,FAT-BPB-022,FAT-CHAIN-020
+file data	length-count	cluster count past the type maximum	out-of-limit	fatgen FAT type determination	FAT-INV-CHAIN-001,FAT-INV-BPB-011
+file data	length-count	empty: size 0, first cluster 0, no chain	case	linux fs/fat/inode.c; fatgen directory entry	FAT-FILE-001
+file data	length-count	file owning every cluster of a full volume	case	fatgen FAT type determination	FAT-CHAIN-023
+file data	length-count	one byte: one cluster, one byte used	case	fatgen directory entry; linux fs/fat/file.c	FAT-FILE-002
+file data	length-count	one cluster plus one byte: two-cluster chain	case	linux fs/fat/inode.c	FAT-FILE-005
+file data	length-count	several clusters, last cluster partly used (slack zero or stale)	case	linux fs/fat/file.c	FAT-FILE-007
+file data	length-count	several clusters, size an exact multiple of the cluster size	case	linux fs/fat/inode.c	FAT-FILE-006
+file data	length-count	size 0xFFFFFFFE	case	fatgen DIR_FileSize	FAT-FILE-026
+file data	length-count	size 0xFFFFFFFF, the stated maximum (4 GiB - 1)	case	fatgen DIR_FileSize (32-bit)	FAT-FILE-016
+file data	length-count	size 2 GiB - 1 and 2 GiB (signed 32-bit boundary)	case	linux fs/fat/inode.c	FAT-FILE-017
+file data	length-count	size beyond what the volume's data clusters can hold	out-of-limit	linux fs/fat/cache.c fat_get_cluster	FAT-INV-FILE-003
+file data	length-count	size ends inside the first or a later sector of its last cluster	case	linux fs/fat/inode.c	FAT-FILE-025
+file data	length-count	size exactly one cluster	case	linux fs/fat/inode.c	FAT-FILE-004
+file data	length-count	size one byte below a cluster multiple	case	linux fs/fat/inode.c	FAT-FILE-024
+file data	length-count	smallest volume: one data cluster	case	fatgen FAT type determination	FAT-CHAIN-002
+file data	length-count	typical: size inside one cluster, single-cluster chain	case	linux fs/fat/cache.c fat_get_cluster	FAT-FILE-003,FAT-CHAIN-017
+file data	encoding-case	n/a	n/a	file data is raw bytes that the linux and dosfstools readers never interpret (names belong to directory entry and long name)	
+file data	representation	FAT shorter than the data area needs	invariant	linux fs/fat/inode.c fat_fill_super	FAT-INV-TABLE-001
+file data	representation	FAT12 packed entries: chain ending on odd or even cluster, crossing a sector boundary	case	fatgen FAT12 entry	FAT-CHAIN-021
+file data	representation	FAT12/16 entry with starthi non-zero	case	linux fs/fat/inode.c fat_fill_inode	FAT-FILE-015
+file data	representation	FAT32 first cluster split over starthi and start	case	msdos_fs.h msdos_dir_entry starthi	FAT-FILE-013,FAT-FILE-014
+file data	representation	cluster count differing from the BPB-implied count (partial last cluster)	case	fatgen FAT type determination	FAT-CHAIN-006
+file data	representation	cluster size above 32 KiB	case	fatgen BPB_SecPerClus	FAT-CHAIN-009
+file data	representation	directory entry size 0 with the extent taken from the chain (subdirectory)	case	linux fs/fat/inode.c fat_calc_dir_size	FAT-FILE-027
+file data	representation	sector size 1024, 2048 or 4096	case	fatgen BPB_BytsPerSec	FAT-FILE-023
+file data	representation	starthi with bits 28-31 set, or starthi on a volume with fewer than 65536 clusters	invariant	linux fs/fat/fatent.c	FAT-INV-DIR-007,FAT-INV-FILE-002
+file data	representation	typical: 512-byte sectors, power-of-two cluster size, chain of 12/16/32-bit FAT entries	case	fatgen FAT entry	FAT-FILE-003
+file data	nesting-depth	n/a	n/a	a file's chain is a flat list of clusters with no levels; a cycle is a damage form	
+file data	ordering	chain crossing a FAT sector boundary, both copies changed	case	fatgen FAT layout	FAT-FILE-022
+file data	ordering	chain links to a cluster beyond the data clusters	invariant	dosfstools fsck.fat get_fat	FAT-INV-CHAIN-002
+file data	ordering	chain loops to an earlier cluster of itself or to itself	invariant	dosfstools fsck.fat check_file	FAT-INV-CHAIN-003
+file data	ordering	chain runs backwards (later link lower) but ends validly	case	linux fs/fat/cache.c	FAT-FILE-010
+file data	ordering	chain starts at cluster 2	case	fatgen FAT_START_ENT	FAT-FILE-012,FAT-CHAIN-012
+file data	ordering	chain starts at the highest valid cluster	case	linux fs/fat/fatent.c	FAT-FILE-011,FAT-FILE-020,FAT-CHAIN-013
+file data	ordering	fragmented: entries forwards and backwards	case	linux fs/fat/cache.c	FAT-FILE-009,FAT-CHAIN-019
+file data	ordering	typical: contiguous ascending chain	case	linux fs/fat/fatent.c fat_alloc_clusters	FAT-FILE-008,FAT-CHAIN-018
+file data	holes-sparse	empty file: no clusters	case	linux fs/fat/inode.c	FAT-FILE-001
+file data	holes-sparse	free entry in the middle of a chain, read by linux	invariant	linux fs/fat/cache.c	FAT-INV-CHAIN-008
+file data	holes-sparse	free entry or cluster 0 or 1 inside a chain, checker verdict	invariant	dosfstools fsck.fat check_file	FAT-INV-CHAIN-008,FAT-INV-CHAIN-006
+file data	holes-sparse	size extended past the old end, clusters zero-filled	case	fs/fat/file.c fat_cont_expand	FAT-FILE-028
+file data	holes-sparse	typical: no holes; every cluster of the chain allocated and stored	case	fatgen (no sparse files)	FAT-FILE-018
+file data	holes-sparse	zero data only in the last cluster's slack	case	linux fs/fat/file.c	FAT-FILE-019
+file data	version-feature	FAT type threshold: 4084 vs 4085 and 65524 vs 65525 clusters	case	fatgen FAT type determination	FAT-CHAIN-003,FAT-CHAIN-005,FAT-BPB-021
+file data	version-feature	FAT12 volume of 4085+ clusters read by a FAT12-only tool	case	fatgen FAT type determination	FAT-CHAIN-003
+file data	version-feature	FAT32 free test on the masked 28-bit value	case	linux fs/fat/fatent.c	FAT-CHAIN-011
+file data	version-feature	bad mark on a cluster of no file; FAT32 bad mark with high bits set	case	linux fs/fat/fatent.c	FAT-CHAIN-014,FAT-CHAIN-015
+file data	version-feature	cluster size not a power of two or 0	invariant	fatgen BPB_SecPerClus	FAT-INV-BPB-002
+file data	version-feature	end-of-chain value range per type, first and last	case	linux fs/fat/fatent.c	FAT-CHAIN-016,FAT-CHAIN-025
+file data	version-feature	entries 0 and 1 hold media and EOC, not clusters; first cluster 0 means no chain	case	fatgen FAT entry	FAT-CHAIN-024,FAT-FILE-001
+file data	version-feature	free cluster on each type	case	fatgen FAT entry	FAT-CHAIN-010
+file data	version-feature	reserved or bad value in the last entry read as chain end	invariant	linux fs/fat/fatent.c	FAT-INV-TABLE-004,FAT-INV-CHAIN-007
+file data	version-feature	total sector count in the 16-bit or 32-bit field	case	fatgen BPB_TotSec	FAT-CHAIN-007
+file data	version-feature	typical: FAT12, FAT16 and FAT32 as a setting	case	rules.md section 7	FAT-FILE-003
+file data	redundancy	FAT32 mirroring off, active FAT 0 or 1	case	fatgen BPB_ExtFlags	FAT-TABLE-023,FAT-TABLE-024
+file data	redundancy	FSInfo free count against the free entries	case	fatgen FSInfo	FAT-CHAIN-022
+file data	redundancy	copies differ on a chain (second copy stale)	case	linux fs/fat/fatent.c fat_mirror_bhs	FAT-TABLE-004
+file data	redundancy	copies disagree on a file's chain entries	case	dosfstools fsck.fat check_fat_mirrors	FAT-TABLE-004
+file data	redundancy	one FAT copy	case	fatgen BPB_NumFATs	FAT-TABLE-002
+file data	redundancy	size field against chain length disagree	invariant	dosfstools fsck.fat check_file	FAT-INV-FILE-003
+file data	redundancy	three or more copies	case	fatgen BPB_NumFATs	FAT-TABLE-003
+file data	redundancy	typical: two FAT copies identical	case	fatgen BPB_NumFATs	FAT-TABLE-001
+file data	damage-interrupted	chain entry 1, a reserved value, or a bad mark	invariant	dosfstools fsck.fat get_fat	FAT-INV-FILE-004,FAT-INV-CHAIN-002,FAT-INV-CHAIN-006
+file data	damage-interrupted	chain shortened by truncate, freed tail clusters hold old data	case	fs/fat/file.c fat_free	FAT-CHAIN-030
+file data	damage-interrupted	clusters preallocated past the size, not yet freed	case	linux fs/fat/file.c fat_fallocate	FAT-FILE-029
+file data	damage-interrupted	cross-linked chains	invariant	dosfstools fsck.fat check_file	FAT-INV-CHAIN-004
+file data	damage-interrupted	deleted entry that names the clusters and size of a live file (moved, or clusters reused)	case	linux fs/fat/dir.c fat_remove_entries; fs/fat/fatent.c fat_alloc_clusters	FAT-CHAIN-032
+file data	damage-interrupted	deleted file: chain freed, entry keeps start and size	case	linux fs/fat/dir.c; fatgen	FAT-CHAIN-027
+file data	damage-interrupted	directory or label entry carrying a file's size or chain wrongly	invariant	fatgen DIR_FileSize	FAT-INV-DIR-004,FAT-INV-FILE-005,FAT-INV-DIR-006,FAT-INV-DIR-002
+file data	damage-interrupted	directory or label entry carrying a file's size or chain wrongly (read as a form)	case	fatgen DIR_FileSize	FAT-LABEL-012
+file data	damage-interrupted	dirty volume after an interrupted write	case	fatgen FAT[1]	FAT-STATE-013
+file data	damage-interrupted	first cluster 0 with size, 1, past the end, free, bad or an EOC value	invariant	dosfstools fsck.fat check_file	FAT-INV-FILE-002,FAT-INV-CHAIN-008,FAT-INV-CHAIN-007
+file data	damage-interrupted	interrupted rename: two live entries share one chain	case	linux fs/fat/namei_vfat.c vfat_rename	FAT-CHAIN-034
+file data	damage-interrupted	lost chain, orphan or headless cycle	invariant	dosfstools fsck.fat reclaim_file	FAT-INV-CHAIN-005
+file data	damage-interrupted	stale size after a crash	case	dosfstools fsck.fat check_file	FAT-FILE-029
+file data	damage-interrupted	two entries of one chain with their own size, attributes and time	case	linux:fs/fat/inode.c:594	FAT-CHAIN-035
+file data	damage-interrupted	typical: clean volume, chain valid and terminated	case	fatgen	FAT-FILE-008
+fsinfo	members	7 FAT32 FSInfo Sector Structure and Backup Boot Sector / FSInfo Structure, dosfstools:fat32_fsinfo, dosfstools:info_sector, fat_boot_fsinfo, freedos-kernel:fsinfo, mtools:InfoSector_t	n/a	struct anchors (struct-fields.tsv); rules.md section 6	
+fsinfo	length-count	BPB_FSInfo 0 (no FSInfo by the field)	case	linux inode.c maps 0 to 1; fsck.fat	FAT-FSINFO-008
+fsinfo	length-count	BPB_FSInfo 0xFFFF (FreeDOS no-FSInfo value)	case	freedos format btstrct.h; linux reads sector 65535	FAT-FSINFO-009,FAT-FSINFO-016
+fsinfo	length-count	BPB_FSInfo at or past BPB_RsvdSecCnt	invariant	fatgen BPB_FSInfo is a reserved-area sector	FAT-INV-BPB-015
+fsinfo	length-count	BPB_RsvdSecCnt of 1 on FAT32: the rule that reserved sectors have room for FSInfo and backup	invariant	mkfs.fat -R	FAT-INV-BPB-015
+fsinfo	length-count	BPB_RsvdSecCnt too small for FSInfo and backup (below 7, or 1)	case	mkfs.fat -R	FAT-FSINFO-015
+fsinfo	length-count	FSInfo sector number 1 (typical) and a later reserved sector	case	fatgen BPB_FSInfo	FAT-FSINFO-001,FAT-FSINFO-007
+fsinfo	length-count	free count 0xFFFFFFFF (unknown)	case	fatgen FSI_Free_Count	FAT-FSINFO-017,FAT-FSINFO-002
+fsinfo	length-count	free count above the cluster count	out-of-limit	fatgen: free count at most the cluster count	FAT-INV-FSINFO-003
+fsinfo	length-count	free count in range but disagrees with the FAT (0, a few off, equal to cluster count)	case	linux fatent.c; fsck.fat	FAT-FSINFO-003
+fsinfo	length-count	next-free hint 0xFFFFFFFF (no hint), count valid	case	fatgen FSI_Nxt_Free	FAT-FSINFO-012
+fsinfo	length-count	next-free hint at an allocated cluster	case	fatgen FSI_Nxt_Free is a hint only	FAT-FSINFO-005
+fsinfo	length-count	next-free hint below 2 or above cluster count + 1	case	linux fs/fat/fatent.c; folded by modulo	FAT-FSINFO-004
+fsinfo	length-count	typical: free count and next-free hint plausible, signatures valid	case	fatgen FSInfo; linux fs/fat/inode.c fat_fill_super	FAT-FSINFO-001
+fsinfo	encoding-case	n/a	n/a	the FSInfo holds little-endian integers and fixed signature bytes, no text or case	
+fsinfo	representation	FAT12/16: no FSInfo; bytes 48..51 are label bytes of the extended BPB	case	linux inode.c; fsck.fat	FAT-FSINFO-014
+fsinfo	representation	FSInfo at a reserved sector other than 1	case	fatgen BPB_FSInfo	FAT-FSINFO-007
+fsinfo	representation	FSInfo on a device with sectors larger than 512 bytes (fields at the same offsets, trailer at 508)	case	fatgen FSInfo; BPB_BytsPerSec	FAT-FSINFO-018
+fsinfo	representation	trailer written as 0xAA55 at 510 only (mtools layout), bytes 508..509 zero	case	mtools msdos.h:117 InfoSector_t.signature3	FAT-FSINFO-013
+fsinfo	representation	typical: 512-byte FSInfo at BPB_FSInfo (1), FAT32	case	fatgen FSInfo; mkfs.fat	FAT-FSINFO-001
+fsinfo	nesting-depth	n/a	n/a	a single fixed-layout sector; no tree, no parent chain	
+fsinfo	ordering	n/a	n/a	fixed-offset fields, no entries to sort; primary and backup copies are in redundancy	
+fsinfo	holes-sparse	n/a	n/a	a single sector with no extents; an unwritten or all-zero sector is a damage class	
+fsinfo	version-feature	FAT12 and FAT16: no FSInfo	case	fatgen	FAT-FSINFO-014
+fsinfo	version-feature	FSInfo disabled by BPB_FSInfo 0 or 0xFFFF	case	freedos format; linux	FAT-FSINFO-008,FAT-FSINFO-009
+fsinfo	version-feature	FreeDOS kernel reads 24 bytes with no lead-signature test; wrong lead tolerated	invariant	freedos-kernel device.h fsinfo	FAT-INV-FSINFO-001
+fsinfo	version-feature	mtools mformat: FSInfo with exact counts, no backup FSInfo	case	mtools mformat	FAT-FSINFO-013
+fsinfo	version-feature	typical: FAT32 with FSInfo and backup boot sector at 6 (mkfs.fat layout)	case	dosfstools mkfs.fat.c	FAT-FSINFO-001,FAT-FSINFO-011
+fsinfo	version-feature	writer leaves counts unknown after unclean shutdown (Windows, DOS 7.1)	case	fatgen FSI_Free_Count	FAT-FSINFO-002
+fsinfo	redundancy	BPB_BkBootSec 0 or 0xFFFF (no backup)	case	fatgen; FreeDOS format	FAT-BPB-036,FAT-BPB-049
+fsinfo	redundancy	BPB_BkBootSec at or past BPB_RsvdSecCnt	invariant	fatgen	FAT-INV-BPB-015
+fsinfo	redundancy	BPB_BkBootSec other than 6	case	mkfs.fat -b	FAT-BPB-035
+fsinfo	redundancy	BPB_FSInfo equal to BPB_BkBootSec	case	fatgen	FAT-FSINFO-019
+fsinfo	redundancy	backup FSInfo differs from primary (stale)	case	FreeDOS format; read-write mount	FAT-FSINFO-010
+fsinfo	redundancy	backup boot sector at 6, byte-identical	case	fatgen BPB_BkBootSec	FAT-BPB-034
+fsinfo	redundancy	backup boot sector differs from sector 0	invariant	fsck.fat compares and restores	FAT-INV-BPB-013
+fsinfo	redundancy	backup boot sector without 0xAA55	invariant	fatgen	FAT-INV-BPB-013
+fsinfo	redundancy	backup boot sector without an FSInfo copy	case	dosfstools boot.c, mkfs.fat	FAT-BPB-053
+fsinfo	redundancy	no backup FSInfo copy (sector 7 zero)	case	mtools mformat	FAT-FSINFO-013
+fsinfo	redundancy	primary FSInfo damaged, backup copy valid	invariant	fatgen BPB_BkBootSec	FAT-INV-FSINFO-001
+fsinfo	redundancy	typical: backup FSInfo at BkBootSec + BPB_FSInfo byte-identical to primary	case	dosfstools mkfs.fat	FAT-FSINFO-011
+fsinfo	damage-interrupted	BPB_FSInfo names a sector past the device	case	linux reads sector 65535	FAT-FSINFO-016
+fsinfo	damage-interrupted	FSInfo sector all zero	invariant	fsck.fat	FAT-INV-FSINFO-002
+fsinfo	damage-interrupted	FSInfo sector in the FAT area (BPB_FSInfo past reserved)	invariant	fatgen	FAT-INV-BPB-015
+fsinfo	damage-interrupted	lead signature wrong	invariant	linux inode.c Invalid FSINFO signature; fsck.fat	FAT-INV-FSINFO-001
+fsinfo	damage-interrupted	lead signature wrong, rest valid, tolerated by FreeDOS kernel	invariant	freedos-kernel	FAT-INV-FSINFO-001
+fsinfo	damage-interrupted	reserved bytes non-zero (offset 4, 496)	case	linux and fsck.fat ignore	FAT-FSINFO-006
+fsinfo	damage-interrupted	stale free count (crash after allocation before FSInfo update): reader handles	case	fsck.fat; fatgen	FAT-FSINFO-003
+fsinfo	damage-interrupted	stale free count: the rule that the count matches the FAT	case	fsck.fat; fatgen	FAT-FSINFO-003
+fsinfo	damage-interrupted	struc signature wrong	invariant	linux; fsck.fat	FAT-INV-FSINFO-001
+fsinfo	damage-interrupted	trail signature wrong or zero	invariant	fsck.fat bad magic	FAT-INV-FSINFO-001
+fsinfo	damage-interrupted	typical: all three signatures valid, exact counts	case	fatgen FSInfo	FAT-FSINFO-001
+long name	members	9 FAT Long Directory Entries / Long Directory Entry Structure, freedos-kernel:lfn_entry, msdos_dir_slot	n/a	struct anchors (struct-fields.tsv); rules.md section 6	
+long name	length-count	14 characters: two slots, the first-stored slot holds 1 character	case	fs/fat/dir.c fat_parse_long	FAT-LFN-003
+long name	length-count	254 characters: 20 slots, ordinal 0x54, terminator and padding	case	fs/fat/dir.c MSDOS_SLOTS	FAT-LFN-006
+long name	length-count	255 UTF-16 units whose UTF-8 form exceeds the name buffer	case	fs/fat/dir.c uni16_to_x8, FAT_LFN_LEN	FAT-LFN-032
+long name	length-count	255 characters: 20 slots, the last valid length	case	fs/fat/dir.c MSDOS_SLOTS, FAT_LFN_LEN	FAT-LFN-007
+long name	length-count	256 characters or more: 21 slots, ordinal 0x55	out-of-limit	fs/fat/dir.c MSDOS_SLOTS	FAT-INV-LFN-001
+long name	length-count	empty long name: first UTF-16 unit 0x0000	invariant	linux:fs/nls/nls_base.c:198-200 utf16s_to_utf8s	FAT-INV-LFN-010
+long name	length-count	exactly 13 characters: one full slot, no terminator	case	fatgen LDIR_Name	FAT-LFN-002
+long name	length-count	last-slot ordinal count 0 (0x40) or above 21 (up to 0x5F)	out-of-limit	fs/fat/dir.c fat_parse_long (slot count test)	FAT-INV-LFN-002
+long name	length-count	no slots: plain short entry only (directory mixing sets and short names)	case	fs/fat/dir.c fat_get_entry	FAT-LFN-027
+long name	length-count	one slot: 1 to 12 characters, 0x0000 then 0xFFFF padding (ordinal 0x41)	case	linux fs/fat/dir.c fat_parse_long; fatgen LDIR	FAT-LFN-001
+long name	length-count	slot padding written 0x0000 or other fill instead of 0xFFFF	case	fatgen LDIR_Name; writers	FAT-LFN-005,FAT-LFN-049
+long name	length-count	typical: multiple of 13 above 13, all slots full, no terminator or padding	case	fs/fat/dir.c fat_parse_long	FAT-LFN-004
+long name	encoding-case	0x0000 in the middle of a name followed by characters	case	fs/fat/dir.c fat_parse_long	FAT-LFN-005,FAT-LFN-047
+long name	encoding-case	0xFFFF inside a name, not as padding	case	fs/fat/dir.c fat_parse_long	FAT-LFN-005,FAT-LFN-049
+long name	encoding-case	BMP non-ASCII characters (accents, Greek, Cyrillic, CJK) through iocharset or UTF-8	case	fs/fat/dir.c uni16_to_x8; mount:iocharset, utf8	FAT-LFN-017
+long name	encoding-case	UTF-16 surrogate pair, and a lone surrogate	case	fs/fat/dir.c uni16_to_x8	FAT-LFN-019,FAT-LFN-050
+long name	encoding-case	characters at the field and slot boundaries (5/6, 11/12, 13/14), little-endian bytes	case	msdos_fs.h msdos_dir_slot name0_4, name5_10, name11_12	FAT-LFN-018
+long name	encoding-case	characters forbidden in long names (" * / : < > ? \ | and 0x01-0x1F)	invariant	fs/fat/namei_vfat.c vfat_bad_char	FAT-INV-LFN-011
+long name	encoding-case	characters legal in long names, illegal in short names (space, + , ; = [ ])	case	fs/fat/namei_vfat.c vfat_valid_longname	FAT-LFN-029
+long name	encoding-case	leading or trailing spaces, or trailing periods	case	fs/fat/namei_vfat.c vfat_striptail_len	FAT-LFN-020
+long name	encoding-case	multiple periods, a leading period, no extension	case	fs/fat/namei_vfat.c vfat_create_shortname	FAT-LFN-021
+long name	encoding-case	name differing from the short name only in case	case	fs/fat/namei_vfat.c vfat_build_slots	FAT-LFN-022
+long name	encoding-case	non-OEM characters: alias holds '_'	case	fs/fat/namei_vfat.c vfat_create_shortname	FAT-LFN-024
+long name	encoding-case	two files whose long names differ only in case	case	fs/fat/namei_vfat.c vfat_find	FAT-LFN-022,FAT-LFN-045
+long name	encoding-case	typical: ASCII only name	case	fs/fat/dir.c fat_parse_long	FAT-LFN-028
+long name	representation	attribute with bits above 0x0F (0x1F, 0x2F, 0x3F): read as a short entry or a slot by test	invariant	msdos_fs.h ATTR_EXT mask; fs/fat/dir.c fat_parse_long	FAT-INV-LFN-008,FAT-INV-ATTR-002
+long name	representation	deleted set: every ordinal and the short entry first byte 0xE5	case	fs/fat/dir.c fat_get_entry, DELETED_FLAG	FAT-LFN-008
+long name	representation	long name whose alias has no numeric tail (nonumtail)	case	linux:fs/fat/namei_vfat.c:466-468 vfat_create_shortname numtail == 0	FAT-SFN-041
+long name	representation	set ending at the end of the FAT12/16 fixed root region	case	fs/fat/dir.c fat_get_entry (root region end)	FAT-LFN-013
+long name	representation	set straddling a cluster or sector boundary (subdirectory and FAT32 root)	case	fs/fat/dir.c fat_get_entry	FAT-LFN-012,FAT-LFN-046
+long name	representation	slots in the freedos-kernel lfn_entry layout (same bytes; reserved2 is the cluster field)	case	kernel:hdr/fat.h:115 lfn_entry; same layout as msdos_dir_slot	FAT-LFN-033
+long name	representation	slots on a hidden, system or read-only file: slots keep 0x0F	case	fs/fat/dir.c fat_parse_long	FAT-LFN-026
+long name	representation	slots on a long-named subdirectory's short entry	case	fs/fat/namei_vfat.c vfat_mkdir	FAT-LFN-025
+long name	representation	typical: slots with attribute 0x0F, set in a subdirectory or root cluster chain	case	msdos_fs.h ATTR_EXT; fs/fat/dir.c	FAT-LFN-014
+long name	nesting-depth	n/a	n/a	a slot set is one flat run of entries before one short entry; it has no levels or parents	
+long name	ordering	a later slot with the 0x40 bit set	case	fs/fat/dir.c fat_parse_long	FAT-LFN-041
+long name	ordering	a second set directly after an orphan set	invariant	fs/fat/dir.c fat_parse_long	FAT-INV-LFN-005
+long name	ordering	first-stored slot without the 0x40 bit	case	fs/fat/dir.c fat_parse_long (LAST_LONG_ENTRY)	FAT-LFN-040
+long name	ordering	ordinal 0x00 in a slot with attribute 0x0F	invariant	fs/fat/dir.c fat_parse_long	FAT-INV-LFN-003
+long name	ordering	ordinals out of sequence (repeat, gap, ascending)	case	fs/fat/dir.c fat_parse_long (id test)	FAT-LFN-039,FAT-LFN-037,FAT-LFN-038
+long name	ordering	stale first slot of a cut set directly before a complete set	case	linux fs/fat/dir.c fat_parse_long	FAT-LFN-048
+long name	ordering	two sets interleaved (slots of a second name inside a first set)	invariant	mtools vfat.c; fs/fat/dir.c	FAT-INV-LFN-009
+long name	ordering	typical: ordinals descend N..1, the first-stored slot carries 0x40, name pieces in reverse	case	fs/fat/dir.c fat_parse_long; fatgen LDIR_Ord	FAT-LFN-003
+long name	holes-sparse	deleted slots directly before a live short entry (FreeDOS rename)	case	kernel:kernel/fatfs.c:307-328 remove_lfn_entries	FAT-LFN-036
+long name	holes-sparse	set cut by a non-LFN entry in the middle	case	fs/fat/dir.c fat_parse_long	FAT-LFN-044
+long name	holes-sparse	set separated from its short entry by a free or unrelated entry	invariant	fs/fat/dir.c fat_parse_long	FAT-INV-LFN-006
+long name	holes-sparse	slots followed by a deleted short entry (0xE5)	case	fs/fat/dir.c fat_parse_long	FAT-LFN-042
+long name	holes-sparse	slots followed by a volume label or '.'/'..' entry	case	fs/fat/dir.c fat_parse_long	FAT-LABEL-027
+long name	holes-sparse	slots followed by the end marker 0x00 or the directory end	invariant	fs/fat/dir.c fat_get_entry	FAT-INV-LFN-004
+long name	holes-sparse	typical: set contiguous with its short entry	case	fs/fat/dir.c fat_parse_long	FAT-LFN-003
+long name	version-feature	FreeDOS and DOS readers: slots skipped, orphaned by rename	case	kernel dir.c; fatgen	FAT-LFN-033
+long name	version-feature	Windows 9x case-keeping LFN beside a case-matching short name	case	fatgen; fs/fat/namei_vfat.c	FAT-LFN-022
+long name	version-feature	checksum over short-name bytes with first byte 0x05	case	fs/fat/dir.c fat_checksum; fatgen ChkSum	FAT-LFN-011
+long name	version-feature	checksum sum using the 0x80 carry path and 8-bit wrap	case	fatgen ChkSum	FAT-LFN-010
+long name	version-feature	msdos mount: slots skipped as non-entries	case	fs/fat/namei_msdos.c; fs/fat/dir.c	FAT-LFN-031
+long name	version-feature	redundant LFN beside a plain 8.3 short name equal to the long name	case	fs/fat/namei_vfat.c vfat_build_slots	FAT-LFN-030
+long name	version-feature	typical: vfat mount, long name with ~n alias, checksum over the alias	case	fs/fat/namei_vfat.c vfat_build_slots	FAT-LFN-023
+long name	redundancy	checksum collision after a DOS rename: stale set accepted	case	fatgen ChkSum	FAT-LFN-033
+long name	redundancy	checksum differs in one slot of a set	case	fs/fat/dir.c fat_parse_long	FAT-LFN-043
+long name	redundancy	checksum wrong in every slot (short name renamed by a DOS tool)	case	fs/fat/dir.c fat_parse_long (alias_checksum)	FAT-LFN-033
+long name	redundancy	typical: correct checksum in every slot	case	fs/fat/dir.c fat_checksum; fatgen ChkSum	FAT-LFN-009
+long name	damage-interrupted	LDIR_FstClusLO nonzero	invariant	fs/fat/dir.c fat_parse_long	FAT-INV-LFN-007
+long name	damage-interrupted	LDIR_FstClusLO zero as required	case	msdos_fs.h start; fatgen LDIR_FstClusLO	FAT-LFN-016
+long name	damage-interrupted	LDIR_Type nonzero	invariant	fs/fat/dir.c fat_parse_long (reserved ignored)	FAT-INV-LFN-007
+long name	damage-interrupted	interrupted create: slots end the last cluster, no short entry	case	linux:fs/fat/dir.c:1379-1435 fat_add_entries	FAT-LFN-035
+long name	damage-interrupted	interrupted delete: set crossing a sector boundary, first slots live, the rest 0xE5	case	linux:fs/fat/dir.c:1085-1109 fat_remove_entries	FAT-LFN-034
+long name	damage-interrupted	interrupted delete: some slots 0xE5, others live, short entry live or 0xE5	case	none: treated as corruption	FAT-LFN-008
+long name	damage-interrupted	orphan set beside a live short entry after a DOS rename	case	fs/fat/dir.c fat_parse_long	FAT-LFN-033
+long name	damage-interrupted	orphan sets (no short entry, wrong checksum, cut): see holes-sparse and redundancy	invariant	fs/fat/dir.c fat_parse_long	FAT-INV-LFN-004
+long name	damage-interrupted	reserved LDIR_Type zero in a valid slot	case	msdos_fs.h reserved; fatgen LDIR_Type	FAT-LFN-015
+long name	damage-interrupted	typical: intact set (no damage)	case	fatgen LDIR	FAT-LFN-009
+root directory	members	-	n/a	its slots belong to directory entry and long name, its BPB fields to volume	
+root directory	length-count	BPB_RootEntCnt not a multiple of entries per sector	invariant	linux fs/fat/inode.c fat_fill_super	FAT-INV-BPB-005
+root directory	length-count	BPB_RootEntCnt that does not fill whole sectors	case	dosfstools:src/mkfs.fat.c:1718-1724 -r parsing	FAT-ROOT-015
+root directory	length-count	FAT12/16 region completely full, no 0x00 terminator, cannot grow	case	linux fs/fat/dir.c fat_add_entries	FAT-ROOT-005
+root directory	length-count	FAT32 root grown beyond one cluster (several clusters)	case	linux fs/fat/dir.c	FAT-ROOT-008
+root directory	length-count	directory chain past 2 MiB (65536 entries + one cluster)	case	fatgen directory size limit	FAT-DIR-030
+root directory	length-count	directory of exactly 65536 entries (2 MiB), the last valid size	case	fatgen directory size limit	FAT-DIR-010
+root directory	length-count	empty FAT32 root preallocated as a chain of several clusters	case	format:createfs.c:375-390 512-entry FAT32 root	FAT-ROOT-016
+root directory	length-count	empty: no entry in the root (fresh volume, all slots 0x00)	case	mkfs.fat	FAT-ROOT-001,FAT-ROOT-006
+root directory	length-count	floppy-default entry count that does not fill whole larger sectors	case	mkfs.fat -S	FAT-ROOT-017
+root directory	length-count	maximal BPB_RootEntCnt on FAT16 (65520 or 32768+)	case	16-bit field	FAT-ROOT-004
+root directory	length-count	root region past the end of the volume	invariant	fs/fat/inode.c	FAT-INV-BPB-006
+root directory	length-count	smallest FAT12/16 root: 16 entries, one 512-byte sector	case	none: BPB_RootEntCnt a multiple of entries per sector (FAT-ROOT-003)	FAT-ROOT-013
+root directory	length-count	typical: FAT16 fixed region of 512 entries; FAT12 floppy sizes 224, 112, 64	case	mkfs.fat; fatgen FAT Root Directory	FAT-ROOT-001,FAT-ROOT-002
+root directory	encoding-case	n/a	n/a	the root holds no text of its own; names are the short-name and long-name objects, the label entry is volume label	
+root directory	representation	FAT12/16 fixed region right after the last FAT copy, outside the data area (1 and 2 FAT copies)	case	fatgen FAT Root Directory	FAT-ROOT-010,FAT-ROOT-009
+root directory	representation	FAT32 root chain of non-adjacent clusters (fragmented)	case	linux fs/fat/fatent.c	FAT-CHAIN-026
+root directory	representation	FAT32 root cluster starts with the label entry, or has none	case	linux fs/fat/dir.c	FAT-ROOT-012
+root directory	representation	FAT32 root starting at a cluster other than 2	case	linux fs/fat/inode.c	FAT-ROOT-007
+root directory	representation	entry slots never straddle a sector or cluster boundary	case	32-byte entries	FAT-DIR-016
+root directory	representation	sector sizes 1024-4096 and one-sector clusters: entries per sector differ	case	linux fs/fat/inode.c	FAT-DIR-011
+root directory	representation	typical: FAT32 root as a one-cluster chain at BPB_RootClus 2, RootEntCnt 0	case	mkfs.fat -F 32	FAT-ROOT-006
+root directory	nesting-depth	'.' or '..' entries in the root	invariant	fatgen: root has none	FAT-INV-DIR-001
+root directory	nesting-depth	regular file whose first cluster is the FAT32 root cluster	invariant	linux fs/fat/	FAT-INV-CHAIN-004
+root directory	nesting-depth	subdirectory at depth 2 or more: '..' points at a non-root parent	case	fatgen	FAT-DIR-012
+root directory	nesting-depth	subdirectory of a root with BPB_RootClus above 2, '..' is 0	case	fatgen; fs/fat	FAT-ROOT-014
+root directory	nesting-depth	typical: root is depth 0; a child's '..' holds cluster 0, also on FAT32	case	linux fs/fat/dir.c	FAT-DIR-006
+root directory	ordering	LFN set at the end of the fixed region (set cannot continue past it)	case	linux fs/fat/dir.c	FAT-LFN-013
+root directory	ordering	a deleted slot reused by a later entry, so slot order differs from creation order; entries in sorted name order	case	none: no source documents a sorted root; readers scan slot by slot	FAT-DIR-026
+root directory	ordering	label entry in the last slot after entries in every earlier slot; in the second cluster of the FAT32 chain	case	linux fs/fat/dir.c	FAT-LABEL-011,FAT-LABEL-010
+root directory	ordering	typical: entries in creation order, deleted slots between live ones skipped	case	linux fs/fat/dir.c	FAT-DIR-003
+root directory	holes-sparse	FAT12/16 root region with BPB_RootEntCnt 0: zero sectors	invariant	linux fs/fat/inode.c	FAT-INV-BPB-005
+root directory	holes-sparse	deleted entry in slot 0, in the middle, and at the end before 0x00	case	linux fs/fat/dir.c	FAT-DIR-003,FAT-DIR-019
+root directory	holes-sparse	every slot deleted (0xE5), no 0x00 anywhere	case	none: only the deleted-entry skip applies	FAT-DIR-027
+root directory	holes-sparse	last slot of the last cluster used, no terminator	case	linux fs/fat/dir.c	FAT-DIR-002
+root directory	holes-sparse	typical: 0x00 end marker, every later slot unwritten	case	fatgen	FAT-DIR-001
+root directory	version-feature	FAT12/16 high cluster word non-zero (ignored); FAT32 high word applied	case	linux fs/fat/	FAT-DIR-013,FAT-DIR-014
+root directory	version-feature	FAT12/16 with BPB_RootEntCnt 0	invariant	linux fs/fat/inode.c	FAT-INV-BPB-005
+root directory	version-feature	FAT32 with BPB_RootEntCnt non-zero (a root region declared)	case	linux fs/fat/inode.c	FAT-BPB-043
+root directory	version-feature	mtools-formatted root sizes (mformat size classes)	case	mtools mformat	FAT-ROOT-011
+root directory	version-feature	typical: FAT12/16 region and FAT32 chain, the FAT type as a variant	case	rules.md section 7	FAT-ROOT-001,FAT-ROOT-006
+root directory	redundancy	n/a	n/a	the root directory has no second copy; the BPB root fields belong to volume	
+root directory	damage-interrupted	FAT32 root chain loops or ends at a free or bad cluster	invariant	linux fs/fat/fatent.c	FAT-INV-ROOT-001,FAT-INV-DIR-005,FAT-INV-DIR-008
+root directory	damage-interrupted	FAT32 root cluster whose FAT entry is the bad mark 0x0FFFFFF0	case	format:recordbc.c:357-371 mark over a used cluster	FAT-ROOT-018
+root directory	damage-interrupted	entries with all-space names or minimal live entry; duplicate short names	invariant	dosfstools	FAT-INV-SFN-002,FAT-INV-SFN-004
+root directory	damage-interrupted	most entries bad (dosfstools drops the directory)	invariant	dosfstools fsck.fat	FAT-INV-SFN-002
+root directory	damage-interrupted	non-zero entries after the 0x00 end marker	case	dosfstools	FAT-DIR-001
+root directory	damage-interrupted	two volume label entries in the root	case	fatgen	FAT-ATTR-009
+root directory	damage-interrupted	typical: FAT32 BPB_RootClus below 2 or past the last cluster	invariant	linux fs/fat/inode.c	FAT-INV-BPB-012
+volume	members	3 Boot Sector and BPB / Boot Sector and BPB Structure, 3 Boot Sector and BPB / FAT12/FAT16 Structure Starting at Offset 36, 3 Boot Sector and BPB / FAT32 Structure Starting at Offset 36, dosfstools:boot_sector, dosfstools:boot_sector_16, dosfstools:msdos_boot_sector, dosfstools:msdos_volume_info, fat_boot_sector, freedos-format:EXT_BS, freedos-format:FAT32_BPB, freedos-format:STD_BPB, freedos-format:STD_BS, freedos-kernel:boot, freedos-kernel:bpb, mtools:bootsector, mtools:bootsector_s, mtools:fat32_t, mtools:label_blk_t, mtools:oldboot_t	n/a	struct anchors (struct-fields.tsv); rules.md section 6	
+volume	length-count	BytsPerSec 1024, 2048, 4096 (larger legal sizes; signature stays at 510)	case	linux fs/fat/inode.c fat_read_bpb	FAT-BPB-002,FAT-BOOT-008
+volume	length-count	BytsPerSec 128 or 256 (old DOS disks, mtools)	case	mtools ssize	FAT-BPB-041
+volume	length-count	BytsPerSec 8192, 16384 or 32768: written by mkfs.fat, refused by linux	case	dosfstools:src/mkfs.fat.c:1751-1757	FAT-BPB-054
+volume	length-count	BytsPerSec 8192, 256, 0 or not a power of two	out-of-limit	linux fat_read_bpb	FAT-INV-BPB-001
+volume	length-count	FAT too short for the cluster count	invariant	linux fat_fill_super (clamps clusters)	FAT-INV-TABLE-001
+volume	length-count	FAT16 cluster count 65524, and at 32/64 KiB clusters	case	linux MAX_FAT16; fatgen	FAT-BPB-020,FAT-BPB-038
+volume	length-count	FAT16 cluster count above 65524	out-of-limit	linux fat_read_bpb	FAT-INV-BPB-011
+volume	length-count	FAT32 RootEntCnt 0 (normal) and nonzero	case	linux fat_read_bpb; fatgen	FAT-ROOT-006,FAT-BPB-043
+volume	length-count	FAT32 RootEntCnt 0: the rule that it is zero on FAT32	case	linux fat_read_bpb; fatgen	FAT-BPB-043
+volume	length-count	FAT32 RsvdSecCnt 1 or too small for FSInfo and backup sector numbers	invariant	fatgen; linux fat_read_bpb	FAT-INV-BPB-015
+volume	length-count	FAT32 cluster count 268435445 (highest)	case	linux MAX_FAT32; fatgen	FAT-BPB-022
+volume	length-count	FAT32 cluster count above 0xFFFFFF6	out-of-limit	linux MAX_FAT32	FAT-INV-CHAIN-001
+volume	length-count	FAT32 cluster count at the most linux mounts (268435446)	case	linux fs/fat/inode.c MAX_FAT32	FAT-BPB-058
+volume	length-count	FAT32 with fewer than 65525 clusters	case	linux fat_read_bpb (FATSz16 0 decides)	FAT-BPB-021
+volume	length-count	FATSz16 and FATSz32 both zero	out-of-limit	linux fat_read_bpb	FAT-INV-BPB-009
+volume	length-count	FATSz16 nonzero (FAT12/16) and FATSz32 nonzero with FATSz16 0 (FAT32)	case	linux fat_read_bpb	FAT-BPB-015,FAT-BPB-016
+volume	length-count	NumFATs 0 or 3 and more	out-of-limit	linux fat_read_bpb	FAT-INV-BPB-004
+volume	length-count	NumFATs 1 (single FAT)	case	mkfs.fat -f 1	FAT-BPB-006
+volume	length-count	RootEntCnt 0 on FAT12/16 or not a multiple of entries per sector	invariant	linux fat_read_bpb	FAT-INV-BPB-005
+volume	length-count	RootEntCnt 1024 or more, or with larger sector size	case	linux fat_read_bpb	FAT-BPB-008,FAT-BPB-042
+volume	length-count	RsvdSecCnt 0	out-of-limit	linux fat_read_bpb	FAT-INV-BPB-003
+volume	length-count	SecPerClus 0 or not a power of two	out-of-limit	linux fat_read_bpb	FAT-INV-BPB-002
+volume	length-count	SecPerClus 0: 256 sectors per cluster (FreeDOS)	case	format:btstrct.h:28-30 BPB_SECTORS_PER_CLUSTER	FAT-BPB-056
+volume	length-count	TotSec16 and TotSec32 both zero	out-of-limit	linux fat_read_bpb	FAT-INV-BPB-006
+volume	length-count	TotSec32 of 0x80000000 and more	case	dosfstools src/mkfs.fat.c clamp to UINT32_MAX	FAT-BPB-061
+volume	length-count	cluster count 1 (FAT12 smallest volume)	case	linux fat_read_bpb	FAT-BPB-023
+volume	length-count	cluster count 4084 (last FAT12) and 4085 (first FAT16)	case	linux MAX_FAT12; fatgen FAT type determination	FAT-BPB-019,FAT-CHAIN-003
+volume	length-count	cluster size above 32 KiB (64 KiB: 128 sectors of 512)	case	fatgen BPB_SecPerClus; linux accepts	FAT-BPB-003
+volume	length-count	cluster size above 64 KiB (128 to 512 KiB, through larger sectors)	case	linux fs/fat/inode.c fat_fill_super	FAT-BPB-059
+volume	length-count	image shorter than the boot sector or the reserved area (file ends inside sector 0 or before the backup)	invariant	none: treated as corruption	FAT-INV-BPB-007
+volume	length-count	serial number 0x00000000 and 0xFFFFFFFF; ordinary value	case	fatgen BS_VolID	FAT-BOOT-017,FAT-BOOT-018
+volume	length-count	total sector count larger than the device or image	case	dosfstools src/boot.c last sector	FAT-BPB-060
+volume	length-count	total sectors equal to or one less than the data start (zero clusters, data start beyond volume)	invariant	linux fat_read_bpb	FAT-INV-BPB-006
+volume	length-count	total sectors in TotSec16 (up to 65535 sectors)	case	fatgen BPB_TotSec16	FAT-BPB-009
+volume	length-count	total sectors in TotSec32 (65536 and more)	case	fatgen BPB_TotSec32	FAT-BPB-010,FAT-BPB-029
+volume	length-count	typical: BytsPerSec 512, SecPerClus a power of two, RsvdSecCnt 1 (FAT12/16) or 32 (FAT32), 2 FATs, 512 root entries	case	mkfs.fat -F; fatgen BPB table	FAT-BPB-001,FAT-BPB-003,FAT-BPB-004,FAT-BPB-005,FAT-BPB-006,FAT-BPB-007
+volume	length-count	volume larger than the device (truncated image)	invariant	linux fat_fill_super	FAT-INV-BPB-007
+volume	length-count	volume shorter than the device (slack) and trailing partial cluster	case	linux fat_read_bpb	FAT-BPB-039,FAT-BPB-011
+volume	encoding-case	OEM name with zeros, spaces or bytes above 0x7F	case	fatgen BS_OEMName	FAT-BOOT-006
+volume	encoding-case	boot label as written: NO NAME padded, or OEM text	case	fatgen BS_VolLab	FAT-BOOT-025
+volume	encoding-case	type string FAT12/FAT16/FAT32 padded with spaces	case	fatgen BS_FilSysType	FAT-BOOT-020
+volume	encoding-case	type string disagreeing with the real type or non-standard	case	dosfstools check_fat_type	FAT-BOOT-026
+volume	encoding-case	type string: the rule that it agrees with the real type	case	dosfstools check_fat_type	FAT-BOOT-026
+volume	encoding-case	typical: OEM name text of a formatter (mkfs.fat, MTOO4050, FRDOS4.1) or MS-DOS/Windows	case	fatgen BS_OEMName; linux ignores	FAT-BOOT-004,FAT-BOOT-005
+volume	representation	BS_DrvNum 0x00, 0x80, other	case	fatgen BS_DrvNum	FAT-BOOT-021
+volume	representation	FAT type decided by cluster count against the type string (FAT16 with fewer than 4085 clusters)	case	linux fat_read_bpb	FAT-BPB-045
+volume	representation	FAT32 extended BPB at byte 36 (FATSz32, flags, root cluster) with extended block at 64	case	linux struct fat_boot_sector fat32	FAT-BOOT-014,FAT-BPB-016
+volume	representation	boot code as written: dummy message code, or zeros	case	mkfs.fat boot code	FAT-BOOT-009,FAT-BOOT-010
+volume	representation	boot loader code in reserved sector 12, sectors 2 and 8 with 55 AA (Windows XP layout)	case	dosfstools:tests/label-fat32_xp_label1.xxd:85-108	FAT-BOOT-032
+volume	representation	geometry: SecPerTrk/NumHeads nonzero, zero, or above 63/255; HiddSec 0, nonzero, 0xFFFFFFFF	case	fatgen; linux does not validate	FAT-BPB-017,FAT-BPB-018
+volume	representation	jump EB xx 90, E9 xx xx, FAT32 EB 58 90	case	fatgen BS_jmpBoot	FAT-BOOT-001,FAT-BOOT-002,FAT-BOOT-003,FAT-BPB-025
+volume	representation	kernel file name in the boot code area	case	FreeDOS sys	FAT-BOOT-031
+volume	representation	media byte 0xF1..0xF7 or below 0xF0	case	linux fat_read_bpb media check	FAT-BPB-040
+volume	representation	media byte 0xF8, 0xF0, and floppy 0xF9..0xFF	case	fatgen BPB_Media	FAT-BPB-012,FAT-BPB-013,FAT-BPB-014
+volume	representation	media byte: the rule that it is valid and equals FAT[0]	invariant	linux fat_read_bpb media check	FAT-INV-BPB-008
+volume	representation	media byte: the rule that it is valid and equals FAT[0] (read as a form)	case	linux fat_read_bpb media check	FAT-TABLE-017
+volume	representation	partition-table entries inconsistent with the volume	case	none: treated as corruption (linux ignores)	FAT-BOOT-011
+volume	representation	sector 0 doubles as an MBR (partition table 446..509 over boot code)	case	mkfs.fat --mbr	FAT-BOOT-011,FAT-BOOT-012,FAT-BOOT-033
+volume	representation	sector size larger than the device block size, or logical sector 4096 on a 512-byte volume	case	linux fat_fill_super sb_set_blocksize	FAT-BPB-037,FAT-BOOT-024
+volume	representation	signature 55 AA at 510-511	case	fatgen BS_Signature	FAT-BOOT-007
+volume	representation	standard DOS floppy geometry set	case	mkfs.fat floppy table	FAT-BPB-024
+volume	representation	typical: FAT12/16 extended BPB at byte 36 with signature 0x29 at 38, 512-byte sectors	case	linux struct fat_boot_sector	FAT-BOOT-013,FAT-BPB-015
+volume	nesting-depth	n/a	n/a	the boot sector is one flat structure; the backup is a copy, not a nested level	
+volume	ordering	backup boot sector elsewhere in the reserved area (2, 3, 8, 12, 31) or derived from a small reserved area	case	linux; mkfs.fat	FAT-BPB-035,FAT-BPB-047
+volume	ordering	info or backup sector number at or beyond the reserved area	invariant	linux fat_fill_super; fsck.fat	FAT-INV-BPB-015
+volume	ordering	third sector of FAT32 reserved area as FreeDOS writes it	case	freedos format	FAT-BOOT-029
+volume	ordering	typical: FSInfo at 1, backup boot sector at 6, FAT32 boot sector 0	case	mkfs.fat layout	FAT-BPB-034
+volume	holes-sparse	FAT12/16 with more than one reserved sector	case	mkfs.fat -R	FAT-BPB-005
+volume	holes-sparse	slack after the volume end and orphaned sectors after the last cluster	case	linux fat_read_bpb	FAT-BPB-039,FAT-BPB-011
+volume	holes-sparse	typical: unused reserved sectors zero (RsvdSecCnt larger than the sectors in use)	case	mkfs.fat	FAT-BPB-005
+volume	version-feature	DOS 1.x boot sector with no BPB (dos1xfloppy)	case	linux fat_read_bpb dos1xfloppy	FAT-BPB-025
+volume	version-feature	DOS 2.0 BPB (13 bytes)	case	fatgen	FAT-BPB-026
+volume	version-feature	DOS 3.0/3.2 BPB (19 bytes)	case	fatgen	FAT-BPB-027
+volume	version-feature	DOS 3.31 BPB (25 bytes, no 0x28/0x29 signature)	case	fatgen	FAT-BPB-028,FAT-BOOT-019
+volume	version-feature	FAT state: boot state byte as a reserved byte, FAT12 without FAT[1] bits	case	fatgen BS_Reserved1	FAT-BOOT-022,FAT-STATE-006,FAT-STATE-014
+volume	version-feature	FAT12/16 ext BPB bytes 36-61 against FAT32 fields at the same offsets	invariant	linux struct fat_boot_sector union	FAT-INV-BPB-014
+volume	version-feature	FAT12/FAT16 boundary where readers differ (0xFF4 against 0xFF5)	case	linux MAX_FAT12 vs freedos FAT_MAGIC	FAT-CHAIN-003
+volume	version-feature	FAT32 BPB_FSVer 0 and nonzero	case	fatgen BPB_FSVer	FAT-BPB-032,FAT-BPB-046
+volume	version-feature	FAT32 BPB_RootClus 2 and another cluster	case	fatgen BPB_RootClus	FAT-BPB-033
+volume	version-feature	FAT32 ExtFlags 0 (mirrored) and bit 7 set with an active FAT	case	fatgen BPB_ExtFlags	FAT-BPB-030,FAT-BPB-031
+volume	version-feature	FAT32 extended signature 0x29	case	fatgen	FAT-BOOT-014
+volume	version-feature	FAT32 with RsvdSecCnt 2, backup at sector 1 and no FSInfo	case	dosfstools:src/mkfs.fat.c:1016-1024@v4.1 backup_boot default	FAT-BPB-057
+volume	version-feature	OEM name mkdosfs (before the rename to mkfs.fat)	case	dosfstools history	FAT-BOOT-030
+volume	version-feature	extended boot signature 0x00 or other value	invariant	fatgen	FAT-INV-BOOT-001
+volume	version-feature	extended boot signature 0x28 (serial only) on FAT12/16 and FAT32	case	fatgen; dosfstools	FAT-BOOT-015,FAT-BOOT-016
+volume	version-feature	mtools 2M-format boot sector	case	mtools	FAT-BOOT-023
+volume	version-feature	typical: FAT12/16 extended BPB (DOS 4.0), signature 0x29	case	fatgen	FAT-BOOT-013
+volume	redundancy	ExtFlags active FAT in sector 0 and backup	case	fatgen	FAT-BPB-031
+volume	redundancy	FATSz16 and FATSz32 both nonzero	invariant	linux fat_read_bpb	FAT-INV-BPB-010
+volume	redundancy	FAT[1] clean bit differs between FAT copies	invariant	dosfstools	FAT-INV-STATE-001
+volume	redundancy	TotSec16 and TotSec32 both nonzero and different, the 16-bit count is right	case	linux:fs/fat/inode.c:1767-1769	FAT-BPB-055
+volume	redundancy	TotSec16 and TotSec32 both nonzero and equal, or different	case	linux fat_read_bpb	FAT-BPB-044
+volume	redundancy	TotSec16 and TotSec32: the rule that at most one is nonzero or they agree	invariant	linux fat_read_bpb	FAT-INV-BPB-006
+volume	redundancy	backup differs from sector 0 (stale serial, label, state byte)	case	dosfstools fat_boot.c	FAT-BPB-050,FAT-STATE-016
+volume	redundancy	backup differs, or placed past the reserved area	invariant	dosfstools	FAT-INV-BPB-013
+volume	redundancy	boot state byte and FAT[1] clean bit agree or disagree	case	dosfstools; linux	FAT-STATE-012,FAT-STATE-013
+volume	redundancy	no backup (BkBootSec 0 or 0xFFFF)	case	mkfs.fat, mformat, freedos format	FAT-BPB-036,FAT-BPB-048,FAT-BPB-049
+volume	redundancy	sector 0 all zero or overwritten while the backup boot sector is valid	invariant	dosfstools fat_boot.c backup read	FAT-INV-BPB-013
+volume	redundancy	typical: backup boot sector at BkBootSec 6 equal to sector 0	case	mkfs.fat	FAT-BPB-034
+volume	damage-interrupted	DOS 1.x form on a device that is not a floppy size	invariant	linux dos1xfloppy	FAT-INV-BPB-016
+volume	damage-interrupted	ExtFlags reserved bits set	case	linux	FAT-TABLE-025
+volume	damage-interrupted	FAT32 RootClus 0, 1 or beyond the count	invariant	linux fat_fill_super	FAT-INV-BPB-012
+volume	damage-interrupted	FAT32 reserved 12 bytes at 52 nonzero	case	fatgen BPB_Reserved	FAT-BPB-051
+volume	damage-interrupted	FAT32 reserved 12 bytes at 52: the rule that they are zero	case	fatgen BPB_Reserved	FAT-BPB-051
+volume	damage-interrupted	FAT[1] flag bits: both set, clean clear, hard error clear, reserved bits	case	fatgen FAT entry 1; dosfstools	FAT-TABLE-020,FAT-STATE-008,FAT-STATE-009,FAT-STATE-011
+volume	damage-interrupted	dirty bit in state byte (FAT16 and FAT32) and surface-test bit	case	linux fat_fill_super; dosfstools	FAT-STATE-002,FAT-STATE-003,FAT-STATE-004
+volume	damage-interrupted	interrupted format: BPB written, FSInfo or backup not yet written (sector 6 zero)	case	mkfs.fat write order	FAT-BPB-052
+volume	damage-interrupted	jump bytes neither EB..90 nor E9	case	linux ignores	FAT-BOOT-027
+volume	damage-interrupted	jump bytes: the rule that they are EB..90 or E9	case	linux ignores	FAT-BOOT-027
+volume	damage-interrupted	signature 55 AA missing	case	linux ignores, freedos falls back	FAT-BOOT-028
+volume	damage-interrupted	signature 55 AA: the rule that it is present	case	linux ignores, freedos falls back	FAT-BOOT-028
+volume	damage-interrupted	state byte beside a signature other than 0x28/0x29	case	fs/fat/inode.c	FAT-STATE-015
+volume	damage-interrupted	state byte reserved bits set with bit 0 clear	case	linux; dosfstools	FAT-STATE-005
+volume	damage-interrupted	typical: clean state byte 0x00 with FAT[1] clean	case	fatgen BS_Reserved1; dosfstools	FAT-STATE-001,FAT-STATE-007,FAT-STATE-010
+volume label	members	-	n/a	its fields live in the boot sector structs (volume) and in a directory entry with attribute 0x08	
+volume label	length-count	boot label all spaces or all zeros (blank, not NO NAME)	case	fatgen BS_VolLab	FAT-LABEL-009
+volume label	length-count	empty or all-blank label in the root entry (11 spaces) or a leading space	case	mkfs.fat and fatlabel refuse; fatgen	FAT-LABEL-029,FAT-LABEL-030,FAT-LABEL-031
+volume label	length-count	longest label (11 characters, no padding) and shortest (1 character padded)	case	fatgen BS_VolLab; mkfs.fat -n	FAT-LABEL-006
+volume label	length-count	no label: boot label 'NO NAME    ' and no root label entry	case	mkfs.fat default	FAT-LABEL-001
+volume label	length-count	root directory holds exactly one live label entry among many file entries (FAT12/16 root filled up to the label in its last slot)	case	fatgen root directory	FAT-LABEL-011
+volume label	length-count	serial number 0x00000000, ordinary value, 0xFFFFFFFF	case	fatgen BS_VolID; mkfs.fat -i	FAT-LABEL-016
+volume label	length-count	typical: root label entry with a short label padded with spaces, boot label the same 11 bytes	case	mkfs.fat -n; fatlabel	FAT-LABEL-002
+volume label	encoding-case	characters fatgen does not allow in a label (* ? . , ; : / \ | + = < > [ ]), a byte below 0x20 or 0x00 inside the 11 bytes	case	fatgen; mkfs.fat and fatlabel refuse	FAT-LABEL-029,FAT-LABEL-030,FAT-LABEL-031
+volume label	encoding-case	label bytes 0x80 to 0xFF	case	dosfstools fatlabel, charconv.c	FAT-LABEL-020
+volume label	encoding-case	label holding a semicolon (mlabel)	case	mtools mlabel.c replaced characters	FAT-LABEL-031
+volume label	encoding-case	label whose first byte is a space (mlabel)	case	mtools mlabel.c label conversion	FAT-LABEL-030
+volume label	encoding-case	leading 0xE5 stored as 0x05 in the root entry, boot label keeps the real byte; and characters mkfs.fat refuses	case	mkfs.fat; fatgen	FAT-LABEL-008
+volume label	encoding-case	lowercase letters, inner spaces, OEM bytes 0x80 to 0xFF in boot label and root entry (code pages as reader_parameters)	case	fatgen; linux fs/nls	FAT-LABEL-007
+volume label	encoding-case	root label entry with the text NO NAME	case	dosfstools:src/boot.c:718-727 write_label	FAT-LABEL-021
+volume label	encoding-case	trailing spaces significant to the reader: label 'AB' versus 'AB         ' trimmed on display	case	fatgen BS_VolLab	FAT-LABEL-006
+volume label	encoding-case	typical: upper-case ASCII letters, digits and inner spaces	case	fatgen BS_VolLab; mkfs.fat -n	FAT-LABEL-002
+volume label	representation	FAT12/16 fixed root region, label entry in its last slot	case	fatgen root directory	FAT-LABEL-011
+volume label	representation	FAT32 root as a cluster chain; label entry in the second cluster	case	fatgen FAT32 root	FAT-LABEL-010
+volume label	representation	FAT32 root first entry is the label entry	case	fatgen; linux fs/fat	FAT-ROOT-012
+volume label	representation	label entry attribute 0x08 with read-only, hidden or system bit (0x09, 0x0A, 0x0C)	case	fatgen attributes	FAT-LABEL-013
+volume label	representation	label in the boot sector only, no root entry	case	older DOS; mkfs.fat	FAT-LABEL-004
+volume label	representation	label in the root entry only, boot label 'NO NAME    '	case	DOS 5+ LABEL	FAT-LABEL-003
+volume label	representation	label of eleven spaces in boot sector and root entry	case	dosfstools older fatlabel	FAT-LABEL-029
+volume label	representation	neither: boot label 'NO NAME    ' and no root entry	case	mkfs.fat default	FAT-LABEL-001
+volume label	representation	root label entry with DIR_NTRes nonzero	case	fatgen DIR_NTRes; NT/OS/2	FAT-ATTR-014
+volume label	representation	root label entry with attribute 0x28 (volume + archive), nonzero cluster and size	case	fatgen; linux skips volume entries	FAT-LABEL-012,FAT-ATTR-009
+volume label	representation	root label entry with attribute exactly 0x08, cluster 0, size 0, times set	case	fatgen; mkfs.fat	FAT-LABEL-015,FAT-TIME-020
+volume label	representation	root label entry with only the write time set	case	fatgen; writers	FAT-LABEL-028
+volume label	representation	typical: label in both places, boot sector and root entry, same 11 bytes	case	fatlabel; mlabel; Windows format	FAT-LABEL-002
+volume label	nesting-depth	label entry inside a subdirectory	case	fatgen; linux skips it	FAT-ATTR-009
+volume label	nesting-depth	root label entry in the second cluster of a FAT32 root chain	case	fatgen FAT32 root	FAT-LABEL-010
+volume label	nesting-depth	typical: label entry in the root directory	case	fatgen	FAT-LABEL-002
+volume label	ordering	deleted label entry in slot 0, live label in slot 1	case	fatgen 0xE5 marker	FAT-LABEL-014
+volume label	ordering	label entry after the end-of-directory marker 0x00 (past the end of the used entries)	invariant	none: treated as corruption	FAT-INV-LABEL-001
+volume label	ordering	label entry and a live entry with the same 11 bytes, either first	case	linux:fs/fat/dir.c:523-524 volume entries skipped	FAT-LABEL-026
+volume label	ordering	label entry in a middle slot, file entries before and after it	case	DOS LABEL appends to the first free slot	FAT-LABEL-019
+volume label	ordering	label entry in the last slot of the root	case	fatgen root directory	FAT-LABEL-011
+volume label	ordering	long-name slots in the root directly before or in place of the label entry	case	fatgen LFN; down-level readers	FAT-LABEL-027
+volume label	ordering	root label entry directly after a complete long-name set	case	dosfstools:src/boot.c:144-152 alloc_rootdir_entry	FAT-LABEL-025
+volume label	ordering	typical: label entry as the first slot of the root	case	mkfs.fat; fatlabel	FAT-LABEL-002,FAT-ROOT-012
+volume label	holes-sparse	n/a	n/a	the label is a fixed 11-byte field and one entry; deleted slots around it are ordering	
+volume label	version-feature	DOS 2.x/3.0 short BPB: no extended block, label bytes are boot code	case	fatgen; FreeDOS	FAT-BOOT-019
+volume label	version-feature	extended boot signature 0x28 or 0x00: boot label not valid	case	fatgen BS_BootSig; OS/2	FAT-LABEL-017,FAT-BOOT-015,FAT-BOOT-016
+volume label	version-feature	label entry attribute 0x08 only versus 0x28 written by other tools	case	fatgen; mtools	FAT-ATTR-009
+volume label	version-feature	mtools 2M format boot sector with old-style label block	case	mtools msdos.h	FAT-BOOT-023
+volume label	version-feature	typical: FAT12, FAT16, FAT32 with extended boot signature 0x29 and mkfs.fat label (variants)	case	mkfs.fat -F; fatgen	FAT-LABEL-002,FAT-BOOT-013,FAT-BOOT-014
+volume label	version-feature	vfat long names on: LFN slots in the root next to the label entry	case	fatgen; down-level readers	FAT-LABEL-027
+volume label	redundancy	backup boot sector label or serial differs from the boot sector	case	dosfstools boot sector compare	FAT-BPB-050
+volume label	redundancy	boot and root labels disagree (both legal, root entry wins)	case	DOS and Windows relabel root only	FAT-LABEL-005
+volume label	redundancy	boot label of eleven spaces, live root label entry	case	dosfstools:tests/label-fat32_mkdosfs_none_xp_label1.xxd:5-6	FAT-LABEL-022
+volume label	redundancy	deleted label: root entry 0xE5 and boot label 'NO NAME    '	case	mlabel -c; fatlabel --reset	FAT-LABEL-018
+volume label	redundancy	only one copy present (root only or boot only) or none	case	DOS LABEL; mkfs.fat	FAT-LABEL-001,FAT-LABEL-003,FAT-LABEL-004
+volume label	redundancy	root label entry deleted, boot label keeps the old name	case	dosfstools:tests/label-fat32_mkdosfs_label1_xp_erase.xxd:50-51	FAT-LABEL-023
+volume label	redundancy	two live root label entries with different names	case	kernel:kernel/dosfns.c:591-595	FAT-LABEL-024
+volume label	redundancy	two or more live label entries in the root	case	fatgen allows one	FAT-ATTR-009
+volume label	redundancy	typical: boot and root labels agree	case	fatlabel; mlabel	FAT-LABEL-002
+volume label	damage-interrupted	label entry in a subdirectory or a second label entry in the root	case	fatgen	FAT-ATTR-009
+volume label	damage-interrupted	label entry with illegal bytes or an all-blank name	invariant	fatgen; mkfs.fat	FAT-INV-SFN-003
+volume label	damage-interrupted	label entry with nonzero first cluster or size (data carried by a label entry)	case	fatgen; dosfstools	FAT-LABEL-012
+volume label	damage-interrupted	label entry with volume and directory bits (0x18)	invariant	fatgen attributes	FAT-INV-ATTR-001
+volume label	damage-interrupted	relabel stopped between the two writes (boot label updated, root entry stale): disagreeing copies	case	fatlabel writes two places	FAT-LABEL-005
+volume label	damage-interrupted	typical: undamaged label, one well-formed label entry	case	none: undamaged state	FAT-LABEL-002

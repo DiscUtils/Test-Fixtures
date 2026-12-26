@@ -1,0 +1,97 @@
+{
+ "slug": "fat-12-label-dots-byte-12",
+ "purpose": "Byte 12 not 0 on the label entry and on a folder's . and .. entries.",
+ "seed": "fat",
+ "configuration": {
+  "size": "1440K",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "12",
+   "-n",
+   "TESTVOL",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/DIR"
+   ],
+   "case": [
+    "FAT-ATTR-014"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/DIR/INSIDE.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/DIR/INSIDE.TXT",
+    "--size",
+    "640"
+   ],
+   "case": [
+    "FAT-ATTR-014"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "dir:/:0+ntres",
+    "0x19"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-ATTR-014"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "dir:/DIR:0+ntres",
+    "0x01"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-ATTR-014"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "dir:/DIR:1+ntres",
+    "0x01"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-ATTR-014"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-ATTR-014": "shows a short name in lower case when byte 12 is not 0, whatever bit it is; reads the label as a short name and lowers it by the case bits of byte 12 (ntres-nonzero-lower: label 74657374766f6c for 54455354564f4c; label-case-bits: label 74657374766f6c for 54455354564f4c)"
+ }
+}

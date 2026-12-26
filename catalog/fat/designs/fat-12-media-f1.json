@@ -1,0 +1,119 @@
+{
+ "slug": "fat-12-media-f1",
+ "purpose": "The media byte 0xF1, which no disk has.",
+ "seed": "fat",
+ "configuration": {
+  "size": "1440K",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "12",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "read_only": true
+ },
+ "source": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ],
+   "case": [
+    "FAT-BPB-040"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/A long name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/A long name.txt",
+    "--size",
+    "700"
+   ],
+   "case": [
+    "FAT-BPB-040"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "argv": [
+    "mcopy",
+    "-i",
+    "$IMG",
+    "$SRC/README.TXT",
+    "$SRC/A long name.txt",
+    "::"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-BPB-040"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "put",
+    "21",
+    "f1"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-BPB-040"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "put",
+    "512",
+    "f1"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-BPB-040"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "put",
+    "5120",
+    "f1"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-BPB-040"
+   ]
+  }
+ ],
+ "refuses": true,
+ "shows": {
+  "FAT-BPB-040": "takes any media byte (media-any: a volume that is none, with 2 names in it)"
+ }
+}

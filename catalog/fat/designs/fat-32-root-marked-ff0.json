@@ -1,0 +1,95 @@
+{
+ "slug": "fat-32-root-marked-ff0",
+ "purpose": "The root's FAT entry holds 0x0FFFFFF0, FreeDOS's bad mark.",
+ "seed": "fat",
+ "configuration": {
+  "size": "40M",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "32",
+   "-s",
+   "1",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "read_only": true
+ },
+ "source": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ],
+   "case": [
+    "FAT-ROOT-018"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/A long name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/A long name.txt",
+    "--size",
+    "700"
+   ],
+   "case": [
+    "FAT-ROOT-018"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "argv": [
+    "mcopy",
+    "-i",
+    "$IMG",
+    "$SRC/README.TXT",
+    "$SRC/A long name.txt",
+    "::"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-ROOT-018"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "fat",
+    "2",
+    "0x0FFFFFF0"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-ROOT-018"
+   ]
+  }
+ ],
+ "refuses": true,
+ "shows": {
+  "FAT-ROOT-018": "takes 0x0FFFFFF0 for the end of a chain (end-ffffff0-too: a volume that is none, with 2 names in it)"
+ }
+}
