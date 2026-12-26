@@ -1,0 +1,317 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-ext-ad",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-25T16:11:01.446Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-ext-ad-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:01.446Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:01.512Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=2048",
+        "--label=ext-ad",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-ext-ad-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:01.520Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:01.579Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:01.629Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-ext-ad-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:12.432Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:07.810Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:08.432Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:08.510Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:09.134Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:09.184Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:09.826Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:09.879Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:10.597Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:10.658Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:12.585Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:12.654Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-ext-ad-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-ext-ad",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:25.071Z",
+      "cases_introduced": [
+        "UDF-AD-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:11:18.583Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:19.218Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:19.300Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:19.920Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-AD-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:19.973Z",
+      "cases_introduced": [
+        "UDF-AD-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:11:20.597Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-o",
+        "remount,noadinicb,longad",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:20.666Z",
+      "cases_introduced": [
+        "UDF-AD-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:11:21.295Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-AD-003/subject",
+        "--seed",
+        "udf-2k-ext-ad",
+        "--identity",
+        "/cases/UDF-AD-003/subject",
+        "--size",
+        "5000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:21.842Z",
+      "cases_introduced": [
+        "UDF-AD-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:11:22.497Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:22.547Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:23.176Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:23.244Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:25.228Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-25T16:11:25.293Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-ext-ad-img0.dd",
+        "ads",
+        "/cases/UDF-AD-003/subject",
+        "--tag",
+        "both",
+        "--form",
+        "extended",
+        "0:2048:[ad:0:/cases/UDF-AD-003/subject]",
+        "0:2048:[ad:0:/cases/UDF-AD-003/subject+1]",
+        "0:904:[ad:0:/cases/UDF-AD-003/subject+2]"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:11:25.383Z",
+      "cases_introduced": [
+        "UDF-AD-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:11:25.454Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-ext-ad-img0.dd ads /cases/UDF-AD-003/subject --tag both --form extended 0:2048:[ad:0:/cases/UDF-AD-003/subject] 0:2048:[ad:0:/cases/UDF-AD-003/subject+1] 0:904:[ad:0:/cases/UDF-AD-003/subject+2]",
+      "cases_introduced": [
+        "UDF-AD-003"
+      ]
+    }
+  ],
+  "design": "fb563ea116a3954d8091e4b513ecf2f048b2c8d2cd779609cbb4809b65d0e15d"
+}

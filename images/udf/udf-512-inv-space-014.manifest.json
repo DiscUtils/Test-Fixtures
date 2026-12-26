@@ -1,0 +1,154 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "udf-512-inv-space-014",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-512-inv-space-014-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "7bd38c4137e789d48096251ec03dd41612b7838f9f7e20e6debcf37db1d14aed",
+      "published": {
+        "path": "udf-3/udf-512-inv-space-014-img0.vhdx.zst",
+        "bytes": 1753,
+        "sha256": "95997d09819d751196cdba6b4240e0371f1e4edb4f0dfb07393f6f6b1d590d90"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-512-inv-space-014.view.jsonl",
+      "bytes": 993,
+      "sha256": "046b244cda1f40b28964f45cd67deef26a8551e74dc5a81ec9ee95ef43642bbe",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=512"
+      ],
+      "published": {
+        "path": "udf-3/udf-512-inv-space-014.view.jsonl.zst",
+        "bytes": 503,
+        "sha256": "97f26e68c029edd1bf5688278a79d81a4cd25e1dcea4cf789271f641e70b7eff"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-512-inv-space-014.dump.txt",
+      "bytes": 781,
+      "sha256": "bc12fa7362b36bcc0229e00e8c72a646c62a2a06b910774563cbfd8dea8cda3a",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-3/udf-512-inv-space-014.dump.txt.zst",
+        "bytes": 427,
+        "sha256": "c102a9de8c67377e663df420aa599d672902f79d49d9c96e4d9f0949117fa238"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-512-inv-space-014.tally.json",
+      "bytes": 12934,
+      "sha256": "2ba0000e4beb91c41670d21bd12e09351a77ceeaf2e9457ed2469cbbd7f32536",
+      "published": {
+        "path": "udf-3/udf-512-inv-space-014.tally.json.zst",
+        "bytes": 2358,
+        "sha256": "a26e02513e7295db018f3ec95a705f552b04e98d1a0781eaef1776a151819f08"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-INV-SPACE-014",
+        "path": "volume",
+        "field": "udf:statfs_bfree",
+        "value": 0
+      },
+      {
+        "case": "UDF-INV-SPACE-014",
+        "path": "volume",
+        "field": "udf:statfs_bavail",
+        "value": 0
+      },
+      {
+        "case": "UDF-INV-SPACE-014",
+        "path": "volume",
+        "field": "udf:statfs_ffree",
+        "value": 0
+      },
+      {
+        "case": "UDF-INV-SPACE-014",
+        "path": "volume",
+        "field": "udf:statfs_files",
+        "value": 1
+      },
+      {
+        "case": "UDF-ANCHOR-025",
+        "path": "/",
+        "field": "btime",
+        "value": "2026-12-22T20:10:53.195446000Z"
+      },
+      {
+        "case": "UDF-ANCHOR-025",
+        "path": "/",
+        "field": "nlink",
+        "value": 1
+      },
+      {
+        "case": "UDF-ANCHOR-025",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks"
+    ],
+    "cases": [
+      {
+        "id": "UDF-INV-SPACE-014",
+        "volume": true,
+        "edit": "numOfBits of the spaceBitmapDesc of partition 0 (the space bitmap descriptor the block at phd.unallocSpaceBitmap extPosition of the base) = le32 = the base's numOfBits + 8; numOfBytes of the spaceBitmapDesc of partition 0 (the space bitmap descriptor the block at phd.unallocSpaceBitmap extPosition of the base) = le32 = the base's numOfBytes + 1; bitmap byte 340, the first byte past the base's bitmap (beyond the spaceBitmapDesc fixed part of 24 bytes) of the genericDesc (the space bitmap descriptor of partition 0) = 0x01. The volume is in the state in which the reader uses the field.",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "counts the set bit behind the partition as a free block (1 instead of 0), or refuses the volume or the root folder because of it",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

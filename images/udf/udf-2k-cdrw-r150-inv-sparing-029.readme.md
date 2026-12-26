@@ -1,0 +1,7 @@
+# udf-2k-cdrw-r150-inv-sparing-029
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps sparable; a free space bitmap.
+
+**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. UDF-INV-SPARING-029. The mistake it shows: reads the packet's old place without a word.
+
+Break of UDF-INV-SPARING-029 (No two sparing entries of a sparing table map to the same spare packet (equal mappedLocation); unused and available entries keep distinct spare packets too): sparingEntry[0].origLocation of the sparing entries of sparing table 0 = le32 0x00000020; sparingEntry[1].origLocation of the sparing entries of sparing table 0 = le32 0x00000040; sparingEntry[1].mappedLocation of the sparing entries of sparing table 0 = le32 = mappedLocation of sparingEntry[0] (offset 4); sparingEntry[0].origLocation of the sparing entries of sparing table 1 = le32 0x00000020; sparingEntry[1].origLocation of the sparing entries of sparing table 1 = le32 0x00000040; sparingEntry[1].mappedLocation of the sparing entries of sparing table 1 = le32 = mappedLocation of sparingEntry[0] (offset 4). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it reads the packet's old place without a word.

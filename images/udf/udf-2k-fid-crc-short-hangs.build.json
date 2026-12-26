@@ -1,0 +1,474 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-fid-crc-short-hangs",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T02:12:01.367Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:01.368Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:01.430Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--udfrev=0x0200",
+        "--blocksize=2048",
+        "--label=fid-crc-short",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:01.438Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:01.494Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:01.545Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:04.468Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:03.769Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:03.930Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:03.976Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:04.134Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:04.139Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:04.287Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:04.291Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:04.442Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:04.450Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:04.592Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:04.671Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-fid-crc-short-hangs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:08.463Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:06.957Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:07.117Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:07.160Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:07.333Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-FID-275"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:07.338Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:07.501Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-FID-275/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:07.505Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:07.663Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/UDF-FID-275/d/a",
+        "$MOUNT/cases/UDF-FID-275/d/b",
+        "$MOUNT/cases/UDF-FID-275/d/c",
+        "$MOUNT/cases/UDF-FID-275/d/d",
+        "$MOUNT/cases/UDF-FID-275/d/e",
+        "$MOUNT/cases/UDF-FID-275/d/f",
+        "$MOUNT/cases/UDF-FID-275/d/g",
+        "$MOUNT/cases/UDF-FID-275/d/h",
+        "$MOUNT/cases/UDF-FID-275/d/i",
+        "$MOUNT/cases/UDF-FID-275/d/j",
+        "$MOUNT/cases/UDF-FID-275/d/k",
+        "$MOUNT/cases/UDF-FID-275/d/l",
+        "$MOUNT/cases/UDF-FID-275/d/m",
+        "$MOUNT/cases/UDF-FID-275/d/n",
+        "$MOUNT/cases/UDF-FID-275/d/o",
+        "$MOUNT/cases/UDF-FID-275/d/p",
+        "$MOUNT/cases/UDF-FID-275/d/q",
+        "$MOUNT/cases/UDF-FID-275/d/r",
+        "$MOUNT/cases/UDF-FID-275/d/s",
+        "$MOUNT/cases/UDF-FID-275/d/t",
+        "$MOUNT/cases/UDF-FID-275/d/u",
+        "$MOUNT/cases/UDF-FID-275/d/v",
+        "$MOUNT/cases/UDF-FID-275/d/w",
+        "$MOUNT/cases/UDF-FID-275/d/x",
+        "$MOUNT/cases/UDF-FID-275/d/y",
+        "$MOUNT/cases/UDF-FID-275/d/z",
+        "$MOUNT/cases/UDF-FID-275/d/A",
+        "$MOUNT/cases/UDF-FID-275/d/B",
+        "$MOUNT/cases/UDF-FID-275/d/C",
+        "$MOUNT/cases/UDF-FID-275/d/D",
+        "$MOUNT/cases/UDF-FID-275/d/E",
+        "$MOUNT/cases/UDF-FID-275/d/F",
+        "$MOUNT/cases/UDF-FID-275/d/G",
+        "$MOUNT/cases/UDF-FID-275/d/H",
+        "$MOUNT/cases/UDF-FID-275/d/I",
+        "$MOUNT/cases/UDF-FID-275/d/J",
+        "$MOUNT/cases/UDF-FID-275/d/K",
+        "$MOUNT/cases/UDF-FID-275/d/L",
+        "$MOUNT/cases/UDF-FID-275/d/M",
+        "$MOUNT/cases/UDF-FID-275/d/N",
+        "$MOUNT/cases/UDF-FID-275/d/O",
+        "$MOUNT/cases/UDF-FID-275/d/P",
+        "$MOUNT/cases/UDF-FID-275/d/Q",
+        "$MOUNT/cases/UDF-FID-275/d/R",
+        "$MOUNT/cases/UDF-FID-275/d/S",
+        "$MOUNT/cases/UDF-FID-275/d/T",
+        "$MOUNT/cases/UDF-FID-275/d/U",
+        "$MOUNT/cases/UDF-FID-275/d/V",
+        "$MOUNT/cases/UDF-FID-275/d/W",
+        "$MOUNT/cases/UDF-FID-275/d/X",
+        "$MOUNT/cases/UDF-FID-275/d/Y",
+        "$MOUNT/cases/UDF-FID-275/d/Z",
+        "$MOUNT/cases/UDF-FID-275/d/0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:07.668Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:07.846Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:07.854Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:08.016Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/UDF-FID-275/d/Y",
+        "$MOUNT/cases/UDF-FID-275/d/Z",
+        "$MOUNT/cases/UDF-FID-275/d/0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:08.020Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:08.185Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:08.190Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:08.372Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:08.380Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:08.586Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T02:12:08.646Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd",
+        "fid-set",
+        "/cases/UDF-FID-275/d",
+        "50",
+        "use=0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:08.739Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:08.815Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd",
+        "fid-remove",
+        "/cases/UDF-FID-275/d",
+        "53"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:08.909Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:08.986Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd",
+        "fid-remove",
+        "/cases/UDF-FID-275/d",
+        "52"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:09.074Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:09.150Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd",
+        "fid-remove",
+        "/cases/UDF-FID-275/d",
+        "51"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:09.240Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:09.306Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd",
+        "fid-set",
+        "/cases/UDF-FID-275/d",
+        "50",
+        "tag.crc_length=22",
+        "tag.crc=ok"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:09.399Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:09.470Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-fid-crc-short-hangs-img0.dd",
+        "set",
+        "both:pd",
+        "--tag",
+        "both",
+        "access=2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:12:09.561Z",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:12:09.631Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-fid-crc-short-hangs-img0.dd fid-set /cases/UDF-FID-275/d 50 use=0000000000000000000000000000000000000000000000000000000000000000; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-fid-crc-short-hangs-img0.dd fid-remove /cases/UDF-FID-275/d 53; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-fid-crc-short-hangs-img0.dd fid-remove /cases/UDF-FID-275/d 52; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-fid-crc-short-hangs-img0.dd fid-remove /cases/UDF-FID-275/d 51; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-fid-crc-short-hangs-img0.dd fid-set /cases/UDF-FID-275/d 50 tag.crc_length=22 tag.crc=ok; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-fid-crc-short-hangs-img0.dd set both:pd --tag both access=2",
+      "cases_introduced": [
+        "UDF-FID-275"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,409 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-cdrw-pmap-unobserved",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T11:20:31.302Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:31.303Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:31.423Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--media-type=cdrw",
+        "--blocksize=2048",
+        "--label=cdrw-pmap-unobserved",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:31.438Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:31.532Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:31.616Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:40.172Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:35.142Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:35.504Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:35.583Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:36.199Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:36.211Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:36.709Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:36.722Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:37.070Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:37.092Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:40.359Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:40.472Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-cdrw-pmap-unobserved",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:45.929Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:44.414Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:44.727Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:44.784Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:45.061Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-PMAP-006"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:45.073Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:45.290Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-PMAP-006/subject",
+        "--seed",
+        "udf-2k-cdrw-pmap-unobserved",
+        "--identity",
+        "/cases/UDF-PMAP-006/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:45.499Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:45.805Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:45.813Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:46.162Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:46.176Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:46.083Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:46.200Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd",
+        "set",
+        "reserve:lvd",
+        "--tag",
+        "both",
+        "tag.crc_length=494",
+        "map_table_length=70",
+        "maps=2",
+        "@504=0106010001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:46.367Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:46.522Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd",
+        "copy",
+        "main:pd",
+        "sector:3941",
+        "--tag",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:46.649Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:46.792Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd",
+        "set",
+        "sector:3941",
+        "--tag",
+        "both",
+        "number=1",
+        "start=+1024",
+        "length=+4294966272"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:46.949Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:47.122Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd",
+        "set",
+        "main:lvd",
+        "--tag",
+        "both",
+        "tag.crc_length=494",
+        "map_table_length=70",
+        "maps=2",
+        "@504=0106010001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:47.296Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:47.412Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd",
+        "copy",
+        "main:pd",
+        "sector:101",
+        "--tag",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:47.529Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:47.668Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-pmap-unobserved-img0.dd",
+        "set",
+        "sector:101",
+        "--tag",
+        "both",
+        "number=1",
+        "start=+1024",
+        "length=+4294966272"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:47.848Z",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:47.990Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-pmap-unobserved-img0.dd set reserve:lvd --tag both tag.crc_length=494 map_table_length=70 maps=2 @504=0106010001; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-pmap-unobserved-img0.dd copy main:pd sector:3941 --tag both; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-pmap-unobserved-img0.dd set sector:3941 --tag both number=1 start=+1024 length=+4294966272; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-pmap-unobserved-img0.dd set main:lvd --tag both tag.crc_length=494 map_table_length=70 maps=2 @504=0106010001; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-pmap-unobserved-img0.dd copy main:pd sector:101 --tag both; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-pmap-unobserved-img0.dd set sector:101 --tag both number=1 start=+1024 length=+4294966272",
+      "cases_introduced": [
+        "UDF-PMAP-006"
+      ]
+    }
+  ]
+}

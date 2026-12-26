@@ -1,0 +1,5 @@
+# udf-2k-ad-short-r150-inv-spec-002
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-SPEC-002 (A file identifier whose first byte (compression ID) is 254 or 255 has the Deleted bit (0x04) of its fileCharacteristics set (the deleted entry with such an ID is UDF-FID-274)): compression ID of the fileIdent of the FID of name a in directory / = 0xFE (254); variant 0xFF (255). Paths are those of the base in the record; here they lie under `/cases/UDF-INV-SPEC-002`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Readers differ here, and the manifest's `expect` holds the one right answer. One kind of reader shows the name of an entry whose compression code says it is deleted. Linux also fails to open `ab`, `abc` and `abcd`, which lie behind the broken entry; a reader that opens them is right.

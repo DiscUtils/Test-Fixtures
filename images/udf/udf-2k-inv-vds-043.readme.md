@@ -1,0 +1,5 @@
+# udf-2k-inv-vds-043
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-VDS-043 (LVD logicalVolIdent is not empty: its 128-byte d-string holds a compression id and at least one character; the writer-made exception is mkudffs 1.0.0b1 to 1.0.0b3, which stores non-ASCII --lvid text with length byte 0 after compression id 8 and any ASCII prefix (UDF-NAME-220)): logicalVolIdent of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the main volume descriptor sequence = all #00 (fill 0x00); logicalVolIdent of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the reserve volume descriptor sequence = all #00 (fill 0x00). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses a volume without a name.

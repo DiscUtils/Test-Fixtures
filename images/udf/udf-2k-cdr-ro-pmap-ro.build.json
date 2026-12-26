@@ -1,0 +1,143 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-cdr-ro-pmap-ro",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T11:20:06.805Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-cdr-ro-pmap-ro-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:06.806Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:06.918Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--media-type=cdr",
+        "--blocksize=2048",
+        "--label=cdr-ro-pmap-ro",
+        "--uuid=0123456789abcdef",
+        "--minblocks=4096",
+        "$WORK/udf-2k-cdr-ro-pmap-ro-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:06.931Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:07.105Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:07.231Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "mount: -o ro,bs=2048"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:07.375Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdr-ro-pmap-ro-img0.dd",
+        "fid-set",
+        "/",
+        "0",
+        "icb=2048:1:0:000000000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:07.536Z",
+      "cases_introduced": [
+        "UDF-PMAP-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:07.733Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdr-ro-pmap-ro-img0.dd",
+        "set",
+        "fsd",
+        "--tag",
+        "both",
+        "root=2048:1:0:000000000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:07.993Z",
+      "cases_introduced": [
+        "UDF-PMAP-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:08.178Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdr-ro-pmap-ro-img0.dd",
+        "set",
+        "main:lvd",
+        "--tag",
+        "both",
+        "fsd=2048:0:0:000000000000",
+        "@440=02400000002a554446205669727475616c20506172746974696f6e00010204050000000001000000000000",
+        "@504=010601"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:08.289Z",
+      "cases_introduced": [
+        "UDF-PMAP-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:20:08.444Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdr-ro-pmap-ro-img0.dd",
+        "vat-file",
+        "file",
+        "8",
+        "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:20:08.595Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:20:08.785Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdr-ro-pmap-ro-img0.dd fid-set / 0 icb=2048:1:0:000000000000; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdr-ro-pmap-ro-img0.dd set fsd --tag both root=2048:1:0:000000000000; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdr-ro-pmap-ro-img0.dd set main:lvd --tag both fsd=2048:0:0:000000000000 @440=02400000002a554446205669727475616c20506172746974696f6e00010204050000000001000000000000 @504=010601; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdr-ro-pmap-ro-img0.dd vat-file file 8 54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a",
+      "cases_introduced": [
+        "UDF-PMAP-022"
+      ]
+    }
+  ]
+}

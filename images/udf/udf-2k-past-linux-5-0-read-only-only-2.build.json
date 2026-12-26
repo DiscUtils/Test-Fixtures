@@ -1,0 +1,295 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-past-linux-5-0-read-only-only-2",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "5.0.0",
+      "pin": "v5.0 (kernel.org git 1c163f4c7b3f, debian-buster gcc 8 (Release sha256 f0c7d2d43702c4312f67106aa4addb3ea2ace58f2f761cd6aa8aabce55977dc8))",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T12:47:08.438Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-past-linux-5-0-read-only-only-2-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:08.439Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:08.551Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=2048",
+        "--label=past-linux-5-0-read-only-only-",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-past-linux-5-0-read-only-only-2-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:08.567Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:08.662Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:08.743Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "5.0-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-past-linux-5-0-read-only-only-2-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:19.701Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:14.633Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:14.866Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:14.929Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:15.331Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:15.341Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:15.612Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:15.621Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:15.915Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:15.934Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:19.867Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 5.0.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:20.000Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-past-linux-5-0-read-only-only-2-img0.dd",
+        "set",
+        "main:lvd",
+        "--tag",
+        "both",
+        "integrity=0:0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:20.128Z",
+      "cases_introduced": [
+        "UDF-UNIQUE-095"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T12:47:20.279Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-past-linux-5-0-read-only-only-2-img0.dd set main:lvd --tag both integrity=0:0",
+      "cases_introduced": [
+        "UDF-UNIQUE-095"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T12:47:20.374Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "5.0-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-past-linux-5-0-read-only-only-2-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-past-linux-5-0-read-only-only-2",
+        "--file",
+        "$WORK/steps-1.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:28.466Z",
+      "cases_introduced": [
+        "UDF-UNIQUE-095"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T12:47:26.177Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:26.406Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:26.470Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:26.768Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-UNIQUE-095"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:26.777Z",
+      "cases_introduced": [
+        "UDF-UNIQUE-095"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T12:47:27.076Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-UNIQUE-095/subject",
+        "--seed",
+        "udf-2k-past-linux-5-0-read-only-only-2",
+        "--identity",
+        "/cases/UDF-UNIQUE-095/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:27.425Z",
+      "cases_introduced": [
+        "UDF-UNIQUE-095"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T12:47:27.709Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:27.720Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:28.013Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T12:47:28.042Z"
+    },
+    {
+      "timestamp": "2026-12-22T12:47:28.652Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 1): linux 5.0.0; 0 udf warning or error line(s) in its kernel log"
+    }
+  ]
+}

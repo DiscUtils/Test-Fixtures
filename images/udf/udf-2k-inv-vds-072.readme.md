@@ -1,0 +1,5 @@
+# udf-2k-inv-vds-072
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-VDS-072 (Every extent length in an unallocated space descriptor is an integral multiple of the logical sector size): allocDescs[0].extLength of the allocation descriptors of the unallocSpaceDesc with tag identifier 7 at position 3 of the main volume descriptor sequence (the extent_ad array from byte 24 of the descriptor) = le32 block size + 1; allocDescs[0].extLength of the allocation descriptors of the unallocSpaceDesc with tag identifier 7 at position 3 of the reserve volume descriptor sequence (the extent_ad array from byte 24 of the descriptor) = le32 block size + 1. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the volume for free space of a broken length.

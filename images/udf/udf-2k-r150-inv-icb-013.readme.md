@@ -1,0 +1,5 @@
+# udf-2k-r150-inv-icb-013
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-ICB-013 (The logical block number of an ICB location (a file identifier's ICB, a directory entry's target) is smaller than the length in blocks of the partition its partition reference number names): icb.extLocation.logicalBlockNum of the fileIdentDesc of name f1 in directory / (the FID of name f1 in directory /) = le32 the partitionLength of partition 0 (partition descriptor offset 192): the lowest block number that is too high; any greater number is the same break. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-ICB-013`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it lets a block equal to the partition's length through and opens the file that lies behind the partition. A valid file entry of another file lies at that block number, behind the partition's end.

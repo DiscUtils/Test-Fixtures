@@ -1,0 +1,130 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "udf-2k-cdr-vat-read-only-only",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-2k-cdr-vat-read-only-only-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "9394eac3721bf4d2df9e0614df7c0f9378ab77344f6d68a1612fa3332864c945",
+      "published": {
+        "path": "udf-1/udf-2k-cdr-vat-read-only-only-img0.vhdx.zst",
+        "bytes": 1900,
+        "sha256": "9259672c3afd4ce79fb4edcefbb88e4387aeffac2074475972f4ea96b70acc72"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-2k-cdr-vat-read-only-only.view.jsonl",
+      "bytes": 1812,
+      "sha256": "91c8c36da309e82ba32024dc2a7411eaca9dcde9ceb4d85f236d89b0866a3048",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048"
+      ],
+      "published": {
+        "path": "udf-1/udf-2k-cdr-vat-read-only-only.view.jsonl.zst",
+        "bytes": 682,
+        "sha256": "cf0e8f3c9eac5d83696c534195f8703f4756914e96e34642739d187eee176ea2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-2k-cdr-vat-read-only-only.dump.txt",
+      "bytes": 824,
+      "sha256": "60b9ca4fdffc51900c01d694d5931361eead1d080425ddfa2f6049c8a5c5eb83",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-1/udf-2k-cdr-vat-read-only-only.dump.txt.zst",
+        "bytes": 435,
+        "sha256": "2c1837e5f18b27de42802bf714ae6d3f25ef1b423fd0fb47cc1224cbc072f6fb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-2k-cdr-vat-read-only-only.tally.json",
+      "bytes": 16247,
+      "sha256": "7d1ef24038a8e7f455b234aaf5cd7fe08a86d514a469da9dc584d5c764601598",
+      "published": {
+        "path": "udf-1/udf-2k-cdr-vat-read-only-only.tally.json.zst",
+        "bytes": 2682,
+        "sha256": "225143037848088ce841f43288cf923ecf6ed18365048f33f66b53299b308c68"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-VAT-024",
+        "path": "/",
+        "field": "btime",
+        "value": "2026-12-22T20:38:55.724372000Z"
+      },
+      {
+        "case": "UDF-VAT-024",
+        "path": "/",
+        "field": "nlink",
+        "value": 1
+      },
+      {
+        "case": "UDF-VAT-024",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks"
+    ],
+    "cases": [
+      {
+        "id": "UDF-VAT-005",
+        "volume": true,
+        "holds": "udf:vat.impl_length>0 & udf:vat.header_length>152",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes the header for 152 bytes: the table starts 32 bytes (eight entries) too early, the identifier's bytes are read as entries, virtual block 0 maps to block 0x694C2A00 outside the volume, and the file set descriptor is not found",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

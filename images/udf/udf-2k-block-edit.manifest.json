@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "udf-2k-block-edit",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-2k-block-edit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "c2fabf41bba55372cfeba9081d0f7b0e741c80a80b7f32c61c4f95581bb406b4",
+      "published": {
+        "path": "udf-1/udf-2k-block-edit-img0.vhdx.zst",
+        "bytes": 1845,
+        "sha256": "3732d90fd54a473b9daec6465be6e649bf92ae65b713da5ece0f4720d886eab4"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-2k-block-edit.view.jsonl",
+      "bytes": 1530,
+      "sha256": "0f31582e82c27239d8c06f4cfea7f3c3d054bf9904cce529211bd82da83d4dd5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048",
+        "lastblock=4095"
+      ],
+      "published": {
+        "path": "udf-1/udf-2k-block-edit.view.jsonl.zst",
+        "bytes": 552,
+        "sha256": "87d9d634837fa008cf2ed238ff975814a8666e1b5f55ee469c2b047bde53be65"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-2k-block-edit.dump.txt",
+      "bytes": 290,
+      "sha256": "94e7ac6651a32eca5ba2affbac95c81952c46b98f5e0d9d4ffa970dd95a5d916",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-1/udf-2k-block-edit.dump.txt.zst",
+        "bytes": 222,
+        "sha256": "f50d061868768a6a57b785d4d1b7546097299122701327407dc9313569ea7234"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-2k-block-edit.tally.json",
+      "bytes": 15459,
+      "sha256": "a6b2640839c761b3715a4f7cee8096c6be48565f1ccc442be5141615ff0e5576",
+      "published": {
+        "path": "udf-1/udf-2k-block-edit.tally.json.zst",
+        "bytes": 2549,
+        "sha256": "cb79680ca51d757269ce6659c419ec1c8e60963f774fe2eaae7f7dd6491d7e89"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "linux": "ok",
+    "right": [
+      {
+        "case": "UDF-BLOCK-018",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      },
+      {
+        "case": "UDF-FSD-013",
+        "path": "/",
+        "field": "btime",
+        "value": "2026-12-22T12:42:30.709422000Z"
+      },
+      {
+        "case": "UDF-FSD-013",
+        "path": "/cases",
+        "field": "btime",
+        "value": "2026-12-22T12:42:41.101187000Z"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks"
+    ],
+    "cases": [
+      {
+        "id": "UDF-BLOCK-018",
+        "volume": true,
+        "holds": "!udf:anchor.at256 & !udf:anchor.at_last & udf:anchor.at_candidate | udf:vol.anchor_searched & !udf:anchor.at256 & udf:vol.blocks_after_last_anchor>0",
+        "result": "refuses",
+        "lenient": [],
+        "basis": "defined",
+        "mistake": "opens the volume without the anchor at block 4095 being used, and shows an empty or different tree instead of either refusing or reading the listed objects",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

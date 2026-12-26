@@ -1,0 +1,5 @@
+# udf-2k-cdr-r150-inv-ea-031
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 1.50) with 2048-byte blocks; partition maps type1, virtual (the file set on the virtual one); no free space map in the partition header.
+
+Break of UDF-INV-EA-031 (In an implementation-use extended attribute, ImplementationUseLength plus the 48-byte header does not exceed AttributeLength): impUseLength of the impUseExtAttr of the '*UDF VAT LVExtension' attribute in the extended attributes of the VAT file entry (EA offset 24) = le32 149; headerChecksum (first two bytes of the implementation use, attribute byte 48) of the LVExtensionEA (the implementation use of the attribute at EA offset 24 of the VAT file entry; EA offset 24 + 48) = le16 (old headerChecksum + 3; 0x084F on the base). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it takes the volume's name from an attribute that is damaged. Linux does not show this, so only the standard speaks for the right answer.

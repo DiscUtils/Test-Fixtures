@@ -1,0 +1,285 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-name-length-wrapped-hangs",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T02:15:47.538Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-name-length-wrapped-hangs-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:47.538Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:47.658Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=2048",
+        "--label=name-length-wrapped",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-name-length-wrapped-hangs-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:47.667Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:47.770Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:47.833Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-name-length-wrapped-hangs-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:51.067Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:50.333Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:50.515Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:50.569Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:50.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:50.773Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:50.981Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:50.987Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:51.172Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:51.181Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:51.212Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:51.302Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-name-length-wrapped-hangs-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-name-length-wrapped-hangs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:54.532Z",
+      "cases_introduced": [
+        "UDF-NAME-096"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:15:53.622Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:53.815Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:53.868Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:54.052Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-NAME-096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:54.058Z",
+      "cases_introduced": [
+        "UDF-NAME-096"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:15:54.239Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/UDF-NAME-096/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:54.245Z",
+      "cases_introduced": [
+        "UDF-NAME-096"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:15:54.424Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:54.429Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:54.622Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:54.631Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:54.667Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T02:15:54.740Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-name-length-wrapped-hangs-img0.dd",
+        "fid-set",
+        "/cases/UDF-NAME-096",
+        "1",
+        "name=hex:10",
+        "padding=0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:15:54.847Z",
+      "cases_introduced": [
+        "UDF-NAME-096"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:15:54.953Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-name-length-wrapped-hangs-img0.dd fid-set /cases/UDF-NAME-096 1 name=hex:10 padding=0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "cases_introduced": [
+        "UDF-NAME-096"
+      ]
+    }
+  ]
+}

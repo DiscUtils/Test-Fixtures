@@ -1,0 +1,5 @@
+# udf-2k-inv-symlink-001-b1
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-SYMLINK-001 (The path components of a symlink lie inside its data: each component's 4-byte header and the lengthComponentIdent bytes of identifier after it end at or before informationLength): informationLength of the extendedFileEntry of the file entry of path P (EFE) = le64: 13; lengthAllocDescs of the extendedFileEntry of the file entry of path P (EFE) = le32: 13; tag.descCRCLength of the extendedFileEntry of the file entry of path P (EFE) = le16 213. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-SYMLINK-001`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it reads a component's header from behind the link's data.

@@ -1,0 +1,331 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-inv-space-003-b1",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T17:53:56.889Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-inv-space-003-b1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:56.890Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:56.999Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--media-type=hd",
+        "--space=unallocbitmap",
+        "--uuid=0123456789abcdef",
+        "--blocksize=2048",
+        "$WORK/udf-2k-inv-space-003-b1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:57.012Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:57.114Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:57.195Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-inv-space-003-b1-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:01.896Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:00.469Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:00.735Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:00.799Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:01.064Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:01.074Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:01.348Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:01.362Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:01.648Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:01.663Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:02.035Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:02.145Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-inv-space-003-b1-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-inv-space-003-b1",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:08.784Z",
+      "cases_introduced": [
+        "UDF-INV-SPACE-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:54:05.445Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:06.672Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:06.748Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:07.038Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-INV-SPACE-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:07.048Z",
+      "cases_introduced": [
+        "UDF-INV-SPACE-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:54:07.348Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-INV-SPACE-003/subject",
+        "--seed",
+        "udf-2k-inv-space-003-b1",
+        "--identity",
+        "/cases/UDF-INV-SPACE-003/subject",
+        "--size",
+        "5000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:07.749Z",
+      "cases_introduced": [
+        "UDF-INV-SPACE-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:54:08.115Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:08.134Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:08.540Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:08.568Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:09.000Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T17:54:09.119Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-inv-space-003-b1-img0.dd",
+        "mark"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:09.234Z",
+      "cases_introduced": [
+        "UDF-INV-SPACE-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:54:09.408Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-inv-space-003-b1-img0.dd",
+        "set",
+        "space:unalloc_bitmap",
+        "--tag",
+        "both",
+        "bytes=446"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:09.580Z",
+      "cases_introduced": [
+        "UDF-INV-SPACE-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:54:09.829Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-inv-space-003-b1-img0.dd",
+        "set",
+        "lvid",
+        "--tag",
+        "both",
+        "@80=ffffffff"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:54:09.988Z",
+      "cases_introduced": [
+        "UDF-INV-SPACE-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:54:10.101Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-inv-space-003-b1-img0.dd mark; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-inv-space-003-b1-img0.dd set space:unalloc_bitmap --tag both bytes=446; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-inv-space-003-b1-img0.dd set lvid --tag both @80=ffffffff",
+      "cases_introduced": [
+        "UDF-INV-SPACE-003"
+      ]
+    }
+  ]
+}

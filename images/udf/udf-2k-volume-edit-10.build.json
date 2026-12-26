@@ -1,0 +1,420 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-volume-edit-10",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T21:24:06.356Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-volume-edit-10-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:06.356Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:06.461Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=2048",
+        "--label=volume-edit-10",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-volume-edit-10-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:06.481Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:06.588Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:06.661Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-volume-edit-10-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:10.455Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:09.382Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:09.627Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:09.668Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:09.920Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:09.929Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:10.155Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:10.162Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:10.367Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:10.377Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:10.617Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:10.699Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-volume-edit-10-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-volume-edit-10",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:15.255Z",
+      "cases_introduced": [
+        "UDF-LVID-121",
+        "UDF-VRS-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:13.317Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:13.535Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:13.574Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:13.788Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-LVID-121",
+        "$MOUNT/cases/UDF-VRS-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:13.797Z",
+      "cases_introduced": [
+        "UDF-LVID-121",
+        "UDF-VRS-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:14.022Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-LVID-121/subject",
+        "--seed",
+        "udf-2k-volume-edit-10",
+        "--identity",
+        "/cases/UDF-LVID-121/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:14.282Z",
+      "cases_introduced": [
+        "UDF-LVID-121"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:14.498Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-VRS-009/subject",
+        "--seed",
+        "udf-2k-volume-edit-10",
+        "--identity",
+        "/cases/UDF-VRS-009/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:14.702Z",
+      "cases_introduced": [
+        "UDF-VRS-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:14.938Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:14.947Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:15.197Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:15.206Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:15.411Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T21:24:15.510Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-volume-edit-10-img0.dd",
+        "copy",
+        "lvid",
+        "sector:129",
+        "--tag",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:15.608Z",
+      "cases_introduced": [
+        "UDF-LVID-121"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:15.727Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-volume-edit-10-img0.dd",
+        "set",
+        "sector:129",
+        "--tag",
+        "both",
+        "@120=+05000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:15.816Z",
+      "cases_introduced": [
+        "UDF-LVID-121"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:15.937Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-volume-edit-10-img0.dd",
+        "copy",
+        "main:td",
+        "sector:130",
+        "--tag",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:16.031Z",
+      "cases_introduced": [
+        "UDF-LVID-121"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:16.150Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-volume-edit-10-img0.dd",
+        "set",
+        "sector:16",
+        "--tag",
+        "crc",
+        "@1=4e53523033"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:16.240Z",
+      "cases_introduced": [
+        "UDF-VRS-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:16.311Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-volume-edit-10-img0.dd",
+        "set",
+        "sector:17",
+        "--tag",
+        "crc",
+        "@1=5445413031"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:16.400Z",
+      "cases_introduced": [
+        "UDF-VRS-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:16.479Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-volume-edit-10-img0.dd",
+        "zero",
+        "sector:18"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:24:16.575Z",
+      "cases_introduced": [
+        "UDF-VRS-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:24:16.694Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-volume-edit-10-img0.dd copy lvid sector:129 --tag both; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-volume-edit-10-img0.dd set sector:129 --tag both @120=+05000000; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-volume-edit-10-img0.dd copy main:td sector:130 --tag both; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-volume-edit-10-img0.dd set sector:16 --tag crc @1=4e53523033; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-volume-edit-10-img0.dd set sector:17 --tag crc @1=5445413031; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-volume-edit-10-img0.dd zero sector:18",
+      "cases_introduced": [
+        "UDF-LVID-121",
+        "UDF-VRS-009"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# udf-2k-inv-directory-009
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-DIRECTORY-009 (Two file identifier descriptors in one directory whose Deleted bit is clear never have the same file identifier, compared byte-wise and as the Unicode string after decompression): fileIdent of the fileIdent of the FID of name file2 in directory / = hex 31 (the last character '2' becomes '1'; the identifier is compression id 08 then 'file2', so byte 5 is the '2'). Paths are those of the base in the record; here they lie under `/cases/UDF-INV-DIRECTORY-009`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Readers differ here, and the manifest's `expect` holds the one right answer. One kind of reader opens the later of the two entries of one name.

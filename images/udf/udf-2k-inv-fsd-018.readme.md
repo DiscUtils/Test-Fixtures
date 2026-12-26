@@ -1,0 +1,5 @@
+# udf-2k-inv-fsd-018
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-FSD-018 (The nextExt of the file set descriptor (offset 448) is zero, or names a further file set descriptor sequence extent that holds a file set descriptor and does not lead back to an extent already read): nextExt.extLength of the fileSetDesc (the file set descriptor) = logical block size; nextExt.extLocation.logicalBlockNum of the fileSetDesc (the file set descriptor) = tagLocation (offset 12, 4 bytes); nextExt.extLocation.partitionReferenceNum of the fileSetDesc (the file set descriptor) = 0. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it follows the link to a next file set, which names itself, and never ends or refuses the volume.

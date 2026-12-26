@@ -1,0 +1,7 @@
+# udf-2k-inv-fsd-006-b1
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. UDF-INV-FSD-006: partitionLength of the partitionDesc of the main volume descriptor sequence (tag identifier 5) = le32 0; partitionLength of the partitionDesc of the reserve volume descriptor sequence (tag identifier 5) = le32 0; sizeTable[0] of the logicalVolIntegrityDesc = le32 0. The mistake it shows: mounts the partition of length 0 and shows an empty or partial tree, or wrong contents, without an error. That is the strict answer. A lenient reader opens it, and gives exactly what the manifest says for one.
+
+Break of UDF-INV-FSD-006 (The location of the file set descriptor in the LVD's logicalVolContentsUse long_ad lies inside the partition named by its partition reference: logicalBlockNum is less than that partition's length in blocks): partitionLength of the partitionDesc of the main volume descriptor sequence (tag identifier 5) = le32 0; partitionLength of the partitionDesc of the reserve volume descriptor sequence (tag identifier 5) = le32 0. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it mounts a partition of length 0 and reads blocks behind its end.

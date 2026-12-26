@@ -1,0 +1,233 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-unalloctable-linux-2-6-37",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "2.6.37",
+      "pin": "v2.6.37 (kernel.org git 3c0eee3fe6a3, debian-jessie gcc 4.9.2 (Release sha256 f5b6409b287484bb612f6542a1ebd8cf046dcb0fdb4dcd8d677493d9aaf7d348))",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T13:32:32.867Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-unalloctable-linux-2-6-37-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:32.868Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:32:33.089Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=2048",
+        "--space=unalloctable",
+        "--label=unalloctable-linux-2-6-37",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-unalloctable-linux-2-6-37-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:33.101Z",
+      "cases_introduced": [
+        "UDF-SPACE-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:32:33.267Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T13:32:33.486Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "sh",
+        "$REPO/.claude/skills/corpus-host-setup/scripts/old-vm.sh",
+        "--kernel",
+        "2.6.37-all",
+        "--timeout",
+        "600",
+        "--job",
+        "$WORK/vm-steps-0.oldjob",
+        "--out",
+        "$WORK/vm-steps-0.old",
+        "$WORK/udf-2k-unalloctable-linux-2-6-37-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.867Z",
+      "cases_introduced": [
+        "UDF-SPACE-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.908Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next command (a job of old-vm.sh: the times of its entries are those of writing its results down)"
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.909Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.909Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.910Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.910Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.911Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-SPACE-071"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.911Z",
+      "cases_introduced": [
+        "UDF-SPACE-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.912Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "fill",
+        "$MOUNT/cases/UDF-SPACE-071/subject",
+        "6144",
+        "a"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.912Z",
+      "cases_introduced": [
+        "UDF-SPACE-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.913Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "fill",
+        "$MOUNT/cases/UDF-SPACE-071/gone",
+        "6144",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.913Z",
+      "cases_introduced": [
+        "UDF-SPACE-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.914Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.914Z",
+      "cases_introduced": [
+        "UDF-SPACE-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.915Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/UDF-SPACE-071/gone"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.915Z",
+      "cases_introduced": [
+        "UDF-SPACE-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.916Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.916Z",
+      "cases_introduced": [
+        "UDF-SPACE-071"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.917Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.917Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:32:39.918Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T13:32:39.918Z"
+    },
+    {
+      "timestamp": "2026-12-22T13:32:40.193Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 2.6.37; 0 udf warning or error line(s) in its kernel log"
+    }
+  ]
+}

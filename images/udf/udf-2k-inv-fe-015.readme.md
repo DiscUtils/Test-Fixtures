@@ -1,0 +1,5 @@
+# udf-2k-inv-fe-015
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-FE-015 (logicalBlocksRecorded of a file entry or extended file entry whose data (or directory stream) is embedded in the ICB (allocation type 3) is zero; except a non-zero count copied from the in-memory inode (Linux up to v3.3, UDF-FE-071)): logicalBlocksRecorded of the extendedFileEntry of path /f (EFE, tag 266; the file the base creates) = le64 1. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-FE-015`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses a file whose data is in its entry as it counts a block. Linux is partly wrong: the driver gives the file a block that it does not have (st_blocks); the data is right.

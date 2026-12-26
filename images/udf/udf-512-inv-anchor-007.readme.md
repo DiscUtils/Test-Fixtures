@@ -1,0 +1,5 @@
+# udf-512-inv-anchor-007
+
+**Facts** (generated from the build log and the tally): a 2 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 512-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-ANCHOR-007 (The main volume descriptor sequence extent of every anchor volume descriptor pointer has a nonzero length (mainVolDescSeqExt.extLength, anchor bytes 16..19, is at least one block)): mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 256 of the volume = le32 0; mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 3839 of the volume = le32 0; mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 4095 of the volume = le32 0. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it reads the main sequence although its length is 0, and shows the volume `Other` with the file `other`; or never tries the reserve one.

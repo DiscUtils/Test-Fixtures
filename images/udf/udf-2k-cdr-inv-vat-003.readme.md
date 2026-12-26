@@ -1,0 +1,7 @@
+# udf-2k-cdr-inv-vat-003
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1, virtual (the file set on the virtual one); no free space map in the partition header.
+
+**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. UDF-INV-VAT-003: rootDirectoryICB.extLocation.logicalBlockNum of the fileSetDesc of the file set descriptor = le32 (informationLength of the VAT file entry - lengthHeader) / 4, the VAT entry count. The mistake it shows: takes a block that the table has no entry for as one of the partition below, and mounts another root.
+
+Break of UDF-INV-VAT-003 (Every virtual block number that an ICB address or the file set descriptor names in the virtual partition is below the VAT entry count; the last valid number is the entry count minus 1): rootDirectoryICB.extLocation.logicalBlockNum of the fileSetDesc of the file set descriptor = le32 (informationLength of the VAT file entry - lengthHeader) / 4, the VAT entry count. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it takes a block that the table has no entry for as one of the partition below, and mounts another root.

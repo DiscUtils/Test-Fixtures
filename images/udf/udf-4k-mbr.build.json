@@ -1,0 +1,245 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-4k-mbr",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T21:48:11.558Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/udf-4k-mbr-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:11.560Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:11.698Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=4096",
+        "--bootarea=mbr:4096",
+        "--label=4k-mbr",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-4k-mbr-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:11.709Z",
+      "cases_introduced": [
+        "UDF-VRS-323"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:48:11.806Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:11.915Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-4k-mbr-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:19.066Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:17.084Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:17.904Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=4096",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:17.981Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:18.373Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:18.382Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:18.708Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:18.718Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:19.078Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:19.086Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:19.400Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:19.553Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-4k-mbr-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=4096",
+        "--seed",
+        "udf-4k-mbr",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:26.587Z",
+      "cases_introduced": [
+        "UDF-VRS-323"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:48:24.261Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:24.511Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=4096",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:24.559Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:24.838Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:24.848Z",
+      "cases_introduced": [
+        "UDF-VRS-323"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:48:25.047Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:25.053Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:25.319Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:48:25.341Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:48:26.747Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    }
+  ]
+}

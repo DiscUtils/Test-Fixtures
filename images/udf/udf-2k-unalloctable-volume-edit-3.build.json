@@ -1,0 +1,321 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-unalloctable-volume-edit-3",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T09:30:11.373Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-unalloctable-volume-edit-3-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:11.374Z"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:11.435Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=2048",
+        "--space=unalloctable",
+        "--label=unalloctable-volume-edit-3",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-unalloctable-volume-edit-3-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:11.442Z",
+      "cases_introduced": [
+        "UDF-SPACE-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T09:30:11.519Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:11.584Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-unalloctable-volume-edit-3-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:14.648Z"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:13.878Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:14.061Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:14.116Z"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:14.288Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:14.293Z"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:14.479Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:14.485Z"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:14.680Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:14.687Z"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:14.780Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:14.864Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-unalloctable-volume-edit-3-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-unalloctable-volume-edit-3",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:18.203Z",
+      "cases_introduced": [
+        "UDF-SPACE-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T09:30:17.217Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:17.397Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:17.462Z"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:17.628Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-SPACE-018"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:17.635Z",
+      "cases_introduced": [
+        "UDF-SPACE-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T09:30:17.800Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-SPACE-018/subject",
+        "--seed",
+        "udf-2k-unalloctable-volume-edit-3",
+        "--identity",
+        "/cases/UDF-SPACE-018/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:17.958Z",
+      "cases_introduced": [
+        "UDF-SPACE-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T09:30:18.106Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:18.114Z"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:18.305Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:18.314Z"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:18.326Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T09:30:18.402Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-unalloctable-volume-edit-3-img0.dd",
+        "set",
+        "space:unalloc_table",
+        "--tag",
+        "both",
+        "tag.crc_length=24",
+        "ad_length=0",
+        "@41=00000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:18.498Z",
+      "cases_introduced": [
+        "UDF-SPACE-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T09:30:18.566Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-unalloctable-volume-edit-3-img0.dd",
+        "set",
+        "lvid",
+        "--tag",
+        "both",
+        "@80=0000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T09:30:18.648Z",
+      "cases_introduced": [
+        "UDF-SPACE-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T09:30:18.732Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-unalloctable-volume-edit-3-img0.dd set space:unalloc_table --tag both tag.crc_length=24 ad_length=0 @41=00000000; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-unalloctable-volume-edit-3-img0.dd set lvid --tag both @80=0000",
+      "cases_introduced": [
+        "UDF-SPACE-018"
+      ]
+    }
+  ]
+}

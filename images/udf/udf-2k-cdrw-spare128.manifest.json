@@ -1,0 +1,159 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "udf-2k-cdrw-spare128",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-2k-cdrw-spare128-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "750f21076bbf47cfbc6c5ee13ebcddb43fe6b6ce6095aaf0b0a8108863bdb91f",
+      "published": {
+        "path": "udf-1/udf-2k-cdrw-spare128-img0.vhdx.zst",
+        "bytes": 6948,
+        "sha256": "5b5bee2419e1026cfa61400c5186429717536dfb977c55398fddbdbfdf925ff2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-2k-cdrw-spare128.view.jsonl",
+      "bytes": 2861,
+      "sha256": "445a6cd31c75d2d7d3648e6a440e587fe57226f4e4db20c2ede9ee607aa8cdc8",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048"
+      ],
+      "published": {
+        "path": "udf-1/udf-2k-cdrw-spare128.view.jsonl.zst",
+        "bytes": 788,
+        "sha256": "591f13dc06d29a4ba14761c3734e0da3c28ce9ae18884f922442b0c150e5ab56"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-2k-cdrw-spare128.dump.txt",
+      "bytes": 929,
+      "sha256": "e53242573132dfef162643dbdc231b27790b2f1765c563dbce927361be82e22e",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-1/udf-2k-cdrw-spare128.dump.txt.zst",
+        "bytes": 465,
+        "sha256": "658e773359758c495b513d35b92c95b4651724e134154b36fb3df83e68511160"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-2k-cdrw-spare128.tally.json",
+      "bytes": 23570,
+      "sha256": "145fdc86666a01fa28b4743ded79180985caee0ea37f6f7bd954402f08431047",
+      "published": {
+        "path": "udf-1/udf-2k-cdrw-spare128.tally.json.zst",
+        "bytes": 3194,
+        "sha256": "8776df4c4243def52028b5c7c29611fe80105687fd87661058f0c302e0f55fc3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-FSD-013",
+        "path": "/",
+        "field": "btime",
+        "value": "2026-12-24T15:59:20.817309000Z"
+      },
+      {
+        "case": "UDF-FSD-013",
+        "path": "/cases",
+        "field": "btime",
+        "value": "2026-12-24T15:59:23.777224000Z"
+      },
+      {
+        "case": "UDF-SPACE-050",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      },
+      {
+        "case": "UDF-SPARING-004",
+        "path": "/",
+        "field": "nlink",
+        "value": 2
+      },
+      {
+        "case": "UDF-SPARING-004",
+        "path": "/cases",
+        "field": "nlink",
+        "value": 2
+      },
+      {
+        "case": "UDF-SPARING-037",
+        "path": "/cases/UDF-SPARING-037",
+        "field": "nlink",
+        "value": 1
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks"
+    ],
+    "cases": [
+      {
+        "id": "UDF-SPARING-004",
+        "volume": true,
+        "holds": "udf:sparing.packet_power_of_2 & udf:sparing.packet!=32",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "the length alone changes nothing a reader returns; the packet of this length that is replaced is UDF-SPARING-037",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "UDF-SPARING-037",
+        "paths": [
+          "/cases/UDF-SPARING-037"
+        ],
+        "holds": "udf:sparing.packet!=32 & udf:sparing.remapped>=1 & udf:ad.starts_in_remapped_packet",
+        "result": "reads-as-valid",
+        "mistake": "takes a packet for 32 blocks: the second half of the file is the text of the old place",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

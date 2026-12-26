@@ -1,0 +1,412 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-cdrw-sparing-unsorted",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T21:41:18.581Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:18.582Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:18.641Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--media-type=cdrw",
+        "--blocksize=2048",
+        "--label=cdrw-sparing-unsorted",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:18.654Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:18.758Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:18.821Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:22.021Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:21.189Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:21.375Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:21.404Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:21.583Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:21.589Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:21.785Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:21.791Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:21.962Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:21.969Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:22.144Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:22.225Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-cdrw-sparing-unsorted",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:25.813Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:24.549Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:24.731Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:24.780Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:24.972Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-SPARING-035"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:24.979Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:25.178Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-SPARING-035/subject",
+        "--seed",
+        "udf-2k-cdrw-sparing-unsorted",
+        "--identity",
+        "/cases/UDF-SPARING-035/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:25.338Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:25.556Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:25.561Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:25.751Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:25.762Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:25.969Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T21:41:26.079Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd",
+        "copy",
+        "lb:0:64",
+        "sector:288",
+        "--count",
+        "32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:26.192Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:26.287Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd",
+        "copy",
+        "lb:0:96",
+        "sector:320",
+        "--count",
+        "32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:26.382Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:26.502Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd",
+        "copy",
+        "lb:0:128",
+        "sector:352",
+        "--count",
+        "32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:26.610Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:26.710Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd",
+        "zero",
+        "lb:0:96",
+        "32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:26.788Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:26.877Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd",
+        "zero",
+        "lb:0:128",
+        "32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:26.959Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:27.042Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd",
+        "set",
+        "sparing:0",
+        "--tag",
+        "both",
+        "@56=600000004001000040000000200100008000000060010000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:27.128Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:27.202Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-sparing-unsorted-img0.dd",
+        "set",
+        "sparing:1",
+        "--tag",
+        "both",
+        "@56=600000004001000040000000200100008000000060010000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:41:27.281Z",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:41:27.371Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-sparing-unsorted-img0.dd copy lb:0:64 sector:288 --count 32; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-sparing-unsorted-img0.dd copy lb:0:96 sector:320 --count 32; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-sparing-unsorted-img0.dd copy lb:0:128 sector:352 --count 32; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-sparing-unsorted-img0.dd zero lb:0:96 32; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-sparing-unsorted-img0.dd zero lb:0:128 32; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-sparing-unsorted-img0.dd set sparing:0 --tag both @56=600000004001000040000000200100008000000060010000; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-sparing-unsorted-img0.dd set sparing:1 --tag both @56=600000004001000040000000200100008000000060010000",
+      "cases_introduced": [
+        "UDF-SPARING-035"
+      ]
+    }
+  ]
+}

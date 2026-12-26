@@ -1,0 +1,345 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-pd-access-read-only-only",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T15:53:05.910Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-pd-access-read-only-only-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:05.912Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:06.021Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=2048",
+        "--label=pd-access-read-only-only",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-pd-access-read-only-only-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:06.031Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:06.144Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:06.215Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-pd-access-read-only-only-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:09.842Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:08.830Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:09.037Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:09.077Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:09.252Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:09.257Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:09.461Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:09.468Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:09.752Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:09.769Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:10.179Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:10.297Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-pd-access-read-only-only-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-pd-access-read-only-only",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:14.487Z",
+      "cases_introduced": [
+        "UDF-PMAP-008",
+        "UDF-VDS-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:53:12.991Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:13.186Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:13.250Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:13.462Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-PMAP-008",
+        "$MOUNT/cases/UDF-VDS-025"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:13.470Z",
+      "cases_introduced": [
+        "UDF-PMAP-008",
+        "UDF-VDS-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:53:13.675Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-PMAP-008/subject",
+        "--seed",
+        "udf-2k-pd-access-read-only-only",
+        "--identity",
+        "/cases/UDF-PMAP-008/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:13.851Z",
+      "cases_introduced": [
+        "UDF-PMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:53:14.037Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-VDS-025/subject",
+        "--seed",
+        "udf-2k-pd-access-read-only-only",
+        "--identity",
+        "/cases/UDF-VDS-025/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:14.213Z",
+      "cases_introduced": [
+        "UDF-VDS-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:53:14.413Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:14.420Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:14.624Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:14.632Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:14.702Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T15:53:14.782Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-pd-access-read-only-only-img0.dd",
+        "set",
+        "reserve:pd",
+        "--tag",
+        "both",
+        "access=0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:14.883Z",
+      "cases_introduced": [
+        "UDF-PMAP-008",
+        "UDF-VDS-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:53:14.950Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-pd-access-read-only-only-img0.dd",
+        "set",
+        "main:pd",
+        "--tag",
+        "both",
+        "access=0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:53:15.054Z",
+      "cases_introduced": [
+        "UDF-PMAP-008",
+        "UDF-VDS-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:53:15.165Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-pd-access-read-only-only-img0.dd set reserve:pd --tag both access=0; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-pd-access-read-only-only-img0.dd set main:pd --tag both access=0",
+      "cases_introduced": [
+        "UDF-PMAP-008",
+        "UDF-VDS-025"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# udf-2k-inv-anchor-006
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF with 2048-byte blocks; no free space map in the partition header.
+
+**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. UDF-INV-ANCHOR-006. The mistake it shows: mounts from descriptors that it finds by searching.
+
+Break of UDF-INV-ANCHOR-006 (The main and the reserve volume descriptor sequence extents of an anchor lie inside the volume and hold a volume descriptor sequence with a primary volume descriptor): mainVolDescSeqExt.extLocation of the anchorVolDescPtr at the sector 256 of the volume = le32: 4096; reserveVolDescSeqExt.extLocation of the anchorVolDescPtr at the sector 256 of the volume = le32: 4112; mainVolDescSeqExt.extLocation of the anchorVolDescPtr at the sector 3839 of the volume = le32: 4096; reserveVolDescSeqExt.extLocation of the anchorVolDescPtr at the sector 3839 of the volume = le32: 4112; mainVolDescSeqExt.extLocation of the anchorVolDescPtr at the sector 4095 of the volume = le32: 4096; reserveVolDescSeqExt.extLocation of the anchorVolDescPtr at the sector 4095 of the volume = le32: 4112. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it mounts from descriptors that it finds by searching.

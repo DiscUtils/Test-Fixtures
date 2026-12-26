@@ -1,0 +1,5 @@
+# udf-2k-ad-short-r150-inv-fid-001
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+Break of UDF-INV-FID-001 (A file identifier descriptor's length of implementation use (offset 36, 2 bytes) is a multiple of 4): lengthOfImpUse of the fileIdentDesc of the FID of name ab in directory / = le16 2 (was 0; stream offset 116); impUse of the FID implementation use of the FID of name ab in directory / = hex 0000 (stream 118-119; was the first two bytes of the name); fileIdent of the fileIdent of the FID of name ab in directory / = hex 08616200 (compression id 8, 'ab', one pad byte; stream 120-123; L_FI stays 3). Paths are those of the base in the record; here they lie under `/cases/UDF-INV-FID-001`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it lists the folder up to the entry with the odd length, and says nothing, or never ends the listing, as Linux 7.3.

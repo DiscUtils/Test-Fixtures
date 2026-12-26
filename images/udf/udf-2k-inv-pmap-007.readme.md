@@ -1,0 +1,7 @@
+# udf-2k-inv-pmap-007
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. UDF-INV-PMAP-007: partitionStartingLocation of the partitionDesc (the descriptor with tag identifier 5 at position 2 of the main volume descriptor sequence) = le32: 0xFFFFFFFF; partitionStartingLocation of the partitionDesc (the descriptor with tag identifier 5 at position 2 of the reserve volume descriptor sequence) = le32: 0xFFFFFFFF. The mistake it shows: computes with 32 bits and reads the partition from block 0 on.
+
+Break of UDF-INV-PMAP-007 (partitionStartingLocation plus partitionLength of a partition descriptor is below 2^32): partitionStartingLocation of the partitionDesc (the descriptor with tag identifier 5 at position 2 of the main volume descriptor sequence) = le32: 0xFFFFFFFF; partitionStartingLocation of the partitionDesc (the descriptor with tag identifier 5 at position 2 of the reserve volume descriptor sequence) = le32: 0xFFFFFFFF. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it computes with 32 bits and reads the partition from block 0 on.

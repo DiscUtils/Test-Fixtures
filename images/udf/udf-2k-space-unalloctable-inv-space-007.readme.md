@@ -1,0 +1,5 @@
+# udf-2k-space-unalloctable-inv-space-007
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space table.
+
+Break of UDF-INV-SPACE-007 (An unallocated space entry's lengthAllocDescs is a multiple of the allocation descriptor size (8, short_ad: UDF allows short_ad only) and 40 + lengthAllocDescs is not greater than the logical block size): lengthAllocDescs of the unallocSpaceEntry of partition 0 (the space bitmap descriptor (or unallocated space entry) of partition 0) = blocksize - 39; freeSpaceTable[0] (beyond the logicalVolIntegrityDesc fixed part of 80 bytes; 0xFFFFFFFF = unknown) of the genericDesc (the logical volume integrity descriptor, last of the integrity sequence) = le32 = 0xFFFFFFFF. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Readers differ here, and the manifest's `expect` holds the one right answer. One kind of reader mounts although the table of free space is broken.

@@ -1,0 +1,475 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-512-usd-of-two-blocks",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T21:50:04.304Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "2M",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:04.306Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:04.417Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=512",
+        "--label=usd-of-two-blocks",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:04.430Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:04.540Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:04.608Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=512"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:09.097Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:07.388Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:07.777Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=512",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:07.874Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:08.408Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:08.421Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:08.791Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:08.801Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:09.043Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:09.054Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:09.295Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:09.428Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=512",
+        "--seed",
+        "udf-512-usd-of-two-blocks",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:14.136Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:12.376Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:12.610Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=512",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:12.658Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:12.882Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-VDS-296"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:12.891Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:13.343Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-VDS-296/subject",
+        "--seed",
+        "udf-512-usd-of-two-blocks",
+        "--identity",
+        "/cases/UDF-VDS-296/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:13.573Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:13.828Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:13.842Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:14.091Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:14.104Z"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:14.308Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T21:50:14.419Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "copy",
+        "sector:101",
+        "sector:102",
+        "--tag",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:14.506Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:14.629Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "copy",
+        "sector:100",
+        "sector:101",
+        "--tag",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:14.723Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:14.842Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "set",
+        "sector:99",
+        "--tag",
+        "checksum",
+        "ads=62",
+        "@24=002600004d00000000200000700000000002000090000000000200009100000000020000920000000002000093000000000200009400000000020000950000000002000096000000000200009700000000020000980000000002000099000000000200009a000000000200009b000000000200009c000000000200009d000000000200009e000000000200009f00000000020000a000000000020000a100000000020000a200000000020000a300000000020000a400000000020000a500000000020000a600000000020000a700000000020000a800000000020000a900000000020000aa00000000020000ab00000000020000ac00000000020000ad00000000020000ae00000000020000af00000000020000b000000000020000b100000000020000b200000000020000b300000000020000b400000000020000b500000000020000b600000000020000b700000000020000b800000000020000b900000000020000ba00000000020000bb00000000020000bc00000000020000bd00000000020000be00000000020000bf00000000020000c000000000020000c100000000020000c200000000020000c300000000020000c400000000020000c500000000020000c600000000020000c700000000700000c8000000000c0000f90e000000c00000000f0000",
+        "tag.crc_length=504",
+        "tag.crc=24994"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:14.937Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:15.058Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "zero",
+        "sector:100"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:15.161Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:15.271Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "set",
+        "sector:100",
+        "--tag",
+        "none",
+        "@0=001e0100700f0000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:15.372Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:15.492Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "copy",
+        "sector:3941",
+        "sector:3942",
+        "--tag",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:15.593Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:15.706Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "copy",
+        "sector:3940",
+        "sector:3941",
+        "--tag",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:15.790Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:15.864Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "set",
+        "sector:3939",
+        "--tag",
+        "checksum",
+        "ads=62",
+        "@24=002600004d00000000200000700000000002000090000000000200009100000000020000920000000002000093000000000200009400000000020000950000000002000096000000000200009700000000020000980000000002000099000000000200009a000000000200009b000000000200009c000000000200009d000000000200009e000000000200009f00000000020000a000000000020000a100000000020000a200000000020000a300000000020000a400000000020000a500000000020000a600000000020000a700000000020000a800000000020000a900000000020000aa00000000020000ab00000000020000ac00000000020000ad00000000020000ae00000000020000af00000000020000b000000000020000b100000000020000b200000000020000b300000000020000b400000000020000b500000000020000b600000000020000b700000000020000b800000000020000b900000000020000ba00000000020000bb00000000020000bc00000000020000bd00000000020000be00000000020000bf00000000020000c000000000020000c100000000020000c200000000020000c300000000020000c400000000020000c500000000020000c600000000020000c700000000700000c8000000000c0000f90e000000c00000000f0000",
+        "tag.crc_length=504",
+        "tag.crc=24994"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:15.952Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:16.027Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "zero",
+        "sector:3940"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:16.123Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:16.247Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-512-usd-of-two-blocks-img0.dd",
+        "set",
+        "sector:3940",
+        "--tag",
+        "none",
+        "@0=001e0100700f0000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T21:50:16.346Z",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T21:50:16.468Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd copy sector:101 sector:102 --tag both; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd copy sector:100 sector:101 --tag both; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd set sector:99 --tag checksum ads=62 @24=002600004d00000000200000700000000002000090000000000200009100000000020000920000000002000093000000000200009400000000020000950000000002000096000000000200009700000000020000980000000002000099000000000200009a000000000200009b000000000200009c000000000200009d000000000200009e000000000200009f00000000020000a000000000020000a100000000020000a200000000020000a300000000020000a400000000020000a500000000020000a600000000020000a700000000020000a800000000020000a900000000020000aa00000000020000ab00000000020000ac00000000020000ad00000000020000ae00000000020000af00000000020000b000000000020000b100000000020000b200000000020000b300000000020000b400000000020000b500000000020000b600000000020000b700000000020000b800000000020000b900000000020000ba00000000020000bb00000000020000bc00000000020000bd00000000020000be00000000020000bf00000000020000c000000000020000c100000000020000c200000000020000c300000000020000c400000000020000c500000000020000c600000000020000c700000000700000c8000000000c0000f90e000000c00000000f0000 tag.crc_length=504 tag.crc=24994; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd zero sector:100; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd set sector:100 --tag none @0=001e0100700f0000; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd copy sector:3941 sector:3942 --tag both; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd copy sector:3940 sector:3941 --tag both; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd set sector:3939 --tag checksum ads=62 @24=002600004d00000000200000700000000002000090000000000200009100000000020000920000000002000093000000000200009400000000020000950000000002000096000000000200009700000000020000980000000002000099000000000200009a000000000200009b000000000200009c000000000200009d000000000200009e000000000200009f00000000020000a000000000020000a100000000020000a200000000020000a300000000020000a400000000020000a500000000020000a600000000020000a700000000020000a800000000020000a900000000020000aa00000000020000ab00000000020000ac00000000020000ad00000000020000ae00000000020000af00000000020000b000000000020000b100000000020000b200000000020000b300000000020000b400000000020000b500000000020000b600000000020000b700000000020000b800000000020000b900000000020000ba00000000020000bb00000000020000bc00000000020000bd00000000020000be00000000020000bf00000000020000c000000000020000c100000000020000c200000000020000c300000000020000c400000000020000c500000000020000c600000000020000c700000000700000c8000000000c0000f90e000000c00000000f0000 tag.crc_length=504 tag.crc=24994; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd zero sector:3940; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-512-usd-of-two-blocks-img0.dd set sector:3940 --tag none @0=001e0100700f0000",
+      "cases_introduced": [
+        "UDF-VDS-296"
+      ]
+    }
+  ]
+}

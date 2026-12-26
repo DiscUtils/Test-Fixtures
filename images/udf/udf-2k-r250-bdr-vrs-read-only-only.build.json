@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "udf-2k-r250-bdr-vrs-read-only-only",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T10:21:04.106Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-r250-bdr-vrs-read-only-only-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:21:04.108Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:21:04.212Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--media-type=bdr",
+        "--udfrev=0x0250",
+        "--blocksize=2048",
+        "--label=r250-bdr-vrs-read-only-only",
+        "--uuid=0123456789abcdef",
+        "--minblocks=4096",
+        "$WORK/udf-2k-r250-bdr-vrs-read-only-only-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:21:04.221Z",
+      "cases_introduced": [
+        "UDF-VRS-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:21:04.316Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T10:21:04.388Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "mount: -o ro,bs=2048"
+    },
+    {
+      "timestamp": "2026-12-22T10:21:04.477Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-r250-bdr-vrs-read-only-only-img0.dd",
+        "set",
+        "sector:17",
+        "--tag",
+        "crc",
+        "@5=32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:21:04.571Z",
+      "cases_introduced": [
+        "UDF-VRS-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:21:04.646Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-r250-bdr-vrs-read-only-only-img0.dd",
+        "vat-file",
+        "file",
+        "8",
+        "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:21:04.761Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:21:04.850Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-r250-bdr-vrs-read-only-only-img0.dd set sector:17 --tag crc @5=32; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-r250-bdr-vrs-read-only-only-img0.dd vat-file file 8 54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a",
+      "cases_introduced": [
+        "UDF-VRS-004"
+      ]
+    }
+  ]
+}
