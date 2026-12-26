@@ -1,0 +1,206 @@
+{
+ "slug": "ext4-4k-inv-alloc-015",
+ "purpose": "Break of EXT4-INV-ALLOC-015: s_free_blocks_count of the superblock xor 1: 6432 (parent dump) set to 6433.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-g",
+   "256",
+   "-U",
+   "7c3e51a0-92d4-4b6f-a1e8-3d5f20b9c411",
+   "-E",
+   "hash_seed=0b84d2f6-6a17-4e39-8c05-e91a7f43d2b8",
+   "-L",
+   "bigalloc4k",
+   "-O",
+   "bigalloc"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ALLOC-002",
+    "$MOUNT/cases/EXT4-ALLOC-016",
+    "$MOUNT/cases/EXT4-BG-023",
+    "$MOUNT/cases/EXT4-BIGALLOC-001",
+    "$MOUNT/cases/EXT4-JOURNAL-070",
+    "$MOUNT/cases/EXT4-ORPHAN-028",
+    "$MOUNT/cases/EXT4-RESIZE-007",
+    "$MOUNT/cases/EXT4-EXTENTS-026",
+    "$MOUNT/cases/EXT4-EXTENTS-027",
+    "$MOUNT/cases/EXT4-FILESIZE-011",
+    "$MOUNT/cases/EXT4-SPARSE-014",
+    "$MOUNT/cases/EXT4-XATTR-034"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-026/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-026/subject",
+    "--ranges",
+    "12288:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-027/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-027/subject",
+    "--ranges",
+    "0:4096,8192:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FILESIZE-011/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FILESIZE-011/subject",
+    "--size",
+    "17408"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FILESIZE-011/one-byte",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FILESIZE-011/one-byte",
+    "--size",
+    "1"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FILESIZE-011/tree",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FILESIZE-011/tree",
+    "--ranges",
+    "0:4096,262144:4096,524288:4096,786432:4096,1048576:4096"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FILESIZE-011/xattr"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+    "$MOUNT/cases/EXT4-FILESIZE-011/xattr"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SPARSE-014/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SPARSE-014/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SPARSE-014/head",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SPARSE-014/head",
+    "--ranges",
+    "61440:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SPARSE-014/between",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SPARSE-014/between",
+    "--ranges",
+    "0:4096,32768:4096"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-XATTR-034/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+    "$MOUNT/cases/EXT4-XATTR-034/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-bigalloc.set-blocks-count-to-a-partial-last-cluster.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-ALLOC-015"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-alloc-015.sb-free-blocks-count-xor-1.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

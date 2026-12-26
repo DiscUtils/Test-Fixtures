@@ -1,0 +1,73 @@
+{
+ "slug": "ext4-4k-inv-alloc-005",
+ "purpose": "Break of EXT4-INV-ALLOC-005: the last byte (offset 4095) of the block bitmap block (block 2 in the parent dump, a 2048-block group) cleared from 0xFF to 0, a padding byte past the group's last block.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-t",
+   "ext3",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "5a1e9c47-2d03-4b86-8f7a-c0e4b9d62f13",
+   "-E",
+   "hash_seed=0e7b3d58-a692-4c14-85f0-d2a71e9b6c30",
+   "-L",
+   "ext3four"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ALLOC-024",
+    "$MOUNT/cases/EXT4-FILESIZE-002",
+    "$MOUNT/cases/EXT4-JOURNAL-018"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FILESIZE-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FILESIZE-002/subject",
+    "--ranges",
+    "2194719879168:4096"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-JOURNAL-018/subject"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-ALLOC-005"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-alloc-005.block-bitmap-padding-byte-cleared.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-state-recovery-one",
+  "purpose": "A journal that holds exactly one committed, not yet checkpointed transaction (needs_recovery set, journal start nonzero), left by a log-flushing shutdown.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000020391",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000020392", "-L", "recovery-one",
+               "-O", "has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-039"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-039/subject"]},
+    {"case": ["EXT4-JOURNAL-039"], "argv": ["sync", "-f", "$MOUNT"]},
+    {"crash": "shutdown-logflush", "case": ["EXT4-JOURNAL-039"]}
+  ]
+}

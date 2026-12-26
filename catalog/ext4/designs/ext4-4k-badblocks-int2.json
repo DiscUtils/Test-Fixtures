@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-badblocks-int2",
+  "purpose": "A volume on which e2fsck -l with a list naming an inode table block was stopped by the test_io channel after it had written the bad blocks inode and before pass 2.",
+  "configuration": {
+    "size": "8M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "5e91d3a7-2c06-4b48-b7f3-1a8d60c94e25",
+               "-E", "hash_seed=a30f7b62-e418-4c95-8d27-6b1e9f05c3d8", "-L", "badblocksint2"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-INODE-045"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-INODE-045"]},
+    {"case": ["EXT4-INODE-045"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-INODE-045/subject", "--count", "24", "--seed", "$SEED", "--size", "1000", "--prefix", "f", "--identity-root", "/cases/EXT4-INODE-045/subject"]},
+    {"where": "host", "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true},
+    {"where": "host", "case": ["EXT4-INODE-045"], "env": {"E2FSPROGS_UNDO_DIR": "none", "TEST_IO_FLAGS": "0", "TEST_IO_BLOCK": "34", "TEST_IO_WRITE_ABORT": "1"}, "argv": ["e2fsck", "-f", "-y", "-l", "catalog/ext4/designs/ext4-4k-badblocks-int2.one-block-the-second-inode-table-block-of-group-zero-holding-inodes-17-to-32.debugfs", "$IMG"], "may_fail": true}
+  ]
+}

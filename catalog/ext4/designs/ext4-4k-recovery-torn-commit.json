@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-recovery-torn-commit",
+  "purpose": "A checksum v3 journal with one committed, unreplayed transaction whose commit block was torn: bytes 512 to the block end hold filler while h_chksum[0] is the checksum of the header-only block.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f000000a761",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f000000a762",
+               "-L", "torn-commit", "-O", "has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-076"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-076/subject"]},
+    {"where": "host", "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-recovery-torn-commit.one-transaction-written-with-the-checksum-v3-journal-by-debugfs.debugfs", "$IMG"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-076"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-recovery-torn-commit.commit-block-tail-from-byte-512-overwritten-in-journal-block-3.debugfs", "$IMG"]}
+  ]
+}

@@ -1,0 +1,347 @@
+{
+ "slug": "ext4-4k-quota-files-limits",
+ "purpose": "Volume without the quota feature holding two visible quota files with limits, different block and inode grace times and an id over both soft limits: vfsv0 (the file 'subject') and vfsold (the file 'old', written by a kernel with CONFIG_QFMT_V1, with an entry for uid 200000000 at an offset above 2^32).",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "eaa4c0fa-6805-5dcf-a3ed-57e9a894f96d",
+   "-E",
+   "hash_seed=1d1e232a-2a1b-52df-b575-1a19357006d8",
+   "-L",
+   "quotalimits"
+  ],
+  "mount": []
+ },
+ "kernel_warnings_expected": false,
+ "shows": {
+  "EXT4-QUOTA-044": "A program that swaps limit or grace fields, reads a limit above 2^31 as signed, takes record 0's grace times for an expiry or computes the vfsold record offset in 32 bits reports wrong numbers for uid 1000 or finds another record for uid 200000000."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-QUOTA-044"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "ext4",
+    "-o",
+    "usrjquota=aquota.user,jqfmt=vfsv0",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "quotacheck",
+    "-c",
+    "-u",
+    "-m",
+    "-F",
+    "vfsv0",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "ln",
+    "$MOUNT/aquota.user",
+    "$MOUNT/cases/EXT4-QUOTA-044/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "quotaon",
+    "-F",
+    "vfsv0",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "setquota",
+    "-t",
+    "-u",
+    "259200",
+    "864000",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "setquota",
+    "-u",
+    "1000",
+    "8",
+    "3000000000",
+    "1",
+    "50",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-QUOTA-044/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-QUOTA-044/a",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-QUOTA-044/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-QUOTA-044/b",
+    "--size",
+    "9000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "chown",
+    "1000",
+    "$MOUNT/cases/EXT4-QUOTA-044/a",
+    "$MOUNT/cases/EXT4-QUOTA-044/b"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "quotaoff",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/aquota.user"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "ext4",
+    "-o",
+    "usrjquota=aquota.user,jqfmt=vfsold",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "quotacheck",
+    "-c",
+    "-u",
+    "-m",
+    "-F",
+    "vfsold",
+    "$MOUNT"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "ln",
+    "$MOUNT/aquota.user",
+    "$MOUNT/cases/EXT4-QUOTA-044/old"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "quotaon",
+    "-F",
+    "vfsold",
+    "-u",
+    "$MOUNT"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "setquota",
+    "-t",
+    "-u",
+    "172800",
+    "432000",
+    "$MOUNT"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "setquota",
+    "-u",
+    "1000",
+    "4",
+    "2500000000",
+    "1",
+    "60",
+    "$MOUNT"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-QUOTA-044/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-QUOTA-044/c",
+    "--size",
+    "100"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "chown",
+    "200000000",
+    "$MOUNT/cases/EXT4-QUOTA-044/c"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "setquota",
+    "-u",
+    "200000000",
+    "100",
+    "2200000000",
+    "3",
+    "7",
+    "$MOUNT"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "quotaoff",
+    "-u",
+    "$MOUNT"
+   ],
+   "kernel": "7.3-qfmtv1"
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-044"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/aquota.user"
+   ],
+   "kernel": "7.3-qfmtv1"
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "slug": "ext4-4k-inv-layout-001",
+ "purpose": "Break of EXT4-INV-LAYOUT-001: s_blocks_per_group and s_clusters_per_group both set to 32776 (above 8 x 4096) in one session.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "596259f4-ae04-5bbb-96cd-92a8b516dd43",
+   "-E",
+   "hash_seed=65c9518e-a3ac-5389-8ff6-4360ffa65a19",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-LAYOUT-001": "A strict reader that does not test the blocks per group against the size of the bitmap opens the volume without a word of the fault."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-001/folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LAYOUT-001/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-001/folder/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LAYOUT-001/folder/inner",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-001/link"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-LAYOUT-001"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-layout-001.blocks-per-group-over-bitmap.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

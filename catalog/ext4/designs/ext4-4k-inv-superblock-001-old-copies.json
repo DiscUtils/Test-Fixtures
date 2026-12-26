@@ -1,0 +1,71 @@
+{
+ "shows": {
+  "EXT4-INV-SUPERBLOCK-001": "A program that falls back to a backup copy believes its INODE_UNINIT flags and bg_itable_unused and leaves out the files made later."
+ },
+ "slug": "ext4-4k-inv-superblock-001-old-copies",
+ "purpose": "Break of EXT4-INV-SUPERBLOCK-001 on a volume of eight groups: the primary s_magic zeroed; the backup superblocks and descriptor copies are as old as the format, although files were made later in groups that were unused then.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "de98cf08-931a-59f8-932c-b5331a8c5d7f",
+   "-E",
+   "hash_seed=a16f9a27-e933-5b79-87f5-dfddb29dd2d6",
+   "-L",
+   "oldcopies",
+   "-g",
+   "256"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-SUPERBLOCK-001"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-001"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-SUPERBLOCK-001"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-001",
+    "--count",
+    "200",
+    "--seed",
+    "$SEED",
+    "--size",
+    "100",
+    "--identity-root",
+    "/cases/EXT4-INV-SUPERBLOCK-001"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-SUPERBLOCK-001"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-superblock-001-old-copies.primary-superblock-magic-zeroed.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

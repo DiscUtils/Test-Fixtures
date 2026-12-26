@@ -1,0 +1,76 @@
+{
+ "shows": {
+  "EXT4-INV-XATTR-005": "A program with the mistake: an inline read path without the bounds test returns entry header bytes as file bytes 60 to 127."
+ },
+ "slug": "ext4-4k-inv-xattr-005-inline",
+ "purpose": "Break of EXT4-INV-XATTR-005: e_value_offs of system.data of a 128-byte inline file set to 0.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "d0616ccc-f706-537d-b976-52a495f4986f",
+   "-E",
+   "hash_seed=d4948333-abaf-5a56-b991-606b3c8e773e",
+   "-L",
+   "inlineoffs",
+   "-O",
+   "inline_data"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-XATTR-005"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-XATTR-005"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-XATTR-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-XATTR-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-XATTR-005/subject",
+    "--ranges",
+    "0:128"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-XATTR-005"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-xattr-005-inline.system-data-value-offs-0.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "/cases/EXT4-INV-XATTR-005/subject",
+   "reason": "debugfs cannot stat the broken inode"
+  }
+ ]
+}

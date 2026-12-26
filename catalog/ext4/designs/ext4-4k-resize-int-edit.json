@@ -1,0 +1,15 @@
+{
+  "slug": "ext4-4k-resize-int-edit",
+  "purpose": "Volume grown offline from 16 to 24 MiB whose primary superblock was then set back to the old block and inode counts with the error state flag set, so the group descriptors cover more groups than the superblock counts.",
+  "configuration": {
+    "size": "16M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-g", "256", "-U", "0c4f8b36-d9a2-4e71-b385-a6d1f7e20c59",
+               "-E", "hash_seed=94e5b1a7-3f08-4d62-9c1e-b87a0d4f6325", "-L", "resizeint4k"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-RESIZE-010", "EXT4-STATE-010"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-RESIZE-010", "$MOUNT/cases/EXT4-STATE-010"]},
+    {"where": "host", "case": ["EXT4-RESIZE-010", "EXT4-STATE-010"], "argv": ["resize2fs", "-f", "$IMG", "24M"]},
+    {"where": "host", "case": ["EXT4-RESIZE-010", "EXT4-STATE-010"], "argv": ["debugfs", "-w", "-n", "-f", "catalog/ext4/designs/ext4-4k-resize-int-edit.old-block-and-inode-counts-in-superblock-and-error-state.debugfs", "$IMG"]}
+  ]
+}

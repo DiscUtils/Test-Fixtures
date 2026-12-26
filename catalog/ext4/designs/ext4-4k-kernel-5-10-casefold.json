@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-kernel-5-10-casefold",
+  "purpose": "Casefold volume whose xattr block was started by the v5.10 driver (an entry hashed over signed name bytes) and given one more entry by the v7.3 driver (unsigned hash), so one block holds both hash forms.",
+  "writers": {"linux": "5.10"},
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-U", "267d70b2-0c53-4dfa-be88-06f87b35804c",
+               "-E", "hash_seed=5c5893fc-2c2b-4b32-b94f-f883d4a98eb4", "-L", "kernel510cf", "-O", "casefold"],
+    "mount": ["user_xattr"]
+  },
+  "steps": [
+    {"case": ["EXT4-XATTR-033"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-XATTR-033"]},
+    {"case": ["EXT4-XATTR-033"], "argv": ["touch", "$MOUNT/cases/EXT4-XATTR-033/subject"]},
+    {"case": ["EXT4-XATTR-033"], "argv": ["setfattr", "-n", "user.é", "-v", "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789", "$MOUNT/cases/EXT4-XATTR-033/subject"]},
+    {"case": ["EXT4-XATTR-033"], "kernel": "7.3", "argv": ["setfattr", "-n", "user.è", "-v", "9876543210987654321098765432109876543210987654321098765432109876543210987654321098765432109876543210", "$MOUNT/cases/EXT4-XATTR-033/subject"]}
+  ]
+}

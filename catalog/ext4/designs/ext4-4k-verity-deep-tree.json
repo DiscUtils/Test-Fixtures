@@ -1,0 +1,16 @@
+{
+  "slug": "ext4-4k-verity-deep-tree",
+  "purpose": "Verity volume holding the deepest Merkle tree an ext4 file reaches: a sparse file of 2^34 + 1 bytes (one hole) with SHA-512 and 1024-byte tree blocks has 7 tree levels (1048577, 65537, 4097, 257, 17, 2 and 1 blocks: 1118488 blocks, about 1.07 GiB of tree data past i_size).",
+  "configuration": {
+    "size": "2G",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "b2e94d17-6a08-4f3c-9d51-e7c04a8f2b63",
+               "-E", "hash_seed=05d7c3a9-f1e2-4b84-a6d0-8c39e5b71f24", "-L", "veritydeep", "-O", "verity"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-VERITY-024"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-VERITY-024"]},
+    {"case": ["EXT4-VERITY-024"], "argv": ["truncate", "-s", "17179869185", "$MOUNT/cases/EXT4-VERITY-024/subject"]},
+    {"case": ["EXT4-VERITY-024"], "argv": ["$FSOP", "verity", "$MOUNT/cases/EXT4-VERITY-024/subject", "--hash", "sha512", "--block-size", "1024"]},
+    {"argv": ["sync", "-f", "$MOUNT"]}
+  ]
+}

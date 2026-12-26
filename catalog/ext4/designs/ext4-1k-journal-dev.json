@@ -1,0 +1,18 @@
+{
+  "slug": "ext4-1k-journal-dev",
+  "purpose": "Volume with 1 KiB blocks whose journal is on an external journal device with 1 KiB blocks (journal superblock in block 2), attached by mkfs -J device= and mounted with journal_path= in the build VM.",
+  "configuration": {
+    "size": "4M",
+    "journal_device": {
+      "format": ["mke2fs", "-O", "journal_dev", "-b", "1024", "-U", "0d6e93b5-27a4-4c1f-b8e0-4f19c7a2d356", "-L", "jdev1k"],
+      "size": "2M"
+    },
+    "format": ["mkfs.ext4", "-b", "1024", "-I", "256", "-i", "16384", "-U", "5a3c0f81-d29e-4b76-a0c5-8e1f47b3d962",
+               "-E", "hash_seed=f61b8d24-0a7e-4c39-95d2-3c8e70a1f4b5", "-L", "extjrnl1k", "-J", "device=@LOOP@"],
+    "mount": ["journal_path=/dev/vdb"]
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-005"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-005"]},
+    {"argv": ["sync", "-f", "$MOUNT"]}
+  ]
+}

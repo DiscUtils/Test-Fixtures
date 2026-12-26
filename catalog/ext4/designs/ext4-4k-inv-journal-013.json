@@ -1,0 +1,78 @@
+{
+ "slug": "ext4-4k-inv-journal-013",
+ "purpose": "Break of EXT4-INV-JOURNAL-013: on a volume without 64bit and metadata_csum whose journal superblock mke2fs wrote as version 1, s_feature_compat (byte 39 = 1) set.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-J",
+   "v1_superblock",
+   "-O",
+   "^64bit,^metadata_csum",
+   "-U",
+   "5d08f3b7-c2a6-4e91-a47d-93e1b60c8a52",
+   "-E",
+   "hash_seed=96c4a1e7-0b3d-47f8-8e25-d7a09b5c13f4",
+   "-L",
+   "journalv14k"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-JOURNAL-013": "A reader that reads the feature words of a version 1 journal superblock finds a feature the block type does not define and refuses or misreads the journal; the driver ignores them and reads the file."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-013"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-013/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-013/subject",
+    "--size",
+    "20000"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-JOURNAL-013"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-013.journal-superblock-v1-feature-compat-set.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "checker word of EXT4-INV-JOURNAL-013: no-change, and the catalog expects fix-no-loss",
+   "reason": "e2fsck -f -y reports the invalid version 2 fields, clears them on the disk and still exits 0, which the observation reads as clean"
+  }
+ ]
+}

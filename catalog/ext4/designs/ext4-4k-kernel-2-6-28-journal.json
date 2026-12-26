@@ -1,0 +1,60 @@
+{
+ "slug": "ext4-4k-kernel-2-6-28-journal",
+ "purpose": "EXT4-JOURNAL-052: a volume formatted without a journal whose regular file /cases/EXT4-JOURNAL-052/subject (1024 blocks, every block written) the v2.6.28 driver turns into the internal journal at a mount with journal=<its inode> (ext4_create_journal, super.c:2722@v2.6.28), so s_journal_inum names an inode other than 8. The file is written on v7.3; the mount runs in one boot of v2.6.28 through the initramfs route (vm/oldvm.sh, the inode resolved on the host).",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "c6e93b1d-0a47-4f85-b2d8-5e19f7a40c32",
+   "-E",
+   "hash_seed=29d4f0a8-73be-4c61-a5e2-8b0c6d93f147",
+   "-L",
+   "k2628j",
+   "-O",
+   "^metadata_csum,^has_journal"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-052"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-052"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-052/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-052/subject",
+    "--size",
+    "4194304"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-JOURNAL-052"
+   ],
+   "argv": [
+    "$OLDVM",
+    "2.6.28",
+    "catalog/ext4/designs/ext4-4k-kernel-2-6-28-journal.journal-mount.oldjob",
+    "$IMG"
+   ]
+  }
+ ]
+}

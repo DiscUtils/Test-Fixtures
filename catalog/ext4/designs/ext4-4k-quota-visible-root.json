@@ -1,0 +1,123 @@
+{
+ "slug": "ext4-4k-quota-visible-root",
+ "purpose": "A visible quota file of version 0 in the root folder, in use through usrjquota.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "^quota",
+   "-U",
+   "fd89f721-2644-5853-89c4-60dcd4c89e37",
+   "-E",
+   "hash_seed=f8ea851f-c7bc-5a70-8538-09812e291490",
+   "-L",
+   "quotaroot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-QUOTA-010": "A reader that hides quota files, as the inodes of the quota feature are hidden, does not list /aquota.user, an ordinary file here."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-QUOTA-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-QUOTA-010/owned",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-QUOTA-010/owned",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "chown",
+    "1000:1000",
+    "$MOUNT/cases/EXT4-QUOTA-010/owned"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-010"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "ext4",
+    "-o",
+    "usrjquota=aquota.user,jqfmt=vfsv0",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-010"
+   ],
+   "argv": [
+    "quotacheck",
+    "-c",
+    "-u",
+    "-m",
+    "-F",
+    "vfsv0",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-010"
+   ],
+   "argv": [
+    "quotaon",
+    "-F",
+    "vfsv0",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-010"
+   ],
+   "argv": [
+    "chown",
+    "1000:1000",
+    "$MOUNT/cases/EXT4-QUOTA-010"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-QUOTA-010"
+   ],
+   "argv": [
+    "quotaoff",
+    "-u",
+    "$MOUNT"
+   ]
+  }
+ ]
+}

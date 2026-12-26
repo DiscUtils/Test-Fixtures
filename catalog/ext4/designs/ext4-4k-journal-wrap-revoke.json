@@ -1,0 +1,105 @@
+{
+ "slug": "ext4-4k-journal-wrap-revoke",
+ "purpose": "A journal without checksums whose four transactions run from sequence 0xfffffffe to 1: a revoke after the wrap cancels a copy before it, and a revoke before the wrap does not cancel a copy after it.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c1e5a20-0902-4b7e-9a51-000000000001",
+   "-E",
+   "hash_seed=7c1e5a20-0902-4b7e-9a51-000000000002",
+   "-L",
+   "jwraprev",
+   "-O",
+   "^metadata_csum"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-JOURNAL-114": "comparing transaction ids as unsigned numbers shows logged bytes in a and old bytes in b"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-114"
+   ],
+   "case": [
+    "EXT4-JOURNAL-114"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-114/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-114/a",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-JOURNAL-114"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-114/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-114/b",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-JOURNAL-114"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-wrap-revoke.journal-superblock-sequence-0xfffffffe.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-114"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-wrap-revoke.four-transactions-across-the-wrap.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-114"
+   ]
+  }
+ ]
+}

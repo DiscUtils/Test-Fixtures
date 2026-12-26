@@ -1,0 +1,101 @@
+{
+ "shows": {
+  "EXT4-INV-XATTR-005": "A program with the mistake: one that tests only the end of the area returns the second entry's header bytes as the value of user.zz."
+ },
+ "slug": "ext4-4k-inv-xattr-005-in-list",
+ "purpose": "Break of EXT4-INV-XATTR-005: the value offset of the first in-inode attribute (user.zz) points at the header of the second entry.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "675c7b44-9f48-5c3d-9a99-f2882641b785",
+   "-E",
+   "hash_seed=24d2cb53-d841-54c3-bf1a-2b32117a2de1",
+   "-L",
+   "valueinlist"
+  ],
+  "mount": [
+   "user_xattr"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-XATTR-005"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-XATTR-005"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-XATTR-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-XATTR-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-XATTR-005/subject",
+    "--ranges",
+    "0:100"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-XATTR-005"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.zz",
+    "-v",
+    "ABCD",
+    "$MOUNT/cases/EXT4-INV-XATTR-005/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-XATTR-005"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "EFGH",
+    "$MOUNT/cases/EXT4-INV-XATTR-005/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-XATTR-005"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-xattr-005-in-list.first-value-offs-20.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "/cases/EXT4-INV-XATTR-005/subject",
+   "reason": "debugfs cannot stat the broken inode"
+  }
+ ]
+}

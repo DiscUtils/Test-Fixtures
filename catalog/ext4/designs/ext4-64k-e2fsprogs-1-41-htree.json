@@ -1,0 +1,66 @@
+{
+ "slug": "ext4-64k-e2fsprogs-1-41-htree",
+ "purpose": "e2fsprogs 1.41.6 volume of 64 KiB blocks with one directory of 1.68 million 255-byte names, re-indexed by the 1.41.6 e2fsck -fD: two-level htree whose interior node holds the fake entry of rec_len 0 that spans the block.",
+ "writers": {
+  "e2fsprogs": "1.41.6"
+ },
+ "configuration": {
+  "size": "100G",
+  "exact_size": true,
+  "format": [
+   "mke2fs",
+   "-b",
+   "65536",
+   "-I",
+   "128",
+   "-N",
+   "1800000",
+   "-O",
+   "dir_index",
+   "-L",
+   "e2fs141htree"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-DIR-020/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-DIR-020/subject",
+    "--count",
+    "1680000",
+    "--seed",
+    "$SEED",
+    "--name-len",
+    "255",
+    "--identity-root",
+    "/cases/EXT4-DIR-020/subject"
+   ],
+   "case": [
+    "EXT4-DIR-020"
+   ]
+  },
+  {
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "-D",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-DIR-020"
+   ],
+   "where": "host",
+   "may_fail": true
+  }
+ ]
+}

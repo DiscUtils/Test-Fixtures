@@ -1,0 +1,60 @@
+{
+ "slug": "ext4-1k-fast-commit-replay",
+ "purpose": "Volume with 1 KiB blocks and fast_commit on which one fsync wrote a fast commit for a 32768-block file after one full commit and the VM then lost power: the journal is dirty and the fast commit area has not been replayed.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "1024",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "3e8c15a7-d902-4b46-a1f8-5c7d2e904b36",
+   "-E",
+   "hash_seed=f1b6d083-7a2e-4c95-8d14-0b9e53a7c618,num_backup_sb=0",
+   "-L",
+   "fc1k",
+   "-J",
+   "size=4,location=58000",
+   "-O",
+   "has_journal,fast_commit,metadata_csum,sparse_super2"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "steps": [
+  {
+   "case": ["EXT4-FC-020"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-020"]
+  },
+  {
+   "case": ["EXT4-FC-020"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-020/warmup"]
+  },
+  {
+   "case": ["EXT4-FC-020"],
+   "argv": ["fallocate", "-l", "33554432", "$MOUNT/cases/EXT4-FC-020/subject"]
+  },
+  {
+   "case": ["EXT4-FC-020"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-020/warmup"]
+  },
+  {
+   "case": ["EXT4-FC-020"],
+   "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-FC-020/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-FC-020/subject", "--ranges", "0:33554432"]
+  },
+  {
+   "case": ["EXT4-FC-020"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-020/subject"]
+  },
+  {
+   "crash": "poweroff",
+   "case": ["EXT4-FC-020"]
+  }
+ ]
+}

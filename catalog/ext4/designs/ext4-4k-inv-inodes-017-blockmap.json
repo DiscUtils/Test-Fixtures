@@ -1,0 +1,73 @@
+{
+ "slug": "ext4-4k-inv-inodes-017-blockmap",
+ "purpose": "Break of EXT4-INV-INODES-017: i_size of a block-mapped file set to 8 TiB, above the block-map limit (4402345721856) and below the extent limit.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-O",
+   "^extent,^64bit",
+   "-I",
+   "256",
+   "-U",
+   "9d3b7a10-6c52-4e8f-b1a4-000000000003",
+   "-E",
+   "hash_seed=9d3b7a10-6c52-4e8f-b1a4-100000000003",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-INODES-017"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-INODES-017"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-INODES-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-INODES-017/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-INODES-017/subject",
+    "--size",
+    "53248"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-INODES-017"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-inodes-017-blockmap.size-2-pow-43.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-INV-INODES-017": "A reader with one size limit for both mappings accepts the 8 TiB file; past the triple-indirect range its index wraps to other blocks."
+ },
+ "accepted": [
+  {
+   "text": "/cases/EXT4-INV-INODES-017/subject",
+   "reason": "debugfs cannot stat the broken inode"
+  }
+ ]
+}

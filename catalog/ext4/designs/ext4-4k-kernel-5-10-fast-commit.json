@@ -1,0 +1,25 @@
+{
+  "slug": "ext4-4k-kernel-5-10-fast-commit",
+  "purpose": "Fast commits written by the v5.10 driver after one full commit, then the VM lost power: TAIL and PAD tags that leave the block's last byte outside the tag (before v6.2), and an INODE tag of an inline-data inode holding only 128 + i_extra_isize bytes (before v5.16).",
+  "writers": {"linux": "5.10"},
+  "configuration": {
+    "size": "16M",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-U", "e1c5a8f3-7d2b-4e96-8a40-2f6b9d3c7e15",
+               "-E", "hash_seed=7a2e9c4f-1b6d-4f83-b5e0-c8d3a1f7e924", "-L", "kernel510fc",
+               "-O", "has_journal,fast_commit,inline_data,metadata_csum"],
+    "mount": ["commit=600"]
+  },
+  "kernel_warnings_expected": false,
+  "steps": [
+    {"case": ["EXT4-FC-013", "EXT4-FC-017", "EXT4-FC-026"],
+     "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-013", "$MOUNT/cases/EXT4-FC-017/subject", "$MOUNT/cases/EXT4-FC-026"]},
+    {"case": ["EXT4-FC-026"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-FC-026/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-FC-026/subject", "--size", "10"]},
+    {"case": ["EXT4-FC-013", "EXT4-FC-017", "EXT4-FC-026"], "argv": ["sync"]},
+    {"case": ["EXT4-FC-026"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-FC-026/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-FC-026/subject", "--ranges", "10:90"]},
+    {"case": ["EXT4-FC-026", "EXT4-FC-013"], "argv": ["sync", "$MOUNT/cases/EXT4-FC-026/subject"]},
+    {"case": ["EXT4-FC-017"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-FC-017/subject", "--count", "30", "--seed", "$SEED",
+                                       "--name-len", "3", "--prefix", "f", "--identity-root", "/cases/EXT4-FC-017/subject"]},
+    {"case": ["EXT4-FC-017"], "argv": ["sync", "$MOUNT/cases/EXT4-FC-017/subject/f00"]},
+    {"crash": "poweroff", "case": ["EXT4-FC-013", "EXT4-FC-017", "EXT4-FC-026"]}
+  ]
+}

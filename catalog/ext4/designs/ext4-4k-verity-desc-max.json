@@ -1,0 +1,73 @@
+{
+ "slug": "ext4-4k-verity-desc-max",
+ "purpose": "A verity file whose descriptor is exactly 16384 bytes, the most a reader takes: 256 bytes and a built-in signature of 16128, no real signature.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-O",
+   "verity",
+   "-U",
+   "79b2660a-a567-5705-ade7-825efa810f15",
+   "-E",
+   "hash_seed=6529e2d2-ebec-5ee9-9f57-5b6f0d4c3a40",
+   "-L",
+   "veritymax"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VERITY-020": "A reader whose limit test is 'not below 16384' in place of 'above 16384' refuses this file, whose 10000 bytes are good."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VERITY-020"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VERITY-020"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VERITY-020"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-VERITY-020/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-VERITY-020/subject",
+    "--size",
+    "10000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VERITY-020"
+   ],
+   "argv": [
+    "$FSOP",
+    "verity",
+    "$MOUNT/cases/EXT4-VERITY-020/subject",
+    "--signature-size",
+    "16128"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "measure-verity",
+    "$MOUNT/cases/EXT4-VERITY-020/subject"
+   ]
+  }
+ ]
+}

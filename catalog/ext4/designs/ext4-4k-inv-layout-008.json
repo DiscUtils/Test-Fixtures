@@ -1,0 +1,74 @@
+{
+ "slug": "ext4-4k-inv-layout-008",
+ "purpose": "Break of EXT4-INV-LAYOUT-008 on a one-group volume of 20000 blocks: s_inodes_per_group set to 4095 (not a multiple of 8); s_inodes_count stays 4096.",
+ "configuration": {
+  "size": "80000K",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-N",
+   "4096",
+   "-U",
+   "5f3b1c2a-0d4e-4a6b-9c11-000000000001",
+   "-E",
+   "hash_seed=5f3b1c2a-0d4e-4a6b-9c11-000000000002",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-LAYOUT-008": "A reader that does not test the alignment mounts the volume and lists and reads the subject file; the driver refuses the mount."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LAYOUT-008/subject",
+    "--size",
+    "20000"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-LAYOUT-008"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-layout-008.inodes-per-group-4095.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "checker word of EXT4-INV-LAYOUT-008: fix-discards-data",
+   "reason": "observed: e2fsck corrects s_inodes_count to 4095 and the counts that follow, but keeps s_inodes_per_group 4095, so the driver still refuses the repaired volume"
+  }
+ ]
+}

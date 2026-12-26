@@ -1,0 +1,91 @@
+{
+ "slug": "ext4-4k-fc-empty-area",
+ "purpose": "fast_commit volume that lost power after full commits only: the journal is dirty, carries the FAST_COMMIT bit, and its fast-commit area is all zero.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "e99f0e29-8970-5a30-a5f4-6128eefd8433",
+   "-E",
+   "hash_seed=e48a5fc1-b739-56e3-bead-c77d8937e197",
+   "-L",
+   "fcempty",
+   "-O",
+   "has_journal,fast_commit"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "shows": {
+  "EXT4-FC-074": "A program that takes tag 0 for an unknown tag calls the recovery failed and refuses the volume or drops the ordinary log, losing both files of cases/EXT4-FC-074."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-FC-074"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-074"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-074"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-074/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-074/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-074"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-074/second",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-074/second",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-074"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-FC-074"
+   ]
+  }
+ ]
+}

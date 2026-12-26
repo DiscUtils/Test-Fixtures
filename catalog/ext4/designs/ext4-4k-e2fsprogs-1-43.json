@@ -1,0 +1,21 @@
+{
+  "slug": "ext4-4k-e2fsprogs-1-43",
+  "purpose": "libext2fs 1.43.3 forms written by its debugfs and tune2fs: a block-long slow symlink without its NUL, a 60-byte inline symlink without system.data, xattrs kept as one sorted array, an ACL value stored untranslated in the userspace format, and the project quota inode charged to its owner by tune2fs -Q.",
+  "writers": {"e2fsprogs": "1.43.3"},
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-U", "7e3d1a95-4c2b-4f86-a0d9-5b6e8c2f1a47",
+               "-L", "e2fs143", "-O", "inline_data,quota,project", "-E", "quotatype=prjquota"],
+    "mount": ["user_xattr"]
+  },
+  "steps": [
+    {"case": ["EXT4-SYMLINK-012", "EXT4-SYMLINK-013", "EXT4-XATTR-027", "EXT4-ACL-008", "EXT4-QUOTA-014"],
+     "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-SYMLINK-012", "$MOUNT/cases/EXT4-SYMLINK-013", "$MOUNT/cases/EXT4-XATTR-027",
+              "$MOUNT/cases/EXT4-ACL-008", "$MOUNT/cases/EXT4-QUOTA-014"]},
+    {"case": ["EXT4-XATTR-027"], "argv": ["touch", "$MOUNT/cases/EXT4-XATTR-027/subject"]},
+    {"case": ["EXT4-ACL-008"], "argv": ["touch", "$MOUNT/cases/EXT4-ACL-008/subject"]},
+    {"where": "host", "case": ["EXT4-SYMLINK-012", "EXT4-SYMLINK-013", "EXT4-XATTR-027", "EXT4-ACL-008"],
+     "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-e2fsprogs-1-43.debugfs", "$IMG"]},
+    {"where": "host", "case": ["EXT4-QUOTA-014"], "argv": ["tune2fs", "-Q", "usrquota,grpquota", "$IMG"]}
+  ]
+}

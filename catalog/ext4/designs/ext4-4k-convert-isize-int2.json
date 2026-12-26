@@ -1,0 +1,19 @@
+{
+  "slug": "ext4-4k-convert-isize-int2",
+  "purpose": "A volume formatted with 128-byte inodes on which tune2fs -I 256 was stopped by the test_io channel after inode_scan_and_fix and before the first inode table was expanded.",
+  "configuration": {
+    "size": "32M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "128", "-g", "1024", "-i", "16384",
+               "-U", "b41c07e9-6a3d-4d52-8e90-2f7a15c3d6e8",
+               "-E", "hash_seed=9c5e2d17-0f48-4a6b-b3d1-e82a64f79c05", "-L", "isizeint2",
+               "-O", "^flex_bg,^metadata_csum,^resize_inode,^has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-CONVERT-017"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CONVERT-017"]},
+    {"case": ["EXT4-CONVERT-017"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CONVERT-017/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-CONVERT-017/subject", "--size", "6291456"]},
+    {"case": ["EXT4-CONVERT-017"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CONVERT-017/second", "--seed", "$SEED", "--identity", "/cases/EXT4-CONVERT-017/second", "--size", "3145728"]},
+    {"where": "host", "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true},
+    {"where": "host", "case": ["EXT4-CONVERT-017"], "env": {"E2FSPROGS_UNDO_DIR": "none", "TEST_IO_FLAGS": "0", "TEST_IO_BLOCK": "1028", "TEST_IO_WRITE_ABORT": "37"}, "argv": ["tune2fs", "-I", "256", "$IMG"], "may_fail": true}
+  ]
+}

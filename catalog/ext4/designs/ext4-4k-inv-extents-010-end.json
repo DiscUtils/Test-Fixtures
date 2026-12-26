@@ -1,0 +1,71 @@
+{
+ "slug": "ext4-4k-inv-extents-010-end",
+ "purpose": "Break of EXT4-INV-EXTENTS-010: ee_len of a one-extent file set to 32768 on a volume of 8192 blocks (start unchanged), i_size raised to 128 MiB.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "9d3b7a10-6c52-4e8f-b1a4-000000000005",
+   "-E",
+   "hash_seed=9d3b7a10-6c52-4e8f-b1a4-100000000005",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-EXTENTS-010"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-EXTENTS-010"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-EXTENTS-010"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-EXTENTS-010/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-EXTENTS-010/subject",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-EXTENTS-010"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-extents-010-end.extent-ends-past-volume.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-INV-EXTENTS-010": "A reader that checks only ee_start returns other files' blocks and then a short or zero-filled file."
+ },
+ "accepted": [
+  {
+   "text": "/cases/EXT4-INV-EXTENTS-010/subject",
+   "reason": "debugfs cannot stat the broken inode"
+  }
+ ]
+}

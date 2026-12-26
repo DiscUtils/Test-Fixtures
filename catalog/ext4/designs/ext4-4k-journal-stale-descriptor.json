@@ -1,0 +1,100 @@
+{
+ "slug": "ext4-4k-journal-stale-descriptor",
+ "purpose": "A checksum v3 journal whose second transaction fails the descriptor and the commit block checksum and has an older commit time than the first: the log ends before it, without an error.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c1e5a20-0903-4b7e-9a51-000000000001",
+   "-E",
+   "hash_seed=7c1e5a20-0903-4b7e-9a51-000000000002",
+   "-L",
+   "jstaledesc"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-JOURNAL-115": "failing at the first bad descriptor checksum refuses a volume the driver mounts; skipping checksums shows the logged bytes in a"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-115"
+   ],
+   "case": [
+    "EXT4-JOURNAL-115"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-115/v",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-115/v",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-JOURNAL-115"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-115/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-115/a",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-JOURNAL-115"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-stale-descriptor.two-transactions.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-stale-descriptor.second-descriptor-tail-and-commit-time-damaged.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-115"
+   ]
+  }
+ ]
+}

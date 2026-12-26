@@ -1,0 +1,17 @@
+{
+ "slug": "ext4-4k-inline-encrypt",
+ "purpose": "An inline-data file whose inode carries the encrypt flag and a context xattr.",
+ "configuration": {
+  "size": "auto",
+  "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "6e1d92b4-f3a0-4857-b6c9-04e7a8d2135f", "-E", "hash_seed=a07c4e19-5b82-4d36-9f1a-c8e30d6b7254", "-L", "inline-crypt", "-O", "inline_data,encrypt"],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-CRYPT-029"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CRYPT-029"]},
+  {"case": ["EXT4-CRYPT-029"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CRYPT-029/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-CRYPT-029/subject", "--size", "40"]}
+  ,
+  {"where": "host", "case": ["EXT4-CRYPT-029"], "argv": ["debugfs", "-w", "-R", "set_inode_field <15> flags 0x10000800", "$IMG"]},
+  {"where": "host", "case": ["EXT4-CRYPT-029"], "argv": ["debugfs", "-w", "-n", "-f", "catalog/ext4/designs/ext4-4k-inline-encrypt.write-a-v1-context-entry-into-the-inode-xattr-space-of-inode-15.debugfs", "$IMG"]},
+  {"where": "host", "case": ["EXT4-CRYPT-029"], "argv": ["debugfs", "-w", "-n", "-R", "set_inode_field <15> checksum calc", "$IMG"]}
+ ]
+}

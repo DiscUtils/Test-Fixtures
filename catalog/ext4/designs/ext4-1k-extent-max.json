@@ -1,0 +1,88 @@
+{
+ "slug": "ext4-1k-extent-max",
+ "purpose": "1 KiB blocks without a journal, reserved GDT blocks or backups past group 1 (sparse_super2), so groups 2 to 15 are one free run: a file of 32768 contiguous blocks (one extent of the maximum initialized length) and a file of 33204 contiguous blocks (more than one extent can hold).",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "1024",
+   "-I",
+   "256",
+   "-N",
+   "4096",
+   "-O",
+   "^has_journal,^resize_inode,sparse_super2",
+   "-U",
+   "68eccc31-4fa3-5115-9418-d48cb569049e",
+   "-E",
+   "hash_seed=78f93aef-dc55-559d-98f8-f8ced736e163",
+   "-L",
+   "extmax1k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-EXTENTS-015",
+    "$MOUNT/cases/EXT4-EXTENTS-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-015/subject",
+    "--size",
+    "33554432"
+   ],
+   "case": [
+    "EXT4-EXTENTS-015"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "EXT4-EXTENTS-015"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-016/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-016/subject",
+    "--size",
+    "34000896"
+   ],
+   "case": [
+    "EXT4-EXTENTS-016"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "EXT4-EXTENTS-016"
+   ]
+  }
+ ]
+}

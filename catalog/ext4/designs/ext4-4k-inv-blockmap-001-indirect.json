@@ -1,0 +1,68 @@
+{
+ "slug": "ext4-4k-inv-blockmap-001-indirect",
+ "purpose": "Break of EXT4-INV-BLOCKMAP-001: the entry for file block 14 inside the indirect block of a 20-block file set to 0xFFFFFF00.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-O",
+   "^extent,^64bit",
+   "-I",
+   "256",
+   "-U",
+   "9d3b7a10-6c52-4e8f-b1a4-000000000004",
+   "-E",
+   "hash_seed=9d3b7a10-6c52-4e8f-b1a4-100000000004",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-BLOCKMAP-001"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-BLOCKMAP-001"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-BLOCKMAP-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-BLOCKMAP-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-BLOCKMAP-001/subject",
+    "--size",
+    "81920"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-BLOCKMAP-001"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-blockmap-001-indirect.indirect-entry-beyond-volume.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-INV-BLOCKMAP-001": "A reader that checks only i_block reads past the volume or returns zeros for file block 14 instead of an error."
+ },
+ "kernel_warnings_expected": true
+}

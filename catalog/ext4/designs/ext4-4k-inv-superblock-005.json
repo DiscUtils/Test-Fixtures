@@ -1,0 +1,87 @@
+{
+ "slug": "ext4-4k-inv-superblock-005",
+ "purpose": "Break of EXT4-INV-SUPERBLOCK-005: s_inode_size set from 256 to 192 (not a power of two).",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "5c90da7c-5cb4-55f1-bb2a-5ce247a51393",
+   "-E",
+   "hash_seed=0554a8ae-c8b6-5aab-a0a8-43b9d93be600",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-SUPERBLOCK-005": "A reader that takes the inode size at its word reads the root folder at a wrong byte and fails there instead of refusing the superblock."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-005/folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-SUPERBLOCK-005/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-005/folder/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-SUPERBLOCK-005/folder/inner",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-005/link"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-SUPERBLOCK-005"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-superblock-005.inode-size-192.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

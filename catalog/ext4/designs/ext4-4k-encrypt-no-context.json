@@ -1,0 +1,99 @@
+{
+ "slug": "ext4-4k-encrypt-no-context",
+ "purpose": "An encrypted regular file whose encryption context xattr was removed with debugfs on the unmounted image; the encrypt flag stays. A sibling file in the same encrypted directory keeps its context.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "2ba0f412-519f-5bf7-8f2b-1b89da217b35",
+   "-E",
+   "hash_seed=734e7db5-b64f-5c09-bc43-b29a08497685",
+   "-L",
+   "nocontext4k",
+   "-O",
+   "encrypt"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-CRYPT-039"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CRYPT-039/vault"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CRYPT-039"
+   ],
+   "argv": [
+    "$FSOP",
+    "crypt-dir",
+    "$MOUNT/cases/EXT4-CRYPT-039/vault",
+    "--seed",
+    "$SEED",
+    "--version",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CRYPT-039"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CRYPT-039/vault/data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CRYPT-039/vault/data",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CRYPT-039"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CRYPT-039/vault/control",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CRYPT-039/vault/control",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CRYPT-039"
+   ],
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "ea_rm <16> c",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-CRYPT-039": "A reader that looks only at the encrypt flag or only at the parent's policy opens inode 16 (flags 0x80800, no xattr c) and returns 5000 bytes of ciphertext or garbage; the right result is an error, while the sibling control keeps its context."
+ }
+}

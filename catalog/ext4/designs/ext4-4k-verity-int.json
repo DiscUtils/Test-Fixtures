@@ -1,0 +1,20 @@
+{
+  "slug": "ext4-4k-verity-int",
+  "purpose": "A verity volume whose VM lost the journal after FS_IOC_ENABLE_VERITY had started on a 32 MiB file: Merkle tree blocks are reserved past i_size and the inode is on the orphan list.",
+  "configuration": {
+    "size": "56M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "f10a58c3-27de-4b96-8a41-d3c7e9051b6a",
+               "-E", "hash_seed=83e4a0d7-1b59-4c2f-a6d8-0f93c5b7e214", "-L", "verityint",
+               "-O", "verity,^orphan_file"],
+    "mount": []
+  },
+  "kernel_warnings_expected": true,
+  "steps": [
+    {"case": ["EXT4-VERITY-019"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-VERITY-019"]},
+    {"case": ["EXT4-VERITY-019"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-VERITY-019/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-VERITY-019/subject", "--size", "33554432"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"crash": "shutdown-logflush", "during_verity": "$MOUNT/cases/EXT4-VERITY-019/subject", "after_blocks": 8, "case": ["EXT4-VERITY-019"]},
+    {"where": "host", "case": ["EXT4-VERITY-019"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-verity-int.unlink-the-subject-entry-and-set-inode-14-links-count-to-zero.debugfs", "$IMG"]}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "ext4-4k-kernel-5-10",
+  "purpose": "Files written by the v5.10 driver: an xattr block entry whose name hash was computed over signed name bytes, and an inline-data file extended by truncate past the inline capacity without leaving inline data.",
+  "writers": {"linux": "5.10"},
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-U", "3d7f1b95-8e2c-4a60-b4d1-6c9e2a5f8b37",
+               "-E", "hash_seed=b2e6d0a8-5c3f-4197-9e24-1a8d7c3f6b52", "-L", "kernel510", "-O", "inline_data"],
+    "mount": ["user_xattr"]
+  },
+  "steps": [
+    {"case": ["EXT4-XATTR-016", "EXT4-INLINE-016"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-XATTR-016", "$MOUNT/cases/EXT4-INLINE-016"]},
+    {"case": ["EXT4-XATTR-016"], "argv": ["touch", "$MOUNT/cases/EXT4-XATTR-016/subject"]},
+    {"case": ["EXT4-XATTR-016"], "argv": ["setfattr", "-n", "user.é", "-v", "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789", "$MOUNT/cases/EXT4-XATTR-016/subject"]},
+    {"case": ["EXT4-INLINE-016"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-INLINE-016/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-INLINE-016/subject", "--size", "10"]},
+    {"case": ["EXT4-INLINE-016"], "argv": ["truncate", "-s", "4096", "$MOUNT/cases/EXT4-INLINE-016/subject"]}
+  ]
+}

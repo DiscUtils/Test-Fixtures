@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-hurd-huge",
+  "purpose": "Hurd-creator volume with huge_file (set by tune2fs after the format) holding one regular file whose block count is 2^32 + 8 sectors: the high word of i_blocks sits in the first two osd2 bytes. The count is a field edit (debugfs set_inode_field) of a one-block file; a file really allocating 2 TiB is past the image size rule.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-o", "hurd", "-b", "4096", "-I", "128", "-i", "16384", "-U", "7f1c3a95-2e64-4d8b-b0a7-91d5e3c64f28",
+               "-E", "hash_seed=d26b80f3-4a17-4e95-8c3d-5a0f71e9b4c6", "-L", "hurdhuge", "-O", "^64bit"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-HURD-009"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-HURD-009"]},
+    {"case": ["EXT4-HURD-009"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-HURD-009/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-HURD-009/subject", "--size", "4096"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"where": "host", "case": ["EXT4-HURD-009"], "argv": ["tune2fs", "-O", "huge_file", "$IMG"]},
+    {"where": "host", "case": ["EXT4-HURD-009"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-hurd-huge.set-the-block-count-of-the-subject-file-above-two-to-the-32-sectors.debugfs", "$IMG"]}
+  ]
+}

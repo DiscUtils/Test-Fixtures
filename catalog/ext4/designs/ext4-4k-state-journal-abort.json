@@ -1,0 +1,20 @@
+{
+  "slug": "ext4-4k-state-journal-abort",
+  "purpose": "A volume whose journal was aborted by the driver at run time: a directory block with a bad checksum and rec_len was read under errors=remount-ro, so the journal superblock holds s_errno and the volume is clean with errors.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "d41a7e93-0b2c-4f58-a6d1-83e5c9f20b47",
+               "-E", "hash_seed=2c9e60b5-7a14-4d3f-b8e2-91f5a0c6d378",
+               "-L", "jabort4k", "-O", "has_journal,metadata_csum"],
+    "mount": ["errors=remount-ro"]
+  },
+  "kernel_warnings_expected": true,
+  "steps": [
+    {"case": ["EXT4-JOURNAL-044"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-044/subject"]},
+    {"case": ["EXT4-JOURNAL-044"], "argv": ["touch", "$MOUNT/cases/EXT4-JOURNAL-044/subject/a", "$MOUNT/cases/EXT4-JOURNAL-044/subject/b"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-044"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-state-journal-abort.directory-block-first-entry-rec-len-0x2000-stale-checksum.debugfs", "$IMG"]},
+    {"case": ["EXT4-JOURNAL-044"], "argv": ["$FSOP", "readdir", "$MOUNT/cases/EXT4-JOURNAL-044/subject"]},
+    {"crash": "poweroff", "case": ["EXT4-JOURNAL-044"]}
+  ]
+}

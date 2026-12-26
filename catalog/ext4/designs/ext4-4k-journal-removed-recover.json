@@ -1,0 +1,15 @@
+{
+  "slug": "ext4-4k-journal-removed-recover",
+  "purpose": "A volume whose journal was removed with tune2fs -O ^has_journal after a clean unmount, then given the needs_recovery incompat flag by a debugfs superblock edit.",
+  "configuration": {
+    "size": "8M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000004071",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004072", "-L", "jremrec4k", "-O", "has_journal,^orphan_file"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-CONVERT-014"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CONVERT-014"]},
+    {"where": "host", "case": ["EXT4-CONVERT-014"], "argv": ["tune2fs", "-O", "^has_journal", "$IMG"]},
+    {"where": "host", "case": ["EXT4-CONVERT-014"], "argv": ["debugfs", "-w", "-n", "-R", "feature needs_recovery", "$IMG"]}
+  ]
+}

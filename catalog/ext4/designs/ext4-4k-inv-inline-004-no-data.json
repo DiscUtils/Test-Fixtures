@@ -1,0 +1,67 @@
+{
+ "slug": "ext4-4k-inv-inline-004-no-data",
+ "purpose": "Break of EXT4-INV-INLINE-004: a 100-byte inline file loses its system.data attribute, keeping flag and size.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "c7442829-8fdf-5988-b763-589a4d9dcf75",
+   "-E",
+   "hash_seed=6724d718-864b-512f-afa9-00f4bf5e0dd3",
+   "-L",
+   "inline4k",
+   "-O",
+   "inline_data,metadata_csum"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-INLINE-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-INLINE-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-INLINE-004/subject",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "ea_rm /cases/EXT4-INV-INLINE-004/subject system.data",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-INV-INLINE-004"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "EXT4-INV-INLINE-004": "a reader that takes a missing entry as an empty tail returns 60 right bytes and 40 others without an error"
+ },
+ "accepted": [
+  {
+   "text": "\"/cases/EXT4-INV-INLINE-004/subject\", \"fact\": \"stat\", \"view\": \"present\"",
+   "reason": "the driver refuses the inode without system.data: that is the break"
+  }
+ ]
+}

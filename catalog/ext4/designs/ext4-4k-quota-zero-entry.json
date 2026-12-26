@@ -1,0 +1,72 @@
+{
+ "slug": "ext4-4k-quota-zero-entry",
+ "purpose": "Quota feature volume whose user quota entry of id 0 was set to all-zero usage and limits (quotactl Q_SETQUOTA) while the root directory holds the dquot, checkpointed and cut by a power-off: the entry stored with dqb_itime 1.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "quota",
+   "-U",
+   "22834d27-ceb3-5841-86b4-79024cbad27e",
+   "-E",
+   "hash_seed=f5ee1913-8348-58ab-9b8e-90738013bdeb",
+   "-L",
+   "quota-zero"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-QUOTA-026"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "set-quota",
+    "$MOUNT",
+    "--id",
+    "0"
+   ],
+   "case": [
+    "EXT4-QUOTA-026"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "EXT4-QUOTA-026"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "checkpoint",
+    "$MOUNT"
+   ],
+   "case": [
+    "EXT4-QUOTA-026"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-QUOTA-026"
+   ]
+  }
+ ]
+}

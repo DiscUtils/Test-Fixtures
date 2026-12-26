@@ -1,0 +1,15 @@
+{
+  "slug": "ext4-4k-journal-async",
+  "purpose": "A default volume mounted with journal_async_commit and data=writeback, with one file written and synced so the journal superblock carries the ASYNC_COMMIT feature.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000004001",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004002", "-L", "jasync4k", "-O", "has_journal"],
+    "mount": ["journal_async_commit", "data=writeback"]
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-015"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-015/subject"]},
+    {"case": ["EXT4-JOURNAL-015"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-JOURNAL-015/subject/f01", "--seed", "$SEED", "--identity", "/cases/EXT4-JOURNAL-015/subject/f01", "--size", "6000"]},
+    {"case": ["EXT4-JOURNAL-015"], "argv": ["sync", "-f", "$MOUNT"]}
+  ]
+}

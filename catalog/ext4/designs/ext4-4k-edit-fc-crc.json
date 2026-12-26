@@ -1,0 +1,50 @@
+{
+ "slug": "ext4-4k-edit-fc-crc",
+ "purpose": "Volume with fast_commit whose fast commit area holds one commit (HEAD, INODE, CREAT, TAIL) written on the unmounted image: the TAIL carries the expected transaction id and a crc32c with every bit inverted; the journal is marked as needing recovery.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "0659160c-16f5-4596-9ddf-bf1e0a331f84",
+   "-E",
+   "hash_seed=66cfe6da-5fae-41a6-bec0-b25aba581084",
+   "-L",
+   "editfccrc4k",
+   "-O",
+   "has_journal,fast_commit,^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-FC-056"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-056"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-FC-056"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-edit-fc-crc.one-fast-commit-written-by-zap-block-with-the-tail-crc-inverted.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

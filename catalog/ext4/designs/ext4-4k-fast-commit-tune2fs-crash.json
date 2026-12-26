@@ -1,0 +1,60 @@
+{
+ "slug": "ext4-4k-fast-commit-tune2fs-crash",
+ "purpose": "Volume that got fast_commit from tune2fs and was then mounted with data=journal (which switches fast commits off), written and left by a power cut: the log is dirty, the superblock has the fast_commit compat flag and the journal superblock lacks the fast commit incompat flag.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "d08a5e17-6b3c-4f92-a7d4-2c91e8f05b63",
+   "-E",
+   "hash_seed=4b92e7c1-0f6a-4d38-95b2-a8c3d17e0f56",
+   "-L",
+   "fctune4k",
+   "-O",
+   "has_journal,metadata_csum"
+  ],
+  "mount": [
+   "data=journal",
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "steps": [
+  {
+   "where": "host",
+   "case": ["EXT4-FC-042"],
+   "argv": ["tune2fs", "-O", "fast_commit", "$IMG"]
+  },
+  {
+   "case": ["EXT4-FC-042"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-042"]
+  },
+  {
+   "case": ["EXT4-FC-042"],
+   "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-FC-042/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-FC-042/subject", "--size", "8192"]
+  },
+  {
+   "case": ["EXT4-FC-042"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-042/subject"]
+  },
+  {
+   "case": ["EXT4-FC-042"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-042/second"]
+  },
+  {
+   "case": ["EXT4-FC-042"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-042/second"]
+  },
+  {
+   "crash": "poweroff",
+   "case": ["EXT4-FC-042"]
+  }
+ ]
+}

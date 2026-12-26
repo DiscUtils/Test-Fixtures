@@ -1,0 +1,44 @@
+{
+ "slug": "ext4-4k-no-large-file",
+ "purpose": "A volume without the large_file feature that holds a regular file of 2147483647 bytes and a regular file of 2147483648 bytes (the feature cleared by tune2fs after the driver set it).",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "^resize_inode,^large_file",
+   "-U",
+   "9fbfb51d-7049-40fe-8608-a5d79f1b5ecf",
+   "-E",
+   "hash_seed=133b94f9-1890-4d36-b9b3-b90ba11a9651",
+   "-L",
+   "nolargefile4k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": ["EXT4-FILESIZE-005", "EXT4-FILESIZE-010"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FILESIZE-005", "$MOUNT/cases/EXT4-FILESIZE-010"]
+  },
+  {
+   "case": ["EXT4-FILESIZE-005"],
+   "argv": ["truncate", "-s", "2147483647", "$MOUNT/cases/EXT4-FILESIZE-005/subject"]
+  },
+  {
+   "case": ["EXT4-FILESIZE-010"],
+   "argv": ["truncate", "-s", "2147483648", "$MOUNT/cases/EXT4-FILESIZE-010/subject"]
+  },
+  {
+   "where": "host",
+   "case": ["EXT4-FILESIZE-010"],
+   "argv": ["tune2fs", "-O", "^large_file", "$IMG"]
+  }
+ ]
+}

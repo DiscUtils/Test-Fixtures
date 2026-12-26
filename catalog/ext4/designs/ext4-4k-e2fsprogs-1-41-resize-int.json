@@ -1,0 +1,22 @@
+{
+  "slug": "ext4-4k-e2fsprogs-1-41-resize-int",
+  "purpose": "A volume that resize2fs 1.41.0 was shrinking and stopped part-way.",
+  "writers": {"e2fsprogs": "1.41.0"},
+  "configuration": {
+    "size": "16M",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-L", "resize141"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-STATE-013"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-STATE-013"]},
+    {"case": ["EXT4-STATE-013"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-STATE-013/gap", "--seed", "$SEED", "--identity", "/cases/EXT4-STATE-013/gap", "--size", "8388608"]},
+    {"case": ["EXT4-STATE-013"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-STATE-013/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-STATE-013/subject", "--size", "3145728"]},
+    {"case": ["EXT4-STATE-013"], "argv": ["sync", "-f", "$MOUNT"]},
+    {"case": ["EXT4-STATE-013"], "argv": ["rm", "$MOUNT/cases/EXT4-STATE-013/gap"]},
+    {"where": "host", "argv": ["tune2fs", "-U", "9a2e5c74-1b08-4d63-a7f1-c40d8e3b6925", "$IMG"]},
+    {"where": "host", "case": ["EXT4-STATE-013"], "may_fail": true, "argv": ["e2fsck", "-f", "-y", "$IMG"]},
+    {"where": "host", "case": ["EXT4-STATE-013"], "may_fail": true,
+     "env": {"TEST_IO_FLAGS": "0", "TEST_IO_BLOCK": "2063", "TEST_IO_WRITE_ABORT": "1"},
+     "argv": ["resize2fs", "-d", "1", "$IMG", "12M"]}
+  ]
+}

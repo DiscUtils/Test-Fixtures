@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-resize-online",
+  "purpose": "Volume with 4 MiB block groups (-g 1024) grown online from 16 to 48 MiB by the driver (EXT4_IOC_RESIZE_FS while mounted): the kernel added groups 4 to 11 and copied the live superblock into the backups, including the new group 9.",
+  "configuration": {
+    "size": "16M",
+    "exact_size": true,
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "2b7f9e40-c615-4a83-8d2e-5f10a3c7b964",
+               "-E", "hash_seed=e8c53a17-94d0-4f62-b1a8-0d7e26f9c435", "-L", "resizeonl", "-g", "1024"],
+    "mount": []
+  },
+  "steps": [
+    {"where": "host", "case": ["EXT4-SB-044"], "argv": ["truncate", "--size", "48M", "$IMG"]},
+    {"case": ["EXT4-SB-044"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-SB-044"]},
+    {"case": ["EXT4-SB-044"], "argv": ["$FSOP", "resize", "$MOUNT", "--blocks", "12288"]},
+    {"argv": ["sync", "-f", "$MOUNT"]}
+  ]
+}

@@ -1,0 +1,90 @@
+{
+ "slug": "ext4-4k-fast-commit-casefold-replay",
+ "purpose": "Volume with fast_commit and casefold on which fsyncs wrote fast commits for names created, linked and unlinked in a casefolded directory after one full commit and the VM then lost power: the journal is dirty and the fast commit area has not been replayed.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "e92b64c0-3d7f-4a15-b8e2-6f1a0c9d4735",
+   "-E",
+   "hash_seed=18d7a4f3-c05e-4b69-a2d1-9e63f8b07c4a,encoding=utf8",
+   "-L",
+   "fccasefold4k",
+   "-O",
+   "has_journal,fast_commit,casefold,metadata_csum"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "steps": [
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-048"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-048/warmup"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["mkdir", "$MOUNT/cases/EXT4-FC-048/subject"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["chattr", "+F", "$MOUNT/cases/EXT4-FC-048/subject"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["$FSOP", "checkpoint", "$MOUNT"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-048/warmup2"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["sync", "-f", "$MOUNT/cases/EXT4-FC-048/warmup2"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-048/subject/Foo"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-048/subject/Foo"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["ln", "$MOUNT/cases/EXT4-FC-048/subject/Foo", "$MOUNT/cases/EXT4-FC-048/subject/Bar"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-048/subject/Foo"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["rm", "$MOUNT/cases/EXT4-FC-048/subject/FOO"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-048/subject/Baz"]
+  },
+  {
+   "case": ["EXT4-FC-048"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-048/subject/Baz"]
+  },
+  {
+   "crash": "poweroff",
+   "case": ["EXT4-FC-048"]
+  }
+ ]
+}

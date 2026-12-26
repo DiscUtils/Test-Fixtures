@@ -1,0 +1,15 @@
+{
+ "slug": "ext4-4k-resize-none",
+ "purpose": "Volume with a resize inode and s_reserved_gdt_blocks 0: made with 2 KiB blocks and a reservation of one block, then grown offline by resize2fs, which spends that block on a new descriptor block.",
+ "configuration": {
+  "size": "32M",
+  "exact_size": true,
+  "format": ["mkfs.ext4", "-b", "2048", "-I", "256", "-i", "16384", "-g", "256", "-U", "f4a07d3b-91c6-4e28-b5a9-2d60c8e1f734", "-E", "hash_seed=3b8e6f20-d5c1-4a97-8e04-b92a7c61d0f8,resize=25600", "-L", "resizenone", "-O", "^64bit,resize_inode,^flex_bg"],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-RESIZE-009"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-RESIZE-009"]},
+  {"where": "host", "may_fail": true, "argv": ["e2fsck", "-f", "-y", "$IMG"]},
+  {"where": "host", "case": ["EXT4-RESIZE-009"], "argv": ["resize2fs", "$IMG", "16640"]}
+ ]
+}

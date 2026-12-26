@@ -1,0 +1,107 @@
+{
+ "slug": "ext4-4k-inv-journal-016-range",
+ "purpose": "Break of EXT4-INV-JOURNAL-016: a volume with a dirty journal whose superblock names journal inode 0x7fffffff, far past s_inodes_count.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "df679bc4-d8e4-551e-bedb-fef1a23452b1",
+   "-E",
+   "hash_seed=5cbb1805-70b2-5342-aa12-cff9a76b07bb",
+   "-L",
+   "jinumrange",
+   "-O",
+   "has_journal"
+  ],
+  "mount": []
+ },
+ "accepted": [
+  {
+   "text": "can't get journal size",
+   "reason": "the refusal of the mount for a journal inode number past s_inodes_count"
+  },
+  {
+   "text": "failed to initialize system zone",
+   "reason": "the refusal of the mount for a journal inode number past s_inodes_count"
+  },
+  {
+   "text": "mount failed",
+   "reason": "the refusal of the mount for a journal inode number past s_inodes_count"
+  },
+  {
+   "text": "error count since last fsck",
+   "reason": "the refusal of the mount for a journal inode number past s_inodes_count"
+  }
+ ],
+ "shows": {
+  "EXT4-INV-JOURNAL-016": "A program without a range check on s_journal_inum reads past the descriptor table or the volume in place of refusing."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-JOURNAL-016"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-016"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-JOURNAL-016"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-016/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-016/subject",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-JOURNAL-016"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-016-range.one-transaction-written-by-debugfs.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-JOURNAL-016"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-016-range.superblock-journal-inum-0x7fffffff.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

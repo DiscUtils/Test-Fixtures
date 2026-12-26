@@ -1,0 +1,95 @@
+{
+ "slug": "ext4-4k-inv-state-009",
+ "purpose": "Break of EXT4-INV-STATE-009: ob_magic (4 bytes at byte 4088) of logical block 0 of the orphan file (inode 12) zeroed with zap_block -f.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "orphan_file",
+   "-U",
+   "d2f0efea-6d84-5e99-a45e-500288b6e5b9",
+   "-E",
+   "hash_seed=3f2c0eae-e7ab-5648-9161-206ad476a18e",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-STATE-009": "A strict reader that does not check the magic of the orphan file's blocks opens the volume without a word of the fault."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-STATE-009/folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-STATE-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-STATE-009/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-STATE-009/folder/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-STATE-009/folder/inner",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/EXT4-INV-STATE-009/link"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-STATE-009"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-state-009.orphan-block-tail-magic-zeroed.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "error count since last fsck",
+   "reason": "the driver records the refused orphan file as an error, which the case expects"
+  }
+ ]
+}

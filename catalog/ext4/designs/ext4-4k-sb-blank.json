@@ -1,0 +1,76 @@
+{
+ "slug": "ext4-4k-sb-blank",
+ "purpose": "Volume with no label, no last-mounted path and a zero mount time, over a journal whose log blocks are all zero: made with mke2fs without -L, then used by the build only for the case folders, with the journal checkpointed and zeroed (EXT4_IOC_CHECKPOINT ZEROOUT), and the two mount fields cleared on the host.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "b27e4d09-1a63-4f85-9c2d-8e70a5f1d346",
+   "-E",
+   "hash_seed=5f3c91a8-d70e-4b26-83a4-c1e9072b6d5f"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-JOURNAL-090",
+    "EXT4-SB-012",
+    "EXT4-SB-015",
+    "EXT4-SB-023"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-090",
+    "$MOUNT/cases/EXT4-SB-012",
+    "$MOUNT/cases/EXT4-SB-015",
+    "$MOUNT/cases/EXT4-SB-023"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-090"
+   ],
+   "argv": [
+    "$FSOP",
+    "checkpoint",
+    "$MOUNT",
+    "--flags",
+    "2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-SB-015"
+   ],
+   "argv": [
+    "tune2fs",
+    "-M",
+    "",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-SB-023"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "ssv mtime 0",
+    "$IMG"
+   ]
+  }
+ ]
+}

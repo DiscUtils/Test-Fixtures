@@ -1,0 +1,16 @@
+{
+ "slug": "ext4-4k-encrypt-stable-inodes",
+ "purpose": "Encrypted directories with v2 IV_INO_LBLK_64 and IV_INO_LBLK_32 policies on a stable_inodes volume.",
+ "configuration": {
+  "size": "auto",
+  "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "f4a8c1e5-7d20-4b93-8e6a-30b9d5c17a82", "-E", "hash_seed=93e5b0d7-1c48-4a6f-b2d9-7f08a3e6c145", "-L", "crypt-stable", "-O", "encrypt,stable_inodes"],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-CRYPT-020"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CRYPT-020/subject", "$MOUNT/cases/EXT4-CRYPT-020/subject32"]},
+  {"case": ["EXT4-CRYPT-020"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-CRYPT-020/subject", "--seed", "$SEED", "--version", "2", "--flags", "0x08"]},
+  {"case": ["EXT4-CRYPT-020"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-CRYPT-020/subject32", "--seed", "$SEED", "--version", "2", "--flags", "0x10"]},
+  {"case": ["EXT4-CRYPT-020"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CRYPT-020/subject/file", "--seed", "$SEED", "--identity", "/cases/EXT4-CRYPT-020/subject/file", "--size", "5000"]},
+  {"case": ["EXT4-CRYPT-020"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CRYPT-020/subject32/file", "--seed", "$SEED", "--identity", "/cases/EXT4-CRYPT-020/subject32/file", "--size", "5000"]}
+ ]
+}

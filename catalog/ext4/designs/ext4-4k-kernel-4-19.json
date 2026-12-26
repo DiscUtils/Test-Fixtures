@@ -1,0 +1,21 @@
+{
+  "slug": "ext4-4k-kernel-4-19",
+  "purpose": "Files written by the v4.19 driver: a directory tree under a v1 encryption policy with the Speck modes 7 and 8, which only v4.18 and v4.19 carried, and a regular file with PROJINHERIT set by chattr +P.",
+  "writers": {"linux": "4.19"},
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-U", "a4c8e2f1-6b3d-4970-8e5a-1d9f7c3b2e60",
+               "-E", "hash_seed=2e9b5d73-c1a4-4f86-b0d2-7a3e9c5f1b48", "-L", "kernel419", "-O", "encrypt"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-CRYPT-031", "EXT4-INODE-023"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CRYPT-031/subject", "$MOUNT/cases/EXT4-INODE-023"]},
+    {"case": ["EXT4-CRYPT-031"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-CRYPT-031/subject", "--seed", "$SEED", "--version", "1",
+                                          "--contents", "speck128-256-xts", "--filenames", "speck128-256-cts"]},
+    {"case": ["EXT4-CRYPT-031"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-CRYPT-031/subject/file", "--seed", "$SEED", "--identity", "/cases/EXT4-CRYPT-031/subject/file", "--size", "5000"]},
+    {"case": ["EXT4-CRYPT-031"], "argv": ["mkdir", "$MOUNT/cases/EXT4-CRYPT-031/subject/dir"]},
+    {"case": ["EXT4-CRYPT-031"], "argv": ["ln", "-s", "file", "$MOUNT/cases/EXT4-CRYPT-031/subject/link"]},
+    {"case": ["EXT4-INODE-023"], "argv": ["touch", "$MOUNT/cases/EXT4-INODE-023/subject"]},
+    {"case": ["EXT4-INODE-023"], "argv": ["chattr", "+P", "$MOUNT/cases/EXT4-INODE-023/subject"]}
+  ]
+}

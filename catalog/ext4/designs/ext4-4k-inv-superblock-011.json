@@ -1,0 +1,99 @@
+{
+ "slug": "ext4-4k-inv-superblock-011",
+ "purpose": "Break of EXT4-INV-SUPERBLOCK-011: s_first_ino of the primary superblock is above s_inodes_count; the checksum is right.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "orphan_file",
+   "-U",
+   "ee23e56a-8175-5d8d-9eb9-08b70cb72951",
+   "-E",
+   "hash_seed=f5a70d5e-8132-5f08-bece-55f361aaf6be",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-SUPERBLOCK-011": "A reader that takes s_first_ino on trust opens the volume without a word of the fault."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-011/folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-011/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-SUPERBLOCK-011/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-011/folder/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-SUPERBLOCK-011/folder/inner",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-011/link"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-SUPERBLOCK-011"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-superblock-011.first-ino-past-inode-count.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "\"fact\": \"stat\"",
+   "reason": "debugfs refuses the inodes below s_first_ino, the subject of the case"
+  },
+  {
+   "text": "bad inode number",
+   "reason": "the driver refuses the entries' inodes below s_first_ino, the subject of the case"
+  }
+ ]
+}

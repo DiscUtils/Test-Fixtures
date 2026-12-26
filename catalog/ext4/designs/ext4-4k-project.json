@@ -1,0 +1,21 @@
+{
+  "slug": "ext4-4k-project",
+  "purpose": "Project feature without the quota feature: a directory with project id 42 and the project-inherit flag, and a child created inside it.",
+  "configuration": {
+    "size": "8",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "c47e2b90-68a3-4d15-8f0c-1b9a5e73d286",
+               "-E", "hash_seed=09d5f3b1-e826-47a0-9c4d-a17b60e8352f", "-L", "project4k",
+               "-O", "project"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-INODE-014", "EXT4-INODE-024", "EXT4-QUOTA-005"],
+     "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-INODE-014", "$MOUNT/cases/EXT4-INODE-024/subject", "$MOUNT/cases/EXT4-QUOTA-005"]},
+    {"case": ["EXT4-INODE-024"], "argv": ["chattr", "+P", "$MOUNT/cases/EXT4-INODE-024/subject"]},
+    {"case": ["EXT4-INODE-014"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-INODE-014/subject"]},
+    {"case": ["EXT4-INODE-014"], "argv": ["chattr", "-p", "42", "$MOUNT/cases/EXT4-INODE-014/subject"]},
+    {"case": ["EXT4-INODE-014"], "argv": ["chattr", "+P", "$MOUNT/cases/EXT4-INODE-014/subject"]},
+    {"case": ["EXT4-INODE-014"], "argv": ["touch", "$MOUNT/cases/EXT4-INODE-014/subject/child"]},
+    {"case": ["EXT4-INODE-024"], "argv": ["touch", "$MOUNT/cases/EXT4-INODE-024/subject/child"]}
+  ]
+}

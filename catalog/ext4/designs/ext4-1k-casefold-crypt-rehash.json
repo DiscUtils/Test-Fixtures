@@ -1,0 +1,99 @@
+{
+ "slug": "ext4-1k-casefold-crypt-rehash",
+ "purpose": "An encrypted casefolded folder of 3500 names that e2fsck -D indexed again in two levels: its index nodes state one entry more than Linux expects of them, so Linux warns and searches the folder in order.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "1024",
+   "-I",
+   "256",
+   "-N",
+   "4096",
+   "-O",
+   "casefold,encrypt,dir_index",
+   "-U",
+   "c99c2cda-ed39-5ad5-99bc-da3e73e9b46b",
+   "-E",
+   "hash_seed=194bc09b-cfe6-53d8-af4a-54b95fffbabe,encoding=utf8",
+   "-L",
+   "cfrehash1k"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-HTREE-015": "A program that stops at the limit it did not expect lists none of the 3500 names, or finds none of them; a right one reads the folder's blocks in order."
+ },
+ "kernel_warnings_expected": true,
+ "steps": [
+  {
+   "case": [
+    "EXT4-HTREE-015"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-HTREE-015/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-HTREE-015"
+   ],
+   "argv": [
+    "chattr",
+    "+F",
+    "$MOUNT/cases/EXT4-HTREE-015/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-HTREE-015"
+   ],
+   "argv": [
+    "$FSOP",
+    "crypt-dir",
+    "$MOUNT/cases/EXT4-HTREE-015/subject",
+    "--seed",
+    "$SEED",
+    "--version",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-HTREE-015"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-HTREE-015/subject",
+    "--count",
+    "3500",
+    "--seed",
+    "$SEED",
+    "--prefix",
+    "n",
+    "--name-len",
+    "8",
+    "--identity-root",
+    "/cases/EXT4-HTREE-015/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-HTREE-015"
+   ],
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "-D",
+    "$IMG"
+   ],
+   "may_fail": true
+  }
+ ]
+}

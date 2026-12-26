@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-4k-recovery-stale-blocks",
+  "purpose": "A journal with two committed, unreplayed transactions followed by the blocks of a third whose descriptor block carries the sequence of the first transaction instead of the next one.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f000000a791",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f000000a792",
+               "-L", "stale-blocks", "-O", "has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-079"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-079/subject"]},
+    {"where": "host", "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-recovery-stale-blocks.three-transactions-written-into-the-journal-by-debugfs.debugfs", "$IMG"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-079"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-recovery-stale-blocks.third-descriptor-sequence-set-to-the-first-transaction-in-journal-block-7.debugfs", "$IMG"]}
+  ]
+}

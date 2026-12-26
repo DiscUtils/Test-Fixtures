@@ -1,0 +1,24 @@
+{
+  "slug": "ext4-4k-journal-dev-fast-commit",
+  "purpose": "Volume with fast_commit whose journal is on an external journal device: the driver, mounting it with journal_path=, sets the fast-commit feature in the device's journal superblock and writes a fast commit into the area at the end of the device on fsync; the VM then loses power, so the feature stays set (a clean unmount clears it).",
+  "configuration": {
+    "size": "8M",
+    "journal_device": {
+      "format": ["mke2fs", "-O", "journal_dev", "-b", "4096", "-U", "9b4d2e71-c03a-4f58-8e16-2d7a95c0b3e8", "-L", "jdevfc4k"],
+      "size": "16M"
+    },
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "1f8c6a3d-e72b-4950-a4d1-6b0e93f2c857",
+               "-E", "hash_seed=c5a27e04-3b9f-4d16-8f72-0e4b1d96a3c8", "-L", "extjfc4k",
+               "-O", "fast_commit", "-J", "device=@LOOP@"],
+    "mount": ["journal_path=/dev/vdb"]
+  },
+  "steps": [
+    {"case": ["EXT4-FC-003"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-003"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"case": ["EXT4-FC-003"],
+     "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-FC-003/data", "--seed", "$SEED", "--identity",
+              "/cases/EXT4-FC-003/data", "--size", "8192"]},
+    {"case": ["EXT4-FC-003"], "argv": ["sync", "$MOUNT/cases/EXT4-FC-003/data"]},
+    {"crash": "poweroff", "case": ["EXT4-FC-003"]}
+  ]
+}

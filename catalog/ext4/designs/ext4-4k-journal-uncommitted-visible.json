@@ -1,0 +1,104 @@
+{
+ "slug": "ext4-4k-journal-uncommitted-visible",
+ "purpose": "A journal without checksums with one committed transaction for file a and, after it, a transaction for file b with a revoke of a's block and no commit block: the tail must neither be applied nor its revoke heeded.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c1e5a20-0002-4b7e-9a51-000000000001",
+   "-E",
+   "hash_seed=7c1e5a20-0002-4b7e-9a51-000000000002",
+   "-L",
+   "juncommit",
+   "-O",
+   "has_journal,^metadata_csum,^64bit"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-105"
+   ],
+   "case": [
+    "EXT4-JOURNAL-105"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-105/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-105/a",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-JOURNAL-105"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-105/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-105/b",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-JOURNAL-105"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-uncommitted-visible.committed-transaction-for-a.debugfs",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-uncommitted-visible.uncommitted-transaction-for-b-revoking-a.debugfs",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "EXT4-JOURNAL-105"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-JOURNAL-105": "applying the uncommitted tail shows its bytes in b; gathering revokes before finding the log's end leaves a with its old bytes"
+ }
+}

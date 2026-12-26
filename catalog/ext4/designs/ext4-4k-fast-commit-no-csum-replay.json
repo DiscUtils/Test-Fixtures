@@ -1,0 +1,58 @@
+{
+ "slug": "ext4-4k-fast-commit-no-csum-replay",
+ "purpose": "Volume with fast_commit and without metadata_csum on which an fsync wrote a fast commit (an INODE tag whose checksum fields are not maintained) after one full commit and the VM then lost power: the journal is dirty and the fast commit area has not been replayed.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7d30c8e5-a2b9-4f61-95d4-1e8b0a73c26f",
+   "-E",
+   "hash_seed=c6a1f290-5e7d-4083-9b3c-d4f82a1e6b07",
+   "-L",
+   "fcnocsum4k",
+   "-O",
+   "has_journal,fast_commit,^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "steps": [
+  {
+   "case": ["EXT4-FC-057"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-057"]
+  },
+  {
+   "case": ["EXT4-FC-057"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-057/warmup"]
+  },
+  {
+   "case": ["EXT4-FC-057"],
+   "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-FC-057/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-FC-057/subject", "--size", "512"]
+  },
+  {
+   "case": ["EXT4-FC-057"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-057/warmup"]
+  },
+  {
+   "case": ["EXT4-FC-057"],
+   "argv": ["chmod", "0600", "$MOUNT/cases/EXT4-FC-057/subject"]
+  },
+  {
+   "case": ["EXT4-FC-057"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-057/subject"]
+  },
+  {
+   "crash": "poweroff",
+   "case": ["EXT4-FC-057"]
+  }
+ ]
+}

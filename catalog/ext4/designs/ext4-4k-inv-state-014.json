@@ -1,0 +1,89 @@
+{
+ "slug": "ext4-4k-inv-state-014",
+ "purpose": "Break of EXT4-INV-STATE-014: ee_block of the orphan file's extent (inode 12) set to 1 (i_block[3]), leaving logical block 0 a hole.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "orphan_file",
+   "-U",
+   "98682d7b-396e-5090-a939-9c6525fd9359",
+   "-E",
+   "hash_seed=81aa2220-4f63-5b27-9211-012345777000",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-STATE-014": "A strict reader that does not read the orphan file opens the volume without a word of the hole in it."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-STATE-014/folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-STATE-014/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-STATE-014/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-STATE-014/folder/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-STATE-014/folder/inner",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/EXT4-INV-STATE-014/link"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-STATE-014"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-state-014.orphan-file-hole-at-block-0.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

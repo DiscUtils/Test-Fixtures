@@ -1,0 +1,115 @@
+{
+ "slug": "ext4-4k-fast-commit-csum-v2",
+ "purpose": "A crashed volume with fast_commit whose log is empty and whose fast commit area holds one commit, of the new file `first`. The journal superblock was changed on the unmounted image from checksum version 3 to 2, which no kernel writes together with fast commits; the area's own checksum is the same with both.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "824ec831-5955-4eb2-8ab7-dbb767a9c31c",
+   "-E",
+   "hash_seed=296ccf63-10aa-4138-aae9-b9c0a3f4f219",
+   "-L",
+   "fccsumv2-4k",
+   "-O",
+   "has_journal,fast_commit,metadata_csum"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-FC-062"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-062"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FC-062/warmup"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-062/warmup"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "checkpoint",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-062"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-062/first",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-062/first",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-062"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-062/first"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-FC-062"
+   ],
+   "crash": "poweroff"
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-FC-062"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-fast-commit-csum-v2.journal-superblock-in-use-with-checksum-version-2.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-FC-062": "A reader that replays the fast commit area only for a journal with checksum version 3, or that refuses version 2 beside fast_commit, does not have `first`, a file of 3000 bytes that is only there after the replay."
+ },
+ "content": {
+  "/cases/EXT4-FC-062/first": [
+   {
+    "offset": 0,
+    "length": 3000,
+    "kind": "content",
+    "identity": "/cases/EXT4-FC-062/first"
+   }
+  ]
+ }
+}

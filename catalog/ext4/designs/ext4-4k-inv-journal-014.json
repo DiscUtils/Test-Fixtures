@@ -1,0 +1,67 @@
+{
+ "slug": "ext4-4k-inv-journal-014",
+ "purpose": "Break of EXT4-INV-JOURNAL-014: s_start (bytes 28-31) of the dirty journal without checksums set to 0xffffffff, past the journal.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "has_journal,^metadata_csum,^64bit",
+   "-U",
+   "583300e1-fd28-5427-a6ab-159619aa92d8",
+   "-E",
+   "hash_seed=5483a823-179c-5e2a-8b52-cd2cf531c777",
+   "-L",
+   "jdbg-nocommit"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-041"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-debugfs-no-commit.two-transactions-from-sequence-16-written-by-debugfs.debugfs",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-debugfs-no-commit.commit-block-of-sequence-17-in-journal-block-6-zeroed.debugfs",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-JOURNAL-014"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-014.journal-superblock-start-0xffffffff.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

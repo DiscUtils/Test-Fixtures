@@ -1,0 +1,22 @@
+{
+  "slug": "ext4-4k-nojournal-quota-crash",
+  "purpose": "A volume with quota and no journal cut off while mounted: files owned by uid 1000 were fsynced after the last sync, so their inodes are on disk while the user quota file still holds the older usage.",
+  "configuration": {
+    "size": "8",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "5e9a2c47-1d80-4b3f-a6e2-0f0000038001",
+               "-E", "hash_seed=5e9a2c47-1d80-4b3f-a6e2-0f0000038002", "-L", "nojnl-quota",
+               "-O", "^has_journal,quota"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-QUOTA-038"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-QUOTA-038"]},
+    {"case": ["EXT4-QUOTA-038"], "argv": ["touch", "$MOUNT/cases/EXT4-QUOTA-038/early1", "$MOUNT/cases/EXT4-QUOTA-038/early2"]},
+    {"case": ["EXT4-QUOTA-038"], "argv": ["chown", "1000:1000", "$MOUNT/cases/EXT4-QUOTA-038/early1", "$MOUNT/cases/EXT4-QUOTA-038/early2"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"case": ["EXT4-QUOTA-038"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-QUOTA-038", "--count", "6", "--size", "20000", "--seed", "$SEED", "--identity-root", "/cases/EXT4-QUOTA-038", "--prefix", "late"]},
+    {"case": ["EXT4-QUOTA-038"], "argv": ["chown", "1000:1000", "$MOUNT/cases/EXT4-QUOTA-038/late0", "$MOUNT/cases/EXT4-QUOTA-038/late1", "$MOUNT/cases/EXT4-QUOTA-038/late2", "$MOUNT/cases/EXT4-QUOTA-038/late3", "$MOUNT/cases/EXT4-QUOTA-038/late4", "$MOUNT/cases/EXT4-QUOTA-038/late5"]},
+    {"case": ["EXT4-QUOTA-038"], "argv": ["sync", "$MOUNT/cases/EXT4-QUOTA-038/late0", "$MOUNT/cases/EXT4-QUOTA-038/late1", "$MOUNT/cases/EXT4-QUOTA-038/late2", "$MOUNT/cases/EXT4-QUOTA-038/late3", "$MOUNT/cases/EXT4-QUOTA-038/late4", "$MOUNT/cases/EXT4-QUOTA-038/late5", "$MOUNT/cases/EXT4-QUOTA-038"]},
+    {"crash": "poweroff", "case": ["EXT4-QUOTA-038"]}
+  ]
+}

@@ -1,0 +1,58 @@
+{
+ "slug": "ext4-4k-fast-commit-inline-replay",
+ "purpose": "Volume with fast_commit and inline_data on which an fsync of an inline-data file wrote a fast commit (an INODE tag carrying the whole 256-byte inode) after one full commit and the VM then lost power: the journal is dirty and the fast commit area has not been replayed.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "a41f9d36-52c8-4b07-8e7a-0d6c13f5b982",
+   "-E",
+   "hash_seed=7c03e5b8-96a1-4d2f-b840-e1a97c35d06f",
+   "-L",
+   "fcinline4k",
+   "-O",
+   "has_journal,fast_commit,inline_data,metadata_csum"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "steps": [
+  {
+   "case": ["EXT4-FC-025"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-025"]
+  },
+  {
+   "case": ["EXT4-FC-025"],
+   "argv": ["touch", "$MOUNT/cases/EXT4-FC-025/warmup"]
+  },
+  {
+   "case": ["EXT4-FC-025"],
+   "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-FC-025/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-FC-025/subject", "--size", "40"]
+  },
+  {
+   "case": ["EXT4-FC-025"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-025/warmup"]
+  },
+  {
+   "case": ["EXT4-FC-025"],
+   "argv": ["chmod", "0600", "$MOUNT/cases/EXT4-FC-025/subject"]
+  },
+  {
+   "case": ["EXT4-FC-025"],
+   "argv": ["sync", "$MOUNT/cases/EXT4-FC-025/subject"]
+  },
+  {
+   "crash": "poweroff",
+   "case": ["EXT4-FC-025"]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+  "slug": "ext4-4k-convert-dirindex-off",
+  "purpose": "Volume whose dir_index feature e2fsprogs 1.45.6 tune2fs cleared after the driver had made an htree directory: the directory keeps INDEX_FL and its dx root, on a volume without dir_index (tune2fs 1.47 rewrites such directories as linear ones instead).",
+  "writers": {"e2fsprogs": "1.45.6"},
+  "configuration": {
+    "size": "8M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "6d1e8b3f-52a7-4c09-a1e6-3f8d02b7c945",
+               "-E", "hash_seed=0b9c47e2-d815-4a3f-86c2-e5a70f13d968", "-L", "dirixoff"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-CONVERT-002"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CONVERT-002/subject"]},
+    {"argv": ["touch", "$MOUNT/cases/EXT4-CONVERT-002/a"]},
+    {"case": ["EXT4-CONVERT-002"],
+     "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CONVERT-002/subject", "--count", "200", "--seed", "$SEED",
+              "--identity-root", "/cases/EXT4-CONVERT-002/subject", "--name-len", "40"]},
+    {"where": "host", "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true},
+    {"where": "host", "case": ["EXT4-CONVERT-002"], "argv": ["tune2fs", "-O", "^dir_index", "$IMG"]}
+  ]
+}

@@ -1,0 +1,87 @@
+{
+ "slug": "ext4-4k-inv-layout-005",
+ "purpose": "Break of EXT4-INV-LAYOUT-005: s_log_block_size set to 7 (128 KiB) and s_log_cluster_size to 7 in one session.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "146856f5-163e-5302-8b17-64d81c6f96cb",
+   "-E",
+   "hash_seed=05bade8c-df27-55d8-9d81-6fb872cf16ac",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-LAYOUT-005": "A reader that takes the block size at its word looks for the group descriptors at byte 131072, where none are, and fails there or lists nothing instead of refusing the superblock."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-005/folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LAYOUT-005/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-005/folder/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LAYOUT-005/folder/inner",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-005/link"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-LAYOUT-005"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-layout-005.log-block-size-7.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

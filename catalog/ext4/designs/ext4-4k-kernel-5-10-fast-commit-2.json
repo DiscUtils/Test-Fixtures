@@ -1,0 +1,22 @@
+{
+  "slug": "ext4-4k-kernel-5-10-fast-commit-2",
+  "purpose": "A fast commit written by the v5.10 driver for a hard link made inside a v2-encrypted directory, then the VM lost power: the LINK tag carries the unencrypted name under an encrypted parent.",
+  "writers": {"linux": "5.10"},
+  "configuration": {
+    "size": "16M",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-U", "5b9d2e70-3c8a-4f14-a6e5-0d7c1f4b8a93",
+               "-E", "hash_seed=e47a0c3b-9d15-4286-b8f1-62a5d9c0e7f3", "-L", "kernel510fc2",
+               "-O", "has_journal,fast_commit,encrypt,metadata_csum"],
+    "mount": ["commit=600"]
+  },
+  "kernel_warnings_expected": false,
+  "steps": [
+    {"case": ["EXT4-FC-065"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-FC-065/subject"]},
+    {"case": ["EXT4-FC-065"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-FC-065/subject", "--seed", "$SEED", "--version", "2"]},
+    {"case": ["EXT4-FC-065"], "argv": ["touch", "$MOUNT/cases/EXT4-FC-065/subject/first"]},
+    {"case": ["EXT4-FC-065"], "argv": ["sync", "-f", "$MOUNT"]},
+    {"case": ["EXT4-FC-065"], "argv": ["ln", "$MOUNT/cases/EXT4-FC-065/subject/first", "$MOUNT/cases/EXT4-FC-065/subject/second"]},
+    {"case": ["EXT4-FC-065"], "argv": ["sync", "$MOUNT/cases/EXT4-FC-065/subject/second"]},
+    {"crash": "poweroff", "case": ["EXT4-FC-065"]}
+  ]
+}

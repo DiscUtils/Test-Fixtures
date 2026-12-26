@@ -1,0 +1,44 @@
+{
+ "slug": "ext4-4k-imagic",
+ "purpose": "The obsolete compat features imagic_inodes and dir_prealloc set in the superblock, and a directory carrying the IMAGIC flag in i_flags.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "4d7eb7dd-4aae-4c8e-a740-6bc092f45777",
+   "-E",
+   "hash_seed=081b1bb3-bdef-4bd8-ba60-8f500e0892b6",
+   "-L",
+   "imagic4k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": ["EXT4-INODE-021", "EXT4-SB-050"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-INODE-021", "$MOUNT/cases/EXT4-SB-050", "$MOUNT/cases/EXT4-INODE-021/subject"]
+  },
+  {
+   "where": "host",
+   "case": ["EXT4-INODE-021"],
+   "argv": ["debugfs", "-w", "-R", "set_inode_field /cases/EXT4-INODE-021/subject flags 0x82000", "$IMG"]
+  },
+  {
+   "where": "host",
+   "case": ["EXT4-SB-050"],
+   "argv": ["debugfs", "-w", "-R", "feature imagic_inodes", "$IMG"]
+  },
+  {
+   "where": "host",
+   "case": ["EXT4-SB-050"],
+   "argv": ["debugfs", "-w", "-R", "feature dir_prealloc", "$IMG"]
+  }
+ ]
+}

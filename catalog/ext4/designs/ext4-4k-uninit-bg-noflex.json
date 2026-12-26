@@ -1,0 +1,18 @@
+{
+  "slug": "ext4-4k-uninit-bg-noflex",
+  "purpose": "Volume with uninit_bg and without flex_bg or metadata_csum (1 MiB groups, -g 256) grown online by the driver from 8 to 16 MiB: the groups the kernel added carry INODE_UNINIT, and BLOCK_UNINIT except the volume's last group.",
+  "configuration": {
+    "size": "8M",
+    "exact_size": true,
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "f3a6c018-7b2d-4e95-a1c4-58d9e20b7f36",
+               "-E", "hash_seed=1c84e7a5-60f2-4d39-b7e8-a35d0c9f2b61", "-L", "uninitbg", "-g", "256",
+               "-O", "uninit_bg,^metadata_csum,^metadata_csum_seed,^flex_bg"],
+    "mount": []
+  },
+  "steps": [
+    {"where": "host", "case": ["EXT4-ALLOC-020"], "argv": ["truncate", "--size", "16M", "$IMG"]},
+    {"case": ["EXT4-ALLOC-020"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-ALLOC-020"]},
+    {"case": ["EXT4-ALLOC-020"], "argv": ["$FSOP", "resize", "$MOUNT", "--blocks", "4096"]},
+    {"argv": ["sync", "-f", "$MOUNT"]}
+  ]
+}

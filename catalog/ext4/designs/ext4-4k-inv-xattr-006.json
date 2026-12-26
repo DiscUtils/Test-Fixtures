@@ -1,0 +1,76 @@
+{
+ "slug": "ext4-4k-inv-xattr-006",
+ "purpose": "Break of EXT4-INV-XATTR-006: in an attribute block, user.b's e_value_offs names the 8 bytes of user.a's value, which are the same. No checksum covers the block.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "128",
+   "-i",
+   "16384",
+   "-O",
+   "^metadata_csum,^metadata_csum_seed",
+   "-U",
+   "306e3f10-6a99-5b07-843c-f9f31b0c6409",
+   "-E",
+   "hash_seed=f84f8ede-e43c-5376-b398-efd8c30455b2",
+   "-L",
+   "xattrover"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-XATTR-006": "A reader that refuses two values at one place, a rule that only the checker has, gives an error for the attributes; a right one returns user.a and user.b, each `samebyte`."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-XATTR-006"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-INV-XATTR-006/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "samebyte",
+    "$MOUNT/cases/EXT4-INV-XATTR-006/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.b",
+    "-v",
+    "samebyte",
+    "$MOUNT/cases/EXT4-INV-XATTR-006/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-XATTR-006"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-xattr-006.second-value-offset-names-the-first-value.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+  "slug": "ext4-4k-recovery-bad-commit",
+  "purpose": "A volume without metadata_csum whose version 1 checksum journal holds one committed, unreplayed transaction whose commit block checksum is wrong, with no async-commit bit.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-O", "^metadata_csum,^metadata_csum_seed",
+               "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f000000a771",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f000000a772",
+               "-L", "bad-commit"],
+    "mount": ["journal_checksum"]
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-077"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-077/subject"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"where": "host", "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-recovery-bad-commit.one-transaction-written-with-a-version-1-commit-checksum-by-debugfs.debugfs", "$IMG"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-077"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-recovery-bad-commit.commit-block-crc32-overwritten-in-journal-block-3.debugfs", "$IMG"]}
+  ]
+}

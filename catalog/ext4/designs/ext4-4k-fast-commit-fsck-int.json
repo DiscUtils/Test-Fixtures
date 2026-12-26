@@ -1,0 +1,25 @@
+{
+  "slug": "ext4-4k-fast-commit-fsck-int",
+  "purpose": "A crashed fast_commit volume on which e2fsck -fy was stopped by the test_io channel during its fast-commit replay.",
+  "configuration": {
+    "size": "16M",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "d84b2f06-a1c3-4975-be08-3f5e7a60c1d9",
+               "-E", "hash_seed=2b7c9e41-6d08-4a53-91f4-c0a8e5d37b62", "-L", "fcfsckint",
+               "-O", "has_journal,fast_commit,metadata_csum"],
+    "mount": ["commit=600"]
+  },
+  "kernel_warnings_expected": false,
+  "steps": [
+    {"case": ["EXT4-SB-007"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-SB-007"]},
+    {"case": ["EXT4-SB-007"], "argv": ["touch", "$MOUNT/cases/EXT4-SB-007/warmup"]},
+    {"case": ["EXT4-SB-007"], "argv": ["sync", "$MOUNT/cases/EXT4-SB-007/warmup"]},
+    {"case": ["EXT4-SB-007"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-SB-007/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-SB-007/subject", "--size", "9000"]},
+    {"case": ["EXT4-SB-007"], "argv": ["sync", "$MOUNT/cases/EXT4-SB-007/subject"]},
+    {"case": ["EXT4-SB-007"], "argv": ["ln", "$MOUNT/cases/EXT4-SB-007/subject", "$MOUNT/cases/EXT4-SB-007/second"]},
+    {"case": ["EXT4-SB-007"], "argv": ["sync", "$MOUNT/cases/EXT4-SB-007/subject"]},
+    {"crash": "poweroff", "case": ["EXT4-SB-007"]},
+    {"where": "host", "case": ["EXT4-SB-007"], "env": {"TEST_IO_FLAGS": "0", "TEST_IO_BLOCK": "35", "TEST_IO_WRITE_ABORT": "2"}, "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true},
+    {"where": "host", "case": ["EXT4-SB-007"], "argv": ["debugfs", "-n", "-w", "-R", "ssv state 0x23", "$IMG"]}
+  ]
+}

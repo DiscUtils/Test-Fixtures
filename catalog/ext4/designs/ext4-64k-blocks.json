@@ -1,0 +1,79 @@
+{
+ "slug": "ext4-64k-blocks",
+ "purpose": "Volume with 64 KiB blocks, one group at the mke2fs blocks-per-group cap, 128-byte inodes at the inodes-per-group cap, and two files whose single small attribute sits in an external xattr block at the end of its 64 KiB block.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "65536",
+   "-I",
+   "128",
+   "-N",
+   "65536",
+   "-O",
+   "^has_journal",
+   "-U",
+   "7d41e0b9-c365-4a28-b1f7-0e94a6d3c852",
+   "-E",
+   "hash_seed=e3a8205c-6f19-47d4-9b0e-d52c7a41f836",
+   "-L",
+   "blocks64k"
+  ],
+  "mount": [
+   "user_xattr"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-GEOM-015",
+    "EXT4-SB-069",
+    "EXT4-XATTR-035"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-GEOM-015",
+    "$MOUNT/cases/EXT4-SB-069",
+    "$MOUNT/cases/EXT4-XATTR-035"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-XATTR-035"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-XATTR-035/subject",
+    "$MOUNT/cases/EXT4-XATTR-035/offs-fff8"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-XATTR-035"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.k",
+    "-v",
+    "abcd",
+    "$MOUNT/cases/EXT4-XATTR-035/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-XATTR-035"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.k",
+    "-v",
+    "abcdefgh",
+    "$MOUNT/cases/EXT4-XATTR-035/offs-fff8"
+   ]
+  }
+ ]
+}

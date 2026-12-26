@@ -1,0 +1,20 @@
+{
+  "slug": "ext4-4k-state-errors-orphans",
+  "purpose": "Orphan file entries on disk after a crash with ERROR_FS set: the error state is set before the mount, the open unlinked files are recorded in the orphan file and checkpointed before the power cut.",
+  "configuration": {
+    "size": "32",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-g", "256",
+               "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000030101",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000030102", "-L", "errorsorphans",
+               "-O", "has_journal,orphan_file"],
+    "mount": []
+  },
+  "kernel_warnings_expected": true,
+  "steps": [
+    {"where": "host", "case": ["EXT4-ORPHAN-020"], "argv": ["debugfs", "-w", "-R", "ssv state 2", "$IMG"]},
+    {"case": ["EXT4-ORPHAN-020"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-ORPHAN-020"]},
+    {"case": ["EXT4-ORPHAN-020"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-ORPHAN-020", "--count", "3", "--size", "9000", "--seed", "$SEED", "--identity-root", "/cases/EXT4-ORPHAN-020/subject"]},
+    {"argv": ["$FSOP", "checkpoint", "$MOUNT"]},
+    {"crash": "poweroff", "case": ["EXT4-ORPHAN-020"]}
+  ]
+}

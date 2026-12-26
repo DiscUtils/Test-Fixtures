@@ -1,0 +1,17 @@
+{
+  "slug": "ext4-1k-kernel-6-12-casefold",
+  "purpose": "Casefolded htree directory written by the v6.12 driver, whose casefold kept the Default_Ignorable U+FE0F in the folded name: the stored dx hashes of names holding U+2764 U+FE0F differ from what the current fold (which drops U+FE0F) computes.",
+  "writers": {"linux": "6.12"},
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "1024", "-I", "256", "-U", "f3b9d1e7-5a2c-4c84-9e60-a7d5c3b1f928",
+               "-E", "hash_seed=1c7e5a93-8d4b-4f26-a0e8-b3f9d7c5a164", "-L", "kernel612cf", "-O", "casefold,dir_index", "-E", "encoding=utf8"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-CASEFOLD-013"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CASEFOLD-013/subject"]},
+    {"case": ["EXT4-CASEFOLD-013"], "argv": ["chattr", "+F", "$MOUNT/cases/EXT4-CASEFOLD-013/subject"]},
+    {"case": ["EXT4-CASEFOLD-013"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CASEFOLD-013/subject", "--count", "200", "--seed", "$SEED",
+                                             "--prefix", "h❤️", "--identity-root", "/cases/EXT4-CASEFOLD-013/subject"]}
+  ]
+}

@@ -1,0 +1,80 @@
+{
+ "shows": {
+  "EXT4-INLINE-021": "A program with the mistake: one that takes the first in-inode entry as the tail shows user.k's value from byte 60 on, or cuts the file at 60 bytes."
+ },
+ "slug": "ext4-4k-inline-data-second",
+ "purpose": "An inline file whose in-inode attribute area holds another attribute (user.k) ahead of system.data.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "767ab218-c2a5-556e-a178-22353a7a32e8",
+   "-E",
+   "hash_seed=36610b89-ac9b-5602-9147-c1a19a2e4906",
+   "-L",
+   "inline2nd",
+   "-O",
+   "inline_data"
+  ],
+  "mount": [
+   "user_xattr"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INLINE-021"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INLINE-021"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INLINE-021"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-INLINE-021/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INLINE-021"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.k",
+    "-v",
+    "abcdefghijklmnopqrst",
+    "$MOUNT/cases/EXT4-INLINE-021/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INLINE-021"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INLINE-021/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INLINE-021/subject",
+    "--ranges",
+    "0:80"
+   ]
+  }
+ ]
+}

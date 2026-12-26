@@ -1,0 +1,94 @@
+{
+ "slug": "ext4-4k-journal-checksum-v1",
+ "purpose": "A journal with the version 1 checksum and one committed, unreplayed transaction whose commit block holds the right crc32_be.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c1e5a20-0904-4b7e-9a51-000000000001",
+   "-E",
+   "hash_seed=7c1e5a20-0904-4b7e-9a51-000000000002",
+   "-L",
+   "jcsumv1",
+   "-O",
+   "^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": [
+   "journal_checksum"
+  ]
+ },
+ "shows": {
+  "EXT4-JOURNAL-116": "checking the value as crc32c or as the zip crc32 drops the transaction and shows old bytes in a and b"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-116"
+   ],
+   "case": [
+    "EXT4-JOURNAL-116"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-116/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-116/a",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-JOURNAL-116"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-116/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-116/b",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-JOURNAL-116"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-checksum-v1.one-transaction-with-the-version-1-checksum.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-JOURNAL-116"
+   ]
+  }
+ ]
+}

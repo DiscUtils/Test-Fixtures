@@ -1,0 +1,18 @@
+{
+  "slug": "ext4-4k-nojournal-crash",
+  "purpose": "A volume without a journal cut off while mounted: s_state lacks VALID_FS, and an unlinked file still open at the crash is left on disk holding its mode with i_links_count 0 and no i_dtime.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+               "-U", "2d4b8f10-7a3c-4e65-b1d9-0f0000020461",
+               "-E", "hash_seed=2d4b8f10-7a3c-4e65-b1d9-0f0000020462", "-L", "nojnl-crash",
+               "-O", "^has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-INODE-046"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-INODE-046"]},
+    {"case": ["EXT4-INODE-046"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-INODE-046", "--count", "2", "--size", "6000", "--seed", "$SEED", "--identity-root", "/cases/EXT4-INODE-046/subject"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"crash": "poweroff", "case": ["EXT4-INODE-046", "EXT4-STATE-003"]}
+  ]
+}

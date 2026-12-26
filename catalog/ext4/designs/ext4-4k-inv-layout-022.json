@@ -1,0 +1,78 @@
+{
+ "slug": "ext4-4k-inv-layout-022",
+ "purpose": "Break of EXT4-INV-LAYOUT-022 on a volume made with lazy_itable_init=1 (group 0 has neither INODE_UNINIT nor ITABLE_ZEROED): group 0's bg_itable_unused set to 2047 (s_inodes_per_group - 1, so inodes 2 to 10 lie in the uninitialised part), checksum recomputed.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a2f9d41-b830-4c7e-95a1-0d7e3f58c2b6",
+   "-E",
+   "hash_seed=e4b07c19-5d3a-4f82-8c61-92a0d7b35e48,lazy_itable_init=1,nodiscard",
+   "-L",
+   "groups4k"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-LAYOUT-022": "A reader or lazy initialiser that trusts bg_itable_unused zeroes or skips inode table blocks by a count that cannot be true; the driver's lazy-init thread reports the group instead and e2fsck resets the count. File reads are the same."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-022"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-022/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LAYOUT-022/subject",
+    "--size",
+    "20000"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-LAYOUT-022"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-layout-022.group-0-itable-unused-2047.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "reader word of EXT4-INV-LAYOUT-022: reads-as-valid, and the catalog expects error-on-access",
+   "reason": "the driver finds it in its lazy-init thread, which first runs at a random time up to 5 s after a read-write mount; the reader run unmounts before that. A mount with init_itable=0 held for 9 s logs 'Something is wrong with group 0'"
+  },
+  {
+   "text": "checker word of EXT4-INV-LAYOUT-022: no-change, and the catalog expects fix-no-loss",
+   "reason": "e2fsck -f -y names the count, sets it to 0 on the disk and still exits 0, which the observation reads as clean"
+  }
+ ]
+}

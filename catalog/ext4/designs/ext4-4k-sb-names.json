@@ -1,0 +1,65 @@
+{
+ "slug": "ext4-4k-sb-names",
+ "purpose": "Superblock strings without terminators: a 16-byte volume label, a zero UUID (no metadata_csum, so nothing keys on it) and a 64-byte non-ASCII last-mounted path, the last two set on the host after the driver's mounts.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "3d5b7a21-8c40-4e19-b6f3-7a92c1e08d54",
+   "-E",
+   "hash_seed=a8e25c90-1f37-4b64-9d0a-62c7f3b81e45",
+   "-L",
+   "0123456789abcdef",
+   "-O",
+   "^metadata_csum"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-SB-011",
+    "EXT4-SB-014",
+    "EXT4-SB-017"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-SB-011",
+    "$MOUNT/cases/EXT4-SB-014",
+    "$MOUNT/cases/EXT4-SB-017"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-SB-017"
+   ],
+   "argv": [
+    "tune2fs",
+    "-M",
+    "/vol/éééééééééééééééééééééééééééééx",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-SB-014"
+   ],
+   "argv": [
+    "tune2fs",
+    "-U",
+    "clear",
+    "$IMG"
+   ]
+  }
+ ]
+}

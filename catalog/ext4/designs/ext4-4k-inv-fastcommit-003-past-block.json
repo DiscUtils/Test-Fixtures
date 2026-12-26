@@ -1,0 +1,136 @@
+{
+ "slug": "ext4-4k-inv-fastcommit-003-past-block",
+ "purpose": "Break of EXT4-INV-FASTCOMMIT-003: two fast commits in one transaction, fc_len of the second commit's first tag (area block 1026, offset 2) set to 0x3030; its tail crc is left stale, the first commit stays valid.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "5ec4890e-4eef-5632-9453-cdf09cac0e22",
+   "-E",
+   "hash_seed=1e4996a5-6af8-5457-ac09-925edecd9fb3",
+   "-L",
+   "fcpastblock",
+   "-O",
+   "has_journal,fast_commit"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "shows": {
+  "EXT4-INV-FASTCOMMIT-003": "A program without a bounds check reads past the block and fails, losing the first commit's file 'first' too."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-003"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-003"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-003"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-003/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-003"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-003/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-003/first",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-FASTCOMMIT-003/first",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-003"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-003/first"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-003/second",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-FASTCOMMIT-003/second",
+    "--size",
+    "6000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-003"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-003/second"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-INV-FASTCOMMIT-003"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-FASTCOMMIT-003"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-fastcommit-003-past-block.first-tag-of-the-second-commit-length-0x3030.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "invalid superblock checksum",
+   "reason": "what the aborted e2fsck left, met when its copy is mounted"
+  }
+ ]
+}

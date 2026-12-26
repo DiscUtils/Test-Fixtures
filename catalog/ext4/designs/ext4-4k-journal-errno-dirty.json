@@ -1,0 +1,166 @@
+{
+ "slug": "ext4-4k-journal-errno-dirty",
+ "purpose": "A dirty journal whose superblock has s_errno -5, over a volume whose home superblock records three errors that the logged copy of the superblock does not have.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "eb5fe7c0-62c5-511b-a5d8-03586940fab6",
+   "-E",
+   "hash_seed=9d6914eb-d6fd-5740-b2df-fe647445e939",
+   "-L",
+   "jerrnodirty",
+   "-O",
+   "has_journal,^metadata_csum,^metadata_csum_seed,^orphan_file"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": true,
+ "shows": {
+  "EXT4-JOURNAL-119": "A program that takes a journal with s_errno for unusable skips the replay: cases/EXT4-JOURNAL-119/renamed and new are missing.",
+  "EXT4-JOURNAL-120": "A replay that puts the logged superblock over the home one shows error count 0 and no error times."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-JOURNAL-119"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-119"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-120"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-120"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-119"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-119/changed",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-119/changed",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-119"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-119"
+   ],
+   "argv": [
+    "mv",
+    "$MOUNT/cases/EXT4-JOURNAL-119/changed",
+    "$MOUNT/cases/EXT4-JOURNAL-119/renamed"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-119"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-119/new",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-119/new",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-119"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-JOURNAL-119/new"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-120"
+   ],
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/cases/EXT4-JOURNAL-120",
+    "--count",
+    "1",
+    "--size",
+    "5000",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/EXT4-JOURNAL-120/held"
+   ]
+  },
+  {
+   "crash": "shutdown-logflush",
+   "case": [
+    "EXT4-JOURNAL-119",
+    "EXT4-JOURNAL-120"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-JOURNAL-119"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-errno-dirty.journal-superblock-s-errno-set-to-minus-5.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-JOURNAL-120"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-journal-errno-dirty.error-record-written-into-the-home-superblock.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

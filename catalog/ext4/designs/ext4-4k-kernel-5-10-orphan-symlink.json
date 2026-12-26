@@ -1,0 +1,68 @@
+{
+ "slug": "ext4-4k-kernel-5-10-orphan-symlink",
+ "purpose": "Volume without orphan_file whose symlink was cut by the v5.10 driver between its two transactions: the slow-symlink inode (target of 60 bytes or more) on the orphan list with links 0 and no target block, committed in the journal; the journal then replayed by debugfs journal_run, which keeps the orphan list (e2fsck -E journal_only also clears orphans).",
+ "writers": {
+  "linux": "5.10"
+ },
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7d2e9a41-3c86-4b0f-9e15-a4c08b7f2d63",
+   "-E",
+   "hash_seed=b1f04c7e-5a29-4d83-8e6a-2c9d7f13a058",
+   "-L",
+   "k510-orphsym",
+   "-O",
+   "^orphan_file"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ORPHAN-005"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "gdb",
+   "symlink": [
+    "/orphan-symlink-target/tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "$MOUNT/cases/EXT4-ORPHAN-005/subject"
+   ],
+   "gdb": "catalog/ext4/designs/ext4-4k-kernel-5-10-orphan-symlink.cut-between-orphan-add-and-target-write.gdb",
+   "case": [
+    "EXT4-ORPHAN-005"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "journal_run",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-ORPHAN-005"
+   ]
+  }
+ ]
+}

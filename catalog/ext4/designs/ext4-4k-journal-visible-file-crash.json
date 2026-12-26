@@ -1,0 +1,222 @@
+{
+ "slug": "ext4-4k-journal-visible-file-crash",
+ "purpose": "Volume made without a journal and given one by tune2fs while mounted, so that it is the immutable file /.journal (not inode 8), then changed and cut with the log flushed: files appended to, renamed, removed and created are in that log only.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "^has_journal",
+   "-U",
+   "ff28f3fa-adcf-5f53-8659-c71b6620153d",
+   "-E",
+   "hash_seed=026e86bf-0c9c-5884-a393-4a49907c02ed",
+   "-L",
+   "jfile4k"
+  ],
+  "mount": []
+ },
+ "kernel_warnings_expected": true,
+ "steps": [
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-109/old"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-109/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-109/subject",
+    "--size",
+    "9000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-109/old/renamed-before",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-109/old/renamed-before",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-109/removed",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-109/removed",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "$TUNE2FS",
+    "-J",
+    "size=4",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "debugfs",
+    "-R",
+    "stat <8>",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-109/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-109/subject",
+    "--ranges",
+    "9000:6000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "mv",
+    "$MOUNT/cases/EXT4-JOURNAL-109/old/renamed-before",
+    "$MOUNT/cases/EXT4-JOURNAL-109/old/renamed-after"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/EXT4-JOURNAL-109/removed"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-109/new"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-109/new/first",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-109/new/first",
+    "--size",
+    "12000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-109/new/second",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-109/new/second",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-JOURNAL-109/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-JOURNAL-109/new/first"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-JOURNAL-109"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-JOURNAL-109/new/second"
+   ]
+  },
+  {
+   "crash": "shutdown-logflush",
+   "case": [
+    "EXT4-JOURNAL-109"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-JOURNAL-109": "A reader that takes inode 8 for the journal finds it empty, replays nothing and shows subject 9000 bytes long, old/renamed-before and removed still there and no folder new."
+ }
+}

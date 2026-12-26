@@ -1,0 +1,172 @@
+{
+ "slug": "ext4-4k-edit-dir",
+ "purpose": "Directories edited on the unmounted image: directories each holding one entry with a name of 257 to 600 bytes, a first entry with file type 0 on a filetype volume, a directory with its index flag cleared over dx blocks, and a directory moved to a new parent whose dot-dot still names the old one.",
+ "configuration": {
+  "size": "24M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "^has_journal,^metadata_csum",
+   "-U",
+   "a94c27e1-3b58-4d06-8f72-c05e1d9b7a43",
+   "-E",
+   "hash_seed=0d6f8b32-e7a1-4c59-a384-91b25c7e0f6d",
+   "-L",
+   "editdir4k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-DIR-018",
+    "EXT4-DIR-021",
+    "EXT4-DIR-022",
+    "EXT4-LINK-006"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-DIR-018",
+    "$MOUNT/cases/EXT4-DIR-021",
+    "$MOUNT/cases/EXT4-DIR-022",
+    "$MOUNT/cases/EXT4-LINK-006"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-DIR-018"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-DIR-018/subject",
+    "$MOUNT/cases/EXT4-DIR-018/v257",
+    "$MOUNT/cases/EXT4-DIR-018/v511",
+    "$MOUNT/cases/EXT4-DIR-018/v600"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-DIR-021"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-DIR-021/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-DIR-021"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-DIR-021/subject/f"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-DIR-022"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-DIR-022/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-DIR-022"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-DIR-022/subject",
+    "--count",
+    "400",
+    "--seed",
+    "$SEED",
+    "--name-len",
+    "5",
+    "--prefix",
+    "f",
+    "--identity-root",
+    "/cases/EXT4-DIR-022/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-LINK-006"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-LINK-006/a"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-LINK-006"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-LINK-006/a/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-DIR-018"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-edit-dir.one-long-name-per-directory-of-300-257-511-and-600-bytes-written-by-debugfs.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-DIR-021"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-edit-dir.first-entry-file-type-byte-of-the-directory-zeroed-in-its-block-on-a-filetype-volume.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-DIR-022"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-edit-dir.index-flag-cleared-on-the-directory-whose-blocks-hold-the-dx-root-and-leaves.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-LINK-006"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-edit-dir.directory-entry-moved-to-the-new-parent-while-the-dot-dot-entry-keeps-the-old-parent.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,138 @@
+{
+ "slug": "ext4-4k-inv-fastcommit-004-valid-crc",
+ "purpose": "Break of EXT4-INV-FASTCOMMIT-004: fc_tag of the second tag of the one fast commit set to 0x7f7f and that commit's tail crc recomputed, so only the tag value is wrong.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "47be4dd4-a494-58eb-8e76-5284669858e4",
+   "-E",
+   "hash_seed=3b8735ce-24c6-501e-8819-7f75b72f5e7c",
+   "-L",
+   "fcvalidcrc",
+   "-O",
+   "has_journal,fast_commit"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "shows": {
+  "EXT4-INV-FASTCOMMIT-004": "A program that skips an unknown tag by its length passes the tail crc and shows a tree that misses the removal of 'gone' without saying so."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-004"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/gone",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-FASTCOMMIT-004/gone",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-FASTCOMMIT-004/keep",
+    "--size",
+    "4000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-004"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-004"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/gone"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-FASTCOMMIT-004/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-FASTCOMMIT-004"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/subject"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-INV-FASTCOMMIT-004"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-FASTCOMMIT-004"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-fastcommit-004-valid-crc.second-tag-value-0x7f7f-with-tail-crc-recomputed.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

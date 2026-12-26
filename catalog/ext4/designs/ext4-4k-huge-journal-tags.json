@@ -1,0 +1,191 @@
+{
+ "slug": "ext4-4k-huge-journal-tags",
+ "purpose": "64bit volume of 32 TiB with 4 KiB blocks, sparse, with a committed, unreplayed ordinary transaction whose tags name blocks above 2^32 (t_blocknr_high non-zero), written by debugfs for the files that lie there. Its work folders are on XFS.",
+ "configuration": {
+  "size": "32T",
+  "exact_size": true,
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "1048576",
+   "-U",
+   "7c1e5a20-0006-4b7e-9a51-000000000001",
+   "-E",
+   "hash_seed=7c1e5a20-0006-4b7e-9a51-000000000002,lazy_itable_init=1,lazy_journal_init=1",
+   "-L",
+   "hugejtags",
+   "-O",
+   "64bit,extent"
+  ],
+  "mount": [
+   "noinit_itable",
+   "commit=600"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-108"
+   ],
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  },
+  {
+   "argv": [
+    "chattr",
+    "+T",
+    "$MOUNT/cases/EXT4-JOURNAL-108"
+   ],
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p0",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p1",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p2",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p3",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p4",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p5"
+   ],
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p0/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-108/ext4-journal-108-p0/subject",
+    "--size",
+    "16384"
+   ],
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p1/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-108/ext4-journal-108-p1/subject",
+    "--size",
+    "16384"
+   ],
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p2/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-108/ext4-journal-108-p2/subject",
+    "--size",
+    "16384"
+   ],
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p3/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-108/ext4-journal-108-p3/subject",
+    "--size",
+    "16384"
+   ],
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p4/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-108/ext4-journal-108-p4/subject",
+    "--size",
+    "16384"
+   ],
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-108/ext4-journal-108-p5/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-108/ext4-journal-108-p5/subject",
+    "--size",
+    "16384"
+   ],
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-huge-journal-tags.one-transaction-for-blocks-above-2-to-the-32.debugfs",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "EXT4-JOURNAL-108"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-JOURNAL-108": "dropping t_blocknr_high writes the logged blocks 2^32 too low: the files above that block keep their old bytes"
+ }
+}

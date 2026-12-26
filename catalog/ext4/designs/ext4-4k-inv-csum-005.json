@@ -1,0 +1,236 @@
+{
+ "slug": "ext4-4k-inv-csum-005",
+ "purpose": "Break of EXT4-INV-CSUM-005: the checksum field of /cases/EXT4-CSUM-012 (inode 14, 128-byte inode) set to 0xdeadbeef without recomputation (low half 0xBEEF stored).",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "128",
+   "-i",
+   "16384",
+   "-U",
+   "70d971f9-70b1-4534-8f9c-f4ef228bb1df",
+   "-E",
+   "hash_seed=6fcb6cff-0899-49dc-a6f8-76442f11ea76",
+   "-L",
+   "inode128",
+   "-O",
+   "has_journal,extent,64bit,flex_bg,metadata_csum,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": [
+   "user_xattr"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CSUM-012"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INODE-001"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INODE-015"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-SB-037"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-TIME-001"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-TIME-010"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-TIME-015"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-XATTR-002"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-XATTR-014"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INODE-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INODE-001/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-INODE-001/subject-dir"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/EXT4-INODE-001/subject-link"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INODE-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INODE-015/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SB-037/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SB-037/subject",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "-d",
+    "@0",
+    "$MOUNT/cases/EXT4-TIME-001/subject"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "-d",
+    "@2147483647",
+    "$MOUNT/cases/EXT4-TIME-001/subject-max"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "-d",
+    "@-2147483648",
+    "$MOUNT/cases/EXT4-TIME-001/subject-min"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "-d",
+    "@-1",
+    "$MOUNT/cases/EXT4-TIME-001/subject-m1"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-TIME-010/subject"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "-d",
+    "@2147483648",
+    "$MOUNT/cases/EXT4-TIME-015/subject"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-XATTR-002/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "v",
+    "$MOUNT/cases/EXT4-XATTR-002/subject"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-XATTR-014/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.b",
+    "-v",
+    "w",
+    "$MOUNT/cases/EXT4-XATTR-014/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-CSUM-005"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-csum-005.inode-checksum-deadbeef.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

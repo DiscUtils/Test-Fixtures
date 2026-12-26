@@ -1,0 +1,21 @@
+{
+  "slug": "ext4-4k-kernel-3-1",
+  "purpose": "MMP volume written by the v3.1 driver: the MMP block names the OS (Linux) instead of the host, and a written block split off an unwritten extent merges into its initialized left neighbour.",
+  "writers": {"linux": "3.1"},
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-U", "c7a2e5f9-3b1d-4e86-9f40-a8d6b2c4e173",
+               "-E", "hash_seed=4b8e2c6a-1f3d-4a97-b5e0-d9c7a3f1e286", "-L", "kernel31", "-O", "mmp,^metadata_csum,^metadata_csum_seed"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-MMP-008", "EXT4-EXTENTS-030"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-MMP-008", "$MOUNT/cases/EXT4-EXTENTS-030"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-030/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-030/subject", "--ranges", "0:4096,8192:4096"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["sync"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["fallocate", "--keep-size", "-o", "16384", "-l", "32768", "$MOUNT/cases/EXT4-EXTENTS-030/subject"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-030/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-030/subject", "--ranges", "16384:4096"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["sync"]},
+    {"case": ["EXT4-EXTENTS-030"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-030/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-030/subject", "--ranges", "20480:4096"]},
+    {"case": ["EXT4-EXTENTS-030", "EXT4-MMP-008"], "argv": ["sync"]}
+  ]
+}

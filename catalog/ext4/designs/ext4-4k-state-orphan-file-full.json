@@ -1,0 +1,20 @@
+{
+  "slug": "ext4-4k-state-orphan-file-full",
+  "purpose": "A one-block orphan file full (1022 entries) and the orphan list in use beside it: more open unlinked files than the orphan file holds, checkpointed before the power cut.",
+  "configuration": {
+    "size": "32",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-g", "256",
+               "-U", "92e80261-5a91-473f-b9f2-2e30f06f1929",
+               "-E", "hash_seed=71f89d19-4570-4c21-ab5e-5a7d35d9c370,orphan_file_size=1", "-L", "orphanfull",
+               "-O", "has_journal,orphan_file"],
+    "mount": []
+  },
+  "kernel_warnings_expected": true,
+  "steps": [
+    {"case": ["EXT4-ORPHAN-006"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-ORPHAN-006"]},
+    {"case": ["EXT4-ORPHAN-006"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-ORPHAN-006", "--count", "550", "--prefix", "a"]},
+    {"case": ["EXT4-ORPHAN-006"], "argv": ["$FSOP", "hold-unlinked", "$MOUNT/cases/EXT4-ORPHAN-006", "--count", "550", "--prefix", "b"]},
+    {"argv": ["$FSOP", "checkpoint", "$MOUNT"]},
+    {"crash": "poweroff", "case": ["EXT4-ORPHAN-006"]}
+  ]
+}

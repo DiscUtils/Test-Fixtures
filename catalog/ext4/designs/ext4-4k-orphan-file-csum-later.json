@@ -1,0 +1,55 @@
+{
+ "slug": "ext4-4k-orphan-file-csum-later",
+ "purpose": "orphan_file volume made without metadata_csum, then checked and given metadata_csum by tune2fs: the orphan block tails keep ob_checksum 0.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "has_journal,orphan_file,^metadata_csum",
+   "-U",
+   "490f6613-ba43-52e1-a744-7655532d0f89",
+   "-E",
+   "hash_seed=da1ff213-c5ab-551a-aa4c-d43fa31c668a",
+   "-L",
+   "orph-csum"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ORPHAN-018"
+   ]
+  },
+  {
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "tune2fs",
+    "-O",
+    "metadata_csum",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-ORPHAN-018"
+   ],
+   "where": "host"
+  }
+ ]
+}

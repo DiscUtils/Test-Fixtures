@@ -1,0 +1,89 @@
+{
+ "slug": "ext4-4k-inv-journal-032-no-checksum",
+ "purpose": "A dirty journal without checksums whose revoke block has r_count 0xffffffff.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c1e5a20-0906-4b7e-9a51-000000000001",
+   "-E",
+   "hash_seed=7c1e5a20-0906-4b7e-9a51-000000000002",
+   "-L",
+   "jrcount",
+   "-O",
+   "^metadata_csum"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-JOURNAL-032": "not bounding r_count reads past the block"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-032"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-032"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-032/v",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-032/v",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-032"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-032-no-checksum.a-copy-and-its-revoke.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-032"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-032-no-checksum.revoke-r-count-0xffffffff.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-032"
+   ]
+  }
+ ]
+}

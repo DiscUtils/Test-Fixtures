@@ -1,0 +1,75 @@
+{
+ "shows": {
+  "EXT4-DIR-030": "A program with the mistake: one that walks the extents instead of i_size also lists the names of block 2, which are not in the folder."
+ },
+ "slug": "ext4-4k-dir-blocks-past-size",
+ "purpose": "A linear folder of three blocks whose i_size says two: block 2 stays mapped with live entries, as an interrupted e2fsck -D can leave it.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "5a0f9ec1-f525-51d0-86d0-9d3e474ae981",
+   "-E",
+   "hash_seed=9c132c30-0e75-568c-84b2-7c7476041aaa",
+   "-L",
+   "pastsize",
+   "-O",
+   "^has_journal,^dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-DIR-030"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-DIR-030/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-DIR-030"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-DIR-030/subject",
+    "--count",
+    "50",
+    "--seed",
+    "$SEED",
+    "--size",
+    "100",
+    "--name-len",
+    "200",
+    "--prefix",
+    "n",
+    "--identity-root",
+    "/cases/EXT4-DIR-030/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-DIR-030"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "sif /cases/EXT4-DIR-030/subject size 8192",
+    "$IMG"
+   ]
+  }
+ ]
+}

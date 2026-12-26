@@ -1,0 +1,29 @@
+{
+ "slug": "ext4-4k-casefold-encrypt",
+ "purpose": "Encrypted casefolded directories with a v2 policy: a short one, an htree one, a 255-byte name and a two-level htree.",
+ "configuration": {
+  "size": "24M",
+  "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-N", "8192", "-U", "7e3b1d58-0c42-4a96-b8f1-52d9a6e04c37", "-E", "hash_seed=c4a81f26-9d03-4e75-8b6a-3f70e52d19b8,encoding=utf8", "-L", "cfcrypt4k", "-O", "casefold,encrypt"],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-CASEFOLD-009", "EXT4-CASEFOLD-010", "EXT4-CASEFOLD-014", "EXT4-CASEFOLD-017", "EXT4-HTREE-014"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CASEFOLD-009/subject", "$MOUNT/cases/EXT4-CASEFOLD-010/subject", "$MOUNT/cases/EXT4-CASEFOLD-014/subject", "$MOUNT/cases/EXT4-CASEFOLD-017/subject", "$MOUNT/cases/EXT4-HTREE-014/subject"]},
+  {"case": ["EXT4-CASEFOLD-009"], "argv": ["chattr", "+F", "$MOUNT/cases/EXT4-CASEFOLD-009/subject"]},
+  {"case": ["EXT4-CASEFOLD-010"], "argv": ["chattr", "+F", "$MOUNT/cases/EXT4-CASEFOLD-010/subject"]},
+  {"case": ["EXT4-CASEFOLD-014"], "argv": ["chattr", "+F", "$MOUNT/cases/EXT4-CASEFOLD-014/subject"]},
+  {"case": ["EXT4-CASEFOLD-017"], "argv": ["chattr", "+F", "$MOUNT/cases/EXT4-CASEFOLD-017/subject"]},
+  {"case": ["EXT4-HTREE-014"], "argv": ["chattr", "+F", "$MOUNT/cases/EXT4-HTREE-014/subject"]},
+  {"case": ["EXT4-CASEFOLD-009"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-CASEFOLD-009/subject", "--seed", "$SEED", "--version", "2"]},
+  {"case": ["EXT4-CASEFOLD-010"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-CASEFOLD-010/subject", "--seed", "$SEED", "--version", "2"]},
+  {"case": ["EXT4-CASEFOLD-014"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-CASEFOLD-014/subject", "--seed", "$SEED", "--version", "2"]},
+  {"case": ["EXT4-CASEFOLD-017"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-CASEFOLD-017/subject", "--seed", "$SEED", "--version", "2"]},
+  {"case": ["EXT4-HTREE-014"], "argv": ["$FSOP", "crypt-dir", "$MOUNT/cases/EXT4-HTREE-014/subject", "--seed", "$SEED", "--version", "2"]},
+  {"case": ["EXT4-CASEFOLD-009"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CASEFOLD-009/subject", "--count", "3", "--seed", "$SEED", "--prefix", "n", "--identity-root", "/cases/EXT4-CASEFOLD-009/subject"]},
+  {"case": ["EXT4-CASEFOLD-010"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CASEFOLD-010/subject", "--count", "400", "--seed", "$SEED", "--prefix", "n", "--identity-root", "/cases/EXT4-CASEFOLD-010/subject"]},
+  {"case": ["EXT4-CASEFOLD-014"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CASEFOLD-014/subject", "--count", "1", "--seed", "$SEED", "--name-len", "255", "--prefix", "L", "--identity-root", "/cases/EXT4-CASEFOLD-014/subject"]},
+  {"case": ["EXT4-CASEFOLD-014"], "argv": ["touch", "$MOUNT/cases/EXT4-CASEFOLD-014/subject/s"]},
+  {"case": ["EXT4-CASEFOLD-017"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-CASEFOLD-017/subject", "--count", "3", "--seed", "$SEED", "--prefix", "a", "--identity-root", "/cases/EXT4-CASEFOLD-017/subject"]},
+  {"case": ["EXT4-HTREE-014"], "argv": ["$FSOP", "fill", "$MOUNT/cases/EXT4-HTREE-014/subject", "--count", "6500", "--seed", "$SEED", "--name-len", "255", "--prefix", "h", "--identity-root", "/cases/EXT4-HTREE-014/subject"]}
+ ]
+}

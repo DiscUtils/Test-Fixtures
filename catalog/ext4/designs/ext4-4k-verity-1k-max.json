@@ -1,0 +1,88 @@
+{
+  "slug": "ext4-4k-verity-1k-max",
+  "purpose": "Verity volume with 4 KiB blocks holding the largest file fs-verity enables with 1024-byte Merkle tree blocks and SHA-256: 260046816 data blocks (i_size 266287939584), a tree of 8388608 blocks in 6 levels (8126463, 253952, 7936, 248, 8, 1), the 1<<23-block limit for a tree block size other than PAGE_SIZE; about 8 GiB of tree past i_size. The file is zeros (holes) except 12 marked data blocks (the content generator's bytes) at data blocks 0, 31, 32, 1023, 1024, 32767, 32768, 1048575, 1048576, 33554431, 33554432, 260046815: the first and the last, and on each side of every point where a hash block of some tree level fills up and the next begins, so the tree is almost all repeated zero-block digests while a reader that indexes it wrongly at those points reads a mismatching digest.",
+  "configuration": {
+    "size": "12G",
+    "exact_size": true,
+    "format": [
+      "mkfs.ext4",
+      "-b",
+      "4096",
+      "-I",
+      "256",
+      "-i",
+      "262144",
+      "-U",
+      "c4e8a1f7-3b29-4d56-9e0a-62f1d8b37c95",
+      "-E",
+      "hash_seed=7d1b4e93-0f6a-4c28-b5e7-a94c3d26f801,lazy_itable_init=1,lazy_journal_init=1",
+      "-L",
+      "verity1kmax",
+      "-O",
+      "verity,extent,huge_file"
+    ],
+    "mount": [
+      "noinit_itable"
+    ]
+  },
+  "steps": [
+    {
+      "case": [
+        "EXT4-VERITY-021"
+      ],
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-VERITY-021"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-VERITY-021"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-VERITY-021/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-VERITY-021/subject",
+        "--ranges",
+        "0:1024,31744:1024,32768:1024,1047552:1024,1048576:1024,33553408:1024,33554432:1024,1073740800:1024,1073741824:1024,34359737344:1024,34359738368:1024,266287938560:1024"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-VERITY-021"
+      ],
+      "argv": [
+        "truncate",
+        "-s",
+        "266287939584",
+        "$MOUNT/cases/EXT4-VERITY-021/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-VERITY-021"
+      ],
+      "argv": [
+        "$FSOP",
+        "verity",
+        "$MOUNT/cases/EXT4-VERITY-021/subject",
+        "--hash",
+        "sha256",
+        "--block-size",
+        "1024"
+      ]
+    },
+    {
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ]
+    }
+  ]
+}

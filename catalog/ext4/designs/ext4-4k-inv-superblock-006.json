@@ -1,0 +1,87 @@
+{
+ "slug": "ext4-4k-inv-superblock-006",
+ "purpose": "Break of EXT4-INV-SUPERBLOCK-006: s_want_extra_isize set to 132 (above inode size 256 minus 128).",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "243e7f4c-0042-5c2e-8674-3542c47b8bd3",
+   "-E",
+   "hash_seed=b3949845-c76f-5260-a64a-bec238464f3c",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-SUPERBLOCK-006": "A strict reader that does not test the wanted extra inode size opens the volume without a word of the fault."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-006/folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-006/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-SUPERBLOCK-006/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-006/folder/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-SUPERBLOCK-006/folder/inner",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-006/link"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-SUPERBLOCK-006"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-superblock-006.want-extra-isize-132.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

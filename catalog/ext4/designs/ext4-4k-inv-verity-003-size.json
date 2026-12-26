@@ -1,0 +1,69 @@
+{
+ "slug": "ext4-4k-inv-verity-003-size",
+ "purpose": "Break of EXT4-INV-VERITY-003: the size of a verity file of 40960 bytes set to 36864, the descriptor's data_size unchanged.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "91c4e7a2-6d38-4b5f-a2c9-4e7b1d0f8a56",
+   "-E",
+   "hash_seed=2a9d6f4b-8e13-4c70-b5a8-f1c3d9e07462",
+   "-L",
+   "verity4k",
+   "-O",
+   "verity"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-VERITY-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-VERITY-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-VERITY-003/subject",
+    "--size",
+    "40960"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "verity",
+    "$MOUNT/cases/EXT4-INV-VERITY-003/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-verity-003-size.verity-file-size-36864.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-INV-VERITY-003"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-INV-VERITY-003": "a reader that does not compare data_size with i_size verifies all nine remaining blocks and hands out a cut-off file as authentic"
+ }
+}

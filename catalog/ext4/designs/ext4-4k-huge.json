@@ -1,0 +1,574 @@
+{
+  "slug": "ext4-4k-huge",
+  "purpose": "64bit volume of 40 TiB with 4 KiB blocks (2^33 + 2^31 blocks, 327680 groups), sparse: more than 2^32 free and reserved blocks (-m 50), group descriptors whose bitmaps and tables lie above 2^32, the journal in the middle group (above 2^32), a backup superblock in group 78125 (5^7) whose 16-bit s_block_group_nr is capped, and objects above block 2^32: file data, an extent index leaf and xattr blocks (with their metadata_csum seeded by the 64-bit block number), each made in TOPDIR-spread probe directories, the tally naming those that landed above 2^32. Its work folders are on XFS, since ext4 holds no file of that size.",
+  "configuration": {
+    "size": "40T",
+    "exact_size": true,
+    "format": [
+      "mkfs.ext4",
+      "-b",
+      "4096",
+      "-I",
+      "256",
+      "-i",
+      "1048576",
+      "-m",
+      "50",
+      "-U",
+      "d17e4b92-0a6c-4f35-8b29-e5c3a7f01d68",
+      "-E",
+      "hash_seed=6b9d2f04-73a1-4e58-bc0f-19e8d4a6c372,lazy_itable_init=1,lazy_journal_init=1",
+      "-L",
+      "huge",
+      "-O",
+      "64bit,extent,metadata_csum"
+    ],
+    "mount": [
+      "noinit_itable"
+    ]
+  },
+  "steps": [
+    {
+      "case": [
+        "EXT4-ALLOC-017",
+        "EXT4-BG-031",
+        "EXT4-JOURNAL-071",
+        "EXT4-SB-032",
+        "EXT4-SB-042",
+        "EXT4-SB-054",
+        "EXT4-EXTENTS-013",
+        "EXT4-EXTENTS-014",
+        "EXT4-XATTR-032",
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-ALLOC-017",
+        "$MOUNT/cases/EXT4-BG-031",
+        "$MOUNT/cases/EXT4-JOURNAL-071",
+        "$MOUNT/cases/EXT4-SB-032",
+        "$MOUNT/cases/EXT4-SB-042",
+        "$MOUNT/cases/EXT4-SB-054",
+        "$MOUNT/cases/EXT4-EXTENTS-013",
+        "$MOUNT/cases/EXT4-EXTENTS-014",
+        "$MOUNT/cases/EXT4-XATTR-032",
+        "$MOUNT/cases/EXT4-XATTR-055"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-013",
+        "EXT4-EXTENTS-014",
+        "EXT4-XATTR-032",
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "chattr",
+        "+T",
+        "$MOUNT/cases/EXT4-EXTENTS-013",
+        "$MOUNT/cases/EXT4-EXTENTS-014",
+        "$MOUNT/cases/EXT4-XATTR-032",
+        "$MOUNT/cases/EXT4-XATTR-055"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-013",
+        "EXT4-EXTENTS-014",
+        "EXT4-XATTR-032",
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p0",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p1",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p2",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p3",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p4",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p5",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p0",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p1",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p2",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p3",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p4",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p5",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p0",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p1",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p2",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p3",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p4",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p5",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p0",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p1",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p2",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p3",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p4",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p5"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-013"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p0/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p0/subject",
+        "--size",
+        "65536"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-013"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p1/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p1/subject",
+        "--size",
+        "65536"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-013"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p2/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p2/subject",
+        "--size",
+        "65536"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-013"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p3/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p3/subject",
+        "--size",
+        "65536"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-013"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p4/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p4/subject",
+        "--size",
+        "65536"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-013"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p5/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p5/subject",
+        "--size",
+        "65536"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-014"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p0/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p0/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-014"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p1/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p1/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-014"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p2/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p2/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-014"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p3/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p3/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-014"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p4/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p4/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-EXTENTS-014"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p5/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p5/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p0/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p0-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p0/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p1/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p1-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p1/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p2/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p2-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p2/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p3/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p3-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p3/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p4/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p4-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p4/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p5/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-032"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p5-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p5/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p0/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p0-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p0/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p1/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p1-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p1/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p2/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p2-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p2/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p3/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p3-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p3/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p4/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p4-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p4/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p5/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-XATTR-055"
+      ],
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p5-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p5/subject"
+      ]
+    },
+    {
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ]
+    }
+  ]
+}

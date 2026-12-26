@@ -1,0 +1,126 @@
+{
+ "slug": "ext4-4k-inv-journal-004-fc-blocks",
+ "purpose": "A dirty fast_commit volume without journal checksum whose journal superblock has s_num_fc_blks larger than s_maxlen.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c1e5a20-0910-4b7e-9a51-000000000001",
+   "-E",
+   "hash_seed=7c1e5a20-0910-4b7e-9a51-000000000002",
+   "-L",
+   "jfcblocks",
+   "-O",
+   "fast_commit,^metadata_csum"
+  ],
+  "mount": [
+   "commit=600",
+   "noinit_itable"
+  ]
+ },
+ "shows": {
+  "EXT4-INV-JOURNAL-004": "computing s_maxlen minus s_num_fc_blks unchecked underflows: negative positions, a crash or an endless read"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-004"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-004/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-004/a",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-004/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-004/b",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-004/after",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-004/after",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-004/after"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-004"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-INV-JOURNAL-004"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-004-fc-blocks.journal-superblock-num-fc-blks-0x7fffffff.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-INV-JOURNAL-004"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+{
+  "slug": "ext4-4k-journal-data-recovery",
+  "purpose": "A data=journal log not yet replayed, holding a journaled data block whose first word is the jbd2 magic (escaped tag).",
+  "configuration": {
+    "size": "auto",
+    "format": [
+      "mkfs.ext4",
+      "-b",
+      "4096",
+      "-I",
+      "256",
+      "-i",
+      "16384",
+      "-U",
+      "6a1f0c2e-5b7d-4c11-9e3a-0f0000000271",
+      "-E",
+      "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000000272",
+      "-L",
+      "journal-data",
+      "-O",
+      "has_journal"
+    ],
+    "mount": [
+      "data=journal"
+    ]
+  },
+  "steps": [
+    {
+      "where": "host",
+      "case": [
+        "EXT4-JOURNAL-027"
+      ],
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-journal-data-recovery.magic-first-word-file-made-on-the-host-then-overwritten-under-data-journal.debugfs",
+        "$IMG"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-JOURNAL-027"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-027/subject",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-JOURNAL-027/subject",
+        "--ranges",
+        "8:100"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-JOURNAL-027"
+      ],
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ]
+    },
+    {
+      "crash": "shutdown-logflush",
+      "case": [
+        "EXT4-JOURNAL-027"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+ "slug": "ext4-4k-inv-journal-003",
+ "purpose": "Break of EXT4-INV-JOURNAL-003: the journal superblock's h_blocktype (bytes 4-7) set to 7 on the version 1 journal (was 3).",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "5d08f3b7-c2a6-4e91-a47d-93e1b60c8a52",
+   "-E",
+   "hash_seed=96c4a1e7-0b3d-47f8-8e25-d7a09b5c13f4",
+   "-L",
+   "journalv14k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-009",
+    "$MOUNT/cases/EXT4-JOURNAL-095",
+    "$MOUNT/cases/EXT4-JOURNAL-096"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-R",
+    "zap_block -f <8> -o 7 -l 1 -p 3 0",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-R",
+    "zap_block -f <8> -o 36 -l 12 -p 0 0",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-R",
+    "zap_block -f <8> -o 80 -l 1 -p 0 0",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-R",
+    "zap_block -f <8> -o 252 -l 4 -p 0 0",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-JOURNAL-003"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-003.journal-superblock-blocktype-7.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

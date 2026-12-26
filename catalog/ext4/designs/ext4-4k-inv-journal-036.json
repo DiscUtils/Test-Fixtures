@@ -1,0 +1,81 @@
+{
+ "slug": "ext4-4k-inv-journal-036",
+ "purpose": "Break of EXT4-INV-JOURNAL-036: log blocks 1 to 1023 of a 1024-block journal are all revoke blocks of the transaction that s_start and s_sequence name, so a scan of the log finds no end.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "c92b0ed5-c72a-513c-946e-d2fb47f17579",
+   "-E",
+   "hash_seed=8181ce7e-f81a-52ee-8b0f-92d9f80360a4",
+   "-L",
+   "jnoend",
+   "-J",
+   "size=4",
+   "-O",
+   "has_journal,^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": []
+ },
+ "alone": true,
+ "tool_limit": 60,
+ "kernel_warnings_expected": false,
+ "shows": {
+  "EXT4-INV-JOURNAL-036": "A program that walks the log as jbd2 does goes round for ever and never finishes opening the volume."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-INV-JOURNAL-036"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-036"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-INV-JOURNAL-036"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-036/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-036/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-JOURNAL-036"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-journal-036.every-log-block-a-revoke-block-of-the-next-sequence.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

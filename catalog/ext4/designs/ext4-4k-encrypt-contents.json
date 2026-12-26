@@ -1,0 +1,67 @@
+{
+ "slug": "ext4-4k-encrypt-contents",
+ "purpose": "An encrypted directory whose v2 policy has 512-byte data units on a 4096-byte block volume.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "0b6f2a4c-7d1e-4a93-9c5b-1f8e3d6a2b47",
+   "-E",
+   "hash_seed=5a1c9e3d-2f74-4b08-a6d5-8c30e7b4f912",
+   "-L",
+   "cryptdata",
+   "-O",
+   "encrypt"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CRYPT-042/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "crypt-dir",
+    "$MOUNT/cases/EXT4-CRYPT-042/subject",
+    "--seed",
+    "$SEED",
+    "--version",
+    "2",
+    "--log2-data-unit-size",
+    "9"
+   ],
+   "case": [
+    "EXT4-CRYPT-042"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CRYPT-042/subject/data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CRYPT-042/subject/data",
+    "--size",
+    "5000"
+   ],
+   "case": [
+    "EXT4-CRYPT-042"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-CRYPT-042": "a reader that ignores context byte 4 decrypts whole 4096-byte blocks: of data only the first 512 bytes of each block are right, the rest is garbage"
+ }
+}

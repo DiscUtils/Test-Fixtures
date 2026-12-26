@@ -1,0 +1,150 @@
+{
+ "slug": "ext4-1k-nojournal-edit-more",
+ "purpose": "1 KiB blocks without a journal or metadata_csum, edited as an interrupted write leaves it: group 0 free-block count set without its bitmap, an htree root whose count no longer names the second leaf, an extent leaf split whose new leaf no index names.",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "1024",
+   "-I",
+   "256",
+   "-O",
+   "^has_journal,^metadata_csum",
+   "-U",
+   "1388067c-ca00-57ca-ad1f-4a8827f62668",
+   "-E",
+   "hash_seed=e2aefc38-a36b-5912-a558-aa329cef762d",
+   "-L",
+   "nj-edit"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ALLOC-030",
+    "$MOUNT/cases/EXT4-HTREE-021/subject",
+    "$MOUNT/cases/EXT4-EXTENTS-037"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-ALLOC-030/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-ALLOC-030/subject",
+    "--size",
+    "20000"
+   ],
+   "case": [
+    "EXT4-ALLOC-030"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-ALLOC-030/empty"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-HTREE-021/subject",
+    "--count",
+    "70",
+    "--seed",
+    "$SEED",
+    "--name-len",
+    "12",
+    "--identity-root",
+    "/cases/EXT4-HTREE-021/subject"
+   ],
+   "case": [
+    "EXT4-HTREE-021"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-037/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-037/subject",
+    "--ranges",
+    "0:1024,2048:1024,4096:1024,6144:1024,8192:1024"
+   ],
+   "case": [
+    "EXT4-EXTENTS-037"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "set_bg 0 free_blocks_count 100",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-ALLOC-030"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "set_bg 0 checksum calc",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-ALLOC-030"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "zap_block -f /cases/EXT4-HTREE-021/subject -o 34 -l 1 -p 1 0",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-HTREE-021"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-1k-nojournal-edit-more.new-leaf-with-the-extents-of-lblk-6-and-8-in-free-block-4392-named-by-no-index.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-EXTENTS-037"
+   ],
+   "where": "host"
+  }
+ ]
+}

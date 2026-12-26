@@ -1,0 +1,92 @@
+{
+ "slug": "ext4-4k-orphan-file-crash-more",
+ "purpose": "orphan_file volume of 1024-block groups grown online while mounted (the backup superblocks copied with orphan_present set), then three open unlinked files with the middle one closed again (a zero slot between live ones), cut by EXT4_IOC_SHUTDOWN after a log flush (the orphan file block logged, not checkpointed).",
+ "configuration": {
+  "size": "32M",
+  "exact_size": true,
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-g",
+   "1024",
+   "-O",
+   "has_journal,orphan_file",
+   "-U",
+   "72bc9a3e-1304-5c3d-870e-bfdbc9388d63",
+   "-E",
+   "hash_seed=959480eb-a084-50b2-99cf-aac04934995b",
+   "-L",
+   "orph-more"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-SB-068",
+    "$MOUNT/cases/EXT4-ORPHAN-029"
+   ],
+   "case": [
+    "EXT4-SB-068"
+   ]
+  },
+  {
+   "argv": [
+    "truncate",
+    "--size",
+    "64M",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-SB-068"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "resize",
+    "$MOUNT",
+    "--blocks",
+    "16384"
+   ],
+   "case": [
+    "EXT4-SB-068"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/cases/EXT4-ORPHAN-029",
+    "--count",
+    "3",
+    "--release",
+    "1"
+   ],
+   "case": [
+    "EXT4-ORPHAN-029"
+   ]
+  },
+  {
+   "crash": "shutdown-logflush",
+   "case": [
+    "EXT4-ORPHAN-029"
+   ]
+  }
+ ]
+}

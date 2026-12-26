@@ -1,0 +1,27 @@
+{
+  "slug": "ext4-4k-nojournal-edit",
+  "purpose": "Journal-less volume with interrupted-write states made by field edits on the unmounted image: a directory block mapped but not counted, an orphan chain on a volume without a journal, an xattr block no inode references, an inode root grown to a depth-1 index whose leaf was never written, and inodes whose xattr block is zeroed, stale or has a bad h_blocks.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "c4d81e6a-7b25-4f93-8a0e-3d95b2f61c78",
+               "-E", "hash_seed=29f6b0d3-a85e-4c17-b9d2-6e41c7a0f385", "-L", "nojnl4k", "-O", "^has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-DIR-027", "EXT4-ORPHAN-022", "EXT4-XATTR-038"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-DIR-027", "$MOUNT/cases/EXT4-ORPHAN-022", "$MOUNT/cases/EXT4-XATTR-038"]},
+    {"case": ["EXT4-DIR-027"], "argv": ["mkdir", "$MOUNT/cases/EXT4-DIR-027/subject"]},
+    {"case": ["EXT4-DIR-027"], "argv": ["mkdir", "$MOUNT/cases/EXT4-DIR-027/stage-blocks-updated"]},
+    {"case": ["EXT4-ORPHAN-022"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-ORPHAN-022/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-ORPHAN-022/subject", "--size", "100"]},
+    {"case": ["EXT4-XATTR-038"], "argv": ["touch", "$MOUNT/cases/EXT4-XATTR-038/subject"]},
+    {"case": ["EXT4-XATTR-038"], "argv": ["setfattr", "-n", "user.n3", "-v", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "$MOUNT/cases/EXT4-XATTR-038/subject"]},
+    {"case": ["EXT4-EXTENTS-038", "EXT4-XATTR-039"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-EXTENTS-038", "$MOUNT/cases/EXT4-XATTR-039"]},
+    {"case": ["EXT4-EXTENTS-038"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-EXTENTS-038/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-EXTENTS-038/subject", "--ranges", "0:4096,8192:4096,16384:4096,24576:4096"]},
+    {"case": ["EXT4-XATTR-039"], "argv": ["touch", "$MOUNT/cases/EXT4-XATTR-039/subject"]},
+    {"case": ["EXT4-XATTR-039"], "argv": ["setfattr", "-n", "user.n3", "-v", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "$MOUNT/cases/EXT4-XATTR-039/subject"]},
+    {"case": ["EXT4-XATTR-039"], "argv": ["touch", "$MOUNT/cases/EXT4-XATTR-039/stage-stale-bytes"]},
+    {"case": ["EXT4-XATTR-039"], "argv": ["setfattr", "-n", "user.n3", "-v", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "$MOUNT/cases/EXT4-XATTR-039/stage-stale-bytes"]},
+    {"case": ["EXT4-XATTR-039"], "argv": ["touch", "$MOUNT/cases/EXT4-XATTR-039/stage-bad-h-blocks"]},
+    {"case": ["EXT4-XATTR-039"], "argv": ["setfattr", "-n", "user.n3", "-v", "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "$MOUNT/cases/EXT4-XATTR-039/stage-bad-h-blocks"]},
+    {"where": "host", "case": ["EXT4-DIR-027", "EXT4-ORPHAN-022", "EXT4-XATTR-038", "EXT4-EXTENTS-038", "EXT4-XATTR-039"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-nojournal-edit.interrupted-write-states-by-field-edits.debugfs", "$IMG"]}
+  ]
+}

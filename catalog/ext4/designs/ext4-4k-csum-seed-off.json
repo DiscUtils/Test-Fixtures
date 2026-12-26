@@ -1,0 +1,16 @@
+{
+ "slug": "ext4-4k-csum-seed-off",
+ "purpose": "metadata_csum_seed volume whose UUID was changed and the feature then cleared by tune2fs: a stale seed stays in the superblock.",
+ "configuration": {
+  "size": "8M",
+  "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-O", "metadata_csum,metadata_csum_seed", "-U", "f6071829-6666-4f77-8088-192a3b4c5d66", "-E", "hash_seed=07182930-7777-4088-9199-2a3b4c5d6e77", "-L", "csumseedoff4k"],
+  "mount": []
+ },
+ "steps": [
+  {"case": ["EXT4-CSUM-025"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CSUM-025"]},
+  {"where": "host", "case": ["EXT4-CSUM-025"], "argv": ["tune2fs", "-U", "18293041-8888-4199-82aa-3b4c5d6e7f88", "$IMG"]},
+  {"where": "host", "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true},
+  {"where": "host", "case": ["EXT4-CSUM-025"], "argv": ["tune2fs", "-O", "^metadata_csum_seed", "$IMG"]},
+  {"where": "host", "argv": ["e2fsck", "-f", "-y", "$IMG"], "may_fail": true}
+ ]
+}

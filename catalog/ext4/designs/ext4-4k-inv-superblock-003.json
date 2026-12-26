@@ -1,0 +1,87 @@
+{
+ "slug": "ext4-4k-inv-superblock-003",
+ "purpose": "Break of EXT4-INV-SUPERBLOCK-003: s_feature_incompat 0x000022c2 ORed with bit 31, to 0x800022c2.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "cc1b6e12-fb4a-5a1c-9545-3e5bdc722882",
+   "-E",
+   "hash_seed=1e173bb0-8ee8-5f30-8972-fd7f4a229123",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-SUPERBLOCK-003": "A strict reader that does not test for unknown incompatible features opens the volume without a word of the fault."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-003/folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-SUPERBLOCK-003/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-003/folder/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-SUPERBLOCK-003/folder/inner",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/EXT4-INV-SUPERBLOCK-003/link"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-SUPERBLOCK-003"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-superblock-003.incompat-bit-31.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+  "slug": "ext4-4k-journal-no64",
+  "purpose": "A 64bit volume (no metadata_csum) whose journal superblock had its feature words cleared by a field edit after a clean mount, so the journal lacks JBD2 64BIT.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000004051",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004052", "-L", "jno644k", "-O", "has_journal,64bit,^metadata_csum,^metadata_csum_seed"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-013"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-013"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-013"], "argv": ["debugfs", "-w", "-n", "-R", "zap_block -f <8> -o 40 -l 4 -p 0 0", "$IMG"]}
+  ]
+}

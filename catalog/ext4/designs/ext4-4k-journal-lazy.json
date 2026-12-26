@@ -1,0 +1,16 @@
+{
+  "slug": "ext4-4k-journal-lazy",
+  "purpose": "A volume made with lazy_journal_init=1 and committed once, whose journal blocks past the log end hold a non-zero pattern standing for earlier device content.",
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "6a1f0c2e-5b7d-4c11-9e3a-0f0000004011",
+               "-E", "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004012,lazy_journal_init=1", "-L", "jlazy4k", "-O", "has_journal"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-046"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-046/subject"]},
+    {"case": ["EXT4-JOURNAL-046"], "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-JOURNAL-046/subject/f01", "--seed", "$SEED", "--identity", "/cases/EXT4-JOURNAL-046/subject/f01", "--size", "6000"]},
+    {"case": ["EXT4-JOURNAL-046"], "argv": ["sync", "-f", "$MOUNT"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-046"], "argv": ["debugfs", "-w", "-f", "catalog/ext4/designs/ext4-4k-journal-lazy.fill-journal-blocks-past-the-log-end-with-earlier-device-content.debugfs", "$IMG"]}
+  ]
+}

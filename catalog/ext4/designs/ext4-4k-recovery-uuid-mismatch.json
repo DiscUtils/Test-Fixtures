@@ -1,0 +1,79 @@
+{
+  "slug": "ext4-4k-recovery-uuid-mismatch",
+  "purpose": "A journal not yet replayed whose descriptor block carries a first-tag UUID slot that differs from the journal superblock s_uuid.",
+  "configuration": {
+    "size": "auto",
+    "format": [
+      "mkfs.ext4",
+      "-b",
+      "4096",
+      "-I",
+      "256",
+      "-i",
+      "16384",
+      "-U",
+      "6a1f0c2e-5b7d-4c11-9e3a-0f0000008611",
+      "-E",
+      "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000008612",
+      "-L",
+      "uuid-mismatch",
+      "-O",
+      "has_journal"
+    ],
+    "mount": []
+  },
+  "steps": [
+    {
+      "case": [
+        "EXT4-JOURNAL-086"
+      ],
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-086/subject"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-JOURNAL-086"
+      ],
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-JOURNAL-086"
+      ],
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-086/subject/f",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/cases/EXT4-JOURNAL-086/subject/f",
+        "--size",
+        "5000"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-JOURNAL-086"
+      ],
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ]
+    },
+    {
+      "crash": "shutdown-logflush",
+      "case": [
+        "EXT4-JOURNAL-086"
+      ]
+    }
+  ]
+}

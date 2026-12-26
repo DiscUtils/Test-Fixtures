@@ -1,0 +1,25 @@
+{
+ "slug": "ext4-4k-csum-off",
+ "purpose": "Volume made with metadata_csum and an orphan file, populated, then metadata_csum cleared by tune2fs on the unmounted image: inodes, the external xattr block and the orphan file block keep their old checksum bytes, and s_checksum_type is set to 1 by a field edit.",
+ "configuration": {
+  "size": "8M",
+  "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384",
+             "-U", "d90c3a57-1e84-4b72-a5f6-38b1e7c40d29", "-E", "hash_seed=7b35e8a1-c029-4d6f-b41a-e6f09d2c5873",
+             "-L", "csumoff4k", "-O", "has_journal,orphan_file,ext_attr,metadata_csum"],
+  "mount": ["user_xattr"]
+ },
+ "steps": [
+  {"case": ["EXT4-CSUM-024", "EXT4-INODE-037", "EXT4-ORPHAN-019", "EXT4-XATTR-042"],
+   "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-CSUM-024", "$MOUNT/cases/EXT4-INODE-037", "$MOUNT/cases/EXT4-ORPHAN-019", "$MOUNT/cases/EXT4-XATTR-042"]},
+  {"case": ["EXT4-INODE-037"],
+   "argv": ["$CONTENT", "write", "$MOUNT/cases/EXT4-INODE-037/subject", "--seed", "$SEED", "--identity", "/cases/EXT4-INODE-037/subject", "--size", "9000"]},
+  {"case": ["EXT4-XATTR-042"], "argv": ["touch", "$MOUNT/cases/EXT4-XATTR-042/subject"]},
+  {"case": ["EXT4-XATTR-042"],
+   "argv": ["setfattr", "-n", "user.a", "-v", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "$MOUNT/cases/EXT4-XATTR-042/subject"]},
+  {"where": "host", "case": [], "may_fail": true, "argv": ["e2fsck", "-fp", "$IMG"]},
+  {"where": "host", "case": ["EXT4-INODE-037", "EXT4-ORPHAN-019", "EXT4-XATTR-042"],
+   "argv": ["tune2fs", "-O", "^metadata_csum", "$IMG"]},
+  {"where": "host", "case": ["EXT4-CSUM-024"],
+   "argv": ["debugfs", "-w", "-R", "set_super_value checksum_type 1", "$IMG"]}
+ ]
+}

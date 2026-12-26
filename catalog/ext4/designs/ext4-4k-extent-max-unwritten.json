@@ -1,0 +1,92 @@
+{
+ "slug": "ext4-4k-extent-max-unwritten",
+ "purpose": "Two preallocated files that were never written: one of 32767 blocks, the longest unwritten extent there is (ee_len 0xFFFF), and one of 32768 blocks, which takes a second extent for its last block. Some of the blocks below hold old bytes.",
+ "configuration": {
+  "size": "640M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-O",
+   "^has_journal,sparse_super2,^resize_inode",
+   "-U",
+   "82ce86cb-0821-5659-9ddc-269d115f1f86",
+   "-E",
+   "hash_seed=a53359b7-9bb3-58fc-84cf-960a74d69ff6,num_backup_sb=0",
+   "-L",
+   "unwrmax4k"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-EXTENTS-018": "A reader that takes ee_len 0xFFFF as a length of 65535 written blocks, or that does not know the unwritten flag, returns the old bytes 5a in blocks 0, 16384 and 32766 where a right one returns zeros.",
+  "EXT4-EXTENTS-019": "A reader that does not know the unwritten flag of the two extents (0xFFFF and 0x8001) returns the old bytes 5a in blocks 0, 16384, 32766 and 32767; one that reads the first extent only gives the last block no place."
+ },
+ "accepted": [
+  {
+   "text": "/cases/EXT4-EXTENTS-019/subject\", \"fact\": \"extents\"",
+   "reason": "FIEMAP joins two unwritten extents that lie side by side on the disk; the tree has the two that the case is about"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "EXT4-EXTENTS-018",
+    "EXT4-EXTENTS-019"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-EXTENTS-018",
+    "$MOUNT/cases/EXT4-EXTENTS-019"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-EXTENTS-018"
+   ],
+   "argv": [
+    "fallocate",
+    "-l",
+    "134213632",
+    "$MOUNT/cases/EXT4-EXTENTS-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-EXTENTS-019"
+   ],
+   "argv": [
+    "fallocate",
+    "-l",
+    "134213632",
+    "$MOUNT/cases/EXT4-EXTENTS-019/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-EXTENTS-019"
+   ],
+   "argv": [
+    "fallocate",
+    "-o",
+    "134213632",
+    "-l",
+    "4096",
+    "$MOUNT/cases/EXT4-EXTENTS-019/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-extent-max-unwritten.old-bytes-in-the-first-the-middle-and-the-last-block-of-each-preallocated-file.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

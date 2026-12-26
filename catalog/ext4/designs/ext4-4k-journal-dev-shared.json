@@ -1,0 +1,22 @@
+{
+  "slug": "ext4-4k-journal-dev-shared",
+  "purpose": "One external journal device shared by two volumes: the fixture's image (the first user, mounted and written by the driver) and a second volume -img2 that mke2fs attached afterwards, so the journal superblock lists two users. The driver refuses to mount a volume whose journal has more than one user, so nothing mounts after the second attach.",
+  "configuration": {
+    "size": "8M",
+    "journal_device": {
+      "format": ["mke2fs", "-O", "journal_dev", "-b", "4096", "-U", "3e6b8d14-a7c2-4f05-9b38-d1e04a6f2c75", "-L", "jdevshared"],
+      "size": "8M"
+    },
+    "format": ["mkfs.ext4", "-b", "4096", "-I", "256", "-i", "16384", "-U", "8a2f5c90-1d3e-4b67-a5f4-0c9e72b81d36",
+               "-E", "hash_seed=d4170b3a-62e8-4c9f-8a15-7b3f09e5c2d1", "-L", "shared1", "-J", "device=@LOOP@"],
+    "mount": ["journal_path=/dev/vdb"]
+  },
+  "steps": [
+    {"case": ["EXT4-JOURNAL-008"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-JOURNAL-008"]},
+    {"argv": ["sync", "-f", "$MOUNT"]},
+    {"where": "host", "case": ["EXT4-JOURNAL-008"], "env": {"E2FSPROGS_FAKE_TIME": "1767225600"},
+     "argv": ["$LOOPDEV", "$JIMG", "--", "mke2fs", "-q", "-F", "-t", "ext4", "-b", "4096", "-I", "256", "-i", "16384",
+              "-U", "b59e1c07-4f2a-4d83-96e1-2a7c5d0f8b43", "-E", "hash_seed=60c3a9f2-8b14-4e57-bd06-f1e2a4c7d895",
+              "-L", "shared2", "-J", "device=@LOOP@", "$IMG2", "8M"]}
+  ]
+}

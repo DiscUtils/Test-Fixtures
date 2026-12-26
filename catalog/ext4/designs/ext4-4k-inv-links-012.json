@@ -1,0 +1,64 @@
+{
+ "slug": "ext4-4k-inv-links-012",
+ "purpose": "Break of EXT4-INV-LINKS-012: i_size of a fast symlink becomes 6, its text stays 18 bytes long.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "a96b3e7b-eab6-5c27-b6ed-b340eb0ec59a",
+   "-E",
+   "hash_seed=f449c6f6-ce17-5a06-99cf-7cf28b6f3549",
+   "-L",
+   "nocsum",
+   "-i",
+   "16384",
+   "-O",
+   "has_journal,orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LINKS-012"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "target-of-the-link",
+    "$MOUNT/cases/EXT4-INV-LINKS-012/subject"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "sif /cases/EXT4-INV-LINKS-012/subject size 6",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-INV-LINKS-012"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "EXT4-INV-LINKS-012": "a reader that takes i_size bytes without comparing shows the target 'target' and takes the link for sound"
+ },
+ "accepted": [
+  {
+   "text": "\"/cases/EXT4-INV-LINKS-012/subject\", \"fact\": \"stat\", \"view\": \"present\"",
+   "reason": "the driver refuses the symlink whose size differs from its text: that is the break"
+  }
+ ]
+}

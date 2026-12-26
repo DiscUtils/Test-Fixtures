@@ -1,0 +1,68 @@
+{
+ "slug": "ext4-4k-inv-layout-002",
+ "purpose": "Break of EXT4-INV-LAYOUT-002 on a one-group volume of 20000 blocks: s_clusters_per_group set to 32762 (not a multiple of 8); s_blocks_per_group stays 32768.",
+ "configuration": {
+  "size": "80000K",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-N",
+   "4096",
+   "-U",
+   "5f3b1c2a-0d4e-4a6b-9c11-000000000001",
+   "-E",
+   "hash_seed=5f3b1c2a-0d4e-4a6b-9c11-000000000002",
+   "-L",
+   "boot"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-INV-LAYOUT-002": "A reader that does not test the alignment mounts the volume and lists and reads the subject file; the driver refuses the mount."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LAYOUT-002/subject",
+    "--size",
+    "20000"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-LAYOUT-002"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-layout-002.clusters-per-group-not-multiple-of-8.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

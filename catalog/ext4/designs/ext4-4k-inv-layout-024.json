@@ -1,0 +1,60 @@
+{
+ "slug": "ext4-4k-inv-layout-024",
+ "purpose": "Break of EXT4-INV-LAYOUT-024: group 8 (flags 0x1, 0 free blocks so it holds data per the parent dump) bg_flags ORed with BLOCK_UNINIT to 0x3, checksum recomputed.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-g",
+   "256",
+   "-U",
+   "7b2e94c0-1d5a-4f38-a6c9-30e8d71b5f24",
+   "-E",
+   "hash_seed=c05f3a18-6e92-47d1-8b0a-d9724e1f6c53,lazy_itable_init=1,nodiscard",
+   "-O",
+   "^metadata_csum,^metadata_csum_seed,^orphan_file,uninit_bg,64bit",
+   "-L",
+   "uninitbg4k"
+  ],
+  "mount": [
+   "noinit_itable"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-BG-015",
+    "$MOUNT/cases/EXT4-BG-017",
+    "$MOUNT/cases/EXT4-CSUM-003"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-INV-LAYOUT-024"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-4k-inv-layout-024.group-8-block-uninit-with-data.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

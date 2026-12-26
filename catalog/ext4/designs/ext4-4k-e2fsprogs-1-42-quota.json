@@ -1,0 +1,18 @@
+{
+  "slug": "ext4-4k-e2fsprogs-1-42-quota",
+  "purpose": "Quota feature turned on by tune2fs 1.42.4 over visible aquota.user and aquota.group files made by quotacheck: s_usr_quota_inum and s_grp_quota_inum name those visible inodes, not the reserved inodes 3 and 4.",
+  "writers": {"e2fsprogs": "1.42.4"},
+  "configuration": {
+    "size": "auto",
+    "format": ["mkfs.ext4", "-t", "ext4", "-b", "4096", "-I", "256", "-U", "1a6e582d-f6f7-4761-9799-adf98490d4f5",
+               "-L", "e2fs142quota"],
+    "mount": []
+  },
+  "steps": [
+    {"case": ["EXT4-QUOTA-009"], "argv": ["mkdir", "-p", "$MOUNT/cases/EXT4-QUOTA-009"]},
+    {"case": [], "argv": ["umount", "$MOUNT"]},
+    {"case": ["EXT4-QUOTA-009"], "argv": ["mount", "-t", "ext4", "-o", "usrquota,grpquota", "$DEV", "$MOUNT"]},
+    {"case": ["EXT4-QUOTA-009"], "argv": ["quotacheck", "-c", "-u", "-g", "-m", "-F", "vfsv1", "$MOUNT"]},
+    {"where": "host", "case": ["EXT4-QUOTA-009"], "argv": ["tune2fs", "-O", "quota", "$IMG"]}
+  ]
+}
