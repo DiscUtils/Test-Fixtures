@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-tally-5.schema.json",
+  "title": "Fixture tally (<slug>.tally.json), version 5",
+  "description": "The record of what a fixture holds, made by script (fixture.md section 8): the on-disk facts the format's own dump tools give (per file the volume facts and per object facts keyed by path), and per catalog case where the fixture holds it. The facts are the only place for values read from the dump tools; the views hold only what the mounted driver reports, and no value is in both. The rules only look at facts, so `tally.py rematch` recomputes the cases from this file alone. No machine names and no timestamps.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "fixture",
+    "catalog",
+    "images",
+    "cases"
+  ],
+  "properties": {
+    "$schema": {
+      "description": "The relative path from this file's folder to this schema file (from images/<catalog>/: ../../schemas/fixture-tally-5.schema.json), so editors find it offline. The schema's $id is its identity.",
+      "type": "string",
+      "pattern": "^(\\.\\./)*schemas/fixture-tally-5\\.schema\\.json$"
+    },
+    "fixture": {
+      "description": "The fixture this file belongs to: its slug, <catalog>-<configuration>-<content> (lowercase letters, digits and hyphens, at least three parts, at most 40 characters, starting with the catalog name). Every file of the fixture starts with it and names it, so files can be linked by it.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+){2,}$",
+      "maxLength": 40
+    },
+    "catalog": {
+      "description": "The catalog the fixture belongs to: the name of catalog/<name>/, whose cases and rules it holds, and of its folder images/<name>/ (lowercase letters and digits: ext4, vhdx, ntfs). It names the catalog, not the format of the image's bytes: a fixture of the vhdx catalog may hold an ext4 file system.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+$"
+    },
+    "images": {
+      "description": "The manifest's images by file name and role (the manifest alone holds their sizes and hashes), the `image` file first. Each file whose role the format's tally reads (TALLY_ROLES in tally_<catalog>.py; ext4: image and journal) is walked and carries its facts; the others carry only their name and role.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "role",
+          "tallied"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+-img[0-9]+\\.[a-z0-9]+$",
+            "description": "The manifest's file name (a shared image keeps its owner's name)."
+          },
+          "role": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "tallied": {
+            "description": "true when the file was walked.",
+            "type": "boolean"
+          },
+          "volume": {
+            "$ref": "#/$defs/facts",
+            "description": "The volume facts."
+          },
+          "objects": {
+            "description": "One set of facts per object in use (ext4: inode), keyed by its path (the first path of a hard-linked object; `<N>` for an object no directory names, N its number).",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/facts"
+            }
+          },
+          "errors": {
+            "description": "What the dump tools could not read.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "tallied": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "volume",
+            "objects",
+            "errors"
+          ]
+        },
+        "else": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "volume"
+                ]
+              },
+              {
+                "required": [
+                  "objects"
+                ]
+              },
+              {
+                "required": [
+                  "errors"
+                ]
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "cases": {
+      "description": "Per catalog case ID, where the fixture holds it: every case whose rule (catalog/<catalog>/case-rules.tsv) holds on a walked file, and every case the build log introduces. Sorted by ID.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*-[0-9]{3,}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "facts": {
+      "description": "Fact name to true (a tag), a number, a text, or a list or object. Every name is `<catalog>:<structure>.<field>` (ext4:sb.block_size, ext4:inode.flag.extents), listed with its meaning in catalog/<catalog>/facts.md; the case rules are evaluated against them.",
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "boolean",
+          "integer",
+          "number",
+          "string",
+          "array",
+          "object",
+          "null"
+        ]
+      }
+    },
+    "case": {
+      "type": "object",
+      "required": [
+        "at"
+      ],
+      "properties": {
+        "file": {
+          "description": "The file of `images` that holds the case, when it is not the `image` file (a journal); absent for the `image` file.",
+          "type": "string",
+          "pattern": "^[a-z0-9-]+-img[0-9]+\\.[a-z0-9]+$"
+        },
+        "at": {
+          "description": "`volume` for a case the volume itself carries, else the path of the object that holds it (`<N>` for an object no directory names: ext4 inode N, such as the journal or a reserved inode): the object the build made for the case (/cases/<ID>/subject) when it satisfies the tally key, else the first object that does.",
+          "type": "string",
+          "pattern": "^(volume|/.*|<[0-9]+>)$"
+        },
+        "count": {
+          "description": "How many objects of the file satisfy the case's rule (1 for a volume case; 0 when the build introduced the case and the rule holds nowhere). Absent when the catalog gives the case no rule (`-`).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "proof": {
+          "description": "The results of the case's proof, for the fixtures built per case with a trigger and a proof (its exit codes are in the observation).",
+          "type": "object",
+          "properties": {
+            "contains": {
+              "description": "Lines of the fixture's dump, copied from the proof's output.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "fields": {
+              "description": "The keys the proof names (`# view-fields`) of the view line, or of the facts, at `at`.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "minProperties": 1,
+          "additionalProperties": false
+        },
+        "variant": {
+          "description": "For a case with variants: the value this fixture holds of each, {\"<variants[].prose or setting>\": \"<value>\"}, from the case's entry in catalog/<catalog>/packing.json.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
