@@ -1,0 +1,147 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-sb-059",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-sb-059-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "5bb5dfe028ff42403771773b022ed5bce4648468c88decf98c42a49ca6f0b534",
+      "published": {
+        "path": "squashfs-3/squashfs-sb-059-img0.vhdx.zst",
+        "bytes": 6407,
+        "sha256": "b6397d39aa2a39edf2d367726b444b74151951afa621b86666eccbc65eb2b235"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-sb-059.view.jsonl",
+      "bytes": 129,
+      "sha256": "82c9ea96bd686171253b393c2fda4864312a5a1e063a7a873b1fc96b17df9fae",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-sb-059.view.jsonl.zst",
+        "bytes": 140,
+        "sha256": "3ed8b59b977e90bcd6178ef9a42876ccaedaeff9e6e89de1c5ecaef77263378b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-sb-059.dump.txt",
+      "bytes": 763,
+      "sha256": "9392e3c34dd5dcca483f7ff57662fb89d04652328eba4ca43c291bcd0b1a6b60",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-sb-059.dump.txt.zst",
+        "bytes": 423,
+        "sha256": "e144b03acd67e92528ede1786ac255c328676e11a7605882c76d00cbd20a2d48"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-sb-059.tally.json",
+      "bytes": 8723,
+      "sha256": "cc543b143fc5a9d97a8fdd8fe81c9b343aa15c5a4872d0bd9bfcd95640b1e9b3",
+      "published": {
+        "path": "squashfs-3/squashfs-sb-059.tally.json.zst",
+        "bytes": 1521,
+        "sha256": "bd4b8ec29189de7232b5b5d869d1bfa4b3615c419c59ffb62140c67a12405bd2"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-SB-059",
+        "volume": true,
+        "holds": "squashfs:layout.streamed & !squashfs:sb.magic_at_zero & !squashfs:sb.offset=4096",
+        "result": "refuses",
+        "lenient": [
+          {
+            "path": "/",
+            "line": {
+              "type": "dir",
+              "size": 24,
+              "mode_octal": "040755",
+              "owner": {
+                "uid": 0,
+                "gid": 0
+              },
+              "nlink": 2,
+              "object": 2,
+              "mtime": "2001-09-09T01:46:40.000000000Z"
+            }
+          },
+          {
+            "path": "/f",
+            "line": {
+              "type": "file",
+              "size": 5316,
+              "mode_octal": "0100644",
+              "owner": {
+                "uid": 0,
+                "gid": 0
+              },
+              "nlink": 1,
+              "object": 1,
+              "mtime": "2001-09-09T01:46:40.000000000Z",
+              "content": {
+                "sha256": "2062e247aba2e8be9db6be96863f558e0d9aa7d82c1f23861bd7279032db3b05",
+                "holes": []
+              }
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "a streamed image: byte 0 has only the placeholder magic 0x53515348, and the superblock is the last 96 bytes of the disk, directly behind the tables at byte 5536 (its bytes_used). Wrong: a volume that opens without the file or with other content. A reader that takes the superblock from the end, as unsquashfs 4.7.5 does, is the lenient one",
+        "proven": false,
+        "unproven": "choice"
+      }
+    ]
+  }
+}

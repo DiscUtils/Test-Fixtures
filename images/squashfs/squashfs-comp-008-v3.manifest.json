@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-comp-008-v3",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-comp-008-v3-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "d1528476e6bc457c67cd285db036f32bca2bc921057cd0166c8146588b861eef",
+      "published": {
+        "path": "squashfs-1/squashfs-comp-008-v3-img0.vhdx.zst",
+        "bytes": 9245,
+        "sha256": "629e585dc2e0811bb7dc5a92a0fe79361cb60f4f3a31535f0400cc805a002558"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-comp-008-v3.view.jsonl",
+      "bytes": 30903,
+      "sha256": "2534349ea48b522389ee600f2ca1f353b446a057f046a82ee36f818ff2363942",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-1/squashfs-comp-008-v3.view.jsonl.zst",
+        "bytes": 2860,
+        "sha256": "dc8777484ff46ddbf5cba0f7831419cc6681982c487df86189285bae947ce542"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-comp-008-v3.dump.txt",
+      "bytes": 3861,
+      "sha256": "c246ee39f49df1ca53a8c086915dabd29e6b6f05c6e88d0329231feaad4912ae",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-1/squashfs-comp-008-v3.dump.txt.zst",
+        "bytes": 614,
+        "sha256": "b48472df0b7f264206b55ac776b6be1aa9c092523aaa54e1cf1dd5178d97be00"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-comp-008-v3.tally.json",
+      "bytes": 56662,
+      "sha256": "cc6d121d722e8a371e125be1610f70c3ca3ebb3bed246776ee058163928f7bbd",
+      "published": {
+        "path": "squashfs-1/squashfs-comp-008-v3.tally.json.zst",
+        "bytes": 2895,
+        "sha256": "c8112c6c9ea8a5d99166b1054de347dbb6018001132651cf892ab310ee4584b0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-COMP-008",
+        "volume": true,
+        "holds": "squashfs:sb.flag.comp_opt & squashfs:comp.options & squashfs:comp.options_raw",
+        "result": "reads-as-valid",
+        "mistake": "expects data or a table right behind the superblock: refuses the options block",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-COMP-012",
+        "volume": true,
+        "holds": "squashfs:sb.compression=xz & squashfs:comp.dictionary_below_block",
+        "result": "reads-as-valid",
+        "mistake": "takes the block size for the only dictionary size: refuses the volume",
+        "proven": true
+      }
+    ]
+  }
+}

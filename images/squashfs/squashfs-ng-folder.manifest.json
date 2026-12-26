@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-ng-folder",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-ng-folder-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "0b7467d12cd9c5efd292051e1a2c7c12837a75bb468811b958f25c19764756ec",
+      "published": {
+        "path": "squashfs-4/squashfs-ng-folder-img0.vhdx.zst",
+        "bytes": 67236,
+        "sha256": "8152e12cb78ea0a9d2e57afc1ec9ea35e2fa413f58a054a0745deb79a2b4345e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-ng-folder.view.jsonl",
+      "bytes": 18222,
+      "sha256": "570b91c922179389006cfd6fdb5a60a66c760ebdcd36268ff63054af5cbebd8c",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-4/squashfs-ng-folder.view.jsonl.zst",
+        "bytes": 1719,
+        "sha256": "d645f36f209558489e38b6225aab5eae5a88c2341906ca6f70a8ad4b79a22c59"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-ng-folder.dump.txt",
+      "bytes": 3057,
+      "sha256": "49f5fb005d64ac494dbfe44e221f7f39e1b41648ac9d3fa21e417e8ae66a76f6",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-4/squashfs-ng-folder.dump.txt.zst",
+        "bytes": 590,
+        "sha256": "caaa2558143b52861e9a33acf33e7c916331510e5ac56e889c78205449f6ce11"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-ng-folder.tally.json",
+      "bytes": 41656,
+      "sha256": "ae5acf381ee6dd8937d966653460391d5db97b5b66b8c6ef633aa781e7d57a24",
+      "published": {
+        "path": "squashfs-4/squashfs-ng-folder.tally.json.zst",
+        "bytes": 3097,
+        "sha256": "cd9e1e2eef78fe5865bd682737af6b563ca8c525a1cdc118ceefd102bbeb736f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-DUP-003",
+        "paths": [
+          "/cases/SQUASHFS-DUP-003"
+        ],
+        "holds": "squashfs:file.shared_run>=1 & !squashfs:file.shared",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "looks for each file's blocks behind those of the file before: other bytes",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-DUP-009",
+        "paths": [
+          "/cases/SQUASHFS-DUP-009"
+        ],
+        "holds": "squashfs:file.overlap",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "looks for each file's blocks behind those of the file before: other bytes",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-DUP-021",
+        "paths": [
+          "/cases/SQUASHFS-DUP-021"
+        ],
+        "holds": "squashfs:file.shared_start_holes",
+        "result": "reads-as-valid",
+        "mistake": "gives a hole a place among the stored blocks: the data behind it is wrong",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-INODE-011",
+        "paths": [
+          "/cases/SQUASHFS-INODE-011"
+        ],
+        "holds": "squashfs:vol.inodes>=4 & squashfs:sb.root_block>=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "numbers the inodes itself (by visit order, or in the order mksquashfs would use) instead of giving the inode_number stored in each inode; or takes the directory header's inode number for every entry without adding the entry's signed difference, so that a reader that caches inodes by that number, as Linux does, can give one file for another (d/b for d/c)",
+        "proven": false,
+        "unproven": "not-in-view"
+      },
+      {
+        "id": "SQUASHFS-INODE-031",
+        "paths": [
+          "/cases/SQUASHFS-INODE-031"
+        ],
+        "holds": "!squashfs:inode.mode_type_bits & squashfs:inode.mode=420",
+        "result": "reads-as-valid",
+        "mistake": "wants the type bits in the mode: every inode fails; no reader is named: every volume has it, so a reader that is wrong here reads none",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-diridx-004",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-diridx-004-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a4adb9ca821acc5a364cd03b98d9a31d6c42db8bee31be642da30cb2c8dbf221",
+      "published": {
+        "path": "squashfs-1/squashfs-diridx-004-img0.vhdx.zst",
+        "bytes": 4454,
+        "sha256": "8c34ece3d80025f1034a6c85fc9385e197bd23bef81472764b9f370ff8b458f2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-diridx-004.view.jsonl",
+      "bytes": 396424,
+      "sha256": "2b64e2bcd67a297ecc3d87eeba5bd306890416f3d860b61ce2314816ccfd381f",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-1/squashfs-diridx-004.view.jsonl.zst",
+        "bytes": 3279,
+        "sha256": "6bfa623b17afb23694b8528a91938ab79629a53b01b414b8c91425b3386efdd2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-diridx-004.dump.txt",
+      "bytes": 78214,
+      "sha256": "48670f915fa971b74af2c9dce8c126acfd11f331c2d65e3b2c7f9ea68084d4ea",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-1/squashfs-diridx-004.dump.txt.zst",
+        "bytes": 1527,
+        "sha256": "ba7307ffed21a0982ed51b345c99a795cf7636566a288f3bea36b9e90cbb3c90"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-diridx-004.tally.json",
+      "bytes": 568594,
+      "sha256": "bcafa056c6f445f25a36557b4941fa0771ecbf4990c12e7b08b35b94cb4b2b28",
+      "published": {
+        "path": "squashfs-1/squashfs-diridx-004.tally.json.zst",
+        "bytes": 9835,
+        "sha256": "339fcc2252bfbc4609cb41b3b52d686b791266de57a0a6037bd198cad2fec551"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-DIRIDX-004",
+        "volume": true,
+        "holds": "squashfs:inode.kind=8 & squashfs:diridx.first_index=0 & squashfs:diridx.last_index>=8193",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "starts at the index entry above the wanted name: names below it are not found",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-DIRIDX-005",
+        "volume": true,
+        "holds": "squashfs:inode.kind=8 & squashfs:diridx.first_block_is_start & squashfs:diridx.blocks>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "looks for the index entry's header in the listing's first block: names of later blocks are not found",
+        "proven": true
+      }
+    ]
+  }
+}

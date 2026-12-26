@@ -1,0 +1,200 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-topic-folders",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-topic-folders-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "65daeecd040b09e2f8b6344d66cecc993fd05796e0c7d64e89146628487295b7",
+      "published": {
+        "path": "squashfs-4/squashfs-topic-folders-img0.vhdx.zst",
+        "bytes": 9025,
+        "sha256": "3dc69e7b82963e7b8189b1e7e2b45700218740c906dc42f3d84c7784fbd24835"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-topic-folders.view.jsonl",
+      "bytes": 360682,
+      "sha256": "867ba24603064b13def79c944c3aa84bc044f1cd38aa8d1bd389484108bc5025",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-4/squashfs-topic-folders.view.jsonl.zst",
+        "bytes": 15361,
+        "sha256": "c067d9e65f9f065d40475206892009fe42862bed124a8cd55dd802cbc0742a1b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-topic-folders.dump.txt",
+      "bytes": 57127,
+      "sha256": "fb04b10fc3002b80ee1bac62a8f0ba371def1e274bb7e3af780a0df8984613b3",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-4/squashfs-topic-folders.dump.txt.zst",
+        "bytes": 1721,
+        "sha256": "5fdc656977104a56031c4f52db3193982a92c233f498e80a27cd3624b5a146cb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-topic-folders.tally.json",
+      "bytes": 560471,
+      "sha256": "4eb9fff082ca5d9c69162cc2f831b399e7dc241a349a34b1a06dd00b61474e30",
+      "published": {
+        "path": "squashfs-4/squashfs-topic-folders.tally.json.zst",
+        "bytes": 13359,
+        "sha256": "84ff739cd914f1575b87456e4f7661bbec1d03107d39e6edcf86daf2bb8188cc"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-DIR-001",
+        "paths": [
+          "/cases/SQUASHFS-DIR-001"
+        ],
+        "holds": "squashfs:inode.kind=1 & squashfs:dir.empty & squashfs:dir.file_size=3 & squashfs:inode.nlink=2",
+        "result": "reads-as-valid",
+        "mistake": "reads a header from an empty folder too: another folder's names",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-DIR-002",
+        "paths": [
+          "/cases/SQUASHFS-DIR-002"
+        ],
+        "holds": "squashfs:inode.kind=1 & squashfs:dir.entries=1 & squashfs:dir.headers=1 & squashfs:dir.count_max=0",
+        "result": "reads-as-valid",
+        "mistake": "takes the count field 0 for no entries: the folder is empty",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-DIR-006",
+        "paths": [
+          "/cases/SQUASHFS-DIR-006"
+        ],
+        "holds": "squashfs:inode.root & squashfs:dir.parent_above_count | squashfs:dir.depth>=2 & !squashfs:dir.parent_wrong | squashfs:inode.root & squashfs:dir.parent=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "makes the root its own parent: another number for its ..; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat",
+        "proven": false,
+        "unproven": "not-in-view"
+      },
+      {
+        "id": "SQUASHFS-DIR-019",
+        "paths": [
+          "/cases/SQUASHFS-DIR-019"
+        ],
+        "holds": "squashfs:inode.kind=8 & squashfs:entry.type=1 | squashfs:inode.kind=9 & squashfs:entry.type=2",
+        "result": "reads-as-valid",
+        "mistake": "knows the basic types only: the objects behind the entries fail",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-DIR-022",
+        "paths": [
+          "/cases/SQUASHFS-DIR-022"
+        ],
+        "holds": "squashfs:inode.type=dir & squashfs:dir.same_type & squashfs:dir.entry_types~1 & squashfs:dir.entries>=3",
+        "result": "reads-as-valid",
+        "mistake": "takes the count field for the number of entries: the last name of each folder is missing",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-DIR-027",
+        "paths": [
+          "/cases/SQUASHFS-DIR-027"
+        ],
+        "holds": "squashfs:inode.type=dir & squashfs:dir.same_inode & squashfs:dir.entries=2",
+        "result": "reads-as-valid",
+        "mistake": "gives a file one link, though two names lead to it",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-DIR-034",
+        "paths": [
+          "/cases/SQUASHFS-DIR-034"
+        ],
+        "holds": "squashfs:inode.type=dir & squashfs:dir.headers=1 & squashfs:dir.entries>=5 & squashfs:dir.entries<=10 & squashfs:dir.delta_min>=0",
+        "result": "reads-as-valid",
+        "mistake": "gives all entries the header's inode number; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat",
+        "proven": false,
+        "unproven": "not-in-view"
+      },
+      {
+        "id": "SQUASHFS-DIR-036",
+        "paths": [
+          "/cases/SQUASHFS-DIR-036"
+        ],
+        "holds": "squashfs:inode.type=dir & squashfs:dir.empty & !squashfs:dir.entry_types | squashfs:inode.type=dir & squashfs:dir.empty",
+        "result": "reads-as-valid",
+        "mistake": "reads a header from an empty folder too: another folder's names, or an error",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-DIRIDX-012",
+        "paths": [
+          "/cases/SQUASHFS-DIRIDX-012"
+        ],
+        "holds": "squashfs:inode.kind=8 & squashfs:diridx.count=0 & squashfs:dir.entries>=2",
+        "result": "reads-as-valid",
+        "mistake": "an extended folder whose index has no entries; no reader is named: one that insists on an index is not plausible, and every other goes through the listing",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-dir-026",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-dir-026-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "cc8c8ba0a2666385d17c1b8e66a6fe3a6b4e0be4ae5ffcf341036008085c3ec2",
+      "published": {
+        "path": "squashfs-1/squashfs-dir-026-img0.vhdx.zst",
+        "bytes": 935,
+        "sha256": "402e20a46c5b014e6d2617e3526eaf3045003f97ac25440f2086b428e6fe83eb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-dir-026.view.jsonl",
+      "bytes": 1056,
+      "sha256": "52f6fc02c59a8a7568f4d5646e6545586512069c409d788bf622bae8b782c04c",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-1/squashfs-dir-026.view.jsonl.zst",
+        "bytes": 501,
+        "sha256": "8cfb06e6e24316fb67a55c0b4f0557e585a192dc506a3ee8a2e04eadcbff8e29"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-dir-026.dump.txt",
+      "bytes": 690,
+      "sha256": "6e065b31b5df3c8ae3fc26f5004ca7a4043e878978cc34cfb789e7881ee36272",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-1/squashfs-dir-026.dump.txt.zst",
+        "bytes": 406,
+        "sha256": "2d5f10468836f7b308abd24cc47dfbfa31d1c162f1ce02513fd8f87cbdf54bfd"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-dir-026.tally.json",
+      "bytes": 5835,
+      "sha256": "3afeac5c27ea40c25510903a309fe4173a9d1d87574df25a351acd34b6476f9b",
+      "published": {
+        "path": "squashfs-1/squashfs-dir-026.tally.json.zst",
+        "bytes": 1170,
+        "sha256": "698bdab04710fe434ce303965fa18189237b130f5f4b115bb7482e323c6dcd4e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "SQUASHFS-SB-028",
+        "path": "/",
+        "field": "xattrs",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-DIR-026",
+        "volume": true,
+        "holds": "squashfs:inode.root & squashfs:dir.empty & squashfs:inode.kind=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "reads a header from an empty folder too: an error, or names that are not there",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-EXPORT-003",
+        "volume": true,
+        "holds": "squashfs:export.entries=1 & squashfs:export.words=1",
+        "result": "reads-as-valid",
+        "mistake": "counts the entries from 0: the only handle fails",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-INODE-009",
+        "volume": true,
+        "holds": "squashfs:inode.number=1",
+        "result": "reads-as-valid",
+        "mistake": "makes the root its own parent: another number for its ..; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat",
+        "proven": false,
+        "unproven": "not-in-view"
+      },
+      {
+        "id": "SQUASHFS-SB-021",
+        "volume": true,
+        "holds": "squashfs:sb.inodes=1 & squashfs:vol.inodes=1",
+        "result": "reads-as-valid",
+        "mistake": "reads a header from an empty root too: an error for a volume that holds nothing",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "SQUASHFS-SB-028",
+        "volume": true,
+        "holds": "squashfs:sb.root_block=0 & squashfs:sb.root_offset=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes a root inode reference of 0 for unset or invalid, and refuses the volume or shows no root. A reader that takes the last inode or the highest inode number for the root is not caught here: the root is the only inode.",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

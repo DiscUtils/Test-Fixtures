@@ -1,0 +1,112 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-inv-data-001-b2",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-inv-data-001-b2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "ec2d0a179f5a3504727478f18b9bb42107b03690a638b91ff31f91c4e148c825",
+      "published": {
+        "path": "squashfs-2/squashfs-inv-data-001-b2-img0.vhdx.zst",
+        "bytes": 1354,
+        "sha256": "9283fde8fdfd1ca238f7b67c37ac7db142b60fa3f269999202bc9398314284bd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-inv-data-001-b2.view.jsonl",
+      "bytes": 2286,
+      "sha256": "4d50887f849a2b05b604729090b7d014eb9ffbf57759a798f98c02a012fb85a7",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-2/squashfs-inv-data-001-b2.view.jsonl.zst",
+        "bytes": 698,
+        "sha256": "fdb13effe836d9fc82503349d4d65aa0932da5b59feda8183b05174d493f6569"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-inv-data-001-b2.dump.txt",
+      "bytes": 875,
+      "sha256": "fd8adba6309068b165a1687c4eafac68f9c77971162f2f1527131227af30901e",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-2/squashfs-inv-data-001-b2.dump.txt.zst",
+        "bytes": 432,
+        "sha256": "eae95075f36b7ca395b8c4f62ff6cd809afefcbc175363167c094f6d45eee728"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-inv-data-001-b2.tally.json",
+      "bytes": 9744,
+      "sha256": "8a6e59d399c84893df0ecebe623dfc83a0baee91c3592e1410b1e6cf3100f166",
+      "published": {
+        "path": "squashfs-2/squashfs-inv-data-001-b2.tally.json.zst",
+        "bytes": 1568,
+        "sha256": "da1eeb4de9b6ef54f3c8148901018e9ba5ab8ac6431cd8ec84bf3e0d5265e4e0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-INV-DATA-001",
+        "paths": [
+          "/f"
+        ],
+        "edit": "grow 20480 4d61726b; pad 4d61726b; set inode:/f start_block=16384. the block is behind bytes_used and inside the file, not at 0x10000000",
+        "result": "error-on-access",
+        "basis": "defined",
+        "mistake": "reads the block that lies behind bytes_used: marks from behind the volume for the file's data",
+        "proven": true
+      }
+    ]
+  }
+}

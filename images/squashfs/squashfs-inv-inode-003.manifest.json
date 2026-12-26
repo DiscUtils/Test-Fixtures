@@ -1,0 +1,166 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-inv-inode-003",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-inv-inode-003-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "1d4d65c6aecedc6a7b6523c66de3a9a8faaf53797f35160bab2fc7f58b25e52c",
+      "published": {
+        "path": "squashfs-2/squashfs-inv-inode-003-img0.vhdx.zst",
+        "bytes": 2200,
+        "sha256": "8c7307f7aefe99fd8f71d9af1a18300b7237fa099bd77a4bf6b551c131328b83"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-inv-inode-003.view.jsonl",
+      "bytes": 2286,
+      "sha256": "de4d63b7566fec9f608e5639abb6a4270d8f6883bff3db4b817688d8c31c488f",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-2/squashfs-inv-inode-003.view.jsonl.zst",
+        "bytes": 820,
+        "sha256": "794a78de92cdeb4ea6c8bcd530fd3b1c7c6362dafaacf4da4682eb1c97df13dd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-inv-inode-003.dump.txt",
+      "bytes": 809,
+      "sha256": "8fb9ae3fa913d161c3ed89f97e71e3742ac683e6a750fe090fd8dc473d186997",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-2/squashfs-inv-inode-003.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "ca836ffd10185f3929b7ff5ade336002df31bb133936470734fc661435511f41"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-inv-inode-003.tally.json",
+      "bytes": 13770,
+      "sha256": "21f53a3d34f14c2fafc637d82077ddeec324e78c96c371018b66889b9ad613a3",
+      "published": {
+        "path": "squashfs-2/squashfs-inv-inode-003.tally.json.zst",
+        "bytes": 2031,
+        "sha256": "f57763b35e5ed77a4dc8397c6c6e83220ff589007fc31e95f73971e48bf93260"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-INV-INODE-003",
+        "paths": [
+          "/f"
+        ],
+        "edit": "set inode:/f uid=5. the index is a few above the count, not 65535",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/f",
+            "field": "type",
+            "value": "file"
+          },
+          {
+            "path": "/f",
+            "field": "size",
+            "value": 300
+          },
+          {
+            "path": "/f",
+            "field": "mode_octal",
+            "value": "0100644"
+          },
+          {
+            "path": "/f",
+            "field": "owner",
+            "value": {
+              "uid": null,
+              "gid": 0
+            }
+          },
+          {
+            "path": "/f",
+            "field": "nlink",
+            "value": 1
+          },
+          {
+            "path": "/f",
+            "field": "object",
+            "value": 1
+          },
+          {
+            "path": "/f",
+            "field": "mtime",
+            "value": "2001-09-09T01:46:40.000000000Z"
+          },
+          {
+            "path": "/f",
+            "field": "content",
+            "value": {
+              "sha256": "2931d53904d610f96fdd0cc739cb4f8c527916c71f6639367401c662c7ead239",
+              "holes": []
+            }
+          },
+          {
+            "path": "/f",
+            "field": "errors",
+            "value": {
+              "lstat": "EINVAL"
+            }
+          }
+        ],
+        "mistake": "reads on behind the id table: the owner of f is a number made of an attribute's name",
+        "proven": true
+      }
+    ]
+  }
+}

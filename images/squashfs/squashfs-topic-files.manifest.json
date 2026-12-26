@@ -1,0 +1,229 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-topic-files",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-topic-files-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "c7e49a3244c9a0c00a7844a1dfa17abeab03148742dcaf0a5597acb9d60deb74",
+      "published": {
+        "path": "squashfs-4/squashfs-topic-files-img0.vhdx.zst",
+        "bytes": 48950,
+        "sha256": "19b79bff44164fb787d21a2983490364b23c00f3297f034e42ccb28a8f2ef9e2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-topic-files.view.jsonl",
+      "bytes": 34450,
+      "sha256": "8911356b5c9876d85796d8815d59c408e4c52d833cc69769b97ffc826626f9f8",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-4/squashfs-topic-files.view.jsonl.zst",
+        "bytes": 2191,
+        "sha256": "26d7c385e1307423de3c1f4a568375267435ffd808f03926302acc7abfa9fec2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-topic-files.dump.txt",
+      "bytes": 5699,
+      "sha256": "f15d216a4e886cbb4b59f321973ab10ecd972fd02bc7a94aa7dad8a4c046ec55",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-4/squashfs-topic-files.dump.txt.zst",
+        "bytes": 701,
+        "sha256": "7eaff77d8edee6d45af0879109b03595870878d39a3f8ebe552f0c003ebb9a29"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-topic-files.tally.json",
+      "bytes": 71565,
+      "sha256": "6d1cab3a4a18e596770c7a3018f8867c78d640bf5b3b917a6ff9b394f45a90a2",
+      "published": {
+        "path": "squashfs-4/squashfs-topic-files.tally.json.zst",
+        "bytes": 3888,
+        "sha256": "7b197ad095e2e8e62e2a80b7e86fd38a0d3b5a4de1ead9ce39b93bab0e9ea316"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-DUP-011",
+        "paths": [
+          "/cases/SQUASHFS-DUP-011"
+        ],
+        "holds": "squashfs:inode.type=file & squashfs:file.size=0 & !squashfs:file.fragment & squashfs:file.words=0",
+        "result": "reads-as-valid",
+        "mistake": "reads a word for the tail of an empty file: bytes of the next inode",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-FILE-001",
+        "paths": [
+          "/cases/SQUASHFS-FILE-001"
+        ],
+        "holds": "squashfs:inode.kind=2 & squashfs:file.size=0 & squashfs:file.words=0",
+        "result": "reads-as-valid",
+        "mistake": "reads a word for the tail of an empty file: bytes of the next inode",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "SQUASHFS-FILE-002",
+        "paths": [
+          "/cases/SQUASHFS-FILE-002"
+        ],
+        "holds": "squashfs:inode.kind=2 & squashfs:file.size=1 & squashfs:file.tail=fragment",
+        "result": "reads-as-valid",
+        "mistake": "does not read the tail: a 0 byte, or an empty file",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "SQUASHFS-FILE-005",
+        "paths": [
+          "/cases/SQUASHFS-FILE-005"
+        ],
+        "holds": "squashfs:inode.kind=2 & squashfs:file.words=0 & squashfs:file.tail=fragment & squashfs:file.tail_bytes>=4095",
+        "result": "reads-as-valid",
+        "mistake": "does not read the tail: the file is zeros",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "SQUASHFS-FILE-006",
+        "paths": [
+          "/cases/SQUASHFS-FILE-006"
+        ],
+        "holds": "squashfs:inode.kind=2 & squashfs:file.words=3 & squashfs:file.tail=none",
+        "result": "reads-as-valid",
+        "mistake": "reads a word for a tail there is not: bytes of the next inode",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-FILE-010",
+        "paths": [
+          "/cases/SQUASHFS-FILE-010"
+        ],
+        "holds": "squashfs:inode.kind=9 & squashfs:file.size<=1048576",
+        "result": "reads-as-valid",
+        "mistake": "knows the basic types only: the file fails",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-FILE-029",
+        "paths": [
+          "/cases/SQUASHFS-FILE-029"
+        ],
+        "holds": "squashfs:inode.kind=2 & squashfs:file.words=0 & squashfs:file.tail=fragment",
+        "result": "reads-as-valid",
+        "mistake": "does not read the tail: the file is zeros",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "SQUASHFS-FILE-031",
+        "paths": [
+          "/cases/SQUASHFS-FILE-031"
+        ],
+        "holds": "squashfs:inode.kind=9 & squashfs:xattr.id>=0 & squashfs:file.size>=1",
+        "result": "reads-as-valid",
+        "mistake": "knows the basic types only: the file fails",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-FILE-034",
+        "paths": [
+          "/cases/SQUASHFS-FILE-034"
+        ],
+        "holds": "squashfs:inode.kind=2 & squashfs:file.tail=fragment & squashfs:file.page_tail | squashfs:inode.kind=2 & squashfs:file.tail=fragment",
+        "result": "reads-as-valid",
+        "mistake": "does not read the tail: the file ends in zeros",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "SQUASHFS-FILE-037",
+        "paths": [
+          "/cases/SQUASHFS-FILE-037"
+        ],
+        "holds": "squashfs:inode.kind=9 & squashfs:inode.nlink=2 & squashfs:inode.names=2",
+        "result": "reads-as-valid",
+        "mistake": "gives a file one link, though two names lead to it",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-FILE-039",
+        "paths": [
+          "/cases/SQUASHFS-FILE-039"
+        ],
+        "holds": "squashfs:inode.kind=2 & squashfs:file.words=0 & squashfs:file.tail=fragment & squashfs:file.size>=4097",
+        "result": "reads-as-valid",
+        "mistake": "does not read the tail: the file is zeros",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "SQUASHFS-FRAG-019",
+        "paths": [
+          "/cases/SQUASHFS-FRAG-019"
+        ],
+        "holds": "squashfs:sb.flag.duplicate | !squashfs:sb.flag.duplicate",
+        "result": "reads-as-valid",
+        "mistake": "makes of the flag that files share nothing, or everything: reads the wrong copy; no reader is named: the flag says how the writer worked and changes nothing that is stored",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

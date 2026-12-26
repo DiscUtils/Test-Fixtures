@@ -1,0 +1,131 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "squashfs-over-4g",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-over-4g-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "e93a201e77b67ea86ff6b34138fc35405d1114c0aa14d388f93bb2f900705075",
+      "published": {
+        "path": "squashfs-4/squashfs-over-4g-img0.vhdx.zst",
+        "bytes": 20749,
+        "sha256": "f80a294b3e72fde445c1c8c069c33c53b56b2595ae211b0941cfdec140aa97e7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-over-4g.view.jsonl",
+      "bytes": 6174,
+      "sha256": "61522b4c314be6f6204a6381007fcf2e8a6357bf8618e4c6ffcf48752d4daab7",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-4/squashfs-over-4g.view.jsonl.zst",
+        "bytes": 1054,
+        "sha256": "54526af84b8815fdfcaf20d94a291c1527dfb7b96d4f883a9aa4113b30dfe96d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-over-4g.dump.txt",
+      "bytes": 1354,
+      "sha256": "4248b8390c4a27c60c2c0d7a329710835563b671d554d0499238542dd4c11029",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-4/squashfs-over-4g.dump.txt.zst",
+        "bytes": 507,
+        "sha256": "6531523f0bd806f566d0e659577a04d6786b9b4906ec407eb2e42287b461539d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-over-4g.tally.json",
+      "bytes": 19766,
+      "sha256": "6fd39ff26722c0fc7579b7689e10612b9a67778dee8859adabe4efdff6911da4",
+      "published": {
+        "path": "squashfs-4/squashfs-over-4g.tally.json.zst",
+        "bytes": 2265,
+        "sha256": "332e4330536a0de774bcc8cc56035a3b09f57205632fe23d237e007ad6524048"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-FILE-011",
+        "paths": [
+          "/cases/SQUASHFS-FILE-011"
+        ],
+        "holds": "squashfs:inode.kind=9 & squashfs:file.size>=4294967297",
+        "result": "reads-as-valid",
+        "mistake": "keeps 32 bits of the size: the file is short by 4 GiB",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-SPARSE-012",
+        "paths": [
+          "/cases/SQUASHFS-SPARSE-012"
+        ],
+        "holds": "squashfs:inode.kind=9 & squashfs:file.size>=4294967297 & squashfs:file.holes>=1000",
+        "result": "reads-as-valid",
+        "mistake": "keeps 32 bits of the size: the file is short by 4 GiB",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-SPARSE-019",
+        "paths": [
+          "/cases/SQUASHFS-SPARSE-019"
+        ],
+        "holds": "squashfs:file.words>=32769 & squashfs:file.size>=4294967297",
+        "result": "reads-as-valid",
+        "mistake": "keeps 32 bits of the size: the file is short by 4 GiB",
+        "proven": true
+      }
+    ]
+  }
+}
