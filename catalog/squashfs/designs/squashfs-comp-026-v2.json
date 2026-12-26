@@ -1,0 +1,121 @@
+{
+ "slug": "squashfs-comp-026-v2",
+ "purpose": "SQUASHFS-COMP-026: xz options flags with unknown bits set (bit 8 other than tng EXTREME, or bits 9 and above); kernel reads only dictionary_size [0xffffffff]",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-comp",
+   "xz",
+   "-Xdict-size",
+   "65536"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-COMP-026"
+   ],
+   "argv": [
+    "$OPS",
+    "named",
+    "$SRC",
+    "9+3",
+    "e{00..39}"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-026"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "300000",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-026"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/small",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small",
+    "--size",
+    "1000",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-026"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-COMP-026"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "opts",
+    "flags=4294967295"
+   ]
+  }
+ ],
+ "content": {
+  "/big": [
+   {
+    "offset": 0,
+    "length": 300000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/big"
+   }
+  ],
+  "/small": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/small"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-COMP-026": "refuses an option flag it does not know, which the driver never reads"
+ }
+}

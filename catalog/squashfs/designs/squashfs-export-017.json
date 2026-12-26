@@ -1,0 +1,107 @@
+{
+ "slug": "squashfs-export-017",
+ "purpose": "SQUASHFS-EXPORT-017: Export entry at index n-1 points to an inode whose stored inode_number is not n (reader-only): the export lookup by number and the number stored in the inode disagree",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-exports",
+   "-noI"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-EXPORT-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "300",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-EXPORT-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b",
+    "--size",
+    "400",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-EXPORT-017"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-EXPORT-017"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "export:1",
+    "ref=32"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 400,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/b"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-EXPORT-017": "takes the number of the handle for the inode's: does not see that the entry leads to another inode"
+ }
+}

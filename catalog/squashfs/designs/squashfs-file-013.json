@@ -1,0 +1,111 @@
+{
+ "slug": "squashfs-file-013",
+ "purpose": "SQUASHFS-FILE-013: Basic regular file with start_block just below 2^32 (largest 32-bit data offset)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-no-fragments"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-FILE-013"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "4096",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FILE-013"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/z",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/z",
+    "--size",
+    "4096",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FILE-013"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-FILE-013"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "gap",
+    "4192",
+    "4294897568"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/z": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/z"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-FILE-013": "takes the place for a signed number: the file fails"
+ }
+}

@@ -1,0 +1,129 @@
+{
+ "slug": "squashfs-dup-008",
+ "purpose": "SQUASHFS-DUP-008: Duplicate files whose block lists contain holes (zero words) in both",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-b",
+   "4096",
+   "-noD"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DUP-008"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/a",
+    "12288",
+    "0=2:0:4096:a",
+    "8192=2:0:4096:text-3-4096"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-008"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/b",
+    "12288",
+    "0=2:0:4096:a",
+    "8192=2:0:4096:text-3-4096"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/zz",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/zz",
+    "--size",
+    "12288",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-008"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 8192,
+    "length": 4096,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/text-3-4096",
+    "at": 0
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 8192,
+    "length": 4096,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/text-3-4096",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-DUP-008": "gives a hole a place among the stored blocks: the data behind it is wrong"
+ }
+}

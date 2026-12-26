@@ -1,0 +1,88 @@
+{
+ "slug": "squashfs-name-010",
+ "purpose": "SQUASHFS-NAME-010: Duplicate names of at most 255 bytes in one directory: lookup returns the first match",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "gensquashfs",
+   "--pack-file",
+   "$SRC/list",
+   "--pack-dir",
+   "$SRC/dir",
+   "$IMG"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-NAME-010"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/dir",
+    "$SRC/dir/sub"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-NAME-010"
+   ],
+   "argv": [
+    "$OPS",
+    "files",
+    "$SRC",
+    "66696c65202f6161203036343420302030206f6e652e7478740a676c6f62202f203036343420302030202d747970652066207375620a",
+    "list"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-NAME-010"
+   ],
+   "argv": [
+    "$OPS",
+    "files",
+    "$SRC/dir",
+    "6f6e650a",
+    "one.txt"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-NAME-010"
+   ],
+   "argv": [
+    "$OPS",
+    "files",
+    "$SRC/dir/sub",
+    "7375620a",
+    "aa"
+   ]
+  }
+ ],
+ "content": {
+  "/list": null,
+  "/dir/one.txt": null,
+  "/dir/sub/aa": null,
+  "/aa": [
+   {
+    "offset": 0,
+    "length": 4,
+    "kind": "other",
+    "what": "bytes the design writes out",
+    "sha256": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-NAME-010": "gives the last of two entries of one name, where the driver gives the first"
+ },
+ "accepted": [
+  {
+   "text": "content of /aa at 0",
+   "reason": "two entries have this name, and a lookup gives the first"
+  }
+ ]
+}

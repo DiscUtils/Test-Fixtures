@@ -1,0 +1,102 @@
+{
+ "slug": "squashfs-inv-data-009",
+ "purpose": "Break of SQUASHFS-INV-DATA-009 (Each block-list word has bits 25-31 clear: bit 24 is the uncompressed flag and bits 0-23 the on-disk size): set inode:/f block_list[0]=0x02000000. the size bits are 0, so that leaving bit 25 out changes what is read",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-009"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "8192",
+    "0=2:17:8192:f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-009"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/g",
+    "4096",
+    "0=2:17:4096:g"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-009"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-INV-DATA-009"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/f",
+    "block_list[0]=0x02000000"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 8192,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f",
+    "at": 17
+   }
+  ],
+  "/g": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/g",
+    "at": 17
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-INV-DATA-009": "takes the first block for a hole, and reads its data as the second block"
+ }
+}

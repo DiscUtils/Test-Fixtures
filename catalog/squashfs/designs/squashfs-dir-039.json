@@ -1,0 +1,104 @@
+{
+ "slug": "squashfs-dir-039",
+ "purpose": "SQUASHFS-DIR-039: Header inode_number not the first entry's number (reader-only variant): entry deltas are relative to the header whatever it is",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DIR-039"
+   ],
+   "argv": [
+    "$OPS",
+    "named",
+    "$SRC",
+    "9+3",
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DIR-039"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-DIR-039"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "dirhdr:/:0",
+    "inode_number=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-DIR-039"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "dirent:/a",
+    "inode_number=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-DIR-039"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "dirent:/b",
+    "inode_number=2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-DIR-039"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "dirent:/c",
+    "inode_number=3"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-DIR-039": "gives the entries the header's number and those behind it, in order: each number is wrong; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat"
+ }
+}

@@ -1,0 +1,66 @@
+{
+ "slug": "squashfs-sb-061",
+ "purpose": "SQUASHFS-SB-061: Image cut off before the final superblock write (gensquashfs or tar2sqfs): valid magic, version, block size and compressor id, but inodes 0, no_ids 0, fragments 0, root_inode 0, bytes_used 96 and all six table starts all-ones",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "gensquashfs",
+   "--block-size",
+   "4096",
+   "--pack-dir",
+   "$SRC",
+   "--compressor",
+   "gzip",
+   "--no-pad",
+   "$IMG"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-SB-061"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "10000",
+    "--stream",
+    "1"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-SB-061"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "sb",
+    "inodes=0",
+    "fragments=0",
+    "flags=592",
+    "no_ids=0",
+    "root_inode=0",
+    "bytes_used=96",
+    "id_table_start=18446744073709551615",
+    "inode_table_start=18446744073709551615",
+    "directory_table_start=18446744073709551615",
+    "fragment_table_start=18446744073709551615"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-SB-061": "takes the empty superblock for an empty volume: goes on where the mount must fail; no reader is named: there is no superblock of the volume to find"
+ }
+}

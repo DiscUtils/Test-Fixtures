@@ -1,0 +1,111 @@
+{
+ "slug": "squashfs-dir-041",
+ "purpose": "SQUASHFS-DIR-041: Directory inode start_block beyond the directory table, or offset 8192 or more (reader-only field-edit)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DIR-041"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/a",
+    "$SRC/b"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DIR-041"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/z",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/z",
+    "--size",
+    "60",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DIR-041"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a/f1",
+    "--size",
+    "60",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DIR-041"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-DIR-041"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/a",
+    "offset=8192"
+   ]
+  }
+ ],
+ "content": {
+  "/z": [
+   {
+    "offset": 0,
+    "length": 60,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/z"
+   }
+  ],
+  "/a/f1": null
+ },
+ "shows": {
+  "SQUASHFS-DIR-041": "reads the first metadata block, or its start, in place of the one that is not there: another folder's entries"
+ }
+}

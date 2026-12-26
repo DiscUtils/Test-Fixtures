@@ -1,0 +1,141 @@
+{
+ "slug": "squashfs-dup-022",
+ "purpose": "SQUASHFS-DUP-022: One stored block used both as a fragment block and as another file's data block (libsquashfs deduplicates a data block against a fragment block)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "gensquashfs",
+   "-D",
+   "$SRC",
+   "--block-size",
+   "4096",
+   "--compressor",
+   "gzip",
+   "$IMG"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DUP-022"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "2048",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-022"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b",
+    "--size",
+    "2048",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-022"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/c",
+    "--size",
+    "100",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-022"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/d",
+    "4096",
+    "0=1:0:2048:a",
+    "2048=1:0:2048:b"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 2048,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 2048,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/b"
+   }
+  ],
+  "/c": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/c"
+   }
+  ],
+  "/d": [
+   {
+    "offset": 0,
+    "length": 2048,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/a"
+   },
+   {
+    "offset": 2048,
+    "length": 2048,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/b",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-DUP-022": "looks for each file's blocks behind those of the file before: other bytes"
+ }
+}

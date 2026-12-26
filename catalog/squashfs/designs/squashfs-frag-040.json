@@ -1,0 +1,92 @@
+{
+ "slug": "squashfs-frag-040",
+ "purpose": "SQUASHFS-FRAG-040: ALWAYS_FRAG (bit 5) clear, yet a file larger than one block stores its tail in a fragment, beside a file of the same size whose tail is a short last data block",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-action",
+   "tailend@name(big)"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-FRAG-040"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "132072",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FRAG-040"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/other",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/other",
+    "--size",
+    "132072",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FRAG-040"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "content": {
+  "/big": [
+   {
+    "offset": 0,
+    "length": 132072,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/big"
+   }
+  ],
+  "/other": [
+   {
+    "offset": 0,
+    "length": 132072,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/other"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-FRAG-040": "expects every tail in one place, all in fragments or all in blocks: one of the two files is wrong"
+ }
+}

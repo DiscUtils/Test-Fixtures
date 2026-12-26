@@ -1,0 +1,106 @@
+{
+ "slug": "squashfs-comp-017",
+ "purpose": "SQUASHFS-COMP-017: zstd options block: 4-byte compression_level (default 15), written only when the level is not 15; mksquashfs also accepts negative levels, gensquashfs level range unobserved; kernel zstd parses no options [-1]",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-comp",
+   "zstd",
+   "-Xcompression-level",
+   "-1"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-COMP-017"
+   ],
+   "argv": [
+    "$OPS",
+    "named",
+    "$SRC",
+    "9+3",
+    "e{00..39}"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "300000",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/small",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small",
+    "--size",
+    "1000",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-017"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "content": {
+  "/big": [
+   {
+    "offset": 0,
+    "length": 300000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/big"
+   }
+  ],
+  "/small": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/small"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-COMP-017": "knows options for xz and lz4 only: refuses the volume"
+ }
+}

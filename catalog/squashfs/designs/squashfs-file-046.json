@@ -1,0 +1,113 @@
+{
+ "slug": "squashfs-file-046",
+ "purpose": "SQUASHFS-FILE-046: Basic regular file whose first block lies below 2^32 and whose further blocks lie behind it",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-no-fragments",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-FILE-046"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "4096",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FILE-046"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/z",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/z",
+    "--size",
+    "12288",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FILE-046"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-FILE-046"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "gap",
+    "4192",
+    "4294959008"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/z": [
+   {
+    "offset": 0,
+    "length": 12288,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/z"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-FILE-046": "adds up the places of the blocks in 32 bits: from the second block on other bytes"
+ }
+}

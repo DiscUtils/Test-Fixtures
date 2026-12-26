@@ -1,0 +1,107 @@
+{
+ "slug": "squashfs-export-018",
+ "purpose": "SQUASHFS-EXPORT-018: Export-enabled image whose file inode stores an inode_number larger than superblock.inodes: the export lookup of that number is outside the table (table has inodes entries) while a path lookup still works",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-exports",
+   "-noI"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-EXPORT-018"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "300",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-EXPORT-018"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b",
+    "--size",
+    "400",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-EXPORT-018"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-EXPORT-018"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/a",
+    "inode_number=100"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 400,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/b"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-EXPORT-018": "holds the inode's number against the count: the file fails"
+ }
+}

@@ -1,0 +1,115 @@
+{
+ "slug": "squashfs-inv-inode-004",
+ "purpose": "Break of SQUASHFS-INV-INODE-004 (The guid index of every inode is below the superblock no_ids (it indexes the id table)): set inode:/f guid=4. the index is a few above the count, not 65535",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-b",
+   "4096",
+   "-p",
+   "z x user.marker=seen"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-INV-INODE-004"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "300",
+    "0=2:17:300:f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-INODE-004"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/z",
+    "32600",
+    "0=2:17:32600:z"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-INODE-004"
+   ],
+   "argv": [
+    "chown",
+    "-h",
+    "1000:1000",
+    "$SRC/z"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-INODE-004"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-INV-INODE-004"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/f",
+    "guid=4"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f",
+    "at": 17
+   }
+  ],
+  "/z": [
+   {
+    "offset": 0,
+    "length": 32600,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/z",
+    "at": 17
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-INV-INODE-004": "reads on behind the id table: the group of f is a number made of an attribute's record"
+ }
+}

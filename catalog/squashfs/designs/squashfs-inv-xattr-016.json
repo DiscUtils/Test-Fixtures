@@ -1,0 +1,89 @@
+{
+ "slug": "squashfs-inv-xattr-016",
+ "purpose": "Break of SQUASHFS-INV-XATTR-016 (Each xattr id table index entry locates a valid metadata block (header and stream inside the image, uncompressed length 8192 except the last) holding 512 squashfs_xattr_id entries (8192/16); entry n covers ids 512n to 512n+511): set meta:xattr:0 header=0x9ff0",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-pf",
+   "$SRC/pf",
+   "-e",
+   "pf"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-INV-XATTR-016"
+   ],
+   "argv": [
+    "$OPS",
+    "numbered",
+    "$SRC",
+    "001",
+    "520",
+    "f{n}",
+    ""
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-XATTR-016"
+   ],
+   "argv": [
+    "$OPS",
+    "series",
+    "$SRC/pf",
+    "001",
+    "520",
+    "f{n} x user.id={n}"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-XATTR-016"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-INV-XATTR-016"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "meta:xattr:0",
+    "header=0x9ff0"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-INV-XATTR-016": "puts the blocks one after the other: the lists from 511 on are each the next one"
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/f520\"",
+   "reason": "the dump's parser puts the table's blocks one after the other, and finds no entry for the last list"
+  }
+ ]
+}

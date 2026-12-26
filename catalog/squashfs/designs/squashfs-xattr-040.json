@@ -1,0 +1,92 @@
+{
+ "slug": "squashfs-xattr-040",
+ "purpose": "SQUASHFS-XATTR-040: superblock NO_XATTRS flag set although a valid xattr table exists (reader ignores flag)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-xattrs"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-XATTR-040"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-XATTR-040"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.a",
+    "-v",
+    "0x31",
+    "$SRC/f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-XATTR-040"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-XATTR-040"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "sb",
+    "flags=704"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-XATTR-040": "goes by the flag: gives no attributes"
+ }
+}

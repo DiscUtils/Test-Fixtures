@@ -1,0 +1,87 @@
+{
+ "slug": "squashfs-file-023",
+ "purpose": "SQUASHFS-FILE-023: Compressed block one byte smaller than block_size (largest size a writer keeps compressed) next to an incompressible block stored uncompressed",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-b",
+   "4096",
+   "-comp",
+   "gzip"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-FILE-023"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "8192",
+    "0=1:0:2000:f",
+    "2000=00*55",
+    "2055=1:2055:2041:f",
+    "4096=1:0:4096:random-f023b-4096"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FILE-023"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 2000,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/f"
+   },
+   {
+    "offset": 2000,
+    "length": 55,
+    "kind": "other",
+    "what": "the byte 0x00, repeated",
+    "byte": 0
+   },
+   {
+    "offset": 2055,
+    "length": 2041,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/f"
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/random-f023b-4096",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-FILE-023": "takes no block for compressed: gives the stored bytes, one too few"
+ }
+}

@@ -1,0 +1,129 @@
+{
+ "slug": "squashfs-inv-data-008-b1",
+ "purpose": "Break of SQUASHFS-INV-DATA-008 (The block list holds floor(file_size/block_size) words when the inode has a fragment and ceil(file_size/block_size) when it has none (0xFFFFFFFF); a zero-length file has none; the list lies wholly inside the inode table stream, directly after the fixed part of the inode. Exception: the extended inode that gensquashfs writes for an all-zero nosparse file whose fragment block was dropped holds one surplus block word 0 although it has a fragment (SQUASHFS-FRAG-043)): set inode:/f file_size=0x7fffffffffffffff. the largest size that is no negative number",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-008"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "8192",
+    "0=2:17:8192:f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-008"
+   ],
+   "argv": [
+    "$OPS",
+    "links",
+    "$SRC/f",
+    "$SRC/f2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-008"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/g",
+    "300",
+    "0=2:17:300:g"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-008"
+   ],
+   "argv": [
+    "chmod",
+    "0400",
+    "$SRC/g"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-008"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-INV-DATA-008"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/f",
+    "file_size=0x7fffffffffffffff"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 8192,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f",
+    "at": 17
+   }
+  ],
+  "/g": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/g",
+    "at": 17
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-INV-DATA-008": "judged: no reader is named: who works the number of blocks out with signed numbers gets a negative one, and an empty file; Linux gives an error and none of the data"
+ },
+ "accepted": [
+  {
+   "text": "\"view\": \"present\", \"dump\": \"no inode of this path or number\"",
+   "reason": "the dump's parser gives no record of an inode that the break makes unreadable"
+  }
+ ]
+}

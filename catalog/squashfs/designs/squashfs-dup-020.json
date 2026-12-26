@@ -1,0 +1,98 @@
+{
+ "slug": "squashfs-dup-020",
+ "purpose": "SQUASHFS-DUP-020: two files of different length share start_block and an identical block list, the short last block of both being a hole",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DUP-020"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/a",
+    "4196",
+    "0=1:0:4096:a",
+    "4096=00*100"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-020"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/b",
+    "4296",
+    "0=1:0:4096:a",
+    "4096=00*200"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-020"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/zz",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/zz",
+    "--size",
+    "4096",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-020"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-DUP-020": "looks for each file's blocks behind those of the file before: other bytes"
+ },
+ "content": {
+  "/b": [
+   {
+    "offset": 0,
+    "length": 4296,
+    "kind": "other",
+    "what": "the bytes that the writer was given",
+    "sha256": "dd4ac49a0860f0962188f6bebd3f6f93c010c697d28c26ab33be5cf32ea56670"
+   }
+  ],
+  "/a": [
+   {
+    "offset": 0,
+    "length": 4196,
+    "kind": "other",
+    "what": "the bytes that the writer was given",
+    "sha256": "b8692d8cfd2625278618628454a3954b877a5c26dc6cfa35e1c00dc2c520ffcc"
+   }
+  ]
+ }
+}

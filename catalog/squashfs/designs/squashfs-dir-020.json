@@ -1,0 +1,72 @@
+{
+ "slug": "squashfs-dir-020",
+ "purpose": "SQUASHFS-DIR-020: Entry type field 8 or above (extended type number) in an entry: readdir refuses it (reader-only, no writer)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DIR-020"
+   ],
+   "argv": [
+    "$OPS",
+    "files",
+    "$SRC",
+    "780a",
+    "a.txt"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DIR-020"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-DIR-020"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "dirent:/a.txt",
+    "type=8"
+   ]
+  }
+ ],
+ "content": {
+  "/a.txt": null
+ },
+ "shows": {
+  "SQUASHFS-DIR-020": "lists an entry of a type that does not exist"
+ },
+ "accepted": [
+  {
+   "text": "\"fact\": \"entry\", \"view\": \"not shown\", \"dump\": \"present\"",
+   "reason": "the driver ends the listing at the entry it does not take, and gives no name behind it"
+  }
+ ]
+}

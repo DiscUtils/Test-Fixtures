@@ -1,0 +1,85 @@
+{
+ "slug": "squashfs-xattr-077",
+ "purpose": "SQUASHFS-XATTR-077: Set with the same name twice (duplicate keys; getxattr returns the first)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-xattrs-add",
+   "user.aa=v1",
+   "-xattrs-add",
+   "user.ab=v2"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-XATTR-077"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-XATTR-077"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-XATTR-077"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "xattr:/:1",
+    "name=24929"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-XATTR-077": "gives the last of two values of one name, where the driver gives the first"
+ }
+}

@@ -1,0 +1,135 @@
+{
+ "slug": "squashfs-no-sparse",
+ "purpose": "One disk for 3 cases, each in the folder /cases/<ID>: zeros that are stored",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-no-sparse"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-SPARSE-013"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/cases/SQUASHFS-SPARSE-013"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SPARSE-014"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/cases/SQUASHFS-SPARSE-014"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SPARSE-017"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/cases/SQUASHFS-SPARSE-017"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SPARSE-013"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/cases/SQUASHFS-SPARSE-013/zt.bin",
+    "1000",
+    "0=00*1000"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SPARSE-014"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/cases/SQUASHFS-SPARSE-014/z",
+    "131072",
+    "0=00*131072"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SPARSE-017"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/cases/SQUASHFS-SPARSE-017/z",
+    "131172",
+    "0=2:0:131072:cases/SQUASHFS-SPARSE-017/z",
+    "131072=00*100"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SPARSE-013",
+    "SQUASHFS-SPARSE-014",
+    "SQUASHFS-SPARSE-017"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-SPARSE-013": "takes the fragment block for one that is stored as it is: other bytes than zeros",
+  "SQUASHFS-SPARSE-014": "takes the block for one that is stored as it is: other bytes than zeros",
+  "SQUASHFS-SPARSE-017": "expects each tail in a fragment: the end of the file is missing"
+ },
+ "content": {
+  "/cases/SQUASHFS-SPARSE-013/zt.bin": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "zero"
+   }
+  ],
+  "/cases/SQUASHFS-SPARSE-014/z": [
+   {
+    "offset": 0,
+    "length": 131072,
+    "kind": "zero"
+   }
+  ],
+  "/cases/SQUASHFS-SPARSE-017/z": [
+   {
+    "offset": 0,
+    "length": 131072,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/cases/SQUASHFS-SPARSE-017/z"
+   },
+   {
+    "offset": 131072,
+    "length": 100,
+    "kind": "zero"
+   }
+  ]
+ }
+}

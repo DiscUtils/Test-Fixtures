@@ -1,0 +1,75 @@
+{
+ "slug": "squashfs-sparse-004",
+ "purpose": "SQUASHFS-SPARSE-004: Extended regular file with sparse larger than file_size or inconsistent with the block list (reader-only; only st_blocks changes)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-SPARSE-004"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/s6.bin",
+    "24576",
+    "0=1:0:4096:s6.bin",
+    "8192=1:0:4096:random-s2-131072",
+    "20480=1:0:4096:random-s5-131072"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SPARSE-004"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-SPARSE-004"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/s6.bin",
+    "sparse=1572864"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-SPARSE-004": "leaves the sparse bytes out of the size: the file is empty"
+ },
+ "content": {
+  "/s6.bin": [
+   {
+    "offset": 0,
+    "length": 24576,
+    "kind": "other",
+    "what": "the bytes that the writer was given",
+    "sha256": "b71a3ae0bf79e3298f215dda6515a13605fda50a196a215d34bbfb4e0d6bf233"
+   }
+  ]
+ }
+}

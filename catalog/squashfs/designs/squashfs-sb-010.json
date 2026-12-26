@@ -1,0 +1,135 @@
+{
+ "slug": "squashfs-sb-010",
+ "purpose": "SQUASHFS-SB-010: flags bit 4 (NO_FRAG, mask 16) set: no fragments: tails stay in full blocks, fragments=0; fragment_table_start is the current write position with mksquashfs/sqfstar (not -1), -1 with gensquashfs/tar2sqfs; SQUASHFS-SB-053: fragments=0 but export table present (and xattr optional): directory_table is bounded by lookup_table[0] because the fragment step is skipped; export index must end at id_table[0]",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-no-fragments"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-SB-010",
+    "SQUASHFS-SB-053"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/d"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-010",
+    "SQUASHFS-SB-053"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-010",
+    "SQUASHFS-SB-053"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b",
+    "--size",
+    "200",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-010",
+    "SQUASHFS-SB-053"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/d/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/c",
+    "--size",
+    "300",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-010",
+    "SQUASHFS-SB-053"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 200,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/b"
+   }
+  ],
+  "/d/c": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/d/c"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-SB-010": "expects each tail in a fragment: the end of the file is missing",
+  "SQUASHFS-SB-053": "takes the sentinel for a place: refuses the volume"
+ }
+}

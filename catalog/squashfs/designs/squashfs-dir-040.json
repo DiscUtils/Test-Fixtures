@@ -1,0 +1,128 @@
+{
+ "slug": "squashfs-dir-040",
+ "purpose": "SQUASHFS-DIR-040: Directory cycle: an entry refers to an ancestor directory inode (reader-only field-edit)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DIR-040"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/a",
+    "$SRC/b"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DIR-040"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/z",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/z",
+    "--size",
+    "60",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DIR-040"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a/f1",
+    "--size",
+    "60",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DIR-040"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-DIR-040"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "dirent:/a/f1",
+    "offset=128",
+    "inode_number=3",
+    "type=1"
+   ]
+  }
+ ],
+ "content": {
+  "/z": [
+   {
+    "offset": 0,
+    "length": 60,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/z"
+   }
+  ],
+  "/a/f1": [
+   {
+    "offset": 0,
+    "length": 60,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a/f1"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-DIR-040": "walks into the folder above for ever; no reader is named: the walk is the user's; one folder read once is the same in every reader"
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/a/f1\", \"fact\": \"entry\"",
+   "reason": "unsquashfs stops at a folder that is in itself, so the dump ends there"
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "slug": "squashfs-xattr-006",
+ "purpose": "SQUASHFS-XATTR-006: entry type with a bit outside prefix mask and OOL (e.g. 0x200): reader ignores entry as unrecognised in list; get compares prefix = type&0xff (reader-only)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noX",
+   "-xattrs-add",
+   "user.test=value"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-XATTR-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-XATTR-006"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-XATTR-006"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "xattr:/:0",
+    "type=512"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-XATTR-006": "looks at the prefix alone: lists an attribute that the driver leaves out"
+ },
+ "accepted": [
+  {
+   "text": "\"fact\": \"xattrs\", \"view\": []",
+   "reason": "Linux leaves an attribute of an unknown type out of the list; the dump has all that is stored"
+  }
+ ]
+}

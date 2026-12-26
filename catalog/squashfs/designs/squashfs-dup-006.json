@@ -1,0 +1,123 @@
+{
+ "slug": "squashfs-dup-006",
+ "purpose": "SQUASHFS-DUP-006: Three or more files sharing the same blocks, one inode each",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-b",
+   "4096",
+   "-comp",
+   "gzip"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DUP-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--size",
+    "12288",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-006"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$SRC/a.bin",
+    "$SRC/b.bin"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-006"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$SRC/a.bin",
+    "$SRC/c.bin"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/zz",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/zz",
+    "--size",
+    "24576",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-006"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "content": {
+  "/a.bin": [
+   {
+    "offset": 0,
+    "length": 12288,
+    "kind": "other",
+    "what": "the bytes that the writer was given",
+    "sha256": "0f062e8194cec5954577278b3ed11b85897a6f13544d984f78f5c033f2791b4d"
+   }
+  ],
+  "/b.bin": [
+   {
+    "offset": 0,
+    "length": 12288,
+    "kind": "other",
+    "what": "the bytes that the writer was given",
+    "sha256": "0f062e8194cec5954577278b3ed11b85897a6f13544d984f78f5c033f2791b4d"
+   }
+  ],
+  "/c.bin": [
+   {
+    "offset": 0,
+    "length": 12288,
+    "kind": "other",
+    "what": "the bytes that the writer was given",
+    "sha256": "0f062e8194cec5954577278b3ed11b85897a6f13544d984f78f5c033f2791b4d"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-DUP-006": "looks for each file's blocks behind those of the file before: the later copies read other bytes"
+ }
+}

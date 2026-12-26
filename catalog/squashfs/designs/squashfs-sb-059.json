@@ -1,0 +1,59 @@
+{
+ "slug": "squashfs-sb-059",
+ "purpose": "SQUASHFS-SB-059: Streamed image without padding (-stream -nopad): the real superblock follows the last table directly, at file offset bytes_used",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "sh",
+   "-c",
+   "mksquashfs \"$SRC\" - -mkfs-time 1700000000 -stream -nopad > \"$IMG\""
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-SB-059"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "5316",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-059"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 5316,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/f"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-SB-059": "a streamed image: byte 0 has only the placeholder magic 0x53515348, and the superblock is the last 96 bytes of the disk, directly behind the tables at byte 5536 (its bytes_used). Linux looks only at byte 0 and refuses. The mistake is a volume that opens without the file or with other content; a reader that takes the superblock from the end, as unsquashfs 4.7.5 does, and gives the true file is right too"
+ }
+}

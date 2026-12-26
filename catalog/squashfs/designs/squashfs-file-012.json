@@ -1,0 +1,175 @@
+{
+ "slug": "squashfs-file-012",
+ "purpose": "SQUASHFS-FILE-012: Extended regular file with start_block above 2^32 (data beyond 4 GiB in the image); SQUASHFS-FILE-032: Extended (type 9) file inode because the file's data starts at or past 4 GiB (start_block >= 2^32); a basic inode's u32 start_block cannot address it; SQUASHFS-FRAG-028: fragment start_block above 4 GiB (64-bit); SQUASHFS-SB-046: bytes_used above 2^32 (image larger than 4 GiB): the 64-bit bytes_used at offset 40 carries a value whose high dword is nonzero",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-FILE-012",
+    "SQUASHFS-FILE-032",
+    "SQUASHFS-FRAG-028",
+    "SQUASHFS-SB-046"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "16384",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FILE-012",
+    "SQUASHFS-FILE-032",
+    "SQUASHFS-FRAG-028",
+    "SQUASHFS-SB-046"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/m",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/m",
+    "--size",
+    "8192",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FILE-012",
+    "SQUASHFS-FILE-032",
+    "SQUASHFS-FRAG-028",
+    "SQUASHFS-SB-046"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/t",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/t",
+    "--size",
+    "100",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FILE-012",
+    "SQUASHFS-FILE-032",
+    "SQUASHFS-FRAG-028",
+    "SQUASHFS-SB-046"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k",
+    "-v",
+    "0x76",
+    "$SRC/m"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-FILE-012",
+    "SQUASHFS-FILE-032",
+    "SQUASHFS-FRAG-028",
+    "SQUASHFS-SB-046"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-FILE-012",
+    "SQUASHFS-FILE-032",
+    "SQUASHFS-FRAG-028",
+    "SQUASHFS-SB-046"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "gap",
+    "16480",
+    "4294950912"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 16384,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/m": [
+   {
+    "offset": 0,
+    "length": 8192,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/m"
+   }
+  ],
+  "/t": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/t"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-FILE-012": "keeps 32 bits of the place: another file's data",
+  "SQUASHFS-FILE-032": "keeps 32 bits of the place: another file's data",
+  "SQUASHFS-FRAG-028": "keeps 32 bits of the fragment block's place: other bytes",
+  "SQUASHFS-SB-046": "keeps 32 bits of bytes_used: every table lies behind it, and the mount fails"
+ }
+}

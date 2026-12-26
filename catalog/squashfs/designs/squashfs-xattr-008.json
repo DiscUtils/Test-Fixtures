@@ -1,0 +1,87 @@
+{
+ "slug": "squashfs-xattr-008",
+ "purpose": "SQUASHFS-XATTR-008: xattr name of length 0 after the prefix (entry size 0)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noX",
+   "-xattrs-add",
+   "user.test=value"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-XATTR-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-XATTR-008"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-XATTR-008"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "xattr:/:0",
+    "size=0",
+    "name=9"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-XATTR-008": "no reader is named, and one that refuses it or leaves it out does what Linux does"
+ },
+ "accepted": [
+  {
+   "text": "reader word of SQUASHFS-XATTR-008: error-on-access",
+   "reason": "the list gives the bare prefix, and the VFS above the driver refuses to be asked for it"
+  }
+ ]
+}

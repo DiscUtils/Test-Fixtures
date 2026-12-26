@@ -1,0 +1,110 @@
+{
+ "slug": "squashfs-inv-directory-001",
+ "purpose": "Break of SQUASHFS-INV-DIRECTORY-001 (A directory header's count field plus one is at most 256 (SQUASHFS_DIR_COUNT): a run holds 1 to 256 entries, so the stored count is at most 255.): set dirhdr:/d:0 count=256",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-INV-DIRECTORY-001"
+   ],
+   "argv": [
+    "$OPS",
+    "folders",
+    "$SRC/d"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DIRECTORY-001"
+   ],
+   "argv": [
+    "$OPS",
+    "numbered",
+    "$SRC/d",
+    "100",
+    "30",
+    "n{n}-of-the-long-list",
+    "@20+3"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DIRECTORY-001"
+   ],
+   "argv": [
+    "$OPS",
+    "folders",
+    "$SRC/e"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DIRECTORY-001"
+   ],
+   "argv": [
+    "$OPS",
+    "numbered",
+    "$SRC/e",
+    "200",
+    "280",
+    "n{n}-of-the-long-list",
+    "@20+3"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DIRECTORY-001"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-INV-DIRECTORY-001"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "dirhdr:/d:0",
+    "count=256"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-INV-DIRECTORY-001": "reads 257 entries where 30 are: what follows is taken apart as names of d"
+ },
+ "accepted": [
+  {
+   "text": "reader word of SQUASHFS-INV-DIRECTORY-001: warn-continue",
+   "reason": "Linux logs the fault and goes on: what the call gave before it is all that the user gets"
+  },
+  {
+   "text": "content of /d/",
+   "reason": "the listing no longer gives this name"
+  }
+ ]
+}

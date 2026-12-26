@@ -1,0 +1,107 @@
+{
+ "slug": "squashfs-dup-019",
+ "purpose": "SQUASHFS-DUP-019: reader-only: two file inodes with partially overlapping fragment ranges in one fragment block",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noX",
+   "-noId"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DUP-019"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "1000",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-019"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b",
+    "--size",
+    "1000",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-019"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-DUP-019"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/b",
+    "offset=500"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "other",
+    "what": "the bytes that the writer was given",
+    "sha256": "6014287bb53d40e740e065603a1ff3199ce18c7b8be85bd28811ef072b4a0b61"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-DUP-019": "looks for each tail behind the tail before: other bytes"
+ }
+}

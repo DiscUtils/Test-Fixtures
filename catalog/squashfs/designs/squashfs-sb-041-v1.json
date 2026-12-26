@@ -1,0 +1,91 @@
+{
+ "slug": "squashfs-sb-041-v1",
+ "purpose": "SQUASHFS-SB-041: Flags bit 8 and 9 (xattr bits) set or clear against the xattr_id_table_start sentinel (meaning belongs to xattr; kernel ignores these bits)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-SB-041"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-041"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k",
+    "-v",
+    "0x76",
+    "$SRC/a"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-041"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-SB-041"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "sb",
+    "flags=704"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-SB-041": "goes by the flags: the attributes are missing; where bit 8 is set alone and there is no table, nobody goes wrong"
+ }
+}

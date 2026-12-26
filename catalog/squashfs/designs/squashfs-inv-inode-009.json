@@ -1,0 +1,91 @@
+{
+ "slug": "squashfs-inv-inode-009",
+ "purpose": "Break of SQUASHFS-INV-INODE-009 (Exactly symlink_size target bytes follow a symlink inode's fixed part (not NUL-terminated, may cross a metadata block), and the extended symlink adds a 4-byte xattr index directly after them): set inode:/l symlink_size=3",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-p",
+   "l x trusted.a=value"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-INV-INODE-009"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "-n",
+    "abcdef",
+    "$SRC/l"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-INODE-009"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "100",
+    "0=2:17:100:f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-INODE-009"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-INV-INODE-009"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/l",
+    "symlink_size=3"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f",
+    "at": 17
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-INV-INODE-009": "gives the target abc, and no attributes"
+ }
+}

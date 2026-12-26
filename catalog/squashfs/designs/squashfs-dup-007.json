@@ -1,0 +1,116 @@
+{
+ "slug": "squashfs-dup-007",
+ "purpose": "SQUASHFS-DUP-007: Duplicate pair where one inode is basic and the other extended, blocks shared",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-b",
+   "4096",
+   "-xattrs"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DUP-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--size",
+    "12288",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-007"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$SRC/a.bin",
+    "$SRC/b.bin"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k",
+    "-v",
+    "0x76",
+    "$SRC/b.bin"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/zz",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/zz",
+    "--size",
+    "12288",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DUP-007"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "content": {
+  "/a.bin": [
+   {
+    "offset": 0,
+    "length": 12288,
+    "kind": "other",
+    "what": "the bytes that the writer was given",
+    "sha256": "0f062e8194cec5954577278b3ed11b85897a6f13544d984f78f5c033f2791b4d"
+   }
+  ],
+  "/b.bin": [
+   {
+    "offset": 0,
+    "length": 12288,
+    "kind": "other",
+    "what": "the bytes that the writer was given",
+    "sha256": "0f062e8194cec5954577278b3ed11b85897a6f13544d984f78f5c033f2791b4d"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-DUP-007": "knows the basic types only: one of the two files fails"
+ }
+}

@@ -1,0 +1,143 @@
+{
+ "slug": "squashfs-sb-017",
+ "purpose": "SQUASHFS-SB-017: flags bit 2 (SQUASHFS_CHECK, mask 0x0004) set: the checkdata bit of format 3.x, unused in 4.0 (past form: squashfs-tools 3.x); the kernel ignores it",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-SB-017"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/d"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b",
+    "--size",
+    "200",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/d/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/c",
+    "--size",
+    "300",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SB-017"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-SB-017"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "sb",
+    "flags=196"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 200,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/b"
+   }
+  ],
+  "/d/c": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/d/c"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-SB-017": "takes a flag that is not used for damage: refuses the volume"
+ }
+}

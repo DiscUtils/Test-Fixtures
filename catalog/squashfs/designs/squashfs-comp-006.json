@@ -1,0 +1,91 @@
+{
+ "slug": "squashfs-comp-006",
+ "purpose": "SQUASHFS-COMP-006: superblock compression_id=2 (LZMA): lzma-alone streams; squashfs-tools-ng writes it, mksquashfs writes it when built with LZMA_XZ_SUPPORT=1, and the kernel v7.3 has no lzma decoder and refuses the mount",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "gensquashfs",
+   "-D",
+   "$SRC",
+   "-c",
+   "lzma",
+   "$IMG"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-COMP-006"
+   ],
+   "argv": [
+    "$OPS",
+    "named",
+    "$SRC",
+    "9+3",
+    "e{00..39}"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "300000",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/small",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small",
+    "--size",
+    "1000",
+    "--stream",
+    "2"
+   ]
+  }
+ ],
+ "content": {
+  "/big": [
+   {
+    "offset": 0,
+    "length": 300000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/big"
+   }
+  ],
+  "/small": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/small"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-COMP-006": "a compressor that Linux does not have: Linux refuses; no reader is named"
+ }
+}

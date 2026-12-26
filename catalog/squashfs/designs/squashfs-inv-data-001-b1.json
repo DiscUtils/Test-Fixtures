@@ -1,0 +1,102 @@
+{
+ "slug": "squashfs-inv-data-001-b1",
+ "purpose": "Break of SQUASHFS-INV-DATA-001 (Every block-list word of a file has a stored size above 0 (or the whole word is 0 for a hole), no larger than block_size, and the block (start_block plus the stored sizes before it, plus its own) lies below bytes_used): set inode:/f block_list[0]=0x01002000. block size 4096, the word says 8192",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-001"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "12288",
+    "0=2:17:12288:f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-001"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/g",
+    "8192",
+    "0=2:17:8192:g"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-INV-DATA-001"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-INV-DATA-001"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/f",
+    "block_list[0]=0x01002000"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 12288,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f",
+    "at": 17
+   }
+  ],
+  "/g": [
+   {
+    "offset": 0,
+    "length": 8192,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/g",
+    "at": 17
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-INV-DATA-001": "takes the 8192 stored bytes of the first block: the second and third block are read 4096 bytes too far, the end from g"
+ }
+}

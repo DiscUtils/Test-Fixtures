@@ -1,0 +1,60 @@
+{
+ "slug": "squashfs-symlink-016",
+ "purpose": "SQUASHFS-SYMLINK-016: symlink target with a NUL inside the stored byte count (reader-only)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-SYMLINK-016"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "-n",
+    "abcdef",
+    "$SRC/l"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-SYMLINK-016"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-SYMLINK-016"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/l",
+    "symlink=hex:616200646566"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-SYMLINK-016": "gives the bytes behind the 0 byte too, which the driver does not"
+ }
+}

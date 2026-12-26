@@ -1,0 +1,109 @@
+{
+ "slug": "squashfs-comp-005",
+ "purpose": "SQUASHFS-COMP-005: superblock compression_id=6 (ZSTD), data and metadata blocks compressed with it (mksquashfs -comp zstd); SQUASHFS-COMP-007: SQUASHFS_COMP_OPT flag (bit 10) clear: no options block; data starts at byte 96; the kernel uses decompressor defaults (xz dict_size = max(block_size, 8192)). Reached by default options, or by passing the default values (gzip level 9 window 15)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-comp",
+   "zstd"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-COMP-005",
+    "SQUASHFS-COMP-007"
+   ],
+   "argv": [
+    "$OPS",
+    "named",
+    "$SRC",
+    "9+3",
+    "e{00..39}"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-005",
+    "SQUASHFS-COMP-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "300000",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-005",
+    "SQUASHFS-COMP-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/small",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small",
+    "--size",
+    "1000",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-COMP-005",
+    "SQUASHFS-COMP-007"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "content": {
+  "/big": [
+   {
+    "offset": 0,
+    "length": 300000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/big"
+   }
+  ],
+  "/small": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/small"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-COMP-005": "numbers the compressors without a gap for lzma: 6 is unknown, and the mount fails",
+  "SQUASHFS-COMP-007": "reads options at byte 96 all the same: takes the first data for them and refuses"
+ }
+}
