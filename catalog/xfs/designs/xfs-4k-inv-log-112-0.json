@@ -1,0 +1,232 @@
+{
+ "slug": "xfs-4k-inv-log-112-0",
+ "purpose": "Break 0 of XFS-INV-LOG-112. The volume breaks this rule: An inode log item that logs the data fork root (ILOG_DBROOT) belongs to an inode whose data fork format takes a root: BTREE, or META_BTREE of metatype rtrmap or rtrefcount.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-l",
+   "size=64m",
+   "-m",
+   "uuid=5f3b1c2a-0d4e-4a6b-9c11-d67650000bb5",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INV-LOG-112": "One that checks nothing: /cases/XFS-INV-LOG-112/f has other bytes, all zeros; right is a refusal of the volume"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-INV-LOG-112"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/company",
+    "$MOUNT/company/many"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/one",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/one",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/two",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/two",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/same",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/same",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/one",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/new",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/new",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/new"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-INV-LOG-112/f"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write-direct",
+    "$MOUNT/cases/XFS-INV-LOG-112/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INV-LOG-112/f",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096,40960:4096,49152:4096,57344:4096,65536:4096,73728:4096,81920:4096,90112:4096,98304:4096,106496:4096,114688:4096,122880:4096,131072:4096,139264:4096,147456:4096,155648:4096,163840:4096,172032:4096,180224:4096,188416:4096,196608:4096,204800:4096,212992:4096,221184:4096,229376:4096,237568:4096,245760:4096,253952:4096,262144:4096,270336:4096,278528:4096,286720:4096,294912:4096,303104:4096,311296:4096,319488:4096,327680:4096,335872:4096,344064:4096,352256:4096,360448:4096,368640:4096,376832:4096,385024:4096,393216:4096,401408:4096,409600:4096,417792:4096,425984:4096,434176:4096,442368:4096,450560:4096,458752:4096,466944:4096,475136:4096,483328:4096,491520:4096,499712:4096,507904:4096,516096:4096,524288:4096,532480:4096,540672:4096,548864:4096,557056:4096,565248:4096,573440:4096,581632:4096,589824:4096,598016:4096,606208:4096,614400:4096,622592:4096,630784:4096,638976:4096,647168:4096,655360:4096,663552:4096,671744:4096,679936:4096,688128:4096,696320:4096,704512:4096,712704:4096,720896:4096,729088:4096,737280:4096,745472:4096,753664:4096,761856:4096,770048:4096,778240:4096,786432:4096,794624:4096,802816:4096,811008:4096,819200:4096,827392:4096,835584:4096,843776:4096,851968:4096,860160:4096,868352:4096,876544:4096,884736:4096,892928:4096,901120:4096,909312:4096,917504:4096,925696:4096,933888:4096,942080:4096,950272:4096,958464:4096,966656:4096,974848:4096,983040:4096,991232:4096,999424:4096,1007616:4096,1015808:4096,1024000:4096,1032192:4096,1040384:4096,1048576:4096,1056768:4096,1064960:4096,1073152:4096,1081344:4096,1089536:4096,1097728:4096,1105920:4096,1114112:4096,1122304:4096,1130496:4096,1138688:4096,1146880:4096,1155072:4096,1163264:4096,1171456:4096,1179648:4096,1187840:4096,1196032:4096,1204224:4096,1212416:4096,1220608:4096,1228800:4096,1236992:4096,1245184:4096,1253376:4096,1261568:4096,1269760:4096,1277952:4096,1286144:4096,1294336:4096,1302528:4096,1310720:4096,1318912:4096,1327104:4096,1335296:4096,1343488:4096,1351680:4096,1359872:4096,1368064:4096,1376256:4096,1384448:4096,1392640:4096,1400832:4096,1409024:4096,1417216:4096,1425408:4096,1433600:4096,1441792:4096,1449984:4096,1458176:4096,1466368:4096,1474560:4096,1482752:4096,1490944:4096,1499136:4096,1507328:4096,1515520:4096,1523712:4096,1531904:4096,1540096:4096,1548288:4096,1556480:4096,1564672:4096,1572864:4096,1581056:4096,1589248:4096,1597440:4096,1605632:4096,1613824:4096,1622016:4096,1630208:4096"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-INV-LOG-112/f"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/many",
+    "--count",
+    "20",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/many",
+    "--size",
+    "100",
+    "--prefix",
+    "m"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/many/m19"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/two",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "crash": "shutdown-logflush"
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-INV-LOG-112"
+   ],
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 33188], [1, 5, \"<B\", 3]], \"nth\": -1, \"region\": 1, \"off\": 5, \"size\": 1, \"value\": 2}], \"crc\": \"recompute\"}",
+    "$IMG"
+   ]
+  }
+ ],
+ "damage_after_replay": {
+  "refused": true,
+  "lines": [
+   "Filesystem has been shut down due to log error (",
+   "log mount/recovery failed: error -117",
+   "log mount failed"
+  ],
+  "reason": "The break: the replay refuses the log, so no mount but one without a replay opens the volume."
+ },
+ "accepted": [
+  {
+   "text": "content of /cases/XFS-INV-LOG-112/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  },
+  {
+   "text": "content of /company/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  }
+ ]
+}

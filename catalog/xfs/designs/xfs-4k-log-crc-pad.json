@@ -1,0 +1,97 @@
+{
+ "slug": "xfs-4k-log-crc-pad",
+ "purpose": "A dirty log whose only record has its checksum over 324 header bytes, the size an older 32-bit writer used, instead of 328. The record moves a file's blocks.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-7898ef09de6d",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "log-crc-pad",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-037": "[log-crc-328] computes the checksum over 328 header bytes only, takes the record for damaged and drops it: the file's data stays at offset 0; right is offset 16384, zeros before it"
+ },
+ "content": {
+  "/cases/XFS-LOG-037/s": [
+   {
+    "offset": 0,
+    "length": 16384,
+    "kind": "zero"
+   },
+   {
+    "offset": 16384,
+    "length": 8192,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-037/s",
+    "at": 0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-037"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-037"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-037"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-037/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-037/s",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-037"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "24576",
+    "$MOUNT/cases/XFS-LOG-037/s"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-037"
+   ],
+   "argv": [
+    "$EDIT",
+    "log-append",
+    "[{\"ops\":[{\"tid\":1,\"flags\":1,\"res2\":0},{\"tid\":1,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,2]}},{\"tid\":1,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,1,\"ino('/cases/XFS-LOG-037/s')\",\"start('/cases/XFS-LOG-037/s',0)\",0,2,2]}},{\"tid\":1,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,2,\"ino('/cases/XFS-LOG-037/s')\",\"start('/cases/XFS-LOG-037/s',0)\",4,2,1]}},{\"tid\":1,\"flags\":2,\"res2\":0}],\"crc\":\"other\"}]"
+   ]
+  }
+ ]
+}

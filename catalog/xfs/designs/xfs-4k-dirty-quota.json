@@ -1,0 +1,532 @@
+{
+ "slug": "xfs-4k-dirty-quota",
+ "purpose": "A volume with user, group and project quota cut off with a dirty log: dquot items and dquot buffers of all three types, inode buffers of unlinked files, a running timer and one dquot on the disk that is newer than its item.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-c075ba5cdfef",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-quota",
+   "-K"
+  ],
+  "mount": [
+   "uquota",
+   "gquota",
+   "pquota"
+  ]
+ },
+ "shows": {
+  "XFS-LOG-061": "[no-replay] does not replay: subject stays with owner and group 0; right is 4000 for both and project 4000",
+  "XFS-LOG-082": "[no-replay] does not replay: the owner of subject stays 0; right is 1100",
+  "XFS-LOG-149": "[no-replay] does not replay: the owner of subject stays 0; right is 1300, and the folder held is empty",
+  "XFS-LOG-152": "[no-replay] does not replay: the owner of subject stays 0; right is 1234",
+  "XFS-LOG-153": "[no-replay] does not replay: the project of subject stays 0; right is 3456",
+  "XFS-LOG-154": "[no-replay] does not replay: the group of subject stays 0; right is 2345",
+  "XFS-LOG-232": "[no-replay] does not replay: the owner of subject stays 0; right is 5000",
+  "XFS-LOG-257": "nothing differs: the files have their owners either way; a reader of the quota that applies the logged dquot over the newer one on the disk reports two files for user 1000 where the dquot says one",
+  "XFS-QUOTA-053": "[no-replay] does not replay: the owner of subject stays 0; right is 40000"
+ },
+ "damage_after_replay": {
+  "refused": false,
+  "lines": [
+   "user quota id 1000 has bcount 1, expected 3",
+   "user quota id 1000 has icount 1, expected 2"
+  ],
+  "reason": "the case XFS-LOG-257: the record of user 1000 on the disk is given a newer sequence number than its log item, so recovery leaves it with the counts of one file"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-061"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "uquota,gquota,pquota",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061",
+    "XFS-LOG-082",
+    "XFS-LOG-149",
+    "XFS-LOG-152",
+    "XFS-LOG-153",
+    "XFS-LOG-154",
+    "XFS-LOG-232",
+    "XFS-LOG-257",
+    "XFS-QUOTA-053"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-061",
+    "$MOUNT/cases/XFS-LOG-082",
+    "$MOUNT/cases/XFS-LOG-149",
+    "$MOUNT/cases/XFS-LOG-152",
+    "$MOUNT/cases/XFS-LOG-153",
+    "$MOUNT/cases/XFS-LOG-154",
+    "$MOUNT/cases/XFS-LOG-232",
+    "$MOUNT/cases/XFS-LOG-257",
+    "$MOUNT/cases/XFS-QUOTA-053"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-061/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-061/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-082"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-082/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-082/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-149"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-149/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-149/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-152"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-152/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-152/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-153"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-153/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-153/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-154"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-154/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-154/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-232"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-232/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-232/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-257"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-257/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-257/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-053"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-053/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-053/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-257"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-257/first",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-257/first",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-257"
+   ],
+   "argv": [
+    "chown",
+    "1000",
+    "$MOUNT/cases/XFS-LOG-257/first"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-053"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-053/second",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-053/second",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-149"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-LOG-149/held"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-149"
+   ],
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/cases/XFS-LOG-149/held",
+    "--count",
+    "65"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-149"
+   ],
+   "argv": [
+    "chown",
+    "1300:1300",
+    "$MOUNT/cases/XFS-LOG-149/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-149"
+   ],
+   "argv": [
+    "xfs_io",
+    "-r",
+    "-c",
+    "chproj 1300",
+    "$MOUNT/cases/XFS-LOG-149/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061"
+   ],
+   "argv": [
+    "chown",
+    "4000:4000",
+    "$MOUNT/cases/XFS-LOG-061/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061"
+   ],
+   "argv": [
+    "xfs_io",
+    "-r",
+    "-c",
+    "chproj 4000",
+    "$MOUNT/cases/XFS-LOG-061/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-082"
+   ],
+   "argv": [
+    "chown",
+    "1100",
+    "$MOUNT/cases/XFS-LOG-082/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-152"
+   ],
+   "argv": [
+    "chown",
+    "1234",
+    "$MOUNT/cases/XFS-LOG-152/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-153"
+   ],
+   "argv": [
+    "xfs_io",
+    "-r",
+    "-c",
+    "chproj 3456",
+    "$MOUNT/cases/XFS-LOG-153/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-154"
+   ],
+   "argv": [
+    "chown",
+    ":2345",
+    "$MOUNT/cases/XFS-LOG-154/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-232"
+   ],
+   "argv": [
+    "chown",
+    "5000",
+    "$MOUNT/cases/XFS-LOG-232/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-232"
+   ],
+   "argv": [
+    "xfs_quota",
+    "-x",
+    "-c",
+    "limit -u bsoft=4k 5000",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-257"
+   ],
+   "argv": [
+    "chown",
+    "1000",
+    "$MOUNT/cases/XFS-LOG-257/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-053"
+   ],
+   "argv": [
+    "chown",
+    "40000",
+    "$MOUNT/cases/XFS-QUOTA-053/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-053"
+   ],
+   "argv": [
+    "chown",
+    "5",
+    "$MOUNT/cases/XFS-QUOTA-053/second"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-061",
+    "XFS-LOG-082",
+    "XFS-LOG-149",
+    "XFS-LOG-152",
+    "XFS-LOG-153",
+    "XFS-LOG-154",
+    "XFS-LOG-232",
+    "XFS-LOG-257",
+    "XFS-QUOTA-053"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-061",
+    "XFS-LOG-082",
+    "XFS-LOG-149",
+    "XFS-LOG-152",
+    "XFS-LOG-153",
+    "XFS-LOG-154",
+    "XFS-LOG-232",
+    "XFS-LOG-257",
+    "XFS-QUOTA-053"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-257"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:1000",
+    "--crc",
+    "recompute",
+    "lsn=0x7FFFFFFF00000000"
+   ],
+   "where": "host"
+  }
+ ]
+}

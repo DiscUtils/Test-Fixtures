@@ -1,0 +1,114 @@
+{
+ "slug": "xfs-4k-quota-rt",
+ "purpose": "User quota on a volume with a realtime device: one user with realtime limits, realtime blocks in use and a running realtime timer.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-3ec671e2ddac",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-r",
+   "rtdev=$IMG1,rgsize=16m",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "quota-rt",
+   "-K"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb",
+   "uquota"
+  ],
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "96M"
+   }
+  ]
+ },
+ "shows": {
+  "XFS-QUOTA-027": "[quota-no-realtime] leaves out the realtime space: right are the use and the limits of realtime blocks and their timer"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-QUOTA-027"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-QUOTA-027"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-027"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-QUOTA-027"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-027"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-027/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-027/subject",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-027"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-QUOTA-027/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-027"
+   ],
+   "argv": [
+    "chown",
+    "1000",
+    "$MOUNT/cases/XFS-QUOTA-027/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-027"
+   ],
+   "argv": [
+    "xfs_quota",
+    "-x",
+    "-c",
+    "limit -u rtbsoft=4k rtbhard=1m 1000",
+    "$MOUNT"
+   ]
+  }
+ ]
+}

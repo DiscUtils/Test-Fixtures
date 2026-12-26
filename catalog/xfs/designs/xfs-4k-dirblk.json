@@ -1,0 +1,186 @@
+{
+ "slug": "xfs-4k-dirblk",
+ "purpose": "Directory blocks of two file system blocks: folders in block form filled past the first file system block, and a folder in node form with a free block.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-e8a86abc8991",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=8192,version=2,ftype=1,parent=1",
+   "-L",
+   "dirblk",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-DIR-021": "[dirblk-is-block] a reader that reads only the first file system block of the folder block: the entries behind byte 4096 are missing",
+  "XFS-DIR-022": "[dirblk-is-block] a reader that takes the block, and the area its checksum covers, as 4096 bytes: the checksum fails or entries are missing",
+  "XFS-DIR-100": "[dirblk-is-block] a reader that takes a folder block as one file system block: half of the names of every data block are missing",
+  "XFS-SB-054": "[dirblk-is-block@XFS-DIR-021] subject is a plain file; a reader that ignores sb_dirblklog fails on the folders of the other cases; right are the files as the view has them",
+  "XFS-DIR-102": "[dirblk-is-block] a reader that takes a folder block as one file system block: half of the names of every data block are missing, and the counts at the end of the leaf block are not found"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-DIR-021",
+    "XFS-DIR-022",
+    "XFS-DIR-100",
+    "XFS-SB-054"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-DIR-021",
+    "$MOUNT/cases/XFS-DIR-022",
+    "$MOUNT/cases/XFS-DIR-100",
+    "$MOUNT/cases/XFS-SB-054"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-021"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-021/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-021"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-DIR-021/subject",
+    "--count",
+    "120",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-DIR-021/subject",
+    "--prefix",
+    "entry_",
+    "--name-len",
+    "30"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-022"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-022/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-022"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-DIR-022/subject",
+    "--count",
+    "120",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-DIR-022/subject",
+    "--prefix",
+    "entry_",
+    "--name-len",
+    "30"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-100"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-100/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-100"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-DIR-100/subject",
+    "--count",
+    "1200",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-DIR-100/subject",
+    "--prefix",
+    "entry_",
+    "--name-len",
+    "100"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-054"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-054/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-054/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-102"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-DIR-102/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-102"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-DIR-102/subject",
+    "--count",
+    "400",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-DIR-102/subject",
+    "--prefix",
+    "file_",
+    "--name-len",
+    "20"
+   ]
+  }
+ ]
+}

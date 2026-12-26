@@ -1,0 +1,137 @@
+{
+ "slug": "xfs-4k-sector4k",
+ "purpose": "4096-byte sectors for data and log: the allocation group headers, the free list and the log records are laid out by sector.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-18425a23074f",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=4096",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "sector4k",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-AG-004": "[list-sector-512] looks for the group headers at bytes 512, 1024 and 1536 of a group and finds no magic; right are 4096, 8192 and 12288",
+  "XFS-AG-019": "nothing differs for the files: a checker or writer that takes the free list for 119 slots rejects or wraps the ring at the wrong place; right are 1015 slots",
+  "XFS-LOG-003": "the log is clean; a reader that takes log records as padded to 512 bytes does not find the unmount record and takes the log for dirty; right are the files as the view has them",
+  "XFS-SB-041": "plain read: a reader that checks the superblock checksum over 512 bytes rejects the volume; right is the whole 4096-byte sector",
+  "XFS-SB-063": "plain read: a reader that takes the checksum over the used part of the superblock only rejects it; right is the whole sector, zeros behind the fields included",
+  "XFS-LOG-135": "the log is clean; a reader that steps through the log in units of 512 bytes takes the padding of the first record for damage; right are the files as the view has them"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-AG-004",
+    "XFS-AG-019",
+    "XFS-LOG-003",
+    "XFS-SB-041",
+    "XFS-SB-063",
+    "XFS-LOG-135"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-AG-004",
+    "$MOUNT/cases/XFS-AG-019",
+    "$MOUNT/cases/XFS-LOG-003",
+    "$MOUNT/cases/XFS-SB-041",
+    "$MOUNT/cases/XFS-SB-063"
+   ]
+  },
+  {
+   "case": [
+    "XFS-AG-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-AG-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-AG-004/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-AG-019"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-AG-019/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-AG-019/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-003/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-041"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-041/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-041/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-063"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-063/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-063/subject",
+    "--size",
+    "8192"
+   ]
+  }
+ ]
+}

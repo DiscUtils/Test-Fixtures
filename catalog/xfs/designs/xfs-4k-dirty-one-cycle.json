@@ -1,0 +1,859 @@
+{
+ "slug": "xfs-4k-dirty-one-cycle",
+ "purpose": "A small log (2001 blocks) filled once, its last record ending exactly at the end, then cut off: every block of the log carries the same cycle and the head is at block 0.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-a31c20568512",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=2001b,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-one-cy",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-018": "[log-two-cycles] finds no change of cycle in the log and takes it for empty or clean: the folder's files made since the last freeze are missing and the subject keeps its old mode; right is the view, with the log replayed"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "wsync",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-018"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-018/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-018/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-LOG-018/churn"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-LOG-018/churn-target"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-LOG-018/churn-target",
+    "$MOUNT/cases/XFS-LOG-018/churn",
+    "--count",
+    "200"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "$FSOP",
+    "unlink-many",
+    "$MOUNT/cases/XFS-LOG-018/churn",
+    "--count",
+    "200"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-LOG-018/churn-target",
+    "$MOUNT/cases/XFS-LOG-018/churn",
+    "--count",
+    "200"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "$FSOP",
+    "unlink-many",
+    "$MOUNT/cases/XFS-LOG-018/churn",
+    "--count",
+    "200"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-LOG-018/churn-target",
+    "$MOUNT/cases/XFS-LOG-018/churn",
+    "--count",
+    "30"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "$FSOP",
+    "unlink-many",
+    "$MOUNT/cases/XFS-LOG-018/churn",
+    "--count",
+    "30"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-LOG-018/folder"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-LOG-018/folder",
+    "--count",
+    "115",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-LOG-018/folder"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.odd",
+    "-v",
+    "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+    "$MOUNT/cases/XFS-LOG-018/churn-target"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/XFS-LOG-018/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-018"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-018"
+   ]
+  }
+ ]
+}

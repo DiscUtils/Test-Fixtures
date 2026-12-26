@@ -1,0 +1,129 @@
+{
+ "slug": "xfs-4k-extlog",
+ "purpose": "A clean log on a device of its own beside a realtime device: sb_logstart 0, a data device without a log, file data on the third disk.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "log",
+    "size": "64M"
+   },
+   {
+    "role": "realtime",
+    "size": "64M"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-0000000000e1,metadir=1",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512",
+   "-l",
+   "logdev=$IMG1,size=64m,version=2",
+   "-r",
+   "rtdev=$IMG2,rgsize=16m",
+   "-n",
+   "size=4096,ftype=1,parent=1",
+   "-L",
+   "extlog",
+   "-K"
+  ],
+  "mount": [
+   "logdev=/dev/vdb",
+   "rtdev=/dev/vdc"
+  ]
+ },
+ "shows": {
+  "XFS-LOG-002": "[state-in-data] looks for the log in the data device and finds no record; right is a clean log on its own device",
+  "XFS-LOG-106": "[state-in-data] looks for the log in the data device and finds no record; right is a clean log on its own device"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-002",
+    "XFS-LOG-106"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-002",
+    "$MOUNT/cases/XFS-LOG-106"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-002/subject",
+    "--ranges",
+    "0:40960"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-106"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-106/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-106/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-106"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-LOG-106/realtime"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-106"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +r",
+    "$MOUNT/cases/XFS-LOG-106/realtime"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-106"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-106/realtime",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-106/realtime",
+    "--ranges",
+    "0:81920"
+   ]
+  }
+ ]
+}

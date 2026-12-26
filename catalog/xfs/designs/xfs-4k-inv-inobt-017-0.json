@@ -1,0 +1,62 @@
+{
+ "slug": "xfs-4k-inv-inobt-017-0",
+ "purpose": "Break 0 of XFS-INV-INOBT-017. The volume breaks this rule: An inode number stored in a directory entry (or a parent field) names an inode of an inobt record that is backed by blocks: the inode's group of 4 is not a hole (its ir_holemask bit is clear) in a sparse inode chunk, and the inode is allocated.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-m",
+   "finobt=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-755217743f05",
+   "-n",
+   "parent=0",
+   "-l",
+   "size=16m",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INV-INOBT-017": "[without inode.free] does not make this check: /f has the type 'other' for 'file', and the content 'None' for '988d9619f6d3138485c9a203'; right is what Linux returns, which reports nothing"
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "6"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-INV-INOBT-017"
+   ],
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"ed\": \"r=short(0,agi(0).get(20,4)); o=56; assert r.get(60,2)==0, r.get(60,2); r.w(60,2,0xff00); r.w(62,1,32); r.w(63,1,r.get(63,1)-32); a=agi(0); a.w(16,4,a.get(16,4)-32); a.w(28,4,a.get(28,4)-32); s=sb(0); s.w(128,8,s.get(128,8)-32); s.w(136,8,s.get(136,8)-32)\"}, {\"ed\": \"r=short(0,agi(0).get(20,4)); i=I('/'); assert i.get(5,1)==1, i.get(5,1); assert i.get(i.D+19,1)==1, i.get(i.D,32); i.w(i.D+24,4,r.get(56,4)+32)\"}], \"crc\": \"recompute\"}",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "\"path\": \"/f\"",
+   "reason": "the break: the dump reads on where Linux, and the right reader, stop"
+  },
+  {
+   "text": "\"path\": \"<131>\"",
+   "reason": "the break: the dump reads on where Linux, and the right reader, stop"
+  },
+  {
+   "text": "reader word of XFS-INV-INOBT-017: reads-as-valid",
+   "reason": "the break: what the pinned kernel or checker answers to this image"
+  }
+ ]
+}

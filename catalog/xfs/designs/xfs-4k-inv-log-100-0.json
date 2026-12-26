@@ -1,0 +1,431 @@
+{
+ "slug": "xfs-4k-inv-log-100-0",
+ "purpose": "Break 0 of XFS-INV-LOG-100. The volume breaks this rule: An XMI whose xmi_flags has XFS_EXCHMAPS_SET_SIZES (1<<1) has xmi_isize1 and xmi_isize2 non-negative as int64.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-i",
+   "exchange=1",
+   "-l",
+   "size=64m",
+   "-m",
+   "uuid=5f3b1c2a-0d4e-4a6b-9c11-6c3f4a3193f0",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INV-LOG-100": "[without log.xmi-extent] does not make this check: /f has other bytes and 9223372036854775808 for 16384 bytes in size; /g has other bytes; right is a refusal of the volume"
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--ranges",
+    "0:16384"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "fsync",
+    "$MOUNT/f"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/g",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/g",
+    "--ranges",
+    "0:16384"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "fsync",
+    "$MOUNT/g"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/company"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/company/c0",
+    "$MOUNT/company/c1",
+    "$MOUNT/company/c2",
+    "$MOUNT/company/c3",
+    "$MOUNT/company/c4"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/c0",
+    "--count",
+    "40",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/c0",
+    "--size",
+    "100",
+    "--prefix",
+    "n0"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/c1",
+    "--count",
+    "40",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/c1",
+    "--size",
+    "100",
+    "--prefix",
+    "n1"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/c2",
+    "--count",
+    "40",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/c2",
+    "--size",
+    "100",
+    "--prefix",
+    "n2"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/c3",
+    "--count",
+    "40",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/c3",
+    "--size",
+    "100",
+    "--prefix",
+    "n3"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/c4",
+    "--count",
+    "40",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/c4",
+    "--size",
+    "100",
+    "--prefix",
+    "n4"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write-direct",
+    "$MOUNT/company/c1/extents",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/c1/extents",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write-direct",
+    "$MOUNT/company/c2/tree",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/c2/tree",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096,40960:4096,49152:4096,57344:4096,65536:4096,73728:4096,81920:4096,90112:4096,98304:4096,106496:4096,114688:4096,122880:4096,131072:4096,139264:4096,147456:4096,155648:4096,163840:4096,172032:4096,180224:4096,188416:4096,196608:4096,204800:4096,212992:4096,221184:4096,229376:4096,237568:4096"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/company/block"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "$MOUNT/company/c0/n000",
+    "$MOUNT/company/c1/n100",
+    "$MOUNT/company/c2/n200",
+    "$MOUNT/company/c3/n300",
+    "$MOUNT/company/c4/n400",
+    "$MOUNT/company/c0/n001",
+    "$MOUNT/company/c1/n101",
+    "$MOUNT/company/c2/n201",
+    "$MOUNT/company/c3/n301",
+    "$MOUNT/company/c4/n401",
+    "$MOUNT/company/c0/n002",
+    "$MOUNT/company/c1/n102",
+    "$MOUNT/company/c2/n202",
+    "$MOUNT/company/c3/n302",
+    "$MOUNT/company/c4/n402",
+    "$MOUNT/company/c0/n003",
+    "$MOUNT/company/c1/n103",
+    "$MOUNT/company/c2/n203",
+    "$MOUNT/company/c3/n303",
+    "$MOUNT/company/c4/n403",
+    "$MOUNT/company/c0/n004",
+    "$MOUNT/company/c1/n104",
+    "$MOUNT/company/c2/n204",
+    "$MOUNT/company/c3/n304",
+    "$MOUNT/company/c4/n404",
+    "$MOUNT/company/c0/n005",
+    "$MOUNT/company/c1/n105",
+    "$MOUNT/company/c2/n205",
+    "$MOUNT/company/c3/n305",
+    "$MOUNT/company/c4/n405",
+    "$MOUNT/company/c0/n006",
+    "$MOUNT/company/c1/n106",
+    "$MOUNT/company/c2/n206",
+    "$MOUNT/company/c3/n306",
+    "$MOUNT/company/c4/n406",
+    "$MOUNT/company/c0/n007",
+    "$MOUNT/company/c1/n107",
+    "$MOUNT/company/c2/n207",
+    "$MOUNT/company/c3/n307",
+    "$MOUNT/company/c4/n407",
+    "$MOUNT/company/c0/n008",
+    "$MOUNT/company/c1/n108",
+    "$MOUNT/company/c2/n208",
+    "$MOUNT/company/c3/n308",
+    "$MOUNT/company/c4/n408",
+    "$MOUNT/company/c0/n009",
+    "$MOUNT/company/c1/n109",
+    "$MOUNT/company/c2/n209",
+    "$MOUNT/company/c3/n309",
+    "$MOUNT/company/c4/n409",
+    "$MOUNT/company/c0/n010",
+    "$MOUNT/company/c1/n110",
+    "$MOUNT/company/c2/n210",
+    "$MOUNT/company/c3/n310",
+    "$MOUNT/company/c4/n410",
+    "$MOUNT/company/c0/n011",
+    "$MOUNT/company/c1/n111",
+    "$MOUNT/company/c2/n211",
+    "$MOUNT/company/c3/n311",
+    "$MOUNT/company/c4/n411",
+    "$MOUNT/company/block"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "c1/n103",
+    "$MOUNT/company/short"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "$MOUNT/company/long"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.k0",
+    "-v",
+    "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "$MOUNT/company/c0/n001"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.k1",
+    "-v",
+    "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+    "$MOUNT/company/c0/n001"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.k2",
+    "-v",
+    "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+    "$MOUNT/company/c0/n001"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.k3",
+    "-v",
+    "3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+    "$MOUNT/company/c0/n001"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.k4",
+    "-v",
+    "4444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+    "$MOUNT/company/c0/n001"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/c0/marker",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/c0/marker",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/c1/marker",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/c1/marker",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/c2/marker",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/c2/marker",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/c3/marker",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/c3/marker",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/company/c0/marker",
+    "$MOUNT/company/c1/marker",
+    "$MOUNT/company/c2/marker",
+    "$MOUNT/company/c3/marker"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-INV-LOG-100"
+   ],
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"append\": [[[\"<H\", 4680, \"<H\", 1, \"<I\", 0, \"<Q\", 1, \"<Q\", \"/f.ino\", \"<Q\", \"/g.ino\", \"<I\", \"/f.gen\", \"<I\", \"/g.gen\", \"<Q\", 0, \"<Q\", 0, \"<Q\", 1, \"<Q\", 0, \"<Q\", \"/f.size\", \"<Q\", \"/g.size\"]]]}, {\"item\": \"XMI\", \"region\": 0, \"off\": 64, \"size\": 8, \"value\": 2, \"order\": \"le\"}, {\"item\": \"XMI\", \"region\": 0, \"off\": 72, \"size\": 8, \"value\": 9223372036854775808, \"order\": \"le\"}], \"crc\": \"recompute\"}",
+    "$IMG"
+   ]
+  }
+ ],
+ "damage_after_replay": {
+  "refused": true,
+  "lines": [
+   "Internal error xfs_exchmaps_recover_work",
+   "Call Trace:",
+   "Corruption detected. Unmount and run xfs_repair",
+   "Failed to recover intents",
+   "Filesystem has been shut down due to log error (",
+   "log mount finish failed"
+  ],
+  "reason": "The break: the replay refuses the log, so no mount but one without a replay opens the volume."
+ }
+}

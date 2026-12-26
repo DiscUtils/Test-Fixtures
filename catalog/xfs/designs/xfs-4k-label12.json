@@ -1,0 +1,97 @@
+{
+ "slug": "xfs-4k-label12",
+ "purpose": "A label that fills its 12 bytes with no NUL and holds non-ASCII and control bytes, and no limit on the space for inodes.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-ae700cefb797",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=0,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "caf\u00e9\u0001\u007f\u00e4bcd",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-SB-048": "expects a NUL inside the 12 bytes and reads on into the next field, or cuts the last byte; right are all 12 bytes",
+  "XFS-SB-051": "takes a limit of 0 percent as no room for inodes and rejects every inode; right is no limit, and the files read",
+  "XFS-SB-076": "decodes the label as ASCII, or drops or replaces the control bytes; right are the raw bytes as stored"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-SB-048",
+    "XFS-SB-051",
+    "XFS-SB-076"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-048",
+    "$MOUNT/cases/XFS-SB-051",
+    "$MOUNT/cases/XFS-SB-076"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-048"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-048/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-048/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-051"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-051/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-051/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-076"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-076/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-076/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  }
+ ]
+}

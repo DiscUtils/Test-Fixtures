@@ -1,0 +1,148 @@
+{
+ "slug": "xfs-4k-v4-bits",
+ "purpose": "A version 4 volume with the feature bits that the plain one has off or on the other way: stripe alignment, 4096-byte sectors, 16-bit project ids and file types in directory entries.",
+ "configuration": {
+  "size": "600M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-fa738561c8da",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=4096",
+   "-d",
+   "su=64k,sw=2",
+   "-i",
+   "align=1,projid32bit=0,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=0",
+   "-n",
+   "size=4096,version=2,ftype=1",
+   "-L",
+   "v4-bits",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-SB-007": "a writer that ignores the stripe unit allocates unaligned, and a reader that refuses a version 4 volume with the alignment bit loses the file; right are the files as the view has them",
+  "XFS-SB-009": "[list-sector-512] looks for the group headers at bytes 512, 1024 and 1536 of a group and finds none; right are 4096, 8192 and 12288",
+  "XFS-SB-014": "nothing differs: without PROJID32 the high half of the project id is 0, so a reader that joins the halves gets 4321 too; a writer would accept an id above 65535",
+  "XFS-SB-015": "[no-ftype] does not skip the type byte after each name: it reads the next entry one byte early and gets wrong inode numbers or names; right is a file, a folder and a symbolic link"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-SB-007",
+    "XFS-SB-009",
+    "XFS-SB-014",
+    "XFS-SB-015"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-007",
+    "$MOUNT/cases/XFS-SB-009",
+    "$MOUNT/cases/XFS-SB-014",
+    "$MOUNT/cases/XFS-SB-015"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-007/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-007/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-009/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-014"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-014/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-014/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-014"
+   ],
+   "argv": [
+    "xfs_io",
+    "-r",
+    "-c",
+    "chproj 4321",
+    "$MOUNT/cases/XFS-SB-014/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-015"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-015/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-015"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-SB-015/folder"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-015"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "subject",
+    "$MOUNT/cases/XFS-SB-015/link"
+   ]
+  }
+ ]
+}

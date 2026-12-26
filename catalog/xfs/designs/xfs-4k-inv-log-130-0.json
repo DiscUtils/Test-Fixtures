@@ -1,0 +1,228 @@
+{
+ "slug": "xfs-4k-inv-log-130-0",
+ "purpose": "Break 0 of XFS-INV-LOG-130. The volume breaks this rule: A log that holds records keeps a non-zero cycle number in its first basic block: a log whose block 0 holds cycle 0 is read as totally zeroed, so the committed transactions after the tail are not replayed.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-l",
+   "size=64m",
+   "-m",
+   "uuid=5f3b1c2a-0d4e-4a6b-9c11-7a45e008ae2b",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INV-LOG-130": "One that does not see it, where Linux does, shows: /cases/XFS-INV-LOG-130 has the size '6' for '15'; /cases/XFS-INV-LOG-130/f is missing (29 paths in all); right is a refusal of the volume"
+ },
+ "refuses": true,
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-INV-LOG-130"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/company",
+    "$MOUNT/company/many"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/one",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/one",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/two",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/two",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/same",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/same",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/one",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/new",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/new",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/new"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INV-LOG-130/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INV-LOG-130/f",
+    "--size",
+    "6"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-INV-LOG-130/f"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/many",
+    "--count",
+    "20",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/many",
+    "--size",
+    "100",
+    "--prefix",
+    "m"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/many/m19"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/two",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "crash": "shutdown-logflush"
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-INV-LOG-130"
+   ],
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"rec\": 0, \"zero\": 1}], \"crc\": \"recompute\"}",
+    "$IMG"
+   ]
+  }
+ ],
+ "damage_after_replay": {
+  "refused": true,
+  "lines": [
+   "totally zeroed log",
+   "Corruption warning: Metadata has LSN (1:26) ahead of current LSN (1:0). Please unmount and run xfs_repair (>= v4.3) to resolve.",
+   "log mount/recovery failed: error -22",
+   "log mount failed"
+  ],
+  "reason": "The break: the replay refuses the log, so no mount but one without a replay opens the volume."
+ },
+ "accepted": [
+  {
+   "text": "content of /cases/XFS-INV-LOG-130/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  },
+  {
+   "text": "content of /company/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  }
+ ]
+}

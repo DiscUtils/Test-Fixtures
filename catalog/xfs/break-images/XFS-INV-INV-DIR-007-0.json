@@ -1,0 +1,19 @@
+{
+ "edits": [
+  {
+   "ed": "b=O('dir block /bd@0',fpos(abmap(I('/bd'),0,'D')),bs,4); t=rd(b.pos,bs); p,q=(t.index(b'file-with-longname-'+n)-9 for n in (b'10',b'11')); x,y=b.get(p,8),b.get(q,8); b.w(p,8,y,stale=1); b.w(q,8,x,stale=1)"
+  }
+ ],
+ "base": {
+  "mkfs": "-m crc=1 -l size=64m",
+  "size": "300m",
+  "steps": "mkdir bd; for i in $(seq 10 30); do xfs_io -f -c \"pwrite 0 600\" bd/file-with-longname-$i; done",
+  "end": "umount"
+ },
+ "accepted": [
+  {
+   "text": "wrong checksum at /cases/XFS-INV-INV-DIR-007/bd: xfs:crc.bad dir",
+   "reason": "The break: the content was changed under the old checksum."
+  }
+ ]
+}

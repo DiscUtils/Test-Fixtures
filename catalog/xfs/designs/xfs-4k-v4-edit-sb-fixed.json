@@ -1,0 +1,73 @@
+{
+ "slug": "xfs-4k-v4-edit-sb-fixed",
+ "purpose": "A version 4 superblock with the quota bit set and no quota inodes, which xfs_repair turns off.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-f2d620dff567",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "attr=2,projid32bit=1,size=512",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1",
+   "-L",
+   "v4-edit-sb-f",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-SB-005": "a reader that takes the bit for quota inodes that must be there fails, since sb_qflags is 0 and there are none; right are the files as the view has them"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-SB-005"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-005"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-005/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-SB-005"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:0",
+    "--crc",
+    "recompute",
+    "+100:2=sb_versionnum|0x40"
+   ]
+  }
+ ]
+}

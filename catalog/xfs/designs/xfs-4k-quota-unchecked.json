@@ -1,0 +1,97 @@
+{
+ "slug": "xfs-4k-quota-unchecked",
+ "purpose": "User quota accounting on, with enforcement and the checked bit clear, as a crash in the first quotacheck leaves it: the next mount with quota recounts and writes.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-759b977dd579",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "quota-unchec",
+   "-K"
+  ],
+  "mount": [
+   "uquota"
+  ]
+ },
+ "shows": {
+  "XFS-QUOTA-009": "nothing differs: the files read the same; a tool that takes the counters as checked, or a writer that sets the flags without recounting, is wrong"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-QUOTA-009"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-QUOTA-009"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-009/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-009"
+   ],
+   "argv": [
+    "chown",
+    "1000",
+    "$MOUNT/cases/XFS-QUOTA-009/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-009"
+   ],
+   "argv": [
+    "xfs_quota",
+    "-x",
+    "-c",
+    "limit -u bsoft=1m bhard=2m 1000",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-009"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:0",
+    "--crc",
+    "recompute",
+    "qflags=1"
+   ],
+   "where": "host"
+  }
+ ]
+}

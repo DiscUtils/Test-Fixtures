@@ -1,0 +1,70 @@
+{
+ "slug": "xfs-4k-log-append-efi-none",
+ "purpose": "A dirty log whose only transaction holds an extent free intent without an extent.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-0000000000a3,metadir=1",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512",
+   "-l",
+   "internal=1,version=2,size=64m",
+   "-n",
+   "size=4096,ftype=1,parent=1",
+   "-L",
+   "efi-none",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-219": "[log-empty-free] a reader that expects at least one extent fails at the replay and shows nothing; right are the files as the view has them"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-219"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-219"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-219"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-219/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-219/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-219"
+   ],
+   "argv": [
+    "$EDIT",
+    "log-append",
+    "[{\"tid\": 1, \"items\": [[{\"le\": \"HHIQ\", \"v\": [\"0x1236\", 1, 0, 777]}]]}]"
+   ]
+  }
+ ]
+}

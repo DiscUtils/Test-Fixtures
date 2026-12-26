@@ -1,0 +1,108 @@
+{
+ "slug": "xfs-4k-log-append-untyped",
+ "purpose": "A dirty log with a buffer item that names no buffer type. The driver warns, replays it without a check of the block, and replays the transaction after it.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-b165b0eb34a4",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "app-untyped",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-171": "[no-replay] skips the logged block of no known kind: the file t keeps its data at offset 0; right is offset 16384 in t, and the link l unchanged"
+ },
+ "content": {
+  "/cases/XFS-LOG-171/t": [
+   {
+    "offset": 0,
+    "length": 16384,
+    "kind": "zero"
+   },
+   {
+    "offset": 16384,
+    "length": 8192,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-171/t",
+    "at": 0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-171"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-171"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-171"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+    "$MOUNT/cases/XFS-LOG-171/l"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-171"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-171/t",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-171/t",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-171"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "24576",
+    "$MOUNT/cases/XFS-LOG-171/t"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-171"
+   ],
+   "argv": [
+    "$EDIT",
+    "log-append",
+    "[{\"ops\":[{\"tid\":1,\"flags\":1,\"res2\":0},{\"tid\":1,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,2]}},{\"tid\":1,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHHHqII\",\"v\":[4668,2,0,8,\"(((start('/cases/XFS-LOG-171/l',0)>>15)*19200+(start('/cases/XFS-LOG-171/l',0)&32767))*8)\",1,2]}},{\"tid\":1,\"flags\":0,\"res2\":0,\"data\":{\"hex\":\"6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f\"}},{\"tid\":1,\"flags\":2,\"res2\":0}]},{\"ops\":[{\"tid\":2,\"flags\":1,\"res2\":0},{\"tid\":2,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,2]}},{\"tid\":2,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,5,\"ino('/cases/XFS-LOG-171/t')\",\"start('/cases/XFS-LOG-171/t',0)\",0,2,2]}},{\"tid\":2,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,6,\"ino('/cases/XFS-LOG-171/t')\",\"start('/cases/XFS-LOG-171/t',0)\",4,2,1]}},{\"tid\":2,\"flags\":2,\"res2\":0}]}]"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "slug": "xfs-4k-fresh",
+ "purpose": "A volume as mkfs.xfs leaves it, never mounted read-write: the first log record, inodes that were never used, sequence numbers of zero.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-22ae2fc2d98e",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "fresh",
+   "-K"
+  ],
+  "mount": [],
+  "read_only": true
+ },
+ "shows": {
+  "XFS-INODE-052": "[list-free] lists the inodes of a chunk without a look at its free mask: never used inodes are shown as files; right is an empty root folder",
+  "XFS-LOG-039": "takes a record that names itself as tail for a transaction to replay, or searches further back and runs off the log: the mount fails; right is a clean log with nothing to replay",
+  "XFS-LOG-116": "treats the log of one record and one unmount block, the rest zero, as damaged or dirty and refuses the volume; right is a clean, empty volume",
+  "XFS-RMAP-003": "nothing differs: files are read by their own extent records; a checker that expects a tree of two levels or reads the level count as a level index reports damage",
+  "XFS-SB-058": "refuses a superblock whose sequence number is zero, or takes it for stale and prefers another copy: the mount fails; right is the volume with label fresh"
+ },
+ "source": [
+  {
+   "case": [
+    "XFS-INODE-052",
+    "XFS-LOG-039",
+    "XFS-LOG-116",
+    "XFS-RMAP-003",
+    "XFS-SB-058"
+   ],
+   "argv": [
+    "mkdir",
+    "$SRC/never-mounted"
+   ]
+  }
+ ],
+ "steps": []
+}

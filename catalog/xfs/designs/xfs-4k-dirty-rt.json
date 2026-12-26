@@ -1,0 +1,178 @@
+{
+ "slug": "xfs-4k-dirty-rt",
+ "purpose": "A dirty log with a realtime allocation on a volume without realtime groups: the bitmap and summary blocks have no header and recovery applies them at once.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "64M"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=0,reflink=0,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-14a8e8d4116c",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-rt",
+   "-r",
+   "rtdev=$IMG1,extsize=4k",
+   "-K"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb"
+  ]
+ },
+ "shows": {
+  "XFS-LOG-064": "[no-replay] does not replay the log: the realtime file is missing or empty; right is 1 MiB",
+  "XFS-RT-052": "[no-replay] does not replay the log: the realtime file is missing or empty; right is 1 MiB"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-064",
+    "XFS-RT-052"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-064"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-064"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "rtdev=/dev/vdb",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-064"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-064"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-064"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-LOG-064"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-064"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-064/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-064/subject",
+    "--ranges",
+    "0:1048576"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-064"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-052"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-RT-052"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-052"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-052"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-052"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-052/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-052/subject",
+    "--ranges",
+    "0:1048576"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-052"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-064",
+    "XFS-RT-052"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "slug": "xfs-4k-sunit-moved",
+ "purpose": "The stripe unit changed by a mount option of Linux 4.1 after the format: the root folder is not where a computation from the superblock puts it.",
+ "writers": {
+  "linux": "4.1",
+  "xfsprogs": "3.2.4"
+ },
+ "configuration": {
+  "size": "600M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,su=64k,sw=2",
+   "-i",
+   "size=512,maxpct=25",
+   "-l",
+   "internal=1,version=2,size=64m",
+   "-n",
+   "size=4096,version=2",
+   "-L",
+   "sunit-moved",
+   "-K"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-SB-104"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-104"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-104"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-104/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-104/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-104"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-104"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "sunit=256,swidth=256",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-104"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-104/second",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-104/second",
+    "--size",
+    "8192"
+   ]
+  }
+ ],
+ "shows": {
+  "XFS-SB-104": "computes the number of the root folder from the stripe unit and finds no folder there; right is sb_rootino"
+ },
+ "accepted": [
+  {
+   "text": "checker word of XFS-SB-104: fix-discards-data",
+   "reason": "xfs_repair sets the stripe unit back to that of the other superblocks, and the comparison counts the changed geometry as a loss; no file changes"
+  }
+ ]
+}

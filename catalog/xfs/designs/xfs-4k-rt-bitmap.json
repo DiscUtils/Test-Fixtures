@@ -1,0 +1,229 @@
+{
+ "slug": "xfs-4k-rt-bitmap",
+ "purpose": "A classic realtime bitmap of several blocks, with the first block fully allocated, free runs over word and block boundaries and a last word that is partly used.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "640012K"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=0,reflink=0,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-a008cc2143c4",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-r",
+   "rtdev=$IMG1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "rt-bitmap",
+   "-K"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb"
+  ]
+ },
+ "shows": {
+  "XFS-RT-008": "nothing differs for the files: the bitmap says what is free; a checker or writer that stops at the first block or the wrong bit finds other free space",
+  "XFS-RT-009": "nothing differs for the files: the bitmap says what is free; a checker or writer that stops at the first block or the wrong bit finds other free space",
+  "XFS-RT-011": "nothing differs for the files: the bitmap says what is free; a checker or writer that stops at the first block or the wrong bit finds other free space",
+  "XFS-RT-010": "nothing differs for the file; a checker that expects a header or the other byte order in the bitmap reads other bits"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-RT-008",
+    "XFS-RT-009",
+    "XFS-RT-011",
+    "XFS-RT-010"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-RT-008",
+    "$MOUNT/cases/XFS-RT-009",
+    "$MOUNT/cases/XFS-RT-011",
+    "$MOUNT/cases/XFS-RT-010"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-008"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-008"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-009"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-009"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-011"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-011"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-011"
+   ],
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 245764096",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-011/full"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-011"
+   ],
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 40960000",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-011/gone"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-011"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-011/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-011/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-011"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-011/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-011"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/XFS-RT-011/gone"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-008/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-008"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-008/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-009/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-009"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-009/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-010"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-010/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-010/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  }
+ ]
+}

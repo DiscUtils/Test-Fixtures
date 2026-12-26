@@ -1,0 +1,158 @@
+{
+ "slug": "xfs-4k-v4-attr1",
+ "purpose": "Version 4 without ATTR2: the attribute fork starts at a fixed offset. Formatted today, written by Linux 2.6.12, which has no attr2. The boots with kernel 2.6.12 are one job each, so the staleness check cannot compare them; the build log names every step of this design, in its order, and nothing else but mount, sync and umount.",
+ "writers": {
+  "linux": "2.6.12"
+ },
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-58886965ffe9",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=1024",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "attr=1,projid32bit=0,size=512",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=0",
+   "-n",
+   "size=4096,version=2,ftype=0",
+   "-L",
+   "v4-attr1",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-ATTR-066": "a reader that places the attribute fork by the size of the data fork (after its records): it reads the attributes of subject-a and subject-b at the wrong bytes; right is di_forkoff, the same for both",
+  "XFS-SB-013": "[attr2-only] a reader that requires the ATTR2 bit, or takes it for the sign that attributes exist, loses the attribute of subject; right are the files as the view has them",
+  "XFS-SB-012": "nothing differs after a clean unmount: a reader that sums the group counters, or takes those of the superblock, gets the same free space"
+ },
+ "steps": [
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-ATTR-066",
+    "XFS-SB-012"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-ATTR-066"
+   ]
+  },
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-SB-013"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-SB-013"
+   ]
+  },
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-ATTR-066"
+   ],
+   "argv": [
+    "create",
+    "$MOUNT/cases/XFS-ATTR-066/subject-a"
+   ]
+  },
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-ATTR-066"
+   ],
+   "argv": [
+    "setxattr",
+    "$MOUNT/cases/XFS-ATTR-066/subject-a",
+    "user.note",
+    "20",
+    "a"
+   ]
+  },
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-ATTR-066"
+   ],
+   "argv": [
+    "fill",
+    "$MOUNT/cases/XFS-ATTR-066/subject-b",
+    "4096",
+    "b"
+   ]
+  },
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-ATTR-066"
+   ],
+   "argv": [
+    "write",
+    "$MOUNT/cases/XFS-ATTR-066/subject-b",
+    "8192",
+    "4096",
+    "b"
+   ]
+  },
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-ATTR-066"
+   ],
+   "argv": [
+    "write",
+    "$MOUNT/cases/XFS-ATTR-066/subject-b",
+    "16384",
+    "4096",
+    "b"
+   ]
+  },
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-ATTR-066"
+   ],
+   "argv": [
+    "setxattr",
+    "$MOUNT/cases/XFS-ATTR-066/subject-b",
+    "user.note",
+    "20",
+    "b"
+   ]
+  },
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-SB-013"
+   ],
+   "argv": [
+    "fill",
+    "$MOUNT/cases/XFS-SB-013/subject",
+    "5000",
+    "c"
+   ]
+  },
+  {
+   "kernel": "2.6.12",
+   "case": [
+    "XFS-SB-013"
+   ],
+   "argv": [
+    "setxattr",
+    "$MOUNT/cases/XFS-SB-013/subject",
+    "user.note",
+    "20",
+    "c"
+   ]
+  }
+ ]
+}

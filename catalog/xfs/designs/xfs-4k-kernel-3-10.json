@@ -1,0 +1,127 @@
+{
+ "slug": "xfs-4k-kernel-3-10",
+ "purpose": "A volume as 64-bit Linux 3.10 left it. Its flush counter in the inodes is not zero, so Linux of today refuses the volume. Its list of reserved free blocks is a ring of 118 places that has gone round, where every other kernel counts 119. Only a writer uses that list.",
+ "writers": {
+  "linux": "3.10",
+  "xfsprogs": "3.1.11-g906b762f"
+ },
+ "refuses": true,
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4",
+   "-i",
+   "size=512,maxpct=25",
+   "-l",
+   "internal=1,version=2,size=64m",
+   "-n",
+   "size=4096,version=2",
+   "-L",
+   "kernel-3-10",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INODE-085": "requires zeros at offset 24 of a version 3 inode: it refuses the root inode and so the volume, as Linux does today; right for a reader that means to read past volumes are the names and the files' content"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-INODE-085"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-INODE-085"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-085"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-085/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-085/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-085"
+   ],
+   "argv": [
+    "$OPS",
+    "punch-half",
+    "$MOUNT/cases/XFS-INODE-085/churn",
+    "--count",
+    "7260"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-085"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "0",
+    "$MOUNT/cases/XFS-INODE-085/churn"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-085"
+   ],
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-085"
+   ],
+   "argv": [
+    "$OPS",
+    "punch-half",
+    "$MOUNT/cases/XFS-INODE-085/churn",
+    "--count",
+    "7000"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-085"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "0",
+    "$MOUNT/cases/XFS-INODE-085/churn"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-085"
+   ],
+   "argv": [
+    "sync"
+   ]
+  }
+ ]
+}

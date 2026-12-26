@@ -1,0 +1,290 @@
+{
+ "slug": "xfs-4k-dirty-meta-uuid",
+ "purpose": "A UUID changed by xfs_admin -U, then a small dirty log: one checkpoint in one record, whose header carries the new UUID and whose logged inodes the old one.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-9f75777ea599",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-meta-u",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-119": "[no-replay] finds no dirty log in a single record and does not replay: the subject keeps its old name and mode; right is renamed, mode 600",
+  "XFS-LOG-233": "[log-meta-uuid] compares the record header's UUID with sb_meta_uuid, takes the log as another volume's and does not replay: old name and mode; right is renamed, mode 600",
+  "XFS-LOG-234": "[log-meta-uuid] checks the logged inode's UUID against sb_uuid and drops it: old name and mode; right is renamed, mode 600"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-119"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-233"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-233"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-234"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-119/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-119/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-233"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-233/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-233/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-234/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-234/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ],
+   "where": "host",
+   "argv": [
+    "xfs_admin",
+    "-U",
+    "b2c3d4e5-2222-4333-8444-a55566677788",
+    "$IMG"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-119/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119"
+   ],
+   "argv": [
+    "mv",
+    "$MOUNT/cases/XFS-LOG-119/subject",
+    "$MOUNT/cases/XFS-LOG-119/renamed"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-233"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-233/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-233"
+   ],
+   "argv": [
+    "mv",
+    "$MOUNT/cases/XFS-LOG-233/subject",
+    "$MOUNT/cases/XFS-LOG-233/renamed"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-234/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "mv",
+    "$MOUNT/cases/XFS-LOG-234/subject",
+    "$MOUNT/cases/XFS-LOG-234/renamed"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-119",
+    "XFS-LOG-233",
+    "XFS-LOG-234"
+   ]
+  }
+ ]
+}

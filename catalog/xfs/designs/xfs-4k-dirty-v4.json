@@ -1,0 +1,155 @@
+{
+ "slug": "xfs-4k-dirty-v4",
+ "purpose": "A version 4 volume cut off with a dirty log: version 2 inodes logged, one of them by an item of the core alone. The view shows what recovery makes of the volume.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=0,finobt=0,rmapbt=0,reflink=0,inobtcount=0,bigtime=0,metadir=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-a60c6554df03",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=0,projid32bit=1,nrext64=0,exchange=0,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=0",
+   "-L",
+   "dirty-v4",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-175": "[log-inode-forks] skips an item that has only the core: the mode of subject stays 644; right is 600"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-175"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-175/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-175/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-175/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-175/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-175"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-175"
+   ]
+  }
+ ]
+}

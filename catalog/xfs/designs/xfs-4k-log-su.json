@@ -1,0 +1,61 @@
+{
+ "slug": "xfs-4k-log-su",
+ "purpose": "A log stripe unit: every log record is padded to a multiple of it.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-744b140b9dbb",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1,su=64k",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "log-su",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-004": "[state-one-header] the log is clean; a reader that ignores the stripe unit or the longer headers does not find the unmount record and takes the log for dirty; right are the files as the view has them",
+  "XFS-LOG-111": "[state-one-header] takes one header block for every record, does not find the unmount record and takes the log for dirty; right are the files as the view has them"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-004",
+    "XFS-LOG-111"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-004"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-004/subject",
+    "--size",
+    "8192"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,141 @@
+{
+ "slug": "xfs-4k-dirty-old-kernel",
+ "purpose": "A dirty version 5 log as Linux 3.10 wrote it: a new inode chunk logged as buffers of type inode, with no inode create item. Its transaction headers include a type that kernels of today do not write.",
+ "writers": {
+  "linux": "3.10",
+  "xfsprogs": "3.1.11-g906b762f"
+ },
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4",
+   "-i",
+   "size=512,maxpct=25",
+   "-l",
+   "internal=1,version=2,size=64m",
+   "-n",
+   "size=4096,version=2",
+   "-L",
+   "dirty-old-ke",
+   "-K"
+  ],
+  "mount": [],
+  "one_boot": true
+ },
+ "shows": {
+  "XFS-LOG-255": "[log-skip-dino] skips the inode buffers or the log: the new files are missing; right are 200 files",
+  "XFS-LOG-142": "[no-replay] does not replay: the mode of subject stays 644; right is 600"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-255"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-255",
+    "XFS-LOG-142"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-255",
+    "$MOUNT/cases/XFS-LOG-142"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-142"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-142/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-142/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-142"
+   ],
+   "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-142/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-255"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-LOG-255",
+    "--count",
+    "200",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-LOG-255"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-255",
+    "XFS-LOG-142"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-142"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-142/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-142"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-255",
+    "XFS-LOG-142"
+   ]
+  }
+ ]
+}

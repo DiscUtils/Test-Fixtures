@@ -1,0 +1,87 @@
+{
+ "slug": "xfs-4k-quota-no-bigtime",
+ "purpose": "Quota timers in seconds (no bigtime) at both ends of their range, in the user dquot of the file's owner.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=0,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-21bba283e9cb",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "quota-no-big",
+   "-K"
+  ],
+  "mount": [
+   "uquota"
+  ]
+ },
+ "shows": {
+  "XFS-QUOTA-031": "nothing differs: the file reads the same; a reader of the quota file that takes the seconds as signed shows 1969 for 2106-02-07, and one that reads them as bigtime shows 1901"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-QUOTA-031"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-QUOTA-031"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-031"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-031/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-031/subject",
+    "--size",
+    "1048576"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-031"
+   ],
+   "argv": [
+    "chown",
+    "1",
+    "$MOUNT/cases/XFS-QUOTA-031/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-QUOTA-031"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:1",
+    "--crc",
+    "recompute",
+    "btimer=1",
+    "itimer=0xffffffff",
+    "rtbtimer=0xffffffff"
+   ]
+  }
+ ]
+}

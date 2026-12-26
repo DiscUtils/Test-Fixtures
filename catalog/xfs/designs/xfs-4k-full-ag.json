@@ -1,0 +1,181 @@
+{
+ "slug": "xfs-4k-full-ag",
+ "purpose": "Every inode of every inode chunk in use, so that each free inode B-tree is an empty leaf, and a grown volume whose new group has an empty free list.",
+ "configuration": {
+  "size": "375M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-0c80b55495e8",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "size=300m,agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "full-ag",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INOBT-029": "nothing differs: a reader of files never reads the free inode tree; a checker or writer that takes a root without records for damage, or expects a free inode behind it, goes wrong",
+  "XFS-AG-009": "nothing differs: the free list is not read for files; a writer that takes slots of the new group's empty list for free blocks gets blocks that are not there"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-INOBT-029",
+    "XFS-AG-009"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases",
+    "$MOUNT/fill1",
+    "$MOUNT/fill2",
+    "$MOUNT/cases/XFS-INOBT-029",
+    "$MOUNT/cases/XFS-AG-009"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INOBT-029"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INOBT-029/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INOBT-029/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-AG-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-AG-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-AG-009/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INOBT-029"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases",
+    "--count",
+    "61",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases",
+    "--prefix",
+    "ag0-"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INOBT-029"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/fill1",
+    "--count",
+    "63",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/fill1",
+    "--prefix",
+    "ag1-"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INOBT-029"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/fill2",
+    "--count",
+    "63",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/fill2",
+    "--prefix",
+    "ag2-"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INOBT-029"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-INOBT-029",
+    "--count",
+    "61",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-INOBT-029",
+    "--prefix",
+    "ag3-"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INOBT-029"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-AG-009",
+    "--count",
+    "62",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-AG-009",
+    "--prefix",
+    "ag4-"
+   ]
+  },
+  {
+   "case": [
+    "XFS-AG-009"
+   ],
+   "argv": [
+    "xfs_growfs",
+    "-d",
+    "$MOUNT"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,626 @@
+{
+ "slug": "xfs-4k-plain-forms",
+ "purpose": "Six plain forms on a volume without parent pointers: the largest attribute fork inside an inode, an attribute tree in many extents, a small folder with gaps, a folder of so many extents that it needs a block map tree, one file with names in several folders, and the whiteout of a rename.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-91a18f0b45a1",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=0",
+   "-L",
+   "plain-forms",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-ATTR-007": "[forkoff-in-bytes] takes di_forkoff for bytes and bounds the fork by another area: entries are lost; right are five attributes of subject, inside its inode to the last byte, and five of converted, in a block",
+  "XFS-ATTR-058": "[first-attribute-block] reads the first block only, or takes the node for a leaf: most of the 150 attributes of node are missing",
+  "XFS-DIR-008": "[short-offsets] takes a gap in the stored offsets for damage and refuses the folder; right are a and c in subject, and c in late",
+  "XFS-DIR-037": "[folder-first-block] reads the first block only: most names of both forms are missing",
+  "XFS-DIR-047": "takes the names for separate files: other inode numbers or a link count of 1",
+  "XFS-SPECIAL-016": "[device-zero] takes device 0, 0 for a missing number or a deleted name and hides it; right is a character device 0, 0 with mode 0, beside target, which holds the renamed file"
+ },
+ "context": {
+  "XFS-ATTR-058": {
+   "other": "takes a block between two blocks of node's attribute fork, so that it has many extents"
+  },
+  "XFS-DIR-037": {
+   "target": "the one file that the names of the folders are links to",
+   "holes": "its punched blocks lie apart, so that each block of subject-btree is an extent of its own"
+  }
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-ATTR-007",
+    "XFS-ATTR-058",
+    "XFS-DIR-008",
+    "XFS-DIR-037",
+    "XFS-DIR-047",
+    "XFS-SPECIAL-016"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-ATTR-007",
+    "$MOUNT/cases/XFS-ATTR-058",
+    "$MOUNT/cases/XFS-DIR-008",
+    "$MOUNT/cases/XFS-DIR-037",
+    "$MOUNT/cases/XFS-DIR-047",
+    "$MOUNT/cases/XFS-SPECIAL-016"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-ATTR-007/subject",
+    "$MOUNT/cases/XFS-ATTR-007/converted"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k1",
+    "-v",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$MOUNT/cases/XFS-ATTR-007/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k2",
+    "-v",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "$MOUNT/cases/XFS-ATTR-007/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k3",
+    "-v",
+    "ccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "$MOUNT/cases/XFS-ATTR-007/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k4",
+    "-v",
+    "ddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "$MOUNT/cases/XFS-ATTR-007/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k5",
+    "-v",
+    "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "$MOUNT/cases/XFS-ATTR-007/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k1",
+    "-v",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$MOUNT/cases/XFS-ATTR-007/converted"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k2",
+    "-v",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "$MOUNT/cases/XFS-ATTR-007/converted"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k3",
+    "-v",
+    "ccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "$MOUNT/cases/XFS-ATTR-007/converted"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k4",
+    "-v",
+    "ddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "$MOUNT/cases/XFS-ATTR-007/converted"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-007"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k5",
+    "-v",
+    "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "$MOUNT/cases/XFS-ATTR-007/converted"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-058"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-ATTR-058/subject",
+    "$MOUNT/cases/XFS-ATTR-058/node",
+    "$MOUNT/cases/XFS-ATTR-058/other"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-058"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.leaf0",
+    "-v",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$MOUNT/cases/XFS-ATTR-058/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-058"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.leaf1",
+    "-v",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "$MOUNT/cases/XFS-ATTR-058/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-058"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.leaf2",
+    "-v",
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "$MOUNT/cases/XFS-ATTR-058/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-058"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.leaf3",
+    "-v",
+    "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "$MOUNT/cases/XFS-ATTR-058/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-058"
+   ],
+   "argv": [
+    "$OPS",
+    "attr-set",
+    "$MOUNT/cases/XFS-ATTR-058/node",
+    "--name",
+    "many",
+    "--value-len",
+    "100",
+    "--count",
+    "150",
+    "--digits",
+    "3",
+    "--between",
+    "$MOUNT/cases/XFS-ATTR-058/other"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-008/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-008/subject/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-008/subject/a",
+    "--ranges",
+    "0:100"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-008/subject/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-008/subject/b",
+    "--ranges",
+    "0:200"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-008/subject/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-008/subject/c",
+    "--ranges",
+    "0:300"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-008/late"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-008/late/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-008/late/a",
+    "--ranges",
+    "0:100"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-008/late/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-008/late/b",
+    "--ranges",
+    "0:200"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-008/late/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-008/late/c",
+    "--ranges",
+    "0:300"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/XFS-DIR-008/subject/b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-008"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/XFS-DIR-008/late/a",
+    "$MOUNT/cases/XFS-DIR-008/late/b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-037"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-037/target",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-037"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-037/subject-extents"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-037"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-037"
+   ],
+   "argv": [
+    "$OPS",
+    "punch-half",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree/holes",
+    "--count",
+    "200"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-037"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-037"
+   ],
+   "argv": [
+    "mv",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree/holes",
+    "$MOUNT/cases/XFS-DIR-037/holes"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-037"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-extents",
+    "--count",
+    "560",
+    "--name-len",
+    "40",
+    "--prefix",
+    "e"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-037"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "560",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-047"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-047/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-047/subject",
+    "--ranges",
+    "0:5000"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-047"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-047/d1",
+    "$MOUNT/cases/XFS-DIR-047/d2"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-047"
+   ],
+   "argv": [
+    "ln",
+    "$MOUNT/cases/XFS-DIR-047/subject",
+    "$MOUNT/cases/XFS-DIR-047/d1/a"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-047"
+   ],
+   "argv": [
+    "ln",
+    "$MOUNT/cases/XFS-DIR-047/subject",
+    "$MOUNT/cases/XFS-DIR-047/d2/b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SPECIAL-016"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SPECIAL-016/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SPECIAL-016/subject",
+    "--ranges",
+    "0:6000"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SPECIAL-016"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SPECIAL-016/target",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SPECIAL-016/target",
+    "--ranges",
+    "0:3000"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SPECIAL-016"
+   ],
+   "argv": [
+    "$OPS",
+    "whiteout",
+    "$MOUNT/cases/XFS-SPECIAL-016/subject",
+    "$MOUNT/cases/XFS-SPECIAL-016/target"
+   ]
+  }
+ ]
+}

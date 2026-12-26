@@ -1,0 +1,234 @@
+{
+ "slug": "xfs-4k-inv-log-108-0",
+ "purpose": "Break 0 of XFS-INV-LOG-108. The volume breaks this rule: The first region of an inode log item is sizeof(xfs_inode_log_format) (56 bytes) or the 32-bit form sizeof(xfs_inode_log_format_32) (52 bytes) long.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-l",
+   "size=64m",
+   "-m",
+   "uuid=5f3b1c2a-0d4e-4a6b-9c11-02a1d8c17520",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INV-LOG-108": "One that ends its replay at the damage and mounts: /company/two appears, which the volume does not have; /company/many/m00 is missing (26 paths in all); right is a refusal of the volume"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/company",
+    "$MOUNT/company/many"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/one",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/one",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/two",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/two",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/same",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/same",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/one",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/new",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/new",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/new"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "6"
+   ]
+  },
+  {
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/f"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/f"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/many",
+    "--count",
+    "20",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/many",
+    "--size",
+    "100",
+    "--prefix",
+    "m"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/many/m19"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/two",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "crash": "shutdown-logflush"
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-INV-LOG-108"
+   ],
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"batch\": [{\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 33152]], \"nth\": -1, \"region\": 0, \"off\": 44, \"size\": 4, \"value\": \"TID\"}, {\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 33152]], \"nth\": -1, \"region\": 0, \"off\": 48, \"value\": \"hex:0000000069000000\"}, {\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 33152]], \"nth\": -1, \"region\": 0, \"op\": true, \"off\": 4, \"size\": 4, \"value\": 44}, {\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 33152]], \"nth\": -1, \"region\": 0, \"hdr\": true, \"off\": 40, \"size\": 4, \"value\": \"+1\"}]}], \"crc\": \"recompute\"}",
+    "$IMG"
+   ]
+  }
+ ],
+ "damage_after_replay": {
+  "refused": true,
+  "lines": [
+   "xfs_buf_map_verify: daddr",
+   "WARNING: fs/xfs/xfs_buf.c:422 at xfs_find_get_buf",
+   "Call Trace:",
+   "XFS: Internal error xfs_inode_item_format_convert",
+   "Filesystem has been shut down due to log error (",
+   "log mount/recovery failed: error -117",
+   "log mount failed"
+  ],
+  "reason": "The break: the replay refuses the log, so no mount but one without a replay opens the volume."
+ },
+ "accepted": [
+  {
+   "text": "content of /company/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  },
+  {
+   "text": "content of /f:",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  },
+  {
+   "text": "kernel (replayed): ",
+   "reason": "the break: the kernel's report of it"
+  }
+ ]
+}

@@ -1,0 +1,212 @@
+{
+ "slug": "xfs-4k-no-bigtime",
+ "purpose": "Version 5 with the old timestamps: seconds and nanoseconds in 32 bits each, with the edge values made by edits.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=0,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-71b351783b52",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "no-bigtime",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INODE-027": "[always-bigtime] reads the eight bytes as a 64-bit count of nanoseconds: other dates; right are seconds and nanoseconds",
+  "XFS-INODE-028": "[unsigned-time] takes the seconds as unsigned: 2038 to 2106 instead of 1901 and 1969"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-INODE-027",
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-INODE-027",
+    "$MOUNT/cases/XFS-INODE-028"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-027"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-027/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-027/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-028/subject-a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-028/subject-a",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-028/subject-b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-028/subject-b",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-028/subject-c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-028/subject-c",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-028/subject-d",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-028/subject-d",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-028/subject-e",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-028/subject-e",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-028/subject-a",
+    "--crc",
+    "recompute",
+    "+40:8=0x8000000000000000"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-028/subject-b",
+    "--crc",
+    "recompute",
+    "+40:8=0x800000003B9AC9FF"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-028/subject-c",
+    "--crc",
+    "recompute",
+    "+40:8=0xFFFFFFFF00000000"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-028/subject-d",
+    "--crc",
+    "recompute",
+    "+40:8=0x0000000000000000"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-INODE-028"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-028/subject-e",
+    "--crc",
+    "recompute",
+    "+40:8=0x7FFFFFFF3B9AC9FF"
+   ],
+   "where": "host"
+  }
+ ]
+}

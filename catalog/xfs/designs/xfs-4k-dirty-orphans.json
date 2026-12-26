@@ -1,0 +1,330 @@
+{
+ "slug": "xfs-4k-dirty-orphans",
+ "purpose": "Unlinked files held open at the cut: named files removed and a never-named temporary file on the unlinked lists on the disk, more removed files only in the log, with their inode cluster buffers.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-9058047589c9",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-orphan",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INODE-078": "[list-removed] walks the inode trees and shows the file that was removed while it was open; right is the folder's subject only",
+  "XFS-LOG-060": "[no-replay] does not replay: the subject keeps 8192 bytes; right is 4096",
+  "XFS-LOG-189": "[no-replay] does not replay: the subject keeps 8192 bytes, and the unlinked inodes stay allocated; right is 4096 and the inodes freed by the mount",
+  "XFS-PPTR-015": "[list-removed] walks the inode trees and shows the file that never had a name; right is the folder's subject only"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-INODE-078",
+    "XFS-LOG-060",
+    "XFS-LOG-189",
+    "XFS-PPTR-015"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-078",
+    "XFS-LOG-060",
+    "XFS-LOG-189",
+    "XFS-PPTR-015"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-078",
+    "XFS-LOG-060",
+    "XFS-LOG-189",
+    "XFS-PPTR-015"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-078"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-INODE-078"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-060"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-060"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-189"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-189"
+   ]
+  },
+  {
+   "case": [
+    "XFS-PPTR-015"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-PPTR-015"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-078"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-078/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-078/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-060"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-060/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-060/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-189"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-189/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-189/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-PPTR-015"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-PPTR-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-PPTR-015/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-078"
+   ],
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/cases/XFS-INODE-078",
+    "--count",
+    "1",
+    "--size",
+    "4096",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-INODE-078"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-189"
+   ],
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/cases/XFS-LOG-189",
+    "--count",
+    "1",
+    "--size",
+    "4096",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-LOG-189"
+   ]
+  },
+  {
+   "case": [
+    "XFS-PPTR-015"
+   ],
+   "argv": [
+    "xfs_io",
+    "-x",
+    "-T",
+    "-c",
+    "fsync",
+    "-c",
+    "freeze",
+    "-c",
+    "thaw",
+    "$MOUNT/cases/XFS-PPTR-015"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-078",
+    "XFS-LOG-060",
+    "XFS-LOG-189",
+    "XFS-PPTR-015"
+   ],
+   "argv": [
+    "xfs_spaceman",
+    "-c",
+    "prealloc -s",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-060"
+   ],
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/cases/XFS-LOG-060",
+    "--count",
+    "70"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-078"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "4096",
+    "$MOUNT/cases/XFS-INODE-078/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-060"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "4096",
+    "$MOUNT/cases/XFS-LOG-060/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-189"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "4096",
+    "$MOUNT/cases/XFS-LOG-189/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-PPTR-015"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "4096",
+    "$MOUNT/cases/XFS-PPTR-015/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-078",
+    "XFS-LOG-060",
+    "XFS-LOG-189",
+    "XFS-PPTR-015"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-INODE-078",
+    "XFS-LOG-060",
+    "XFS-LOG-189",
+    "XFS-PPTR-015"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "checker word of XFS-INODE-014: abort",
+   "reason": "the record thinks of a clean log; this image is what a crash leaves, and xfs_repair stops at a log that has to be replayed first"
+  }
+ ]
+}

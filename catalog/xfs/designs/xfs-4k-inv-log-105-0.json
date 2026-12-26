@@ -1,0 +1,177 @@
+{
+ "slug": "xfs-4k-inv-log-105-0",
+ "purpose": "Break 0 of XFS-INV-LOG-105. The volume breaks this rule: A superblock buffer item for the primary superblock in the log carries sb_agcount and sb_rgcount not below the values of the superblock being recovered.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-l",
+   "size=64m",
+   "-m",
+   "uuid=5f3b1c2a-0d4e-4a6b-9c11-20b32027898c",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INV-LOG-105": "A reader without this check (log.shrunk) goes wrong a step later: [log.icreate] [log.icreate] new inodes at 3/16: 64 of 512 bytes in 8 blocks (10 paths in all); right is a refusal of the volume"
+ },
+ "steps": [
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "uquota",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d1"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d1/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d1/f1",
+    "--size",
+    "6"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d2"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d2/f2",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d2/f2",
+    "--size",
+    "6"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d3"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d3/f3",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d3/f3",
+    "--size",
+    "6"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d4"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d4/f4",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d4/f4",
+    "--size",
+    "6"
+   ]
+  },
+  {
+   "argv": [
+    "chown",
+    "1000",
+    "$MOUNT/d4/f4"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown-logflush"
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-INV-LOG-105"
+   ],
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"item\": \"BUF\", \"region\": 1, \"match\": [[0, 8, \"<q\", 0]], \"nth\": -1, \"off\": 88, \"size\": 4, \"value\": \"-1\"}, {\"item\": \"BUF\", \"region\": 1, \"match\": [[0, 8, \"<q\", 0]], \"nth\": -1, \"off\": 8, \"size\": 8, \"value\": \"-19200\"}, {\"item\": \"BUF\", \"region\": 1, \"match\": [[0, 8, \"<q\", 0]], \"nth\": -1, \"off\": 144, \"size\": 8, \"value\": \"-19200\"}], \"crc\": \"recompute\"}",
+    "$IMG"
+   ]
+  }
+ ],
+ "damage_after_replay": {
+  "refused": true,
+  "lines": [
+   "Shrinking AG count in log recovery not supported",
+   "Filesystem has been shut down due to log error (",
+   "log mount/recovery failed: error -117",
+   "log mount failed"
+  ],
+  "reason": "The break: the replay refuses the log, so no mount but one without a replay opens the volume."
+ },
+ "accepted": [
+  {
+   "text": "content of /d1/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  },
+  {
+   "text": "content of /d2/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  },
+  {
+   "text": "content of /d3/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  },
+  {
+   "text": "content of /d4/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  }
+ ]
+}

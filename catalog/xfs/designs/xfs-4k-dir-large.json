@@ -1,0 +1,1545 @@
+{
+ "slug": "xfs-4k-dir-large",
+ "purpose": "Large folders in the form with a tree: holes between the data blocks, a data fork with extents in the inode and as a B-tree, a full block of free counts, a missing one. Without parent pointers, so that thousands of names can link to one small file.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-6469726c6172",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=0",
+   "-L",
+   "dir-large",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-DIR-036": "[folder-first-block] reads the first block only: the names behind the hole are missing",
+  "XFS-DIR-099": "[folder-first-block] reads the first block only: all but one name is missing",
+  "XFS-DIR-101": "[folder-first-block] reads the first block only: names are missing; a reader that stops at the first unmapped block loses the names of the last data block"
+ },
+ "context": {
+  "XFS-DIR-036": {
+   "target": "the one file that the names of the folder are links to"
+  },
+  "XFS-DIR-099": {
+   "target": "the one file that the names of the folder are links to"
+  },
+  "XFS-DIR-101": {
+   "target": "the one file that the names of the folder are links to"
+  }
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-DIR-036",
+    "XFS-DIR-099",
+    "XFS-DIR-101"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-DIR-036",
+    "$MOUNT/cases/XFS-DIR-037",
+    "$MOUNT/cases/XFS-DIR-099",
+    "$MOUNT/cases/XFS-DIR-101"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-036"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-036/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-036"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-DIR-036/target"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-036"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-036/target",
+    "$MOUNT/cases/XFS-DIR-036/subject",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "a"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-036"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-036/target",
+    "$MOUNT/cases/XFS-DIR-036/subject",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-036"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-036/target",
+    "$MOUNT/cases/XFS-DIR-036/subject",
+    "--count",
+    "600",
+    "--name-len",
+    "255",
+    "--prefix",
+    "c"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-036"
+   ],
+   "argv": [
+    "$FSOP",
+    "unlink-many",
+    "$MOUNT/cases/XFS-DIR-036/subject",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-037/subject-extents"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-DIR-037/target"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-037/other"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-extents",
+    "--count",
+    "560",
+    "--name-len",
+    "255",
+    "--prefix",
+    "e"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b00"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o00"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b01"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o01"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b02"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o02"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b03"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o03"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b04"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o04"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b05"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o05"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b06"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o06"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b07"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o07"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b08"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o08"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b09"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o09"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b10"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o10"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b11"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o11"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b12"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o12"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b13"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o13"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b14"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o14"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b15"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o15"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b16"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o16"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b17"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o17"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b18"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o18"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b19"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o19"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b20"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o20"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b21"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o21"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b22"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o22"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b23"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o23"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b24"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o24"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b25"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o25"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b26"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o26"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b27"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o27"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b28"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o28"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b29"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o29"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b30"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o30"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b31"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o31"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b32"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o32"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b33"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o33"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b34"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o34"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b35"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o35"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b36"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o36"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b37"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o37"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b38"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o38"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/subject-btree",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b39"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-037/target",
+    "$MOUNT/cases/XFS-DIR-037/other",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "o39"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-099"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-099/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-099"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-DIR-099/target"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-099"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-099/target",
+    "$MOUNT/cases/XFS-DIR-099/subject",
+    "--count",
+    "28224",
+    "--name-len",
+    "255",
+    "--prefix",
+    "a"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-099"
+   ],
+   "argv": [
+    "$FSOP",
+    "unlink-many",
+    "$MOUNT/cases/XFS-DIR-099/subject",
+    "--count",
+    "28224",
+    "--name-len",
+    "255",
+    "--prefix",
+    "a",
+    "--keep-every",
+    "14"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-101"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-101/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-101"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-DIR-101/target"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-101"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-101/target",
+    "$MOUNT/cases/XFS-DIR-101/subject",
+    "--count",
+    "28224",
+    "--name-len",
+    "255",
+    "--prefix",
+    "a"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-101"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-101/target",
+    "$MOUNT/cases/XFS-DIR-101/subject",
+    "--count",
+    "28224",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-101"
+   ],
+   "argv": [
+    "$FSOP",
+    "link-many",
+    "$MOUNT/cases/XFS-DIR-101/target",
+    "$MOUNT/cases/XFS-DIR-101/subject",
+    "--count",
+    "14",
+    "--name-len",
+    "255",
+    "--prefix",
+    "c"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-101"
+   ],
+   "argv": [
+    "$FSOP",
+    "unlink-many",
+    "$MOUNT/cases/XFS-DIR-101/subject",
+    "--count",
+    "28224",
+    "--name-len",
+    "255",
+    "--prefix",
+    "a",
+    "--keep-every",
+    "14"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-101"
+   ],
+   "argv": [
+    "$FSOP",
+    "unlink-many",
+    "$MOUNT/cases/XFS-DIR-101/subject",
+    "--count",
+    "28224",
+    "--name-len",
+    "255",
+    "--prefix",
+    "b"
+   ]
+  }
+ ]
+}

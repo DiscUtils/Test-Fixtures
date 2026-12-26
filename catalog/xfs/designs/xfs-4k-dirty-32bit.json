@@ -1,0 +1,149 @@
+{
+ "slug": "xfs-4k-dirty-32bit",
+ "purpose": "A dirty log with items in the layout of a 32-bit kernel: inode items of 52 bytes, and extent free intents and their done item with extents of 12 bytes.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-9035f53595db",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-32bit",
+   "-K"
+  ],
+  "mount": []
+ },
+ "content": {
+  "/cases/XFS-LOG-088/subject": []
+ },
+ "shows": {
+  "XFS-LOG-181": "[log-inode-56] refuses an inode item of 52 bytes: the mode of subject stays 644; right is 600",
+  "XFS-LOG-088": "nothing differs: subject is empty in its inode before and after, and kept is whole; a reader that reads extents of 16 bytes frees wrong blocks or misses that the second intent is done, which a writer would then turn into damage"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-181",
+    "XFS-LOG-088"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-181",
+    "$MOUNT/cases/XFS-LOG-088"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-181"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-181/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-181/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-181"
+   ],
+   "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-181/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-088"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-088/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-088/subject",
+    "--ranges",
+    "0:4096,8192:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-088"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-088/kept",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-088/kept",
+    "--ranges",
+    "0:4096,8192:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-181"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-181/subject",
+    "--crc",
+    "recompute",
+    "gen=4098"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-LOG-181",
+    "XFS-LOG-088"
+   ],
+   "argv": [
+    "$EDIT",
+    "log-append",
+    "[{\"tid\":2,\"items\":[[{\"join\":[{\"le\":\"HHIHHQ\",\"v\":[4667,2,1,0,0,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-181/subject'))>>18)*19200+((((ino('/cases/XFS-LOG-181/subject'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-181/subject'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,4098,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c119035f53595db\"}]}]]},{\"tid\":3,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,3]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',1)\",1]}]}]]},{\"tid\":4,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]},{\"tid\":5,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4663,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]}]"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-LOG-088"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-088/subject",
+    "--crc",
+    "recompute",
+    "size=0",
+    "nblocks=0",
+    "big_nextents=0"
+   ],
+   "where": "host"
+  }
+ ]
+}

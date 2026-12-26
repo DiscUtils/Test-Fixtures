@@ -1,0 +1,124 @@
+{
+ "slug": "xfs-4k-ftype-moved",
+ "purpose": "A v5 superblock that names the file type byte in sb_features2 and not in the incompatible features.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-7e5b69565c23",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "ftype-moved",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-SB-102": "[no-ftype] takes the file type byte from the incompatible bit alone: it reads every folder entry one byte off"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-SB-102"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-102"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-102"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-102/d"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-102"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-102/d/sub"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-102"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-102/d/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-102/d/file",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-102"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-102/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-102/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-102"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:*",
+    "--crc",
+    "recompute",
+    "features2=features2|0x200",
+    "features_incompat=features_incompat&~1"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-SB-102"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:0",
+    "--crc",
+    "recompute",
+    "bad_features2=features2"
+   ],
+   "where": "host"
+  }
+ ]
+}

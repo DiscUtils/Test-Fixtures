@@ -1,0 +1,229 @@
+{
+ "slug": "xfs-4k-inv-log-056-0",
+ "purpose": "Break 0 of XFS-INV-LOG-056. The volume breaks this rule: A logged dinode's data fork format is allowed for its file type (a regular file is EXTENTS, BTREE or META_BTREE), di_forkoff is a valid attr fork offset, di_aformat is a defined format and di_size has bit 63 clear, so the inode passes xfs_dinode_verify after replay.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-m",
+   "crc=1,uuid=5f3b1c2a-0d4e-4a6b-9c11-45740aaab3b9",
+   "-l",
+   "size=64m",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INV-LOG-056": "One that ends its replay at the damage and mounts: /company/two appears, which the volume does not have; /company/many/m00 is missing (25 paths in all); right is a refusal of the volume"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/company",
+    "$MOUNT/company/many"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/one",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/one",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/two",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/two",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/same",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/same",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/one",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/new",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/new",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/new"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "6"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/f"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/many",
+    "--count",
+    "20",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/many",
+    "--size",
+    "100",
+    "--prefix",
+    "m"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/many/m19"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/two",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "crash": "shutdown-logflush"
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-INV-LOG-056"
+   ],
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"item\": \"INODE\", \"region\": 1, \"off\": 5, \"size\": 1, \"value\": 1, \"order\": \"le\", \"match\": [[1, 2, \"<H\", 33152]], \"nth\": -1}], \"crc\": \"recompute\"}",
+    "$IMG"
+   ]
+  }
+ ],
+ "damage_after_replay": {
+  "refused": true,
+  "lines": [
+   "Internal error Bad log dinode data fork format for regular file",
+   "Call Trace:",
+   "Corruption detected. Unmount and run xfs_repair",
+   "Bad inode",
+   "Filesystem has been shut down due to log error (",
+   "log mount/recovery failed: error -117",
+   "log mount failed"
+  ],
+  "reason": "The break: the replay refuses the log, so no mount but one without a replay opens the volume."
+ },
+ "accepted": [
+  {
+   "text": "content of /company/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  },
+  {
+   "text": "content of /f:",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  }
+ ]
+}

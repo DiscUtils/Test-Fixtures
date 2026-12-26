@@ -1,0 +1,222 @@
+{
+ "slug": "xfs-4k-inv-log-147-0",
+ "purpose": "Break 0 of XFS-INV-LOG-147. The volume breaks this rule: The logged dinode region of an inode log item is no longer than the xfs_log_dinode size of the filesystem's inode version (xfs_log_dinode_size: the whole struct with v3 inodes, up to di_next_unlinked with v2).",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-l",
+   "size=64m",
+   "-m",
+   "uuid=5f3b1c2a-0d4e-4a6b-9c11-0af1dc735f6e",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-INV-LOG-147": "One that checks nothing: /l has the target \"b't-target\\\\x00\\\\x00\\\\x00\\\\x00'\" for \"b'short-target'\"; right is a refusal of the volume"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/company",
+    "$MOUNT/company/many"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/one",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/one",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/two",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/two",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/same",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/same",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/one",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/one-moved"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/company/new",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/company/new",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/new"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/a"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "short-target",
+    "$MOUNT/l"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/company/many",
+    "--count",
+    "20",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/company/many",
+    "--size",
+    "100",
+    "--prefix",
+    "m"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/many/m19"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/company/two",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/company/two-moved"
+   ]
+  },
+  {
+   "crash": "shutdown-logflush"
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-INV-LOG-147"
+   ],
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"batch\": [{\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 41471]], \"nth\": -1, \"region\": 2, \"op\": true, \"off\": 4, \"size\": 4, \"value\": \"TID\"}, {\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 41471]], \"nth\": -1, \"region\": 2, \"op\": true, \"off\": 8, \"size\": 4, \"value\": 8}, {\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 41471]], \"nth\": -1, \"region\": 2, \"off\": 0, \"value\": \"hex:69000000\"}, {\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 41471]], \"nth\": -1, \"region\": 1, \"op\": true, \"off\": 4, \"size\": 4, \"value\": 180}]}], \"crc\": \"recompute\"}",
+    "$IMG"
+   ]
+  }
+ ],
+ "damage_after_replay": {
+  "refused": true,
+  "lines": [
+   "Internal error Bad log dinode size",
+   "Call Trace:",
+   "Corruption detected. Unmount and run xfs_repair",
+   "Bad inode",
+   "Filesystem has been shut down due to log error (",
+   "log mount/recovery failed: error -117",
+   "log mount failed"
+  ],
+  "reason": "The break: the replay refuses the log, so no mount but one without a replay opens the volume."
+ },
+ "accepted": [
+  {
+   "text": "content of /company/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  },
+  {
+   "text": "content of /d/",
+   "reason": "the break: Linux shows these files otherwise than the build wrote them, and the right reader does too"
+  }
+ ]
+}

@@ -1,0 +1,268 @@
+{
+ "slug": "xfs-4k-log-torn",
+ "purpose": "A dirty log torn at its head: a good record, then a record with a wrong checksum, then a record only half written. One transaction has its commit in the bad record.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-3f22f29df9bf",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "log-torn",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-020": "[log-no-whole] the control file before moves to offset 16384 only by replay. A reader that does not notice that the last record is half written and that the one before fails its checksum moves s too; right is s at offset 0",
+  "XFS-LOG-127": "[log-no-crc] before moves to offset 16384 only by replay. A reader that does not check record checksums replays the bad record and moves s; right is s at offset 0",
+  "XFS-LOG-140": "[log-no-commit] before moves to offset 16384 only by replay. A reader that takes the commit from the record with the wrong checksum, or replays a transaction without a commit, moves s; right is s at offset 0"
+ },
+ "content": {
+  "/cases/XFS-LOG-020/before": [
+   {
+    "offset": 0,
+    "length": 16384,
+    "kind": "zero"
+   },
+   {
+    "offset": 16384,
+    "length": 8192,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-020/before",
+    "at": 0
+   }
+  ],
+  "/cases/XFS-LOG-127/before": [
+   {
+    "offset": 0,
+    "length": 16384,
+    "kind": "zero"
+   },
+   {
+    "offset": 16384,
+    "length": 8192,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-127/before",
+    "at": 0
+   }
+  ],
+  "/cases/XFS-LOG-140/before": [
+   {
+    "offset": 0,
+    "length": 16384,
+    "kind": "zero"
+   },
+   {
+    "offset": 16384,
+    "length": 8192,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-140/before",
+    "at": 0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-020",
+    "XFS-LOG-127",
+    "XFS-LOG-140"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-020",
+    "$MOUNT/cases/XFS-LOG-127",
+    "$MOUNT/cases/XFS-LOG-140"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-020"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-020/before",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-020/before",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-020"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "24576",
+    "$MOUNT/cases/XFS-LOG-020/before"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-020"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-020/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-020/s",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-020"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "24576",
+    "$MOUNT/cases/XFS-LOG-020/s"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-127"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-127/before",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-127/before",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-127"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "24576",
+    "$MOUNT/cases/XFS-LOG-127/before"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-127"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-127/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-127/s",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-127"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "24576",
+    "$MOUNT/cases/XFS-LOG-127/s"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-140"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-140/before",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-140/before",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-140"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "24576",
+    "$MOUNT/cases/XFS-LOG-140/before"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-140"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-140/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-140/s",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-140"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "24576",
+    "$MOUNT/cases/XFS-LOG-140/s"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-020",
+    "XFS-LOG-127",
+    "XFS-LOG-140"
+   ],
+   "argv": [
+    "$EDIT",
+    "log-append",
+    "[{\"ops\":[{\"tid\":1,\"flags\":1,\"res2\":0},{\"tid\":1,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,2]}},{\"tid\":1,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,1,\"ino('/cases/XFS-LOG-020/before')\",\"start('/cases/XFS-LOG-020/before',0)\",0,2,2]}},{\"tid\":1,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,2,\"ino('/cases/XFS-LOG-020/before')\",\"start('/cases/XFS-LOG-020/before',0)\",4,2,1]}},{\"tid\":1,\"flags\":2,\"res2\":0},{\"tid\":2,\"flags\":1,\"res2\":0},{\"tid\":2,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,2]}},{\"tid\":2,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,3,\"ino('/cases/XFS-LOG-127/before')\",\"start('/cases/XFS-LOG-127/before',0)\",0,2,2]}},{\"tid\":2,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,4,\"ino('/cases/XFS-LOG-127/before')\",\"start('/cases/XFS-LOG-127/before',0)\",4,2,1]}},{\"tid\":2,\"flags\":2,\"res2\":0},{\"tid\":3,\"flags\":1,\"res2\":0},{\"tid\":3,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,2]}},{\"tid\":3,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,5,\"ino('/cases/XFS-LOG-140/before')\",\"start('/cases/XFS-LOG-140/before',0)\",0,2,2]}},{\"tid\":3,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,6,\"ino('/cases/XFS-LOG-140/before')\",\"start('/cases/XFS-LOG-140/before',0)\",4,2,1]}},{\"tid\":3,\"flags\":2,\"res2\":0},{\"tid\":4,\"flags\":1,\"res2\":0},{\"tid\":4,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,2]}},{\"tid\":4,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,7,\"ino('/cases/XFS-LOG-140/s')\",\"start('/cases/XFS-LOG-140/s',0)\",0,2,2]}},{\"tid\":4,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,8,\"ino('/cases/XFS-LOG-140/s')\",\"start('/cases/XFS-LOG-140/s',0)\",4,2,1]}}]},{\"ops\":[{\"tid\":4,\"flags\":2,\"res2\":0},{\"tid\":5,\"flags\":1,\"res2\":0},{\"tid\":5,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,2]}},{\"tid\":5,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,9,\"ino('/cases/XFS-LOG-127/s')\",\"start('/cases/XFS-LOG-127/s',0)\",0,2,2]}},{\"tid\":5,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,10,\"ino('/cases/XFS-LOG-127/s')\",\"start('/cases/XFS-LOG-127/s',0)\",4,2,1]}},{\"tid\":5,\"flags\":2,\"res2\":0}],\"crc\":\"bad\"},{\"ops\":[{\"tid\":6,\"flags\":1,\"res2\":0},{\"tid\":6,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,2]}},{\"tid\":6,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,11,\"ino('/cases/XFS-LOG-020/s')\",\"start('/cases/XFS-LOG-020/s',0)\",0,2,2]}},{\"tid\":6,\"flags\":0,\"res2\":0,\"data\":{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,12,\"ino('/cases/XFS-LOG-020/s')\",\"start('/cases/XFS-LOG-020/s',0)\",4,2,1]}},{\"tid\":6,\"flags\":2,\"res2\":0}],\"len\":1024}]"
+   ]
+  }
+ ]
+}

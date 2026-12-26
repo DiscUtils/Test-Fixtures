@@ -1,0 +1,115 @@
+{
+ "slug": "xfs-4k-long-extent",
+ "purpose": "Files with an extent of the largest length, 2^21-1 blocks: one of exactly that with data at both ends and in the middle, one preallocated and a block longer, in two records.",
+ "configuration": {
+  "size": "20480M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-acee254785cf",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=2,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "long-extent",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-BMAP-008": "[extent-count-16] keeps 16 bits of an extent's length: the data in the middle and at the end of subject-a reads as a hole; right is one extent of 2097151 blocks"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-BMAP-008"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-BMAP-008"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-008"
+   ],
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 8589930496",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-BMAP-008/subject-a"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-008"
+   ],
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 8589934592",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-BMAP-008/subject-b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "extent:/cases/XFS-BMAP-008/subject-a:0",
+    "--crc",
+    "recompute",
+    "unwritten=0"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "rec:rmapbt:0:/cases/XFS-BMAP-008/subject-a",
+    "--crc",
+    "recompute",
+    "offset=0"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-BMAP-008/subject-a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-BMAP-008/subject-a",
+    "--ranges",
+    "0:4096,4294963200:4096,4294967296:4096,8589926400:4096"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,283 @@
+{
+ "slug": "xfs-4k-edit-quota-edge",
+ "purpose": "User and group quota records at the highest numbers: 4294967294 and, by a field edit, 4294967295, whose records lie in the last block a quota file can have.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-fe2d9129414f",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "edit-quota-e",
+   "-K"
+  ],
+  "mount": [
+   "uquota",
+   "gquota"
+  ]
+ },
+ "shows": {
+  "XFS-QUOTA-024": "[quota-id-31] takes a user number above 2147483647 for none: the limits of the highest user are lost; right are 5 and 6 MiB",
+  "XFS-QUOTA-055": "[ids-16] reads uid or gid as signed or 16 bits: the largest ids become -1, -2 or 65535 and the far dquot block is lost"
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/cases/XFS-QUOTA-055/u4294967295\", \"fact\": \"owner\"",
+   "reason": "the case itself: the driver shows an inode uid and gid of 0xFFFFFFFF, which it holds for no id, as the overflow id 65534"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "XFS-QUOTA-024",
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-QUOTA-024",
+    "$MOUNT/cases/XFS-QUOTA-055"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-024"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-024/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-024/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-024"
+   ],
+   "argv": [
+    "chown",
+    "1",
+    "$MOUNT/cases/XFS-QUOTA-024/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-024"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-024/far",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-024/far",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-024"
+   ],
+   "argv": [
+    "chown",
+    "4294967294",
+    "$MOUNT/cases/XFS-QUOTA-024/far"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-QUOTA-055/u1"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "chown",
+    "1:1",
+    "$MOUNT/cases/XFS-QUOTA-055/u1"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-QUOTA-055/u65534"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "chown",
+    "65534:65534",
+    "$MOUNT/cases/XFS-QUOTA-055/u65534"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-QUOTA-055/u4294967294"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "chown",
+    "4294967294:4294967294",
+    "$MOUNT/cases/XFS-QUOTA-055/u4294967294"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-QUOTA-055/u4294967295"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "chown",
+    "4294967294:4294967294",
+    "$MOUNT/cases/XFS-QUOTA-055/u4294967295"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-024"
+   ],
+   "argv": [
+    "xfs_quota",
+    "-x",
+    "-c",
+    "limit -u bsoft=1m bhard=2m 1",
+    "-c",
+    "limit -u bsoft=3m bhard=4m 4294967294",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-QUOTA-055/u4294967295",
+    "--crc",
+    "recompute",
+    "uid=4294967295",
+    "gid=4294967295"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:4294967294",
+    "--crc",
+    "recompute",
+    "icount=2"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:4294967295",
+    "--crc",
+    "recompute",
+    "icount=1"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:group:4294967294",
+    "--crc",
+    "recompute",
+    "icount=1"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-055"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:group:4294967295",
+    "--crc",
+    "recompute",
+    "icount=1"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-024"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:4294967295",
+    "--crc",
+    "recompute",
+    "blk_softlimit=1280",
+    "blk_hardlimit=1536"
+   ],
+   "where": "host"
+  }
+ ]
+}

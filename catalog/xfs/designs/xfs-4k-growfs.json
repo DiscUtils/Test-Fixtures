@@ -1,0 +1,69 @@
+{
+ "slug": "xfs-4k-growfs",
+ "purpose": "A filesystem grown with xfs_growfs -d and used afterwards: the secondary superblocks hold older counters than the primary.",
+ "configuration": {
+  "size": "400M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-a77c4f5bcd9e",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "size=300m,agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "growfs",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-SB-074": "nothing differs for the files: only the counters of the secondary superblocks are old; a checker or writer that takes them from a secondary gets the wrong inode and free block counts"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-SB-074"
+   ],
+   "argv": [
+    "xfs_growfs",
+    "-d",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-074"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-074"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-074"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-074/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-074/subject",
+    "--size",
+    "65536"
+   ]
+  }
+ ]
+}

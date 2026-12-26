@@ -1,0 +1,71 @@
+{
+ "slug": "xfs-4k-meta-uuid",
+ "purpose": "The UUID changed by xfs_admin -U after the format: the superblocks hold the new UUID, all other metadata the old one, named by sb_meta_uuid.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-a5a292326ad1",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "meta-uuid",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-SB-035": "plain read: a reader that checks the UUID of AG headers, tree blocks, inodes and folder blocks against sb_uuid instead of sb_meta_uuid rejects them and reads nothing"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-SB-035"
+   ],
+   "where": "host",
+   "argv": [
+    "xfs_admin",
+    "-U",
+    "a1b2c3d4-1111-4222-8333-944455566677",
+    "$IMG"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-035"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-035"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-035"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-035/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-035/subject",
+    "--size",
+    "12288"
+   ]
+  }
+ ]
+}

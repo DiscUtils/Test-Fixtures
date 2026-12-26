@@ -1,0 +1,1218 @@
+{
+ "slug": "xfs-4k-edit-attr",
+ "purpose": "Attribute and ACL forms that writers of today seldom or never leave, and that xfs_repair passes, most made by field edits, on a volume without parent pointers.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-f839a920cd5c",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=0",
+   "-L",
+   "edit-attr",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-ACL-015": "[acl-sorted] expects the order of tags and drops or swaps entries; right are the five entries as stored",
+  "XFS-ATTR-002": "[no-attributes-is-damage] takes the empty header for damage, or reads an entry behind it; right is a file without attributes, with its content",
+  "XFS-ATTR-014": "[forkoff-in-bytes] computes the attribute area with another unit or bound: subject-a or subject-b loses its attribute or its data fork overlaps",
+  "XFS-ATTR-015": "[no-attributes-is-damage] expects a first block in the attribute fork: an error; right is a file without attributes",
+  "XFS-ATTR-023": "[incomplete] lists the attribute that was never finished; right is that it is not there",
+  "XFS-ATTR-040": "[values-local] reads a value block for a length of 0, or fails; right is an attribute with an empty value",
+  "XFS-ATTR-067": "takes the pad byte as a part of the size or count: the attribute user.a is missing; right is user.a=value",
+  "XFS-ATTR-070": "[node-of-two] expects at least two entries in the node and stops; right are all attributes of the one leaf"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-ACL-015",
+    "XFS-ATTR-002",
+    "XFS-ATTR-014",
+    "XFS-ATTR-015",
+    "XFS-ATTR-023",
+    "XFS-ATTR-040",
+    "XFS-ATTR-067",
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-ACL-015",
+    "$MOUNT/cases/XFS-ATTR-002",
+    "$MOUNT/cases/XFS-ATTR-014",
+    "$MOUNT/cases/XFS-ATTR-015",
+    "$MOUNT/cases/XFS-ATTR-023",
+    "$MOUNT/cases/XFS-ATTR-040",
+    "$MOUNT/cases/XFS-ATTR-067",
+    "$MOUNT/cases/XFS-ATTR-070"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ACL-015"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ACL-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ACL-015/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ACL-015"
+   ],
+   "argv": [
+    "setfacl",
+    "-m",
+    "u::rw-,u:1000:r-x,g::r--,m::rwx,o::---",
+    "$MOUNT/cases/XFS-ACL-015/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-002"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "520192",
+    "$MOUNT/cases/XFS-ATTR-002/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ATTR-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ATTR-002/subject",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096,40960:4096,49152:4096,57344:4096,65536:4096,73728:4096,81920:4096,90112:4096,98304:4096,106496:4096,114688:4096,122880:4096,131072:4096,139264:4096,147456:4096,155648:4096,163840:4096,172032:4096,180224:4096,188416:4096,196608:4096,204800:4096,212992:4096,221184:4096,229376:4096,237568:4096,245760:4096,253952:4096,262144:4096,270336:4096,278528:4096,286720:4096,294912:4096,303104:4096,311296:4096,319488:4096,327680:4096,335872:4096,344064:4096,352256:4096,360448:4096,368640:4096,376832:4096,385024:4096,393216:4096,401408:4096,409600:4096,417792:4096,425984:4096,434176:4096,442368:4096,450560:4096,458752:4096,466944:4096,475136:4096,483328:4096,491520:4096,499712:4096,507904:4096,516096:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-002"
+   ],
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-002"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "x",
+    "$MOUNT/cases/XFS-ATTR-002/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-002"
+   ],
+   "argv": [
+    "setfattr",
+    "-x",
+    "user.a",
+    "$MOUNT/cases/XFS-ATTR-002/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-014"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-ATTR-014/subject-a"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-014"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+    "$MOUNT/cases/XFS-ATTR-014/subject-a"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-014"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-ATTR-014/subject-b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-014"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+    "$MOUNT/cases/XFS-ATTR-014/subject-b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-015"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ATTR-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ATTR-015/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-023"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ATTR-023/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ATTR-023/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-023"
+   ],
+   "argv": [
+    "$OPS",
+    "attr-set",
+    "$MOUNT/cases/XFS-ATTR-023/subject",
+    "--ns",
+    "user",
+    "--name",
+    "a",
+    "--value-len",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-040"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ATTR-040/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ATTR-040/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-040"
+   ],
+   "argv": [
+    "$OPS",
+    "attr-set",
+    "$MOUNT/cases/XFS-ATTR-040/subject",
+    "--ns",
+    "user",
+    "--name",
+    "big",
+    "--value-len",
+    "4040"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-067"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ATTR-067/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ATTR-067/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-067"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "value",
+    "$MOUNT/cases/XFS-ATTR-067/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ATTR-070/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ATTR-070/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n000",
+    "-v",
+    "000wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n001",
+    "-v",
+    "001wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n002",
+    "-v",
+    "002wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n003",
+    "-v",
+    "003wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n004",
+    "-v",
+    "004wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n005",
+    "-v",
+    "005wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n006",
+    "-v",
+    "006wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n007",
+    "-v",
+    "007wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n008",
+    "-v",
+    "008wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n009",
+    "-v",
+    "009wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n010",
+    "-v",
+    "010wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n011",
+    "-v",
+    "011wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n012",
+    "-v",
+    "012wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n013",
+    "-v",
+    "013wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n014",
+    "-v",
+    "014wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n015",
+    "-v",
+    "015wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n016",
+    "-v",
+    "016wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n017",
+    "-v",
+    "017wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n018",
+    "-v",
+    "018wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n019",
+    "-v",
+    "019wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n020",
+    "-v",
+    "020wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n021",
+    "-v",
+    "021wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n022",
+    "-v",
+    "022wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n023",
+    "-v",
+    "023wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n024",
+    "-v",
+    "024wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n025",
+    "-v",
+    "025wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n026",
+    "-v",
+    "026wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n027",
+    "-v",
+    "027wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n028",
+    "-v",
+    "028wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n029",
+    "-v",
+    "029wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n030",
+    "-v",
+    "030wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n031",
+    "-v",
+    "031wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n032",
+    "-v",
+    "032wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n033",
+    "-v",
+    "033wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n034",
+    "-v",
+    "034wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n035",
+    "-v",
+    "035wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n036",
+    "-v",
+    "036wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n037",
+    "-v",
+    "037wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n038",
+    "-v",
+    "038wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n039",
+    "-v",
+    "039wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n040",
+    "-v",
+    "040wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n041",
+    "-v",
+    "041wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n042",
+    "-v",
+    "042wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n043",
+    "-v",
+    "043wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n044",
+    "-v",
+    "044wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n045",
+    "-v",
+    "045wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n046",
+    "-v",
+    "046wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n047",
+    "-v",
+    "047wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n048",
+    "-v",
+    "048wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n049",
+    "-v",
+    "049wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n050",
+    "-v",
+    "050wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n051",
+    "-v",
+    "051wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n052",
+    "-v",
+    "052wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n053",
+    "-v",
+    "053wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n054",
+    "-v",
+    "054wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n055",
+    "-v",
+    "055wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n056",
+    "-v",
+    "056wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n057",
+    "-v",
+    "057wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n058",
+    "-v",
+    "058wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.n059",
+    "-v",
+    "059wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "$MOUNT/cases/XFS-ATTR-070/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-ACL-015"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "attr:/cases/XFS-ACL-015/subject:trusted.SGI_ACL_FILE",
+    "--crc",
+    "recompute",
+    "+19:12=hex:00000020ffffffff00000000",
+    "+43:12=hex:00000010ffffffff00070000",
+    "+55:12=hex:00000004ffffffff00040000",
+    "+67:12=hex:00000001ffffffff00060000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-ATTR-014"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-ATTR-014/subject-a",
+    "--crc",
+    "recompute",
+    "+82:1=41",
+    "+504:8=hex:0008010001000061"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-ATTR-014"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-ATTR-014/subject-b",
+    "--crc",
+    "recompute",
+    "+82:1=1",
+    "+184:328=hex:0148020001ff0061414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141013d006242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-ATTR-023"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "attrblk:/cases/XFS-ATTR-023/subject:0",
+    "--crc",
+    "recompute",
+    "+86:1=0x80",
+    "+4084:4=0",
+    "+4088:4=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-ATTR-040"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "attr:/cases/XFS-ATTR-040/subject:user.big",
+    "--crc",
+    "recompute",
+    "valuelen=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-ATTR-067"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-ATTR-067/subject",
+    "--crc",
+    "recompute",
+    "af+3:1=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "attrblk:/cases/XFS-ATTR-070/subject:0",
+    "--crc",
+    "recompute",
+    "+56:2=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-ATTR-070"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "attrblk:/cases/XFS-ATTR-070/subject:1",
+    "--crc",
+    "recompute",
+    "+0:4=0"
+   ]
+  }
+ ]
+}

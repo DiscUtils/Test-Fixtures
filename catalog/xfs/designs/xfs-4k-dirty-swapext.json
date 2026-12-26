@@ -1,0 +1,1582 @@
+{
+ "slug": "xfs-4k-dirty-swapext",
+ "purpose": "A dirty log whose inode items say that the blocks of an extent tree get a new owner: two files swapped their extents just before the crash.",
+ "configuration": {
+  "size": "128M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-m",
+   "crc=1,rmapbt=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-737761706578",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512",
+   "-l",
+   "internal=1,version=2,size=16m",
+   "-n",
+   "size=4096,ftype=1,parent=1",
+   "-L",
+   "swapext",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-071": "takes the volume as it lies: each file has the content from before the swap; right is a replay that gives each file the other's content and changes the owner in its tree blocks. Linux 7.3 refuses its own log here: it checks the inode's checksum before it has renewed it (xfs_inode_item_recover.c, the owner change)"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-071"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-071"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-071"
+   ],
+   "argv": [
+    "$OPS",
+    "write-direct",
+    "$MOUNT/cases/XFS-LOG-071/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-071/subject",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096,40960:4096,49152:4096,57344:4096,65536:4096,73728:4096,81920:4096,90112:4096,98304:4096,106496:4096,114688:4096,122880:4096,131072:4096,139264:4096,147456:4096,155648:4096,163840:4096,172032:4096,180224:4096,188416:4096,196608:4096,204800:4096,212992:4096,221184:4096,229376:4096,237568:4096,245760:4096,253952:4096,262144:4096,270336:4096,278528:4096,286720:4096,294912:4096,303104:4096,311296:4096,319488:4096,327680:4096,335872:4096,344064:4096,352256:4096,360448:4096,368640:4096,376832:4096,385024:4096,393216:4096,401408:4096,409600:4096,417792:4096,425984:4096,434176:4096,442368:4096,450560:4096,458752:4096,466944:4096,475136:4096,483328:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-071"
+   ],
+   "argv": [
+    "$OPS",
+    "write-direct",
+    "$MOUNT/cases/XFS-LOG-071/donor",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-071/donor",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096,40960:4096,49152:4096,57344:4096,65536:4096,73728:4096,81920:4096,90112:4096,98304:4096,106496:4096,114688:4096,122880:4096,131072:4096,139264:4096,147456:4096,155648:4096,163840:4096,172032:4096,180224:4096,188416:4096,196608:4096,204800:4096,212992:4096,221184:4096,229376:4096,237568:4096,245760:4096,253952:4096,262144:4096,270336:4096,278528:4096,286720:4096,294912:4096,303104:4096,311296:4096,319488:4096,327680:4096,335872:4096,344064:4096,352256:4096,360448:4096,368640:4096,376832:4096,385024:4096,393216:4096,401408:4096,409600:4096,417792:4096,425984:4096,434176:4096,442368:4096,450560:4096,458752:4096,466944:4096,475136:4096,483328:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-071"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-071"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-071"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-071"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "swapext $MOUNT/cases/XFS-LOG-071/donor",
+    "$MOUNT/cases/XFS-LOG-071/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-071"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-071"
+   ]
+  }
+ ],
+ "content": {
+  "/cases/XFS-LOG-071/subject": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 8192,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 8192
+   },
+   {
+    "offset": 12288,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 16384,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 16384
+   },
+   {
+    "offset": 20480,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 24576,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 24576
+   },
+   {
+    "offset": 28672,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 32768,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 32768
+   },
+   {
+    "offset": 36864,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 40960,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 40960
+   },
+   {
+    "offset": 45056,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 49152,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 49152
+   },
+   {
+    "offset": 53248,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 57344,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 57344
+   },
+   {
+    "offset": 61440,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 65536,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 65536
+   },
+   {
+    "offset": 69632,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 73728,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 73728
+   },
+   {
+    "offset": 77824,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 81920,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 81920
+   },
+   {
+    "offset": 86016,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 90112,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 90112
+   },
+   {
+    "offset": 94208,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 98304,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 98304
+   },
+   {
+    "offset": 102400,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 106496,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 106496
+   },
+   {
+    "offset": 110592,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 114688,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 114688
+   },
+   {
+    "offset": 118784,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 122880,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 122880
+   },
+   {
+    "offset": 126976,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 131072,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 131072
+   },
+   {
+    "offset": 135168,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 139264,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 139264
+   },
+   {
+    "offset": 143360,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 147456,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 147456
+   },
+   {
+    "offset": 151552,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 155648,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 155648
+   },
+   {
+    "offset": 159744,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 163840,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 163840
+   },
+   {
+    "offset": 167936,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 172032,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 172032
+   },
+   {
+    "offset": 176128,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 180224,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 180224
+   },
+   {
+    "offset": 184320,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 188416,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 188416
+   },
+   {
+    "offset": 192512,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 196608,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 196608
+   },
+   {
+    "offset": 200704,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 204800,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 204800
+   },
+   {
+    "offset": 208896,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 212992,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 212992
+   },
+   {
+    "offset": 217088,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 221184,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 221184
+   },
+   {
+    "offset": 225280,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 229376,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 229376
+   },
+   {
+    "offset": 233472,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 237568,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 237568
+   },
+   {
+    "offset": 241664,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 245760,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 245760
+   },
+   {
+    "offset": 249856,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 253952,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 253952
+   },
+   {
+    "offset": 258048,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 262144,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 262144
+   },
+   {
+    "offset": 266240,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 270336,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 270336
+   },
+   {
+    "offset": 274432,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 278528,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 278528
+   },
+   {
+    "offset": 282624,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 286720,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 286720
+   },
+   {
+    "offset": 290816,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 294912,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 294912
+   },
+   {
+    "offset": 299008,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 303104,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 303104
+   },
+   {
+    "offset": 307200,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 311296,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 311296
+   },
+   {
+    "offset": 315392,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 319488,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 319488
+   },
+   {
+    "offset": 323584,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 327680,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 327680
+   },
+   {
+    "offset": 331776,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 335872,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 335872
+   },
+   {
+    "offset": 339968,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 344064,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 344064
+   },
+   {
+    "offset": 348160,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 352256,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 352256
+   },
+   {
+    "offset": 356352,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 360448,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 360448
+   },
+   {
+    "offset": 364544,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 368640,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 368640
+   },
+   {
+    "offset": 372736,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 376832,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 376832
+   },
+   {
+    "offset": 380928,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 385024,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 385024
+   },
+   {
+    "offset": 389120,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 393216,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 393216
+   },
+   {
+    "offset": 397312,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 401408,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 401408
+   },
+   {
+    "offset": 405504,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 409600,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 409600
+   },
+   {
+    "offset": 413696,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 417792,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 417792
+   },
+   {
+    "offset": 421888,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 425984,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 425984
+   },
+   {
+    "offset": 430080,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 434176,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 434176
+   },
+   {
+    "offset": 438272,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 442368,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 442368
+   },
+   {
+    "offset": 446464,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 450560,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 450560
+   },
+   {
+    "offset": 454656,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 458752
+   },
+   {
+    "offset": 462848,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 466944,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 466944
+   },
+   {
+    "offset": 471040,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 475136,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 475136
+   },
+   {
+    "offset": 479232,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 483328,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/subject",
+    "at": 483328
+   }
+  ],
+  "/cases/XFS-LOG-071/donor": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 8192,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 8192
+   },
+   {
+    "offset": 12288,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 16384,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 16384
+   },
+   {
+    "offset": 20480,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 24576,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 24576
+   },
+   {
+    "offset": 28672,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 32768,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 32768
+   },
+   {
+    "offset": 36864,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 40960,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 40960
+   },
+   {
+    "offset": 45056,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 49152,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 49152
+   },
+   {
+    "offset": 53248,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 57344,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 57344
+   },
+   {
+    "offset": 61440,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 65536,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 65536
+   },
+   {
+    "offset": 69632,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 73728,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 73728
+   },
+   {
+    "offset": 77824,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 81920,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 81920
+   },
+   {
+    "offset": 86016,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 90112,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 90112
+   },
+   {
+    "offset": 94208,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 98304,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 98304
+   },
+   {
+    "offset": 102400,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 106496,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 106496
+   },
+   {
+    "offset": 110592,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 114688,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 114688
+   },
+   {
+    "offset": 118784,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 122880,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 122880
+   },
+   {
+    "offset": 126976,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 131072,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 131072
+   },
+   {
+    "offset": 135168,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 139264,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 139264
+   },
+   {
+    "offset": 143360,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 147456,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 147456
+   },
+   {
+    "offset": 151552,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 155648,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 155648
+   },
+   {
+    "offset": 159744,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 163840,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 163840
+   },
+   {
+    "offset": 167936,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 172032,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 172032
+   },
+   {
+    "offset": 176128,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 180224,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 180224
+   },
+   {
+    "offset": 184320,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 188416,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 188416
+   },
+   {
+    "offset": 192512,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 196608,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 196608
+   },
+   {
+    "offset": 200704,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 204800,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 204800
+   },
+   {
+    "offset": 208896,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 212992,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 212992
+   },
+   {
+    "offset": 217088,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 221184,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 221184
+   },
+   {
+    "offset": 225280,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 229376,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 229376
+   },
+   {
+    "offset": 233472,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 237568,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 237568
+   },
+   {
+    "offset": 241664,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 245760,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 245760
+   },
+   {
+    "offset": 249856,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 253952,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 253952
+   },
+   {
+    "offset": 258048,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 262144,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 262144
+   },
+   {
+    "offset": 266240,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 270336,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 270336
+   },
+   {
+    "offset": 274432,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 278528,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 278528
+   },
+   {
+    "offset": 282624,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 286720,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 286720
+   },
+   {
+    "offset": 290816,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 294912,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 294912
+   },
+   {
+    "offset": 299008,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 303104,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 303104
+   },
+   {
+    "offset": 307200,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 311296,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 311296
+   },
+   {
+    "offset": 315392,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 319488,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 319488
+   },
+   {
+    "offset": 323584,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 327680,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 327680
+   },
+   {
+    "offset": 331776,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 335872,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 335872
+   },
+   {
+    "offset": 339968,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 344064,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 344064
+   },
+   {
+    "offset": 348160,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 352256,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 352256
+   },
+   {
+    "offset": 356352,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 360448,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 360448
+   },
+   {
+    "offset": 364544,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 368640,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 368640
+   },
+   {
+    "offset": 372736,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 376832,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 376832
+   },
+   {
+    "offset": 380928,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 385024,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 385024
+   },
+   {
+    "offset": 389120,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 393216,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 393216
+   },
+   {
+    "offset": 397312,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 401408,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 401408
+   },
+   {
+    "offset": 405504,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 409600,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 409600
+   },
+   {
+    "offset": 413696,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 417792,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 417792
+   },
+   {
+    "offset": 421888,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 425984,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 425984
+   },
+   {
+    "offset": 430080,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 434176,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 434176
+   },
+   {
+    "offset": 438272,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 442368,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 442368
+   },
+   {
+    "offset": 446464,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 450560,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 450560
+   },
+   {
+    "offset": 454656,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 458752
+   },
+   {
+    "offset": 462848,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 466944,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 466944
+   },
+   {
+    "offset": 471040,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 475136,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 475136
+   },
+   {
+    "offset": 479232,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 483328,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-071/donor",
+    "at": 483328
+   }
+  ]
+ },
+ "refuses": true,
+ "damage_after_replay": {
+  "refused": true,
+  "lines": [
+   "Metadata corruption detected at xfs_dinode_verify",
+   "Unmount and run xfs_repair",
+   "First 128 bytes of corrupted metadata buffer",
+   "Filesystem has been shut down due to log error (0x2)",
+   "log mount/recovery failed: error -117",
+   "log mount failed"
+  ],
+  "reason": "Linux 7.3 fails on the log that it wrote: xfs_recover_inode_owner_change reads the inode, and with it verifies its checksum, before xlog_recover_inode_commit_pass2 has renewed it."
+ }
+}

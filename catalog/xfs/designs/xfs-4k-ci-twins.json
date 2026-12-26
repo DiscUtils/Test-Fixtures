@@ -1,0 +1,110 @@
+{
+ "slug": "xfs-4k-ci-twins",
+ "purpose": "A volume without case in its names (ASCII), with a folder that holds both a and A.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-3370c4d6a646",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=ci,ftype=1,parent=0",
+   "-L",
+   "ci-twins",
+   "-K"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-DIR-123"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-DIR-123"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-123"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-DIR-123/d"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-123"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-123/d/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-123/d/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DIR-123"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-123/d/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-123/d/b",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-DIR-123"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-DIR-123/d",
+    "--crc",
+    "recompute",
+    "df+18:1=0x41"
+   ]
+  }
+ ],
+ "shows": {
+  "XFS-DIR-123": "[any-case] compares names without case and takes the first that fits: A opens the file of a; right is each its own"
+ },
+ "content": {
+  "/cases/XFS-DIR-123/d/A": [
+   {
+    "offset": 0,
+    "length": 8192,
+    "kind": "content",
+    "identity": "/cases/XFS-DIR-123/d/b",
+    "at": 0
+   }
+  ],
+  "/cases/XFS-DIR-123/d/b": null
+ }
+}

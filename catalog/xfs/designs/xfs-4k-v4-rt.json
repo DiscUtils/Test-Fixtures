@@ -1,0 +1,121 @@
+{
+ "slug": "xfs-4k-v4-rt",
+ "purpose": "A version 4 volume with a realtime device: a realtime file whose extents are in a tree, and links with bytes that a careless reader takes for more.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "64M"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-m",
+   "crc=0,finobt=0,rmapbt=0,reflink=0,inobtcount=0,bigtime=0,metadir=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-1e47c0ffee31",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=0,projid32bit=1,nrext64=0,exchange=0,attr=2",
+   "-l",
+   "internal=1,version=2,size=2048b,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=0,parent=0",
+   "-L",
+   "v4-rt",
+   "-r",
+   "rtdev=$IMG1,extsize=4096",
+   "-K"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb"
+  ]
+ },
+ "shows": {
+  "XFS-BMAP-085": "[tree-on-realtime] reads the blocks of the tree from the realtime device: the file cannot be read; right are 40 blocks with holes between them",
+  "XFS-SYMLINK-022": "[link-to-zero] reads the target up to a zero byte: 450 letters o of an older target follow; right are the 450 bytes of the size",
+  "XFS-INODE-086": "[flags2-always] takes byte 127 of a version 2 inode for the second flags: the times and the count of extents come out wrong; right are the times of the version 2 inode"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-BMAP-085",
+    "XFS-SYMLINK-022",
+    "XFS-INODE-086"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-BMAP-085",
+    "$MOUNT/cases/XFS-SYMLINK-022",
+    "$MOUNT/cases/XFS-INODE-086"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-085"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-BMAP-085"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-085"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-BMAP-085/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-BMAP-085/subject",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096,40960:4096,49152:4096,57344:4096,65536:4096,73728:4096,81920:4096,90112:4096,98304:4096,106496:4096,114688:4096,122880:4096,131072:4096,139264:4096,147456:4096,155648:4096,163840:4096,172032:4096,180224:4096,188416:4096,196608:4096,204800:4096,212992:4096,221184:4096,229376:4096,237568:4096,245760:4096,253952:4096,262144:4096,270336:4096,278528:4096,286720:4096,294912:4096,303104:4096,311296:4096,319488:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SYMLINK-022"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-in-a-block/a-target-oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+    "$MOUNT/cases/XFS-SYMLINK-022/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-086"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "$MOUNT/cases/XFS-INODE-086/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-SYMLINK-022"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-SYMLINK-022/subject",
+    "size=450"
+   ]
+  }
+ ]
+}

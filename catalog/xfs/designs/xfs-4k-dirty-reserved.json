@@ -1,0 +1,144 @@
+{
+ "slug": "xfs-4k-dirty-reserved",
+ "purpose": "A dirty log written with 256 KiB log buffers, in whose first record to be replayed the reserved bytes of the header and of its first extended header are not zero.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-4c4f47303432",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-reserv",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-042": "[no-replay] does not replay: the folder's files are missing; right is all 300 after the replay"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-042"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-042"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-042"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "logbsize=262144",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-042"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-042"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-042"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-042"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-LOG-042/folder"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-042"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-LOG-042/folder",
+    "--count",
+    "300",
+    "--name-len",
+    "200",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-LOG-042/folder"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-042"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-042"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-042"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "logrec:tail",
+    "--crc",
+    "recompute",
+    "+324:4=0xDEADBEEF",
+    "+328:184=fill:0xff:184",
+    "+772:252=fill:0xff:252"
+   ]
+  }
+ ]
+}

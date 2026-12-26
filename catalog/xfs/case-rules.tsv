@@ -1,0 +1,782 @@
+id	rule	note
+XFS-ACL-001	xfs:acl.access & xfs:acl.named_user & xfs:acl.mask & !xfs:inode.internal	
+XFS-ACL-002	xfs:acl.access & xfs:acl.user_obj & xfs:acl.named_user & xfs:acl.group_obj & xfs:acl.named_group & xfs:acl.mask & xfs:acl.other & !xfs:inode.internal	
+XFS-ACL-003	xfs:acl.default & xfs:inode.type=dir & !xfs:inode.internal	
+XFS-ACL-004	xfs:acl.all_perms & !xfs:acl.pad_nonzero & !xfs:inode.internal	
+XFS-ACL-005	xfs:sb.version=4 & xfs:acl.entries=25 & !xfs:inode.internal | xfs:sb.version=5 & xfs:acl.entries=5461 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-ACL-006	xfs:acl.access & xfs:xattr.form=short & !xfs:inode.internal | xfs:acl.access & xfs:xattr.form=leaf & !xfs:inode.internal | xfs:acl.access & xfs:xattr.remote_root & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-ACL-007	xfs:acl.access & xfs:acl.entries=0 & !xfs:inode.internal	
+XFS-ACL-009	xfs:acl.access & xfs:xattr.two_namespaces & !xfs:inode.internal	
+XFS-ACL-012	xfs:acl.perm_high & !xfs:inode.internal | xfs:acl.pad_nonzero & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-ACL-015	xfs:acl.other_order & !xfs:inode.internal	
+XFS-AG-001	xfs:sb.agblocks_power_of_two & xfs:sb.agcount>1 | !xfs:sb.agblocks_power_of_two & xfs:sb.agcount>1	partial: one of the forms; all are wanted
+XFS-AG-002	xfs:sb.last_ag_short	
+XFS-AG-003	xfs:sb.last_ag_short & xfs:sb.last_ag_blocks>=64 & xfs:sb.last_ag_blocks<4096 & xfs:sb.blocksize=4096	16 MiB in blocks of 4 KiB; a base of another block size needs its own bound
+XFS-AG-004	xfs:sb.sectsize=4096 & xfs:sb.agcount>1	partial: the 512-byte form is every other volume's
+XFS-AG-005	xfs:agf.freeblks_ok & xfs:sb.agcount>1	
+XFS-AG-006	xfs:agf.bno_level_max=2 | xfs:agf.bno_level_max=3	partial: either height; both are wanted, and one level is every volume's
+XFS-AG-008	xfs:sb.ro_compat.reflink & xfs:refcountbt.records>0	
+XFS-AG-009	xfs:agf.fl_empty | xfs:agf.fl_full | xfs:agf.fl_wrapped	partial: any of the states; all are wanted, and a part filled list is every volume's
+XFS-AG-010	xfs:agf.spare_nonzero	
+XFS-AG-011	xfs:sb.version=5 & xfs:agf.freeblks_ok | xfs:sb.version=4 & xfs:agf.freeblks_ok	partial: one of the forms; all are wanted
+XFS-AG-012	xfs:agi.count_max>0	
+XFS-AG-013	xfs:agi.count_max>0 & xfs:agi.freecount_max>0	
+XFS-AG-014	xfs:inobt.records>0	
+XFS-AG-015	xfs:agi.unlinked_buckets>0 & xfs:log.state=clean	
+XFS-AG-016	xfs:sb.version=4 & xfs:agi.count_max>0 | xfs:sb.version=5 & xfs:agi.count_max>0	partial: either tail; both are wanted
+XFS-AG-017	xfs:sb.version=4 & xfs:agf.flcount_max>0	
+XFS-AG-018	xfs:sb.version=5 & xfs:agf.flcount_max>0	
+XFS-AG-019	xfs:agfl.slots=1015 | xfs:agfl.slots=1024 | xfs:agfl.slots=247 | xfs:agfl.slots=256	partial: one sector size and version; all are wanted, and those of 512 bytes are every other volume's
+XFS-AG-032	xfs:sb.agcount>=1000	
+XFS-AG-033	xfs:sb.agcount=1	
+XFS-AG-034	xfs:agi.unlinked_chain_max>=2 & xfs:agi.unlinked_buckets>=2 & xfs:log.state=clean	
+XFS-AG-035	xfs:sb.ro_compat.rmapbt & xfs:rmapbt.levels_max>=2 & xfs:agf.flcount_max>=8	2*(level+1)-2 for the bno, cnt and rmap trees: 2+2+4
+XFS-AG-036	!xfs:sb.agblocks_power_of_two & xfs:inode.ag>0 & !xfs:inode.internal	
+XFS-AG-057	xfs:sb.version=5 & xfs:agf.fl_ring_one_less & xfs:sb.sectsize=512	
+XFS-AG-058	xfs:agf.fl_stale_slots	
+XFS-AG-059	xfs:sb.device_longer>0 & xfs:sb.rblocks=0	
+XFS-ALLOC-001	xfs:sb.version=4 & xfs:bnobt.records>0 & xfs:agf.bno_level_min=1	
+XFS-ALLOC-002	xfs:sb.version=4 & xfs:cntbt.records>0 & xfs:agf.cnt_level_min=1	
+XFS-ALLOC-003	xfs:sb.version=5 & xfs:bnobt.records>0 & xfs:cntbt.records>0	
+XFS-ALLOC-004	xfs:bnobt.levels_max>=2 & xfs:cntbt.levels_max>=2	
+XFS-ALLOC-006	xfs:sb.last_ag_short & xfs:sb.logstart>0 & xfs:agf.free_to_ag_end	
+XFS-ALLOC-007	xfs:agf.btreeblks_max>=2	
+XFS-ALLOC-008	xfs:bnobt.leaf_full & xfs:bnobt.levels_max>=2 & xfs:sb.blocksize=4096 | xfs:bnobt.leaf_full & xfs:bnobt.levels_max>=2 & xfs:sb.blocksize=1024	partial: one block size; both are wanted, on v4 too
+XFS-ALLOC-014	xfs:agf.free_after_roots & xfs:agf.free_to_ag_end	
+XFS-ALLOC-015	xfs:agf.longest_ok & xfs:cntbt.records>=2	
+XFS-ALLOC-018	xfs:agf.freeblks_ok & xfs:bnobt.records>=2	
+XFS-ALLOC-020	xfs:agf.levels_differ	
+XFS-ALLOC-021	xfs:sb.version=4 & xfs:sb.blocksize=512 & xfs:bnobt.records>0	
+XFS-ALLOC-022	xfs:log.state=dirty & xfs:sb.features2_bit.lazysbcount & xfs:sb.fdblocks_off	
+XFS-ALLOC-023	xfs:log.state=dirty & xfs:log.buf.type.btree	
+XFS-ATTR-001	xfs:xattr.form=none & !xfs:inode.internal	
+XFS-ATTR-002	xfs:xattr.form=short & xfs:xattr.count=0 & xfs:xattr.totsize=4 & !xfs:inode.internal	
+XFS-ATTR-003	xfs:xattr.form=short & xfs:xattr.count=1 & xfs:xattr.ns.user & !xfs:inode.internal	
+XFS-ATTR-004	xfs:xattr.form=short & xfs:xattr.count>=2 & xfs:xattr.order_is_not_hash & xfs:xattr.slack>0 & !xfs:inode.internal	
+XFS-ATTR-005	xfs:xattr.form=short & xfs:xattr.zero_value & !xfs:inode.internal	
+XFS-ATTR-006	xfs:xattr.form=short & xfs:xattr.max_entry & !xfs:inode.internal	
+XFS-ATTR-007	xfs:xattr.form=short & xfs:xattr.slack<8 & !xfs:inode.internal	
+XFS-ATTR-008	xfs:xattr.form=short & xfs:xattr.ns.user & !xfs:inode.internal	
+XFS-ATTR-009	xfs:xattr.form=short & xfs:xattr.ns.root & !xfs:inode.internal	
+XFS-ATTR-010	xfs:xattr.form=short & xfs:xattr.ns.secure & !xfs:inode.internal	
+XFS-ATTR-011	xfs:xattr.form=short & xfs:xattr.two_namespaces & !xfs:inode.internal	
+XFS-ATTR-012	xfs:xattr.form=short & xfs:xattr.name_high & xfs:xattr.value_nul & !xfs:inode.internal	
+XFS-ATTR-013	xfs:xattr.form=short & xfs:inode.version=3 & xfs:xattr.count>0 & !xfs:inode.internal | xfs:xattr.form=short & xfs:inode.version=2 & xfs:xattr.count>0 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-ATTR-014	xfs:inode.version=3 & xfs:inode.forkoff=1 & !xfs:inode.internal | xfs:inode.version=3 & xfs:sb.inodesize=512 & xfs:inode.forkoff=41 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-ATTR-015	xfs:xattr.form=empty & xfs:inode.forkoff>0 & xfs:inode.anextents=0 & !xfs:inode.internal	
+XFS-ATTR-016	xfs:sb.version=4 & xfs:xattr.form=leaf & !xfs:inode.internal	
+XFS-ATTR-017	xfs:sb.version=5 & xfs:xattr.form=leaf & !xfs:inode.internal	
+XFS-ATTR-018	xfs:xattr.form=leaf & xfs:xattr.local>0 & !xfs:inode.internal	
+XFS-ATTR-019	xfs:xattr.form=leaf & xfs:xattr.two_namespaces & !xfs:inode.internal	
+XFS-ATTR-020	xfs:xattr.form=leaf & xfs:xattr.remote>0 & !xfs:inode.internal	
+XFS-ATTR-021	xfs:xattr.local_max & !xfs:inode.internal | xfs:xattr.remote_min & !xfs:inode.internal	partial: one side of the limit; both are wanted
+XFS-ATTR-022	xfs:xattr.local_root & xfs:xattr.local_secure & xfs:xattr.remote_root & xfs:xattr.remote_secure & !xfs:inode.internal	
+XFS-ATTR-023	xfs:xattr.incomplete & !xfs:inode.internal	
+XFS-ATTR-024	xfs:xattr.form=leaf & xfs:xattr.holes & !xfs:inode.internal	
+XFS-ATTR-025	xfs:xattr.empty_leaf & !xfs:inode.internal	
+XFS-ATTR-026	xfs:xattr.leaf_full & !xfs:inode.internal	
+XFS-ATTR-027	xfs:xattr.local_name_255 & xfs:xattr.remote_name_255 & !xfs:inode.internal	
+XFS-ATTR-028	xfs:sb.blocksize=512 & xfs:xattr.form=leaf & !xfs:inode.internal | xfs:sb.blocksize=1024 & xfs:xattr.form=leaf & !xfs:inode.internal | xfs:sb.blocksize=65536 & xfs:xattr.form=leaf & !xfs:inode.internal	partial: one block size; all are wanted, and 4096 is ATTR-017's
+XFS-ATTR-029	xfs:xattr.form=leaf & xfs:xattr.name_slash & xfs:xattr.name_ff & !xfs:inode.internal	
+XFS-ATTR-031	xfs:xattr.form=node & xfs:xattr.leaves>=2 & !xfs:inode.internal	
+XFS-ATTR-032	xfs:xattr.form=node & xfs:xattr.levels>=2 & !xfs:inode.internal | xfs:xattr.form=node & xfs:xattr.node_full & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-ATTR-033	xfs:xattr.form=node & xfs:xattr.dup_run_split & !xfs:inode.internal	
+XFS-ATTR-034	xfs:inode.aformat=btree & !xfs:inode.internal | xfs:inode.aformat=extents & xfs:inode.anextents>0 & !xfs:inode.internal	partial: either format; both are wanted, and the local one is every v5 volume's
+XFS-ATTR-035	xfs:sb.version=4 & xfs:xattr.remote>0 & !xfs:inode.internal	
+XFS-ATTR-036	xfs:sb.version=5 & xfs:xattr.remote>0 & !xfs:inode.internal	
+XFS-ATTR-037	xfs:xattr.remote_exact & xfs:xattr.remote_over & !xfs:inode.internal	
+XFS-ATTR-038	xfs:xattr.remote>0 & xfs:xattr.value_max=65536 & !xfs:inode.internal	
+XFS-ATTR-039	xfs:xattr.remote_pieces_max>=2 & !xfs:inode.internal	
+XFS-ATTR-040	xfs:xattr.remote_empty & !xfs:inode.internal	
+XFS-ATTR-043	xfs:xattr.name_system & !xfs:inode.internal	
+XFS-ATTR-044	xfs:inode.type=symlink & xfs:xattr.count>0 & !xfs:inode.internal | xfs:inode.type=chardev & xfs:xattr.count>0 & !xfs:inode.internal | xfs:inode.flag.realtime & xfs:xattr.count>0 & !xfs:inode.internal	partial: one kind; all are wanted, and the directory form is every v5 root's
+XFS-ATTR-045	xfs:inode.flag2.nrext64 & xfs:inode.anextents>0 & !xfs:inode.internal	
+XFS-ATTR-058	xfs:xattr.form=leaf & xfs:xattr.extents=1 & !xfs:inode.internal | xfs:xattr.form=node & xfs:xattr.extents>1 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-ATTR-059	!xfs:inode.flag2.nrext64 & xfs:inode.anextents=32767 & !xfs:inode.internal | xfs:inode.flag2.nrext64 & xfs:inode.anextents>32767 & !xfs:inode.internal	partial: one of the forms; all are wanted; 2^32-1 attribute extents need more data than an image may hold; the large form is any count above the small limit
+XFS-ATTR-063	xfs:sb.version=5 & xfs:sb.blocksize=1024 & xfs:xattr.remote_exact & !xfs:inode.internal | xfs:sb.version=5 & xfs:sb.blocksize=4096 & xfs:xattr.remote_exact & !xfs:inode.internal | xfs:sb.version=5 & xfs:sb.blocksize=65536 & xfs:xattr.remote_exact & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-ATTR-066	xfs:sb.version=4 & !xfs:sb.features2_bit.attr2 & xfs:xattr.count>0 & !xfs:inode.internal | xfs:sb.version=4 & xfs:sb.features2_bit.attr2 & xfs:xattr.count>0 & !xfs:inode.internal	partial: either form on v4; both are wanted, and v5 has one form
+XFS-ATTR-067	xfs:xattr.form=short & xfs:xattr.padding>0 & !xfs:inode.internal	
+XFS-ATTR-068	xfs:xattr.form=leaf & xfs:xattr.hash_dups>0 & !xfs:xattr.two_namespaces & !xfs:inode.internal	
+XFS-ATTR-069	xfs:xattr.free_regions_many & xfs:xattr.holes & !xfs:inode.internal	
+XFS-ATTR-070	xfs:xattr.form=node & xfs:xattr.one_child_node & !xfs:inode.internal	
+XFS-ATTR-072	xfs:inode.type=dir & xfs:dir.form=block & xfs:xattr.form=short & !xfs:inode.internal | xfs:inode.format=btree & xfs:xattr.form=short & !xfs:inode.internal | xfs:inode.format=btree & xfs:xattr.form=leaf & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-ATTR-073	xfs:inode.role=root & xfs:xattr.prop_autofsck	
+XFS-ATTR-094	xfs:xattr.rmt_lsn_set & !xfs:inode.internal	
+XFS-ATTR-095	xfs:xattr.form=short & xfs:xattr.count=255 & xfs:xattr.zero_value & !xfs:inode.internal	
+XFS-ATTR-096	xfs:xattr.form=leaf & xfs:xattr.incomplete_twin & !xfs:inode.internal	
+XFS-ATTR-097	xfs:xattr.form=short & xfs:xattr.ns.user & xfs:xattr.slack>=12 & !xfs:inode.internal	the rule sees the room only; the old entry in it is proved by the wrong reader
+XFS-ATTR-098	xfs:inode.flag.realtime & xfs:xattr.form=leaf & xfs:xattr.remote>0 & !xfs:inode.internal	
+XFS-BMAP-001	xfs:inode.type=file & xfs:inode.format=extents & xfs:inode.nextents=0 & xfs:inode.size=0 & !xfs:inode.internal	
+XFS-BMAP-002	xfs:inode.type=file & xfs:inode.format=extents & xfs:data.count=1 & xfs:data.written & !xfs:inode.internal	
+XFS-BMAP-003	xfs:data.unwritten & !xfs:inode.internal	
+XFS-BMAP-004	xfs:inode.format=extents & xfs:data.mixed & !xfs:inode.internal	
+XFS-BMAP-005	xfs:inode.format=extents & xfs:data.hole_start & !xfs:inode.internal	
+XFS-BMAP-006	xfs:inode.format=extents & xfs:data.hole_middle & !xfs:inode.internal	
+XFS-BMAP-007	xfs:data.hole_end & !xfs:inode.internal | xfs:data.all_hole & !xfs:inode.internal	partial: one of the forms; both are wanted
+XFS-BMAP-008	xfs:data.max_blocks=2097151 & xfs:data.written & !xfs:inode.internal	
+XFS-BMAP-009	xfs:data.startoff_max>=18014398509481983 & !xfs:inode.internal | xfs:data.startoff_max>=2251799813685247 & !xfs:inode.internal	partial: one of the forms; all are wanted; 2^54-1 only by field edit; the driver's own limit is 2^63 bytes, 2^51-1 blocks of 4 KiB
+XFS-BMAP-010	xfs:data.high_ag & !xfs:inode.internal	
+XFS-BMAP-011	xfs:inode.type=file & xfs:inode.format=extents & xfs:data.full & xfs:inode.forkoff=0 & !xfs:inode.internal	
+XFS-BMAP-012	xfs:inode.type=file & xfs:inode.format=btree & xfs:data.levels=2 & xfs:data.root_records=1 & !xfs:inode.internal	
+XFS-BMAP-013	xfs:inode.type=file & xfs:inode.format=btree & xfs:inode.forkoff=0 & !xfs:inode.internal | xfs:inode.type=file & xfs:inode.format=btree & xfs:inode.forkoff>0 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-BMAP-014	xfs:sb.version=4 & xfs:inode.format=btree & !xfs:inode.internal	
+XFS-BMAP-015	xfs:sb.version=5 & xfs:inode.format=btree & !xfs:inode.internal	
+XFS-BMAP-016	xfs:data.leaf_full & !xfs:inode.internal	
+XFS-BMAP-017	xfs:data.leaves>=2 & !xfs:inode.internal	
+XFS-BMAP-018	xfs:data.levels=3 & !xfs:inode.internal	
+XFS-BMAP-019	-	the geometry's maximum height is not a fact yet
+XFS-BMAP-020	xfs:inode.format=btree & xfs:data.leaves>=2 & xfs:data.written & xfs:data.unwritten & xfs:data.hole_middle & !xfs:inode.internal	
+XFS-BMAP-022	xfs:inode.aformat=extents & xfs:inode.anextents>0 & !xfs:inode.internal	
+XFS-BMAP-024	xfs:inode.forkoff=1 & xfs:inode.format=dev & !xfs:inode.internal | xfs:sb.inodesize=512 & xfs:inode.version=3 & xfs:inode.forkoff=41 & !xfs:inode.internal | xfs:inode.forkoff=0 & xfs:data.count>0 & !xfs:inode.internal	partial: one place of the fork; all are wanted
+XFS-BMAP-025	xfs:inode.version=3 & !xfs:inode.flag2.nrext64 & xfs:inode.nextents>0 & !xfs:inode.internal	partial: the small counters on v5; the large ones are every other v5 file's
+XFS-BMAP-026	xfs:inode.flag.realtime & xfs:data.count>0 & !xfs:inode.internal	
+XFS-BMAP-027	xfs:inode.type=dir & xfs:inode.format=extents & !xfs:inode.internal	
+XFS-BMAP-028	xfs:data.split_prealloc & !xfs:inode.internal	
+XFS-BMAP-033	xfs:data.beyond_eof & !xfs:inode.internal	
+XFS-BMAP-034	xfs:data.startblock_max>=8796093022208 & !xfs:inode.internal	l0's nine bits are the start block's bits 43 to 51
+XFS-BMAP-035	xfs:data.root_full & !xfs:inode.internal | xfs:data.root_records=2 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-BMAP-036	xfs:data.levels=3 & !xfs:inode.internal | xfs:data.levels=4 & !xfs:inode.internal	partial: either height; both are wanted
+XFS-BMAP-038	xfs:sb.blocksize=4096 & xfs:data.levels>=3 & !xfs:inode.internal | xfs:sb.blocksize=1024 & xfs:data.levels>=3 & !xfs:inode.internal	partial: one block size; both are wanted
+XFS-BMAP-039	xfs:inode.format=btree & xfs:inode.aformat=btree & !xfs:inode.internal	
+XFS-BMAP-080	xfs:sb.version=4 & !xfs:sb.versionnum_bit.extflg & xfs:data.count>0 & !xfs:inode.internal	
+XFS-BMAP-081	xfs:data.leaf_one_record & xfs:inode.forkoff>0 & !xfs:inode.internal	
+XFS-BMAP-082	xfs:data.startoff_max=18014398509481983 & xfs:data.max_blocks>=2 & !xfs:inode.internal	
+XFS-BMAP-083	xfs:data.hole_end & xfs:data.count=2 & !xfs:inode.internal	the rule sees the hole only; the old record is proved by the wrong reader
+XFS-BMAP-084	xfs:data.startoff_max=4294967296 & xfs:data.written & xfs:data.count=2 & !xfs:inode.internal	
+XFS-BMAP-085	xfs:inode.flag.realtime & xfs:inode.format=btree & xfs:inode.type=file & !xfs:inode.internal	
+XFS-DIR-001	xfs:dir.form=short & xfs:dir.entries=0 & xfs:dir.i8count=0 & xfs:inode.size=6 & !xfs:inode.internal	
+XFS-DIR-002	xfs:dir.form=short & xfs:dir.no_ftype & xfs:dir.entries>0 & xfs:dir.i8count=0 & !xfs:inode.internal	
+XFS-DIR-003	xfs:dir.form=short & xfs:dir.ftype.file & !xfs:inode.internal	
+XFS-DIR-004	xfs:dir.form=short & xfs:dir.i8count>0 & !xfs:inode.internal	
+XFS-DIR-005	xfs:dir.form=short & xfs:dir.inumber_ffffffff & xfs:dir.i8count=0 & !xfs:inode.internal	
+XFS-DIR-006	xfs:dir.form=short & xfs:dir.room<4 & !xfs:inode.internal	
+XFS-DIR-007	xfs:dir.form=short & xfs:dir.name_max=255 & xfs:dir.name_min=1 & !xfs:inode.internal	
+XFS-DIR-008	xfs:dir.form=short & xfs:dir.entries>=2 & !xfs:inode.internal	
+XFS-DIR-009	xfs:dir.form=short & xfs:dir.order_is_not_hash & !xfs:inode.internal	
+XFS-DIR-010	xfs:dir.form=short & xfs:dir.ftype.file & xfs:dir.ftype.dir & xfs:dir.ftype.chardev & xfs:dir.ftype.blockdev & xfs:dir.ftype.fifo & xfs:dir.ftype.socket & xfs:dir.ftype.symlink & xfs:dir.ftype_ok & !xfs:inode.internal	
+XFS-DIR-013	xfs:dir.form=short & xfs:dir.parent_self & xfs:inode.role=root & xfs:dir.i8count=0	
+XFS-DIR-014	xfs:sb.version=4 & xfs:dir.form=block & !xfs:inode.internal	
+XFS-DIR-015	xfs:sb.version=5 & xfs:dir.form=block & !xfs:inode.internal	
+XFS-DIR-016	xfs:dir.form=block & xfs:dir.ftype.file & !xfs:inode.internal	
+XFS-DIR-017	xfs:dir.form=block & xfs:dir.unused>=2 & !xfs:inode.internal	
+XFS-DIR-018	xfs:dir.form=block & xfs:dir.stale>0 & !xfs:inode.internal	
+XFS-DIR-019	xfs:dir.form=block & xfs:dir.block_full & !xfs:inode.internal	
+XFS-DIR-020	xfs:dir.form=block & xfs:dir.name_min=1 & xfs:dir.name_max=255 & xfs:dir.hash_dups>0 & !xfs:inode.internal	
+XFS-DIR-021	xfs:dir.form=block & xfs:dir.dirblk_blocks>1 & !xfs:inode.internal	
+XFS-DIR-022	xfs:sb.version=5 & xfs:dir.form=block & xfs:dir.dirblk_blocks>1 & !xfs:inode.internal	
+XFS-DIR-023	xfs:sb.versionnum_bit.dirv2	
+XFS-DIR-024	xfs:sb.version=4 & xfs:dir.form=leaf & !xfs:inode.internal	
+XFS-DIR-025	xfs:sb.version=5 & xfs:dir.form=leaf & !xfs:inode.internal	
+XFS-DIR-027	xfs:dir.form=leaf & xfs:dir.stale>0 & !xfs:inode.internal	
+XFS-DIR-028	xfs:dir.form=leaf & xfs:dir.hole & !xfs:inode.internal	
+XFS-DIR-029	xfs:dir.form=leaf & xfs:dir.data_blocks>=2 & !xfs:inode.internal | xfs:dir.form=node & xfs:dir.data_blocks>=2 & !xfs:inode.internal	either form of directory: the data block is the same in both
+XFS-DIR-030	xfs:sb.version=4 & xfs:dir.form=node & xfs:dir.node_levels>=1 & !xfs:inode.internal	
+XFS-DIR-031	xfs:sb.version=5 & xfs:dir.form=node & xfs:dir.node_levels>=1 & !xfs:inode.internal	
+XFS-DIR-032	xfs:dir.form=node & xfs:dir.leaf_blocks=1 & xfs:dir.node_blocks=0 & !xfs:inode.internal	
+XFS-DIR-033	xfs:dir.form=node & xfs:dir.node_levels>=2 & !xfs:inode.internal	
+XFS-DIR-034	xfs:dir.form=node & xfs:dir.free_blocks>=1 & !xfs:inode.internal	
+XFS-DIR-035	xfs:dir.form=node & xfs:dir.dup_run_split & !xfs:inode.internal	
+XFS-DIR-036	xfs:dir.form=node & xfs:dir.hole & !xfs:inode.internal	
+XFS-DIR-037	xfs:inode.type=dir & xfs:inode.format=extents & xfs:dir.form=node & !xfs:inode.internal | xfs:inode.type=dir & xfs:inode.format=btree & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-DIR-038	xfs:dir.form=short & xfs:inode.forkoff>0 & !xfs:inode.internal	
+XFS-DIR-039	xfs:dir.hash_lengths & xfs:dir.name_max=255 & !xfs:inode.internal	
+XFS-DIR-040	xfs:sb.versionnum_bit.borg & xfs:dir.entries>0 & xfs:dir.form=block & !xfs:inode.internal | xfs:sb.versionnum_bit.borg & xfs:dir.entries>0 & xfs:dir.form=short & !xfs:inode.internal	partial: one of the forms; all are wanted; upper case names are the build's; the tally checks the bit and a directory
+XFS-DIR-041	xfs:sb.versionnum_bit.borg & xfs:dir.name_latin1_upper & !xfs:inode.internal	
+XFS-DIR-042	xfs:dir.name_ff & xfs:dir.name_dot & xfs:dir.name_max=255 & xfs:dir.name_space & !xfs:inode.internal	
+XFS-DIR-043	xfs:dir.form=block & xfs:dir.inumber_high & !xfs:inode.internal | xfs:dir.form=leaf & xfs:dir.inumber_high & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-DIR-044	xfs:sb.incompat.metadir & xfs:inode.metatype=dir & xfs:dir.entries>0	
+XFS-DIR-045	xfs:dir.form=short & xfs:dir.remnants & !xfs:inode.internal	
+XFS-DIR-046	xfs:inode.type=dir & xfs:inode.nlink>=3 & xfs:inode.links_ok & !xfs:inode.internal	partial: the usual counts; those at the 16-bit and 32-bit limits are wanted too
+XFS-DIR-047	xfs:inode.type=file & xfs:inode.names>=2 & !xfs:inode.internal	
+XFS-DIR-048	xfs:sb.incompat.parent & xfs:dir.entries>0 & xfs:pptr.match & xfs:pptr.count>0 & !xfs:inode.internal	
+XFS-DIR-072	xfs:dir.bestfree_empty & !xfs:inode.internal	
+XFS-DIR-076	xfs:dir.form=leaf & xfs:dir.empty_block & !xfs:inode.internal	
+XFS-DIR-080	xfs:dir.form=leaf & xfs:dir.leaf_full & !xfs:inode.internal	
+XFS-DIR-094	xfs:inode.type=dir & xfs:inode.format=btree & !xfs:inode.internal | xfs:inode.type=dir & xfs:inode.format=extents & !xfs:inode.internal	partial: either format; both are wanted, and the local one is every volume's
+XFS-DIR-095	xfs:dir.form=block & xfs:dir.only_dots & !xfs:inode.internal	
+XFS-DIR-096	xfs:dir.form=block & xfs:dir.unused>3 & !xfs:inode.internal	
+XFS-DIR-097	xfs:sb.version=5 & xfs:dir.form=block & xfs:dir.dirblk_split & !xfs:inode.internal	
+XFS-DIR-098	xfs:log.state=dirty & xfs:log.buf.type.dir_block	
+XFS-DIR-099	xfs:dir.form=node & xfs:dir.free_full & !xfs:inode.internal	
+XFS-DIR-100	xfs:dir.form=node & xfs:dir.dirblk_blocks>1 & xfs:dir.free_blocks>=1 & !xfs:inode.internal	
+XFS-DIR-101	xfs:dir.form=node & xfs:dir.free_hole & !xfs:inode.internal	
+XFS-DIR-102	xfs:dir.form=leaf & xfs:dir.dirblk_blocks>1 & !xfs:inode.internal	
+XFS-DIR-103	xfs:dir.form=leaf & xfs:dir.hash_dups>0 & !xfs:inode.internal	
+XFS-DIR-104	xfs:sb.versionnum_bit.borg & xfs:dir.form=leaf & !xfs:inode.internal	
+XFS-DIR-106	xfs:dir.form=node & xfs:dir.node_root_full & !xfs:inode.internal	
+XFS-DIR-108	xfs:dir.form=node & xfs:dir.stale>0 & !xfs:inode.internal	
+XFS-DIR-109	xfs:log.state=dirty & xfs:log.buf.type.dir_leafn	
+XFS-DIR-112	xfs:dir.form=short & xfs:dir.offset_gaps & !xfs:inode.internal	
+XFS-DIR-113	xfs:dir.form=short & xfs:dir.i8count>0 & xfs:dir.ftype.file & !xfs:inode.internal	
+XFS-DIR-120	xfs:dir.form=short & xfs:dir.inumber_top_byte & !xfs:inode.internal	
+XFS-DIR-121	xfs:sb.version=5 & !xfs:sb.incompat.ftype & !xfs:sb.features2_bit.ftype & xfs:dir.ftype_unannounced	
+XFS-DIR-122	xfs:dir.form=short & xfs:dir.lost_found_file	
+XFS-DIR-123	xfs:dir.form=short & xfs:dir.case_twins & xfs:sb.versionnum_bit.borg & !xfs:inode.internal	
+XFS-DIR-124	xfs:dir.case_twins & !xfs:sb.versionnum_bit.borg & !xfs:inode.internal	
+XFS-INOBT-001	xfs:sb.version=4 & xfs:inobt.records>0 & xfs:inobt.levels_max=1	
+XFS-INOBT-002	xfs:sb.version=5 & xfs:inobt.records>0	
+XFS-INOBT-003	xfs:inobt.levels_max>=2	
+XFS-INOBT-004	xfs:inobt.chunk_full & xfs:inobt.records>=2 & !xfs:sb.incompat.spinodes	
+XFS-INOBT-006	xfs:sb.incompat.spinodes & xfs:inobt.sparse_chunks>0	
+XFS-INOBT-007	xfs:inobt.holemask.0xff00 | xfs:inobt.holemask.0x00ff | xfs:inobt.holemask.0x8000 | xfs:inobt.holemask.0xaaaa	partial: one of the masks; all are wanted, and no hole is every volume's
+XFS-INOBT-008	xfs:sb.incompat.spinodes & xfs:sb.spino_align>0 & xfs:inobt.sparse_chunks>0	
+XFS-INOBT-009	xfs:sb.ro_compat.finobt & xfs:finobt.records>0	
+XFS-INOBT-010	!xfs:sb.ro_compat.finobt	
+XFS-INOBT-011	xfs:sb.ro_compat.inobtcnt & xfs:agi.iblocks_max>0 & xfs:agi.fblocks_max>0	partial: the volume with the feature; one without it is wanted too (RMAP-033's fixture)
+XFS-INOBT-012	xfs:sb.last_ag_short & xfs:inobt.last_of_ag	
+XFS-INOBT-024	xfs:sb.version=5 & !xfs:sb.incompat.spinodes & xfs:inobt.records>0	partial: the volume without the feature; with it is every other v5 volume
+XFS-INOBT-028	xfs:sb.rootino_first & xfs:sb.unit>0	partial: the volume with a stripe unit; without one is SB-050's
+XFS-INOBT-029	xfs:sb.ro_compat.finobt & xfs:finobt.empty_root & xfs:inobt.chunk_full & !xfs:inobt.chunk_one_used & xfs:inobt.free_slots=0	
+XFS-INOBT-030	xfs:inobt.levels_max>=3	
+XFS-INODE-001	xfs:sb.version=4 & xfs:inode.version=2 & !xfs:inode.internal	
+XFS-INODE-002	xfs:inode.version=3 & !xfs:inode.internal	
+XFS-INODE-003	xfs:inode.version=1 & !xfs:inode.internal	
+XFS-INODE-004	xfs:inobt.free_slots>0	
+XFS-INODE-005	xfs:inode.version=3 & xfs:inode.crc_ok & !xfs:inode.internal	
+XFS-INODE-006	xfs:inode.type=file & xfs:inode.format=btree & !xfs:inode.internal	partial: the B-tree form; the extent form is every volume's
+XFS-INODE-007	xfs:inode.type=dir & xfs:inode.format=local & !xfs:inode.internal	
+XFS-INODE-009	xfs:inode.type=blockdev & xfs:inode.format=dev & xfs:inode.size=0 & !xfs:inode.internal	
+XFS-INODE-010	xfs:inode.type=chardev & xfs:inode.format=dev & !xfs:inode.internal	
+XFS-INODE-011	xfs:inode.type=fifo & xfs:inode.format=dev & !xfs:inode.internal	
+XFS-INODE-013	xfs:inode.setid & xfs:inode.uid=65534 & xfs:inode.gid=65534 & !xfs:inode.internal | xfs:inode.setid & xfs:inode.uid=4294967295 & xfs:inode.gid=4294967295 & !xfs:inode.internal	partial: either pair of ids; both are wanted (the driver gives no file the id 0xffffffff), and 0 is every root's
+XFS-INODE-014	xfs:inode.version=3 & xfs:inode.nlink>65535 & !xfs:inode.internal	
+XFS-INODE-015	xfs:inode.projid>65535 & !xfs:inode.internal | xfs:inode.projid>0 & xfs:inode.projid<=65535 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-INODE-016	xfs:inode.format=dev & xfs:inode.forkoff=1 & !xfs:inode.internal | xfs:inode.format=dev & xfs:inode.forkoff=0 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-INODE-017	xfs:inode.format=local & xfs:inode.type=symlink & xfs:inode.nextents=0 & !xfs:inode.internal	partial: the symbolic link; the directory is every volume's
+XFS-INODE-018	xfs:inode.format=extents & xfs:inode.type=file & xfs:inode.nextents>=3 & !xfs:inode.internal	
+XFS-INODE-019	xfs:inode.format=btree & !xfs:inode.internal	
+XFS-INODE-020	xfs:inode.format=meta_btree	
+XFS-INODE-021	xfs:inode.type=file & xfs:inode.forkoff=0 & !xfs:inode.internal	
+XFS-INODE-022	xfs:inode.format=dev & xfs:inode.forkoff=1 & !xfs:inode.internal | xfs:inode.type=file & xfs:sb.inodesize=512 & xfs:inode.version=3 & xfs:inode.forkoff=41 & !xfs:inode.internal	partial: either edge; both are wanted
+XFS-INODE-023	xfs:sb.inodesize=1024 | xfs:sb.inodesize=2048	partial: one size; both are wanted, and 256 and 512 are the defaults of v4 and v5
+XFS-INODE-024	!xfs:inode.flag2.nrext64 & xfs:inode.nextents>0 & xfs:inode.type=file & !xfs:inode.internal	
+XFS-INODE-025	xfs:inode.version=3 & xfs:inode.flag2.nrext64 & xfs:inode.nextents>0 & !xfs:inode.internal	
+XFS-INODE-026	xfs:inode.type=file & xfs:inode.nblocks>0 & xfs:data.count>0 & !xfs:inode.internal	
+XFS-INODE-027	!xfs:inode.flag2.bigtime & xfs:inode.type=file & !xfs:inode.internal	
+XFS-INODE-028	xfs:inode.version=3 & !xfs:inode.flag2.bigtime & xfs:inode.time_edge & !xfs:inode.internal	
+XFS-INODE-029	xfs:inode.flag2.bigtime & !xfs:inode.internal	
+XFS-INODE-030	xfs:inode.flag2.bigtime & xfs:inode.time_edge & !xfs:inode.internal	
+XFS-INODE-032	xfs:inode.type=file & xfs:inode.flag.realtime & !xfs:inode.internal	
+XFS-INODE-033	xfs:inode.flag.prealloc & !xfs:inode.internal	
+XFS-INODE-034	xfs:inode.role=rbitmap & xfs:inode.flag.newrtbm	
+XFS-INODE-035	xfs:inode.flag.immutable & !xfs:inode.internal	
+XFS-INODE-036	xfs:inode.flag.append & !xfs:inode.internal	
+XFS-INODE-037	xfs:inode.flag.sync & !xfs:inode.internal	
+XFS-INODE-038	xfs:inode.flag.noatime & !xfs:inode.internal	
+XFS-INODE-039	xfs:inode.flag.nodump & !xfs:inode.internal	
+XFS-INODE-040	xfs:inode.flag.rtinherit & xfs:inode.type=dir & xfs:rt.device=none & !xfs:inode.internal	
+XFS-INODE-041	xfs:inode.flag.projinherit & xfs:inode.type=dir & !xfs:inode.internal	
+XFS-INODE-042	xfs:inode.flag.nosymlinks & xfs:inode.type=dir & !xfs:inode.internal	
+XFS-INODE-043	xfs:inode.flag.extsize & xfs:inode.extsize>0 & xfs:inode.type=file & !xfs:inode.internal	
+XFS-INODE-044	xfs:inode.flag.extszinherit & xfs:inode.extsize>0 & xfs:inode.type=dir & !xfs:inode.internal	
+XFS-INODE-045	xfs:inode.flag.nodefrag & !xfs:inode.internal	
+XFS-INODE-046	xfs:inode.flag.filestream & !xfs:inode.internal	
+XFS-INODE-047	xfs:inode.flag2.dax & !xfs:inode.internal	
+XFS-INODE-049	xfs:inode.flag2.cowextsize & xfs:inode.cowextsize>0 & !xfs:inode.internal	
+XFS-INODE-050	xfs:inode.flag2.metadata	
+XFS-INODE-051	xfs:sb.version=4 & xfs:inode.version=2 & xfs:inode.type=file & !xfs:inode.internal	
+XFS-INODE-052	xfs:inobt.free_slot_untouched	
+XFS-INODE-053	xfs:inode.version=2 & xfs:inode.flushiter>0 & !xfs:inode.internal	
+XFS-INODE-054	xfs:inode.generation=4294967295 & xfs:inode.changecount=18446744073709551615 & !xfs:inode.internal	
+XFS-INODE-055	xfs:agi.unlinked_chain_max>=2 & xfs:inode.nlink=0 & xfs:inode.next_unlinked>0 & !xfs:inode.internal	
+XFS-INODE-056	xfs:inode.dmevmask>0 & xfs:inode.dmstate>0 & !xfs:inode.internal	
+XFS-INODE-057	xfs:inode.flag2.metadata & xfs:inode.metatype	
+XFS-INODE-058	xfs:sb.version=5 & xfs:inobt.free_slot_versions=3	
+XFS-INODE-059	xfs:inode.ag>0 & !xfs:inode.internal | xfs:inode.number>4294967295 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-INODE-069	xfs:inode.type=file & xfs:inode.flag.prealloc & xfs:inode.flag.immutable & xfs:inode.flag.append & xfs:inode.flag.sync & xfs:inode.flag.noatime & xfs:inode.flag.nodump & xfs:inode.flag.extsize & xfs:inode.flag.nodefrag & xfs:inode.flag.filestream & !xfs:inode.internal	the directory half is its own object, not in the rule
+XFS-INODE-074	xfs:sb.incompat.zoned & xfs:inode.metatype=rtrmap & xfs:inode.used_blocks>=0	
+XFS-INODE-075	xfs:inode.type=file & xfs:inode.size=9223372036854775807 & xfs:data.all_hole & !xfs:inode.internal	
+XFS-INODE-076	xfs:inode.type=dir & xfs:inode.flag.projinherit & xfs:inode.projid>65535 & !xfs:inode.internal	
+XFS-INODE-077	xfs:inode.type=dir & xfs:inode.flag.rtinherit & xfs:inode.flag.extszinherit & xfs:sb.rextsize>1 & !xfs:inode.internal	that di_extsize is no multiple of sb_rextsize is not a fact yet
+XFS-INODE-078	xfs:sb.incompat.parent & xfs:inode.nlink=0 & xfs:inode.type=file & xfs:pptr.none & !xfs:inode.internal	
+XFS-INODE-079	xfs:sb.incompat.bigtime & !xfs:inode.flag2.bigtime & xfs:inode.type=file & !xfs:inode.internal	
+XFS-INODE-083	xfs:inobt.free_slot_extsize	
+XFS-INODE-084	xfs:sb.incompat.nrext64 & !xfs:inode.flag2.nrext64 & xfs:inode.type=file & !xfs:inode.internal	
+XFS-INODE-085	xfs:sb.version=5 & xfs:inode.v3_flushiter>0 & !xfs:inode.internal	
+XFS-INODE-086	xfs:sb.version=4 & xfs:symlink.form=local & xfs:symlink.target_bytes=40 & !xfs:inode.internal	the rule sees the length only; the bits are proved by the wrong reader
+XFS-LOG-001	xfs:sb.logstart>0 & xfs:log.state=clean	
+XFS-LOG-002	xfs:log.external & xfs:log.state=clean	
+XFS-LOG-003	xfs:sb.logsectsize=4096 & xfs:sb.versionnum_bit.logv2	
+XFS-LOG-004	xfs:sb.logsunit>1	
+XFS-LOG-005	xfs:sb.logsunit=262144	
+XFS-LOG-006	xfs:log.blocks=16008 & xfs:sb.agcount=1 | xfs:log.blocks=24600 & xfs:sb.agcount=4	the smallest that mkfs.xfs 7.3.0 takes with the default features: 2001 blocks on 16 MiB, 3075 on 300 MiB
+XFS-LOG-007	xfs:sb.log_ag=0 & xfs:sb.agcount>1	partial: the log in AG 0; the middle AG is every volume's
+XFS-LOG-008	xfs:sb.versionnum_bit.logv2 & xfs:log.rec.version=2	
+XFS-LOG-010	xfs:sb.log_incompat.xattrs & xfs:log.state=clean	
+XFS-LOG-011	xfs:sb.log_incompat.xattrs & xfs:log.state=dirty & xfs:log.open.attri>0	
+XFS-LOG-012	xfs:log.state=zeroed	
+XFS-LOG-013	xfs:log.state=clean & xfs:log.op.unmount=1 & xfs:log.rec.unmount_magic	
+XFS-LOG-014	xfs:log.state=clean & xfs:log.ends_at_log_end	
+XFS-LOG-015	xfs:log.state=dirty & xfs:log.tx.committed>0	
+XFS-LOG-016	xfs:log.state=dirty & xfs:log.tx.committed>0	the reader parameter is the view's own mount
+XFS-LOG-017	xfs:log.state=dirty & xfs:log.wrapped	
+XFS-LOG-018	xfs:log.state=dirty & xfs:log.same_cycle	
+XFS-LOG-020	xfs:log.state=dirty & xfs:log.torn_crc	
+XFS-LOG-021	xfs:log.state=dirty & xfs:log.stale_cycles	
+XFS-LOG-022	xfs:log.state=dirty & xfs:log.tx.empty & xfs:log.tx.committed=1	
+XFS-LOG-023	xfs:log.state=dirty & xfs:log.external	
+XFS-LOG-028	xfs:log.state=dirty & xfs:log.rec.len_min<=32768 & xfs:log.rec.size_min=32768	
+XFS-LOG-029	xfs:log.state=dirty & xfs:log.rec.len_max>32768 & xfs:log.rec.header_blocks_max>=2	
+XFS-LOG-030	xfs:log.state=dirty & xfs:log.rec.len_max=258048 & xfs:log.rec.size_max=262144 & xfs:log.rec.header_blocks_max=8	
+XFS-LOG-031	xfs:log.rec.size_max=16384 | xfs:log.rec.size_max=65536 | xfs:log.rec.size_max=131072	partial: one of the forms; all are wanted
+XFS-LOG-032	xfs:log.rec.len_min<512 & xfs:log.rec.version=1 & xfs:log.state=clean	
+XFS-LOG-033	xfs:log.state=clean & xfs:log.rec.fmt=2	partial: the big-endian writer; the little-endian one is every volume's
+XFS-LOG-034	xfs:log.rec.fs_uuid_null & xfs:log.rec.fmt=0	
+XFS-LOG-035	xfs:log.rec.crc_ok	
+XFS-LOG-036	xfs:sb.version=4 & xfs:log.rec.crc_zero	
+XFS-LOG-037	xfs:log.state=dirty & xfs:log.rec.crc_other_size	
+XFS-LOG-038	xfs:log.rec.prev_block_none & xfs:log.rec.prev_block_used	
+XFS-LOG-039	xfs:log.rec.tail_is_self	
+XFS-LOG-041	xfs:log.state=dirty & xfs:log.tx.committed>0 & xfs:log.rec.len_max>512	
+XFS-LOG-042	xfs:log.state=dirty & xfs:log.rec.header_blocks_max>=2 & xfs:log.rec.reserved_nonzero	
+XFS-LOG-043	xfs:log.state=dirty & xfs:log.op.start>0	partial: a transaction's client; the unmount record's is every clean volume's
+XFS-LOG-044	xfs:log.state=dirty & xfs:log.op.start>0 & xfs:log.op.commit>0 & xfs:log.tx.records_max=1	
+XFS-LOG-045	xfs:log.state=dirty & xfs:log.tx.records_max>=2 & xfs:log.op.continue>0 & xfs:log.op.was_cont>0	
+XFS-LOG-046	xfs:log.state=dirty & xfs:log.buf.split	
+XFS-LOG-047	xfs:log.state=dirty & xfs:log.tx.uncommitted>0	
+XFS-LOG-048	xfs:log.state=dirty & xfs:log.tx.interleaved	
+XFS-LOG-049	xfs:log.state=dirty & xfs:log.op.commit_end	
+XFS-LOG-050	xfs:log.state=dirty & xfs:log.op.res2	
+XFS-LOG-051	xfs:log.state=dirty & xfs:log.op.empty	
+XFS-LOG-052	xfs:log.state=dirty & xfs:log.tx.checkpoint	
+XFS-LOG-054	xfs:log.state=dirty & xfs:log.tx.records_max>=3 & xfs:log.tx.items_max>=100	the 257-region buffer item is not asked for
+XFS-LOG-055	xfs:log.state=dirty & xfs:log.buf.flag.cancel>0 & xfs:log.buf.flag.inode_buf>0 & xfs:log.item.inode>0	
+XFS-LOG-056	xfs:log.state=dirty & xfs:log.buf.one_chunk & xfs:log.buf.map_size_max>=1	
+XFS-LOG-057	xfs:log.state=dirty & xfs:log.buf.map_size_max>=16 & xfs:log.buf.whole_64k	
+XFS-LOG-059	xfs:log.state=dirty & xfs:log.buf.flag.cancel>0	
+XFS-LOG-060	xfs:log.state=dirty & xfs:log.buf.flag.inode_buf>0	
+XFS-LOG-061	xfs:log.state=dirty & xfs:log.buf.flag.udquot_buf>0 & xfs:log.buf.flag.pdquot_buf>0 & xfs:log.buf.flag.gdquot_buf>0	
+XFS-LOG-062	xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.agf>0 & xfs:log.buf.type.agi>0 & xfs:log.buf.type.sb>0	
+XFS-LOG-063	xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.btree>0 & xfs:log.buf.type.dir_block>0 & xfs:log.buf.type.attr_leaf>0	the other tags of the list have cases of their own
+XFS-LOG-064	xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.rtbitmap>0 & xfs:log.buf.type.rtsummary>0 | xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.udquot>0 & xfs:log.buf.type.pdquot>0 & xfs:log.buf.type.gdquot>0	partial: the realtime or the quota types; both are wanted
+XFS-LOG-065	xfs:log.state=dirty & xfs:log.buf.disk_newer	partial: the skipped item; the one that is replayed is every dirty log's
+XFS-LOG-066	xfs:log.state=dirty & xfs:log.inode.only_core	
+XFS-LOG-067	xfs:log.state=dirty & xfs:log.inode.field.ddata>0	
+XFS-LOG-068	xfs:log.state=dirty & xfs:log.inode.field.dext>0 & xfs:log.inode.field.dbroot>0	
+XFS-LOG-069	xfs:log.state=dirty & xfs:log.inode.field.dev>0	
+XFS-LOG-070	xfs:log.state=dirty & xfs:log.inode.field.aext>0 | xfs:log.state=dirty & xfs:log.inode.field.abroot>0	partial: either format; both are wanted, and the local one is every v5 dirty log's
+XFS-LOG-071	xfs:log.state=dirty & xfs:log.inode.field.downer>0 | xfs:log.state=dirty & xfs:log.inode.field.aowner>0	partial: one of the forms; all are wanted
+XFS-LOG-075	xfs:log.state=dirty & xfs:log.inode.legacy_time	partial: the old form on v3; the big one is every v5 dirty log's
+XFS-LOG-076	xfs:log.state=dirty & xfs:log.inode.small_counters	partial: the small counters on v3; the large ones are every v5 dirty log's
+XFS-LOG-077	xfs:log.state=dirty & xfs:log.inode.metadata	
+XFS-LOG-078	xfs:log.state=dirty & xfs:sb.version=4 & xfs:log.inode.flushiter_lower	partial: the item that is skipped; the one that is applied is every v4 dirty log's, and the wrap of the counter is wanted too
+XFS-LOG-079	xfs:log.state=dirty & xfs:log.inode.version.3>0 & xfs:log.inode.disk_newer	
+XFS-LOG-080	xfs:sb.version=5 & xfs:log.state=dirty & xfs:log.icreate.count_max=64	
+XFS-LOG-081	xfs:log.state=dirty & xfs:log.icreate.count_min<64	
+XFS-LOG-082	xfs:log.state=dirty & xfs:log.item.dquot>0	
+XFS-LOG-083	xfs:log.state=dirty & xfs:log.item.quotaoff>0	
+XFS-LOG-085	xfs:log.state=dirty & xfs:log.open.efi>0 & xfs:log.efi.extents_min=1	
+XFS-LOG-086	xfs:log.state=dirty & xfs:log.efi.extents_max>1	
+XFS-LOG-088	xfs:log.state=dirty & xfs:log.efi.layout32	
+XFS-LOG-089	xfs:log.state=dirty & xfs:log.item.efi_rt>0	
+XFS-LOG-090	xfs:log.state=dirty & xfs:log.item.rui>0 | xfs:log.state=dirty & xfs:log.item.rui_rt>0	partial: one of the forms; all are wanted
+XFS-LOG-091	xfs:log.state=dirty & xfs:log.item.cui>0 | xfs:log.state=dirty & xfs:log.item.cui_rt>0	partial: one of the forms; all are wanted
+XFS-LOG-092	xfs:log.state=dirty & xfs:log.item.bui>0	
+XFS-LOG-093	xfs:log.state=dirty & xfs:log.attri.op.1 & xfs:log.attri.op.2 & xfs:log.attri.op.3	
+XFS-LOG-094	xfs:log.state=dirty & xfs:log.attri.op.4 & xfs:log.attri.op.5 & xfs:log.attri.op.6	
+XFS-LOG-095	xfs:log.state=dirty & xfs:log.attri.name_max=255 & xfs:log.attri.value_max=65536 & xfs:log.attri.ns.user & xfs:log.attri.ns.root & xfs:log.attri.ns.secure	
+XFS-LOG-096	xfs:log.state=dirty & xfs:log.item.xmi>0	
+XFS-LOG-097	xfs:log.state=dirty & xfs:log.item.xmi>0 & xfs:log.xmi.flags	
+XFS-LOG-098	xfs:log.state=dirty & xfs:log.item.efi>0 & xfs:log.item.bui>0 & xfs:log.tx.committed>=2	
+XFS-LOG-099	xfs:log.state=dirty & xfs:log.open.efi>0 & xfs:log.open.rui>0 | xfs:log.state=dirty & xfs:log.open.rui>0 & xfs:log.open.cui>0 | xfs:log.state=dirty & xfs:log.open.bui>0 & xfs:log.open.rui>0	any two or more types
+XFS-LOG-100	xfs:log.state=dirty & xfs:log.buf.cancelled_earlier	
+XFS-LOG-101	xfs:log.state=dirty & xfs:log.stale_records>0 & xfs:log.head_cycle>1	
+XFS-LOG-103	xfs:log.state=dirty & xfs:log.item.inode>0	
+XFS-LOG-104	xfs:log.state=dirty & xfs:log.rec.size_max=262144	
+XFS-LOG-105	xfs:sb.log_ag>0	
+XFS-LOG-106	xfs:log.external	
+XFS-LOG-108	xfs:log.blocks=4173824 & xfs:sb.blocksize=4096 | xfs:log.blocks=2097152 & xfs:sb.blocksize=1024	partial: the bound of one block size; both are wanted; the numbers are 512-byte units
+XFS-LOG-109	xfs:sb.version=5 & xfs:sb.logblocks=2001 | xfs:sb.version=4 & xfs:sb.logblocks=854	partial: one version; both are wanted; the numbers are what mkfs.xfs 7.3.0 asks for with the default features and 4 KiB blocks
+XFS-LOG-110	!xfs:sb.versionnum_bit.logv2 & xfs:log.rec.version=1	
+XFS-LOG-111	xfs:log.rec.header_blocks_max>=2	
+XFS-LOG-112	xfs:sb.versionnum_bit.logv2 & xfs:sb.logsunit<=1	
+XFS-LOG-114	xfs:sb.version=5 & xfs:sb.features_log_incompat=0	
+XFS-LOG-116	xfs:log.fresh	
+XFS-LOG-119	xfs:log.state=dirty & xfs:log.one_record & !xfs:log.wrapped	
+XFS-LOG-122	xfs:log.state=dirty & xfs:log.record_wraps	
+XFS-LOG-123	xfs:log.state=dirty & xfs:log.ends_at_log_end
+XFS-LOG-125	xfs:log.state=dirty & xfs:log.wrapped & xfs:log.stale_records>0	
+XFS-LOG-127	xfs:log.torn_crc	
+XFS-LOG-134	xfs:log.rec.ops_mismatch	
+XFS-LOG-135	xfs:sb.logsectsize=4096 & xfs:log.rec.version=2 & xfs:sb.logsunit=4096	
+XFS-LOG-137	xfs:log.state=dirty & xfs:log.op.middle_piece	
+XFS-LOG-138	xfs:log.state=dirty & xfs:log.op.header_split	
+XFS-LOG-139	xfs:log.state=dirty & xfs:log.tx.uncommitted>0	
+XFS-LOG-140	xfs:log.state=dirty & xfs:log.torn_crc & xfs:log.torn_commit	
+XFS-LOG-141	xfs:log.state=dirty & xfs:log.op.unmount_inside	
+XFS-LOG-142	xfs:log.state=dirty & xfs:log.tx.older_type	partial: the older types; the checkpoint is LOG-052's
+XFS-LOG-144	xfs:log.state=dirty & xfs:log.tx.mixed	
+XFS-LOG-145	xfs:log.state=dirty & xfs:log.item.quotaoff=1 & xfs:log.quotaoff.flags=0 & xfs:log.tx.committed=1	
+XFS-LOG-146	xfs:log.state=dirty & xfs:log.buf.whole_4k	
+XFS-LOG-147	xfs:log.state=dirty & xfs:log.buf.partial	
+XFS-LOG-149	xfs:log.state=dirty & xfs:log.buf.flag.inode_buf>0 & xfs:log.buf.flag.udquot_buf>0 & xfs:log.buf.flag.pdquot_buf>0 & xfs:log.buf.flag.gdquot_buf>0	
+XFS-LOG-151	xfs:log.state=dirty & xfs:log.buf.cancel_twice	
+XFS-LOG-152	xfs:log.state=dirty & xfs:log.buf.type.udquot>0	
+XFS-LOG-153	xfs:log.state=dirty & xfs:log.buf.type.pdquot>0	
+XFS-LOG-154	xfs:log.state=dirty & xfs:log.buf.type.gdquot>0	
+XFS-LOG-155	xfs:log.state=dirty & xfs:log.buf.type.btree>0	
+XFS-LOG-156	xfs:log.state=dirty & xfs:log.buf.type.agf>0	
+XFS-LOG-157	xfs:log.state=dirty & xfs:log.buf.type.agfl>0	
+XFS-LOG-158	xfs:log.state=dirty & xfs:log.buf.type.agi>0	
+XFS-LOG-160	xfs:log.state=dirty & xfs:log.buf.type.dir_block>0	
+XFS-LOG-161	xfs:log.state=dirty & xfs:log.buf.type.dir_data>0	
+XFS-LOG-162	xfs:log.state=dirty & xfs:log.buf.type.dir_free>0	
+XFS-LOG-163	xfs:log.state=dirty & xfs:log.buf.type.dir_leaf1>0	
+XFS-LOG-164	xfs:log.state=dirty & xfs:log.buf.type.dir_leafn>0	
+XFS-LOG-165	xfs:log.state=dirty & xfs:log.buf.type.da_node>0	
+XFS-LOG-166	xfs:log.state=dirty & xfs:log.buf.type.attr_leaf>0	
+XFS-LOG-167	xfs:log.state=dirty & xfs:log.buf.type.attr_rmt>0	
+XFS-LOG-168	xfs:log.state=dirty & xfs:log.buf.type.sb>0	
+XFS-LOG-169	xfs:log.state=dirty & xfs:sb.incompat.metadir & xfs:log.buf.type.rtbitmap>0	
+XFS-LOG-170	xfs:log.state=dirty & xfs:sb.incompat.metadir & xfs:log.buf.type.rtsummary>0	
+XFS-LOG-171	xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.unknown>0	
+XFS-LOG-172	xfs:log.state=dirty & xfs:log.buf.disk_newer	
+XFS-LOG-174	-	the magic of a cancelled block's home is not a fact yet
+XFS-LOG-175	xfs:log.state=dirty & xfs:log.inode.only_core & xfs:log.inode.version.2>0	
+XFS-LOG-176	xfs:log.state=dirty & xfs:log.inode.version.3>0	
+XFS-LOG-178	xfs:log.state=dirty & xfs:log.inode.nrext64	
+XFS-LOG-180	xfs:log.state=dirty & xfs:log.inode.only_lazy	
+XFS-LOG-181	xfs:log.state=dirty & xfs:log.inode.layout32	
+XFS-LOG-182	xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.inode.disk_newer | xfs:log.state=dirty & xfs:sb.version=4 & xfs:log.inode.flushiter_lower	partial: one version; both are wanted
+XFS-LOG-183	xfs:log.state=dirty & xfs:log.inode.cluster_cancelled	
+XFS-LOG-184	xfs:log.state=dirty & xfs:log.inode.dm_fields	
+XFS-LOG-187	xfs:log.state=dirty & xfs:log.icreate.cancelled	
+XFS-LOG-189	xfs:log.state=dirty & xfs:agi.unlinked_buckets>0	lists that only the log holds are not in the AGI yet
+XFS-LOG-190	xfs:log.state=dirty & xfs:log.open.efi>0	
+XFS-LOG-191	xfs:log.state=dirty & xfs:log.done.efi>0	
+XFS-LOG-192	xfs:log.state=dirty & xfs:log.efi.extents_max>=1	
+XFS-LOG-193	xfs:log.state=dirty & xfs:log.open.rui>0	
+XFS-LOG-194	xfs:log.state=dirty & xfs:log.done.rui>0	
+XFS-LOG-195	xfs:log.state=dirty & xfs:log.rui.extents_max>=1	
+XFS-LOG-196	xfs:log.state=dirty & xfs:log.open.cui>0	
+XFS-LOG-197	xfs:log.state=dirty & xfs:log.done.cui>0	
+XFS-LOG-198	xfs:log.state=dirty & xfs:log.cui.extents_max>=1	
+XFS-LOG-199	xfs:log.state=dirty & xfs:log.open.bui>0	
+XFS-LOG-200	xfs:log.state=dirty & xfs:log.done.bui>0	
+XFS-LOG-201	xfs:log.state=dirty & xfs:log.bui.extents_max=1	
+XFS-LOG-202	xfs:log.state=dirty & xfs:log.item.efi_rt>0 & xfs:log.item.rui_rt>0 & xfs:log.item.cui_rt>0	
+XFS-LOG-203	xfs:log.state=dirty & xfs:log.open.bui>0 & xfs:log.item.rui>0 | xfs:log.state=dirty & xfs:log.open.rui>0 & xfs:log.item.cui>0	partial: one of the forms; all are wanted
+XFS-LOG-212	xfs:log.state=dirty & xfs:log.tx.committed>=2	
+XFS-LOG-213	xfs:log.state=dirty & xfs:log.tx.records_max>=2	
+XFS-LOG-214	xfs:log.state=dirty & xfs:log.buf.relogged & xfs:log.inode.relogged	
+XFS-LOG-215	xfs:log.state=dirty & xfs:log.buf.cancelled_blocks>64	
+XFS-LOG-216	xfs:log.state=dirty & xfs:log.buf.type.sb>0	
+XFS-LOG-218	xfs:log.head_cycle=4294967295 | xfs:log.tail_cycle=4294967295	partial: one of the forms; all are wanted
+XFS-LOG-219	xfs:log.state=dirty & xfs:log.item.efi>0 & xfs:log.efi.extents_min=0	
+XFS-LOG-220	xfs:log.state=dirty & xfs:log.efi.split	
+XFS-LOG-221	xfs:log.state=dirty & xfs:log.orphan_done.efd>0	
+XFS-LOG-224	xfs:log.state=dirty & xfs:log.done.attri>0	
+XFS-LOG-225	xfs:log.state=dirty & xfs:log.done.xmi>0	
+XFS-LOG-228	xfs:log.state=dirty & xfs:sb.version=4 & xfs:log.buf.type.dino>0 & !xfs:log.item.icreate	
+XFS-LOG-229	-	the block magic inside a btree buffer item is not a fact yet
+XFS-LOG-230	xfs:log.state=dirty & xfs:log.bui.realtime	
+XFS-LOG-231	xfs:log.state=dirty & xfs:log.open.xmi>0 & xfs:sb.rblocks>0	
+XFS-LOG-232	xfs:log.state=dirty & xfs:log.dquot.bigtime & xfs:log.dquot.nonroot	
+XFS-LOG-233	xfs:log.state=dirty & xfs:sb.incompat.meta_uuid & xfs:log.rec.uuid_is_sb	
+XFS-LOG-234	xfs:log.state=dirty & xfs:sb.incompat.meta_uuid & xfs:log.inode.uuid_is_meta	
+XFS-LOG-255	xfs:log.state=dirty & xfs:sb.version=5 & xfs:log.buf.type.dino>0 & !xfs:log.item.icreate & !xfs:log.buf.flag.inode_buf	
+XFS-LOG-256	-	a label in a logged superblock is not a fact yet
+XFS-LOG-257	xfs:log.state=dirty & xfs:log.dquot.disk_newer	
+XFS-LOG-258	xfs:log.state=clean & xfs:log.rec.crc_bad	
+XFS-LOG-259	xfs:log.state=clean & xfs:log.rec.len_above_size	
+XFS-LOG-260	xfs:log.state=dirty & xfs:log.hole	
+XFS-LOG-261	xfs:log.state=dirty & xfs:log.tail_crc_bad	
+XFS-LOG-263	-	the AG count in a logged superblock is not a fact yet
+XFS-LOG-264	xfs:log.state=dirty & xfs:log.buf.other_uuid	
+XFS-LOG-265	xfs:log.state=dirty & xfs:log.buf.sb_raises_rgcount & xfs:log.buf.sb_raises_rblocks	
+XFS-LOG-266	xfs:log.state=dirty & xfs:log.inode.dbroot_rtrmap & xfs:log.inode.dbroot_rtrefcount	
+XFS-LOG-267	xfs:log.state=dirty & !xfs:sb.versionnum_bit.logv2 & xfs:log.rec.version=1	
+XFS-LOG-268	xfs:log.state=clean & xfs:sb.version=4 & xfs:sb.versionnum_bit.logv2 & xfs:sb.logsunit=1 & xfs:log.rec.version=1	
+XFS-LOG-269	xfs:log.state=dirty & xfs:log.rec.size_max=65536 & xfs:log.rec.len_max<=32768 & xfs:log.rec.header_blocks_max=2	
+XFS-LOG-270	xfs:log.state=clean & xfs:log.head_cycle>=2 & xfs:log.rec.crc_zero & !xfs:log.rec.crc_ok & xfs:log.stale_cycles	
+XFS-LOG-271	xfs:log.state=dirty & xfs:log.buf.flag.cancel>0 & xfs:log.buf.type.symlink	the file under the block is proved by the wrong reader
+XFS-LOG-272	xfs:log.state=dirty & xfs:log.open.bui>0 & xfs:log.bui.unwritten	
+XFS-METADIR-001	xfs:sb.incompat.metadir & xfs:sb.metadirino>0	
+XFS-METADIR-002	xfs:sb.version=5 & !xfs:sb.incompat.metadir	
+XFS-METADIR-003	xfs:sb.incompat.metadir & xfs:quota.metadir	
+XFS-METADIR-004	xfs:sb.incompat.metadir & xfs:rt.device=none & xfs:sb.rgcount=0	
+XFS-METADIR-005	xfs:sb.incompat.metadir & xfs:sb.rgcount>=1 & xfs:rt.groups	
+XFS-METADIR-007	xfs:quota.metadir & xfs:quota.user.inode>0 & xfs:quota.group.inode>0 & xfs:quota.project.inode>0	partial: the three types together; each alone is wanted too
+XFS-METADIR-008	xfs:sb.incompat.metadir & xfs:quota.none	
+XFS-METADIR-009	xfs:inode.role=metadir & xfs:inode.flag2.metadata & xfs:inode.metatype=dir & xfs:inode.mode=16384	
+XFS-METADIR-010	xfs:inode.flag2.metadata & xfs:inode.type=file & xfs:inode.mode=32768	
+XFS-METADIR-012	xfs:inode.metatype=dir	
+XFS-METADIR-013	xfs:inode.metatype=usrquota	
+XFS-METADIR-014	xfs:inode.metatype=grpquota	
+XFS-METADIR-015	xfs:inode.metatype=prjquota	
+XFS-METADIR-016	xfs:inode.metatype=rtbitmap	
+XFS-METADIR-017	xfs:inode.metatype=rtsummary	
+XFS-METADIR-018	xfs:inode.metatype=rtrmap & xfs:inode.format=meta_btree	
+XFS-METADIR-019	xfs:inode.metatype=rtrefcount & xfs:inode.format=meta_btree	
+XFS-METADIR-020	xfs:inode.flag2.metadata & xfs:inode.flag2.bigtime & xfs:inode.flag2.nrext64	
+XFS-METADIR-021	xfs:inode.format=meta_btree & xfs:inode.metatype=rtrmap | xfs:inode.format=meta_btree & xfs:inode.metatype=rtrefcount	partial: either file; both are wanted
+XFS-METADIR-022	xfs:sb.incompat.metadir & !xfs:sb.incompat.parent & xfs:inode.flag2.metadata	partial: the volume without parent pointers; with them is every v5 volume
+XFS-METADIR-028	xfs:sb.incompat.metadir & xfs:sb.metadirino_after_root	
+XFS-METADIR-029	xfs:inode.version=1 & xfs:inode.onlink>0 & !xfs:inode.internal	
+XFS-METADIR-033	xfs:rt.dir_form=block	
+XFS-METADIR-034	xfs:inode.metatype=rtbitmap & xfs:inode.projid>0	
+XFS-METADIR-035	xfs:sb.incompat.metadir & xfs:sb.versionnum_bit.quota & xfs:sb.qflag.uquota_acct & !xfs:sb.qflag.uquota_chkd & !xfs:quota.metadir	
+XFS-PPTR-001	xfs:inode.type=file & xfs:pptr.count=1 & xfs:pptr.form=short & xfs:pptr.match & !xfs:inode.internal	
+XFS-PPTR-002	xfs:pptr.form=leaf & xfs:pptr.count>=10 & xfs:pptr.match & !xfs:inode.internal	
+XFS-PPTR-003	xfs:pptr.same_parent & xfs:pptr.same_name & xfs:pptr.match & !xfs:inode.internal	
+XFS-PPTR-004	xfs:pptr.name_max=255 & !xfs:inode.internal | xfs:pptr.name_min=1 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-PPTR-005	xfs:inode.type=dir & xfs:pptr.count=1 & xfs:pptr.match & !xfs:inode.internal	
+XFS-PPTR-006	xfs:sb.incompat.parent & xfs:pptr.count>0 & !xfs:inode.internal	
+XFS-PPTR-014	-	a replaced pointer's bytes are those of one set at creation; the build log shows the rename
+XFS-PPTR-015	xfs:sb.incompat.parent & xfs:inode.nlink=0 & xfs:pptr.none & !xfs:inode.internal	the half that is linked later looks like any file
+XFS-PPTR-016	xfs:pptr.name_high & xfs:pptr.match & !xfs:inode.internal	
+XFS-PPTR-017	xfs:pptr.form=node & xfs:pptr.match & !xfs:inode.internal	
+XFS-PPTR-018	xfs:pptr.count>0 & xfs:xattr.ns.user & xfs:xattr.ns.root & xfs:xattr.ns.secure & xfs:acl.access & !xfs:inode.internal	
+XFS-PPTR-019	xfs:log.state=dirty & xfs:log.item.attri>0	
+XFS-PPTR-020	xfs:pptr.form=leaf & xfs:pptr.parent_high & !xfs:inode.internal	
+XFS-PPTR-021	xfs:sb.versionnum_bit.borg & xfs:pptr.name_upper & !xfs:inode.internal	
+XFS-QUOTA-001	xfs:quota.none & xfs:sb.qflags=0	
+XFS-QUOTA-002	xfs:sb.qflags=7 & xfs:quota.user.dquots>0	
+XFS-QUOTA-003	xfs:sb.qflags=5 & xfs:quota.user.dquots>0	
+XFS-QUOTA-004	xfs:sb.version=5 & xfs:sb.qflags=448 & xfs:quota.group.dquots>0 | xfs:sb.version=4 & xfs:sb.qflags=112 & xfs:quota.group.dquots>0	partial: one of the forms; all are wanted
+XFS-QUOTA-005	xfs:sb.version=5 & xfs:sb.qflags=1544 & xfs:quota.project.dquots>0	
+XFS-QUOTA-006	xfs:sb.version=4 & xfs:sb.qflags=56 & xfs:quota.project.dquots>0	
+XFS-QUOTA-008	xfs:sb.qflags=1999 & xfs:quota.user.dquots>0 & xfs:quota.group.dquots>0 & xfs:quota.project.dquots>0	
+XFS-QUOTA-009	xfs:sb.qflag.uquota_acct & !xfs:sb.qflag.uquota_chkd & !xfs:sb.qflag.uquota_enfd	
+XFS-QUOTA-010	xfs:sb.qflags=0 & xfs:quota.user.dquots>0	
+XFS-QUOTA-012	xfs:sb.version=4 & xfs:sb.uquotino=0	
+XFS-QUOTA-013	xfs:sb.version=4 & xfs:sb.qflag.oquota_chkd & xfs:quota.group.dquots>0 | xfs:sb.version=4 & xfs:sb.qflag.oquota_chkd & xfs:quota.project.dquots>0	partial: one of the forms; all are wanted
+XFS-QUOTA-014	xfs:sb.version=4 & xfs:sb.qflag.pquota_acct & xfs:quota.project.inode>0	
+XFS-QUOTA-015	xfs:quota.user.format=extents & xfs:quota.user.blocks=1	
+XFS-QUOTA-016	xfs:quota.user.holes	
+XFS-QUOTA-017	xfs:quota.user.format=btree	
+XFS-QUOTA-018	xfs:quota.per_block=3 & xfs:quota.user.dquots>0 | xfs:quota.per_block=7 & xfs:quota.user.dquots>0 | xfs:quota.per_block=15 & xfs:quota.user.dquots>0 | xfs:quota.per_block=30 & xfs:quota.user.dquots>0 | xfs:quota.per_block=481 & xfs:quota.user.dquots>0	partial: one of the forms; all are wanted
+XFS-QUOTA-019	xfs:quota.user.blocks>0	the slots not in use are read, not compared
+XFS-QUOTA-020	xfs:quota.user.dquots>0	
+XFS-QUOTA-021	xfs:quota.group.dquots>0	
+XFS-QUOTA-022	xfs:quota.project.dquots>0	
+XFS-QUOTA-023	xfs:quota.user.root_timers & xfs:quota.group.root_timers & xfs:quota.project.root_timers	
+XFS-QUOTA-024	xfs:quota.user.id_max=4294967295	
+XFS-QUOTA-025	xfs:quota.user.over_soft & xfs:quota.user.running_timer	
+XFS-QUOTA-026	xfs:quota.user.no_limits	
+XFS-QUOTA-027	xfs:quota.user.rt	
+XFS-QUOTA-028	xfs:quota.user.max_counter	
+XFS-QUOTA-029	xfs:quota.user.warns	
+XFS-QUOTA-030	xfs:sb.incompat.bigtime & xfs:quota.user.bigtime & !xfs:quota.user.root_bigtime & xfs:quota.user.running_timer	
+XFS-QUOTA-031	xfs:quota.user.timer_min=1 & xfs:quota.user.timer_max=4294967295 & !xfs:quota.user.bigtime	
+XFS-QUOTA-032	xfs:quota.user.bigtime & xfs:quota.user.timer_min=1 & xfs:quota.user.timer_max>=4074815106	
+XFS-QUOTA-033	xfs:sb.incompat.bigtime & xfs:quota.user.legacy_nonroot	
+XFS-QUOTA-035	xfs:sb.version=5 & xfs:quota.user.lsn	
+XFS-QUOTA-036	xfs:quota.user.pad_nonzero	
+XFS-QUOTA-039	xfs:sb.version=4 & xfs:quota.user.dquots>0	
+XFS-QUOTA-044	xfs:quota.user.dquots>0 & xfs:quota.group.dquots>0 & xfs:quota.project.dquots>0	
+XFS-QUOTA-048	xfs:quota.user.format=extents | xfs:quota.user.format=btree	partial: one of the forms; all are wanted
+XFS-QUOTA-049	-	one named pair of ids: xfs:quota.user.ids lists them, a rule cannot ask a list yet
+XFS-QUOTA-050	xfs:quota.user.levels>=3	
+XFS-QUOTA-051	xfs:quota.user.hole_at_zero	
+XFS-QUOTA-052	xfs:quota.user.no_blocks & xfs:sb.qflag.uquota_acct	
+XFS-QUOTA-053	xfs:log.state=dirty & xfs:sb.incompat.metadir & xfs:log.item.dquot>0 & xfs:log.buf.flag.udquot_buf	
+XFS-QUOTA-054	xfs:quota.project.id_max=4294967295 & xfs:inode.projid>65535 & !xfs:inode.internal	
+XFS-QUOTA-055	xfs:quota.user.id_max=4294967295 & xfs:quota.group.id_max=4294967295	an inode with the largest ids is the driver's to refuse or take; the dquots show it
+XFS-QUOTA-056	xfs:sb.incompat.bigtime & xfs:quota.user.bigtime & !xfs:quota.user.root_bigtime	
+XFS-QUOTA-058	xfs:quota.user.root_timers	
+XFS-QUOTA-079	xfs:sb.version=5 & xfs:sb.qflags=56 & xfs:quota.project.inode>0	
+XFS-QUOTA-080	xfs:sb.version=5 & xfs:sb.qflags=112 & xfs:quota.group.inode>0	
+XFS-QUOTA-081	xfs:quota.user.root_limits	
+XFS-REFLINK-001	xfs:sb.ro_compat.reflink & xfs:refcountbt.levels_max>=1	
+XFS-REFLINK-002	xfs:sb.version=5 & !xfs:sb.ro_compat.reflink	
+XFS-REFLINK-003	xfs:sb.ro_compat.reflink & !xfs:sb.ro_compat.rmapbt	partial: reflink alone; both features are every v5 volume's
+XFS-REFLINK-004	xfs:refcountbt.levels_max=1 & xfs:refcountbt.records>0	
+XFS-REFLINK-005	xfs:refcountbt.levels_max>=2	
+XFS-REFLINK-006	xfs:refcountbt.blocks>0	
+XFS-REFLINK-007	xfs:refcountbt.shared>0	
+XFS-REFLINK-008	xfs:refcountbt.cow>0	
+XFS-REFLINK-011	xfs:refcountbt.one_block	
+XFS-REFLINK-012	xfs:inode.flag2.reflink & xfs:data.shared>0 & !xfs:inode.internal	
+XFS-REFLINK-013	xfs:inode.flag2.reflink & xfs:data.shared>0 & !xfs:data.partly_shared & !xfs:inode.internal	
+XFS-REFLINK-014	xfs:data.partly_shared & !xfs:inode.internal	
+XFS-REFLINK-015	xfs:refcountbt.refcount_max>=3	
+XFS-REFLINK-017	xfs:sb.ro_compat.reflink & xfs:inode.flag2.cowextsize & !xfs:inode.internal	
+XFS-REFLINK-032	xfs:refcountbt.adjacent	
+XFS-REFLINK-033	xfs:sb.ro_compat.rmapbt & xfs:refcountbt.shared>0 & xfs:rmapbt.many_owners & xfs:rmapbt.owner.refc	
+XFS-REFLINK-035	xfs:inode.flag.realtime & xfs:inode.flag2.reflink & xfs:rt.refcount.shared>0 & !xfs:inode.internal	
+XFS-REFLINK-036	xfs:refcountbt.leaf_full	
+XFS-REFLINK-037	xfs:refcountbt.to_ag_end	
+XFS-REFLINK-038	xfs:refcountbt.cow>0	
+XFS-REFLINK-039	xfs:refcountbt.root_min>0 & xfs:refcountbt.one_leaf	
+XFS-REFLINK-042	xfs:rt.refcount.cow>0 & xfs:rt.rmap.cow	
+XFS-REFLINK-043	xfs:inode.flag2.reflink & xfs:data.count>0 & !xfs:data.shared & !xfs:inode.internal	
+XFS-RMAP-001	xfs:sb.ro_compat.rmapbt & xfs:agf.rmap_level_max>=1 & xfs:agf.rmap_blocks_max>=1	
+XFS-RMAP-002	xfs:sb.version=5 & !xfs:sb.ro_compat.rmapbt	
+XFS-RMAP-003	xfs:rmapbt.levels_max=1 & xfs:rmapbt.records>0	
+XFS-RMAP-004	xfs:rmapbt.levels_max>=2	
+XFS-RMAP-005	xfs:rmapbt.blocks>0	
+XFS-RMAP-006	-	the geometry's maximum height is not a fact yet
+XFS-RMAP-007	xfs:rmapbt.owner.fs & xfs:rmapbt.fs_at_zero	
+XFS-RMAP-008	xfs:rmapbt.owner.ag	
+XFS-RMAP-009	xfs:rmapbt.owner.inobt	
+XFS-RMAP-010	xfs:rmapbt.owner.inodes	
+XFS-RMAP-011	xfs:rmapbt.owner.refc	
+XFS-RMAP-012	xfs:rmapbt.owner.cow	
+XFS-RMAP-013	xfs:rmapbt.owner.log	
+XFS-RMAP-014	xfs:rmapbt.owner.inode	
+XFS-RMAP-015	xfs:rmapbt.attr_fork	
+XFS-RMAP-016	xfs:rmapbt.bmbt_block	
+XFS-RMAP-017	xfs:rmapbt.unwritten	
+XFS-RMAP-018	xfs:rmapbt.offset_max	
+XFS-RMAP-019	xfs:rmapbt.one_block & xfs:rmapbt.records>1	
+XFS-RMAP-020	xfs:rmapbt.many_owners	
+XFS-RMAP-024	xfs:rmapbt.short_last_ag	
+XFS-RMAP-034	xfs:rmapbt.leaf_full	
+XFS-RMAP-035	xfs:rmapbt.overlap	
+XFS-RMAP-037	xfs:rmapbt.attr_bmbt	
+XFS-RT-001	xfs:sb.rblocks=0 & xfs:sb.rextents=0 & xfs:sb.rbmblocks=0	
+XFS-RT-002	xfs:sb.rblocks>0 & !xfs:sb.incompat.metadir & xfs:sb.rextsize=1	
+XFS-RT-003	xfs:sb.rblocks>0 & xfs:sb.rextsize>1	
+XFS-RT-004	xfs:sb.rblocks>0 & xfs:sb.rextsize_bytes=1073741824	
+XFS-RT-005	xfs:sb.rblocks>0 & xfs:sb.rextsize_bytes=4096	
+XFS-RT-006	xfs:sb.rblocks>0 & !xfs:sb.rextsize_power_of_two	
+XFS-RT-007	xfs:sb.rt_tail_blocks>0	
+XFS-RT-008	xfs:rt.bitmap_blocks>=2	
+XFS-RT-009	xfs:rt.bitmap_partial_word	
+XFS-RT-010	xfs:rt.bitmap_blocks>=1 & !xfs:rt.bitmap_header	
+XFS-RT-011	xfs:rt.bitmap_word_crossing & xfs:rt.bitmap_block_crossing	
+XFS-RT-012	xfs:rt.summary_blocks>=1 & !xfs:rt.summary_header & xfs:rt.summary_nonzero | xfs:rt.summary_zero & !xfs:rt.summary_header	partial: one of the forms; all are wanted
+XFS-RT-013	xfs:rt.bitmap_header & xfs:rt.summary_header	
+XFS-RT-014	xfs:rt.bitmap_header	
+XFS-RT-015	xfs:rt.device=external	
+XFS-RT-016	xfs:inode.type=file & xfs:inode.flag.realtime & xfs:data.written & !xfs:inode.internal & !xfs:sb.incompat.metadir	
+XFS-RT-017	xfs:inode.flag.realtime & xfs:data.unwritten & xfs:data.hole_middle & !xfs:inode.internal & !xfs:sb.incompat.metadir	
+XFS-RT-019	xfs:sb.incompat.metadir & xfs:sb.rgcount>0	
+XFS-RT-020	xfs:sb.rgcount=1	
+XFS-RT-021	xfs:sb.rgcount>=2 & xfs:sb.last_rtgroup_short	
+XFS-RT-022	xfs:sb.rgcount>=1 & xfs:sb.rgblocks_power_of_two	
+XFS-RT-023	xfs:sb.rgcount>=1 & !xfs:sb.rgblocks_power_of_two	
+XFS-RT-024	xfs:sb.incompat.metadir & xfs:sb.rgextents=2	
+XFS-RT-025	xfs:sb.incompat.metadir & xfs:sb.rextsize=1 & xfs:sb.rgextents=2147483647	
+XFS-RT-026	xfs:sb.incompat.metadir & xfs:sb.rgcount=4294967295	
+XFS-RT-027	xfs:sb.rgcount>=1 & xfs:rt.groups	
+XFS-RT-029	xfs:rt.sb.magic_ok	
+XFS-RT-030	xfs:rt.sb.crc_ok & xfs:rt.sb.uuid_matches & xfs:rt.sb.label_matches & xfs:rt.sb.meta_uuid_matches	
+XFS-RT-031	xfs:rt.sb.label & xfs:rt.sb.label_matches	
+XFS-RT-032	xfs:rt.sb.magic_ok & xfs:sb.incompat.meta_uuid	
+XFS-RT-033	xfs:rt.rmap.in_inode	
+XFS-RT-035	xfs:rt.rmap.written & xfs:rt.rmap.shared & xfs:rt.rmap.unwritten	
+XFS-RT-036	xfs:rt.rmap.owner_fs	
+XFS-RT-038	xfs:rt.refcount.in_inode	
+XFS-RT-040	xfs:rt.refcount.shared>0 | xfs:rt.refcount.cow>0 | xfs:rt.refcount.refcount_max=4294967295	partial: one of the records; all are wanted
+XFS-RT-045	xfs:log.state=clean & xfs:rt.frextents_off	
+XFS-RT-048	xfs:data.last_rt_extent & !xfs:inode.internal | xfs:data.rt_block_crossing & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-RT-049	xfs:inode.type=dir & xfs:inode.flag.rtinherit & !xfs:inode.internal	
+XFS-RT-050	xfs:rt.bitmap_all_free | xfs:rt.bitmap_full & xfs:rt.summary_zero	partial: one of the forms; all are wanted
+XFS-RT-051	xfs:data.rt_group_max>=1 & !xfs:inode.internal	
+XFS-RT-052	xfs:log.state=dirty & xfs:log.buf.type.rtbitmap & xfs:log.buf.type.rtsummary	
+XFS-RT-053	xfs:rt.rmap.root_empty	
+XFS-RT-054	xfs:rt.refcount.root_empty	
+XFS-RT-057	xfs:inode.flag.realtime & xfs:data.rt_extent_split & xfs:data.beyond_eof & !xfs:inode.internal	
+XFS-RT-058	xfs:data.rt_group_max>=1 & !xfs:sb.rgblocks_power_of_two & !xfs:inode.internal	
+XFS-SB-001	xfs:sb.version=4 & xfs:sb.versionnum_bit.nlink & xfs:sb.versionnum_bit.logv2 & xfs:sb.versionnum_bit.dirv2 & xfs:sb.versionnum_bit.morebits	
+XFS-SB-002	xfs:sb.version=5 & xfs:crc.checked>0	
+XFS-SB-003	xfs:sb.version=4 & !xfs:sb.versionnum_bit.attr	partial: the bit clear; set is what every v4 volume with an attribute has
+XFS-SB-004	xfs:sb.version=4 & xfs:sb.versionnum_bit.nlink	
+XFS-SB-005	xfs:sb.version=4 & xfs:sb.versionnum_bit.quota	
+XFS-SB-006	xfs:sb.version=4 & xfs:sb.versionnum_bit.align	
+XFS-SB-007	xfs:sb.version=4 & xfs:sb.versionnum_bit.dalign	
+XFS-SB-008	xfs:sb.version=4 & !xfs:sb.versionnum_bit.logv2	
+XFS-SB-009	xfs:sb.version=4 & xfs:sb.versionnum_bit.sector	
+XFS-SB-010	xfs:sb.version=4 & xfs:sb.versionnum_bit.borg	
+XFS-SB-011	xfs:sb.version=4 & !xfs:sb.versionnum_bit.morebits	
+XFS-SB-012	xfs:sb.version=4 & !xfs:sb.features2_bit.lazysbcount	partial: the exact counters; the lazy ones are every other volume's
+XFS-SB-013	xfs:sb.version=4 & !xfs:sb.features2_bit.attr2	partial: the bit clear; set is every other v4 volume's
+XFS-SB-014	xfs:sb.version=4 & !xfs:sb.features2_bit.projid32	
+XFS-SB-015	xfs:sb.version=4 & xfs:sb.features2_bit.ftype	
+XFS-SB-016	xfs:sb.version=4 & xfs:sb.features2_words=equal	partial: one relation; all are wanted
+XFS-SB-018	xfs:sb.ro_compat.finobt	
+XFS-SB-019	xfs:sb.ro_compat.rmapbt	
+XFS-SB-020	xfs:sb.ro_compat.reflink	
+XFS-SB-022	xfs:sb.incompat.ftype	
+XFS-SB-023	xfs:sb.incompat.spinodes	
+XFS-SB-025	xfs:sb.incompat.bigtime	
+XFS-SB-026	xfs:sb.incompat.needsrepair	
+XFS-SB-027	xfs:sb.incompat.nrext64	
+XFS-SB-028	xfs:sb.incompat.exchrange	
+XFS-SB-029	xfs:sb.incompat.parent	
+XFS-SB-030	xfs:sb.incompat.metadir	
+XFS-SB-031	xfs:sb.incompat.zoned	
+XFS-SB-032	xfs:sb.incompat.zone_gaps	
+XFS-SB-033	xfs:sb.log_incompat.xattrs	
+XFS-SB-035	xfs:sb.incompat.meta_uuid	
+XFS-SB-036	xfs:sb.blocksize=512	
+XFS-SB-037	xfs:sb.blocksize=1024	
+XFS-SB-038	xfs:sb.blocksize=4096	
+XFS-SB-039	xfs:sb.version=5 & xfs:sb.blocksize=65536	
+XFS-SB-040	xfs:sb.sectsize=512	
+XFS-SB-041	xfs:sb.sectsize=4096	
+XFS-SB-042	xfs:sb.sectsize=32768	
+XFS-SB-043	xfs:sb.inodesize=256	
+XFS-SB-044	xfs:sb.inodesize=512	
+XFS-SB-046	xfs:sb.inodesize=2048	
+XFS-SB-047	xfs:sb.blocksize=4096 & xfs:sb.dblocks=4096	partial: the smallest volume, 16 MiB; a common size is every other volume's
+XFS-SB-048	xfs:sb.label_bytes=12 | xfs:sb.label_bytes>0 & xfs:sb.label_bytes<12	partial: either length; both are wanted, and an empty label is every volume's that is given none
+XFS-SB-049	xfs:sb.version=5 & xfs:sb.uuid & !xfs:sb.uuid_nil	
+XFS-SB-051	xfs:sb.imax_pct=0 | xfs:sb.imax_pct=100	partial: either value; both are wanted, and 25 is every other volume's
+XFS-SB-052	xfs:log.state=clean & !xfs:sb.fdblocks_off & xfs:sb.icount>0	
+XFS-SB-053	xfs:sb.versionnum_bit.dalign & xfs:sb.unit>0 & xfs:sb.width>0	
+XFS-SB-054	xfs:sb.dirblklog>0 & xfs:sb.dirblklog<4 | xfs:sb.dirblklog=4	partial: below or at 64 KiB; both are wanted, and one block is every other volume's
+XFS-SB-056	xfs:sb.version=5 & xfs:quota.project.dquots>0	
+XFS-SB-057	xfs:sb.version=5 & !xfs:sb.incompat.spinodes & xfs:sb.spino_align=0	partial: the field without the feature; with it is every other v5 volume
+XFS-SB-058	xfs:sb.version=5 & xfs:sb.lsn=0	partial: the volume as mkfs leaves it; a set one is every mounted v5 volume's
+XFS-SB-059	xfs:sb.incompat.metadir & !xfs:sb.incompat.zoned & xfs:sb.rgcount>0 | xfs:sb.incompat.zoned & xfs:sb.rgcount>0	partial: either kind of group; both are wanted, and none is every other v5 volume's
+XFS-SB-060	xfs:ag.secondary_count>0	
+XFS-SB-063	xfs:sb.sectsize=4096 & xfs:sb.tail_zero	partial: the large sector; a 512-byte one is every other volume's
+XFS-SB-065	xfs:sb.version=4 & xfs:sb.features2_words=zero & xfs:sb.versionnum_bit.morebits	
+XFS-SB-066	xfs:sb.version=4 & !xfs:sb.versionnum_bit.morebits & xfs:sb.features2>0	
+XFS-SB-067	xfs:sb.incompat.ftype & xfs:sb.incompat.spinodes & xfs:sb.incompat.bigtime & xfs:sb.incompat.nrext64	partial: the four default bits together; META_UUID is SB-024's
+XFS-SB-069	xfs:sb.version=5 & xfs:agi.count_max>0 | xfs:sb.version=4 & xfs:agi.count_max>0	partial: one of the forms; all are wanted
+XFS-SB-071	xfs:sb.rootino_first & xfs:inode.role=rbitmap	partial: the volume without a metadata directory; with one is every other v5 volume
+XFS-SB-073	xfs:sb.flags=1	
+XFS-SB-074	xfs:ag.secondary_stale_counters & !xfs:log.fresh & xfs:log.state=clean	
+XFS-SB-076	xfs:sb.label_not_ascii	
+XFS-SB-078	xfs:sb.ro_compat.unknown_0x10 | xfs:sb.ro_compat.unknown_0x80000000	partial: one of the forms; all are wanted
+XFS-SB-080	xfs:sb.inprogress>0	
+XFS-SB-081	xfs:sb.version=4 & xfs:sb.features2_words=only-bad	
+XFS-SB-101	xfs:sb.version=5 & !xfs:sb.incompat.ftype & xfs:dir.no_ftype & !xfs:inode.internal	
+XFS-SB-102	xfs:sb.version=5 & !xfs:sb.incompat.ftype & xfs:sb.features2_bit.ftype	
+XFS-SB-103	xfs:log.state=clean & xfs:ag.secondary_inprogress & xfs:ag.secondary_differs	
+XFS-SB-104	xfs:sb.rootino_unaligned	
+XFS-SB-105	xfs:sb.version=4 & !xfs:sb.versionnum_bit.attr & xfs:xattr.count>0 & !xfs:inode.internal	
+XFS-SPECIAL-001	xfs:inode.type=chardev & xfs:inode.format=dev & xfs:inode.size=0 & xfs:inode.nextents=0 & !xfs:inode.internal	
+XFS-SPECIAL-002	xfs:inode.type=blockdev & xfs:inode.format=dev & !xfs:inode.internal	
+XFS-SPECIAL-003	xfs:inode.rdev_big & !xfs:inode.internal | xfs:inode.rdev & !xfs:inode.rdev_big & xfs:inode.type=chardev & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-SPECIAL-004	xfs:inode.rdev=0:0 & !xfs:inode.internal	
+XFS-SPECIAL-005	xfs:inode.type=fifo & xfs:inode.format=dev & xfs:inode.size=0 & !xfs:inode.internal	
+XFS-SPECIAL-006	xfs:inode.type=socket & xfs:inode.format=dev & !xfs:inode.internal	
+XFS-SPECIAL-007	xfs:inode.format=dev & xfs:inode.forkoff=1 & !xfs:inode.internal	
+XFS-SPECIAL-008	xfs:inode.setid & xfs:inode.type=file & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=dir & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=chardev & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=blockdev & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=fifo & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=socket & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=symlink & !xfs:inode.internal	partial: one type; all are wanted
+XFS-SPECIAL-009	xfs:dir.ftype.chardev & xfs:dir.ftype.blockdev & xfs:dir.ftype.fifo & xfs:dir.ftype.socket & xfs:dir.ftype.symlink & xfs:dir.ftype_ok & !xfs:inode.internal	
+XFS-SPECIAL-010	xfs:inode.version=3 & xfs:inode.format=dev & xfs:inode.crc_ok & !xfs:inode.internal	
+XFS-SPECIAL-016	xfs:inode.type=chardev & xfs:inode.rdev=0:0 & !xfs:inode.internal	a whiteout and a node made with mknod c 0 0 are the same bytes
+XFS-SPECIAL-019	xfs:inode.type=fifo & xfs:inode.nlink>65535 & !xfs:inode.internal | xfs:inode.type=fifo & xfs:inode.nlink=0 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-SPECIAL-022	xfs:inode.type=chardev & xfs:inode.rdev=16383:262143 & !xfs:inode.internal	
+XFS-SYMLINK-001	xfs:symlink.form=local & xfs:inode.format=local & !xfs:inode.internal	
+XFS-SYMLINK-002	xfs:symlink.form=local & xfs:symlink.room=0 & !xfs:inode.internal	
+XFS-SYMLINK-003	xfs:sb.version=4 & xfs:symlink.form=remote & xfs:inode.nextents=1 & !xfs:inode.internal	
+XFS-SYMLINK-004	xfs:sb.version=5 & xfs:symlink.form=remote & !xfs:inode.internal	
+XFS-SYMLINK-005	xfs:symlink.form=remote & xfs:symlink.target_bytes=1023 & !xfs:inode.internal	
+XFS-SYMLINK-006	xfs:sb.version=5 & xfs:sb.blocksize=1024 & xfs:symlink.form=remote & xfs:symlink.extents=2 & !xfs:inode.internal	
+XFS-SYMLINK-007	xfs:sb.version=4 & xfs:sb.blocksize=512 & xfs:symlink.form=remote & xfs:symlink.blocks=2 & !xfs:inode.internal	
+XFS-SYMLINK-008	xfs:symlink.absolute & !xfs:inode.internal | xfs:symlink.relative & xfs:symlink.dots & !xfs:inode.internal | xfs:symlink.not_utf8 & !xfs:inode.internal	partial: one of the forms; all are wanted
+XFS-SYMLINK-009	xfs:inode.type=symlink & xfs:inode.mode=41471 & !xfs:inode.internal	
+XFS-SYMLINK-010	xfs:symlink.form=local & xfs:inode.forkoff>0 & xfs:xattr.count>0 & !xfs:inode.internal	
+XFS-SYMLINK-016	xfs:symlink.form=remote & xfs:symlink.extents=2 & !xfs:inode.internal	
+XFS-SYMLINK-017	xfs:symlink.target_bytes=1 & !xfs:inode.internal	
+XFS-SYMLINK-018	xfs:sb.version=5 & xfs:sb.blocksize=1024 & xfs:symlink.form=remote & xfs:symlink.blocks=2 & xfs:symlink.extents=1 & !xfs:inode.internal	
+XFS-SYMLINK-020	xfs:symlink.small_remote & !xfs:inode.internal	
+XFS-SYMLINK-021	xfs:symlink.form=local & xfs:symlink.room>=100 & !xfs:inode.internal	the rule sees the room only; the old end in it is proved by the wrong reader
+XFS-SYMLINK-022	xfs:sb.version=4 & xfs:symlink.form=remote & xfs:symlink.target_bytes=450 & !xfs:inode.internal	the rule sees the length only; the old end behind it is proved by the wrong reader
+XFS-ZONED-001	xfs:sb.incompat.zoned & !xfs:sb.incompat.zone_gaps & xfs:sb.rextsize=1 & xfs:rt.device=external	
+XFS-ZONED-002	xfs:sb.incompat.zoned & xfs:sb.rtstart>0	
+XFS-ZONED-003	xfs:sb.incompat.zoned & xfs:sb.rtstart=0	
+XFS-ZONED-004	xfs:sb.incompat.zoned & xfs:sb.rtreserved=0 | xfs:sb.incompat.zoned & xfs:sb.rtreserved>0	partial: one of the forms; all are wanted
+XFS-ZONED-005	xfs:sb.incompat.zoned & xfs:sb.incompat.zone_gaps	
+XFS-ZONED-007	xfs:sb.incompat.zoned & xfs:sb.rgcount=5	
+XFS-ZONED-008	xfs:sb.incompat.zoned & !xfs:rt.bitmap_blocks & xfs:rt.rmap.records>0	
+XFS-ZONED-009	-	a group's state comes from the device's write pointer, which the image does not hold; xfs:inode.used_blocks has the counter
+XFS-ZONED-019	-	as XFS-ZONED-009
+XFS-ZONED-020	xfs:sb.incompat.zoned & xfs:rt.device=internal & xfs:inode.flag.realtime & xfs:data.written & !xfs:inode.internal
+XFS-ZONED-021	xfs:sb.incompat.zoned & !xfs:inode.flag.realtime & xfs:inode.type=file & xfs:data.written & !xfs:inode.internal	

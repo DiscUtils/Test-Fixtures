@@ -1,0 +1,166 @@
+{
+ "slug": "xfs-4k-dirty-low-count",
+ "purpose": "A dirty log with an inode in the large extent counters (nrext64), whose last logged count is edited to 1 for a file of two extents: the replay stores the count as it is logged, and the second extent is gone.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=0,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-5b1782c0a002",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-low",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-178": "[log-small-counts] takes the extent count from the small field: the count is 0 and the file reads as zeros; right is the first extent, 4096 bytes at 0, and zeros behind it up to the size of 12288"
+ },
+ "content": {
+  "/cases/XFS-LOG-178/subject": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/cases/XFS-LOG-178/subject"
+   },
+   {
+    "offset": 4096,
+    "length": 8192,
+    "kind": "zero"
+   }
+  ]
+ },
+ "damage_after_replay": {
+  "refused": false,
+  "lines": [
+   "bad nblocks 2 for inode 132, would reset to 1",
+   "unknown block state, ag 0, blocks 15-15"
+  ],
+  "reason": "The edit: the inode counts one extent and two blocks, so the second extent's block belongs to nobody after the replay."
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-178"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-178"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-178"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-178"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-178"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-178"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-178"
+   ],
+   "argv": [
+    "$OPS",
+    "write-direct",
+    "$MOUNT/cases/XFS-LOG-178/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-178/subject",
+    "--ranges",
+    "0:4096,8192:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-178"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-178"
+   ],
+   "argv": [
+    "chmod",
+    "600",
+    "$MOUNT/cases/XFS-LOG-178/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-178"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-178"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"item\": \"INODE\", \"match\": [[1, 2, \"<H\", 33152]], \"nth\": -1, \"region\": 1, \"off\": 24, \"size\": 8, \"value\": 1, \"order\": \"le\"}], \"crc\": \"recompute\"}",
+    "$IMG"
+   ]
+  }
+ ]
+}

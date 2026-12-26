@@ -1,0 +1,333 @@
+{
+ "slug": "xfs-4k-edit-quota",
+ "purpose": "Dquot values that no writer leaves, made by field edits and passed by xfs_repair: defaults in the root dquots, warning counters, bigtime timers at the ends of their range and non-zero reserved bytes.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-c4f864db6dfb",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "edit-quota",
+   "-K"
+  ],
+  "mount": [
+   "uquota",
+   "gquota",
+   "pquota"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-QUOTA-023",
+    "XFS-QUOTA-029",
+    "XFS-QUOTA-032",
+    "XFS-QUOTA-036"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-QUOTA-023",
+    "$MOUNT/cases/XFS-QUOTA-029",
+    "$MOUNT/cases/XFS-QUOTA-032",
+    "$MOUNT/cases/XFS-QUOTA-036"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-023"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-023/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-023/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-029"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-029/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-029/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-029"
+   ],
+   "argv": [
+    "chown",
+    "2000",
+    "$MOUNT/cases/XFS-QUOTA-029/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-032/subject-a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-032/subject-a",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-032"
+   ],
+   "argv": [
+    "chown",
+    "1000",
+    "$MOUNT/cases/XFS-QUOTA-032/subject-a"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-032/subject-b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-032/subject-b",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-032"
+   ],
+   "argv": [
+    "chown",
+    "1001",
+    "$MOUNT/cases/XFS-QUOTA-032/subject-b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-032/subject-c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-032/subject-c",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-032"
+   ],
+   "argv": [
+    "chown",
+    "1002",
+    "$MOUNT/cases/XFS-QUOTA-032/subject-c"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-036"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-QUOTA-036/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-QUOTA-036/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-036"
+   ],
+   "argv": [
+    "chown",
+    "3000",
+    "$MOUNT/cases/XFS-QUOTA-036/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-QUOTA-023"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:0",
+    "--crc",
+    "recompute",
+    "btimer=1209600",
+    "itimer=1814400",
+    "rtbtimer=2419200",
+    "bwarns=5",
+    "iwarns=5",
+    "rtbwarns=5"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-023"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:group:0",
+    "--crc",
+    "recompute",
+    "btimer=1209600",
+    "itimer=1814400",
+    "rtbtimer=2419200",
+    "bwarns=5",
+    "iwarns=5",
+    "rtbwarns=5"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-023"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:project:0",
+    "--crc",
+    "recompute",
+    "btimer=1209600",
+    "itimer=1814400",
+    "rtbtimer=2419200",
+    "bwarns=5",
+    "iwarns=5",
+    "rtbwarns=5"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-029"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:2000",
+    "--crc",
+    "recompute",
+    "iwarns=1",
+    "bwarns=2",
+    "rtbwarns=3"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-032"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:1000",
+    "--crc",
+    "recompute",
+    "btimer=1"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-032"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:1001",
+    "--crc",
+    "recompute",
+    "btimer=4074815106"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-032"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:1002",
+    "--crc",
+    "recompute",
+    "btimer=4294967295"
+   ],
+   "where": "host"
+  },
+  {
+   "case": [
+    "XFS-QUOTA-036"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dquot:user:3000",
+    "--crc",
+    "recompute",
+    "pad0=fill:0xA5:4",
+    "pad=fill:0xA5:2",
+    "fill=fill:0xA5:4"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "XFS-QUOTA-023": "[quota-root-expiry] takes the root dquot's timers for expiry times: dates in 1970; right are grace periods of 14, 21 and 28 days",
+  "XFS-QUOTA-029": "nothing differs: the driver does not copy the warning counters; a tool that shows the dquot of user 2000 reads 1, 2 and 3",
+  "XFS-QUOTA-032": "[quota-timer-32] keeps the end of the grace period in 32 bits: users 1001 and 1002 get a wrong time; right is past 2106",
+  "XFS-QUOTA-036": "a reader that checks reserved bytes for zero would reject the dquot of user 3000, which is valid; right are the files as the view has them"
+ }
+}

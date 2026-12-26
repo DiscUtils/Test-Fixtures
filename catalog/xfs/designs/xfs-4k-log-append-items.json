@@ -1,0 +1,366 @@
+{
+ "slug": "xfs-4k-log-append-items",
+ "purpose": "A dirty log with buffer and inode items made by hand: blocks and inodes that are newer on the disk than the logged item, inode items with only lazy flags and with old reserved fields.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-adb7704af7ea",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "log-append-i",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-065": "[log-always] applies the buffer item whatever the block's LSN says: the link's target begins with N; right is all o",
+  "XFS-LOG-172": "[log-always] applies the buffer item whatever the block's LSN says: the link's target begins with N; right is all o",
+  "XFS-LOG-079": "[log-inode-always] applies the inode item although the inode is newer: mode 600; right is 644",
+  "XFS-LOG-182": "[log-inode-always] applies the inode item although the inode is newer: mode 600; right is 644",
+  "XFS-LOG-180": "[log-inode-core] skips an item without the core flag: the files a and b keep mode 644; right is 600",
+  "XFS-LOG-184": "[log-project-as-is] copies the project number in the byte order of the log: right is project 65537 and mode 600"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-065"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-065"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-079"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-079"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-172"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-172"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-180"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-180"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-182"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-182"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-184"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-184"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-065"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+    "$MOUNT/cases/XFS-LOG-065/l"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-172"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+    "$MOUNT/cases/XFS-LOG-172/l"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-079"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-079/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-079/s",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-079"
+   ],
+   "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-079/s"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-180"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-180/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-180/a",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-180"
+   ],
+   "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-180/a"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-180"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-180/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-180/b",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-180"
+   ],
+   "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-180/b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-182"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-182/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-182/s",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-182"
+   ],
+   "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-182/s"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-184"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-184/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-184/s",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-184"
+   ],
+   "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-184/s"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-079"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-079/s",
+    "--crc",
+    "recompute",
+    "gen=201",
+    "lsn=0x7FFFFFFF00000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-180"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-180/a",
+    "--crc",
+    "recompute",
+    "gen=202"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-180"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-180/b",
+    "--crc",
+    "recompute",
+    "gen=203"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-182"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-182/s",
+    "--crc",
+    "recompute",
+    "gen=204",
+    "lsn=0x7FFFFFFF00000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-184"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-184/s",
+    "--crc",
+    "recompute",
+    "gen=205"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-065",
+    "XFS-LOG-079",
+    "XFS-LOG-172",
+    "XFS-LOG-180",
+    "XFS-LOG-182",
+    "XFS-LOG-184"
+   ],
+   "argv": [
+    "$EDIT",
+    "log-append",
+    "[{\"tid\":1,\"items\":[[{\"le\":\"HHHHqII\",\"v\":[4668,2,18432,8,\"(((start('/cases/XFS-LOG-065/l',0)>>15)*19200+(start('/cases/XFS-LOG-065/l',0)&32767))*8)\",1,1]},{\"join\":[{\"be\":\"IIII\",\"v\":[1481854029,0,300,0]},{\"hex\":\"5f3b1c2a0d4e4a6b9c11adb7704af7ea\"},{\"be\":\"QQQ\",\"v\":[\"ino('/cases/XFS-LOG-065/l')\",\"(((start('/cases/XFS-LOG-065/l',0)>>15)*19200+(start('/cases/XFS-LOG-065/l',0)&32767))*8)\",0]},{\"hex\":\"4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\"}]}]]},{\"tid\":2,\"items\":[[{\"le\":\"HHHHqII\",\"v\":[4668,2,18432,8,\"(((start('/cases/XFS-LOG-172/l',0)>>15)*19200+(start('/cases/XFS-LOG-172/l',0)&32767))*8)\",1,1]},{\"join\":[{\"be\":\"IIII\",\"v\":[1481854029,0,300,0]},{\"hex\":\"5f3b1c2a0d4e4a6b9c11adb7704af7ea\"},{\"be\":\"QQQ\",\"v\":[\"ino('/cases/XFS-LOG-172/l')\",\"(((start('/cases/XFS-LOG-172/l',0)>>15)*19200+(start('/cases/XFS-LOG-172/l',0)&32767))*8)\",0]},{\"hex\":\"4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e\"}]}]]},{\"tid\":3,\"items\":[[{\"join\":[{\"le\":\"HHIHHIQ\",\"v\":[4667,2,1,0,0,0,\"ino('/cases/XFS-LOG-079/s')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-079/s'))>>18)*19200+((((ino('/cases/XFS-LOG-079/s'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-079/s'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,201,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-079/s')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c11adb7704af7ea\"}]}]]},{\"tid\":4,\"items\":[[{\"join\":[{\"le\":\"HHIHHIQ\",\"v\":[4667,2,16384,0,0,0,\"ino('/cases/XFS-LOG-180/a')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-180/a'))>>18)*19200+((((ino('/cases/XFS-LOG-180/a'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-180/a'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,202,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-180/a')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c11adb7704af7ea\"}]}]]},{\"tid\":5,\"items\":[[{\"join\":[{\"le\":\"HHIHHIQ\",\"v\":[4667,2,32768,0,0,0,\"ino('/cases/XFS-LOG-180/b')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-180/b'))>>18)*19200+((((ino('/cases/XFS-LOG-180/b'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-180/b'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,203,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-180/b')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c11adb7704af7ea\"}]}]]},{\"tid\":6,\"items\":[[{\"join\":[{\"le\":\"HHIHHIQ\",\"v\":[4667,2,1,0,0,0,\"ino('/cases/XFS-LOG-182/s')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-182/s'))>>18)*19200+((((ino('/cases/XFS-LOG-182/s'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-182/s'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,204,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-182/s')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c11adb7704af7ea\"}]}]]},{\"tid\":7,\"items\":[[{\"join\":[{\"le\":\"HHIHHIQ\",\"v\":[4667,2,1,0,0,0,\"ino('/cases/XFS-LOG-184/s')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-184/s'))>>18)*19200+((((ino('/cases/XFS-LOG-184/s'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-184/s'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,1,1,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,42405,165,0,205,4294967295,0,5,0,24,0]},{\"hex\":\"a5a5a5a5a5a5a5a5a5a5a5a5\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-184/s')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c11adb7704af7ea\"}]}]]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]},{\"ops\":[{\"tid\":999,\"flags\":0,\"data\":{\"zero\":32000}}]}]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-065"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "symlink:/cases/XFS-LOG-065/l:0",
+    "--crc",
+    "recompute",
+    "lsn=(1<<32)+1000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-LOG-172"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "symlink:/cases/XFS-LOG-172/l:0",
+    "--crc",
+    "recompute",
+    "lsn=(1<<32)+1000"
+   ]
+  }
+ ]
+}

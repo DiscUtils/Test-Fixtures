@@ -1,0 +1,156 @@
+{
+ "slug": "xfs-4k-dirty-v4-log1",
+ "purpose": "A version 4 volume with a dirty version 1 log: records of one header block that are not filled up to 512 bytes, and a new chunk of inodes logged as buffers.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-m",
+   "crc=0,finobt=0,inobtcount=0,bigtime=0,rmapbt=0,reflink=0,metadir=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-f5ae8b988de0",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=256,maxpct=25,align=1,sparse=0,projid32bit=1,nrext64=0,exchange=0,attr=2",
+   "-l",
+   "internal=1,version=1,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=0",
+   "-L",
+   "dirty-v4-l1",
+   "-K"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-228",
+    "XFS-LOG-267"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-228",
+    "XFS-LOG-267"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-228",
+    "XFS-LOG-267"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-228",
+    "XFS-LOG-267"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-228",
+    "$MOUNT/cases/XFS-LOG-267"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-228",
+    "XFS-LOG-267"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-228"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-LOG-228",
+    "--count",
+    "70",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-LOG-228",
+    "--prefix",
+    "f"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-267"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-267/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-267/subject",
+    "--size",
+    "8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-267"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.x",
+    "-v",
+    "value",
+    "$MOUNT/cases/XFS-LOG-267/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-228",
+    "XFS-LOG-267"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-228",
+    "XFS-LOG-267"
+   ]
+  }
+ ],
+ "shows": {
+  "XFS-LOG-228": "[log-skip-dino] does not replay: the 70 files are missing; right are all",
+  "XFS-LOG-267": "[no-replay] does not replay: the file is missing; right is the file with user.x"
+ }
+}

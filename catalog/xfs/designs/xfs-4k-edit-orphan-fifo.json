@@ -1,0 +1,86 @@
+{
+ "slug": "xfs-4k-edit-orphan-fifo",
+ "purpose": "A FIFO with a link count of 0 that still has its name, on an unlinked list of an allocation group, on a volume with a clean log.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-2c8c87fce8d4",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "orphan-fifo",
+   "-K"
+  ],
+  "mount": []
+ },
+ "accepted": [
+  {
+   "text": "Found unrecovered unlinked inode",
+   "reason": "the case itself: the driver meets the two inodes on the unlinked list and says so"
+  }
+ ],
+ "shows": {
+  "XFS-SPECIAL-019": "[names-without-links] takes a link count of 0 for a removed file and leaves out its name; right is the FIFO"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-SPECIAL-019"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SPECIAL-019"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SPECIAL-019"
+   ],
+   "argv": [
+    "mkfifo",
+    "$MOUNT/cases/XFS-SPECIAL-019/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-SPECIAL-019"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-SPECIAL-019/subject",
+    "--crc",
+    "recompute",
+    "+16:4=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-SPECIAL-019"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "agi:0",
+    "--crc",
+    "recompute",
+    "unlinked[4]=ino('/cases/XFS-SPECIAL-019/subject')"
+   ]
+  }
+ ]
+}

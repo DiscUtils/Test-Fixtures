@@ -1,0 +1,179 @@
+{
+ "slug": "xfs-4k-dirty-256k",
+ "purpose": "A dirty log written with the largest log buffers, 256 KiB: one large checkpoint in records with eight header blocks, read back by a mount with the default size.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-004b593e803d",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-256k",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-LOG-029": "[log-one-header] stops at a record with more than one header block (reads one, and takes the extended header for data) and so replays none of it: the folder's files are missing; right is all 300 after the replay",
+  "XFS-LOG-104": "[log-32k] sizes the recovery buffer by its own 32 KiB record size instead of h_size and drops the record: the folder's files are missing; right is all 300 after the replay",
+  "XFS-LOG-030": "[log-headers-by-length] refuses a record of 258048 bytes behind eight header blocks, or reads the extended headers for data, and replays none of it: the folder's files are missing; right is all 300 after the replay"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-LOG-029",
+    "XFS-LOG-104",
+    "XFS-LOG-030"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-029",
+    "XFS-LOG-104",
+    "XFS-LOG-030"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-029",
+    "XFS-LOG-104",
+    "XFS-LOG-030"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "logbsize=262144",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-029"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-029"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-104"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-104"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-029",
+    "XFS-LOG-104",
+    "XFS-LOG-030"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-029"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-LOG-029/folder"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-029"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-LOG-029/folder",
+    "--count",
+    "300",
+    "--name-len",
+    "200",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-LOG-029/folder"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-104"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-LOG-104/folder"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-104"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-LOG-104/folder",
+    "--count",
+    "300",
+    "--name-len",
+    "200",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-LOG-104/folder"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-029",
+    "XFS-LOG-104",
+    "XFS-LOG-030"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-LOG-029",
+    "XFS-LOG-104",
+    "XFS-LOG-030"
+   ]
+  }
+ ]
+}

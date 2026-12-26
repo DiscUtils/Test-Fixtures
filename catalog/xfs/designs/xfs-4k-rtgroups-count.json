@@ -1,0 +1,98 @@
+{
+ "slug": "xfs-4k-rtgroups-count",
+ "purpose": "The primary superblock claims 4294967295 realtime groups of two extents, with the realtime sizes that agree with it; the realtime device holds 16 blocks.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "1M"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-1a99fb411616",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-r",
+   "rtdev=$IMG1,size=64k,rgsize=8k",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "rtgroups-cou",
+   "-K"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb"
+  ]
+ },
+ "shows": {
+  "XFS-RT-026": "nothing differs for a reader that refuses the volume: one that does not compare the sizes with the device loads groups that do not exist, or allocates for four billion groups"
+ },
+ "refuses": true,
+ "steps": [
+  {
+   "case": [
+    "XFS-RT-026"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-RT-026"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-026"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-026/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-026/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-026"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-026/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-026"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:0",
+    "--crc",
+    "recompute",
+    "rgcount=0xffffffff",
+    "rextents=0x1FFFFFFFD",
+    "rblocks=0x1FFFFFFFD",
+    "rextslog=32"
+   ],
+   "where": "host"
+  }
+ ]
+}

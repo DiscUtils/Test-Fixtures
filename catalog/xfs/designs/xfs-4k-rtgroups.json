@@ -1,0 +1,827 @@
+{
+ "slug": "xfs-4k-rtgroups",
+ "purpose": "Realtime groups on an external realtime device grown once after the files were written, the last group short and empty: bitmap and summary blocks with headers, a reverse map and a reference count tree per group, the realtime superblock, and realtime files with holes, unwritten and shared extents.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "88M"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-3be7edd2fdb6",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "rtgroups-012",
+   "-K",
+   "-r",
+   "rtdev=$IMG1,size=72m,rgsize=16m"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb"
+  ]
+ },
+ "shows": {
+  "XFS-BMAP-026": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device",
+  "XFS-INODE-032": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device",
+  "XFS-METADIR-005": "[list-metadata] walks the inode trees and lists the group files as the user's; right are the files as the view has them",
+  "XFS-REFLINK-035": "[realtime] reads both files from the data device: other bytes; right is the shared content, and the copy's own bytes at 16384",
+  "XFS-RT-013": "nothing differs: the bitmap and the summary serve a writer; a reader finds the data by the file's map",
+  "XFS-RT-014": "nothing differs: the bitmap and the summary serve a writer; a reader finds the data by the file's map",
+  "XFS-INODE-020": "[list-metadata] walks the inode trees and lists the files with this fork format as the user's; right are the files as the view has them",
+  "XFS-METADIR-010": "nothing differs for the files: a checker that expects other flags, mode or type on these inodes reports them",
+  "XFS-METADIR-016": "nothing differs for the files: the bitmap only guides allocation; a writer that reads it wrongly hands out used space",
+  "XFS-METADIR-017": "nothing differs for the files: the summary only guides allocation; a checker that computes it wrongly reports it",
+  "XFS-METADIR-018": "nothing differs for the files: a checker that reads the realtime reverse map wrongly reports it",
+  "XFS-METADIR-019": "nothing differs for the files: a writer that ignores the realtime reference counts would free or overwrite shared blocks",
+  "XFS-METADIR-021": "a reader that refuses this fork format refuses the volume; right are the files as the view has them",
+  "XFS-METADIR-034": "nothing differs for the files: a checker that expects project number 0 on a metadata inode reports these",
+  "XFS-RT-019": "nothing differs: the groups lie behind each other without a gap, so a reader that does not know them and counts straight through finds the same blocks",
+  "XFS-RT-021": "nothing differs for this file: a checker or writer that takes every group for full size finds blocks behind the end of the last group",
+  "XFS-RT-022": "nothing differs for this file: with a power-of-two group size a block number splits the same by shift and by division; a checker that computes another shift reports it",
+  "XFS-RT-029": "a reader that allocates or checks the rt superblock block as file space, or refuses its magic, fails on the volume; right are the files as the view has them",
+  "XFS-RT-030": "nothing differs for this file: a checker that compares the rt superblock with the wrong fields reports a mismatch",
+  "XFS-RT-031": "nothing differs for this file: a reader that takes the label from the rt superblock gets the same name; a tool that relabels only the data superblock leaves a mismatch the driver refuses",
+  "XFS-SB-059": "nothing differs: the groups lie behind each other without a gap, so a reader that does not know them and counts straight through finds the same blocks",
+  "XFS-RT-027": "nothing differs for the files: a checker that expects other inodes per group reports them",
+  "XFS-RT-033": "nothing differs for the files: a checker that reads the inode root of the reverse map wrongly reports it",
+  "XFS-RT-035": "nothing differs for the files: a checker that drops the unwritten bit or one of two owners reports a mismatch",
+  "XFS-RT-036": "nothing differs for the files: a checker that takes the record of the rt superblock for a file reports it",
+  "XFS-RT-040": "nothing differs for the files: a writer that ignores the reference count frees or overwrites shared blocks",
+  "XFS-RT-051": "[realtime] reads the file from the data device: other bytes; right is the content from a later realtime group (dropping the group bits reads group 0)",
+  "XFS-RT-053": "the group added by growing holds nothing; a reader that refuses an inode root with no records refuses the volume; right are the files as the view has them",
+  "XFS-RT-054": "a reader that refuses an inode root with no records refuses the volume; right are the files as the view has them",
+  "XFS-RT-049": "[flags-in-a-row] numbers the inode flags without the gap: the folder shows another flag; right is the one that makes new files realtime ones",
+  "XFS-ATTR-044": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device, and the attribute user.r from the inode"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-BMAP-026",
+    "XFS-INODE-032",
+    "XFS-METADIR-005",
+    "XFS-REFLINK-035",
+    "XFS-RT-013",
+    "XFS-RT-014",
+    "XFS-INODE-020",
+    "XFS-METADIR-010",
+    "XFS-METADIR-016",
+    "XFS-METADIR-017",
+    "XFS-METADIR-018",
+    "XFS-METADIR-019",
+    "XFS-METADIR-021",
+    "XFS-METADIR-034",
+    "XFS-RT-019",
+    "XFS-RT-021",
+    "XFS-RT-022",
+    "XFS-RT-029",
+    "XFS-RT-030",
+    "XFS-RT-031",
+    "XFS-SB-059",
+    "XFS-RT-027",
+    "XFS-RT-033",
+    "XFS-RT-035",
+    "XFS-RT-036",
+    "XFS-RT-040",
+    "XFS-RT-053",
+    "XFS-RT-054",
+    "XFS-RT-051"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-BMAP-026",
+    "$MOUNT/cases/XFS-INODE-032",
+    "$MOUNT/cases/XFS-METADIR-005",
+    "$MOUNT/cases/XFS-REFLINK-035",
+    "$MOUNT/cases/XFS-RT-013",
+    "$MOUNT/cases/XFS-RT-014",
+    "$MOUNT/cases/XFS-RT-019",
+    "$MOUNT/cases/XFS-RT-021",
+    "$MOUNT/cases/XFS-RT-022",
+    "$MOUNT/cases/XFS-RT-029",
+    "$MOUNT/cases/XFS-RT-030",
+    "$MOUNT/cases/XFS-RT-031",
+    "$MOUNT/cases/XFS-SB-059",
+    "$MOUNT/cases/XFS-RT-051",
+    "$MOUNT/cases/XFS-RT-035"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-026"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-BMAP-026"
+   ]
+  },
+  {
+   "case": [
+    "XFS-METADIR-005"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-METADIR-005"
+   ]
+  },
+  {
+   "case": [
+    "XFS-REFLINK-035"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-REFLINK-035"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-013"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-013"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-014"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-014"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-026"
+   ],
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 16773120",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-BMAP-026/filler"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-026"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-BMAP-026/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-BMAP-026/subject",
+    "--ranges",
+    "0:65536,4194304:65536"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-026"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-BMAP-026/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-051"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-RT-051/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-051"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +r",
+    "$MOUNT/cases/XFS-RT-051/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-051"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-051/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-051/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-051"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-051/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-026"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/XFS-BMAP-026/filler"
+   ]
+  },
+  {
+   "case": [
+    "XFS-BMAP-026"
+   ],
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-032"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-INODE-032/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-032"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +r",
+    "$MOUNT/cases/XFS-INODE-032/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-032/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-032/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-INODE-032"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-INODE-032/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-044"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-ATTR-044"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-044"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-ATTR-044/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-044"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +r",
+    "$MOUNT/cases/XFS-ATTR-044/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-044"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ATTR-044/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ATTR-044/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-044"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.r",
+    "-v",
+    "realtime",
+    "$MOUNT/cases/XFS-ATTR-044/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-ATTR-044"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-ATTR-044/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-METADIR-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-METADIR-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-METADIR-005/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-METADIR-005"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-METADIR-005/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-013"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-013/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-013/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-013"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-013/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-014"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-014/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-014/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-014"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-014/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-REFLINK-035"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-REFLINK-035/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-REFLINK-035/subject",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "case": [
+    "XFS-REFLINK-035"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-REFLINK-035/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-REFLINK-035"
+   ],
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "reflink $MOUNT/cases/XFS-REFLINK-035/subject",
+    "$MOUNT/cases/XFS-REFLINK-035/subject-copy"
+   ]
+  },
+  {
+   "case": [
+    "XFS-REFLINK-035"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-REFLINK-035/subject-copy",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-REFLINK-035/subject-copy#2",
+    "--ranges",
+    "16384:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-REFLINK-035"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-REFLINK-035/subject-copy"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-035"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-035"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-035"
+   ],
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 65536",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-035/unwritten"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-019"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-019/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-019/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-021"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-021/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-021/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-022"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-022/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-022/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-029"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-029/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-029/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-030"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-030/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-030/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-031"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-031/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-031/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-SB-059"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-059/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-059/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-053"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-RT-053"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-053"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-053"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-053"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-053/for-a-time",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-053/for-a-time",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-053"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-049"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-RT-049/plain",
+    "$MOUNT/cases/XFS-RT-049/hint"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-049"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-049/plain"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-049"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "-c",
+    "extsize 65536",
+    "$MOUNT/cases/XFS-RT-049/hint"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-049"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-049/plain/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-049/plain/file",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-049"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-049/hint/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-049/hint/file",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-053"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/XFS-RT-053/for-a-time"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-053"
+   ],
+   "argv": [
+    "xfs_growfs",
+    "-r",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-RT-053"
+   ],
+   "argv": [
+    "sync"
+   ]
+  }
+ ]
+}
