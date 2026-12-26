@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-16-clean-bit-clear",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-16-clean-bit-clear-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "92be1e8e6e8169015044b7565aac248cf25e505bb5dbe3c12894753ac9eacd90",
+      "published": {
+        "path": "fat-1/fat-16-clean-bit-clear-img0.vhdx.zst",
+        "bytes": 4417,
+        "sha256": "ed9a4f514cb9098d237dd9b88bc4f562c9bd2b1d6e84d346cbee5483d5baea9e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-16-clean-bit-clear.view.jsonl",
+      "bytes": 8648,
+      "sha256": "3e93560413bc3e70c8d136361221dc79dd2e09e3f8834eff96d7181862ba763e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-16-clean-bit-clear.view.jsonl.zst",
+        "bytes": 1434,
+        "sha256": "2a380c7a838da7dabfc00fe595054f61f6a4e9b26a66f624aedb69c26d3bf188"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-16-clean-bit-clear.dump.txt",
+      "bytes": 2205,
+      "sha256": "9bfc1522d5cfe2f6d98cbe56cff7ca4027067f83d8f7cdc1b72199de49d86bb0",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-16-clean-bit-clear.dump.txt.zst",
+        "bytes": 899,
+        "sha256": "8710d37ec0d9abf0bb0a9a2a551832e4a81baa2eb4eef0794f35656570191dec"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-16-clean-bit-clear.tally.json",
+      "bytes": 22275,
+      "sha256": "add838532ffffed1624c292f798c8ea2bf55d05d14ef9631f50cf4c3e8081f49",
+      "published": {
+        "path": "fat-1/fat-16-clean-bit-clear.tally.json.zst",
+        "bytes": 2511,
+        "sha256": "d4438e6fac83185e396ae522060b278ccdf6ff9730c84d7452fc235580916a88"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-STATE-009",
+        "volume": true,
+        "holds": "fat:table.entry1=134217727 | fat:table.entry1=32767",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "refuses the volume, or fails objects, because the clean bit of FAT[1] is 0; or takes FAT[1] for a broken end-of-chain mark; or reports the volume as clean because it looks only at the state byte in the boot sector (fatgen103: FAT[1] clean bit 0 means dirty)",
+        "proven": false,
+        "unproven": "not-in-view"
+      },
+      {
+        "id": "FAT-STATE-012",
+        "volume": true,
+        "holds": "fat:boot.dirty & fat:table.clean | !fat:boot.dirty & !fat:table.clean & fat:layout.fat_bits>=16",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "refuses the volume, or fails or changes objects, because the boot state byte and the clean bit of FAT[1] disagree, or because one of them says dirty",
+        "proven": false,
+        "unproven": "not-in-view"
+      }
+    ]
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-12-label-times",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-12-label-times-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "6cd9b6a69f7d8e78445670949a4437f3a64ae9e537e6f1f7c6a20608847bee5f",
+      "published": {
+        "path": "fat-3/fat-12-label-times-img0.vhdx.zst",
+        "bytes": 1227,
+        "sha256": "7aa583669c0b492e8767a1afeb3240bad64af1c2bbb77482d062d0561a5900a0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-12-label-times.view.jsonl",
+      "bytes": 2423,
+      "sha256": "f256560830337be916cbb0648b69958f0757346c317bfcb9fd2b793eb3a2db78",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-12-label-times.view.jsonl.zst",
+        "bytes": 815,
+        "sha256": "b8323d0530f514681c20cd712545ef17f27749f212a79eb04850c8045ed3e722"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-12-label-times.dump.txt",
+      "bytes": 1253,
+      "sha256": "5df4c1d6f214d34c568474ba0cd80f2af36cd744e4702762befd4255d4765b38",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-12-label-times.dump.txt.zst",
+        "bytes": 614,
+        "sha256": "ecfa591211f5784f813a37dac15d71270307db5e63e247f0ad493527fb263ee6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-12-label-times.tally.json",
+      "bytes": 8669,
+      "sha256": "d810e2538c0b08574383612dca0fa090e7541c1d9ea52b69536ffbe35d7c222f",
+      "published": {
+        "path": "fat-3/fat-12-label-times.tally.json.zst",
+        "bytes": 1664,
+        "sha256": "b64b0fea7718fdba78303ecc244ac229038e8dee85455c8d3fcac61607c66893"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-LABEL-015",
+        "path": "volume",
+        "field": "label",
+        "value": "TIMELBL"
+      },
+      {
+        "case": "FAT-TIME-020",
+        "path": "volume",
+        "field": "label",
+        "value": "TIMELBL"
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-LABEL-015",
+        "volume": true,
+        "holds": "fat:label.attr=8 & fat:label.start=0 & fat:label.size=0 & fat:label.ctime>=1 & fat:label.cdate>=1 & fat:label.adate>=1 & fat:label.time>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a label is no file and no name of one: a reader that lists it, or shows other bytes for it, is wrong",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-TIME-020",
+        "volume": true,
+        "holds": "fat:label.text=TIMELBL & fat:label.date>=1 & fat:label.cdate>=1 & fat:label.adate>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "shows the label entry as a file (label-shown: shows TIMELBL)",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

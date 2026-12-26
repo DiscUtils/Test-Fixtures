@@ -1,0 +1,132 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-16-65524-clusters-s64",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-16-65524-clusters-s64-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "aad966845a897ebf44a7a72521a17a67e2cf7868d3f8393fa63da917334e14c9",
+      "published": {
+        "path": "fat-1/fat-16-65524-clusters-s64-img0.vhdx.zst",
+        "bytes": 5404,
+        "sha256": "ea5fc338abaac666ffe3694d4dbb3e72f449bfbbd5301be8ede368b6a3445a70"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-16-65524-clusters-s64.view.jsonl",
+      "bytes": 8680,
+      "sha256": "d4e9a8df25535a5ca874b1b8fb065754b672f3e69b040cdb0bc56cce7dd40c04",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-16-65524-clusters-s64.view.jsonl.zst",
+        "bytes": 1423,
+        "sha256": "3754be3e53ef404a758d77b47ed10bbe47e2ae4e0ff74259e07427b04f9632a0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-16-65524-clusters-s64.dump.txt",
+      "bytes": 2071,
+      "sha256": "21ccc2cc984bbbdaf9f9a3a591afbe746b29da0db38a8d4ed007f74cc60b6fc2",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-16-65524-clusters-s64.dump.txt.zst",
+        "bytes": 815,
+        "sha256": "ba147a40a7b030eda9291705d9df111e6610f4f53486bd413a0a96d880aba804"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-16-65524-clusters-s64.tally.json",
+      "bytes": 22445,
+      "sha256": "fef11ae8bcc5663253b18bc4850e752e6e4a6ac0327ae0f215b40225f7c71f86",
+      "published": {
+        "path": "fat-1/fat-16-65524-clusters-s64.tally.json.zst",
+        "bytes": 2502,
+        "sha256": "8d033930ee4dcae08e034c28e4f326acfcba41bae9c984cfa3a7d60276c561a1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      {
+        "case": "FAT-BPB-038",
+        "path": "/",
+        "field": "fat:blocks"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-BPB-038",
+        "volume": true,
+        "holds": "fat:layout.clusters=65524 & fat:layout.fat_bits=16 & fat:layout.cluster_bytes>=32768",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes the last cluster for one outside the volume, numbering the clusters from 2 but counting from 0; reads the 16-bit number of sectors only (last-cluster-outside: README.TXT: error cluster number for None; total-16-only: no volume)",
+        "proven": true
+      }
+    ]
+  }
+}

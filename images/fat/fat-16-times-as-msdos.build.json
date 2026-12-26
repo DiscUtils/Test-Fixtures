@@ -1,0 +1,326 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-16-times-as-msdos",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T07:30:21.329Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/fat-16-times-as-msdos-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:21.330Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:21.427Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "16",
+        "-s",
+        "4",
+        "$WORK/fat-16-times-as-msdos-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:21.432Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:21.505Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:21.563Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-16-times-as-msdos-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,tz=UTC,quiet",
+        "--type",
+        "msdos",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:25.433Z",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:30:23.898Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:24.073Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "msdos",
+        "-o",
+        "codepage=437,tz=UTC,quiet",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:24.119Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:24.294Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:24.300Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:24.490Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/time016"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:24.494Z",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:30:24.664Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/time016/TIME.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/time016/TIME.TXT",
+        "--size",
+        "700",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:24.839Z",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:30:25.045Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:25.051Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:25.247Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:25.256Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:25.557Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:25.618Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: dfd6b3f572b7d6bd7492f8dbb1cb01f756bb4825df03563f00e56e04dd4e660f, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T07:30:25.719Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-times-as-msdos-img0.dd",
+        "set",
+        "entry:/cases/time016/TIME.TXT+date",
+        "0x46cf"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:25.784Z",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:30:25.903Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-times-as-msdos-img0.dd",
+        "set",
+        "entry:/cases/time016/TIME.TXT+time",
+        "0x645c"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:25.975Z",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:30:26.043Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-times-as-msdos-img0.dd",
+        "set",
+        "entry:/cases/time016/TIME.TXT+ctime",
+        "0x4000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:26.118Z",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:30:26.223Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-times-as-msdos-img0.dd",
+        "set",
+        "entry:/cases/time016/TIME.TXT+cdate",
+        "0x4264"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:26.299Z",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:30:26.375Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-times-as-msdos-img0.dd",
+        "set",
+        "entry:/cases/time016/TIME.TXT+adate",
+        "0x4422"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:26.454Z",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:30:26.554Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-times-as-msdos-img0.dd",
+        "set",
+        "entry:/cases/time016/TIME.TXT+ctime_cs",
+        "0x0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:30:26.626Z",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:30:26.713Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-times-as-msdos-img0.dd set entry:/cases/time016/TIME.TXT+date 0x46cf; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-times-as-msdos-img0.dd set entry:/cases/time016/TIME.TXT+time 0x645c; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-times-as-msdos-img0.dd set entry:/cases/time016/TIME.TXT+ctime 0x4000; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-times-as-msdos-img0.dd set entry:/cases/time016/TIME.TXT+cdate 0x4264; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-times-as-msdos-img0.dd set entry:/cases/time016/TIME.TXT+adate 0x4422; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-times-as-msdos-img0.dd set entry:/cases/time016/TIME.TXT+ctime_cs 0x0",
+      "cases_introduced": [
+        "FAT-TIME-016"
+      ]
+    }
+  ],
+  "design": "8157bad645bfbdd14b9bee0e1fbbba2391493152cb5c9aa9650d28506c253555"
+}

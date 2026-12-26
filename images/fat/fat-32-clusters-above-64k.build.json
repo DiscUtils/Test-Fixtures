@@ -1,0 +1,1254 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-32-clusters-above-64k",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T07:32:42.056Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "48M",
+        "$WORK/fat-32-clusters-above-64k-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:42.057Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:42.109Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "32",
+        "-s",
+        "1",
+        "$WORK/fat-32-clusters-above-64k-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:42.117Z",
+      "cases_introduced": [
+        "FAT-DIR-014",
+        "FAT-FILE-013",
+        "FAT-FILE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:42.177Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:42.252Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:46.088Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:44.498Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:44.661Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:44.715Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:44.867Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:44.871Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:45.026Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-DIR-014"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:45.030Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:45.176Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-DIR-014/LOW.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-DIR-014/LOW.TXT",
+        "--size",
+        "2000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:45.313Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:45.462Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-DIR-014/F.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-DIR-014/F.TXT",
+        "--size",
+        "1514",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:45.599Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:45.752Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:45.757Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:45.908Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:45.915Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:46.196Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:46.247Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: dff6dbdc8961f59dd4a0db284e7869661936c228dded3ac07f9572dd75c7b579, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:46.338Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "copy",
+        "data:/cases/FAT-DIR-014/F.TXT:0",
+        "cluster:65538",
+        "512"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:46.390Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:46.508Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "copy",
+        "data:/cases/FAT-DIR-014/F.TXT:1",
+        "cluster:65539",
+        "512"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:46.562Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:46.668Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "copy",
+        "data:/cases/FAT-DIR-014/F.TXT:2",
+        "cluster:65542",
+        "512"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:46.723Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:46.832Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "clus:/cases/FAT-DIR-014/F.TXT:2",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:46.885Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:46.991Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "clus:/cases/FAT-DIR-014/F.TXT:1",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:47.048Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:47.151Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "clus:/cases/FAT-DIR-014/F.TXT:0",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:47.205Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:47.274Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "65538",
+        "65539"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:47.328Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:47.438Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "65539",
+        "65542"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:47.490Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:47.553Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "65542",
+        "eoc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:47.607Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:47.718Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "start",
+        "/cases/FAT-DIR-014/F.TXT",
+        "65538"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:47.771Z",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:47.883Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd copy data:/cases/FAT-DIR-014/F.TXT:0 cluster:65538 512; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd copy data:/cases/FAT-DIR-014/F.TXT:1 cluster:65539 512; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd copy data:/cases/FAT-DIR-014/F.TXT:2 cluster:65542 512; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat clus:/cases/FAT-DIR-014/F.TXT:2 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat clus:/cases/FAT-DIR-014/F.TXT:1 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat clus:/cases/FAT-DIR-014/F.TXT:0 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat 65538 65539; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat 65539 65542; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat 65542 eoc; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd start /cases/FAT-DIR-014/F.TXT 65538",
+      "cases_introduced": [
+        "FAT-DIR-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:47.932Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-1.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:51.748Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:50.091Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:50.252Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:50.291Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:50.441Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-DIR-028"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:50.445Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:50.590Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-DIR-028/D",
+        "$MOUNT/cases/FAT-DIR-028/D/E"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:50.595Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:50.765Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-DIR-028/D/E/INSIDE.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-DIR-028/D/E/INSIDE.TXT",
+        "--size",
+        "528",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:50.916Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:51.090Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-DIR-028/D/BESIDE.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-DIR-028/D/BESIDE.TXT",
+        "--size",
+        "529",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:51.242Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:51.407Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:51.412Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:51.569Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:51.576Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:51.895Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 1): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:51.973Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "copy",
+        "dir:/cases/FAT-DIR-028/D/E:0",
+        "cluster:65793",
+        "512"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:52.028Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:52.142Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "clus:/cases/FAT-DIR-028/D/E:0",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:52.209Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:52.311Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "65793",
+        "eoc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:52.374Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:52.470Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "start",
+        "/cases/FAT-DIR-028/D/E",
+        "65793"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:52.534Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:52.626Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "set",
+        "dir:/cases/FAT-DIR-028/D/E:0+start",
+        "257"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:52.687Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:52.809Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "set",
+        "dir:/cases/FAT-DIR-028/D/E:0+starthi",
+        "1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:52.875Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:52.971Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "copy",
+        "dir:/cases/FAT-DIR-028/D:0",
+        "cluster:65792",
+        "512"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:53.034Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:53.136Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "clus:/cases/FAT-DIR-028/D:0",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:53.204Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:53.292Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "65792",
+        "eoc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:53.356Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:53.460Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "start",
+        "/cases/FAT-DIR-028/D",
+        "65792"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:53.526Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:53.617Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "set",
+        "dir:/cases/FAT-DIR-028/D:0+start",
+        "256"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:53.682Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:53.781Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "set",
+        "dir:/cases/FAT-DIR-028/D:0+starthi",
+        "1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:53.847Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:53.953Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "set",
+        "dir:/cases/FAT-DIR-028/D/E:1+start",
+        "256"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:54.021Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:54.114Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "set",
+        "dir:/cases/FAT-DIR-028/D/E:1+starthi",
+        "1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:54.174Z",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:54.272Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd copy dir:/cases/FAT-DIR-028/D/E:0 cluster:65793 512; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat clus:/cases/FAT-DIR-028/D/E:0 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat 65793 eoc; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd start /cases/FAT-DIR-028/D/E 65793; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd set dir:/cases/FAT-DIR-028/D/E:0+start 257; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd set dir:/cases/FAT-DIR-028/D/E:0+starthi 1; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd copy dir:/cases/FAT-DIR-028/D:0 cluster:65792 512; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat clus:/cases/FAT-DIR-028/D:0 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat 65792 eoc; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd start /cases/FAT-DIR-028/D 65792; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd set dir:/cases/FAT-DIR-028/D:0+start 256; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd set dir:/cases/FAT-DIR-028/D:0+starthi 1; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd set dir:/cases/FAT-DIR-028/D/E:1+start 256; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd set dir:/cases/FAT-DIR-028/D/E:1+starthi 1",
+      "cases_introduced": [
+        "FAT-DIR-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:54.331Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-3.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:58.064Z",
+      "cases_introduced": [
+        "FAT-FILE-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:56.640Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:56.818Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:56.863Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:57.028Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-FILE-013"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:57.033Z",
+      "cases_introduced": [
+        "FAT-FILE-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:57.211Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-FILE-013/SPLIT.BIN",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-FILE-013/SPLIT.BIN",
+        "--size",
+        "512",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:57.391Z",
+      "cases_introduced": [
+        "FAT-FILE-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:57.594Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:57.600Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:57.853Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:57.862Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:58.227Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 3): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T07:32:58.329Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "copy",
+        "data:/cases/FAT-FILE-013/SPLIT.BIN:0",
+        "cluster:0x10005",
+        "512"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:58.405Z",
+      "cases_introduced": [
+        "FAT-FILE-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:58.502Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "clus:/cases/FAT-FILE-013/SPLIT.BIN:0",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:58.590Z",
+      "cases_introduced": [
+        "FAT-FILE-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:58.715Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "65541",
+        "eoc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:58.784Z",
+      "cases_introduced": [
+        "FAT-FILE-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:58.877Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "start",
+        "/cases/FAT-FILE-013/SPLIT.BIN",
+        "65541"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:32:58.932Z",
+      "cases_introduced": [
+        "FAT-FILE-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:59.036Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd copy data:/cases/FAT-FILE-013/SPLIT.BIN:0 cluster:0x10005 512; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat clus:/cases/FAT-FILE-013/SPLIT.BIN:0 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat 65541 eoc; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd start /cases/FAT-FILE-013/SPLIT.BIN 65541",
+      "cases_introduced": [
+        "FAT-FILE-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:32:59.115Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-5.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:03.168Z",
+      "cases_introduced": [
+        "FAT-FILE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:33:01.677Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T07:33:01.886Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:01.944Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:33:02.176Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-FILE-014"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:02.182Z",
+      "cases_introduced": [
+        "FAT-FILE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:33:02.378Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-FILE-014/HIGHONLY.BIN",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-FILE-014/HIGHONLY.BIN",
+        "--size",
+        "512",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:02.560Z",
+      "cases_introduced": [
+        "FAT-FILE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:33:02.755Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:02.760Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:33:02.972Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:02.981Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:33:03.326Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 5): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T07:33:03.421Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "copy",
+        "data:/cases/FAT-FILE-014/HIGHONLY.BIN:0",
+        "cluster:65536",
+        "512"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:03.492Z",
+      "cases_introduced": [
+        "FAT-FILE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:33:03.588Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "clus:/cases/FAT-FILE-014/HIGHONLY.BIN:0",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:03.665Z",
+      "cases_introduced": [
+        "FAT-FILE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:33:03.767Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "fat",
+        "65536",
+        "eoc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:03.834Z",
+      "cases_introduced": [
+        "FAT-FILE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:33:03.922Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-clusters-above-64k-img0.dd",
+        "start",
+        "/cases/FAT-FILE-014/HIGHONLY.BIN",
+        "65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:33:03.983Z",
+      "cases_introduced": [
+        "FAT-FILE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:33:04.091Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd copy data:/cases/FAT-FILE-014/HIGHONLY.BIN:0 cluster:65536 512; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat clus:/cases/FAT-FILE-014/HIGHONLY.BIN:0 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd fat 65536 eoc; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-clusters-above-64k-img0.dd start /cases/FAT-FILE-014/HIGHONLY.BIN 65536",
+      "cases_introduced": [
+        "FAT-FILE-014"
+      ]
+    }
+  ],
+  "design": "c06da076e024b34631c5a815b389bf5e47f623dd067db1639e1cd58b801c58d3"
+}

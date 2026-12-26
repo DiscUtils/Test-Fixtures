@@ -1,0 +1,463 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-16-short-names",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-16-short-names-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "b568245cd775298ae5c90e0464dd0d049cb93ce9ede9bedfe089d80f7db970b1",
+      "published": {
+        "path": "fat-3/fat-16-short-names-img0.vhdx.zst",
+        "bytes": 5033,
+        "sha256": "2d145d320eae6c363633f7a69e0f1c02bad615b5f7f30a0e4cb8d8125ed09117"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-16-short-names.view.jsonl",
+      "bytes": 52816,
+      "sha256": "8b011b818d4dae0654b5ea388874f837182bd43d2b06d81511187c36f0e7dccf",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "shortname=mixed",
+        "tz=UTC",
+        "utf8"
+      ],
+      "published": {
+        "path": "fat-3/fat-16-short-names.view.jsonl.zst",
+        "bytes": 4529,
+        "sha256": "35313a9e5ad96debee5c90fa4446ac9ed07024b0df06abbfab0dab29282aa81c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-16-short-names.dump.txt",
+      "bytes": 9811,
+      "sha256": "a542dfbfe05708588492b431c4a8d4964c6c14a7ad82bfbd2bedac5e70f05655",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-16-short-names.dump.txt.zst",
+        "bytes": 1511,
+        "sha256": "0f80cc0bc984aabc6984a3d5e86a95748a4b4503b305caa4e950d8c0ba626e4d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-16-short-names.tally.json",
+      "bytes": 129302,
+      "sha256": "4f8d2799fa86f9a6bdf0c6900fa4e9215a3a11800e5db22ef522c8623dc313fe",
+      "published": {
+        "path": "fat-3/fat-16-short-names.tally.json.zst",
+        "bytes": 5866,
+        "sha256": "577eced7ba16c521a40b4f542a64c147976cdf1ed9ade64f70fba6f72723b9cb"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-SFN-018",
+        "path": "/cases/FAT-SFN-018/readme.TXT",
+        "field": "fat:short_name",
+        "value": "README.TXT"
+      },
+      {
+        "case": "FAT-SFN-020",
+        "path": "/cases/FAT-SFN-020/readme.txt",
+        "field": "fat:short_name",
+        "value": "README.TXT"
+      },
+      {
+        "case": "FAT-SFN-022",
+        "path": "/cases/FAT-SFN-022/Long File Name.txt",
+        "field": "fat:short_name",
+        "value": "LONGFI~1.TXT"
+      },
+      {
+        "case": "FAT-SFN-023",
+        "path": "/cases/FAT-SFN-023/readme2.txt",
+        "field": "fat:short_name",
+        "value": "README2.TXT"
+      },
+      {
+        "case": "FAT-SFN-019",
+        "path": "/cases/FAT-SFN-019/README.txt",
+        "field": "fat:short_name",
+        "value": "README.TXT"
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-SFN-001",
+        "paths": [
+          "/cases/FAT-SFN-001"
+        ],
+        "holds": "fat:dir.deleted=1 & fat:dir.deleted_first & fat:dir.deleted_live",
+        "result": "reads-as-valid",
+        "mistake": "ends a folder at a deleted entry; shows deleted entries (deleted-is-end: no BEHIND.TXT; deleted-shown: shows σ.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-002",
+        "paths": [
+          "/cases/FAT-SFN-002"
+        ],
+        "holds": "fat:entry.first_byte=5",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes a name that begins with 05 as deleted; shows the first byte 05 as it is (kanji-05-deleted: no σELLO.TXT; kanji-05-kept: shows \u0005ELLO.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-003",
+        "paths": [
+          "/cases/FAT-SFN-003"
+        ],
+        "holds": "fat:entry.base_len=8 & fat:entry.ext_len=3 & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "mistake": "puts the dot between name and extension only where the name is padded (short-full-base-no-dot: no ABCDEFGH.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-004",
+        "paths": [
+          "/cases/FAT-SFN-004"
+        ],
+        "holds": "fat:entry.base_len=6 & fat:entry.ext_len=0 & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "mistake": "shows a dot behind a name without an extension (short-dot-always: FAT-SFN-004: short FAT-SF~4. for FAT-SF~4)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-SFN-005",
+        "paths": [
+          "/cases/FAT-SFN-005"
+        ],
+        "holds": "fat:entry.base_len=1 & fat:entry.ext_len=1 & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "mistake": "shows the spaces at the end of a short name's parts (short-spaces-kept: FAT-SFN-005: short FAT-SF~5. for FAT-SF~5)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-SFN-006",
+        "paths": [
+          "/cases/FAT-SFN-006"
+        ],
+        "holds": "fat:entry.name_space & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "ends a short name at its first space (short-stops-at-space: no MY FILE.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-007",
+        "paths": [
+          "/cases/FAT-SFN-007"
+        ],
+        "holds": "fat:entry.name_special & fat:entry.base_len=8 & !fat:entry.name_illegal & !fat:entry.tail & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "shows _ for every character of a short name but letters and digits (short-special-replaced: FAT-SFN-007: short FAT_SF_7 for FAT-SF~7)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-008",
+        "paths": [
+          "/cases/FAT-SFN-008"
+        ],
+        "holds": "fat:dir.dot & fat:dir.dotdot & fat:dir.entries=1 & fat:dir.level=3",
+        "result": "reads-as-valid",
+        "mistake": "shows . and .. as folders (dots-shown: shows .)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-SFN-009",
+        "paths": [
+          "/cases/FAT-SFN-009"
+        ],
+        "holds": "fat:dir.deleted=1 & fat:dir.files=1",
+        "result": "reads-as-valid",
+        "mistake": "shows deleted entries (deleted-shown: shows σILE1.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-010",
+        "paths": [
+          "/cases/FAT-SFN-010"
+        ],
+        "holds": "fat:entry.name_e5_inside",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes an entry with 0xE5 anywhere in its name as deleted (e5-anywhere-deleted: no AσBC1.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-011",
+        "paths": [
+          "/cases/FAT-SFN-011"
+        ],
+        "holds": "fat:dir.end_dirty & fat:dir.files=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "reads on behind the end marker of a folder (zero-is-free: shows FILE2.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-012",
+        "paths": [
+          "/cases/FAT-SFN-012"
+        ],
+        "holds": "fat:entry.name_high & fat:entry.first_byte=128",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "reads short names as Latin-1; shows a question mark for every character outside ASCII; decodes a short name and then trims white space, in place of cutting the 0x20 bytes (codepage-latin1: no ABC .TXT; name-ascii: shows ????1.TXT; short-trimmed-after-decoding: ABC.TXT: times 2 for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-018",
+        "paths": [
+          "/cases/FAT-SFN-018"
+        ],
+        "holds": "fat:entry.ntres=8 & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes the bit for the name as the one for the extension, and the other way round (case-bits-swapped: shows README.txt)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-019",
+        "paths": [
+          "/cases/FAT-SFN-019"
+        ],
+        "holds": "fat:entry.ntres=16 & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "basis": "agreed",
+        "mistake": "takes either case bit for both parts (case-bits-any: no README.txt)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-020",
+        "paths": [
+          "/cases/FAT-SFN-020"
+        ],
+        "holds": "fat:entry.ntres=24 & fat:lfn.slots=0 & fat:entry.ext_len=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "applies only one of the two case bits (shows README.txt or readme.TXT), or fails or hides the file because DIR_NTRes is not 0",
+        "proven": false,
+        "unproven": "choice"
+      },
+      {
+        "id": "FAT-SFN-021",
+        "paths": [
+          "/cases/FAT-SFN-021"
+        ],
+        "holds": "fat:entry.ntres=24 & fat:entry.ext_len=3 & fat:entry.name_hex~3132333435363738 | fat:entry.ntres=16 & fat:entry.ext_len=0",
+        "result": "reads-as-valid",
+        "mistake": "the bits lower letters only: digits and a missing extension show as they are stored (case-bits-added: no 12345678.123)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-022",
+        "paths": [
+          "/cases/FAT-SFN-022"
+        ],
+        "holds": "fat:entry.ntres=8 & fat:lfn.valid",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "lowers a long name by the case bits (case-bits-over-long: no Long File Name.txt)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-023",
+        "paths": [
+          "/cases/FAT-SFN-023"
+        ],
+        "holds": "fat:entry.ntres=199 & fat:lfn.slots=0 | fat:entry.ntres=25 & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "basis": "agreed",
+        "mistake": "shows a short name in lower case when byte 12 is not 0, whatever bit it is (ntres-nonzero-lower: no README.TXT, but readme.txt); lowers only the base or only the extension of README2.TXT, where both case bits are set; refuses an entry because reserved bits of byte 12 are set",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-024",
+        "paths": [
+          "/cases/FAT-SFN-024"
+        ],
+        "holds": "fat:lfn.valid & fat:lfn.case_only & fat:entry.ntres=0",
+        "result": "reads-as-valid",
+        "mistake": "shows short names only (long-names-ignored: no FAT-SFN-024)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-SFN-025",
+        "paths": [
+          "/cases/FAT-SFN-025"
+        ],
+        "holds": "fat:entry.tail=1 & fat:lfn.valid & !fat:entry.tail_hex",
+        "result": "reads-as-valid",
+        "mistake": "shows short names only (long-names-ignored: no FAT-SFN-025)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-SFN-026",
+        "paths": [
+          "/cases/FAT-SFN-026"
+        ],
+        "holds": "fat:entry.tail>=10 & fat:lfn.valid",
+        "result": "reads-as-valid",
+        "mistake": "shows short names only (long-names-ignored: no FAT-SFN-026)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-SFN-027",
+        "paths": [
+          "/cases/FAT-SFN-027"
+        ],
+        "holds": "fat:entry.tail_hex & fat:lfn.valid & fat:entry.type=file",
+        "result": "reads-as-valid",
+        "mistake": "shows short names only (long-names-ignored: no FAT-SFN-027)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-SFN-028",
+        "paths": [
+          "/cases/FAT-SFN-028"
+        ],
+        "holds": "fat:entry.tail=1 & fat:lfn.first_dot & fat:lfn.dots=3",
+        "result": "reads-as-valid",
+        "mistake": "does not list a name that begins with a dot (dot-names-skipped: no .config.backup.html)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-031",
+        "paths": [
+          "/cases/FAT-SFN-031"
+        ],
+        "holds": "fat:entry.tail=1 & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "mistake": "does not list a short name that ends in ~ and a digit without a long name (tail-is-generated: no A~1.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-032",
+        "paths": [
+          "/cases/FAT-SFN-032"
+        ],
+        "holds": "fat:entry.ntres=32 & fat:lfn.valid",
+        "result": "reads-as-valid",
+        "mistake": "shows short names only; leaves out an entry whose short name, decoded, has a character that no name may have or begins with a space, also with a long name (long-names-ignored: no FAT-SFN-032; short-decoded-checked: no longfile_10.txt)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-033",
+        "paths": [
+          "/cases/FAT-SFN-033"
+        ],
+        "holds": "fat:entry.name_hex=4653434b30303030303030",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "a name like any other: only fsck.fat knows how it came about",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-SFN-037",
+        "paths": [
+          "/cases/FAT-SFN-037"
+        ],
+        "holds": "fat:entry.name_illegal & fat:lfn.slots=0 & fat:entry.name_hex=415b425d2b3d3b2c545854",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "shows _ for every character of a short name but letters and digits (short-special-replaced: FAT-SFN-037: short FAA45E_8 for FAA45E~8)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-039",
+        "paths": [
+          "/cases/FAT-SFN-039"
+        ],
+        "holds": "fat:entry.name_lower & fat:entry.ntres=0 & fat:lfn.slots=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "the lower-case bytes show as they are stored; nothing else differs (short-raised: shows README.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-045",
+        "paths": [
+          "/cases/FAT-SFN-045"
+        ],
+        "holds": "fat:entry.name_hex=4155582020202020545854 | fat:entry.name_hex=434f4e2020202020202020",
+        "result": "reads-as-valid",
+        "mistake": "does not list a file whose name is that of a DOS device (dos-device-names-left-out: no AUX.TXT)",
+        "proven": true
+      }
+    ]
+  }
+}

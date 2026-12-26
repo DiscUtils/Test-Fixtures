@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-inv-bpb-006-b2",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-inv-bpb-006-b2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "12dbc45164615e4befae479c2e25389541f6e81bbbb8f729f0bf3d94a2d9c43d",
+      "published": {
+        "path": "fat-3/fat-inv-bpb-006-b2-img0.vhdx.zst",
+        "bytes": 2788,
+        "sha256": "efef5164e726fbd2ebfeb9102a9cff63474bd7e265297465c3c98d4040976bc1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-inv-bpb-006-b2.view.jsonl",
+      "bytes": 131,
+      "sha256": "128e0a130639237c1e080c1b24734c9861bd4791f3b2d5ccb8f5ff3bb81eccac",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-inv-bpb-006-b2.view.jsonl.zst",
+        "bytes": 144,
+        "sha256": "0269377fbb4a39a4e26481c8b16aeab043ce81fc4950a3647878a1f4edfd296b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-inv-bpb-006-b2.dump.txt",
+      "bytes": 431,
+      "sha256": "e4e4806cf2e2b3cd212306d86a5354028a8c908120b8f10417e5f94ff4898314",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-inv-bpb-006-b2.dump.txt.zst",
+        "bytes": 313,
+        "sha256": "3d01ea035aac70320d140555054cfc12e63f549a2e8502bfc675f9a68509d0c3"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-inv-bpb-006-b2.tally.json",
+      "bytes": 5481,
+      "sha256": "4a65f54e0d24e7f5fd944fa4246bbd52d763a2c1054b5c51c3a4e0b0987b18e0",
+      "published": {
+        "path": "fat-3/fat-inv-bpb-006-b2.tally.json.zst",
+        "bytes": 1213,
+        "sha256": "8596510b1434fe38f7b709fd7ead590e9266886c6b3369f7855372fbd56fd73b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-INV-BPB-006",
+        "volume": true,
+        "edit": "the FAT size (32 bits) of both boot sectors = 0x8000046A; cluster 1002 is a folder with one entry, OLDFILE.TXT, 500 bytes in cluster 1015",
+        "result": "refuses",
+        "basis": "defined",
+        "mistake": "counts the first data sector in 32 bits, so a FAT size of 2^31 sectors and more wraps away (data-sector-32-bits: a volume that is none, with 1 names in it)",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

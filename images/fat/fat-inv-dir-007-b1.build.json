@@ -1,0 +1,584 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-inv-dir-007-b1",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T05:16:19.023Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1440K",
+        "$WORK/fat-inv-dir-007-b1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:19.024Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:19.139Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "12",
+        "$WORK/fat-inv-dir-007-b1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:19.152Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:19.254Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:19.323Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-inv-dir-007-b1-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:27.365Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:21.931Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:22.142Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:22.197Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:22.412Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:22.419Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:22.643Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/README.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/README.TXT",
+        "--size",
+        "1500",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:22.846Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:23.082Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/Long folder name"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:23.088Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:23.317Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/Long folder name/A long file name.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/Long folder name/A long file name.txt",
+        "--size",
+        "1636",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:23.528Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:23.772Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/Long folder name/Second folder"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:23.781Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:24.010Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+        "--seed",
+        "fat",
+        "--identity",
+        "/Long folder name/Second folder/DEEP.BIN",
+        "--size",
+        "1024",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:24.225Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:24.435Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/GONE.DAT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/GONE.DAT",
+        "--size",
+        "1536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:24.616Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:24.828Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/EMPTY.TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:24.836Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:25.051Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/ops.py",
+        "append",
+        "4",
+        "512",
+        "$MOUNT/PIECES1.BIN",
+        "$MOUNT/PIECES2.BIN",
+        "--root",
+        "$MOUNT",
+        "--seed",
+        "fat",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:25.333Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:25.549Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/BIG.BIN",
+        "--seed",
+        "fat",
+        "--identity",
+        "/BIG.BIN",
+        "--size",
+        "10247",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:25.747Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:25.955Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/After the big one.data",
+        "--seed",
+        "fat",
+        "--identity",
+        "/After the big one.data",
+        "--size",
+        "513",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:26.147Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:26.366Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:26.374Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:26.588Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/GONE.DAT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:26.595Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:26.828Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-INV-DIR-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:26.833Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:27.053Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-INV-DIR-007/D1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:27.058Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:27.289Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-INV-DIR-007/D1/IN.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-INV-DIR-007/D1/IN.TXT",
+        "--size",
+        "700",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:27.483Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:27.720Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:27.725Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:27.941Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:27.952Z"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:27.493Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:48.124Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: c395977f1add2da06961850a966fa681fff3ad8c690b34a5a0eba1b3b9b08bfd, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T05:16:48.214Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-inv-dir-007-b1-img0.dd",
+        "sectors",
+        "2896"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:48.316Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:48.457Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-inv-dir-007-b1-img0.dd",
+        "lines",
+        "sector:2880",
+        "8192",
+        "outside the volume"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:48.552Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:48.646Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-inv-dir-007-b1-img0.dd",
+        "fats",
+        "max",
+        "1",
+        "0xFFF"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:48.724Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:48.812Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-inv-dir-007-b1-img0.dd",
+        "entry",
+        "sector:2880+0",
+        "hex:2e20202020202020202020",
+        "0x10",
+        "0",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:48.899Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:49.054Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-inv-dir-007-b1-img0.dd",
+        "entry",
+        "sector:2880+32",
+        "hex:2e2e202020202020202020",
+        "0x10",
+        "0",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:49.153Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:49.246Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-inv-dir-007-b1-img0.dd",
+        "entry",
+        "sector:2880+64",
+        "OLDFILE TXT",
+        "0x20",
+        "15",
+        "500"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:49.325Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:49.470Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-inv-dir-007-b1-img0.dd",
+        "fill",
+        "sector:2880+96",
+        "32",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:49.544Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:49.671Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-inv-dir-007-b1-img0.dd",
+        "start",
+        "/cases/FAT-INV-DIR-007/D1",
+        "max"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T05:16:49.752Z",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T05:16:49.892Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-inv-dir-007-b1-img0.dd sectors 2896; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-inv-dir-007-b1-img0.dd lines sector:2880 8192 outside the volume; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-inv-dir-007-b1-img0.dd fats max 1 0xFFF; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-inv-dir-007-b1-img0.dd entry sector:2880+0 hex:2e20202020202020202020 0x10 0 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-inv-dir-007-b1-img0.dd entry sector:2880+32 hex:2e2e202020202020202020 0x10 0 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-inv-dir-007-b1-img0.dd entry sector:2880+64 OLDFILE TXT 0x20 15 500; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-inv-dir-007-b1-img0.dd fill sector:2880+96 32 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-inv-dir-007-b1-img0.dd start /cases/FAT-INV-DIR-007/D1 max",
+      "cases_introduced": [
+        "FAT-INV-DIR-007"
+      ]
+    }
+  ]
+}

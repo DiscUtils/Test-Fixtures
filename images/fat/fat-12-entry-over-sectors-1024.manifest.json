@@ -1,0 +1,136 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-12-entry-over-sectors-1024",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-12-entry-over-sectors-1024-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "35d2ddfe74ffa3e7b6cf465f9f177b5ae320b1f792a28db5f0a5135830b14ced",
+      "published": {
+        "path": "fat-1/fat-12-entry-over-sectors-1024-img0.vhdx.zst",
+        "bytes": 3514,
+        "sha256": "cc75988d5bec6c651856e4dee736d360e99e8baa20cf6a08ac6929661e12789d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-12-entry-over-sectors-1024.view.jsonl",
+      "bytes": 9389,
+      "sha256": "3ed7d428d1bb4b1979d0c56b35c4542c043622b58386c62b8b2d6169f1cdf13d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-12-entry-over-sectors-1024.view.jsonl.zst",
+        "bytes": 1511,
+        "sha256": "74af9ace2d03aac23181b4b220641b3fbff7baa1a551ee9c1320b0a50dac6d12"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-12-entry-over-sectors-1024.dump.txt",
+      "bytes": 2122,
+      "sha256": "e424b77a141ad456e70b1b591b42c87715019bbb7e99a3515e9f5adae34b95fd",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-12-entry-over-sectors-1024.dump.txt.zst",
+        "bytes": 815,
+        "sha256": "c22e1a614e0a027667d72f76abec418b49226ca8cf4bb972381ec5d7a9ae5b26"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-12-entry-over-sectors-1024.tally.json",
+      "bytes": 23365,
+      "sha256": "29ded37e31ee18a6bb20508b30b298b2e400070383e05b647b37be0684be1ed5",
+      "published": {
+        "path": "fat-1/fat-12-entry-over-sectors-1024.tally.json.zst",
+        "bytes": 2622,
+        "sha256": "77dd21783ccd82ed9260e8f7b254e46ddbcaa4ced4cd1d1f879007da5e4ee236"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-TABLE-011",
+        "path": "volume",
+        "field": "bytes",
+        "value": 3063808
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-TABLE-011",
+        "paths": [
+          "/STRADDLE.BIN"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:bpb.sector_size>=1024 & fat:chain.sector_pair",
+        "result": "reads-as-valid",
+        "mistake": "reads a FAT12 entry in the last byte of a sector without its second half (fat12-within-sector: STRADDLE.BIN: other data)",
+        "proven": true
+      }
+    ]
+  }
+}

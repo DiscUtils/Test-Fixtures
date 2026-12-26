@@ -1,0 +1,154 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-sector-1024",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-sector-1024-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "5bf413e3ec99c9daeb9c078fff09e25cd90818dd385f1680e0a62be7bf8baec0",
+      "published": {
+        "path": "fat-2/fat-32-sector-1024-img0.vhdx.zst",
+        "bytes": 3275,
+        "sha256": "bb832535218681f7b5a18708c5fd0e77bee75c01ebda5de9c4e4cafaea6211bc"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-sector-1024.view.jsonl",
+      "bytes": 8642,
+      "sha256": "1580ec7af9df950048cd7bfb35f45c5a9d4c77e59e36f3cdc1d58507a320486e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-sector-1024.view.jsonl.zst",
+        "bytes": 1404,
+        "sha256": "a56bf3826458fad83870620c72506d0bad1065cf9c6888d1097b677792e119e7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-sector-1024.dump.txt",
+      "bytes": 2041,
+      "sha256": "4b4c45d26848ea4a2cc0e554951e8fccd5a8c139f260a7ae859969f571e023b5",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-sector-1024.dump.txt.zst",
+        "bytes": 821,
+        "sha256": "dfab7ea2493b8e6ce9e14ae3d7ee7b82e44857f73f294d2b3df6b006d0e9662b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-sector-1024.tally.json",
+      "bytes": 23559,
+      "sha256": "59b06550557259b041facd55351be2bd940339a53a0cf3e9be9ddb7e71e9e2d7",
+      "published": {
+        "path": "fat-2/fat-32-sector-1024.tally.json.zst",
+        "bytes": 2696,
+        "sha256": "82a763e76260ddfb4cc3bc5c46424ad3ef84dd9eca5bcc44bdd38112d6c950f4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-BOOT-008",
+        "volume": true,
+        "holds": "fat:bpb.sector_size>=1024 & fat:boot.sig55 & !fat:boot.sig55_end",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "looks for 55 AA in the last two bytes of the logical sector (needs-55aa-at-sector-end: no volume)",
+        "proven": true
+      },
+      {
+        "id": "FAT-BPB-002",
+        "volume": true,
+        "holds": "fat:bpb.sector_size=1024 | fat:bpb.sector_size=2048 | fat:bpb.sector_size=4096",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes every sector for 512 bytes (sector-512: no volume)",
+        "proven": true
+      },
+      {
+        "id": "FAT-BPB-037",
+        "volume": true,
+        "holds": "fat:bpb.sector_size=1024 | fat:bpb.sector_size=2048 | fat:bpb.sector_size=4096",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes every sector for 512 bytes (sector-512: no volume)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FSINFO-018",
+        "volume": true,
+        "holds": "fat:bpb.sector_size>=1024 & fat:info.valid & fat:info.trail",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes every sector for 512 bytes (sector-512: no volume)",
+        "proven": true
+      }
+    ]
+  }
+}

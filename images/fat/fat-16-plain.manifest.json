@@ -1,0 +1,215 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-16-plain",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-16-plain-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a8e607af0ce18b498cb4987cbdde804d0f261e4448feecf00661286fadf98dc0",
+      "published": {
+        "path": "fat-1/fat-16-plain-img0.vhdx.zst",
+        "bytes": 4422,
+        "sha256": "7e8b04f850a099f0a521b059890aacc3a62b4357593a917f11675c702f8ae822"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-16-plain.view.jsonl",
+      "bytes": 8638,
+      "sha256": "a7c28e684a3187d0f0ae90c1a8d8c40aad214ab4c9ddf69df406c5734c234976",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-16-plain.view.jsonl.zst",
+        "bytes": 1431,
+        "sha256": "eae5f3abe910ae1937adff1786aec3a1487d3793161ebeec4bebf8cfcae2f50d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-16-plain.dump.txt",
+      "bytes": 2012,
+      "sha256": "b481fba98419679f63ebbe69fad107bf02091c8915ee77e20e90d458d7c8b2d8",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-16-plain.dump.txt.zst",
+        "bytes": 804,
+        "sha256": "660c90e847f6ab4337b2b671e9e38d81248f283e77e194d366d7f56953a4c3a1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-16-plain.tally.json",
+      "bytes": 22293,
+      "sha256": "3c0444494a35fae1293e7a83969bc9cbc17699bf88e8d5d5eade053d344f6f8c",
+      "published": {
+        "path": "fat-1/fat-16-plain.tally.json.zst",
+        "bytes": 2514,
+        "sha256": "98e1396160636b9f70268c5f7a85570a8e0c5f520e6fb60a52e1485ad883b329"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-BPB-012",
+        "volume": true,
+        "holds": "fat:bpb.media=248",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "the common form: every reader of FAT has to get it, and one that does not reads nothing here",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-BPB-042",
+        "volume": true,
+        "holds": "fat:bpb.root_entries=64 | fat:bpb.root_entries=112 | fat:bpb.root_entries=224 | fat:bpb.root_entries=240 | fat:bpb.root_entries=512",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes the root for 224 entries (root-224: clusters 8171 for 8167)",
+        "proven": true
+      },
+      {
+        "id": "FAT-CHAIN-007",
+        "volume": true,
+        "holds": "fat:bpb.sectors16>=1 & fat:layout.fat_bits=16 | fat:bpb.sectors16=0 & fat:bpb.sectors32<=65535 & fat:layout.fat_bits=16",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "reads the 32-bit number of sectors only (total-32-only: no volume)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-CHAIN-024",
+        "volume": true,
+        "holds": "fat:table.entry0_ones & fat:table.clean",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "FAT[0] and FAT[1] are reserved: a reader that counts them as data clusters, does not start the data region at cluster 2, or refuses this volume for their values is wrong. Reading the media byte from FAT[0], or the clean and no-disk-error flags from the high two bits of FAT[1], is allowed; here the flags say clean and no error.",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-LABEL-001",
+        "volume": true,
+        "holds": "fat:boot.label=NO NAME & fat:label.count=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "gives NO NAME as the label (no-name-is-a-name: label 4e4f204e414d45 for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ROOT-001",
+        "volume": true,
+        "holds": "fat:bpb.root_entries=512",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes the root for 224 entries (root-224: clusters 8171 for 8167)",
+        "proven": true
+      },
+      {
+        "id": "FAT-TABLE-005",
+        "volume": true,
+        "holds": "fat:layout.fat_spare_sectors=0 & fat:layout.fat_bits<=16 & !fat:layout.fat_too_short",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "the common form: every reader of FAT has to get it, and one that does not reads nothing here",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-TABLE-014",
+        "volume": true,
+        "holds": "fat:layout.fat_bits=16 & fat:table.used>=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that takes the FAT16 entry with the wrong byte order, width or offset loses the chain after the first cluster. The root folder, EMPTY.TXT, README.TXT and the one-cluster folders still read. The files of two or more clusters fail or give wrong bytes: BIG.BIN, PIECES1.BIN, PIECES2.BIN, DEEP.BIN, 'A long file name.txt' and 'After the big one.data'.",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-TABLE-017",
+        "volume": true,
+        "holds": "fat:table.entry0_ones & fat:table.media=248 & fat:table.media_fits",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "no reader needs the field: one that takes something from it, or refuses the volume for it, is wrong",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-TABLE-020",
+        "volume": true,
+        "holds": "fat:table.entry1=65535 | fat:table.entry1=268435455 | fat:table.entry1=4095",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "FAT[1] with all bits set is the normal value: end-of-chain mark, volume clean, no disk error. Wrong are: refusing the volume for it, reporting the volume as dirty or as having disk errors, or treating entry 1 as a data cluster. A reader may ignore the entry, or read the two high bits as flags on FAT16 and FAT32; FAT12 has no flags there.",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

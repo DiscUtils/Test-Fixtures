@@ -1,0 +1,270 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-12-folder-deleted-kept",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T06:34:54.056Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1440K",
+        "$WORK/fat-12-folder-deleted-kept-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:54.057Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:54.173Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "12",
+        "$WORK/fat-12-folder-deleted-kept-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:54.179Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:54.284Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:54.374Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-12-folder-deleted-kept-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:59.143Z",
+      "cases_introduced": [
+        "FAT-DIR-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:34:57.090Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:57.328Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:57.374Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:57.585Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:57.592Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:57.811Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-DIR-004"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:57.817Z",
+      "cases_introduced": [
+        "FAT-DIR-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:34:58.031Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-DIR-004/D1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:58.036Z",
+      "cases_introduced": [
+        "FAT-DIR-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:34:58.255Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-DIR-004/D1/INSIDE.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-DIR-004/D1/INSIDE.TXT",
+        "--size",
+        "504",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:58.445Z",
+      "cases_introduced": [
+        "FAT-DIR-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:34:58.652Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-DIR-004/STAYS.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-DIR-004/STAYS.TXT",
+        "--size",
+        "505",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:58.840Z",
+      "cases_introduced": [
+        "FAT-DIR-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:34:59.048Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:59.054Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:59.270Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:59.279Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:59.405Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:59.515Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 7c42d3e89b260620e4b2855b2af413b40fd7098f6e58d28a7f924f701f4b1227, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T06:34:59.683Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-12-folder-deleted-kept-img0.dd",
+        "delete",
+        "/cases/FAT-DIR-004/D1",
+        "--keep"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:34:59.756Z",
+      "cases_introduced": [
+        "FAT-DIR-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:34:59.871Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-12-folder-deleted-kept-img0.dd delete /cases/FAT-DIR-004/D1 --keep",
+      "cases_introduced": [
+        "FAT-DIR-004"
+      ]
+    }
+  ],
+  "design": "780f4cc7371d53d120fce1f92d87e2a0d75804b72a3b4019799216a05a24b286"
+}

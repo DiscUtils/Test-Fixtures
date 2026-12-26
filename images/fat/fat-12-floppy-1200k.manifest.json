@@ -1,0 +1,163 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-12-floppy-1200k",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-12-floppy-1200k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a2f362435a1d4049790ce1c24a6fc4801bb15df72c4fb1f687c36e7ab01d2c71",
+      "published": {
+        "path": "fat-1/fat-12-floppy-1200k-img0.vhdx.zst",
+        "bytes": 2518,
+        "sha256": "138ede94ee3b11706ef46fecdfead92d350af4ed21ba018727d486e5645f61f0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-12-floppy-1200k.view.jsonl",
+      "bytes": 8621,
+      "sha256": "c70b7686006747eee4294952d4d8691638655a1559e90bff7b63f395d4b51362",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-12-floppy-1200k.view.jsonl.zst",
+        "bytes": 1453,
+        "sha256": "c197669beaaa7a8e40d3ccf8d8343191c3bbc30a86a501ad6ed4876af74542e9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-12-floppy-1200k.dump.txt",
+      "bytes": 2089,
+      "sha256": "5262cf6847e43a84cf8022935f0ef9fffd30b7cfcb59fe0036eae182a9578912",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-12-floppy-1200k.dump.txt.zst",
+        "bytes": 827,
+        "sha256": "41d3abb89aa0a6f2466b8820c52000a9fce70a4c767d7221ea6a231c6bbb8b9b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-12-floppy-1200k.tally.json",
+      "bytes": 22208,
+      "sha256": "499cb27c0eb2cb7c2cb46632ac61daf7948b75b026b84254af763ef8ad8ff151",
+      "published": {
+        "path": "fat-1/fat-12-floppy-1200k.tally.json.zst",
+        "bytes": 2535,
+        "sha256": "2ba09531da6c290b2b1a410a6500a66925c03a432f0e26c11eab7e78c4662a1b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-BPB-007",
+        "volume": true,
+        "holds": "fat:bpb.root_entries=64 | fat:bpb.root_entries=112 | fat:bpb.root_entries=224 | fat:bpb.root_entries=512",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes the root for 512 entries (root-512: clusters 2353 for 2371)",
+        "proven": true
+      },
+      {
+        "id": "FAT-BPB-014",
+        "volume": true,
+        "holds": "fat:bpb.media=249 & fat:layout.fat_bits=12 | fat:bpb.media=250 & fat:layout.fat_bits=12 | fat:bpb.media=251 & fat:layout.fat_bits=12 | fat:bpb.media=252 & fat:layout.fat_bits=12 | fat:bpb.media=253 & fat:layout.fat_bits=12 | fat:bpb.media=254 & fat:layout.fat_bits=12 | fat:bpb.media=255 & fat:layout.fat_bits=12",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes media F8 only (media-f8-only: no volume)",
+        "proven": true
+      },
+      {
+        "id": "FAT-BPB-024",
+        "volume": true,
+        "holds": "fat:layout.fat_bits=12 & fat:bpb.sectors16=320 & fat:layout.disk_tail=0 | fat:layout.fat_bits=12 & fat:bpb.sectors16=360 & fat:layout.disk_tail=0 | fat:layout.fat_bits=12 & fat:bpb.sectors16=640 & fat:layout.disk_tail=0 | fat:layout.fat_bits=12 & fat:bpb.sectors16=720 & fat:layout.disk_tail=0 | fat:layout.fat_bits=12 & fat:bpb.sectors16=1440 & fat:layout.disk_tail=0 | fat:layout.fat_bits=12 & fat:bpb.sectors16=2400 & fat:layout.disk_tail=0 | fat:layout.fat_bits=12 & fat:bpb.sectors16=5760 & fat:layout.disk_tail=0 | fat:layout.fat_bits=12 & fat:bpb.sectors16=2880 & fat:layout.disk_tail=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes media F8 only (media-f8-only: no volume)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ROOT-002",
+        "volume": true,
+        "holds": "fat:layout.root_sectors=14 | fat:layout.root_sectors=7 | fat:layout.root_sectors=4",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes the root for 512 entries (root-512: clusters 2353 for 2371)",
+        "proven": true
+      },
+      {
+        "id": "FAT-TABLE-019",
+        "volume": true,
+        "holds": "fat:table.media=249 & fat:layout.fat_bits=12 | fat:table.media=250 & fat:layout.fat_bits=12 | fat:table.media=251 & fat:layout.fat_bits=12 | fat:table.media=252 & fat:layout.fat_bits=12 | fat:table.media=253 & fat:layout.fat_bits=12 | fat:table.media=254 & fat:layout.fat_bits=12 | fat:table.media=255 & fat:layout.fat_bits=12",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes media F8 only (media-f8-only: no volume)",
+        "proven": true
+      }
+    ]
+  }
+}

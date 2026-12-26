@@ -1,0 +1,297 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-12-long-names-as-msdos",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T06:56:28.310Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1440K",
+        "$WORK/fat-12-long-names-as-msdos-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:28.312Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:28.419Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "12",
+        "$WORK/fat-12-long-names-as-msdos-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:28.425Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:28.535Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:28.603Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-12-long-names-as-msdos-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,tz=UTC,quiet",
+        "--type",
+        "msdos",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:33.304Z",
+      "cases_introduced": [
+        "FAT-LFN-031"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:56:30.838Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:31.001Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "msdos",
+        "-o",
+        "codepage=437,tz=UTC,quiet",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:31.035Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:31.208Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:31.214Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:31.377Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/lfn031"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:31.381Z",
+      "cases_introduced": [
+        "FAT-LFN-031"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:56:31.543Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/lfn031/LONGFI~1.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/lfn031/LONGFI~1.TXT",
+        "--size",
+        "593",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:31.693Z",
+      "cases_introduced": [
+        "FAT-LFN-031"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:56:31.864Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/lfn031/NEXT.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/lfn031/NEXT.TXT",
+        "--size",
+        "594",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:32.065Z",
+      "cases_introduced": [
+        "FAT-LFN-031"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:56:32.245Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:32.251Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:32.420Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:32.428Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:33.440Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:33.506Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 9958cbbea72899614a1ba0baa1c5a714d38c11037fd3b6c3dc4f4f4b0b0fa866, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T06:56:33.604Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-12-long-names-as-msdos-img0.dd",
+        "copy",
+        "dir:/cases/lfn031:3",
+        "dir:/cases/lfn031:5",
+        "32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:33.664Z",
+      "cases_introduced": [
+        "FAT-LFN-031"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:56:33.771Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-12-long-names-as-msdos-img0.dd",
+        "copy",
+        "dir:/cases/lfn031:2",
+        "dir:/cases/lfn031:4",
+        "32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:33.831Z",
+      "cases_introduced": [
+        "FAT-LFN-031"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:56:33.930Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-12-long-names-as-msdos-img0.dd",
+        "slots",
+        "/cases/lfn031:2",
+        "LongFileName.txt",
+        "LONGFI~1TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:56:33.997Z",
+      "cases_introduced": [
+        "FAT-LFN-031"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:56:34.094Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-12-long-names-as-msdos-img0.dd copy dir:/cases/lfn031:3 dir:/cases/lfn031:5 32; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-12-long-names-as-msdos-img0.dd copy dir:/cases/lfn031:2 dir:/cases/lfn031:4 32; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-12-long-names-as-msdos-img0.dd slots /cases/lfn031:2 LongFileName.txt LONGFI~1TXT",
+      "cases_introduced": [
+        "FAT-LFN-031"
+      ]
+    }
+  ],
+  "design": "9cc974ce69e825a0cdc95bf6b06c8f29092064ba08628b72336a4dc1d5f36ce2"
+}

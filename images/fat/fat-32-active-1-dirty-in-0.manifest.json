@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-active-1-dirty-in-0",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-active-1-dirty-in-0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "8cdde9958cdcde7f2a089471932b8f023d249bb031507f2fb2ad85cf5fc22626",
+      "published": {
+        "path": "fat-2/fat-32-active-1-dirty-in-0-img0.vhdx.zst",
+        "bytes": 2628,
+        "sha256": "8a775e8a402336c86c5cf7e4050962a1934987b77ddfcecb6bb4172771cf8333"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-active-1-dirty-in-0.view.jsonl",
+      "bytes": 8630,
+      "sha256": "e17b2438d024cae55c947deb32ba34e5ed42f1e7add5a5d18c352b5dcece39bb",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-active-1-dirty-in-0.view.jsonl.zst",
+        "bytes": 1427,
+        "sha256": "202ef044c259830e3cf93eff316d6eb74c51d8498b90f0b2baf64b1e2fd10f42"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-active-1-dirty-in-0.dump.txt",
+      "bytes": 2283,
+      "sha256": "5da9891c4a27f9561dc6f9d7515dffe498f342049a1e7de39359cf8c4bdfb43e",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-active-1-dirty-in-0.dump.txt.zst",
+        "bytes": 949,
+        "sha256": "385f306471c153ec05b3231bdf99e7b37291d9bb0a4213f1ca34b31c07008494"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-active-1-dirty-in-0.tally.json",
+      "bytes": 23476,
+      "sha256": "8332917b58f7218903bc2554ce48df89ec7e6ca4b3be965044c1864e946d7355",
+      "published": {
+        "path": "fat-2/fat-32-active-1-dirty-in-0.tally.json.zst",
+        "bytes": 2717,
+        "sha256": "05d763ba922b0ffc6e7cce0c24d91fe4677c2077a4c9ae7b5b95e39dc4358296"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-STATE-017",
+        "volume": true,
+        "holds": "fat:bpb.mirror_off & fat:bpb.active=1 & !fat:table.copies_same",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes the clean bit from FAT copy 0, which is not active, and calls the volume dirty or refuses it; the active copy 1 says clean. The listing has no field for the dirty state, so only a refusal or a failed object shows",
+        "proven": false,
+        "unproven": "not-in-view"
+      }
+    ]
+  }
+}

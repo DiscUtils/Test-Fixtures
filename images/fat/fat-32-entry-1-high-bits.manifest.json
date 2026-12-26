@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-entry-1-high-bits",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-entry-1-high-bits-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "7d85c091c03792b79a7f3d56ec33911024ec8a87e34ea17f1b174968c1a4240c",
+      "published": {
+        "path": "fat-2/fat-32-entry-1-high-bits-img0.vhdx.zst",
+        "bytes": 2605,
+        "sha256": "84a88000b3f2178fe9210621977a75b16aa0a590a68152571716fbd916d39b20"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-entry-1-high-bits.view.jsonl",
+      "bytes": 8628,
+      "sha256": "82db9e8795654c37b07bc5dca45dfd900ae4a93c7e9d9b7190b9444326f15a36",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-entry-1-high-bits.view.jsonl.zst",
+        "bytes": 1424,
+        "sha256": "3e1a32c6f787d4d9c5063d7b425777b5e5f4b337f9db225d14056d95226ba2ef"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-entry-1-high-bits.dump.txt",
+      "bytes": 2066,
+      "sha256": "011d2700465d43bf12f8b43618cd2cd274088c78812941c179fcb1c1119a282a",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-entry-1-high-bits.dump.txt.zst",
+        "bytes": 829,
+        "sha256": "b7365ba65f4a8960602bcb6e272de60fb7735b4c6211489caa9b34a0ef0ac92b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-entry-1-high-bits.tally.json",
+      "bytes": 23468,
+      "sha256": "93049f79476c939ea769936c1b20ef4c62ab4640fc50c7a24b31aaaf2df3e833",
+      "published": {
+        "path": "fat-2/fat-32-entry-1-high-bits.tally.json.zst",
+        "bytes": 2666,
+        "sha256": "976f8050b170f6484570c7dd53c3a3c0def19e4333a1b404e7691d9f258b1cbe"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-STATE-011",
+        "volume": true,
+        "holds": "fat:layout.fat_bits=32 & fat:table.entry1=4294967295",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "compares all 32 bits of FAT[1] with 0x0FFFFFFF, and says dirty when they differ (fat1-unmasked: dirty True for False)",
+        "proven": true
+      }
+    ]
+  }
+}

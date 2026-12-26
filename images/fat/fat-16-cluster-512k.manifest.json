@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-16-cluster-512k",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-16-cluster-512k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "c03b1d2960938adbd5c9b7496b94fa8366614346914c4f7ac0d71e04ae4dc790",
+      "published": {
+        "path": "fat-1/fat-16-cluster-512k-img0.vhdx.zst",
+        "bytes": 25853,
+        "sha256": "288dc46cd129a267f03a53cb76b32a5b28082a6d1e041a41ceb837db38a490f0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-16-cluster-512k.view.jsonl",
+      "bytes": 9459,
+      "sha256": "b59a891a2973abc84217b139270028607947f0b9e9dbcee875cf66cee388d219",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-16-cluster-512k.view.jsonl.zst",
+        "bytes": 1489,
+        "sha256": "ef306b105ca984186dc272063042df3d45d789f340730e0ce88e07bbb43782b9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-16-cluster-512k.dump.txt",
+      "bytes": 2095,
+      "sha256": "be013042b5a1df8f1e5225c1726f5b63438a50d896c7b227d450725352ae7b7e",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-16-cluster-512k.dump.txt.zst",
+        "bytes": 831,
+        "sha256": "a74f5ce45c26afdf73308fa3b768318d746dd93560b0ab35a5fc2b5806ab3495"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-16-cluster-512k.tally.json",
+      "bytes": 23070,
+      "sha256": "7e9fa2046acc9a862c56a86706994ff2f118d738f097b06236ecc165373f32a8",
+      "published": {
+        "path": "fat-1/fat-16-cluster-512k.tally.json.zst",
+        "bytes": 2504,
+        "sha256": "e3fb8332e0a84e0f1ecb5a4b4788dac9bcacbc70c8a879eeb41bec665825aaf3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-BPB-059",
+        "path": "volume",
+        "field": "bytes",
+        "value": 2684215296
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-BPB-059",
+        "volume": true,
+        "holds": "fat:layout.cluster_bytes>=131072",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes every sector for 512 bytes: the cluster size becomes 65536, and the FAT, the root folder and the data are read from wrong places. (Sectors per cluster read as a signed byte gives no volume; that cannot be told from a strict refusal.)",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-12-last-entries",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-12-last-entries-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "be1786553c37420b6fccb9d1d9a88118f433129cb89e42d704ae6fd5a8a4b554",
+      "published": {
+        "path": "fat-3/fat-12-last-entries-img0.vhdx.zst",
+        "bytes": 1534,
+        "sha256": "f3f4ba16ad4aef7af3f020309c971f88e7aab94faf65993f25d897fecaf1f088"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-12-last-entries.view.jsonl",
+      "bytes": 2980,
+      "sha256": "29b66c987e3d612716188f42d7c7a5f5f4b0af2c0ede3a5a2e1445c23d6fec38",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-12-last-entries.view.jsonl.zst",
+        "bytes": 823,
+        "sha256": "4836ca61dca3ccffe996c1a2d3b935c81edb0e3f9fd6ac5f908da81b0d254a5e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-12-last-entries.dump.txt",
+      "bytes": 1464,
+      "sha256": "dbb5849d7b768a4f2dcf78e14226c62ae2466169dd947b3adcc46fc2194a4fbe",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-12-last-entries.dump.txt.zst",
+        "bytes": 620,
+        "sha256": "fe1bbc075af0fee6775865b7b196cd382f280f2f385a7c357ba1e8b70ace187e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-12-last-entries.tally.json",
+      "bytes": 10760,
+      "sha256": "091cede2e77edb6d240d3a40769680d569e3dfb67847f4265560c68104bb7fb6",
+      "published": {
+        "path": "fat-3/fat-12-last-entries.tally.json.zst",
+        "bytes": 1772,
+        "sha256": "77ab8c9ae108bbbf98516936ba24fdfd7e100fddd50c0946d1d888e7a3a657a5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-TABLE-013",
+        "paths": [
+          "/cases/FAT-TABLE-013"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:chain.last_cluster & fat:chain.clusters=3",
+        "result": "reads-as-valid",
+        "mistake": "takes the last cluster for one outside the volume, numbering the clusters from 2 but counting from 0; counts 341 FAT12 entries to a sector of 512 bytes, as if no entry lay across two sectors; decodes a FAT12 in groups of 3 bytes for two entries and drops the entry in the 2 bytes that are left (last-cluster-outside: TAIL.BIN: error cluster number for None; fat12-entries-per-sector: TAIL.BIN: error cluster number for None; fat12-pairs-only: TAIL.BIN: error a free cluster for None)",
+        "proven": true
+      }
+    ]
+  }
+}

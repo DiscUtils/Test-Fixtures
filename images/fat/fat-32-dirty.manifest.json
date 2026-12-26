@@ -1,0 +1,148 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-dirty",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-dirty-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "d0768a05d03650382baefa4fbd73ab566c945d39cbda69242f5db86ec105d72b",
+      "published": {
+        "path": "fat-2/fat-32-dirty-img0.vhdx.zst",
+        "bytes": 2606,
+        "sha256": "24e204f16152991c5bb61891310f1b8046243c7a5a3f1c0dabd02f1ac46df619"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-dirty.view.jsonl",
+      "bytes": 8616,
+      "sha256": "76113b7ab26f78f62cf860a52f6f0d5118a9b9ed7d96e05a7cf980e9b0890596",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-dirty.view.jsonl.zst",
+        "bytes": 1415,
+        "sha256": "62be27b08690d8c8d84d152aa89114a14f2eda1eaf04419125b41dac0ebfc29e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-dirty.dump.txt",
+      "bytes": 2336,
+      "sha256": "94e89ab3f80b1c36bcd13b0c626cc9a296f126a6d16f350906b8cd4c58eccf72",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-dirty.dump.txt.zst",
+        "bytes": 998,
+        "sha256": "82bc63090ad94dd2ca7af7a082285cd937807e80d161d264d072345e8374a6c8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-dirty.tally.json",
+      "bytes": 23564,
+      "sha256": "7247388588043b8e643e1a501bafad2d66c2d9c914ea445776ac37b873082425",
+      "published": {
+        "path": "fat-2/fat-32-dirty.tally.json.zst",
+        "bytes": 2684,
+        "sha256": "b79601e2b452970d1eedb76d7a16e1b4fed4a1fce6eb9c9dd5c11204371f6bb7"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-STATE-003",
+        "volume": true,
+        "holds": "fat:layout.fat_bits=32 & fat:boot.state=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "never says that a volume was left dirty (dirty-not-read: dirty False for True)",
+        "proven": false,
+        "unproven": "not-in-view"
+      },
+      {
+        "id": "FAT-STATE-012",
+        "volume": true,
+        "holds": "fat:boot.dirty & fat:table.clean | !fat:boot.dirty & !fat:table.clean & fat:layout.fat_bits>=16",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "refuses the volume, or fails or changes objects, because the boot state byte and the clean bit of FAT[1] disagree, or because one of them says dirty",
+        "proven": false,
+        "unproven": "not-in-view"
+      },
+      {
+        "id": "FAT-STATE-016",
+        "volume": true,
+        "holds": "fat:layout.fat_bits=32 & fat:boot.dirty & fat:table.clean",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "refuses the volume, or leaves out or changes objects, because bit 0 of byte 65 (BS_Reserved1) is set in sector 0, or because of what that byte holds in the backup boot sector",
+        "proven": false,
+        "unproven": "not-in-view"
+      }
+    ]
+  }
+}

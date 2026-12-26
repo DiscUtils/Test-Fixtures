@@ -1,0 +1,247 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-12-label-attribute-28",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T06:40:07.739Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1440K",
+        "$WORK/fat-12-label-attribute-28-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:07.740Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:40:07.802Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "12",
+        "-n",
+        "TESTLABEL",
+        "$WORK/fat-12-label-attribute-28-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:07.808Z",
+      "cases_introduced": [
+        "FAT-ATTR-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:40:07.867Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T06:40:07.931Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-12-label-attribute-28-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:11.630Z",
+      "cases_introduced": [
+        "FAT-ATTR-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:40:10.316Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T06:40:10.490Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:10.546Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:40:10.727Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:10.733Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:40:10.904Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/FILE.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/FILE.TXT",
+        "--size",
+        "700",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:11.077Z",
+      "cases_introduced": [
+        "FAT-ATTR-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:40:11.256Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/A long file name.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/A long file name.txt",
+        "--size",
+        "800",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:11.420Z",
+      "cases_introduced": [
+        "FAT-ATTR-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:40:11.605Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:11.611Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:40:11.794Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:11.802Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:40:11.752Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T06:40:11.844Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 8abe1001627123858a7d6982fa79d32337c72f233c71c5e62a9278dd3eeb57ac, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T06:40:11.931Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-12-label-attribute-28-img0.dd",
+        "set",
+        "dir:/:0+attr",
+        "0x28"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:40:11.984Z",
+      "cases_introduced": [
+        "FAT-ATTR-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:40:12.045Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-12-label-attribute-28-img0.dd set dir:/:0+attr 0x28",
+      "cases_introduced": [
+        "FAT-ATTR-009"
+      ]
+    }
+  ],
+  "design": "fd7af8963855c7318b5683ba4976151f6207639fbf01647a1afcfddb82050417"
+}

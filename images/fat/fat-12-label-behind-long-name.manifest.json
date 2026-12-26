@@ -1,0 +1,136 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-12-label-behind-long-name",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-12-label-behind-long-name-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "58435b1b6e823d7d2fe3d8454728febf86b3fb84116019f17c4144d3e59dec6b",
+      "published": {
+        "path": "fat-1/fat-12-label-behind-long-name-img0.vhdx.zst",
+        "bytes": 1261,
+        "sha256": "717154ae83a9b35f7921a5068df80a0f8921542d2f014a5d83f070558da07787"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-12-label-behind-long-name.view.jsonl",
+      "bytes": 2454,
+      "sha256": "323d7ed03d17c49d1881b60cfb4772f18f221d0b07d8328ce1af609303c9b7b5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-12-label-behind-long-name.view.jsonl.zst",
+        "bytes": 837,
+        "sha256": "62e7cf4e5bbe3392426d8d43cb985cc804f90c63204a8da5966e60486351f461"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-12-label-behind-long-name.dump.txt",
+      "bytes": 1314,
+      "sha256": "b0fada9dc9a7f09ef4daf6549c28fe72a50aabb03b5ae27a7a46a7d99941f65e",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-12-label-behind-long-name.dump.txt.zst",
+        "bytes": 638,
+        "sha256": "dd12f96e8ff443e356560eace0acaf7437782c4277f2286782a7541851975a61"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-12-label-behind-long-name.tally.json",
+      "bytes": 9607,
+      "sha256": "0dd14966b4922f1dc554c0f07ee349059bafe344014c1b43a167839bea54a76c",
+      "published": {
+        "path": "fat-1/fat-12-label-behind-long-name.tally.json.zst",
+        "bytes": 1780,
+        "sha256": "70da86b827b175a34ef22e6a3f65834b36689cffc4e7dea6f1dfc0d8a1559317"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-LABEL-025",
+        "path": "volume",
+        "field": "label",
+        "value": "TESTVOL"
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-LABEL-025",
+        "volume": true,
+        "holds": "fat:label.set_before & fat:label.text=TESTVOL & fat:label.is_boot",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes the first entry with the label bit for the label, a long-name slot too (label-from-slot: label 4163006100730065007300 for 54455354564f4c)",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

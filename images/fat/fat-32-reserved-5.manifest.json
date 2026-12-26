@@ -1,0 +1,136 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-reserved-5",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-reserved-5-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "5530740c23f99e2f421bcc518cf6c75b84ad46b47824b223fe3af5bde2c8b4d5",
+      "published": {
+        "path": "fat-2/fat-32-reserved-5-img0.vhdx.zst",
+        "bytes": 2604,
+        "sha256": "37649118f5ac13b1ace48bf0c53d383ec0a04028e6f476ea28e5a98377dadc84"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-reserved-5.view.jsonl",
+      "bytes": 8621,
+      "sha256": "e99a69ab0856de183ea0b24553487b6ffdf89a7bcf9c4709202b3535ce4f3ffb",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-reserved-5.view.jsonl.zst",
+        "bytes": 1416,
+        "sha256": "50f11aa247bff0ebff1f3b10ebe5b4de89b42bbc9b15beb7ff86b27fe58d94d4"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-reserved-5.dump.txt",
+      "bytes": 2036,
+      "sha256": "286957a6435a3336ad06920a141b5eccf12757a64b53e7b259abe4408c096036",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-reserved-5.dump.txt.zst",
+        "bytes": 818,
+        "sha256": "ad87e66e21c61af5f04c0117001c5dec46c58c913aaad05c37ce5d16ac093338"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-reserved-5.tally.json",
+      "bytes": 23406,
+      "sha256": "cafcaf1fcf87207453f57dfc018aa2771d983e00898cab4774afe9a921194cff",
+      "published": {
+        "path": "fat-2/fat-32-reserved-5.tally.json.zst",
+        "bytes": 2692,
+        "sha256": "1c6b4a8b023faab0b1f15a75b04a88004ee664ce049610dc1b9de48e0de6f80a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-BPB-047",
+        "volume": true,
+        "holds": "fat:bpb.reserved>=3 & fat:bpb.reserved<=6 & fat:backup.same",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "looks for the first FAT of a FAT32 volume at sector 32; takes a FAT32 volume only with 32 reserved sectors or more (reserved-is-32: no volume; reserved-32-on-32: no volume)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FSINFO-015",
+        "volume": true,
+        "holds": "fat:layout.fat_bits=32 & fat:bpb.reserved<=6",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "looks for the first FAT of a FAT32 volume at sector 32 (reserved-is-32: no volume)",
+        "proven": true
+      }
+    ]
+  }
+}

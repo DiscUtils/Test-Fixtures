@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-16-fat-larger-and-used",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-16-fat-larger-and-used-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "b368acbf178705b1fc522a2fc066c62334699bf96e2bacfef0d0c98adb3bf91c",
+      "published": {
+        "path": "fat-1/fat-16-fat-larger-and-used-img0.vhdx.zst",
+        "bytes": 4437,
+        "sha256": "af2ef7be76eb7770b7f0297497ddd7cb944f0131e672c0eabe3beedff0df51bd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-16-fat-larger-and-used.view.jsonl",
+      "bytes": 8651,
+      "sha256": "3a42d6eeec9e4b50b90cd0924e37f605659d6c7ef9e96ca3fc0698abd68545a9",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-16-fat-larger-and-used.view.jsonl.zst",
+        "bytes": 1445,
+        "sha256": "822e84e81949c9bb796aa69804e72a93316f3bb42d29023922c35b754149fd06"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-16-fat-larger-and-used.dump.txt",
+      "bytes": 2067,
+      "sha256": "03b03b4badf616f23b939bd85c4b562bb83a24128c201d60c230792c2e8e958b",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-16-fat-larger-and-used.dump.txt.zst",
+        "bytes": 813,
+        "sha256": "3653d1ea4c97585512daf18169b33953ae20cf94c81474f76edf9796082fa501"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-16-fat-larger-and-used.tally.json",
+      "bytes": 22385,
+      "sha256": "1df8146eff7dfd09805aec5edf259b1c57068cefd422a5190ac7590e33ca6572",
+      "published": {
+        "path": "fat-1/fat-16-fat-larger-and-used.tally.json.zst",
+        "bytes": 2547,
+        "sha256": "0ab4fc66352490397b254882551f56aa267082e8556c19c59da65be2c8bb06cf"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-TABLE-030",
+        "volume": true,
+        "holds": "fat:layout.fat_spare_sectors>=1 & fat:table.spare_used>=2000",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes the entries that are not 0 in the whole FAT, past the last cluster, for used clusters (used-over-fat: free 947 for 4548)",
+        "proven": true
+      }
+    ]
+  }
+}

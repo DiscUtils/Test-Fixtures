@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-16-hidden-sectors",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-16-hidden-sectors-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "ab86a5d54cc5119a7ae20941ce5b6eff7e3c6567f81037f7ed685447d34e7d72",
+      "published": {
+        "path": "fat-1/fat-16-hidden-sectors-img0.vhdx.zst",
+        "bytes": 4411,
+        "sha256": "03023d8c6c71f75cae7860d6d9399b61b912cff612a028424bad0e00cd1208b1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-16-hidden-sectors.view.jsonl",
+      "bytes": 8647,
+      "sha256": "d45604d398c562d38d0c90a0f84d7910b417e5bf5732f8d49c4caf25a75a68b3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-16-hidden-sectors.view.jsonl.zst",
+        "bytes": 1432,
+        "sha256": "eb089085d5683874e507a662e9a8de0ba355d2fb3fc01df28da703db5716f48c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-16-hidden-sectors.dump.txt",
+      "bytes": 2048,
+      "sha256": "1711036a1f8d90bb6a54a0d0ac6ea48400294eccaf018375be4bae205cb20f6d",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-16-hidden-sectors.dump.txt.zst",
+        "bytes": 803,
+        "sha256": "80b0ce8b93de6795a07d9c6cdc1701a58eaf0d6fca9833c913d746912c6bd100"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-16-hidden-sectors.tally.json",
+      "bytes": 22465,
+      "sha256": "7802ecbc876bd6b69acb7edaab8de33cd5024c47f9df6ab6a07a48f9ab0ccb19",
+      "published": {
+        "path": "fat-1/fat-16-hidden-sectors.tally.json.zst",
+        "bytes": 2515,
+        "sha256": "c29a539c9e59dc6d6fe98af898423fd3a2b37f54599fd6b92247ae8e25f98627"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-BOOT-021",
+        "volume": true,
+        "holds": "fat:boot.drive=255 | fat:boot.drive=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "no reader needs the field: one that takes something from it, or refuses the volume for it, is wrong",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-BPB-018",
+        "volume": true,
+        "holds": "fat:bpb.hidden=2048 | fat:bpb.hidden=4294967295",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "adds the hidden sectors to every sector number (hidden-added: clusters 7655 for 8167)",
+        "proven": true
+      }
+    ]
+  }
+}

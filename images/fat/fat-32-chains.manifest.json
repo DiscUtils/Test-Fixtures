@@ -1,0 +1,237 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-chains",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-chains-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 50331648,
+      "sha256": "618003fda9159a5c7c22f6e2f3d2d405d48638b42ea5198a0244c2f1ba37706b",
+      "published": {
+        "path": "fat-2/fat-32-chains-img0.vhdx.zst",
+        "bytes": 576194,
+        "sha256": "26e8402deaadfbffeba2fa96457523052754acfd6c4d6c90c8e7036a16aca3a5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-chains.view.jsonl",
+      "bytes": 20035,
+      "sha256": "507c4d643effc4fef11f389475b9150bc021570f6eb56e7ecabbd1f0f6cf8cf3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-chains.view.jsonl.zst",
+        "bytes": 2027,
+        "sha256": "08e2bfe9610edb138c4a3af2a448882bc0042c25ced08ce03036968d74e3a1fc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-chains.dump.txt",
+      "bytes": 4645,
+      "sha256": "c2e6eec902e33e0b0d3974c9210ca0d3173a61585032c7c18f9f336b04f319eb",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-chains.dump.txt.zst",
+        "bytes": 940,
+        "sha256": "5fe7699f99d53a82f7022419372d238b18a74d9a4c8dfebadf41400c975bcf88"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-chains.tally.json",
+      "bytes": 53275,
+      "sha256": "c1a25d914101956273399978b9cc49cefc9bd825a7f6f524373d2fb3bf9f9126",
+      "published": {
+        "path": "fat-2/fat-32-chains.tally.json.zst",
+        "bytes": 3515,
+        "sha256": "86364d4bb3c658c751dadb09beadc311d9e8b9781507115276012fdc87547399"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-CHAIN-011",
+        "volume": true,
+        "holds": "fat:table.high_free>=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes all 32 bits of a FAT32 entry for the cluster number (fat32-all-32-bits: free 80445 for 80446)",
+        "proven": true
+      },
+      {
+        "id": "FAT-CHAIN-013",
+        "paths": [
+          "/cases/FAT-CHAIN-013"
+        ],
+        "holds": "fat:entry.type=file & fat:chain.last_cluster & fat:chain.clusters=2",
+        "result": "reads-as-valid",
+        "mistake": "takes the last cluster for one outside the volume, numbering the clusters from 2 but counting from 0 (last-cluster-outside: CHAIN.BIN: error cluster number for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-CHAIN-014",
+        "volume": true,
+        "holds": "fat:table.bad>=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "counts a cluster with the bad mark as free (bad-is-free: free 80449 for 80446)",
+        "proven": true
+      },
+      {
+        "id": "FAT-CHAIN-015",
+        "volume": true,
+        "holds": "fat:table.bad>=2 & fat:table.high>=3",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes all 32 bits of a FAT32 entry for the cluster number (fat32-all-32-bits: free 80445 for 80446)",
+        "proven": true
+      },
+      {
+        "id": "FAT-CHAIN-016",
+        "paths": [
+          "/cases/FAT-CHAIN-016"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:chain.mark=ff8 | fat:layout.fat_bits=12 & fat:chain.mark=ffe | fat:layout.fat_bits=16 & fat:chain.mark=fff8 | fat:layout.fat_bits=16 & fat:chain.mark=fffe | fat:layout.fat_bits=32 & fat:chain.mark=ffffff8 | fat:layout.fat_bits=32 & fat:chain.mark=ffffffe",
+        "result": "reads-as-valid",
+        "mistake": "takes only the all-ones value as the end of a chain (end-is-ff-only: no volume)",
+        "proven": true
+      },
+      {
+        "id": "FAT-CHAIN-019",
+        "paths": [
+          "/cases/FAT-CHAIN-019"
+        ],
+        "holds": "fat:entry.type=file & fat:chain.runs>=3 & fat:chain.backward & fat:chain.clusters=4",
+        "result": "reads-as-valid",
+        "mistake": "takes every file and folder as clusters in a row (contiguous: PIECES.BIN: other data)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-CHAIN-020",
+        "paths": [
+          "/cases/FAT-CHAIN-013/CHAIN.BIN"
+        ],
+        "holds": "fat:chain.last_cluster & fat:chain.clusters=1 & fat:entry.type=file | fat:chain.last_cluster & fat:chain.clusters=2 & fat:entry.type=file",
+        "result": "reads-as-valid",
+        "mistake": "takes the last cluster for one outside the volume, numbering the clusters from 2 but counting from 0 (last-cluster-outside: CHAIN.BIN: error cluster number for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-CHAIN-029",
+        "paths": [
+          "/cases/FAT-CHAIN-029"
+        ],
+        "holds": "fat:layout.fat_bits=32 & fat:chain.high & fat:chain.mark=fffffff8",
+        "result": "reads-as-valid",
+        "mistake": "looks for the end marks 0x0FFFFFF8 to 0x0FFFFFFF in all 32 bits of an entry, and takes one with high bits for a cluster number (fat32-end-unmasked: DIR: error cluster number for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-CHAIN-030",
+        "paths": [
+          "/cases/FAT-CHAIN-030"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=1024 & fat:chain.clusters=2 | fat:layout.fat_bits=16 & fat:entry.size=4096 & fat:chain.clusters=2 | fat:layout.fat_bits=32 & fat:entry.size=1024 & fat:chain.clusters=2",
+        "result": "reads-as-valid",
+        "mistake": "the clusters behind the new end still hold the old bytes: a reader that goes on in them shows these",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-CHAIN-032",
+        "paths": [
+          "/cases/FAT-CHAIN-032"
+        ],
+        "holds": "fat:entry.type=dir & fat:dir.deleted>=1 & fat:dir.entries>=1",
+        "result": "reads-as-valid",
+        "mistake": "shows deleted entries (deleted-shown: shows σ.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-022",
+        "paths": [
+          "/cases/FAT-FILE-022"
+        ],
+        "holds": "fat:layout.fat_bits=32 & fat:entry.type=file & fat:chain.fat_sectors>=2",
+        "result": "reads-as-valid",
+        "mistake": "looks for every FAT entry in the FAT's first sector (fat-sector-lost: ACROSS.BIN: error the chain is too short for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-TABLE-016",
+        "paths": [
+          "/cases/FAT-TABLE-016"
+        ],
+        "holds": "fat:layout.fat_bits=32 & fat:chain.high & fat:chain.clusters=3",
+        "result": "reads-as-valid",
+        "mistake": "takes all 32 bits of a FAT32 entry for the cluster number (fat32-all-32-bits: RSVD32.BIN: error the chain is too short for None)",
+        "proven": true
+      }
+    ]
+  }
+}

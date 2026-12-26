@@ -1,0 +1,136 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-labels-differ",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-labels-differ-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "cf48f218f79fb6cc8c3d9fb4d01ae9a65424184eaaceb66fe405cd2242153117",
+      "published": {
+        "path": "fat-2/fat-32-labels-differ-img0.vhdx.zst",
+        "bytes": 2631,
+        "sha256": "3815a517887ce1e47c89f19bd38de3ff7fb0582fe8eb98e0edb7e02292bdb52a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-labels-differ.view.jsonl",
+      "bytes": 8642,
+      "sha256": "710dc9c047c71a9498ef049863bc50adc118656c26fadab1e4fb346fcbc1a817",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-labels-differ.view.jsonl.zst",
+        "bytes": 1427,
+        "sha256": "708aa7c0b1b0b6ff699a965d2640234a63b6bbb52ac5851c464e08d08bdf0902"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-labels-differ.dump.txt",
+      "bytes": 2263,
+      "sha256": "3e54f0b6df2da8e53979184d30a23b2dfae00e35386e80f5494e9b4ecfbfe194",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-labels-differ.dump.txt.zst",
+        "bytes": 912,
+        "sha256": "16a097e3e124eb18b22147b766e4318fc32c0825ab74085f2f41ce6d61f48a08"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-labels-differ.tally.json",
+      "bytes": 23925,
+      "sha256": "cd7ca8ade3bcc697a5019f0f6ed2fa56c731f8c3bba8ce64f4976f940706b7c1",
+      "published": {
+        "path": "fat-2/fat-32-labels-differ.tally.json.zst",
+        "bytes": 2752,
+        "sha256": "efbbbb847e67a0c228461183971a28bd28bfbb407fdc4ea5b4373746f8853de7"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-LABEL-005",
+        "path": "volume",
+        "field": "label",
+        "value": "NEWLABEL"
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-LABEL-005",
+        "volume": true,
+        "holds": "fat:label.count=1 & !fat:label.is_boot & fat:boot.label=OLDLABEL",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "gives the boot sector's label only (label-boot-only: label 4f4c444c4142454c for 4e45574c4142454c)",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-inv-file-001-b0",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-inv-file-001-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "3da347a51601fe9a049993ebc327162a0053ef8c39c65e74671637356fb5e022",
+      "published": {
+        "path": "fat-2/fat-inv-file-001-b0-img0.vhdx.zst",
+        "bytes": 4624,
+        "sha256": "21b996fd05d664e94799fa76ffd62e1b08fa8e312703d9a4f6988abf60f5730b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-inv-file-001-b0.view.jsonl",
+      "bytes": 9871,
+      "sha256": "06e0d62d727a72333edd1f19917808cf501baf0fb83d72bb3c8ebceac7446e9f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-inv-file-001-b0.view.jsonl.zst",
+        "bytes": 1559,
+        "sha256": "1ff1fce7c221b2a5477f5f702af6474b549fa3c69e7cb08501fb4b9f4afec74f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-inv-file-001-b0.dump.txt",
+      "bytes": 2472,
+      "sha256": "ab27e6d65f9d7ba8fd71a54e6f55107ffcdf9ec6664b030137dce13b1ecd1766",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-inv-file-001-b0.dump.txt.zst",
+        "bytes": 932,
+        "sha256": "ef8278b131d988ed872c100c75774471233a38a2598b154caf01feb5b1428a74"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-inv-file-001-b0.tally.json",
+      "bytes": 25435,
+      "sha256": "4d51b8c85becff7b4b525348c1948d2d3a2557fcbd6f6e374d9b538b2d67d968",
+      "published": {
+        "path": "fat-2/fat-inv-file-001-b0.tally.json.zst",
+        "bytes": 2648,
+        "sha256": "1b2fc07330965efe3378fb863ee2264bbdc23d64114000d8bb13c0082e42a095"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-INV-FILE-001",
+        "path": "/cases/FAT-INV-FILE-001/HELLO.TXT",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "FAT-INV-FILE-001",
+        "path": "/cases/FAT-INV-FILE-001/HELLO.TXT",
+        "field": "content",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      {
+        "case": "FAT-INV-FILE-001",
+        "path": "/cases/FAT-INV-FILE-001/HELLO.TXT",
+        "field": "fat:blocks"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-INV-FILE-001",
+        "paths": [
+          "/cases/FAT-INV-FILE-001/HELLO.TXT"
+        ],
+        "edit": "fat clus:/cases/FAT-INV-FILE-001/HELLO.TXT:0 0; start /cases/FAT-INV-FILE-001/HELLO.TXT 0",
+        "result": "error-on-access",
+        "basis": "defined",
+        "mistake": "hides the conflict between size 700 and first cluster 0: reports HELLO.TXT with size 0 for the stored 700 (start-0-is-empty), or returns 700 bytes (zeros, or bytes of another area) without an error",
+        "proven": true
+      }
+    ]
+  }
+}

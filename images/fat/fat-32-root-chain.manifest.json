@@ -1,0 +1,168 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-root-chain",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-root-chain-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a31570c92c0f84679caf2fb05102171fcaa4b9ffcea98906a3607434bb6d16da",
+      "published": {
+        "path": "fat-2/fat-32-root-chain-img0.vhdx.zst",
+        "bytes": 1494,
+        "sha256": "f174fa4615379f22b13c8a21b5193b2b6e7b46143d033575071ef98d48b088e5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-root-chain.view.jsonl",
+      "bytes": 15553,
+      "sha256": "9a186dd35230a2cfa3dd31707487f3f76dcbab9283e17ee4942ef6ca62084258",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-root-chain.view.jsonl.zst",
+        "bytes": 1057,
+        "sha256": "4ec83266fa2f0280d88fe50f34d6ff386d9c8d239b715edd628b9461f7ef0609"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-root-chain.dump.txt",
+      "bytes": 2130,
+      "sha256": "0ca472786f1fbcc1a4b4a9379d65265b9cd068f381787a0569f4162981ab0809",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-root-chain.dump.txt.zst",
+        "bytes": 701,
+        "sha256": "f35e0a08c7ecafcb02d2ad2e796d01c2d001e0aeb88815c02b5d7cba8cde5fef"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-root-chain.tally.json",
+      "bytes": 29495,
+      "sha256": "23d3670f9aac9ef2f09ff7a95718ff553962c521147019aec9a308070cac2788",
+      "published": {
+        "path": "fat-2/fat-32-root-chain.tally.json.zst",
+        "bytes": 2222,
+        "sha256": "6253f1f03af08509690e6de2ac0ca02efb72997b9a54c0f891d993465311e00a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-CHAIN-026",
+        "path": "volume",
+        "field": "label",
+        "value": "SECONDCL"
+      },
+      {
+        "case": "FAT-LABEL-010",
+        "path": "volume",
+        "field": "label",
+        "value": "SECONDCL"
+      },
+      {
+        "case": "FAT-ROOT-008",
+        "path": "volume",
+        "field": "label",
+        "value": "SECONDCL"
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-CHAIN-026",
+        "volume": true,
+        "holds": "fat:layout.fat_bits=32 & fat:entry.type=dir & fat:chain.clusters>=2 & fat:chain.runs>=2 & fat:dir.level=0 | fat:layout.fat_bits=32 & fat:chain.runs>=2 & fat:chain.clusters>=2 & fat:dir.entries>=20",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes every file and folder as clusters in a row (contiguous: no F014.TXT)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-LABEL-010",
+        "volume": true,
+        "holds": "fat:label.behind_first_cluster & fat:label.text=SECONDCL",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "reads the first cluster of a folder only (no-chain-behind-first: label None for 5345434f4e44434c)",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "FAT-ROOT-008",
+        "volume": true,
+        "holds": "fat:layout.fat_bits=32 & fat:chain.clusters>=2 & fat:dir.entries>=20",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "reads the first cluster of a folder only (no-chain-behind-first: no F014.TXT)",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

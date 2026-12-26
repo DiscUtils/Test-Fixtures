@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-12-root-full-of-names",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-12-root-full-of-names-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "45978250299df5875e1d9f0a695edc9bda7640d4c2432c448933a7191a765b3d",
+      "published": {
+        "path": "fat-1/fat-12-root-full-of-names-img0.vhdx.zst",
+        "bytes": 1508,
+        "sha256": "263a80fedddb437979c239934d309f71b38d53dd89b3131ebc594f6fbcad7435"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-12-root-full-of-names.view.jsonl",
+      "bytes": 138223,
+      "sha256": "732f40c9e2b11addb33f864eea43e8a0b414c7d9eb133e7a10ac2f711208c443",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-12-root-full-of-names.view.jsonl.zst",
+        "bytes": 1774,
+        "sha256": "3c863be2b309e1f006e246231cdf8058c1eb10dab2392499c1f4032b178dff66"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-12-root-full-of-names.dump.txt",
+      "bytes": 10500,
+      "sha256": "2703c303d132365c677c557cb161c89dacda9ee50310be4c5995efcfd5ddcb5b",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-12-root-full-of-names.dump.txt.zst",
+        "bytes": 970,
+        "sha256": "2f10d2c71b8a1c68d03963db1d8d858be6c1fcf08e4bd0f0e9f229671be0b849"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-12-root-full-of-names.tally.json",
+      "bytes": 208138,
+      "sha256": "d91df53d5389be8e9d70fa5dbca4ef427bef98bfc772fdec39e9c3c5e3a1e8d6",
+      "published": {
+        "path": "fat-1/fat-12-root-full-of-names.tally.json.zst",
+        "bytes": 4114,
+        "sha256": "61305383cfd529fc88abd03ce2804d36236b2498ab438ba37718fe29f00177f5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-LFN-013",
+        "paths": [
+          "/LongFileNameLast.txt"
+        ],
+        "holds": "fat:lfn.valid & fat:entry.in_root & fat:entry.slot=223",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "ends one slot before the end of the FAT12/16 root (root-last-slot-lost: no LongFileNameLast.txt)",
+        "proven": true
+      }
+    ]
+  }
+}

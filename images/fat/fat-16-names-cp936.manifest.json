@@ -1,0 +1,166 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-16-names-cp936",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-16-names-cp936-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "634c4929d651429b8d0440384f828197e0b417385d0f6e62f2226c1aaafe9d8b",
+      "published": {
+        "path": "fat-1/fat-16-names-cp936-img0.vhdx.zst",
+        "bytes": 1469,
+        "sha256": "e8f5f27d64f5a374e8339e6418fa0d97cf78692e8d65c6e032d9615715d663b1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-16-names-cp936.view.jsonl",
+      "bytes": 5813,
+      "sha256": "ca88a11e428be20d8f3f532f3b28e9b527cadc2e3e044640969322a59a191474",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=iso8859-1",
+        "shortname=mixed",
+        "tz=UTC",
+        "codepage=936",
+        "utf8"
+      ],
+      "published": {
+        "path": "fat-1/fat-16-names-cp936.view.jsonl.zst",
+        "bytes": 1085,
+        "sha256": "1dd7c2b25810c5903c204f1296087cc829f0fae858dbaee7f336ed531eb53244"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-16-names-cp936.dump.txt",
+      "bytes": 1810,
+      "sha256": "3609388d4bfef57a35c4e561b16212b5efdca75ae28d4fbc7892c0af0ec26c19",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-16-names-cp936.dump.txt.zst",
+        "bytes": 700,
+        "sha256": "6bdf53c39d0fd2b586203a013d771b332e8e3221355de1bca60ca16eb73030f2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-16-names-cp936.tally.json",
+      "bytes": 16094,
+      "sha256": "5d7a0e4a776690e72d3c3f1ea3d8836d802de242f7e4de04cc7cc1c967436ff6",
+      "published": {
+        "path": "fat-1/fat-16-names-cp936.tally.json.zst",
+        "bytes": 1952,
+        "sha256": "28786ad5d976660fbe2e881cdb74342f381c32376322f622ecb1919c250ca5ff"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-SFN-040",
+        "path": "/cases/FAT-SFN-040/AÿB1.TXT",
+        "absent": true
+      },
+      {
+        "case": "FAT-SFN-040",
+        "path": "/cases/FAT-SFN-040/A_B1.TXT",
+        "line": {
+          "fat:short_name": "A_B1.TXT",
+          "type": "file",
+          "size": 640,
+          "mtime": "2026-12-23T07:50:48.000000000Z",
+          "btime": "2026-12-23T07:50:48.040000000Z",
+          "fat:attributes": [
+            "arch"
+          ],
+          "content": {
+            "sha256": "55eea4b307c15e34c63be2ca9f0bf363aa8e9b7befd51d0eaa1d3778aeaf119c",
+            "holes": []
+          }
+        }
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-SFN-015",
+        "paths": [
+          "/cases/FAT-SFN-015"
+        ],
+        "holds": "fat:entry.name_hex=b0a1b0a231202020545854",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "reads short names with code page 437; takes each byte of a double-byte code page for a character (codepage-437: shows ░í░ó1.TXT; codepage-single-byte: shows ????1.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-SFN-040",
+        "paths": [
+          "/cases/FAT-SFN-040"
+        ],
+        "holds": "fat:entry.name_hex=41ff423120202020545854",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "reads short names with code page 437 (codepage-437: shows A B1.TXT)",
+        "proven": false,
+        "unproven": "choice"
+      }
+    ]
+  }
+}

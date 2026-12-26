@@ -1,0 +1,339 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-12-files",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-12-files-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "9c23a2987a3311c17ca04643a598271b088ff258eaaeb1643e9eb805aae1147c",
+      "published": {
+        "path": "fat-1/fat-12-files-img0.vhdx.zst",
+        "bytes": 25214,
+        "sha256": "9bab8ebd8ea0937b75522c815b805001e0924589dc9988b7fe5fb83f8a1c9635"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-12-files.view.jsonl",
+      "bytes": 54878,
+      "sha256": "4ed2aa4ec0f3d983c9f682e1b099c4d5a5e2815d38a3fb087f2d36e32def136c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-12-files.view.jsonl.zst",
+        "bytes": 2798,
+        "sha256": "22135b2aa7bca0fab5831d1d28135f8c5c1c9d443fe0981b0afdbc7c42b566ca"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-12-files.dump.txt",
+      "bytes": 8555,
+      "sha256": "edf1a5507817c543565aaa6004665f51e7e80aa2dc03ee6b491225c4cbbb804e",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-12-files.dump.txt.zst",
+        "bytes": 1152,
+        "sha256": "d1a799ab0d94f12df8e90957f54cb52f38d3e0c0741ad6de7053b24623736697"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-12-files.tally.json",
+      "bytes": 115232,
+      "sha256": "a2cc67ec359a815a9cb927a903b0e65032fa12b02a5f35b39ccdcdad7e3a445d",
+      "published": {
+        "path": "fat-1/fat-12-files.tally.json.zst",
+        "bytes": 4471,
+        "sha256": "ab098912637c81e01b5c74d4a97303505404f684dde773bab46680e78241d6d8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-CHAIN-017",
+        "paths": [
+          "/cases/FAT-CHAIN-017"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=100 & fat:chain.clusters=1 | fat:layout.fat_bits=16 & fat:entry.size=100 & fat:chain.clusters=1 | fat:layout.fat_bits=32 & fat:entry.size=100 & fat:chain.clusters=1",
+        "result": "reads-as-valid",
+        "mistake": "takes the length of the chain for the size of a file (size-from-chain: A.TXT: size 512 for 100)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-CHAIN-018",
+        "paths": [
+          "/cases/FAT-CHAIN-018"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=8000 & fat:chain.runs=1 & fat:chain.clusters=16 | fat:layout.fat_bits=16 & fat:entry.size=8000 & fat:chain.runs=1 & fat:chain.clusters=4 | fat:layout.fat_bits=32 & fat:entry.size=8000 & fat:chain.runs=1 & fat:chain.clusters=16",
+        "result": "reads-as-valid",
+        "mistake": "the common form: every reader of FAT has to get it",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-CHAIN-020",
+        "paths": [
+          "/cases/FAT-FILE-011/LAST.TXT"
+        ],
+        "holds": "fat:chain.last_cluster & fat:chain.clusters=1 & fat:entry.type=file | fat:chain.last_cluster & fat:chain.clusters=2 & fat:entry.type=file",
+        "result": "reads-as-valid",
+        "mistake": "takes the last cluster for one outside the volume, numbering the clusters from 2 but counting from 0 (last-cluster-outside: LAST.TXT: error cluster number for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-001",
+        "paths": [
+          "/cases/FAT-FILE-001"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.size=0 & fat:entry.start=0",
+        "result": "reads-as-valid",
+        "mistake": "gives an error for a file without a first cluster, an empty one too (start-0-is-error: EMPTY.TXT: error cluster number for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-002",
+        "paths": [
+          "/cases/FAT-FILE-002"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=1 & fat:chain.clusters=1 | fat:layout.fat_bits=16 & fat:entry.size=1 & fat:chain.clusters=1 | fat:layout.fat_bits=32 & fat:entry.size=1 & fat:chain.clusters=1",
+        "result": "reads-as-valid",
+        "mistake": "takes the length of the chain for the size of a file (size-from-chain: FILE.BIN: size 512 for 1)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-FILE-003",
+        "paths": [
+          "/cases/FAT-FILE-003"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=100 & fat:chain.clusters=1 | fat:layout.fat_bits=16 & fat:entry.size=100 & fat:chain.clusters=1 | fat:layout.fat_bits=32 & fat:entry.size=100 & fat:chain.clusters=1",
+        "result": "reads-as-valid",
+        "mistake": "takes the length of the chain for the size of a file (size-from-chain: FILE.BIN: size 512 for 100)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-FILE-004",
+        "paths": [
+          "/cases/FAT-FILE-004"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=512 & fat:chain.clusters=1 | fat:layout.fat_bits=16 & fat:entry.size=2048 & fat:chain.clusters=1 | fat:layout.fat_bits=32 & fat:entry.size=512 & fat:chain.clusters=1",
+        "result": "reads-as-valid",
+        "mistake": "asks for one cluster more than the size needs where the size is a whole number of clusters (cluster-one-more: FILE.BIN: error the chain is too short for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-005",
+        "paths": [
+          "/cases/FAT-FILE-005"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=513 & fat:chain.clusters=2 | fat:layout.fat_bits=16 & fat:entry.size=2049 & fat:chain.clusters=2 | fat:layout.fat_bits=32 & fat:entry.size=513 & fat:chain.clusters=2",
+        "result": "reads-as-valid",
+        "mistake": "takes the length of the chain for the size of a file (size-from-chain: FILE.BIN: size 1024 for 513)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-FILE-006",
+        "paths": [
+          "/cases/FAT-FILE-006"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=1536 & fat:chain.clusters=3 | fat:layout.fat_bits=16 & fat:entry.size=6144 & fat:chain.clusters=3 | fat:layout.fat_bits=32 & fat:entry.size=1536 & fat:chain.clusters=3",
+        "result": "reads-as-valid",
+        "mistake": "asks for one cluster more than the size needs where the size is a whole number of clusters (cluster-one-more: FILE.BIN: error the chain is too short for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-007",
+        "paths": [
+          "/cases/FAT-FILE-007"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=1300 & fat:chain.clusters=3 | fat:layout.fat_bits=16 & fat:entry.size=4372 & fat:chain.clusters=3 | fat:layout.fat_bits=32 & fat:entry.size=1300 & fat:chain.clusters=3",
+        "result": "reads-as-valid",
+        "mistake": "takes the length of the chain for the size of a file (size-from-chain: FILE.BIN: size 1536 for 1300)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-FILE-008",
+        "paths": [
+          "/cases/FAT-FILE-008"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=6174 & fat:chain.runs=1 | fat:layout.fat_bits=16 & fat:entry.size=24606 & fat:chain.runs=1 | fat:layout.fat_bits=32 & fat:entry.size=6174 & fat:chain.runs=1",
+        "result": "reads-as-valid",
+        "mistake": "the common form: every reader of FAT has to get it",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-FILE-009",
+        "paths": [
+          "/cases/FAT-FILE-009"
+        ],
+        "holds": "fat:entry.type=file & fat:chain.runs>=3",
+        "result": "reads-as-valid",
+        "mistake": "takes every file and folder as clusters in a row (contiguous: no FAT-FILE-009)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-010",
+        "paths": [
+          "/cases/FAT-FILE-010"
+        ],
+        "holds": "fat:entry.type=file & fat:chain.clusters=4 & fat:chain.backward & fat:chain.runs=4",
+        "result": "reads-as-valid",
+        "mistake": "takes every file and folder as clusters in a row (contiguous: no FAT-FILE-010)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-011",
+        "paths": [
+          "/cases/FAT-FILE-011"
+        ],
+        "holds": "fat:chain.last_cluster & fat:chain.clusters=1 & fat:entry.type=file",
+        "result": "reads-as-valid",
+        "mistake": "takes the last cluster for one outside the volume, numbering the clusters from 2 but counting from 0 (last-cluster-outside: LAST.TXT: error cluster number for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-012",
+        "paths": [
+          "/cases/FAT-FILE-012"
+        ],
+        "holds": "fat:layout.fat_bits<=16 & fat:entry.type=file & fat:entry.start=2",
+        "result": "reads-as-valid",
+        "mistake": "takes cluster 2 for none of the volume's, since the numbers below 3 look reserved (cluster-2-outside: SECOND.TXT: error cluster number for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-015",
+        "paths": [
+          "/cases/FAT-FILE-015"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.starthi>=1 & fat:layout.fat_bits<=16",
+        "result": "reads-as-valid",
+        "mistake": "reads the high half of the first cluster on FAT12/16 too (start-high-always: EA.DAT: error cluster number for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-018",
+        "paths": [
+          "/cases/FAT-FILE-018"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=712 & fat:chain.clusters=2 | fat:layout.fat_bits=16 & fat:entry.size=2248 & fat:chain.clusters=2 | fat:layout.fat_bits=32 & fat:entry.size=712 & fat:chain.clusters=2",
+        "result": "reads-as-valid",
+        "mistake": "a reader that takes zeros for a hole, or for the end, gives another size or an error",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "FAT-FILE-019",
+        "paths": [
+          "/cases/FAT-FILE-019"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=3000 & fat:chain.clusters=6 | fat:layout.fat_bits=16 & fat:entry.size=3000 & fat:chain.clusters=2 | fat:layout.fat_bits=32 & fat:entry.size=3000 & fat:chain.clusters=6",
+        "result": "reads-as-valid",
+        "mistake": "takes the length of the chain for the size of a file (size-from-chain: ZEROTAIL.BIN: size 3072 for 3000)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-FILE-024",
+        "paths": [
+          "/cases/FAT-FILE-024"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=1535 & fat:chain.clusters=3 | fat:layout.fat_bits=16 & fat:entry.size=6143 & fat:chain.clusters=3 | fat:layout.fat_bits=32 & fat:entry.size=1535 & fat:chain.clusters=3",
+        "result": "reads-as-valid",
+        "mistake": "takes the length of the chain for the size of a file (size-from-chain: FILE.BIN: size 1536 for 1535)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-FILE-027",
+        "paths": [
+          "/cases/FAT-FILE-027"
+        ],
+        "holds": "fat:entry.type=dir & fat:entry.size=0 & fat:chain.clusters>=2",
+        "result": "reads-as-valid",
+        "mistake": "takes the size field of a folder; reads the first cluster of a folder only (dir-size-field: FAT-FILE-027: limit 0 for None; no-chain-behind-first: no FAT-FILE-027)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-028",
+        "paths": [
+          "/cases/FAT-FILE-028"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:entry.size=2000 & fat:chain.clusters=4 | fat:layout.fat_bits=16 & fat:entry.size=6608 & fat:chain.clusters=4 | fat:layout.fat_bits=32 & fat:entry.size=2000 & fat:chain.clusters=4",
+        "result": "reads-as-valid",
+        "mistake": "a reader that takes the zeros behind the old end for a hole, or for the end, gives another size or an error",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

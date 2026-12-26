@@ -1,0 +1,260 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-16-hidden-with-dot",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T07:25:19.941Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/fat-16-hidden-with-dot-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:19.942Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:20.002Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "16",
+        "-s",
+        "4",
+        "$WORK/fat-16-hidden-with-dot-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:20.008Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:20.063Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:20.124Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-16-hidden-with-dot-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,tz=UTC,dotsOK=yes",
+        "--type",
+        "msdos",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:23.944Z",
+      "cases_introduced": [
+        "FAT-DIR-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:25:22.297Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:22.457Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "msdos",
+        "-o",
+        "codepage=437,tz=UTC,dotsOK=yes",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:22.509Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:22.662Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:22.667Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:22.831Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/dir020"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:22.835Z",
+      "cases_introduced": [
+        "FAT-DIR-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:25:22.993Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/dir020/F.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/dir020/F.TXT",
+        "--size",
+        "520",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:23.140Z",
+      "cases_introduced": [
+        "FAT-DIR-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:25:23.300Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/dir020/SEEN.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/dir020/SEEN.TXT",
+        "--size",
+        "521",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:23.442Z",
+      "cases_introduced": [
+        "FAT-DIR-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:25:23.593Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:23.600Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:23.774Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:23.782Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:24.064Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:24.135Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: d77837ade555a7361ffd3716c1ed36b88eac5c2493059a33e628511b2e41fec3, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T07:25:24.217Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-hidden-with-dot-img0.dd",
+        "set",
+        "dir:/cases/dir020:2+attr",
+        "0x22"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:25:24.265Z",
+      "cases_introduced": [
+        "FAT-DIR-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:25:24.345Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-hidden-with-dot-img0.dd set dir:/cases/dir020:2+attr 0x22",
+      "cases_introduced": [
+        "FAT-DIR-020"
+      ]
+    }
+  ],
+  "design": "afc7f7066fce827aa1cc152b70409899f609f2f6ddf1eb9d0c194aff89d0f176"
+}

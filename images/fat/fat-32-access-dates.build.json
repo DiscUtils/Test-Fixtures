@@ -1,0 +1,576 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-32-access-dates",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-25T10:57:00.409Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "40M",
+        "$WORK/fat-32-access-dates-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:00.410Z"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:00.509Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "32",
+        "-s",
+        "1",
+        "$WORK/fat-32-access-dates-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:00.518Z"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:00.623Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:00.695Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:05.094Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:02.988Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:03.158Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:03.178Z"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:03.335Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:03.340Z"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:03.494Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-TIME-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:03.499Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:03.643Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-TIME-009/UNSET.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-TIME-009/UNSET.TXT",
+        "--size",
+        "390",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:03.790Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:03.955Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-TIME-009/SAME.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-TIME-009/SAME.TXT",
+        "--size",
+        "391",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:04.088Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:04.249Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-TIME-009/LATER.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-TIME-009/LATER.TXT",
+        "--size",
+        "392",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:04.397Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:04.611Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-TIME-009/EARLIER.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-TIME-009/EARLIER.TXT",
+        "--size",
+        "393",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:04.752Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:04.909Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:04.917Z"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:05.076Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:05.082Z"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:05.257Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:05.313Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 7f134d50e85edb81de9f271b580d30220952fa352bc913a336198a0faafb359e, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-25T10:57:05.415Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/UNSET.TXT+adate",
+        "0x0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:05.482Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:05.580Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/UNSET.TXT+date",
+        "0x2821"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:05.653Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:05.752Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/UNSET.TXT+time",
+        "0x0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:05.837Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:05.912Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/UNSET.TXT+cdate",
+        "0x2821"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:05.986Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:06.080Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/SAME.TXT+adate",
+        "0x2821"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:06.158Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:06.239Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/SAME.TXT+date",
+        "0x2821"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:06.307Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:06.404Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/SAME.TXT+time",
+        "0x0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:06.468Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:06.569Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/SAME.TXT+cdate",
+        "0x2821"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:06.641Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:06.737Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/LATER.TXT+adate",
+        "0x2822"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:06.822Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:06.912Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/LATER.TXT+date",
+        "0x2821"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:06.993Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:07.064Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/LATER.TXT+time",
+        "0x0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:07.147Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:07.234Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/LATER.TXT+cdate",
+        "0x2821"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:07.310Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:07.403Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/EARLIER.TXT+adate",
+        "0x279f"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:07.523Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:07.617Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/EARLIER.TXT+date",
+        "0x2821"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:07.685Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:07.777Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/EARLIER.TXT+time",
+        "0x0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:07.851Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:07.956Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-32-access-dates-img0.dd",
+        "set",
+        "entry:/cases/FAT-TIME-009/EARLIER.TXT+cdate",
+        "0x2821"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T10:57:08.030Z",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T10:57:08.106Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/UNSET.TXT+adate 0x0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/UNSET.TXT+date 0x2821; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/UNSET.TXT+time 0x0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/UNSET.TXT+cdate 0x2821; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/SAME.TXT+adate 0x2821; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/SAME.TXT+date 0x2821; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/SAME.TXT+time 0x0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/SAME.TXT+cdate 0x2821; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/LATER.TXT+adate 0x2822; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/LATER.TXT+date 0x2821; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/LATER.TXT+time 0x0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/LATER.TXT+cdate 0x2821; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/EARLIER.TXT+adate 0x279f; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/EARLIER.TXT+date 0x2821; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/EARLIER.TXT+time 0x0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-32-access-dates-img0.dd set entry:/cases/FAT-TIME-009/EARLIER.TXT+cdate 0x2821",
+      "cases_introduced": [
+        "FAT-TIME-009"
+      ]
+    }
+  ],
+  "design": "ab75e35da60e6bfedcef9f97d9758e79961df026ad588300998d8c169523e39f"
+}

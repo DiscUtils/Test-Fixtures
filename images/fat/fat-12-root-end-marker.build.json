@@ -1,0 +1,247 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-12-root-end-marker",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T07:06:34.451Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1440K",
+        "$WORK/fat-12-root-end-marker-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:34.451Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:34.517Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "12",
+        "$WORK/fat-12-root-end-marker-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:34.524Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:34.630Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:34.693Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-12-root-end-marker-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:39.050Z",
+      "cases_introduced": [
+        "FAT-DIR-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:06:37.111Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:37.373Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:37.422Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:37.638Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:37.643Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:37.893Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/REAL.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/REAL.TXT",
+        "--size",
+        "501",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:38.119Z",
+      "cases_introduced": [
+        "FAT-DIR-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:06:38.339Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/SPARE.TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:38.345Z",
+      "cases_introduced": [
+        "FAT-DIR-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:06:38.572Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/GHOST.TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:38.580Z",
+      "cases_introduced": [
+        "FAT-DIR-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:06:38.802Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:38.809Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:39.029Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:39.038Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:39.178Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:39.248Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: f9240032bc6a48f1578b86dbb98588d913d62654607a35723f62b0afe1bd9c07, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T07:06:39.347Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-12-root-end-marker-img0.dd",
+        "fill",
+        "entry:/SPARE.TXT",
+        "32",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:06:39.411Z",
+      "cases_introduced": [
+        "FAT-DIR-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:06:39.518Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-12-root-end-marker-img0.dd fill entry:/SPARE.TXT 32 0",
+      "cases_introduced": [
+        "FAT-DIR-001"
+      ]
+    }
+  ],
+  "design": "1dc986c7158b5032afeba2e2b0af9977135e099393d5093f2c87fbd372aec43a"
+}

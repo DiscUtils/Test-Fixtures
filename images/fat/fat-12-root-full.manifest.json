@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-12-root-full",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-12-root-full-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "8a0aadf2ef758603d3d38904c76f97c046610c4e41b3f1af3379ba4f49dfdfe0",
+      "published": {
+        "path": "fat-1/fat-12-root-full-img0.vhdx.zst",
+        "bytes": 1390,
+        "sha256": "62a99d8fc2ed2a63914cc40d7157f4112d35e51cac0578091642aa83f47b9d9e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-12-root-full.view.jsonl",
+      "bytes": 139330,
+      "sha256": "1cc6b764e5fcb825b63bb3728206b804c6ada331c50d9156bfb7fd911eaff189",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-12-root-full.view.jsonl.zst",
+        "bytes": 1639,
+        "sha256": "6427a62357605cffe7af68896fbd37f9c684b28c76a09a2d6f0ba79ebc8e86f0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-12-root-full.dump.txt",
+      "bytes": 10527,
+      "sha256": "b0bffebb648d15bfea818f62b892983cc15151cb0384846a65a00c9715e73bdf",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-12-root-full.dump.txt.zst",
+        "bytes": 944,
+        "sha256": "ab50b9b6f5742939ce5d1002d237074cd9ba4cf669bcb9de7a42226a24ba0b00"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-12-root-full.tally.json",
+      "bytes": 208524,
+      "sha256": "64189b952d62e825733386d8a0a4f08bb3e78fb51d8a9647b9878695fc2f0653",
+      "published": {
+        "path": "fat-1/fat-12-root-full.tally.json.zst",
+        "bytes": 3989,
+        "sha256": "01ebe1334cf63cb48b809a99c13448083d0533b43dad666d08653c8398401172"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-ROOT-005",
+        "volume": true,
+        "holds": "fat:layout.root_sectors>=1 & fat:dir.entries>=220 & !fat:dir.end & fat:dir.deleted=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "ends one slot before the end of the FAT12/16 root; begins the data one sector too late (root-last-slot-lost: no TOLABEL.TMP; root-size-one-sector-more: cases: error no . and .. for None)",
+        "proven": true
+      }
+    ]
+  }
+}

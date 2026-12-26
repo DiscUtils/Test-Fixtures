@@ -1,0 +1,158 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-clusters-above-64k",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-clusters-above-64k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "23227459ff62f9572ef5598ddb851da3b8fce78cd156d2121e9decf1b5d62351",
+      "published": {
+        "path": "fat-2/fat-32-clusters-above-64k-img0.vhdx.zst",
+        "bytes": 2102,
+        "sha256": "f693a197f3f257ff9e2eb3716c22d2b0464568246271b6374924ceb0d519414a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-clusters-above-64k.view.jsonl",
+      "bytes": 9434,
+      "sha256": "f910e081babf2caf75dd369b7e33e17b79e45d143788bd62cce527933bd5756a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-clusters-above-64k.view.jsonl.zst",
+        "bytes": 1315,
+        "sha256": "d778b32f1e9136552ddd241eddc25d54c32e12f3e812e0de0d55d463dcdd084f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-clusters-above-64k.dump.txt",
+      "bytes": 2777,
+      "sha256": "2fdede65509dc61b6c38ce8dd2a85815719b1e9def90e1e86e0e2746875a3e87",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-clusters-above-64k.dump.txt.zst",
+        "bytes": 806,
+        "sha256": "5a5786f6ae26b613ba33ac146d0c384cb64aac8e74cea44f7ce3f91b5f0db3ee"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-clusters-above-64k.tally.json",
+      "bytes": 28092,
+      "sha256": "c0cbce7bf121ed83ba4a6167b0273b8cbd1fe13849f50374604979b087bcb61b",
+      "published": {
+        "path": "fat-2/fat-32-clusters-above-64k.tally.json.zst",
+        "bytes": 2665,
+        "sha256": "9f6ca461c2c637e0a6a4932d282a340a60e9b26a79ecf782a0f68b51225142db"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-DIR-014",
+        "paths": [
+          "/cases/FAT-DIR-014"
+        ],
+        "holds": "fat:chain.over_64k & fat:entry.type=file & fat:entry.starthi=1",
+        "result": "reads-as-valid",
+        "mistake": "reads the low half of a FAT32 entry's first cluster; takes the low 16 bits of a FAT32 entry (start-low-16: F.TXT: error the chain is too short for None; fat32-low-16: no volume)",
+        "proven": true
+      },
+      {
+        "id": "FAT-DIR-028",
+        "paths": [
+          "/cases/FAT-DIR-028"
+        ],
+        "holds": "fat:chain.over_64k & fat:dir.dot & fat:entry.type=dir",
+        "result": "reads-as-valid",
+        "mistake": "reads the low half of a FAT32 entry's first cluster (start-low-16: D: error a free cluster for None)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-013",
+        "paths": [
+          "/cases/FAT-FILE-013"
+        ],
+        "holds": "fat:entry.starthi=1 & fat:entry.startlo>=1 & fat:entry.type=file",
+        "result": "reads-as-valid",
+        "mistake": "reads the low half of a FAT32 entry's first cluster (start-low-16: SPLIT.BIN: other data)",
+        "proven": true
+      },
+      {
+        "id": "FAT-FILE-014",
+        "paths": [
+          "/cases/FAT-FILE-014"
+        ],
+        "holds": "fat:entry.starthi=1 & fat:entry.startlo=0 & fat:entry.type=file",
+        "result": "reads-as-valid",
+        "mistake": "reads the low half of a FAT32 entry's first cluster (start-low-16: HIGHONLY.BIN: other data)",
+        "proven": true
+      }
+    ]
+  }
+}

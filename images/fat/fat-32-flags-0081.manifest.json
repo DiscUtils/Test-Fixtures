@@ -1,0 +1,139 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-32-flags-0081",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-32-flags-0081-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "975df298b364b3838a72286c13aea974a037857a9bba613ff9158354ca7cb6db",
+      "published": {
+        "path": "fat-2/fat-32-flags-0081-img0.vhdx.zst",
+        "bytes": 3245,
+        "sha256": "35c0fc592cda8faf45802ec3923727a73395d0836ff6dea858a462449d9d065f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-32-flags-0081.view.jsonl",
+      "bytes": 9345,
+      "sha256": "f08f605a4287c8915357f87dcdf0e269e24e259d18a014d9fc8c686e9f416ec5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-2/fat-32-flags-0081.view.jsonl.zst",
+        "bytes": 1493,
+        "sha256": "59f56e6cde28f4781615c71caeda94d44234af4e8abc9ccc56c927c1edd6bee6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-32-flags-0081.dump.txt",
+      "bytes": 2176,
+      "sha256": "d1c56c188ce4b47ca8d5efa5af8ab0afbe28e3cb5dcc171af73b3392022e4238",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-2/fat-32-flags-0081.dump.txt.zst",
+        "bytes": 883,
+        "sha256": "2f2b12d18b968359e8eb535f528800e56c51258e64b1affc66f6501b6f2a261d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-32-flags-0081.tally.json",
+      "bytes": 24450,
+      "sha256": "4b5ca4929638dba94e0bd7b22d33f57e13d30ecf335a81ba5981420e2d5719b9",
+      "published": {
+        "path": "fat-2/fat-32-flags-0081.tally.json.zst",
+        "bytes": 2746,
+        "sha256": "17706e56c8d209948f30722df468a5412b7045d163dfdfc76de0fdc78d507a91"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-TABLE-024",
+        "path": "/FORK.BIN",
+        "field": "content",
+        "value": {
+          "sha256": "51b3a040b0f4508924e7eafaa0126a4d057b320cf67f031d52e00ba52e7e4b95",
+          "holes": []
+        }
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-TABLE-024",
+        "volume": true,
+        "holds": "fat:bpb.mirror_off & fat:bpb.active=1 & !fat:table.copies_same",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "reads FAT copy 0 (the first copy) although the FAT32 flags name copy 1 as the only active one: the second cluster of FORK.BIN comes from the stale chain (FORK.BIN: other data, no error)",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,263 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-16-attributes",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-16-attributes-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a9a301f341125683221d3748d6129d29b2ee8f00ec52830a7f2962e0e050d9e5",
+      "published": {
+        "path": "fat-1/fat-16-attributes-img0.vhdx.zst",
+        "bytes": 3201,
+        "sha256": "f6e54de996af9cc0a4e10cd92af26fbce70382416e1a2b244b659f3e610839f8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-16-attributes.view.jsonl",
+      "bytes": 29553,
+      "sha256": "78b0f475dbe02cc31e35cffc6f59825530160b161e8da5e321953276bcc7ec18",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-1/fat-16-attributes.view.jsonl.zst",
+        "bytes": 2723,
+        "sha256": "e6b34a2e09cb116f0ae2af81adaf6de64c48db7efb9edba6198f448d3909a547"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-16-attributes.dump.txt",
+      "bytes": 6360,
+      "sha256": "b5b1e2f03b41a4f9bb0a694f0feeba53d95938ab55857445fcf2dba885cd172f",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-1/fat-16-attributes.dump.txt.zst",
+        "bytes": 1085,
+        "sha256": "e568fa22a217b791bc7630802887704ab29de7547f3e2e8cf14fdb3f2c22a6c2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-16-attributes.tally.json",
+      "bytes": 75439,
+      "sha256": "811ca7f26ad1b14cb7c0eaea3392ac90abd99d45eb2ab478478642f40a6141e1",
+      "published": {
+        "path": "fat-1/fat-16-attributes.tally.json.zst",
+        "bytes": 4069,
+        "sha256": "bf3b90035836f315c488526849794d14bb5e9e52d29624b6a98063c40dd36d56"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-ATTR-001",
+        "paths": [
+          "/cases/FAT-ATTR-001"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.attr=0",
+        "result": "reads-as-valid",
+        "mistake": "takes an entry whose attribute byte is 0 for an unused one (attr-zero-skipped: no HELLO.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-002",
+        "paths": [
+          "/cases/FAT-ATTR-002"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.attr=1",
+        "result": "reads-as-valid",
+        "mistake": "takes bit 0 for hidden and bit 1 for read-only (attr-ro-hidden-swapped: HELLO.TXT: attr 2 for 1)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-003",
+        "paths": [
+          "/cases/FAT-ATTR-003"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.attr=2",
+        "result": "reads-as-valid",
+        "mistake": "does not list hidden and system entries (hidden-skipped: no HELLO.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-004",
+        "paths": [
+          "/cases/FAT-ATTR-004"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.attr=4",
+        "result": "reads-as-valid",
+        "mistake": "does not list hidden and system entries (hidden-skipped: no HELLO.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-005",
+        "paths": [
+          "/cases/FAT-ATTR-005"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.attr=32",
+        "result": "reads-as-valid",
+        "mistake": "gives the attribute byte without its archive bit (attr-low-5-bits: HELLO.TXT: attr 0 for 32)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-ATTR-006",
+        "paths": [
+          "/cases/FAT-ATTR-006"
+        ],
+        "holds": "fat:entry.attr=16 | fat:entry.attr=48",
+        "result": "reads-as-valid",
+        "mistake": "takes an entry for a folder only when its attribute byte is exactly 0x10 (dir-by-equality: ARCHIVE: type file for dir)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-007",
+        "paths": [
+          "/cases/FAT-ATTR-007"
+        ],
+        "holds": "fat:entry.attr=7 | fat:entry.attr=39",
+        "result": "reads-as-valid",
+        "mistake": "does not list hidden and system entries; gives the attribute byte without its archive bit (hidden-skipped: no HELLO07.TXT; attr-low-5-bits: HELLO27.TXT: attr 7 for 39)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-008",
+        "paths": [
+          "/cases/FAT-ATTR-008"
+        ],
+        "holds": "fat:entry.attr=17 | fat:entry.attr=22",
+        "result": "reads-as-valid",
+        "mistake": "takes an entry for a folder only when its attribute byte is exactly 0x10 (dir-by-equality: DIR11: type file for dir)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-010",
+        "paths": [
+          "/cases/FAT-ATTR-010"
+        ],
+        "holds": "fat:entry.attr=96 | fat:entry.attr=160 | fat:entry.attr=224",
+        "result": "reads-as-valid",
+        "mistake": "takes an entry with one of the attribute bits 6 and 7 for a folder (attr-high-bits-dir: FILE60.TXT: type dir for file)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-011",
+        "paths": [
+          "/cases/FAT-ATTR-011"
+        ],
+        "holds": "fat:dir.deleted=6 & fat:dir.files=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "shows deleted entries (deleted-shown: shows σ1.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-013",
+        "paths": [
+          "/cases/FAT-ATTR-013"
+        ],
+        "holds": "fat:entry.ntres=1 & !fat:lfn.valid | fat:entry.ntres=128 | fat:entry.ntres=199 | fat:entry.ntres=32 & fat:lfn.valid",
+        "result": "reads-as-valid",
+        "mistake": "shows a short name in lower case when byte 12 is not 0, whatever bit it is (ntres-nonzero-lower: no A.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-ATTR-015",
+        "paths": [
+          "/cases/FAT-ATTR-015"
+        ],
+        "holds": "fat:lfn.valid & fat:lfn.slots=2 & fat:lfn.sum_right",
+        "result": "reads-as-valid",
+        "mistake": "shows short names only (long-names-ignored: no FAT-ATTR-015)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-ATTR-016",
+        "paths": [
+          "/cases/FAT-ATTR-016"
+        ],
+        "holds": "fat:dir.labels=1 & fat:entry.type=dir",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "shows the label entry as a file (label-shown: shows SUBLABEL)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-TIME-015",
+        "paths": [
+          "/cases/FAT-TIME-015"
+        ],
+        "holds": "fat:entry.starthi=23205 & fat:entry.cdate=17185 & fat:entry.adate=17185 & fat:entry.ctime=32768 & fat:entry.ctime_cs=100",
+        "result": "reads-as-valid",
+        "mistake": "reads the high half of the first cluster on FAT12/16 too (start-high-always: TIME.TXT: error cluster number for None)",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "fat-16-names-lower-by-page",
+  "catalog": "fat",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T07:26:55.167Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/fat-16-names-lower-by-page-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:55.168Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:55.245Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "16",
+        "-s",
+        "4",
+        "$WORK/fat-16-names-lower-by-page-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:55.251Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:55.345Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:55.399Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-16-names-lower-by-page-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,shortname=mixed,tz=UTC,utf8",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:59.221Z",
+      "cases_introduced": [
+        "FAT-SFN-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:26:57.613Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:57.794Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,shortname=mixed,tz=UTC,utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:57.823Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:58.030Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:58.037Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:58.245Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-036"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:58.253Z",
+      "cases_introduced": [
+        "FAT-SFN-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:26:58.432Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-036/SUBJECT.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-036/SUBJECT.TXT",
+        "--size",
+        "636",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:58.602Z",
+      "cases_introduced": [
+        "FAT-SFN-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:26:58.802Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:58.809Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:59.013Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:59.022Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:59.350Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:59.416Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 8715f905cce3584444200e1fff3294daf9934145cdc28dddfe039b466dd152c2, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T07:26:59.510Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-names-lower-by-page-img0.dd",
+        "name",
+        "/cases/FAT-SFN-036/SUBJECT.TXT",
+        "hex:8090414220202020545854"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:59.573Z",
+      "cases_introduced": [
+        "FAT-SFN-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:26:59.692Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-names-lower-by-page-img0.dd",
+        "set",
+        "dir:/cases/FAT-SFN-036:2+ntres",
+        "8"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:26:59.746Z",
+      "cases_introduced": [
+        "FAT-SFN-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:26:59.851Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-names-lower-by-page-img0.dd name /cases/FAT-SFN-036/SUBJECT.TXT hex:8090414220202020545854; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-names-lower-by-page-img0.dd set dir:/cases/FAT-SFN-036:2+ntres 8",
+      "cases_introduced": [
+        "FAT-SFN-036"
+      ]
+    }
+  ],
+  "design": "6a4798d5d231f8c6b415b0990a6fac136fbd2118afb5437d1c37a19bd5568369"
+}
