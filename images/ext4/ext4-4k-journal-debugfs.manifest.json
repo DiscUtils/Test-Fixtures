@@ -1,0 +1,178 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-journal-debugfs",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-journal-debugfs-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "bb25edb3c9e1879d3ba1c6e5eaba6b8a2f776673cfa9336419a4cd8c71949b0b",
+      "published": {
+        "path": "ext4-3/ext4-4k-journal-debugfs-img0.vhdx.zst",
+        "bytes": 6308,
+        "sha256": "a538729f22199651051e1d9037c23a3347f5a9ef1907ec478f4b9dee8646d057"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-journal-debugfs.view.jsonl",
+      "bytes": 10164,
+      "sha256": "405764303de5ce84188f233c1cd2552dc7b12fd2a97c60c275a6665a92bb56ae",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ext4-3/ext4-4k-journal-debugfs.view.jsonl.zst",
+        "bytes": 996,
+        "sha256": "93b7b58c1537d8b6526266a65b9926e7064a22275e1cf88f693230391e6dee0b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-journal-debugfs.dump.txt",
+      "bytes": 11049,
+      "sha256": "13f45df212a3cdbcce9cc27a839c7a2a7f9d1cdbfea73caa365ffb3bee93b7f3",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-3/ext4-4k-journal-debugfs.dump.txt.zst",
+        "bytes": 1918,
+        "sha256": "23f85d2116ba0f01891543bf0e914b16d9fd250e1228f136f0c13c7bae23f4ad"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-journal-debugfs.tally.json",
+      "bytes": 38515,
+      "sha256": "1cabd87b738a86a8dc9e0f9b1baeed782d667e55f1d400a7b405e496f61bb4e9",
+      "published": {
+        "path": "ext4-3/ext4-4k-journal-debugfs.tally.json.zst",
+        "bytes": 3434,
+        "sha256": "8bfce3f6914b40903cbfa94fb98fd631a821aaeded3689c1717dcd41ddef5c00"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-JOURNAL-026",
+        "volume": true,
+        "form": "Descriptor block filled to its end without a `JBD2_FLAG_LAST_TAG` tag (written by debugfs)",
+        "result": "reads-as-valid",
+        "mistake": "A reader that stops only at LAST_TAG runs past the block",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-034",
+        "volume": true,
+        "form": "Transaction made of a revoke block and a commit block only (no descriptor, no data blocks)",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-054",
+        "volume": true,
+        "form": "Transaction whose revoke blocks follow its descriptor and data blocks: [descriptor][data...][revoke...][commit]",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-055",
+        "volume": true,
+        "form": "Descriptor block whose first tag is not followed by the journal UUID: debugfs copies the UUID to a later offset",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-056",
+        "volume": true,
+        "form": "Commit block whose `h_commit_sec` holds the commit time in its first four bytes and zeros in its last four (debugfs on a little-endian host)",
+        "result": "reads-as-valid",
+        "mistake": "A reader that decodes `h_commit_sec` as a big-endian 64-bit number gets the seconds multiplied by 2^32 from this block",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-057",
+        "volume": true,
+        "form": "Second and later revoke block of a transaction that keeps the first revoke block's records after `r_count`",
+        "result": "reads-as-valid",
+        "mistake": "A reader that scans to the end of the block reads records of the first block again",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-058",
+        "volume": true,
+        "form": "Second and later descriptor block of a transaction that keeps tag bytes of the first descriptor block after its `JBD2_FLAG_LAST_TAG` tag",
+        "result": "reads-as-valid",
+        "mistake": "A reader that runs to the end of the block counts tags that belong to the first descriptor",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-062",
+        "volume": true,
+        "form": "Transaction with two tags for the same filesystem block",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-063",
+        "volume": true,
+        "form": "Revoke block that lists the same block number twice",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

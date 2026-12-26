@@ -1,0 +1,476 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-fast-commit-lazy-reuse",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-25T11:25:30.418Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-4k-fast-commit-lazy-reuse-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:30.419Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:30.540Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "has_journal,fast_commit,metadata_csum",
+        "-U",
+        "00e0c90e-83ff-50ad-a4d2-90903c60e42e",
+        "-E",
+        "hash_seed=47780194-846a-5956-9db2-7a7f51232899",
+        "-L",
+        "fcreuse1",
+        "$WORK/ext4-4k-fast-commit-lazy-reuse-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:30.559Z",
+      "cases_introduced": [
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:25:30.649Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-lazy-reuse-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        "commit=600,noinit_itable"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:44.624Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:37.529Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:38.551Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600,noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:38.686Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:39.555Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:39.632Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:40.444Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:40.513Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:41.267Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:41.367Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:44.828Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:44.912Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-lazy-reuse-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "commit=600,noinit_itable",
+        "--seed",
+        "ext4-4k-fast-commit-lazy-reuse",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:26:00.860Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:51.383Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:52.169Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600,noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:52.282Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:53.034Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FC-054"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:53.103Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:53.816Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-FC-054/warmup"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:53.871Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:54.665Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-054/warmup"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:54.734Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:55.539Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FC-054/old",
+        "--seed",
+        "ext4-4k-fast-commit-lazy-reuse",
+        "--identity",
+        "/cases/EXT4-FC-054/old",
+        "--size",
+        "3000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:56.207Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:56.944Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-054/old"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:57.011Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:57.858Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:57.916Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:25:58.650Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:25:58.760Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:26:01.049Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-25T11:26:01.117Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-F",
+        "-q",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "has_journal,fast_commit,metadata_csum",
+        "-U",
+        "1e928668-20f2-5367-96cb-fe8823ea8760",
+        "-E",
+        "hash_seed=47780194-846a-5956-9db2-7a7f51232899,nodiscard,lazy_journal_init=1",
+        "-L",
+        "fcreuse2",
+        "$WORK/ext4-4k-fast-commit-lazy-reuse-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:26:01.134Z",
+      "cases_introduced": [
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:26:01.237Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: env E2FSPROGS_FAKE_TIME=1767225600 mkfs.ext4 -F -q -b 4096 -I 256 -i 16384 -O has_journal,fast_commit,metadata_csum -U 1e928668-20f2-5367-96cb-fe8823ea8760 -E hash_seed=47780194-846a-5956-9db2-7a7f51232899,nodiscard,lazy_journal_init=1 -L fcreuse2 $WORK/ext4-4k-fast-commit-lazy-reuse-img0.dd",
+      "cases_introduced": [
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:26:01.305Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-lazy-reuse-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "commit=600,noinit_itable",
+        "--seed",
+        "ext4-4k-fast-commit-lazy-reuse",
+        "--file",
+        "$WORK/steps-2.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:26:14.927Z",
+      "cases_introduced": [
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:26:07.811Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T11:26:08.535Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600,noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:26:08.657Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:26:09.374Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FC-054"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:26:09.452Z",
+      "cases_introduced": [
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:26:10.330Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:26:10.403Z",
+      "cases_introduced": [
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:26:11.118Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FC-054/subject",
+        "--seed",
+        "ext4-4k-fast-commit-lazy-reuse",
+        "--identity",
+        "/cases/EXT4-FC-054/subject",
+        "--size",
+        "5000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:26:11.754Z",
+      "cases_introduced": [
+        "EXT4-FC-054"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:26:12.546Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:26:12.616Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:26:13.357Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:26:13.452Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:26:15.115Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 2) (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "ee7a22ad1209f3737d56f34161bd1fd8b81f52ee07188a2fcacb7f2183dcac56"
+}

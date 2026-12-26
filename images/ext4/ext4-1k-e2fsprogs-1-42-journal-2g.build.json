@@ -1,0 +1,255 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-1k-e2fsprogs-1-42-journal-2g",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.42.4",
+      "pin": "v1.42.4 (git d6a3e41172ce)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T22:54:54.403Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "5G",
+        "$WORK/ext4-1k-e2fsprogs-1-42-journal-2g-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:54:54.404Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:54:54.515Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "MKE2FS_CONFIG=$TOOLS/e2fsprogs-1.42.4/etc/mke2fs.conf",
+        "$TOOLS/e2fsprogs-1.42.4/sbin/mkfs.ext4",
+        "-q",
+        "-F",
+        "-t",
+        "ext4",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-i",
+        "65536",
+        "-U",
+        "8c47e2a9-1d36-4f5b-b0e8-6a93c1f74d25",
+        "-E",
+        "lazy_itable_init=1,lazy_journal_init=1",
+        "-L",
+        "e2fs142j2g",
+        "-O",
+        "has_journal,^large_file",
+        "-J",
+        "size=2048",
+        "$WORK/ext4-1k-e2fsprogs-1-42-journal-2g-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:54:56.723Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-049"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T22:54:56.836Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-e2fsprogs-1-42-journal-2g-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "noinit_itable"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:54:59.272Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:54:58.777Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:54:58.834Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:54:58.950Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:54:58.954Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:54:59.089Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:54:59.099Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:54:59.240Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:54:59.254Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:54:59.464Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T22:54:59.558Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-e2fsprogs-1-42-journal-2g-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "noinit_itable",
+        "--seed",
+        "ext4-1k-e2fsprogs-1-42-journal-2g",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:55:02.165Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-049"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T22:55:01.496Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:55:01.532Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:55:01.681Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-049"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:55:01.692Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-049"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T22:55:01.848Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:55:01.863Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:55:02.011Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:55:02.019Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:55:02.159Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T22:55:02.169Z"
+    },
+    {
+      "timestamp": "2026-12-13T22:55:02.371Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

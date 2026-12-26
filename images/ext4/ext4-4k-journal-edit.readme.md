@@ -1,0 +1,5 @@
+# ext4-4k-journal-edit
+
+**Facts** (generated from the build log and the tally): a 32 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, large_file, metadata_csum, metadata_csum_seed, orphan_file, resize_inode, sparse_super; a journal of 1024 blocks.
+
+A clean internal journal (2048 blocks, checksum v3) whose superblock was edited on the unmounted image, all in one image: s_maxlen lowered to 1024 so the file is longer than the log, an unknown bit (0x80000000) in s_feature_compat, the unused and reserved fields (s_dynsuper, s_max_transaction, s_max_trans_data, s_padding2, s_padding) set to 0xff, and s_head set to 0xffffffff, with s_checksum recomputed. The journal inode's second and third extents carry the unwritten flag, and so does their backup in the superblock; the first extent, which holds the journal superblock, is left written because an unwritten extent reads as zeros and hides the journal superblock from dumpe2fs.

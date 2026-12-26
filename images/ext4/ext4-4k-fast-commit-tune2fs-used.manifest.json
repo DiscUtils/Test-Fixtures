@@ -1,0 +1,147 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-fast-commit-tune2fs-used",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-fast-commit-tune2fs-used-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "e1da4a480d022ea823949004847f0ef5a4cd2f16862ebcec9aba01a702bc2556",
+      "published": {
+        "path": "ext4-4/ext4-4k-fast-commit-tune2fs-used-img0.vhdx.zst",
+        "bytes": 14906,
+        "sha256": "d2700d905e289dd8776ced3eea06d2d13e05dba3bc2ef8a74ac8293600895f0d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-fast-commit-tune2fs-used.view.jsonl",
+      "bytes": 18769,
+      "sha256": "4d3bfdfad082b3fe0fb6519fc30b1b78c3a1f36ed3607c24690b5642ed1f4bbd",
+      "driver": "linux",
+      "mount": [
+        "rw",
+        "noatime"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-4k-fast-commit-tune2fs-used.view.jsonl.zst",
+        "bytes": 1513,
+        "sha256": "d976c0d2e130c3460f46e3fa2089a30abb06581f995fecbf427c947622abc52e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-fast-commit-tune2fs-used.dump.txt",
+      "bytes": 10371,
+      "sha256": "8194a5f3c5d140ced66b3db1df59db049393c173ef1f3f38ec6372946753ab14",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-4k-fast-commit-tune2fs-used.dump.txt.zst",
+        "bytes": 2093,
+        "sha256": "9bf48f499e99939744f25e3b13ce3205810b9e9fdb42680766b71f965d24329b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-fast-commit-tune2fs-used.tally.json",
+      "bytes": 37025,
+      "sha256": "45354f5d3b4106c159e629eeab5294e99e9613e5c3a7cb4c3faf870ed4851069",
+      "published": {
+        "path": "ext4-4/ext4-4k-fast-commit-tune2fs-used.tally.json.zst",
+        "bytes": 3698,
+        "sha256": "b360f3edc09863840100a888ad2fecd140e2cbdbf4bf4b940d191e575248ab7b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-FC-004",
+        "paths": [
+          "/cases/EXT4-FC-004"
+        ],
+        "holds": "ext4:sb.feature.has_journal & ext4:sb.feature.fast_commit & ext4:jsb.raw_num_fc_blks=0",
+        "result": "reads-as-valid",
+        "mistake": "A reader that takes s_num_fc_blks 0 for an area of no blocks, or puts the area elsewhere, replays none of the fast commits: `subject`, 3000 bytes, is missing after the replay.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-FC-016",
+        "paths": [
+          "/cases/EXT4-FC-016"
+        ],
+        "form": "PAD tag of length 0 (exactly 4 bytes left in the block)",
+        "result": "reads-as-valid",
+        "mistake": "A reader that wants more than 4 bytes for a PAD tag, or takes its length 0 for the end of the area, stops before the tail in the next block and replays nothing: the ten names are missing after the replay.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-FC-023",
+        "paths": [
+          "/cases/EXT4-FC-023"
+        ],
+        "form": "INODE tag of a regular inode in a file system with inodes larger than 128 bytes: 128 + i_extra_isize bytes",
+        "result": "reads-as-valid",
+        "mistake": "A reader that takes an INODE tag for 128 bytes, or skips it, leaves the mode 0644 where the replay gives 0600.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-FC-036",
+        "paths": [
+          "/cases/EXT4-FC-036"
+        ],
+        "form": "Changed existing inode without dentry changes: [ADD_RANGE/DEL_RANGE...][INODE]",
+        "result": "reads-as-valid",
+        "mistake": "A reader that drops the ADD_RANGE tag or the INODE tag behind it leaves the file at 4096 bytes, or its second block zeros, where the replay gives 8192 bytes.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,266 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-encrypt-ioctl",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:47:20.261Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-4k-encrypt-ioctl-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:20.262Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:20.356Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-g",
+        "256",
+        "-U",
+        "5c1e8a47-b3d2-4f09-9a6e-71d4c0b82e35",
+        "-E",
+        "hash_seed=e4a07b92-18c5-4d63-b7f1-2a9d56c3e801",
+        "-L",
+        "encioctl4k",
+        "$WORK/ext4-4k-encrypt-ioctl-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:20.396Z",
+      "cases_introduced": [
+        "EXT4-SB-045"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:47:20.481Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-encrypt-ioctl-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:23.078Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:22.521Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:22.595Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:22.752Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:22.761Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:22.925Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:22.945Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:23.115Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:23.138Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:23.342Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:23.453Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-encrypt-ioctl-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-encrypt-ioctl",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:26.190Z",
+      "cases_introduced": [
+        "EXT4-CRYPT-002",
+        "EXT4-SB-045"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:47:25.529Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:25.588Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:25.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases",
+        "$MOUNT/cases/EXT4-CRYPT-002",
+        "$MOUNT/cases/EXT4-SB-045"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:25.774Z",
+      "cases_introduced": [
+        "EXT4-CRYPT-002",
+        "EXT4-SB-045"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:47:25.940Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:25.959Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:26.116Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:26.145Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:26.449Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:47:26.540Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-R",
+        "feature encrypt",
+        "$WORK/ext4-4k-encrypt-ioctl-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:47:26.561Z",
+      "cases_introduced": [
+        "EXT4-CRYPT-002",
+        "EXT4-SB-045"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:47:26.651Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -R feature encrypt $WORK/ext4-4k-encrypt-ioctl-img0.dd",
+      "cases_introduced": [
+        "EXT4-CRYPT-002",
+        "EXT4-SB-045"
+      ]
+    }
+  ]
+}

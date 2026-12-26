@@ -1,0 +1,1190 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-journal-v1-32bit",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T04:24:38.003Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:38.004Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:41.659Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-J",
+        "v1_superblock",
+        "-O",
+        "^64bit,^metadata_csum",
+        "-U",
+        "7c3a9e14-2b6d-4f05-9d81-4a2e60c1b379",
+        "-E",
+        "hash_seed=b81f4d02-6c95-4a3e-a7d8-15e9c0f23b64",
+        "-L",
+        "journalv1no64",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:41.671Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:24:41.767Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:44.847Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:44.097Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:44.291Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:44.343Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:44.532Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:44.540Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:44.731Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:44.748Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:44.957Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:44.976Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:45.054Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:45.127Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:48.095Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:24:47.442Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:47.629Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:47.679Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:47.856Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:47.863Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:24:48.037Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-009/subject",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--identity",
+        "/cases/EXT4-JOURNAL-009/subject",
+        "--size",
+        "20000"
+      ],
+      "exit": 2,
+      "ended": "2026-12-24T04:24:48.207Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:24:48.282Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build ran out of space at 8M (OURNAL-009/subject --seed ext4-4k-journal-v1-32bit --identity /cases/EXT4-JOURNAL-009/subject --size 20000: content: [Errno 28] No space left on device [ENOSPC]); restarting the build at 16M"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:48.399Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:48.400Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:48.466Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-J",
+        "v1_superblock",
+        "-O",
+        "^64bit,^metadata_csum",
+        "-U",
+        "7c3a9e14-2b6d-4f05-9d81-4a2e60c1b379",
+        "-E",
+        "hash_seed=b81f4d02-6c95-4a3e-a7d8-15e9c0f23b64",
+        "-L",
+        "journalv1no64",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:48.485Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:24:48.580Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:51.375Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:50.708Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:50.883Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:50.925Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:51.096Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:51.102Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:51.272Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:51.288Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:51.462Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:51.482Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:51.536Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:51.617Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:54.343Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:24:53.702Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:53.866Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:53.912Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:54.082Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:54.088Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:24:54.259Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-009/subject",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--identity",
+        "/cases/EXT4-JOURNAL-009/subject",
+        "--size",
+        "20000"
+      ],
+      "exit": 2,
+      "ended": "2026-12-24T04:24:54.415Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:24:54.514Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build ran out of space at 16M (OURNAL-009/subject --seed ext4-4k-journal-v1-32bit --identity /cases/EXT4-JOURNAL-009/subject --size 20000: content: [Errno 28] No space left on device [ENOSPC]); restarting the build at 32M"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:54.626Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "32M",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:54.627Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:54.689Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-J",
+        "v1_superblock",
+        "-O",
+        "^64bit,^metadata_csum",
+        "-U",
+        "7c3a9e14-2b6d-4f05-9d81-4a2e60c1b379",
+        "-E",
+        "hash_seed=b81f4d02-6c95-4a3e-a7d8-15e9c0f23b64",
+        "-L",
+        "journalv1no64",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:54.704Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:24:54.808Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:57.567Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:56.943Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:57.109Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:57.157Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:57.316Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:57.322Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:57.482Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:57.497Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:57.655Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:24:57.674Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:57.732Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T04:24:57.799Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:00.671Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:00.010Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:00.192Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:00.238Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:00.397Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:00.402Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:00.581Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-009/subject",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--identity",
+        "/cases/EXT4-JOURNAL-009/subject",
+        "--size",
+        "20000"
+      ],
+      "exit": 2,
+      "ended": "2026-12-24T04:25:00.735Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:00.865Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build ran out of space at 32M (OURNAL-009/subject --seed ext4-4k-journal-v1-32bit --identity /cases/EXT4-JOURNAL-009/subject --size 20000: content: [Errno 28] No space left on device [ENOSPC]); restarting the build at 64M"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:00.989Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:00.990Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:01.050Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-J",
+        "v1_superblock",
+        "-O",
+        "^64bit,^metadata_csum",
+        "-U",
+        "7c3a9e14-2b6d-4f05-9d81-4a2e60c1b379",
+        "-E",
+        "hash_seed=b81f4d02-6c95-4a3e-a7d8-15e9c0f23b64",
+        "-L",
+        "journalv1no64",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:01.063Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:01.184Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:03.995Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:03.357Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:03.524Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:03.582Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:03.733Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:03.740Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:03.911Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:03.928Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:04.083Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:04.102Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:04.169Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:04.251Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:07.067Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:06.429Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:06.593Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:06.654Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:06.845Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:06.852Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:07.018Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-009/subject",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--identity",
+        "/cases/EXT4-JOURNAL-009/subject",
+        "--size",
+        "20000"
+      ],
+      "exit": 2,
+      "ended": "2026-12-24T04:25:07.172Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:07.244Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build ran out of space at 64M (OURNAL-009/subject --seed ext4-4k-journal-v1-32bit --identity /cases/EXT4-JOURNAL-009/subject --size 20000: content: [Errno 28] No space left on device [ENOSPC]); restarting the build at 128M"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:07.362Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "128M",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:07.363Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:07.412Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-J",
+        "v1_superblock",
+        "-O",
+        "^64bit,^metadata_csum",
+        "-U",
+        "7c3a9e14-2b6d-4f05-9d81-4a2e60c1b379",
+        "-E",
+        "hash_seed=b81f4d02-6c95-4a3e-a7d8-15e9c0f23b64",
+        "-L",
+        "journalv1no64",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:07.426Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:07.538Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:10.371Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:09.720Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:09.880Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:09.940Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:10.105Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:10.112Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:10.273Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:10.291Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:10.471Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:10.490Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:10.551Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:10.632Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-v1-32bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:17.700Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:12.903Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:13.078Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:13.150Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:13.324Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:13.333Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:13.512Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-009/subject",
+        "--seed",
+        "ext4-4k-journal-v1-32bit",
+        "--identity",
+        "/cases/EXT4-JOURNAL-009/subject",
+        "--size",
+        "20000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:13.689Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:13.886Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:13.912Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T04:25:14.083Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:14.092Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:14.258Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T04:25:14.274Z"
+    },
+    {
+      "timestamp": "2026-12-24T04:25:17.887Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "21304a78b019c154611dfb9e84a0c591767c4e98524e5b7e13b56f75bcefc93a"
+}

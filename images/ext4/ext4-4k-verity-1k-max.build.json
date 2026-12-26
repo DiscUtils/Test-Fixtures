@@ -1,0 +1,308 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-verity-1k-max",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-14T06:57:27.750Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "12G",
+        "$WORK/ext4-4k-verity-1k-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:27.751Z"
+    },
+    {
+      "timestamp": "2026-12-14T06:57:27.857Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "262144",
+        "-U",
+        "c4e8a1f7-3b29-4d56-9e0a-62f1d8b37c95",
+        "-E",
+        "hash_seed=7d1b4e93-0f6a-4c28-b5e7-a94c3d26f801,lazy_itable_init=1,lazy_journal_init=1",
+        "-L",
+        "verity1kmax",
+        "-O",
+        "verity,extent,huge_file",
+        "$WORK/ext4-4k-verity-1k-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:27.903Z",
+      "cases_introduced": [
+        "EXT4-VERITY-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T06:57:28.048Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-verity-1k-max-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "noinit_itable"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:30.820Z"
+    },
+    {
+      "timestamp": "2026-12-14T06:57:30.128Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:30.168Z"
+    },
+    {
+      "timestamp": "2026-12-14T06:57:30.306Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:30.313Z"
+    },
+    {
+      "timestamp": "2026-12-14T06:57:30.469Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:30.497Z"
+    },
+    {
+      "timestamp": "2026-12-14T06:57:30.646Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:30.673Z"
+    },
+    {
+      "timestamp": "2026-12-14T06:57:31.098Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-14T06:57:31.188Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-verity-1k-max-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "noinit_itable",
+        "--seed",
+        "ext4-4k-verity-1k-max",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:03:34.762Z",
+      "cases_introduced": [
+        "EXT4-VERITY-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T06:57:33.403Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:33.469Z"
+    },
+    {
+      "timestamp": "2026-12-14T06:57:33.651Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-VERITY-021"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:33.655Z",
+      "cases_introduced": [
+        "EXT4-VERITY-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T06:57:33.814Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-VERITY-021/subject",
+        "--seed",
+        "ext4-4k-verity-1k-max",
+        "--identity",
+        "/cases/EXT4-VERITY-021/subject",
+        "--ranges",
+        "0:1024,31744:1024,32768:1024,1047552:1024,1048576:1024,33553408:1024,33554432:1024,1073740800:1024,1073741824:1024,34359737344:1024,34359738368:1024,266287938560:1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:33.963Z",
+      "cases_introduced": [
+        "EXT4-VERITY-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T06:57:34.116Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "266287939584",
+        "$MOUNT/cases/EXT4-VERITY-021/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T06:57:34.121Z",
+      "cases_introduced": [
+        "EXT4-VERITY-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T06:57:34.303Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "verity",
+        "$MOUNT/cases/EXT4-VERITY-021/subject",
+        "--hash",
+        "sha256",
+        "--block-size",
+        "1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:03:33.711Z",
+      "cases_introduced": [
+        "EXT4-VERITY-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:03:33.918Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:03:33.956Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:03:34.193Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:03:34.201Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:03:34.405Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:03:34.580Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:03:35.095Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

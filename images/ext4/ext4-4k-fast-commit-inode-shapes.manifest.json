@@ -1,0 +1,136 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-fast-commit-inode-shapes",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-fast-commit-inode-shapes-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "6079b4ec93c36449433875a35b8e0a1470ead4c5371c6cdc7d7dfbc8c5878be9",
+      "published": {
+        "path": "ext4-4/ext4-4k-fast-commit-inode-shapes-img0.vhdx.zst",
+        "bytes": 57496,
+        "sha256": "aaff3c3020afb933b2d0a325d539f0cea45277e5e65e5dd6f979f0ab51511579"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-fast-commit-inode-shapes.view.jsonl",
+      "bytes": 9154,
+      "sha256": "55f069e5c427732956103cdaeb47d3f7dc6d55ceb82bb06051e1681e7a47dfac",
+      "driver": "linux",
+      "mount": [
+        "rw",
+        "noatime"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-4k-fast-commit-inode-shapes.view.jsonl.zst",
+        "bytes": 1395,
+        "sha256": "81e71fab14269c6e5c897b881bb1ef4524fbf809c5ef56fd00dc7111ec059a73"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-fast-commit-inode-shapes.dump.txt",
+      "bytes": 8604,
+      "sha256": "9a88dd32ec953857f2f7cca7a30ef3227e22c8d32219b2a29362e9e337af6205",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-4k-fast-commit-inode-shapes.dump.txt.zst",
+        "bytes": 2018,
+        "sha256": "f3a26da652671e4a99505104c39692f68a97d3360f4c10aea461bed203c79d9d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-fast-commit-inode-shapes.tally.json",
+      "bytes": 33700,
+      "sha256": "c0fa141e8116a1479731421bfb3bb4d121337e30ffe0ee913fce711f3829c5fc",
+      "published": {
+        "path": "ext4-4/ext4-4k-fast-commit-inode-shapes.tally.json.zst",
+        "bytes": 3563,
+        "sha256": "aea4f69dad4b687f5b0b8fd927209c7e0838f393bfb5f91e7eef751801cdfb90"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-FC-066",
+        "paths": [
+          "/cases/EXT4-FC-066"
+        ],
+        "form": "INODE tag's i_block is not the mapping: the extent tree grew past depth 0 after the last full commit and its leaf was never written",
+        "result": "reads-as-valid",
+        "mistake": "A reader that copies the logged inode's i_block over the one on disk follows an index to a leaf block that was never written: subject is garbage, short or unreadable instead of seven extents of 4096 bytes.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-FC-067",
+        "paths": [
+          "/cases/EXT4-FC-067"
+        ],
+        "form": "LINK and UNLINK tags of a name whose CREAT was dropped: the inode was created, linked and unlinked in one transaction and is free",
+        "result": "reads-as-valid",
+        "mistake": "A reader that takes the LINK or UNLINK of tmp, whose inode was never created, for damage stops the replay and shows no keep, or an empty one.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-FC-068",
+        "paths": [
+          "/cases/EXT4-FC-068"
+        ],
+        "form": "Inode number of a file removed in the fast commit area taken by a new sparse file",
+        "result": "reads-as-valid",
+        "mistake": "A reader that keeps the on-disk i_block of the reused inode shows the deleted file's bytes in the first three blocks of new, which are a hole.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

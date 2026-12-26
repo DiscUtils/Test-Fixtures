@@ -1,0 +1,313 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-odd-extra-isize-reserved",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T18:26:37.433Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-odd-extra-isize-reserved-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:37.434Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:37.508Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "a7c41e90-5b2d-4f63-9e18-000000000003",
+        "-E",
+        "hash_seed=a7c41e90-5b2d-4f63-9e18-100000000003",
+        "-L",
+        "extra128resuid",
+        "$WORK/ext4-4k-odd-extra-isize-reserved-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:37.529Z",
+      "cases_introduced": [
+        "EXT4-XATTR-060"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:26:37.621Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-odd-extra-isize-reserved-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        "debug_want_extra_isize=128"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:40.175Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:39.543Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:39.693Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "debug_want_extra_isize=128",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:39.731Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:39.854Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:39.860Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:40.020Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:40.035Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:40.175Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:40.193Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:40.353Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:40.430Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-odd-extra-isize-reserved-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "debug_want_extra_isize=128",
+        "--seed",
+        "ext4-4k-odd-extra-isize-reserved",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:43.681Z",
+      "cases_introduced": [
+        "EXT4-SB-076",
+        "EXT4-XATTR-060"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:26:42.375Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:42.518Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "debug_want_extra_isize=128",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:42.557Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:42.695Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-XATTR-060"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:42.701Z",
+      "cases_introduced": [
+        "EXT4-XATTR-060"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:26:42.843Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-XATTR-060/subject",
+        "--seed",
+        "ext4-4k-odd-extra-isize-reserved",
+        "--identity",
+        "/cases/EXT4-XATTR-060/subject",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:42.971Z",
+      "cases_introduced": [
+        "EXT4-XATTR-060"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:26:43.094Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-SB-076"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:43.096Z",
+      "cases_introduced": [
+        "EXT4-SB-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:26:43.254Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "tune-sb",
+        "$MOUNT",
+        "--reserved-uid",
+        "70000",
+        "--reserved-gid",
+        "80000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:43.412Z",
+      "cases_introduced": [
+        "EXT4-SB-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:26:43.571Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:43.586Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:43.730Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:43.751Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:43.823Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "ff5ae3ec31e68851a47e4dae63f25e315664ea85a27ff87800796631da67b7b0"
+}

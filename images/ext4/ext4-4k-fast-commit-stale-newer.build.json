@@ -1,0 +1,416 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-fast-commit-stale-newer",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T12:38:53.258Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "32M",
+        "$WORK/ext4-4k-fast-commit-stale-newer-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:38:53.259Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:38:53.371Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-O",
+        "has_journal,fast_commit,metadata_csum",
+        "-U",
+        "994b4661-5cc1-5567-81ed-8698b1d5a2de",
+        "-E",
+        "hash_seed=491e7c1a-c07f-5a84-9168-d97e68a5afb0",
+        "-L",
+        "fcstale4k",
+        "$WORK/ext4-4k-fast-commit-stale-newer-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:38:53.393Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:38:53.497Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-stale-newer-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        "commit=600"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:38:57.553Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:38:56.317Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:38:56.594Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:38:56.646Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:38:56.965Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:38:56.976Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:38:57.282Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:38:57.312Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:38:57.531Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:38:57.552Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:38:57.784Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:38:57.875Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-stale-newer-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "commit=600",
+        "--seed",
+        "ext4-4k-fast-commit-stale-newer",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:04.933Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:00.752Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:00.974Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:01.040Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:01.300Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FC-069"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:01.313Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:01.579Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-FC-069/warmup"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:01.593Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:01.859Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-069/warmup"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:01.878Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:02.135Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FC-069/now",
+        "--seed",
+        "ext4-4k-fast-commit-stale-newer",
+        "--identity",
+        "/cases/EXT4-FC-069/now",
+        "--size",
+        "4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:02.370Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:02.616Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-069/now"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:02.635Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:02.852Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FC-069/victim",
+        "--seed",
+        "ext4-4k-fast-commit-stale-newer",
+        "--identity",
+        "/cases/EXT4-FC-069/victim",
+        "--size",
+        "3000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:03.058Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:03.293Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-069/victim"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:03.311Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:03.541Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/EXT4-FC-069/victim"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:03.550Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:03.876Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:03.897Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:04.187Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FC-069/now",
+        "--seed",
+        "ext4-4k-fast-commit-stale-newer",
+        "--identity",
+        "/cases/EXT4-FC-069/now",
+        "--ranges",
+        "4096:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:04.410Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:04.677Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-069/now"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:04.694Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:04.908Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "poweroff",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:05.132Z",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:05.163Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log; the boot ended by the crash step (poweroff) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "EXT4-FC-069"
+      ]
+    }
+  ],
+  "design": "ba06adebbae44e99fa05876cba11288a07235f36eae250274a42661261063a73"
+}

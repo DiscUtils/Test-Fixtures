@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-edit-bg",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-edit-bg-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "f73c3d4e112533131384db52034409e444b9ae351c4ef73afe49be99d9909095",
+      "published": {
+        "path": "ext4-1/ext4-4k-edit-bg-img0.vhdx.zst",
+        "bytes": 4020,
+        "sha256": "7352c420310fd4ebf5d09f300041b02b04846ab212ec7784167775a84a0cd9b7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-edit-bg.view.jsonl",
+      "bytes": 5540,
+      "sha256": "a003fc894544443bd61ec5977862ee4ee2855636925eb06bf69022466102c471",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-1/ext4-4k-edit-bg.view.jsonl.zst",
+        "bytes": 896,
+        "sha256": "0dba42d02abd1388e4e1310aaec9adfaa7713befc06ca40810ff30d5b58f07b1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-edit-bg.dump.txt",
+      "bytes": 11856,
+      "sha256": "4d67421d1a358adde4a8512ba5dea258d9799191f2f9aa452f4b578e1dfca77d",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-1/ext4-4k-edit-bg.dump.txt.zst",
+        "bytes": 2458,
+        "sha256": "5a7aef99f8c8461eef60c27ac475b38d16067b56ad0ee1922d6ec2eace694344"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-edit-bg.tally.json",
+      "bytes": 39610,
+      "sha256": "8b7f522e0c279975b5a3dea1710fa7d573660fa150c48e268131a0fb6815eb3f",
+      "published": {
+        "path": "ext4-1/ext4-4k-edit-bg.tally.json.zst",
+        "bytes": 3951,
+        "sha256": "2d3c9aba0138bd2a3195cfb4b007f9ffd68c23c5c2dd7c2529594387cfbc7d53"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-BG-020",
+        "volume": true,
+        "form": "Group descriptor whose reserved or unused bytes are non-zero: bg_exclude_bitmap_lo (20:4), bg_exclude_bitmap_hi (52:4), bg_reserved (60:4) of a 64-byte descr...",
+        "result": "reads-as-valid",
+        "mistake": "Breaks this: Neither the driver nor e2fsck nor libext2fs reads these bytes (ext4_check_descriptors reads the three table locations, the flags and the checksum), so a reader must ignore them and keep the descriptor checksum, which covers them, valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-BG-030",
+        "volume": true,
+        "form": "bg_free_blocks_count / bg_free_inodes_count / bg_used_dirs_count disagreeing with the group's bitmaps (summary counts stale after a crash; the reader recount...",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-BG-033",
+        "volume": true,
+        "form": "Group descriptor bg_flags with undefined bits set (0x8 to 0x8000) next to the defined INODE_UNINIT, BLOCK_UNINIT and INODE_ZEROED bits, bg_checksum recomputed",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

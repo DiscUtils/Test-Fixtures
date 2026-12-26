@@ -1,0 +1,5 @@
+# ext4-4k-kernel-2-6-28
+
+**Facts** (generated from the build log and the tally): a 256 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, has_journal, huge_file, large_file, orphan_file, resize_inode, sparse_super, uninit_bg; a journal of 4096 blocks.
+
+Forms only the v2.6.28 driver writes: block bitmap padding left clear in group 8, added online by EXT4_IOC_GROUP_ADD (EXT4-ALLOC-021); inode bitmaps of INODE_UNINIT groups initialised without their padding bits by top-level mkdirs (EXT4-ALLOC-022); an extent covering logical block 0xFFFFFFFF (EXT4-EXTENTS-025); a regular file that inherited EXT4_TOPDIR_FL (EXT4-INODE-022); and a 1950 timestamp whose extra words hold the epoch bits unmasked (EXT4-TIME-018). WSL's glibc userspace does not start on a 2.6 kernel, so the writes run in one v2.6.28 boot whose only userspace is the static oldinit running the design's job file (corpus-ext4 vm/oldvm.sh). The v7.3 reader refuses the EXTENTS-025 inode (lstat EUCLEAN) and reads the TIME-018 times as the year 2358.

@@ -1,0 +1,5 @@
+# ext4-4k-inline
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, inline_data, large_file, metadata_csum, metadata_csum_seed, orphan_file, resize_inode, sparse_super; a journal of 1024 blocks.
+
+Inline data at its size edges, on a volume whose root and lost+found start as block directories. The kernel wrote inline regular files of 20, 60, 61 and 128 bytes and an emptied one, a file with a second in-body attribute and one with an external attribute block, and inline directories (empty, filled in i_block, spilled into system.data, with deleted entries); lost+found was removed and recreated inline, and a 200-byte symlink target is a slow link. Host debugfs made the 80-byte inline symlinks (one with an xattr block), removed system.data from an emptied file and set a 2-byte system.data on a directory, since the kernel does none of these.

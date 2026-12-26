@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-ea-inode-big-value",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-ea-inode-big-value-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "9660da17356512779b46ec9df9cf379f965140e41f1497e9f3469ee86805df98",
+      "published": {
+        "path": "ext4-4/ext4-4k-ea-inode-big-value-img0.vhdx.zst",
+        "bytes": 2578,
+        "sha256": "2a341b7093af0b954d0cf40ac2182f3dd845bcbd388afb45de77330125b93a15"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-ea-inode-big-value.view.jsonl",
+      "bytes": 4942,
+      "sha256": "6ae07053f660d79103d510057b1334630e828c75b8ebd2cc0b5cb59266d291d5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-4k-ea-inode-big-value.view.jsonl.zst",
+        "bytes": 1036,
+        "sha256": "6d73773a9f7eae51e70821823ffa5b064d05dd8270759781510652e5d7eec06d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-ea-inode-big-value.dump.txt",
+      "bytes": 6140,
+      "sha256": "02060fcf14f6f600081baa908c897fcb81575eb28e7c03ee492f2224ae0b20e6",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-4k-ea-inode-big-value.dump.txt.zst",
+        "bytes": 1736,
+        "sha256": "a06dae91489df65878d7a98a0051148e08cfd47f830d296f23530ef4e10e275a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-ea-inode-big-value.tally.json",
+      "bytes": 28451,
+      "sha256": "b57a9c3a5a0e7366e1ad63e8efdf1d8cc959b7c472b6183a99e9ffed43049a48",
+      "published": {
+        "path": "ext4-4/ext4-4k-ea-inode-big-value.tally.json.zst",
+        "bytes": 3295,
+        "sha256": "a3580031ed2cfb8e92226233d9c9a53fd38efaaa9e9eee216a5b907742b5f530"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "EXT4-XATTR-041",
+        "path": "/cases/EXT4-XATTR-041/owner",
+        "field": "xattrs",
+        "value": {
+          "user.big": {
+            "bytes": 70000,
+            "sha256": "8e195a8914e4104f0c5803dc6d8c9f5af348bc198ced6cf5cf3711e18fc7a9e1"
+          }
+        }
+      },
+      {
+        "case": "EXT4-XATTR-041",
+        "path": "/cases/EXT4-XATTR-041/owner",
+        "field": "errors",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-XATTR-041",
+        "paths": [
+          "/cases/EXT4-XATTR-041"
+        ],
+        "holds": "ext4:sb.feature.ea_inode & ext4:inode.flag.ea_inode & ext4:inode.size>=65537",
+        "result": "reads-as-valid",
+        "mistake": "A reader that keeps getxattr's 64 KiB cap or libext2fs's read limit fails or truncates the 70000-byte value of user.big.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

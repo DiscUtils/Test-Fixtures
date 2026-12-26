@@ -1,0 +1,7 @@
+# ext4-4k-inv-fastcommit-007
+
+**Facts** (generated from the build log and the tally): a 64 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, fast_commit, filetype, flex_bg, has_journal, huge_file, large_file, needs_recovery, orphan_file, orphan_present, resize_inode, sparse_super; a journal of 1040 blocks.
+
+**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. EXT4-INV-FASTCOMMIT-007: fc_ino of the CREAT tag of `subject` in the unreplayed fast commit = 100, an inode that no INODE tag writes; the crc of the tail is recomputed. The mistake it shows: A reader that does not ask whether inode 100 is in use replays a name to an empty inode and mounts; Linux refuses the mount. That is the strict answer. A lenient reader opens it, and gives exactly what the manifest says for one.
+
+Break of EXT4-INV-FASTCOMMIT-007: fc_ino of the CREAT tag of 'subject' in the unreplayed fast commit set to 100, an inode that no INODE tag writes and the table does not hold, and the crc of its tail computed again. The base is small and ends cleanly under e2fsck without the break: a warm-up file made in a boot of its own, then, in a second boot, the warm-up file touched and fsynced and 'subject' and 'later' each made and fsynced, all directly in /cases; no metadata_csum, under which e2fsck 1.47.4 cannot reopen a volume after any replay of its own. The crc differs in every build, so the command file is written from the built image.

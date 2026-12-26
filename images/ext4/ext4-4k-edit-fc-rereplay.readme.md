@@ -1,0 +1,5 @@
+# ext4-4k-edit-fc-rereplay
+
+**Facts** (generated from the build log and the tally): a 16 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, fast_commit, filetype, flex_bg, has_journal, huge_file, large_file, needs_recovery, orphan_file, resize_inode, sparse_super; a journal of 1040 blocks.
+
+Case EXT4-FC-053: the state of a fast commit replay that stopped before the journal was marked clean, written on the host. The file `subject` (inode 15, four blocks at 1149-1152) and its entry already exist, and the one commit in area block 0 (journal block 1025, tid 64, crc checked: HEAD, INODE, ADD_RANGE for the same blocks, CREAT, TAIL) describes exactly that; the inode's times and generation were set to the tag's values. The journal start is 1, the sequence 64, needs_recovery is set and s_state is 0x22 (error and fast-commit-replay bits, the e2fsck-interrupted variant); a replay on a copy with e2fsck 1.47.4 leaves the extents unchanged. A real e2fsck replay of a crashed commit of this kind failed in this tool version, hence no e2fsck step.

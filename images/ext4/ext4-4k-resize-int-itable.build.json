@@ -1,0 +1,275 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-resize-int-itable",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T20:19:47.241Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-resize-int-itable-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:47.241Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:47.309Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-g",
+        "256",
+        "-I",
+        "256",
+        "-U",
+        "9a24e6b1-f3d7-4058-a1c9-6e0b3d7f2c84",
+        "-E",
+        "hash_seed=17c5d8f2-4a9e-4b36-8d01-b7e2a65c9f30",
+        "-L",
+        "resizeitable",
+        "-O",
+        "^64bit,^resize_inode,^flex_bg",
+        "$WORK/ext4-4k-resize-int-itable-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:47.326Z",
+      "cases_introduced": [
+        "EXT4-RESIZE-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:19:47.392Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-resize-int-itable-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:49.733Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:49.195Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:49.231Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:49.353Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:49.358Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:49.484Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:49.493Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:49.613Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:49.625Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:49.933Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:50.014Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-resize-int-itable-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-resize-int-itable",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:52.400Z",
+      "cases_introduced": [
+        "EXT4-RESIZE-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:19:51.939Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:51.977Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:52.103Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-RESIZE-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:52.109Z",
+      "cases_introduced": [
+        "EXT4-RESIZE-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:19:52.241Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:52.251Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:52.391Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:52.403Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:52.602Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:52.667Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "e2fsck",
+        "-f",
+        "-y",
+        "$WORK/ext4-4k-resize-int-itable-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:19:52.677Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:19:52.747Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "TEST_IO_FLAGS=0",
+        "TEST_IO_BLOCK=791",
+        "TEST_IO_WRITE_ABORT=1",
+        "resize2fs",
+        "$WORK/ext4-4k-resize-int-itable-img0.dd",
+        "25000"
+      ],
+      "exit": -6,
+      "ended": "2026-12-13T20:19:52.855Z",
+      "cases_introduced": [
+        "EXT4-RESIZE-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:19:52.923Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: e2fsck -f -y $WORK/ext4-4k-resize-int-itable-img0.dd; env TEST_IO_FLAGS=0 TEST_IO_BLOCK=791 TEST_IO_WRITE_ABORT=1 resize2fs $WORK/ext4-4k-resize-int-itable-img0.dd 25000",
+      "cases_introduced": [
+        "EXT4-RESIZE-012"
+      ]
+    }
+  ]
+}

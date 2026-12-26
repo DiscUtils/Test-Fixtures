@@ -1,0 +1,199 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-edit-sb",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-edit-sb-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "878456965eaa9601335951d76bd769579f5184febf127461406879e600189db9",
+      "published": {
+        "path": "ext4-1/ext4-4k-edit-sb-img0.vhdx.zst",
+        "bytes": 2773,
+        "sha256": "8a0d7d8bf932144a5ce8996b058be009383e18d8636347bb785d5d7a55cd6332"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-edit-sb.view.jsonl",
+      "bytes": 11735,
+      "sha256": "ddde9b54bd41cc357f9602fadcb9b309c0f969da919305ab5876da3bcbccea73",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-1/ext4-4k-edit-sb.view.jsonl.zst",
+        "bytes": 1070,
+        "sha256": "06e165793fd3f84a9fd18fafed63cb89dae968923987337417a64e7686f7f989"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-edit-sb.dump.txt",
+      "bytes": 12631,
+      "sha256": "f7fb1c344821fe6fd6daf2dcc5b553d29a17e81f526924ed127c45625466a1bf",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-1/ext4-4k-edit-sb.dump.txt.zst",
+        "bytes": 2035,
+        "sha256": "cfcb2d041f8a3168c1b1a65e38c76ac457f347d887955e35b8db293deedc6cae"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-edit-sb.tally.json",
+      "bytes": 41171,
+      "sha256": "cfd81d7f058a6ea76f15c8969719b3f9de1849af54bddf5f63dbbc50a180e111",
+      "published": {
+        "path": "ext4-1/ext4-4k-edit-sb.tally.json.zst",
+        "bytes": 3548,
+        "sha256": "250dac9606f3f6adc512252efc7e6cb067a35cbac41ba71d0b05f3556d761c61"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-ALLOC-038",
+        "volume": true,
+        "holds": "ext4:sb.overhead_clusters=4294967295",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-BG-028",
+        "volume": true,
+        "holds": "ext4:sb.feature.flex_bg & ext4:sb.flex_block_group_size>=2147483648",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-SB-009",
+        "volume": true,
+        "form": "s_errors 0 (unset)",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-SB-026",
+        "volume": true,
+        "form": "s_default_mount_opts with a bit not in the e2p name table (printed as MNTOPT_<n>)",
+        "result": "reads-as-valid",
+        "mistake": "Breaks this: Readers must ignore undefined bits",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-SB-053",
+        "volume": true,
+        "form": "Superblock whose reserved or unused fields are non-zero, read as a valid superblock: s_minor_rev_level, s_algorithm_usage_bitmap, s_prealloc_blocks, s_encryp...",
+        "result": "reads-as-valid",
+        "mistake": "Breaks this: No ext4 code and no e2fsck check reads these fields (s_encryption_level is tested only with the encrypt feature, s_flags only for the hash signedness bits), and the driver rewrites the superblock in place leaving the bytes as found, so a reader must ignore them",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-SB-057",
+        "volume": true,
+        "form": "s_prealloc_dir_blocks nonzero (superblock byte at offset 0xCD)",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-SB-058",
+        "volume": true,
+        "holds": "ext4:sb.feature.dir_index & ext4:sb.flag.signed_directory_hash & ext4:sb.flag.unsigned_directory_hash",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-SB-060",
+        "volume": true,
+        "holds": "!ext4:sb.feature.sparse_super2 & ext4:sb.backup_block_groups",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-SB-061",
+        "volume": true,
+        "holds": "ext4:sb.maximum_mount_count=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-SB-063",
+        "volume": true,
+        "holds": "!ext4:sb.feature.casefold & ext4:sb.raw_encoding",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-SB-066",
+        "volume": true,
+        "form": "s_state with undefined bits set (0x8, 0x10, 0x40 to 0x8000) next to VALID_FS",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

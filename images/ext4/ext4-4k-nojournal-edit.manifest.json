@@ -1,0 +1,171 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-nojournal-edit",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-nojournal-edit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "19271fd22a63c5b1c3359a4510465ad232f0daa312f1e5e09c25e201edaa5b83",
+      "published": {
+        "path": "ext4-3/ext4-4k-nojournal-edit-img0.vhdx.zst",
+        "bytes": 18847,
+        "sha256": "1d69280252a239c456f2d6e920cf24b6517b1ae57c985136afde6507d7a4a399"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-nojournal-edit.view.jsonl",
+      "bytes": 13093,
+      "sha256": "c584747e8894893fe6d18f556a52d1b41f705d8c6a97deac7e371c40b25dbb9d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-3/ext4-4k-nojournal-edit.view.jsonl.zst",
+        "bytes": 1501,
+        "sha256": "b53514c0368efb90fc7e17e5c2cba3e04194185a061ff575b86103da57251bf1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-nojournal-edit.dump.txt",
+      "bytes": 12566,
+      "sha256": "4bcfe118a8c9e04e7317cce42d6a774612af372f13d8c204f96c725efa6a35ff",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-3/ext4-4k-nojournal-edit.dump.txt.zst",
+        "bytes": 2115,
+        "sha256": "1c4d735ce6630f948a28ad9f8c9724444407614b772d486dd5a5b7a6650ae38b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-nojournal-edit.tally.json",
+      "bytes": 41171,
+      "sha256": "656d362dbc729e9e0e369e33dd8adfe9a606435c3d47a6671d6ac44b12bf72d9",
+      "published": {
+        "path": "ext4-3/ext4-4k-nojournal-edit.tally.json.zst",
+        "bytes": 3720,
+        "sha256": "542084ee834c470c51a2105989d2a178630232f400de160d90454f91dd1dd050"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-DIR-027",
+        "paths": [
+          "/cases/EXT4-DIR-027"
+        ],
+        "form": "Directory growth interrupted on a volume without a journal: the new directory block is mapped in the inode and written, but i_size and i_blocks do not yet co...",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-EXTENTS-038",
+        "paths": [
+          "/cases/EXT4-EXTENTS-038/subject"
+        ],
+        "form": "Interrupted extent tree growth without a journal: inode root rewritten as a depth-1 index whose leaf block was never written",
+        "result": "error-on-access",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-ORPHAN-022",
+        "volume": true,
+        "holds": "!ext4:sb.feature.has_journal & ext4:sb.first_orphan_inode",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-XATTR-038",
+        "paths": [
+          "/cases/EXT4-XATTR-038"
+        ],
+        "form": "Journal-less crash state: an xattr block was allocated, marked used in the block bitmap and written, but the owning inode still has i_file_acl 0 (unreference...",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-XATTR-039",
+        "paths": [
+          "/cases/EXT4-XATTR-039/stage-bad-h-blocks"
+        ],
+        "form": "Journal-less crash state: the owning inode has i_file_acl set but the block it names still holds old content (h_magic 0 on a fresh block, or leftover data) b...",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/EXT4-XATTR-039/stage-bad-h-blocks",
+            "field": "xattrs",
+            "value": {
+              "user.n3": {
+                "bytes": 100,
+                "sha256": "bdcdc9e9204fe2099666b438af288629b1fa7f89797341bf7d435ce4ca2b706b"
+              }
+            }
+          },
+          {
+            "path": "/cases/EXT4-XATTR-039/stage-bad-h-blocks",
+            "field": "errors",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

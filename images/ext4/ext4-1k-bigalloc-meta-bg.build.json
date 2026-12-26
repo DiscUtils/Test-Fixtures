@@ -1,0 +1,236 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-1k-bigalloc-meta-bg",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:58:45.983Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "4M",
+        "$WORK/ext4-1k-bigalloc-meta-bg-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:45.985Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:46.079Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-C",
+        "16384",
+        "-O",
+        "meta_bg,bigalloc,extent,^resize_inode",
+        "-U",
+        "8c5f2a91-d7e3-4086-b19a-4e60c3d8f7b5",
+        "-E",
+        "hash_seed=f3a86d14-97c2-4e0b-a5d9-1b78e0c4362a",
+        "-L",
+        "bigallocmetabg1k",
+        "$WORK/ext4-1k-bigalloc-meta-bg-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:46.104Z",
+      "cases_introduced": [
+        "EXT4-BG-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:58:46.161Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-bigalloc-meta-bg-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:49.505Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:48.455Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:48.629Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:48.887Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:48.921Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:49.182Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:49.264Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:49.521Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:49.593Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:49.816Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:49.918Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-bigalloc-meta-bg-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-1k-bigalloc-meta-bg",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:53.529Z",
+      "cases_introduced": [
+        "EXT4-BG-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:58:52.750Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:52.807Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:53.083Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-BG-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:53.094Z",
+      "cases_introduced": [
+        "EXT4-BG-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:58:53.440Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:53.463Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:53.673Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:58:53.702Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:58:53.774Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

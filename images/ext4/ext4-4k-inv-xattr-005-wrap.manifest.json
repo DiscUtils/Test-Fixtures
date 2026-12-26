@@ -1,0 +1,130 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-inv-xattr-005-wrap",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-inv-xattr-005-wrap-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "e21d4d04a1b1c650f5d3719b490761cfc32193cd95c4dd39969793f6b50235ed",
+      "published": {
+        "path": "ext4-4/ext4-4k-inv-xattr-005-wrap-img0.vhdx.zst",
+        "bytes": 2522,
+        "sha256": "a790ba0ec0ee06902c58bb314aa120f402c366e4f0b005e4526f48e69b3351a9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-inv-xattr-005-wrap.view.jsonl",
+      "bytes": 5038,
+      "sha256": "5a472ff716b25a21632df5b9c84e46b39e40049270a1f437f9a03580aec50818",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-4k-inv-xattr-005-wrap.view.jsonl.zst",
+        "bytes": 1043,
+        "sha256": "49640c491d896970fded9cfc199788ebe8f0a30ad12302211d3043af3e40436b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-inv-xattr-005-wrap.dump.txt",
+      "bytes": 6188,
+      "sha256": "b20a5c50440f41c66c025bff34fec28c353cbfe52b12ae133e9fb9a8844a27b6",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-4k-inv-xattr-005-wrap.dump.txt.zst",
+        "bytes": 1720,
+        "sha256": "63f893a1f1bf04008405391536e47a82220f6f45279c8e3ec8200f719700b380"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-inv-xattr-005-wrap.tally.json",
+      "bytes": 27444,
+      "sha256": "68a408ed0c5c30fc5797f92883b6d899e096e218b6f432f66804c418570f2808",
+      "published": {
+        "path": "ext4-4/ext4-4k-inv-xattr-005-wrap.tally.json.zst",
+        "bytes": 3214,
+        "sha256": "5412ed03f31f3491a9fff352bf09a25fc1a4fbedaaa3f86d37bb26d6cdeb0fe0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-INV-XATTR-005",
+        "paths": [
+          "/cases/EXT4-INV-XATTR-005/subject"
+        ],
+        "edit": "e_value_size of a block attribute set to 0xFFFFFFF0, so the 32-bit sum with e_value_offs wraps to 3980.",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/EXT4-INV-XATTR-005/subject",
+            "field": "xattrs",
+            "value": {
+              "user.x": null
+            }
+          },
+          {
+            "path": "/cases/EXT4-INV-XATTR-005/subject",
+            "field": "errors",
+            "value": {
+              "getxattr:user.x": "EIO"
+            }
+          }
+        ],
+        "mistake": "A program that tests offset + size in 32 bits passes the entry and then asks for 4 GB or a negative length.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

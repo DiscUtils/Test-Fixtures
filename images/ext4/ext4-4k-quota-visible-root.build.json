@@ -1,0 +1,372 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-quota-visible-root",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-26T03:28:40.838Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-quota-visible-root-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:40.839Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:40.903Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "^quota",
+        "-U",
+        "fd89f721-2644-5853-89c4-60dcd4c89e37",
+        "-E",
+        "hash_seed=f8ea851f-c7bc-5a70-8538-09812e291490",
+        "-L",
+        "quotaroot",
+        "$WORK/ext4-4k-quota-visible-root-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:40.921Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:41.019Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-quota-visible-root-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:49.576Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:46.239Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:46.761Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:46.845Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:47.360Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:47.415Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:47.888Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:47.942Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:48.529Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:48.604Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:49.792Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:49.901Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-quota-visible-root-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-quota-visible-root",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:29:03.623Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:28:54.541Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:55.051Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:55.135Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:55.643Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-QUOTA-010"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:55.699Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:56.185Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-QUOTA-010/owned",
+        "--seed",
+        "ext4-4k-quota-visible-root",
+        "--identity",
+        "/cases/EXT4-QUOTA-010/owned",
+        "--size",
+        "5000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:56.628Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:57.129Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chown",
+        "1000:1000",
+        "$MOUNT/cases/EXT4-QUOTA-010/owned"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:57.196Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:57.685Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:57.779Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:28:58.266Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "usrjquota=aquota.user,jqfmt=vfsv0",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:58.336Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:28:58.821Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "quotacheck",
+        "-c",
+        "-u",
+        "-m",
+        "-F",
+        "vfsv0",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:58.911Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:28:59.439Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "quotaon",
+        "-F",
+        "vfsv0",
+        "-u",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:28:59.495Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:28:59.988Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chown",
+        "1000:1000",
+        "$MOUNT/cases/EXT4-QUOTA-010"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:29:00.049Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:29:00.586Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "quotaoff",
+        "-u",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:29:00.646Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:29:01.148Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:29:01.198Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:29:01.700Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:29:01.764Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:29:03.799Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "4fea14efdbd7870da171672cc41686c26037cb541003be2c29cadd8831cde23e"
+}

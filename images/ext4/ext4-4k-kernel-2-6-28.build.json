@@ -1,0 +1,202 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-kernel-2-6-28",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-15T15:33:42.519Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/ext4-4k-kernel-2-6-28-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T15:33:42.521Z"
+    },
+    {
+      "timestamp": "2026-12-15T15:33:42.663Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-g",
+        "8192",
+        "-U",
+        "3f0c2a7e-91d4-4b6a-8e25-c47d1b9a6f03",
+        "-E",
+        "hash_seed=b81e4d29-6c07-4a3f-9d52-e0a7c3f1b864",
+        "-L",
+        "k2628",
+        "-O",
+        "^metadata_csum,uninit_bg,^flex_bg",
+        "$WORK/ext4-4k-kernel-2-6-28-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T15:33:42.686Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-021",
+        "EXT4-ALLOC-022",
+        "EXT4-EXTENTS-025",
+        "EXT4-TIME-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-15T15:33:42.793Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-kernel-2-6-28-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T15:33:46.804Z"
+    },
+    {
+      "timestamp": "2026-12-15T15:33:45.685Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T15:33:45.741Z"
+    },
+    {
+      "timestamp": "2026-12-15T15:33:45.918Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T15:33:45.925Z"
+    },
+    {
+      "timestamp": "2026-12-15T15:33:46.101Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T15:33:46.120Z"
+    },
+    {
+      "timestamp": "2026-12-15T15:33:46.781Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T15:33:46.839Z"
+    },
+    {
+      "timestamp": "2026-12-15T15:33:47.136Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-15T15:33:47.209Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "288M",
+        "$WORK/ext4-4k-kernel-2-6-28-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T15:33:47.210Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-021"
+      ]
+    },
+    {
+      "timestamp": "2026-12-15T15:33:47.297Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "sh",
+        "$TOOLS/vm/oldvm.sh",
+        "--kernel",
+        "2.6.28",
+        "--job",
+        "catalog/ext4/designs/ext4-4k-kernel-2-6-28.v2-6-28-writes.oldjob",
+        "$WORK/ext4-4k-kernel-2-6-28-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T15:33:50.346Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-021",
+        "EXT4-ALLOC-022",
+        "EXT4-EXTENTS-025",
+        "EXT4-INODE-022",
+        "EXT4-TIME-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-15T15:33:50.454Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: truncate --size 288M $WORK/ext4-4k-kernel-2-6-28-img0.dd; sh $TOOLS/vm/oldvm.sh --kernel 2.6.28 --job catalog/ext4/designs/ext4-4k-kernel-2-6-28.v2-6-28-writes.oldjob $WORK/ext4-4k-kernel-2-6-28-img0.dd",
+      "cases_introduced": [
+        "EXT4-ALLOC-021",
+        "EXT4-ALLOC-022",
+        "EXT4-EXTENTS-025",
+        "EXT4-INODE-022",
+        "EXT4-TIME-018"
+      ]
+    }
+  ]
+}

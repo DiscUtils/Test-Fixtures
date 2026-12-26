@@ -1,0 +1,273 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-1k-bigalloc-orphan-cluster",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-26T02:39:27.235Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/ext4-1k-bigalloc-orphan-cluster-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:27.235Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:27.358Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-C",
+        "65536",
+        "-O",
+        "bigalloc,extent,has_journal,orphan_file",
+        "-U",
+        "15954e45-d63e-5b67-a7f4-11602529ca5f",
+        "-E",
+        "hash_seed=6a3d038d-aa73-5788-afff-49fa8a199a11",
+        "-L",
+        "orphclust",
+        "$WORK/ext4-1k-bigalloc-orphan-cluster-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:27.380Z",
+      "cases_introduced": [
+        "EXT4-ORPHAN-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:39:27.478Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-bigalloc-orphan-cluster-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:38.507Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:33.618Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:34.399Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:34.514Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:35.228Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:35.295Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:36.056Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:36.123Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:36.825Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:36.914Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:38.692Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:38.773Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-bigalloc-orphan-cluster-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-1k-bigalloc-orphan-cluster",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:53.736Z",
+      "cases_introduced": [
+        "EXT4-ORPHAN-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:39:44.467Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:45.142Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:45.250Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:45.967Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-ORPHAN-028"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:46.031Z",
+      "cases_introduced": [
+        "EXT4-ORPHAN-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:39:46.763Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-ORPHAN-028/subject",
+        "--seed",
+        "ext4-1k-bigalloc-orphan-cluster",
+        "--identity",
+        "/cases/EXT4-ORPHAN-028/subject",
+        "--size",
+        "5000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:47.409Z",
+      "cases_introduced": [
+        "EXT4-ORPHAN-028"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:39:48.093Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:48.161Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:48.826Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:39:48.913Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:39:53.939Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "dad23e338896fc6ce22a7a0097a0076bce5abe70c83e0e6be28265cd5613064c"
+}

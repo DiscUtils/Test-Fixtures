@@ -1,0 +1,385 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-inv-fastcommit-004-valid-crc",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T16:10:00.638Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-4k-inv-fastcommit-004-valid-crc-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:00.641Z"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:00.739Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "47be4dd4-a494-58eb-8e76-5284669858e4",
+        "-E",
+        "hash_seed=3b8735ce-24c6-501e-8819-7f75b72f5e7c",
+        "-L",
+        "fcvalidcrc",
+        "-O",
+        "has_journal,fast_commit",
+        "$WORK/ext4-4k-inv-fastcommit-004-valid-crc-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:00.761Z"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:00.872Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-inv-fastcommit-004-valid-crc-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        "commit=600"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:03.897Z"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:03.069Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:03.239Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:03.298Z"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:03.467Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:03.472Z"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:03.626Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:03.643Z"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:03.821Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:03.844Z"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:04.086Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:04.166Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-inv-fastcommit-004-valid-crc-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "commit=600",
+        "--seed",
+        "ext4-4k-inv-fastcommit-004-valid-crc",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:09.963Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:06.348Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:06.503Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:06.567Z"
+    },
+    {
+      "timestamp": "2026-12-24T16:10:06.738Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:06.744Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:06.926Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/gone",
+        "--seed",
+        "ext4-4k-inv-fastcommit-004-valid-crc",
+        "--identity",
+        "/cases/EXT4-INV-FASTCOMMIT-004/gone",
+        "--size",
+        "3000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:07.098Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:07.266Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/keep",
+        "--seed",
+        "ext4-4k-inv-fastcommit-004-valid-crc",
+        "--identity",
+        "/cases/EXT4-INV-FASTCOMMIT-004/keep",
+        "--size",
+        "4000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:07.407Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:07.589Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:07.605Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:07.779Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/gone"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:07.785Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:07.971Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/subject",
+        "--seed",
+        "ext4-4k-inv-fastcommit-004-valid-crc",
+        "--identity",
+        "/cases/EXT4-INV-FASTCOMMIT-004/subject",
+        "--size",
+        "5000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:08.123Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:08.314Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-INV-FASTCOMMIT-004/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:08.328Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:08.510Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "poweroff",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:08.699Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:10.209Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log; the boot ended by the crash step (poweroff) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:10.334Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-inv-fastcommit-004-valid-crc.second-tag-value-0x7f7f-with-tail-crc-recomputed.debugfs",
+        "$WORK/ext4-4k-inv-fastcommit-004-valid-crc-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T16:10:10.340Z",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T16:10:10.447Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-4k-inv-fastcommit-004-valid-crc.second-tag-value-0x7f7f-with-tail-crc-recomputed.debugfs $WORK/ext4-4k-inv-fastcommit-004-valid-crc-img0.dd",
+      "cases_introduced": [
+        "EXT4-INV-FASTCOMMIT-004"
+      ]
+    }
+  ],
+  "design": "e42304a80de0fc88ff3fcd580b12bebac4474924fb13a093dc31bb4e1ed90465"
+}

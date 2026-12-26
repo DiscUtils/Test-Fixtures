@@ -1,0 +1,274 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-inode-high",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-15T08:47:59.890Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8T",
+        "$WORK/ext4-4k-inode-high-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:47:59.891Z"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:00.051Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "1024",
+        "-U",
+        "4c7e2a90-1b3d-4f65-a8e2-6d0f9b13c574",
+        "-E",
+        "hash_seed=8e0d4b31-77a2-4c19-b6f5-000000025255,lazy_itable_init=1,lazy_journal_init=1",
+        "-L",
+        "inodehigh",
+        "-O",
+        "64bit",
+        "$WORK/ext4-4k-inode-high-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:07.364Z",
+      "cases_introduced": [
+        "EXT4-INODE-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-15T08:48:07.478Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-inode-high-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "noinit_itable"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:11.281Z"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:10.067Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:10.198Z"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:10.438Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:10.450Z"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:10.719Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:10.745Z"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:11.060Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:11.110Z"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:11.749Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:11.901Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-inode-high-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "noinit_itable",
+        "--seed",
+        "ext4-4k-inode-high",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:19.661Z",
+      "cases_introduced": [
+        "EXT4-INODE-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-15T08:48:15.057Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:15.207Z"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:15.454Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chattr",
+        "+T",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:15.461Z",
+      "cases_introduced": [
+        "EXT4-INODE-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-15T08:48:15.719Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/EXT4-INODE-008"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:15.730Z",
+      "cases_introduced": [
+        "EXT4-INODE-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-15T08:48:16.032Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-INODE-008/subject",
+        "--seed",
+        "ext4-4k-inode-high",
+        "--identity",
+        "/cases/EXT4-INODE-008/subject",
+        "--size",
+        "5000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:16.177Z",
+      "cases_introduced": [
+        "EXT4-INODE-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-15T08:48:16.498Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:16.566Z"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:17.387Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-15T08:48:18.001Z"
+    },
+    {
+      "timestamp": "2026-12-15T08:48:20.118Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

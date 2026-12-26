@@ -1,0 +1,5 @@
+# ext4-4k-inv-xattr-008
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; ext4 with 4 KiB blocks, 128-byte inodes; features 64bit, dir_index, dir_nlink, ea_inode, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, large_file, metadata_csum, metadata_csum_seed, orphan_file, resize_inode, sparse_super; a journal of 1024 blocks.
+
+Break of EXT4-INV-XATTR-008: e_value_inum (block offset 36) of the first entry of the xattr block 1597 (i_file_acl of inode 16, /cases/EXT4-XATTR-017/subject) set to 0xffffffff; the block checksum (h_checksum) recomputed after the edit with the crc32c of the block number and the block (seed from the superblock UUID), so only the named field is wrong.

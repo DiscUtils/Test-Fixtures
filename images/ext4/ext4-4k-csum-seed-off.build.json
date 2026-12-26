@@ -1,0 +1,301 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-csum-seed-off",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T18:06:55.029Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-csum-seed-off-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:55.031Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:55.117Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "metadata_csum,metadata_csum_seed",
+        "-U",
+        "f6071829-6666-4f77-8088-192a3b4c5d66",
+        "-E",
+        "hash_seed=07182930-7777-4088-9199-2a3b4c5d6e77",
+        "-L",
+        "csumseedoff4k",
+        "$WORK/ext4-4k-csum-seed-off-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:55.145Z",
+      "cases_introduced": [
+        "EXT4-CSUM-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T18:06:55.240Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-csum-seed-off-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:57.921Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:57.360Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:57.410Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:57.579Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:57.586Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:57.743Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:57.760Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:57.907Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:57.929Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:58.182Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:58.276Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-csum-seed-off-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-csum-seed-off",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:07:00.869Z",
+      "cases_introduced": [
+        "EXT4-CSUM-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T18:07:00.306Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:07:00.375Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:07:00.525Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-CSUM-025"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:07:00.531Z",
+      "cases_introduced": [
+        "EXT4-CSUM-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T18:07:00.685Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:07:00.704Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:07:00.854Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:07:00.875Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:07:01.085Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T18:07:01.172Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-U",
+        "18293041-8888-4199-82aa-3b4c5d6e7f88",
+        "$WORK/ext4-4k-csum-seed-off-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:07:01.190Z",
+      "cases_introduced": [
+        "EXT4-CSUM-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T18:07:01.272Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "e2fsck",
+        "-f",
+        "-y",
+        "$WORK/ext4-4k-csum-seed-off-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:07:01.299Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:07:01.382Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-O",
+        "^metadata_csum_seed",
+        "$WORK/ext4-4k-csum-seed-off-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:07:01.416Z",
+      "cases_introduced": [
+        "EXT4-CSUM-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T18:07:01.500Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "e2fsck",
+        "-f",
+        "-y",
+        "$WORK/ext4-4k-csum-seed-off-img0.dd"
+      ],
+      "exit": 1,
+      "ended": "2026-12-13T18:07:01.521Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:07:01.608Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: tune2fs -U 18293041-8888-4199-82aa-3b4c5d6e7f88 $WORK/ext4-4k-csum-seed-off-img0.dd; e2fsck -f -y $WORK/ext4-4k-csum-seed-off-img0.dd; tune2fs -O ^metadata_csum_seed $WORK/ext4-4k-csum-seed-off-img0.dd; e2fsck -f -y $WORK/ext4-4k-csum-seed-off-img0.dd",
+      "cases_introduced": [
+        "EXT4-CSUM-025"
+      ]
+    }
+  ]
+}

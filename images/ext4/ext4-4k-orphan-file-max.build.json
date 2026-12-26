@@ -1,0 +1,234 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-orphan-file-max",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:53:55.829Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-4k-orphan-file-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:53:55.830Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:53:55.938Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "5d1e9a43-b78c-4f02-9c65-e3a40b17d8f9",
+        "-E",
+        "hash_seed=a62f0c8d-4e17-49b3-b5d0-7c93e1f2084a,orphan_file_size=512",
+        "-L",
+        "orphanmax4k",
+        "-O",
+        "has_journal,orphan_file",
+        "$WORK/ext4-4k-orphan-file-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:53:55.991Z",
+      "cases_introduced": [
+        "EXT4-ORPHAN-024"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:53:56.138Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-orphan-file-max-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:53:59.944Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:53:59.289Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:53:59.497Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:53:59.662Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:53:59.673Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:53:59.847Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:53:59.865Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:00.034Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:00.059Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:00.247Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:00.365Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-orphan-file-max-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-orphan-file-max",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:03.312Z",
+      "cases_introduced": [
+        "EXT4-ORPHAN-024"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:54:02.541Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:02.718Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:02.898Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-ORPHAN-024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:02.904Z",
+      "cases_introduced": [
+        "EXT4-ORPHAN-024"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:54:03.075Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:03.096Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:03.265Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:54:03.288Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:54:03.608Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

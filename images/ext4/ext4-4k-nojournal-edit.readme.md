@@ -1,0 +1,5 @@
+# ext4-4k-nojournal-edit
+
+**Facts** (generated from the build log and the tally): a 1 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, huge_file, large_file, metadata_csum, metadata_csum_seed, resize_inode, sparse_super; no journal.
+
+States a crash leaves on a volume that has no journal to replay, made by field edits on the unmounted image. Two directories have a second block mapped in their extent while i_size covers only one block (in one i_blocks is also at the old count, in the other it already counts the block). The superblock's last-orphan field names an unlinked inode with link count 0. A file's xattr block is still allocated but its inode no longer references it. One file's inode root is a depth-1 extent index whose leaf block (200) was never written; the view records the refused fiemap in that object's errors (EUCLEAN). Three files reference an xattr block whose header was damaged (magic zeroed, magic stale bytes, h_blocks 2); the view records the refused listxattr (EUCLEAN) per file.

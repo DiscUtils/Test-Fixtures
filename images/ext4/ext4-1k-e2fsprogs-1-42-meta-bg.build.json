@@ -1,0 +1,235 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-1k-e2fsprogs-1-42-meta-bg",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.42.4",
+      "pin": "v1.42.4 (git d6a3e41172ce)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T20:02:06.648Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "32M",
+        "$WORK/ext4-1k-e2fsprogs-1-42-meta-bg-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:06.649Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:06.716Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "MKE2FS_CONFIG=$TOOLS/e2fsprogs-1.42.4/etc/mke2fs.conf",
+        "$TOOLS/e2fsprogs-1.42.4/sbin/mkfs.ext4",
+        "-q",
+        "-F",
+        "-t",
+        "ext4",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-U",
+        "d84a1c07-5e93-4b2a-8f60-3a7c9e1b5d42",
+        "-E",
+        "resize=1200000",
+        "-L",
+        "metabg142",
+        "-O",
+        "meta_bg,^resize_inode",
+        "$WORK/ext4-1k-e2fsprogs-1-42-meta-bg-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:06.730Z",
+      "cases_introduced": [
+        "EXT4-BG-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:02:06.812Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-e2fsprogs-1-42-meta-bg-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:09.132Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:08.689Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:08.736Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:08.891Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:08.896Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:09.024Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:09.033Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:09.166Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:09.176Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:09.329Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:09.406Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-e2fsprogs-1-42-meta-bg-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-1k-e2fsprogs-1-42-meta-bg",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:11.620Z",
+      "cases_introduced": [
+        "EXT4-BG-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:02:11.202Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:11.249Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:11.414Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-BG-018"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:11.419Z",
+      "cases_introduced": [
+        "EXT4-BG-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T20:02:11.535Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:11.542Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:11.651Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T20:02:11.664Z"
+    },
+    {
+      "timestamp": "2026-12-13T20:02:11.848Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

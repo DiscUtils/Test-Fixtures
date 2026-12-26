@@ -1,0 +1,996 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-huge",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-14T07:40:36.014Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "40T",
+        "$WORK/ext4-4k-huge-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:36.015Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:36.142Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "1048576",
+        "-m",
+        "50",
+        "-U",
+        "d17e4b92-0a6c-4f35-8b29-e5c3a7f01d68",
+        "-E",
+        "hash_seed=6b9d2f04-73a1-4e58-bc0f-19e8d4a6c372,lazy_itable_init=1,lazy_journal_init=1",
+        "-L",
+        "huge",
+        "-O",
+        "64bit,extent,metadata_csum",
+        "$WORK/ext4-4k-huge-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:38.773Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-017",
+        "EXT4-BG-031",
+        "EXT4-EXTENTS-013",
+        "EXT4-EXTENTS-014",
+        "EXT4-JOURNAL-071",
+        "EXT4-SB-032",
+        "EXT4-SB-054",
+        "EXT4-XATTR-032",
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:38.960Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-huge-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "noinit_itable"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:42.318Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:41.189Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:41.502Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:41.674Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:41.686Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:41.875Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:41.920Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:42.104Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:42.177Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:42.629Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:42.768Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-huge-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "noinit_itable",
+        "--seed",
+        "ext4-4k-huge",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:58.698Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-017",
+        "EXT4-BG-031",
+        "EXT4-EXTENTS-013",
+        "EXT4-EXTENTS-014",
+        "EXT4-JOURNAL-071",
+        "EXT4-SB-032",
+        "EXT4-SB-042",
+        "EXT4-SB-054",
+        "EXT4-XATTR-032",
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:45.032Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:45.242Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:45.393Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-ALLOC-017",
+        "$MOUNT/cases/EXT4-BG-031",
+        "$MOUNT/cases/EXT4-JOURNAL-071",
+        "$MOUNT/cases/EXT4-SB-032",
+        "$MOUNT/cases/EXT4-SB-042",
+        "$MOUNT/cases/EXT4-SB-054",
+        "$MOUNT/cases/EXT4-EXTENTS-013",
+        "$MOUNT/cases/EXT4-EXTENTS-014",
+        "$MOUNT/cases/EXT4-XATTR-032",
+        "$MOUNT/cases/EXT4-XATTR-055"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:45.399Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-017",
+        "EXT4-BG-031",
+        "EXT4-JOURNAL-071",
+        "EXT4-SB-032",
+        "EXT4-SB-042",
+        "EXT4-SB-054",
+        "EXT4-EXTENTS-013",
+        "EXT4-EXTENTS-014",
+        "EXT4-XATTR-032",
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:45.559Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chattr",
+        "+T",
+        "$MOUNT/cases/EXT4-EXTENTS-013",
+        "$MOUNT/cases/EXT4-EXTENTS-014",
+        "$MOUNT/cases/EXT4-XATTR-032",
+        "$MOUNT/cases/EXT4-XATTR-055"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:45.563Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-013",
+        "EXT4-EXTENTS-014",
+        "EXT4-XATTR-032",
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:45.729Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p0",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p1",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p2",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p3",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p4",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p5",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p0",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p1",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p2",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p3",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p4",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p5",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p0",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p1",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p2",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p3",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p4",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p5",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p0",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p1",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p2",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p3",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p4",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p5"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:45.746Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-013",
+        "EXT4-EXTENTS-014",
+        "EXT4-XATTR-032",
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:45.895Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p0/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p0/subject",
+        "--size",
+        "65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:46.031Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:46.180Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p1/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p1/subject",
+        "--size",
+        "65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:46.312Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:46.460Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p2/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p2/subject",
+        "--size",
+        "65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:46.596Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:46.766Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p3/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p3/subject",
+        "--size",
+        "65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:46.897Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:47.053Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p4/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p4/subject",
+        "--size",
+        "65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:47.189Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:47.544Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-013/ext4-extents-013-p5/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-013/ext4-extents-013-p5/subject",
+        "--size",
+        "65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:47.952Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:48.420Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p0/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p0/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:48.759Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:49.199Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p1/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p1/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:49.483Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:49.875Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p2/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p2/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:50.189Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:50.616Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p3/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p3/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:50.967Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:51.415Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p4/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p4/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:51.760Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:52.194Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-EXTENTS-014/ext4-extents-014-p5/subject",
+        "--seed",
+        "ext4-4k-huge",
+        "--identity",
+        "/cases/EXT4-EXTENTS-014/ext4-extents-014-p5/subject",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:52.497Z",
+      "cases_introduced": [
+        "EXT4-EXTENTS-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:52.983Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p0/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:52.994Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:53.199Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p0-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p0/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:53.206Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:53.428Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p1/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:53.433Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:53.668Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p1-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p1/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:53.673Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:53.849Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p2/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:53.854Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:54.022Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p2-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p2/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:54.026Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:54.245Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p3/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:54.249Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:54.463Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p3-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p3/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:54.467Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:54.655Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p4/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:54.661Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:54.864Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p4-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p4/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:54.868Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:55.032Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p5/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:55.038Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:55.233Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-032-p5-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-032/ext4-xattr-032-p5/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:55.238Z",
+      "cases_introduced": [
+        "EXT4-XATTR-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:55.416Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p0/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:55.420Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:55.605Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p0-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p0/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:55.611Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:55.807Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p1/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:55.812Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:56.012Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p1-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p1/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:56.018Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:56.191Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p2/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:56.195Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:56.412Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p2-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p2/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:56.419Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:56.634Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p3/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:56.639Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:56.824Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p3-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p3/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:56.829Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:56.994Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p4/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:56.999Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:57.187Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p4-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p4/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:57.192Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:57.385Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p5/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:57.389Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:57.598Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.big",
+        "-v",
+        "ext4-xattr-055-p5-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/EXT4-XATTR-055/ext4-xattr-055-p5/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:57.603Z",
+      "cases_introduced": [
+        "EXT4-XATTR-055"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T07:40:57.802Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:57.889Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:58.109Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:58.132Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:58.311Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T07:40:58.502Z"
+    },
+    {
+      "timestamp": "2026-12-14T07:40:58.983Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

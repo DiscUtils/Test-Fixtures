@@ -1,0 +1,521 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-convert-features-off",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.45.6",
+      "pin": "v1.45.6 (git 29d22c467547)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T15:46:51.683Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-convert-features-off-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:51.685Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:51.803Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "MKE2FS_CONFIG=$TOOLS/e2fsprogs-1.45.6/etc/mke2fs.conf",
+        "$TOOLS/e2fsprogs-1.45.6/sbin/mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-U",
+        "5dfcc02b-2fa6-5c5e-8c6a-82a97549be8e",
+        "-E",
+        "hash_seed=915cf286-34fe-5233-88ac-4f05cc5c4cce",
+        "-L",
+        "featoff",
+        "-O",
+        "^metadata_csum",
+        "$WORK/ext4-4k-convert-features-off-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:51.820Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:51.920Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-convert-features-off-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "--writer",
+        "e2fsprogs=1.45.6",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:55.482Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:54.471Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:54.722Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:54.768Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:55.097Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:55.109Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:55.329Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:55.346Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:55.545Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:55.566Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:55.704Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:55.786Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-convert-features-off-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "--writer",
+        "e2fsprogs=1.45.6",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-convert-features-off",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:01.127Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-018",
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:46:58.314Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:58.551Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:58.601Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:46:58.834Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-CONVERT-018/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:58.843Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:46:59.061Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/EXT4-CONVERT-018/subject",
+        "--count",
+        "200",
+        "--seed",
+        "ext4-4k-convert-features-off",
+        "--identity-root",
+        "/cases/EXT4-CONVERT-018/subject",
+        "--name-len",
+        "40",
+        "--size",
+        "40"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:59.274Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:46:59.479Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-CONVERT-019/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:59.484Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:46:59.683Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-CONVERT-019/subject/a",
+        "--seed",
+        "ext4-4k-convert-features-off",
+        "--identity",
+        "/cases/EXT4-CONVERT-019/subject/a",
+        "--size",
+        "101"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:46:59.859Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:47:00.074Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "-s",
+        "target-of-b",
+        "$MOUNT/cases/EXT4-CONVERT-019/subject/b"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:00.078Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:47:00.275Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkfifo",
+        "$MOUNT/cases/EXT4-CONVERT-019/subject/c"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:00.282Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:47:00.471Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-CONVERT-019/subject/d",
+        "--seed",
+        "ext4-4k-convert-features-off",
+        "--identity",
+        "/cases/EXT4-CONVERT-019/subject/d",
+        "--size",
+        "202"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:00.642Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:47:00.836Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:00.892Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:47:01.089Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:01.109Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:47:01.376Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T15:47:01.455Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/e2fsprogs-1.45.6/sbin/e2fsck",
+        "-f",
+        "-y",
+        "$WORK/ext4-4k-convert-features-off-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:01.484Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:47:01.576Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/e2fsprogs-1.45.6/sbin/tune2fs",
+        "-O",
+        "^dir_index,^filetype",
+        "$WORK/ext4-4k-convert-features-off-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:01.593Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-018",
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:47:01.700Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: $TOOLS/e2fsprogs-1.45.6/sbin/e2fsck -f -y $WORK/ext4-4k-convert-features-off-img0.dd; $TOOLS/e2fsprogs-1.45.6/sbin/tune2fs -O ^dir_index,^filetype $WORK/ext4-4k-convert-features-off-img0.dd",
+      "cases_introduced": [
+        "EXT4-CONVERT-018",
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:47:01.778Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-convert-features-off-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "--writer",
+        "e2fsprogs=1.45.6",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-convert-features-off",
+        "--file",
+        "$WORK/steps-2.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:05.390Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:47:04.479Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T15:47:04.681Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:04.743Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:47:04.928Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mv",
+        "-fT",
+        "$MOUNT/cases/EXT4-CONVERT-019/subject/a",
+        "$MOUNT/cases/EXT4-CONVERT-019/subject/b"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:04.941Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:47:05.115Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mv",
+        "-fT",
+        "$MOUNT/cases/EXT4-CONVERT-019/subject/d",
+        "$MOUNT/cases/EXT4-CONVERT-019/subject/c"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:05.123Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:47:05.283Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:05.300Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:47:05.482Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:47:05.500Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:47:05.637Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 2): linux 7.3.0; 1 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "680d50535acb4747bfb06eb0efdc0505f0cbb2d40adffe9acd429881d7ccadfe"
+}

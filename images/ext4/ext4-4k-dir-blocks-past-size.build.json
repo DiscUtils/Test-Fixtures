@@ -1,0 +1,305 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-dir-blocks-past-size",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T12:53:24.669Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1M",
+        "$WORK/ext4-4k-dir-blocks-past-size-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:24.670Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:24.775Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "5a0f9ec1-f525-51d0-86d0-9d3e474ae981",
+        "-E",
+        "hash_seed=9c132c30-0e75-568c-84b2-7c7476041aaa",
+        "-L",
+        "pastsize",
+        "-O",
+        "^has_journal,^dir_index",
+        "$WORK/ext4-4k-dir-blocks-past-size-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:24.794Z",
+      "cases_introduced": [
+        "EXT4-DIR-030"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:53:24.899Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-dir-blocks-past-size-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:28.697Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:27.565Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:27.808Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:27.870Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:28.137Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:28.146Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:28.394Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:28.401Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:28.627Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:28.640Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:28.924Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:29.020Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-dir-blocks-past-size-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-dir-blocks-past-size",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:33.041Z",
+      "cases_introduced": [
+        "EXT4-DIR-030"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:53:31.782Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:32.019Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:32.075Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:32.306Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-DIR-030/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:32.315Z",
+      "cases_introduced": [
+        "EXT4-DIR-030"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:53:32.577Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/EXT4-DIR-030/subject",
+        "--count",
+        "50",
+        "--seed",
+        "ext4-4k-dir-blocks-past-size",
+        "--size",
+        "100",
+        "--name-len",
+        "200",
+        "--prefix",
+        "n",
+        "--identity-root",
+        "/cases/EXT4-DIR-030/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:32.783Z",
+      "cases_introduced": [
+        "EXT4-DIR-030"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:53:32.984Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:32.997Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:33.212Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:33.227Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:33.265Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:53:33.342Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-R",
+        "sif /cases/EXT4-DIR-030/subject size 8192",
+        "$WORK/ext4-4k-dir-blocks-past-size-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:53:33.346Z",
+      "cases_introduced": [
+        "EXT4-DIR-030"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:53:33.466Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -R sif /cases/EXT4-DIR-030/subject size 8192 $WORK/ext4-4k-dir-blocks-past-size-img0.dd",
+      "cases_introduced": [
+        "EXT4-DIR-030"
+      ]
+    }
+  ],
+  "design": "a241ba8bf2f5ae1dab8b956012ca3f3172469b2750da53242c1d42a3ccf95110"
+}

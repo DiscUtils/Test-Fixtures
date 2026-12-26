@@ -1,0 +1,234 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-no-resize-inode",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T18:06:07.984Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-no-resize-inode-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:07.989Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:08.213Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "^resize_inode",
+        "-U",
+        "6d748596-dddd-4eee-97ff-8091a2b3c4dd",
+        "-E",
+        "hash_seed=7e8596a7-eeee-4fff-8800-91a2b3c4d5ee",
+        "-L",
+        "noresizeinode",
+        "$WORK/ext4-4k-no-resize-inode-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:08.242Z",
+      "cases_introduced": [
+        "EXT4-RESIZE-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T18:06:08.519Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-resize-inode-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:14.280Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:13.318Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:13.381Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:13.769Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:13.784Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:14.050Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:14.075Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:14.332Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:14.352Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:14.667Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:14.821Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-resize-inode-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-no-resize-inode",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:20.567Z",
+      "cases_introduced": [
+        "EXT4-RESIZE-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T18:06:18.764Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:18.909Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:19.472Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-RESIZE-002"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:19.496Z",
+      "cases_introduced": [
+        "EXT4-RESIZE-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T18:06:20.064Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:20.125Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:20.668Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T18:06:20.700Z"
+    },
+    {
+      "timestamp": "2026-12-13T18:06:20.903Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

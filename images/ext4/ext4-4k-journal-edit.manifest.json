@@ -1,0 +1,147 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-journal-edit",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-journal-edit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "4d082e37b9e19b916eb4c4561fa66b84e82db40699cb842fc2b18f4601fd3b34",
+      "published": {
+        "path": "ext4-3/ext4-4k-journal-edit-img0.vhdx.zst",
+        "bytes": 2567,
+        "sha256": "4d4c8209b12c0b60c1839126d23c8d7a19edd410207bb0864a91caabbf631649"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-journal-edit.view.jsonl",
+      "bytes": 7115,
+      "sha256": "98e44be83a8722cb7e338c2d6c83253cffa616cd56a576c179cfca64e6fa0735",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-3/ext4-4k-journal-edit.view.jsonl.zst",
+        "bytes": 934,
+        "sha256": "806050d60657335d8e3c8434fbb2fa059a0592d851c0ac5ca66c1be0f70a6b55"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-journal-edit.dump.txt",
+      "bytes": 8345,
+      "sha256": "7601a825dd23a851add1c74a0f434cade7712a83df9f8b24f9c6ee5e40370306",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-3/ext4-4k-journal-edit.dump.txt.zst",
+        "bytes": 1803,
+        "sha256": "dc8958f01d158c3dfe626c8cd0be1daf91578fa98a6a55417faa7923d0f6ab88"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-journal-edit.tally.json",
+      "bytes": 32477,
+      "sha256": "0796aebf228e62efad0f5a56387f3bc5936804c10ddf5fbaaf457f0a889b0a2f",
+      "published": {
+        "path": "ext4-3/ext4-4k-journal-edit.tally.json.zst",
+        "bytes": 3307,
+        "sha256": "da46d85c07fbfc4d987779107035f22877e2e7ba4bccb1e6c6940a51aeb0fbd9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-JOURNAL-069",
+        "volume": true,
+        "form": "Journal file longer than the journal superblock's s_maxlen: the log uses only the first s_maxlen blocks and the rest of the file is unused",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-072",
+        "volume": true,
+        "form": "Journal superblock (version 2) with an unknown bit set in s_feature_compat",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-094",
+        "volume": true,
+        "holds": "ext4:sb.feature.has_journal & ext4:inode.number=8 & ext4:extent.unwritten",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that takes the journal's unwritten extent as zeros and silently goes on as if the log were empty would miss a log that needs replay. A reader that takes ee_len without removing 32768 gets a wrong extent length.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-099",
+        "volume": true,
+        "form": "Version 2 journal superblock whose unused or reserved fields (s_dynsuper, s_max_transaction, s_max_trans_data, s_padding2, s_padding) are non-zero, read as a...",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses the volume or fails an object because an unused journal superblock field (s_dynsuper, s_max_transaction, s_max_trans_data, s_padding2, s_padding) is non-zero. journal_check_superblock and e2fsck_journal_load never test these fields; they only enter the superblock checksum as plain bytes.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-JOURNAL-101",
+        "volume": true,
+        "form": "Clean journal whose superblock s_head lies outside the log (not zero, below s_first or at or past s_maxlen)",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,356 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-1k-quota-tail-block",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-14T16:14:04.577Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1M",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:04.578Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:04.692Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-O",
+        "quota",
+        "-U",
+        "4c9b3115-83fa-5dd7-980e-41ce9b16c79f",
+        "-E",
+        "hash_seed=888772d8-e52d-53e0-9270-7cca6b3caae2",
+        "-L",
+        "quota-tail",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:04.715Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-037",
+        "EXT4-QUOTA-041"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T16:14:04.807Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "size 1M too small (Filesystem features 'ext_attr resize_inode dir_index filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize quota metadata_csum' where the reference has 'has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize quota metadata_csum'); retrying at 2M"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:04.868Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "2M",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:04.868Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:04.947Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-O",
+        "quota",
+        "-U",
+        "4c9b3115-83fa-5dd7-980e-41ce9b16c79f",
+        "-E",
+        "hash_seed=888772d8-e52d-53e0-9270-7cca6b3caae2",
+        "-L",
+        "quota-tail",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:04.967Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-037",
+        "EXT4-QUOTA-041"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T16:14:05.062Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:07.611Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:07.104Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:07.149Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:07.291Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:07.299Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:07.454Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:07.472Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:07.623Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:07.644Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:07.802Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:07.941Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-1k-quota-tail-block",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:10.568Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:09.943Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:09.988Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:10.140Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-QUOTA-037",
+        "$MOUNT/cases/EXT4-QUOTA-041"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:10.151Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:10.301Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:10.316Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:10.463Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:10.485Z"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:10.792Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-14T16:14:10.881Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-R",
+        "fallocate <3> 6 6",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:10.896Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-037"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T16:14:10.959Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-R",
+        "set_inode_field <3> size 7168",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:10.962Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-037"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T16:14:11.048Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-R",
+        "zap_block -f <3> -o 24 -l 7 -p 0xff 5",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:11.054Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-041"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T16:14:11.194Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-R",
+        "zap_block -f <3> -o 31 -l 1 -p 0x7f 5",
+        "$WORK/ext4-1k-quota-tail-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-14T16:14:11.198Z",
+      "cases_introduced": [
+        "EXT4-QUOTA-041"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T16:14:11.302Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -R fallocate <3> 6 6 $WORK/ext4-1k-quota-tail-block-img0.dd; debugfs -w -R set_inode_field <3> size 7168 $WORK/ext4-1k-quota-tail-block-img0.dd; debugfs -w -R zap_block -f <3> -o 24 -l 7 -p 0xff 5 $WORK/ext4-1k-quota-tail-block-img0.dd; debugfs -w -R zap_block -f <3> -o 31 -l 1 -p 0x7f 5 $WORK/ext4-1k-quota-tail-block-img0.dd",
+      "cases_introduced": [
+        "EXT4-QUOTA-037",
+        "EXT4-QUOTA-041"
+      ]
+    }
+  ]
+}

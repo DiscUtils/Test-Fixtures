@@ -1,0 +1,358 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-1k-convert-csum",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-26T03:32:34.679Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-1k-convert-csum-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:34.679Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:34.776Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-N",
+        "2048",
+        "-O",
+        "has_journal,^orphan_file,dir_index,^metadata_csum,^metadata_csum_seed",
+        "-U",
+        "35407ee1-3e35-5160-8c0b-1ab86bda5657",
+        "-E",
+        "hash_seed=c1d9e472-6b05-4a38-8f2e-73a5b0c9d148",
+        "-L",
+        "convcsum1k",
+        "$WORK/ext4-1k-convert-csum-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:34.790Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:32:34.891Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-convert-csum-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:46.934Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:39.620Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:40.183Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:40.260Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:40.829Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:40.886Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:41.443Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:41.499Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:42.071Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:42.146Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:47.176Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:47.243Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-convert-csum-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-1k-convert-csum",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:59.770Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:32:52.711Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:53.256Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:53.332Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:53.891Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-CONVERT-013/subject",
+        "$MOUNT/cases/EXT4-CONVERT-013/node"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:53.946Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:32:54.499Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-CONVERT-013/a-readable-empty-file",
+        "$MOUNT/cases/EXT4-CONVERT-013/subject/target",
+        "$MOUNT/cases/EXT4-CONVERT-013/node/target"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:54.542Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:32:55.170Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/EXT4-CONVERT-013/subject",
+        "--count",
+        "250",
+        "--name-len",
+        "255",
+        "--prefix",
+        "n",
+        "--seed",
+        "ext4-1k-convert-csum",
+        "--identity-root",
+        "/cases/EXT4-CONVERT-013/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:55.958Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:32:56.587Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/EXT4-CONVERT-013/node",
+        "--count",
+        "254",
+        "--name-len",
+        "255",
+        "--prefix",
+        "n",
+        "--seed",
+        "ext4-1k-convert-csum",
+        "--identity-root",
+        "/cases/EXT4-CONVERT-013/node"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:57.231Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:32:57.814Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:57.871Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:58.510Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:32:58.590Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:32:59.950Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-26T03:33:00.024Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "e2fsck",
+        "-f",
+        "-y",
+        "$WORK/ext4-1k-convert-csum-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:33:00.046Z"
+    },
+    {
+      "timestamp": "2026-12-26T03:33:00.138Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-O",
+        "metadata_csum",
+        "$WORK/ext4-1k-convert-csum-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T03:33:00.150Z",
+      "cases_introduced": [
+        "EXT4-CONVERT-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T03:33:00.265Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: e2fsck -f -y $WORK/ext4-1k-convert-csum-img0.dd; tune2fs -O metadata_csum $WORK/ext4-1k-convert-csum-img0.dd",
+      "cases_introduced": [
+        "EXT4-CONVERT-013"
+      ]
+    }
+  ],
+  "design": "a81407ea3bd00bc4d8f90bcbcc874c1c0b006fac0fe12695c3250922ad380fa1"
+}

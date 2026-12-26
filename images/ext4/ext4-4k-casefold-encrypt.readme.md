@@ -1,0 +1,5 @@
+# ext4-4k-casefold-encrypt
+
+**Facts** (generated from the build log and the tally): a 24 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, casefold, dir_index, dir_nlink, encrypt, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, large_file, metadata_csum, metadata_csum_seed, orphan_file, resize_inode, sparse_super; a journal of 1024 blocks.
+
+Five directories under `/cases` carry both the casefold flag and a v2 encryption policy (v1 is refused on a casefolded directory): a short one, a 400-name one that the driver turned into an htree (root hash version 6, the stored-hash form), one holding a 255-byte name beside a short one, one of short names with 16-byte ciphertext, and one of 6500 255-byte names whose index has two levels. The names are read without the key here; the `-unlocked` twin shares this image and reads them with it. The aimed cases (EXT4-CASEFOLD-009, -010, -014, -017 and EXT4-HTREE-014) all held in the tally; EXT4-HTREE-015 (the e2fsck -D form) is not on this image, since -D would rewrite the driver's node form.

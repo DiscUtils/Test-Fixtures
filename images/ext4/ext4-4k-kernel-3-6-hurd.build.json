@@ -1,0 +1,279 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-kernel-3-6-hurd",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "3.6.0",
+      "pin": "v3.6 (kernel.org git a0d271cbfed1, debian-jessie gcc 4.9.2)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-13T17:50:59.013Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1M",
+        "$WORK/ext4-4k-kernel-3-6-hurd-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:50:59.014Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:50:59.102Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-t",
+        "ext4",
+        "-o",
+        "hurd",
+        "-b",
+        "4096",
+        "-I",
+        "128",
+        "-U",
+        "4f2d8b16-a3c9-4e75-9d0b-6e1a7c3f5b28",
+        "-E",
+        "hash_seed=e7b3a915-4c2d-4f68-b1e0-9a5c3d7f2e84",
+        "-L",
+        "kernel36hurd",
+        "-O",
+        "^64bit,^has_journal",
+        "$WORK/ext4-4k-kernel-3-6-hurd-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:50:59.120Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:50:59.201Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "3.6",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-kernel-3-6-hurd-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "prepare",
+        "--opts",
+        "i_version"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:09.310Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:02.572Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "i_version",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:02.677Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:03.234Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:03.252Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:03.796Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:03.827Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:04.502Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:04.549Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:10.336Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 3.6.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:10.719Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "3.6",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-kernel-3-6-hurd-img0.dd",
+        "--",
+        "python3",
+        "$REPO/.claude/skills/corpus-ext4/scripts/vmjob.py",
+        "steps",
+        "--opts",
+        "i_version",
+        "--seed",
+        "ext4-4k-kernel-3-6-hurd",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:21.830Z",
+      "cases_introduced": [
+        "EXT4-HURD-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:15.124Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "i_version",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:15.207Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:15.687Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-002"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:15.707Z",
+      "cases_introduced": [
+        "EXT4-HURD-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:16.184Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-HURD-002/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:16.203Z",
+      "cases_introduced": [
+        "EXT4-HURD-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:16.891Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chmod",
+        "600",
+        "$MOUNT/cases/EXT4-HURD-002/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:16.906Z",
+      "cases_introduced": [
+        "EXT4-HURD-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:17.454Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:17.480Z",
+      "cases_introduced": [
+        "EXT4-HURD-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-13T17:51:18.140Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:18.177Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:18.573Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-13T17:51:18.600Z"
+    },
+    {
+      "timestamp": "2026-12-13T17:51:22.786Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 3.6.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ]
+}

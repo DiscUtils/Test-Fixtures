@@ -1,0 +1,318 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-hurd-translator-block",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T15:54:49.737Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-hurd-translator-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:49.738Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:49.850Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "128",
+        "-i",
+        "16384",
+        "-U",
+        "2af6b212-002e-57fe-b1ad-5e15a387d4c3",
+        "-E",
+        "hash_seed=c7381ad0-13e0-52b4-b328-a86c1be60882",
+        "-L",
+        "hurdtrans",
+        "-o",
+        "hurd",
+        "-O",
+        "^64bit,^has_journal",
+        "$WORK/ext4-4k-hurd-translator-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:49.865Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:49.966Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-hurd-translator-block-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        "user_xattr"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:52.866Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:52.115Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:52.277Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "user_xattr",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:52.313Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:52.477Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:52.482Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:52.631Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:52.636Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:52.791Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:52.804Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:53.073Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:53.157Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-hurd-translator-block-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "user_xattr",
+        "--seed",
+        "ext4-4k-hurd-translator-block",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:56.433Z",
+      "cases_introduced": [
+        "EXT4-HURD-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:54:55.357Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:55.530Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "user_xattr",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:55.565Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:55.727Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-HURD-013"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:55.732Z",
+      "cases_introduced": [
+        "EXT4-HURD-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:54:55.884Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-HURD-013/subject",
+        "--seed",
+        "ext4-4k-hurd-translator-block",
+        "--identity",
+        "/cases/EXT4-HURD-013/subject",
+        "--size",
+        "100"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:56.038Z",
+      "cases_introduced": [
+        "EXT4-HURD-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:54:56.217Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:56.227Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:56.402Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:56.412Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:56.642Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T15:54:56.710Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-hurd-translator-block.translator-block-1500-given-to-the-subject.debugfs",
+        "$WORK/ext4-4k-hurd-translator-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:54:56.716Z",
+      "cases_introduced": [
+        "EXT4-HURD-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:54:56.823Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "e2fsck",
+        "-f",
+        "-y",
+        "$WORK/ext4-4k-hurd-translator-block-img0.dd"
+      ],
+      "exit": 1,
+      "ended": "2026-12-24T15:54:56.844Z",
+      "cases_introduced": [
+        "EXT4-HURD-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:54:56.941Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-4k-hurd-translator-block.translator-block-1500-given-to-the-subject.debugfs $WORK/ext4-4k-hurd-translator-block-img0.dd; e2fsck -f -y $WORK/ext4-4k-hurd-translator-block-img0.dd",
+      "cases_introduced": [
+        "EXT4-HURD-013"
+      ]
+    }
+  ],
+  "design": "254c67ec250ced1ee3d4d6fab097b55c50d5e01a168aee5cf30e21ad1c54ca39"
+}

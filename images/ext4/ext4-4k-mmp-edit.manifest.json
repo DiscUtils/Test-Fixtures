@@ -1,0 +1,155 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-mmp-edit",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-mmp-edit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "ced3314cbf60ec0e54bce54964ff47c06fd31c021982d52c39f5b9aaa349dbcf",
+      "published": {
+        "path": "ext4-3/ext4-4k-mmp-edit-img0.vhdx.zst",
+        "bytes": 2781,
+        "sha256": "a4a6c222b642a0d80c7317bb968aac3b79d0b92c708ff754be810adaeb3459ba"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-mmp-edit.view.jsonl",
+      "bytes": 7861,
+      "sha256": "b93aa3a53bf2aae70548351a410ea32d67d52803e90fa48bd8f2ee616815c870",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-3/ext4-4k-mmp-edit.view.jsonl.zst",
+        "bytes": 939,
+        "sha256": "0fd9d59b93d13fd6cc6ccf4d68351e65f47a40e7a26c7a5c3d42d2b4d559a995"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-mmp-edit.dump.txt",
+      "bytes": 9295,
+      "sha256": "22d47c816c5a9e9461ea3fad8bfea03f43e22ee5283cec09cc6f0850b9645624",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-3/ext4-4k-mmp-edit.dump.txt.zst",
+        "bytes": 1911,
+        "sha256": "aefea7a0a307ab9c596234e471418b7beceab7685e4a495b951baa9e8794229c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-mmp-edit.tally.json",
+      "bytes": 34003,
+      "sha256": "3a0e3294b82fec927b090e1274cd6c988ba45a19f18ebf8e620968064f82e5e8",
+      "published": {
+        "path": "ext4-3/ext4-4k-mmp-edit.tally.json.zst",
+        "bytes": 3387,
+        "sha256": "99244c2b6f6db047ac5580fbbc7b8b0312b42df7ed4883fb6abaae0fe978ca89"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-MMP-015",
+        "volume": true,
+        "holds": "ext4:sb.feature.mmp & ext4:sb.mmp_update_interval=0",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-MMP-018",
+        "volume": true,
+        "form": "mmp feature set with s_mmp_block at the last block of the volume (s_blocks_count - 1), the highest block the range test accepts",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-MMP-019",
+        "volume": true,
+        "holds": "ext4:sb.feature.mmp & ext4:mmp.check_interval<5",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-MMP-022",
+        "volume": true,
+        "form": "mmp_nodename filled to its 64 bytes with no terminating NUL (host name of 64 characters or more, truncated by gethostname or by the kernel's 64-byte memcpy o...",
+        "result": "reads-as-valid",
+        "mistake": "The kernel prints it with a bounded %.*s and e2fsprogs with EXT2_LEN_STR, so a reader that treats it as a C string overruns into mmp_bdevname",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-MMP-023",
+        "volume": true,
+        "holds": "ext4:sb.feature.mmp & ext4:mmp.sequence=e24d4d4f",
+        "result": "reads-as-valid",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-MMP-027",
+        "volume": true,
+        "form": "MMP block whose unused bytes (mmp_pad1, mmp_pad2, mmp_checksum on a volume without metadata_csum, and every byte after the 1024-byte mmp_struct in a larger b...",
+        "result": "reads-as-valid",
+        "mistake": "Breaks this: read_mmp_block and ext2fs_mmp_read test the magic and the checksum only, kmmpd rewrites only the fields it owns so the pad bytes survive, and no program reads the pads, so a reader must ignore them (with the checksum recomputed on a metadata_csum volume)",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,530 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-1k-journal-revoke-visible",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T12:25:33.412Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1M",
+        "$WORK/ext4-1k-journal-revoke-visible-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:33.413Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:33.519Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "7c1e5a20-0001-4b7e-9a51-000000000001",
+        "-E",
+        "hash_seed=7c1e5a20-0001-4b7e-9a51-000000000002",
+        "-L",
+        "jrevoke",
+        "-O",
+        "has_journal,^metadata_csum,^64bit,^extent",
+        "$WORK/ext4-1k-journal-revoke-visible-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:33.532Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-102",
+        "EXT4-JOURNAL-103",
+        "EXT4-JOURNAL-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:33.659Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "size 1M too small (Filesystem features 'ext_attr resize_inode dir_index filetype flex_bg sparse_super large_file huge_file dir_nlink extra_isize' where the reference has 'has_journal ext_attr resize_inode dir_index orphan_file filetype flex_bg sparse_super large_file huge_file dir_nlink extra_isize'); retrying at 2M"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:33.732Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "2M",
+        "$WORK/ext4-1k-journal-revoke-visible-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:33.733Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:33.862Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "7c1e5a20-0001-4b7e-9a51-000000000001",
+        "-E",
+        "hash_seed=7c1e5a20-0001-4b7e-9a51-000000000002",
+        "-L",
+        "jrevoke",
+        "-O",
+        "has_journal,^metadata_csum,^64bit,^extent",
+        "$WORK/ext4-1k-journal-revoke-visible-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:33.890Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-102",
+        "EXT4-JOURNAL-103",
+        "EXT4-JOURNAL-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:34.010Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-journal-revoke-visible-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        "commit=600"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:38.978Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:36.528Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:36.744Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:36.808Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:37.153Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:37.163Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:37.365Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:37.383Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:37.584Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:37.610Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:39.192Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:39.284Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-journal-revoke-visible-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "commit=600",
+        "--seed",
+        "ext4-1k-journal-revoke-visible",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:45.935Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-102",
+        "EXT4-JOURNAL-103",
+        "EXT4-JOURNAL-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:41.961Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:42.162Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:42.233Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:42.422Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-102"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:42.431Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-102"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:42.635Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-104"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:42.641Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:42.829Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-103"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:42.835Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:43.029Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-102/a",
+        "--seed",
+        "ext4-1k-journal-revoke-visible",
+        "--identity",
+        "/cases/EXT4-JOURNAL-102/a",
+        "--size",
+        "1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:43.226Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-102"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:43.432Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-102/b",
+        "--seed",
+        "ext4-1k-journal-revoke-visible",
+        "--identity",
+        "/cases/EXT4-JOURNAL-102/b",
+        "--size",
+        "1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:43.638Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-102"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:43.852Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-104/c",
+        "--seed",
+        "ext4-1k-journal-revoke-visible",
+        "--identity",
+        "/cases/EXT4-JOURNAL-104/c",
+        "--size",
+        "1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:44.036Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:44.241Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-104/d",
+        "--seed",
+        "ext4-1k-journal-revoke-visible",
+        "--identity",
+        "/cases/EXT4-JOURNAL-104/d",
+        "--size",
+        "1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:44.433Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:44.689Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-103/e",
+        "--seed",
+        "ext4-1k-journal-revoke-visible",
+        "--identity",
+        "/cases/EXT4-JOURNAL-103/e",
+        "--size",
+        "1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:44.887Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:45.102Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-103/f",
+        "--seed",
+        "ext4-1k-journal-revoke-visible",
+        "--identity",
+        "/cases/EXT4-JOURNAL-103/f",
+        "--size",
+        "1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:45.295Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-103"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:45.498Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:45.515Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:45.748Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:45.759Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:45.960Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:45.977Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:46.138Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:46.206Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-1k-journal-revoke-visible.log-a-c-d-e-f-and-revoke-b.debugfs",
+        "$WORK/ext4-1k-journal-revoke-visible-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:46.227Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:25:46.331Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-1k-journal-revoke-visible.log-b-and-revoke-a.debugfs",
+        "$WORK/ext4-1k-journal-revoke-visible-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:25:46.342Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-102",
+        "EXT4-JOURNAL-103",
+        "EXT4-JOURNAL-104"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:25:46.439Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-1k-journal-revoke-visible.log-a-c-d-e-f-and-revoke-b.debugfs $WORK/ext4-1k-journal-revoke-visible-img0.dd; debugfs -w -f catalog/ext4/designs/ext4-1k-journal-revoke-visible.log-b-and-revoke-a.debugfs $WORK/ext4-1k-journal-revoke-visible-img0.dd",
+      "cases_introduced": [
+        "EXT4-JOURNAL-102",
+        "EXT4-JOURNAL-103",
+        "EXT4-JOURNAL-104"
+      ]
+    }
+  ],
+  "design": "aef2a0a1517969598b631c106b142c30ed953d7193104fda932c1894d6591fe8"
+}

@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-extent-max-unwritten",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-extent-max-unwritten-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "d31ff30943a1d636156892de2f7a8ef5b10c8f5c06ad43636367d8a02797832a",
+      "published": {
+        "path": "ext4-4/ext4-4k-extent-max-unwritten-img0.vhdx.zst",
+        "bytes": 2454,
+        "sha256": "47349799c2029ae16da823bb9302093db424730f86637ae10c77b30bb02dc3ac"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-extent-max-unwritten.view.jsonl",
+      "bytes": 6646,
+      "sha256": "ef146cc03d599373e15bd767d759ae378ab4bc4f7e1267f3589793fe815c09a1",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-4k-extent-max-unwritten.view.jsonl.zst",
+        "bytes": 1108,
+        "sha256": "372c7943929d877ae1bc69d38a074326239905fb6c28bfa9cadaf268a6ea020e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-extent-max-unwritten.dump.txt",
+      "bytes": 8692,
+      "sha256": "d2e6c1898081435cb81ca557fccd2a2872398f860fbf8a41924e4b39044eac7a",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-4k-extent-max-unwritten.dump.txt.zst",
+        "bytes": 2059,
+        "sha256": "154dc3c5b571fbe8fedb4ce7e26d154d7cdad94c8fe60efed9e439a6e7cd5979"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-extent-max-unwritten.tally.json",
+      "bytes": 29729,
+      "sha256": "3be2010c750c25f468afdf2d9885acff56adb35248272bf60722fdc813f1b709",
+      "published": {
+        "path": "ext4-4/ext4-4k-extent-max-unwritten.tally.json.zst",
+        "bytes": 3342,
+        "sha256": "f5a64f90534a72aa44241456085d31202eea960c0a7dba39e39abbd40d0fc221"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-EXTENTS-018",
+        "paths": [
+          "/cases/EXT4-EXTENTS-018"
+        ],
+        "holds": "ext4:inode.type=file & ext4:extent.unwritten",
+        "result": "reads-as-valid",
+        "mistake": "A reader that takes ee_len 0xFFFF as a length of 65535 written blocks, or that does not know the unwritten flag, returns the old bytes 5a in blocks 0, 16384 and 32766 where a right one returns zeros.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-EXTENTS-019",
+        "paths": [
+          "/cases/EXT4-EXTENTS-019"
+        ],
+        "holds": "ext4:inode.type=file & ext4:extent.unwritten & ext4:extent.leaves>=2",
+        "result": "reads-as-valid",
+        "mistake": "A reader that does not know the unwritten flag of the two extents (0xFFFF and 0x8001) returns the old bytes 5a in blocks 0, 16384, 32766 and 32767; one that reads the first extent only gives the last block no place.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

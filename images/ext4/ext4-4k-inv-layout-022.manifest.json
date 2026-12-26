@@ -1,0 +1,114 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-inv-layout-022",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-inv-layout-022-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "89c4e0a0971d2323322c8b93bd1ab8d3c49dad760b646a5fd4105f31cc546fc4",
+      "published": {
+        "path": "ext4-2/ext4-4k-inv-layout-022-img0.vhdx.zst",
+        "bytes": 22495,
+        "sha256": "bf1bdbbfbf47057ee406af41849e278008c2ae2a17abf89064d5de2d25eaf38f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-inv-layout-022.view.jsonl",
+      "bytes": 4894,
+      "sha256": "fe2bbc6ca42fd45a5c8e65c71648118f8c080624bf8775bcdad454180104d2e4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-2/ext4-4k-inv-layout-022.view.jsonl.zst",
+        "bytes": 1003,
+        "sha256": "c1cd1b31686c83e8f812ce6dc8a85c0935f2fa69c655927d20c316779a79a074"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-inv-layout-022.dump.txt",
+      "bytes": 6235,
+      "sha256": "b9f91dac50fc69952e29dc82460d7d11facffc5354058443c97c19ec69a79cc5",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-2/ext4-4k-inv-layout-022.dump.txt.zst",
+        "bytes": 1763,
+        "sha256": "77fb1cfc057f56eea4dcd14419b77fabc1378794a324737775361b1947cd44ec"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-inv-layout-022.tally.json",
+      "bytes": 27223,
+      "sha256": "3e28efd8acd9ff5ac84fc06c6b016b69046f037a16cbdd15197d4c2041932f50",
+      "published": {
+        "path": "ext4-2/ext4-4k-inv-layout-022.tally.json.zst",
+        "bytes": 3214,
+        "sha256": "2c274f097a6a60cebf8105d0f8efe66959fe46ed5a95c7ba864f228dc7541776"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-INV-LAYOUT-022",
+        "paths": [
+          "/cases/EXT4-INV-LAYOUT-022"
+        ],
+        "edit": "on a volume made with lazy_itable_init=1 (group 0 has neither INODE_UNINIT nor ITABLE_ZEROED): group 0's bg_itable_unused set to 2047 (s_inodes_per_group - 1, so inodes 2 to 10 lie in the uninitialised part), checksum recomputed.",
+        "result": "reads-as-valid",
+        "mistake": "A reader or lazy initialiser that trusts bg_itable_unused zeroes or skips inode table blocks by a count that cannot be true; the driver's lazy-init thread reports the group instead and e2fsck resets the count. File reads are the same.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,350 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "ext4-4k-fast-commit-csum-v2",
+  "catalog": "ext4",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-25T11:17:31.654Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-4k-fast-commit-csum-v2-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:31.655Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:31.799Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "824ec831-5955-4eb2-8ab7-dbb767a9c31c",
+        "-E",
+        "hash_seed=296ccf63-10aa-4138-aae9-b9c0a3f4f219",
+        "-L",
+        "fccsumv2-4k",
+        "-O",
+        "has_journal,fast_commit,metadata_csum",
+        "$WORK/ext4-4k-fast-commit-csum-v2-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:31.821Z",
+      "cases_introduced": [
+        "EXT4-FC-062"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:17:31.925Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-csum-v2-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        "commit=600"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:44.816Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:38.551Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:39.502Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:39.640Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:40.531Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:40.606Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:41.578Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:41.655Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:42.449Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:42.545Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:45.008Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:45.093Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fast-commit-csum-v2-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "commit=600",
+        "--seed",
+        "ext4-4k-fast-commit-csum-v2",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:18:04.190Z",
+      "cases_introduced": [
+        "EXT4-FC-062"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:17:52.459Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:53.269Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:53.378Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:54.117Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FC-062"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:54.195Z",
+      "cases_introduced": [
+        "EXT4-FC-062"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:17:54.962Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-FC-062/warmup"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:55.014Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:55.882Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-062/warmup"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:55.985Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:56.879Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "checkpoint",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:57.707Z"
+    },
+    {
+      "timestamp": "2026-12-25T11:17:58.523Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FC-062/first",
+        "--seed",
+        "ext4-4k-fast-commit-csum-v2",
+        "--identity",
+        "/cases/EXT4-FC-062/first",
+        "--size",
+        "3000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:17:59.205Z",
+      "cases_introduced": [
+        "EXT4-FC-062"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:17:59.957Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-062/first"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:18:00.046Z",
+      "cases_introduced": [
+        "EXT4-FC-062"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:18:00.756Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "poweroff",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:18:01.593Z",
+      "cases_introduced": [
+        "EXT4-FC-062"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:18:04.443Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log; the boot ended by the crash step (poweroff) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "EXT4-FC-062"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:18:04.547Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-fast-commit-csum-v2.journal-superblock-in-use-with-checksum-version-2.debugfs",
+        "$WORK/ext4-4k-fast-commit-csum-v2-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T11:18:04.551Z",
+      "cases_introduced": [
+        "EXT4-FC-062"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T11:18:04.661Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-4k-fast-commit-csum-v2.journal-superblock-in-use-with-checksum-version-2.debugfs $WORK/ext4-4k-fast-commit-csum-v2-img0.dd",
+      "cases_introduced": [
+        "EXT4-FC-062"
+      ]
+    }
+  ],
+  "design": "cd0fe167b3ed6e2e606376fd5d195874e306d7c3dfc083a2753a840987dde8d2"
+}

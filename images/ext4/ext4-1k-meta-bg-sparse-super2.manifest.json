@@ -1,0 +1,114 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-1k-meta-bg-sparse-super2",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-1k-meta-bg-sparse-super2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "8f52c67af6777433a4aa73ac1108eebc92d9ae8afef75a5bb6bd83d72e18da7b",
+      "published": {
+        "path": "ext4-4/ext4-1k-meta-bg-sparse-super2-img0.vhdx.zst",
+        "bytes": 35901,
+        "sha256": "b35bf1d7485322efba6065a2290dfbf7e73dd5b2833f4189fb3bdedcfc552028"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-1k-meta-bg-sparse-super2.view.jsonl",
+      "bytes": 447200,
+      "sha256": "f2f9f03601c29eb42a022dbe96c1a342bd3276c7b5b76b3bcb129f2c7f474e18",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-1k-meta-bg-sparse-super2.view.jsonl.zst",
+        "bytes": 35364,
+        "sha256": "593c875ab5aff80b880bd65f1e842bfd86ba1797bcd0f6fa99fd03c2a40a9753"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-1k-meta-bg-sparse-super2.dump.txt",
+      "bytes": 370851,
+      "sha256": "ac2e40f47fe53d0555cee916ec5d6b119801b31b4bfd2f15eafa55eb57dcf9db",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-1k-meta-bg-sparse-super2.dump.txt.zst",
+        "bytes": 22501,
+        "sha256": "3fc2513c0b9039169b8a0e6ead3eb6e90923f21861ca3eed318b9bc62f25451a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-1k-meta-bg-sparse-super2.tally.json",
+      "bytes": 791099,
+      "sha256": "bfd3a9f4e9b1bbaf741aaae15573f94c98555bbbd06bb4c17ec59c583c18deea",
+      "published": {
+        "path": "ext4-4/ext4-1k-meta-bg-sparse-super2.tally.json.zst",
+        "bytes": 27016,
+        "sha256": "9a62e5810b8bd47f3df29652ae50b655220833abd4bb7934e7fdcfe1e4718ec8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-BG-038",
+        "paths": [
+          "/cases/EXT4-BG-038"
+        ],
+        "holds": "ext4:sb.feature.meta_bg & ext4:sb.feature.sparse_super2 & !ext4:sb.feature.sparse_super & ext4:sb.block_size=1024 & ext4:bg.meta_bg_desc>=3",
+        "result": "reads-as-valid",
+        "mistake": "A reader that ignores sparse_super2 expects a backup in group 16 and loses groups 16 to 31; one that applies the powers rule reads group 32's backup superblock as descriptors.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

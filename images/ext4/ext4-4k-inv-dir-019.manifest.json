@@ -1,0 +1,114 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "ext4-4k-inv-dir-019",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-4k-inv-dir-019-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "5a68738d3a3d4987652e88b3c4ef962379d8b608b2c05bf44d36fac3f521c402",
+      "published": {
+        "path": "ext4-2/ext4-4k-inv-dir-019-img0.vhdx.zst",
+        "bytes": 2174,
+        "sha256": "f0f4707f0729612e63ea2b972a3f51e54c661fe47bdc335fe539c98c5e5dbe40"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-4k-inv-dir-019.view.jsonl",
+      "bytes": 7207,
+      "sha256": "ba4d77831954bc702a641813018985d4d763ad0f72b08e494b5513bebeba1540",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-2/ext4-4k-inv-dir-019.view.jsonl.zst",
+        "bytes": 1163,
+        "sha256": "9fdd37dccba90e5a60a417539aea10373956f076266493100657481a77009691"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-4k-inv-dir-019.dump.txt",
+      "bytes": 7715,
+      "sha256": "d650933a2a58224ba006c7d5803453b474a7d555380e20c25c0693ad6bf8c6ac",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-2/ext4-4k-inv-dir-019.dump.txt.zst",
+        "bytes": 1737,
+        "sha256": "90a3f47d70ae6d5dac6487cc5e678493c7380b5fdb4237ed734256fa0a931a1f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-4k-inv-dir-019.tally.json",
+      "bytes": 32797,
+      "sha256": "1169f6dc2d29710963a72f3d1c9be0cb5cf8908d2c224275e907f3b6a20b678d",
+      "published": {
+        "path": "ext4-2/ext4-4k-inv-dir-019.tally.json.zst",
+        "bytes": 3466,
+        "sha256": "d51c0f9e914379e5847a76a4e87a179f0605ce69610250dc9116560d6067ebdc"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bfree",
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-INV-DIR-019",
+        "paths": [
+          "/cases/EXT4-DIR-028/subject"
+        ],
+        "edit": "on a volume that forbids the search without the hash (s_encoding_flags 2), the stored 4-byte dirent hash (block offset 56) after the first entry's name in the encrypted casefolded directory /cases/EXT4-DIR-028/subject becomes 0x01010101.",
+        "result": "reads-as-valid",
+        "mistake": "Without the key nothing differs: the changed hash is part of the name that is shown. With the key (ext4-4k-inv-dir-019-unlocked) a reader that compares names only opens the file; the volume's flag asks for the hash too, so a right one finds no such name.",
+        "proven": false,
+        "unproven": "not-in-view"
+      }
+    ]
+  }
+}
