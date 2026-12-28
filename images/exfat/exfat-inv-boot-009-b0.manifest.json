@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-boot-009-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-boot-009-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "b1f968b0af2baabd9694610b93a5a8c3d23c1e0883309244c3e91a6221012e4f",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-009-b0-img0.vhdx.zst",
+        "bytes": 6674,
+        "sha256": "12c68e1e176bd8c94815ff396fb8d844816979f705e8eb904a00ab69d2f5029a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-boot-009-b0.view.jsonl",
+      "bytes": 136,
+      "sha256": "87abfeab68c9b9fd72cb698fee0b13d1d8cced2ceedbdbf5f8e2b07e0fb674c8",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-009-b0.view.jsonl.zst",
+        "bytes": 145,
+        "sha256": "9af6aa187f46acf9d7c4bcc662757f8da8d318f96d3b3b359eaaa2066ba84bcc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-boot-009-b0.dump.txt",
+      "bytes": 168,
+      "sha256": "62c024175ebf94bac7a8398c723d7fe099927cee0419d45956ef5997a4681b65",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-009-b0.dump.txt.zst",
+        "bytes": 164,
+        "sha256": "d84d91b15a06c851875000222531d6a28ca9cd78e8638b807038bd23083bc01f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-boot-009-b0.tally.json",
+      "bytes": 1807,
+      "sha256": "ff0d58e95ecd00db0fffe4b4f43f77df5131b0f599cc227973ce429871d4f20f",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-009-b0.tally.json.zst",
+        "bytes": 655,
+        "sha256": "1c0704a9fee03e9e502640fd3cb3ae89327f912ccae1d30eaf98e45aa829d06a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-BOOT-009",
+        "volume": true,
+        "edit": "FirstClusterOfRootDirectory is 1 in both boot regions, and a copy of the root with the label OUTSIDE lies in the 4096 bytes before cluster 2",
+        "result": "refuses",
+        "mistake": "Computes a sector from cluster 1 without a check, reads the root from outside the cluster heap and lists /a.bin and /b.bin under the label OUTSIDE instead of refusing. Right: refused; a boot-sector field with a forbidden value (rules.md section 7), in both regions, so neither copy serves. Linux refuses while it counts the root chain. fsck.exfat passes both boot sectors and stops at the root check with exit 4. Seen (linux 7.3, fsck.exfat 1.4.5): the mount fails with 'invalid access to FAT (entry 0x00000001)', fsck.exfat exits 4; the same bytes placed as the root in a free cluster list /a.bin and /b.bin whole under the label OUTSIDE.",
+        "proven": true
+      }
+    ]
+  }
+}

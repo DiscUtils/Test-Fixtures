@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-boot-008-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-boot-008-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "58212f939eefc3d8594c54da30fdc64d0c3c54e43c9e856ffd0edff6649e0be7",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-008-b0-img0.vhdx.zst",
+        "bytes": 6636,
+        "sha256": "d7e15725e7358618ab87573849ba9ae6b25482155ba00d3bdff55b38922f968b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-boot-008-b0.view.jsonl",
+      "bytes": 2389,
+      "sha256": "95f92d18d9210d74cd10eb07cb87698b593334ff02cf9caafc22f2d44a83c638",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-008-b0.view.jsonl.zst",
+        "bytes": 747,
+        "sha256": "3dda8b3a64fe75a100617f5812117378373c6d74371b2bba183515022b6711fa"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-boot-008-b0.dump.txt",
+      "bytes": 1243,
+      "sha256": "396ad63b2d8f705a2e027baecccb7d853b4759803de85bb8f453d0669af01a65",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-008-b0.dump.txt.zst",
+        "bytes": 466,
+        "sha256": "8ad6bbf2b45d9f4e811dbdfa017ce862fca23da5a68ff51973de06c5460a933b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-boot-008-b0.tally.json",
+      "bytes": 5828,
+      "sha256": "79abbd5f15f5312f7c97c32875fc3a0c53706a1e597d2ef3a619b2564cefd039",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-008-b0.tally.json.zst",
+        "bytes": 1431,
+        "sha256": "26591cbfb9605557cbdfaf38a4e61d3247579ef3b6d509d423726e28559ce4d9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "linux": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-BOOT-008",
+        "volume": true,
+        "edit": "main boot sector (sector 0 of the main boot region) FatOffset@80 u32le 12 backup boot sector (sector 0 of the backup boot region) FatEntry[0] to FatEntry[9], written over the start of the sector@0 F8FFFFFFFFFFFFFFFFFFFFFF04000000FFFFFFFFFFFFFFFF0800000000000000FFFFFFFF00000000 --sums main",
+        "result": "refuses",
+        "mistake": "Does not test FatOffset against the 24 sectors of the boot regions and lists the files through a FAT that lies in the backup boot region. Right: refused: the regions overlap (3.1.5).",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

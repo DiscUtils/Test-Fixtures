@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-boot-revision-1-01",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-boot-revision-1-01-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "f477b8eb442596d70853ea7d0aa508669928ed59ad5bfc2659a4c2118c2139a2",
+      "published": {
+        "path": "exfat-1/exfat-boot-revision-1-01-img0.vhdx.zst",
+        "bytes": 6617,
+        "sha256": "82cb07df22f043cbedde36a404837408c4c778d87dd227dac0db9a6956c4f1ad"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-boot-revision-1-01.view.jsonl",
+      "bytes": 2392,
+      "sha256": "faa091dab6e534ca360200901460221713474c2fb4522bd67d0bab4e01058c27",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-boot-revision-1-01.view.jsonl.zst",
+        "bytes": 751,
+        "sha256": "c08d68af51235c25a0be283f530f2b937aa70415bbd38fa55d5c5939ce5aa1da"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-boot-revision-1-01.dump.txt",
+      "bytes": 1251,
+      "sha256": "58f293e53f4f5153054aa5adab6d66a6642575fb248e1db70e94e611446ada9a",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-boot-revision-1-01.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "f80aaf9936594d75836bb1b2580306a34ef858eeb44b58472ab66a6763450d53"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-boot-revision-1-01.tally.json",
+      "bytes": 5321,
+      "sha256": "f77e3984dfc2846f151db8fe776e909a6cabcec644c009974cfa4b367880e02d",
+      "published": {
+        "path": "exfat-1/exfat-boot-revision-1-01.tally.json.zst",
+        "bytes": 1288,
+        "sha256": "02c3c7580505c01600f325d62c6351a6f796508be9204d1432170c7cf53115ca"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-BOOT-013",
+        "volume": true,
+        "holds": "exfat:boot.revision=257",
+        "result": "reads-as-valid",
+        "mistake": "Compares the whole field with 1.00 and refuses a volume the specification says a reader should mount (3.1.12: any volume with major revision 1). fsck.exfat 1.4.5, relan and FatFs do refuse it; Linux never reads the field. fsck.exfat -y finds the same revision in the backup region and stops with exit 4. No writer writes 1.01.",
+        "proven": true
+      }
+    ]
+  }
+}

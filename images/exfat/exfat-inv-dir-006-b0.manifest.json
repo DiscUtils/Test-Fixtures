@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-dir-006-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-dir-006-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "1584b001f4d37ed40f4f338c74e6bdc07dd30f8235a490e1d552359dc8992472",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-006-b0-img0.vhdx.zst",
+        "bytes": 6610,
+        "sha256": "54dad01a11ddafda557a280375a1f975c65896d7eb7f8aeac6bab36305e4e41e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-dir-006-b0.view.jsonl",
+      "bytes": 913,
+      "sha256": "01fa3301e2b086ef464717f3cb70531c7123f57437d19fa4ed2e53506c5aad17",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-006-b0.view.jsonl.zst",
+        "bytes": 459,
+        "sha256": "10b3b1ae911078d325f099d4d53d18dd011e39f815dc946070a7eb480b2440bc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-dir-006-b0.dump.txt",
+      "bytes": 1243,
+      "sha256": "10502e50b9afb4a1693d65223d52e189bce765c030a110f859f11221ae2d2a2a",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-006-b0.dump.txt.zst",
+        "bytes": 466,
+        "sha256": "51a67ff152593ce7fb7d5840470400b57b222a09573bd60cad155ec34d1d0671"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-dir-006-b0.tally.json",
+      "bytes": 3247,
+      "sha256": "37b007eb24233f6eaf1bae90dc526956874f8cecc164927eb2f8e5b36c1990b5",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-006-b0.tally.json.zst",
+        "bytes": 1010,
+        "sha256": "cc5b0bc69fa520869e14fcdba6f267f8677a90cdfa3f72591a24ea0d02f41342"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-DIR-006",
+        "volume": true,
+        "edit": "directory entry 4 of the directory of path / EntryType@0 u8 0x00 directory entry 5 of the directory of path / EntryType@0 u8 0x00 directory entry 6 of the directory of path / EntryType@0 u8 0x00",
+        "result": "reads-as-valid",
+        "mistake": "Continues past the marker and lists a ghost file (/b.bin). Right: as Linux reads: the root has no file; Linux stops at the first 00h without a message. fsck.exfat overwrites the markers with 7Fh, so /b.bin becomes visible again, exit 1; /a.bin does not come back.",
+        "proven": true
+      }
+    ]
+  }
+}

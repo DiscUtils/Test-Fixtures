@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-dir-004-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-dir-004-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "28529c28a85c3c3b2867e7bfd6924c7f44c0ad8ec8250856eb058bdedff57405",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-004-b0-img0.vhdx.zst",
+        "bytes": 6636,
+        "sha256": "5af21d5f7203608756a5e8aa6e87551a79a8eda459364b20e3b684d40c30aa1f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-dir-004-b0.view.jsonl",
+      "bytes": 2793,
+      "sha256": "7ba52c488be0a3087dfb37836f517a309692509d999cd2efaae499a4857700e7",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-004-b0.view.jsonl.zst",
+        "bytes": 754,
+        "sha256": "6572a44e822fb294cc5d514c6b6387a0caa617888d9c7bc628c224c010d04b8e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-dir-004-b0.dump.txt",
+      "bytes": 1246,
+      "sha256": "166a393eece8da15dc38b1fcc76393c44ea9879f0b307011c3e1beab5a9317d4",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-004-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "8a00d46bcbbea80f8544df48cba47f5a597a88410dd428fa5bd889e19c27d2ee"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-dir-004-b0.tally.json",
+      "bytes": 91927,
+      "sha256": "44d28d9ac7f9bab16bd295b78bad4b3d5895135a51341eef71821930389cec2c",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-004-b0.tally.json.zst",
+        "bytes": 2568,
+        "sha256": "98fa6284ce416162ca35909d6360ae9f5254a7aff8dfa03177dbac724605fe94"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-DIR-004",
+        "paths": [
+          "/d"
+        ],
+        "edit": "Stream Extension entry of path /d ValidDataLength@8 u64le 1099511627776 Stream Extension entry of path /d DataLength@24 u64le 1099511627776 --sums set of path /d",
+        "result": "error-on-access",
+        "mistake": "Takes any DataLength, walks the directory's chain to the end marker and lists f01..f87 as if nothing were wrong. Right: as Linux reads: /d is listed in the root but cannot be opened (EIO, data size is invalid: 2^28 clusters are more than the volume has in use), so none of f01..f87 is read; /x and /y read. also_breaks EXFAT-INV-DIR-003: a length this large with a chain that really is that long would need more than the image holds, so no single edit isolates the limit. A reader that allocates DataLength bytes at once would fail instead: the value is above what a host can allocate. fsck.exfat lowers DataLength to 12288.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

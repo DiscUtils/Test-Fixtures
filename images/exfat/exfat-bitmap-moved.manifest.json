@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-bitmap-moved",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-bitmap-moved-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "74f823a881cc1396a3d753f0b8b30e3321d10ea2a6047aa272fcbc7d364e9f72",
+      "published": {
+        "path": "exfat-1/exfat-bitmap-moved-img0.vhdx.zst",
+        "bytes": 7234,
+        "sha256": "08eb50b91fb6eb93aba30293f5ec9ce593f05958921a569ea5b7a14ebc1a8eb8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-bitmap-moved.view.jsonl",
+      "bytes": 3136,
+      "sha256": "6b6eb1201cb6087df94b65d1c1289a0478ebe12f374e02d58b77e068823e2486",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-bitmap-moved.view.jsonl.zst",
+        "bytes": 824,
+        "sha256": "9b9872a68e15ae23317bcefb91837a1cffb086d25e16c959c3471876b942deac"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-bitmap-moved.dump.txt",
+      "bytes": 1243,
+      "sha256": "438a43a3a32994a28cf5825455bc0724686c1fdae2eb205a8d8d798f5f631fc9",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-bitmap-moved.dump.txt.zst",
+        "bytes": 466,
+        "sha256": "17830db73ddfff2e733c919662027ab543d6867fb5f9ae892e757a0e6d6ca53b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-bitmap-moved.tally.json",
+      "bytes": 6383,
+      "sha256": "1e86f73d77bc18d5e189f4da1dd91c86a45005a86330c4bae5aa0a68a1745a24",
+      "published": {
+        "path": "exfat-1/exfat-bitmap-moved.tally.json.zst",
+        "bytes": 1352,
+        "sha256": "10182c26f85f48128e24afcb72df7e139e6627198dee3fb7a9fa0161eeabee9e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-BITMAP-006",
+        "volume": true,
+        "holds": "exfat:bitmap.first!=2",
+        "result": "reads-as-valid",
+        "mistake": "Assumes the bitmap at cluster 2 and shows a wrong free count. Spec 7.1.3 allows any cluster; Linux and fsck.exfat follow FirstCluster. mkfs.exfat (also with --pack-bitmap) puts it at cluster 2; defrag.exfat moves the root to cluster 2 and the bitmap behind it (cluster 3 on a fresh volume with a one-cluster root), read from the code, not run.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-boot-dirty",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-boot-dirty-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "6a1668cc92123a8bf7d8fb83ebe02037b0a037951535c4e974e9d4739afeeadb",
+      "published": {
+        "path": "exfat-1/exfat-boot-dirty-img0.vhdx.zst",
+        "bytes": 6620,
+        "sha256": "b8e919f59f83b218b9bd7a080f814b7b402cef55e2be3fac38a53198314e6f9e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-boot-dirty.view.jsonl",
+      "bytes": 2384,
+      "sha256": "330e500e00bd9ad14a456e1e2a57060ac5b0d80e72dfe69e5d4317883fc952ee",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-boot-dirty.view.jsonl.zst",
+        "bytes": 743,
+        "sha256": "5d5242ada8f4dd560121428ea747bcc6b8c2d5644d0e7f641a59ea23220a956f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-boot-dirty.dump.txt",
+      "bytes": 1235,
+      "sha256": "5d124603316f61e1f365af392636d88941c3f2f418ffbdec714dc92fe753340c",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-boot-dirty.dump.txt.zst",
+        "bytes": 465,
+        "sha256": "15c9006999134637fac467d9922bcbbf1099f0d454e91ba1705ae04abd9d92d7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-boot-dirty.tally.json",
+      "bytes": 5376,
+      "sha256": "89fff4f50fcf2a7cb2896ea0a678281bad32dc60458d21d92e7642c3fe0a8593",
+      "published": {
+        "path": "exfat-1/exfat-boot-dirty.tally.json.zst",
+        "bytes": 1301,
+        "sha256": "bbe407122e74dc43b142cf8478602261ac68a758d9079f46e138edd50a261469"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-STATE-001",
+        "volume": true,
+        "holds": "exfat:boot.dirty",
+        "result": "reads-as-valid",
+        "mistake": "Refuses a dirty volume and returns nothing, or reports it as clean. The spec lets only implementations that resolve inconsistencies clear the bit (3.1.13.2); fsck.exfat clears it after a completed run (without counting an error). Linux never clears a bit found set at mount. relan warns and mounts.",
+        "proven": true
+      }
+    ]
+  }
+}

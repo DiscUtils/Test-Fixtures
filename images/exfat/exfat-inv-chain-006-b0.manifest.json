@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-chain-006-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-chain-006-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "7988ac942f694f12160053fc2f0ce026c743b6aa72a7eebfe54fc4787202bfa0",
+      "published": {
+        "path": "exfat-1/exfat-inv-chain-006-b0-img0.vhdx.zst",
+        "bytes": 6610,
+        "sha256": "817a25867a1ff33cd877e4a6ffa35d5f2ff4fb8f62241e99519b50f04160ee61"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-chain-006-b0.view.jsonl",
+      "bytes": 2341,
+      "sha256": "d445fa2a5e38e532d7ca36968e3d60ebb49e04d1a981d3a9e850d84c4ea42375",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-chain-006-b0.view.jsonl.zst",
+        "bytes": 787,
+        "sha256": "ed6ae0c858ef7d793aa7d914f72f7e157ce448bf6d88c60cc9a6830deb05a71c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-chain-006-b0.dump.txt",
+      "bytes": 1247,
+      "sha256": "c4274296d256d57ccb09f0c0017507e3e3f76af8a9ac52eb685640b5a942b3db",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-chain-006-b0.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "d65b368702cf7e402b4e68bba322e7f0b55a41590f85a85852b33090d2e303d0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-chain-006-b0.tally.json",
+      "bytes": 5431,
+      "sha256": "6dab2775972271c55a76b38e5d8a7e63dc5006b4d5ed2f2ea3d83bafb1203216",
+      "published": {
+        "path": "exfat-1/exfat-inv-chain-006-b0.tally.json.zst",
+        "bytes": 1319,
+        "sha256": "db011504ffcbf42e13bed677b7dc6e6f3e7f13cd7a3b0e3e99660a0e38d3d008"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-CHAIN-006",
+        "paths": [
+          "/a.bin"
+        ],
+        "edit": "FAT entry of cluster 6 in FAT 0 FatEntry[6]@0 u32le 0xFFFFFFF7",
+        "result": "error-on-access",
+        "mistake": "Treats every value from FFFFFFF7h up as the end of the chain (FAT habit) and returns /a.bin cut to 4096 bytes with no error. Right: as Linux reads (rules.md section 7): a read of /a.bin that needs its second cluster fails with EIO ('bad cluster'); /b.bin reads. Under errors=remount-ro the volume goes read-only. fsck.exfat cuts before the marked cluster, here the first, so /a.bin becomes empty (DataLength 0, FirstCluster 0). The same mark in the entry of the last cluster a read needs is not read by Linux, and a mark inside a NoFatChain run is read by neither program.",
+        "proven": true
+      }
+    ]
+  }
+}

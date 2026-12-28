@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-name-002-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-name-002-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "37bc1d0e10d4e2f1e9bb9ecdfd719be6a4b9c92ad247909b5a59ce4075f73a86",
+      "published": {
+        "path": "exfat-1/exfat-inv-name-002-b0-img0.vhdx.zst",
+        "bytes": 6597,
+        "sha256": "1ac447b47c79cbb5a0cbcf4908473d815f3e7525c549e1c5a515a4fe9ebf742e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-name-002-b0.view.jsonl",
+      "bytes": 1651,
+      "sha256": "ec6f533926267c8831e1c1f6861b085d4726035edd389bf26409b4c582b0c92d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-name-002-b0.view.jsonl.zst",
+        "bytes": 658,
+        "sha256": "da28f6843d04a3bc8567752b9992adda6e01dc6fe0f9633bd79d8c8b3b67f1a7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-name-002-b0.dump.txt",
+      "bytes": 1245,
+      "sha256": "19aad2291a67f9bac3729f1261a9ed95667edff81443f45f346be7fb992914df",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-name-002-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "82f3797a5bed5a01721939b30b605acf469fedfa6b63e7c2f56d70fcd1b05e81"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-name-002-b0.tally.json",
+      "bytes": 5384,
+      "sha256": "f14e6c8b9049e02a69917046bd269f193561692c57764cfe2538f08d9bae818b",
+      "published": {
+        "path": "exfat-1/exfat-inv-name-002-b0.tally.json.zst",
+        "bytes": 1318,
+        "sha256": "a08e2df18c7f2235c056038cbc3a1788c29cf2e8471c351bc473c9c03c077bb4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-NAME-002",
+        "volume": true,
+        "edit": "Stream Extension entry of path /a.bin NameLength@3 u8 0 Stream Extension entry of path /a.bin NameHash@4 u16le 0 File Name entry 1 of path /a.bin FileName@2 00 x 10 --sums set of path /a.bin",
+        "result": "reads-as-valid",
+        "mistake": "Lists an entry with an empty name, or crashes on it. Right: as Linux reads: /a.bin is left out of the listing and /b.bin must still be listed. Linux takes an empty name as the end of that getdents call; on this image /a.bin is the first set and is read in the call that emits \"..\", so /b.bin is listed (observed with large and 48-byte buffers). /b.bin reads as 4096 B. fsck.exfat renames to FILE0000000.CHK, then removes that File Name entry and leaves SecondaryCount 1, ending exit 1; a second run deletes the File entry (trace; Phase 2 to confirm). With NameLength 0 over a stored name Linux lists the name, since listing ignores NameLength, and cannot open it (run).",
+        "proven": true
+      }
+    ]
+  }
+}

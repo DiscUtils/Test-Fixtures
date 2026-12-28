@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-smallest-volume",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-smallest-volume-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "58cfd6fe55b31c6c85b42889ba649b35752afd25cdbb525a2c7781b8687af168",
+      "published": {
+        "path": "exfat-1/exfat-smallest-volume-img0.vhdx.zst",
+        "bytes": 6417,
+        "sha256": "e8c91c75ea166a8dd7762c93d5e26ef7d452928abe4064173f8a39210d2af1b3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-smallest-volume.view.jsonl",
+      "bytes": 2396,
+      "sha256": "acb71f0295f8292855bec1b2e4e5acb7fa30ca4360a9f55f47818ccd2d4de5cc",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-smallest-volume.view.jsonl.zst",
+        "bytes": 767,
+        "sha256": "0e2c73a380725dc2d28d2ac088e6b67835cfe4bef2a893c99f2d7b8e421596c1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-smallest-volume.dump.txt",
+      "bytes": 1240,
+      "sha256": "fabac7302db5d983f34398d9d0146834ed548590befdb4fc85ab8a2810202518",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-smallest-volume.dump.txt.zst",
+        "bytes": 482,
+        "sha256": "0992dc0711ce13b893581d1d178e6e581ec86e5f2e8428b404f1e4131a81e0b1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-smallest-volume.tally.json",
+      "bytes": 5497,
+      "sha256": "e822f7853d1619c40deb2e3f7788d1b4bb620af56091503aab6b52fbfbcd33df",
+      "published": {
+        "path": "exfat-1/exfat-smallest-volume.tally.json.zst",
+        "bytes": 1347,
+        "sha256": "5c9893b1970e03b82bece8368059be9926b77ed45e3f01b206df7e4b4d6fcdea"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-BOOT-011",
+        "volume": true,
+        "holds": "exfat:layout.bytes=1048576",
+        "result": "reads-as-valid",
+        "mistake": "Applies a minimum size or cluster count (a FAT habit), or assumes the FAT and cluster heap lie at 1 MiB and refuses the volume or reads past its end (byte 1048576 is the end of this image). Linux has no minimum-size check and fsck.exfat none either; the specification (3.1.5) sets 2^20 bytes as the lower limit of VolumeLength. The mkfs.exfat run on a file this small is computed from the source, not yet run.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-LABEL-002",
+        "volume": true,
+        "holds": "exfat:label.nonascii & exfat:label.pair",
+        "result": "reads-as-valid",
+        "mistake": "Reads the field as ASCII or low bytes, or counts code points, so the volume name is garbled or cut. Linux with utf8 (default) joins the pair into one 4-byte sequence; with a table iocharset the pair and unmapped characters come back as '_' (linux-exfat-reader-system.md:81-95). fsck.exfat -y prints nothing about it and exits 0. CharacterCount counts UTF-16 units (specification 7.3.2).",
+        "proven": true
+      }
+    ]
+  }
+}

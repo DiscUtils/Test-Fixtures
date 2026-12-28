@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-root-order",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-root-order-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "b49e6c2a810f69af097f02d95c9394b50724a8872d5bf737231ab2ae99b09a1f",
+      "published": {
+        "path": "exfat-1/exfat-root-order-img0.vhdx.zst",
+        "bytes": 6625,
+        "sha256": "6f941749cc414114b20ef401c1d1341ae66302e5121e60e1b7eb9d487b4b2bbe"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-root-order.view.jsonl",
+      "bytes": 2389,
+      "sha256": "8218d5702d7aa6d33ac42a4006ef099f0f885eaba13ad3110c6eefa6e7fce670",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-root-order.view.jsonl.zst",
+        "bytes": 742,
+        "sha256": "f41f6616b88168aea7ebc1de477520e1c4416e0663f33369ea3466647b4a5843"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-root-order.dump.txt",
+      "bytes": 1243,
+      "sha256": "ee3ea066128c269dd9176bae71da5f9f44b9472e158a94adde4c4e7a4452aa29",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-root-order.dump.txt.zst",
+        "bytes": 469,
+        "sha256": "4ac4c2738e4d3f9ad3b63d92d5e683a749214efeb1dd6d113ef67d7cfd5a58d8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-root-order.tally.json",
+      "bytes": 5713,
+      "sha256": "9601072ce1c523a80b30945de2271ce3540bdd358d85f63f0e5919c95b514b33",
+      "published": {
+        "path": "exfat-1/exfat-root-order.tally.json.zst",
+        "bytes": 1348,
+        "sha256": "704e5185fc789113f90a07d93087fc2b87bdf3f054d32ca094a8e7216aa00d44"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-ROOT-001",
+        "volume": true,
+        "holds": "exfat:root.system_behind_file~bitmap",
+        "result": "reads-as-valid",
+        "mistake": "Expects them in fixed slots or stops at the first file or deleted entry, so it loses the label or GUID, or cannot find the bitmap or up-case table and refuses the volume. No writer puts the label, bitmap and up-case entries behind the file sets, so the default route (field edit) is the one that shows all of the mistake; the writer routes show a different order and a GUID after files and deleted entries. Linux scans the whole root for each entry by type; fsck.exfat accepts any order (exit 0); relan reads them too. The GUID is not exposed by Linux.",
+        "proven": true
+      }
+    ]
+  }
+}

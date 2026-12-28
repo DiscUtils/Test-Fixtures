@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-boot-media-failure",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-boot-media-failure-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "708075e198dbef05f2fe215e4b7fdac753abb1a33bc5593404f7c1a58cadc9d4",
+      "published": {
+        "path": "exfat-1/exfat-boot-media-failure-img0.vhdx.zst",
+        "bytes": 6620,
+        "sha256": "2cab02ac381ec5a65a93a3920e585871bc6e0bd7615f725ecfdfe8a715ed4e94"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-boot-media-failure.view.jsonl",
+      "bytes": 2392,
+      "sha256": "df69682ae78795d6769eb2e9b05c19f1d2a2f13a61eb1f6c4bece0b31531d43d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-boot-media-failure.view.jsonl.zst",
+        "bytes": 750,
+        "sha256": "9e2f982f92e230cf0323ceef602861ff9e7177dfc4e3c6ff361cc8ab9ca288d6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-boot-media-failure.dump.txt",
+      "bytes": 1251,
+      "sha256": "09b11ee2279140d7662e6e2350b8d429eb1f46feaa9dd077b33ef5c8e88ca2a1",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-boot-media-failure.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "5977291bae21e04ade859580b4968c69ed37d78838f48eec29a607f778f78f56"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-boot-media-failure.tally.json",
+      "bytes": 5400,
+      "sha256": "f7e45e5a61bf81ba87800720a76c73dbc052ae35a9df5c11fab0c1778bc627b1",
+      "published": {
+        "path": "exfat-1/exfat-boot-media-failure.tally.json.zst",
+        "bytes": 1313,
+        "sha256": "ddc4291260cf448d0e6052f4463a622ed516271e2bbe96885cda377e4cbd1993"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-STATE-002",
+        "volume": true,
+        "holds": "exfat:boot.media_failure",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the volume, or reads the bit as VolumeDirty and reports a wrong state. Linux keeps the bit across writes (persistent) and never sets it; exfatprogs only defines it and relan ignores it, so no traced writer creates it (Windows may: unobserved). fsck.exfat neither tests nor changes it.",
+        "proven": true
+      }
+    ]
+  }
+}

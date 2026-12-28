@@ -1,0 +1,157 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-sets-edited-repaired",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-sets-edited-repaired-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "bef7bd23b6899f2be1236a3ea861e4cd946661547dbb09c97bb244f46f9350bb",
+      "published": {
+        "path": "exfat-1/exfat-sets-edited-repaired-img0.vhdx.zst",
+        "bytes": 8830,
+        "sha256": "67611712ba332da3514669040315e5bb493c16e59bf3ca7ebc67debcde37ab24"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-sets-edited-repaired.view.jsonl",
+      "bytes": 12547,
+      "sha256": "d44d0ace2bac98daaaf33f658b2c4d73863d752845d954c5d23d3d1f1243e746",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-sets-edited-repaired.view.jsonl.zst",
+        "bytes": 1237,
+        "sha256": "9022a41c974478d38ed1b3ecdb58bf48786483ea12ae31d6e4f39810f54176cc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-sets-edited-repaired.dump.txt",
+      "bytes": 1258,
+      "sha256": "a3b227aadc4ec656fd70234206374f3771ec94ef211fd448d6c44ea4cd6012da",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-sets-edited-repaired.dump.txt.zst",
+        "bytes": 470,
+        "sha256": "82237502cecbc12d996e21c4751c8ce15a9edeab2fcdc64d0d01b3a6322a6e18"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-sets-edited-repaired.tally.json",
+      "bytes": 24951,
+      "sha256": "20b13761e4d1e3d9b7f3fe57bedbc9e00271d7d3997b51f8c205314888efe892",
+      "published": {
+        "path": "exfat-1/exfat-sets-edited-repaired.tally.json.zst",
+        "bytes": 2084,
+        "sha256": "d299c480c45c2de3857e36e3c56758ad4fe6d6a4edac0c59ee2c5ce7fda6bb00"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-CHAIN-008",
+        "paths": [
+          "/cases/EXFAT-CHAIN-008"
+        ],
+        "holds": "exfat:entry.type=file & exfat:alloc.extra>0 & exfat:stream.size>0",
+        "result": "reads-as-valid",
+        "mistake": "Takes the file size from the chain length and returns a longer file with trailing bytes of clusters 8 and 10. Linux reads DataLength and says nothing. fsck.exfat -y reports 'more clusters are allocated', ends the chain at cluster 6 and exits 1; with DataLength a multiple of the cluster size nothing a reader exposes changes (a length that is not a multiple would be grown). Whether the buffered write order can leave this state on a real disk is unobserved.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-DIR-010",
+        "paths": [
+          "/cases/EXFAT-DIR-010"
+        ],
+        "holds": "exfat:dir.unknown_benign>0 & exfat:dir.level>0",
+        "result": "reads-as-valid",
+        "mistake": "Stops or fails at the unknown type, so f4 to f6 are missing, or takes its secondaries for a part of a file set. The specification has a 1.00 reader access such a volume (8.2). fsck.exfat 1.4.5 deletes the three entries without counting them and exits 1; the files stay (run 2026-12-27).",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-FILE-005",
+        "paths": [
+          "/cases/EXFAT-FILE-005"
+        ],
+        "holds": "exfat:entry.type=file & exfat:stream.size=0 & exfat:stream.first>0",
+        "result": "reads-as-valid",
+        "mistake": "Sizes the file from its cluster chain instead of DataLength, returning the 12288 bytes of clusters 6, 8, 10 for an empty file, or refuses the entry and drops the file. Right: an empty file (the specification forbids only the reverse: FirstCluster 0 with a non-zero DataLength, and DataLength 0 with NoFatChain, spec 6.4.4). Linux ignores FirstCluster and flags at DataLength 0 and says nothing; a read-write write-back of the inode stores FirstCluster 0 and leaks the clusters. relan fails to load the whole directory (-EIO) and its fsck calls it an error. No writer in sources.json is traced to leave it.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-SET-007",
+        "paths": [
+          "/cases/EXFAT-SET-007"
+        ],
+        "holds": "exfat:set.unknown_benign>0",
+        "result": "reads-as-valid",
+        "mistake": "Knows only E0h and E1h and rejects the set, so the file is missing. The specification has a reader ignore an unknown benign secondary (8.2). fsck.exfat 1.4.5 deletes the entry, lowers SecondaryCount to 2 and exits 1; name and content stay (run 2026-12-27).",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-SET-009",
+        "paths": [
+          "/cases/EXFAT-SET-009"
+        ],
+        "holds": "exfat:set.unknown_critical>0",
+        "result": "reads-as-valid",
+        "mistake": "Fails the whole directory, or stops, so keep2.txt is missing; or shows keep1.txt as if it understood the set. A later 1.x revision may define such an entry (8.2), and a 1.00 reader then treats the whole set as unrecognized (6.4.1.2.1). Linux leaves the set out of the listing without a message, but its look-up does not check the entry: keep1.txt still opens by name (run on v7.3, 2026-12-27). Right: the name is not found either. fsck.exfat 1.4.5 deletes the entry, so keep1.txt shows again, and exits 1 (run 2026-12-27).",
+        "proven": true
+      }
+    ]
+  }
+}

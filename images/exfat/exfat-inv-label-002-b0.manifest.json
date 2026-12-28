@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-label-002-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-label-002-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "4eee29cd38eaedb3be9f9f2834bcd5a1c1d03c94ec1fe4e6141e91ab0265bc6f",
+      "published": {
+        "path": "exfat-1/exfat-inv-label-002-b0-img0.vhdx.zst",
+        "bytes": 6626,
+        "sha256": "f4953edaa90baeaaeb69d4f7ac6f4bde9c869a56d24dd23029be2d2a6dca0c9f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-label-002-b0.view.jsonl",
+      "bytes": 2390,
+      "sha256": "186cc1198cd4cab92cc687ce7a1574a2c0f3ea4b3f883bfef78907f9ee20bc98",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-label-002-b0.view.jsonl.zst",
+        "bytes": 748,
+        "sha256": "78af2207b20aebddeb5af882c36605a7106bb83651abe3c835fd659b968e4c7d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-label-002-b0.dump.txt",
+      "bytes": 1247,
+      "sha256": "f6ea6f00f508402c3bbceab2a8201ce8f580704d31aecfd324383f235ede0590",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-label-002-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "c43a6ecb2dcb1db7b9531df8b721aff1d8a9fc4345f2fd843c36674a0cc5b69d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-label-002-b0.tally.json",
+      "bytes": 5503,
+      "sha256": "1c8a229af821db086a442b9fb93e8cac0b6814c7755705053daefc976956c616",
+      "published": {
+        "path": "exfat-1/exfat-inv-label-002-b0.tally.json.zst",
+        "bytes": 1346,
+        "sha256": "837fea7f76a65ee1713faadaac51e632b1c1b6fc3666d3ee4cc51a841201961c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-LABEL-002",
+        "volume": true,
+        "edit": "root directory of the volume entry 10 (a second Volume Label entry)@320 8303540057004f00000000000000000000000000000000000000000000000000",
+        "result": "reads-as-valid",
+        "mistake": "Returns the last label found, 'TWO'. Right: as Linux reads (rules.md section 7): the label is 'GAP', the first 83h entry, and /a.bin whole, 4096 bytes of 'A' then 4096 of 'C', and /b.bin 4096 bytes of 'B'. The valid number is 0 to 1 (7.3). fsck.exfat accepts the second entry (exit 0). relan 1.4.0 takes the last one, so it returns 'TWO'; its label writer updates the first.",
+        "proven": true
+      }
+    ]
+  }
+}

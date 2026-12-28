@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-guid-003-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-guid-003-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "a97dfafd74a263468b451d842a0a87dba70940f7726fbf4e0b130f371dbdfc22",
+      "published": {
+        "path": "exfat-1/exfat-inv-guid-003-b0-img0.vhdx.zst",
+        "bytes": 6638,
+        "sha256": "87f9f39261e9f9ad4274b74d4b4b36d9426a94da84f441c74dd6c95e2f1e15be"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-guid-003-b0.view.jsonl",
+      "bytes": 2388,
+      "sha256": "eeec3533f86203c43450e11f1eed41fced350354356051b81eef0b6f672f5ec4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-guid-003-b0.view.jsonl.zst",
+        "bytes": 743,
+        "sha256": "73d97378d5f636dbeaf519304384dd97cda63dfe48a13e0eac198c1ff44bc647"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-guid-003-b0.dump.txt",
+      "bytes": 1242,
+      "sha256": "dcbd621532e3cfcae94ba74481e1300beb8dd9644b1232b592ed4e617ef26d4b",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-guid-003-b0.dump.txt.zst",
+        "bytes": 462,
+        "sha256": "47d2738a3460a113a2ea18ba1a919b1bc704b0239912377a5dec63802c92a3b3"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-guid-003-b0.tally.json",
+      "bytes": 5697,
+      "sha256": "ed85d08c0c2d14b756e5dec78f4a5ead28d54ead1bab296d74d5804a8c3849d2",
+      "published": {
+        "path": "exfat-1/exfat-inv-guid-003-b0.tally.json.zst",
+        "bytes": 1369,
+        "sha256": "48f59aee9e85e0c9bf61340092166ca89071a6051465ece1b1c0e35a02058bd7"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-GUID-003",
+        "volume": true,
+        "edit": "volume GUID entry of the root SecondaryCount@1 u8 2 --sums GUID",
+        "result": "reads-as-valid",
+        "mistake": "Skips SecondaryCount entries after the GUID entry, finds no allocation bitmap or up-case table and refuses the volume. Right: as Linux reads (rules.md section 7): the volume mounts with /a.bin whole, 4096 bytes of 'A' then 4096 of 'C', and /b.bin 4096 bytes of 'B'. The valid value is 0 (7.5.2). Linux and fsck.exfat judge every slot by its own type byte. relan 1.4.0 fails the root on any A0h entry. The break also breaks EXFAT-INV-SET-003, since the count reaches into two other primary entries; a non-zero count here cannot avoid that.",
+        "proven": true
+      }
+    ]
+  }
+}

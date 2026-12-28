@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-time-001-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-time-001-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "1ff0ff22e7d2984acd7e495b654a4cc554693bdda9680a666af302d1f62f6fa0",
+      "published": {
+        "path": "exfat-1/exfat-inv-time-001-b0-img0.vhdx.zst",
+        "bytes": 6617,
+        "sha256": "928f6f56bfc5e60affa0da77a3931fd9788a822048cff12ba99c324294a5460d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-time-001-b0.view.jsonl",
+      "bytes": 2389,
+      "sha256": "4c29847f4b3bfecf98c8adaf46c4c6701e722e0bd39c21d408f540e01171c120",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-time-001-b0.view.jsonl.zst",
+        "bytes": 747,
+        "sha256": "5609e0ed49cbd9aaf9457400218bd81b8f652ebf095563b36de0d2187ae2000e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-time-001-b0.dump.txt",
+      "bytes": 1245,
+      "sha256": "98c5a0568ca28ee0f53e2f4c7269f62ab814db59866d015dfe0898508a7b2a14",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-time-001-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "4a92b7a16379d5f9542c9eb9d1be24651f9fe23ba76e79fda4733f866305b8df"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-time-001-b0.tally.json",
+      "bytes": 5468,
+      "sha256": "b1fc9411715e84a630a33e6b76556e256f3bcf48848c9d1ccea53fd7679ac606",
+      "published": {
+        "path": "exfat-1/exfat-inv-time-001-b0.tally.json.zst",
+        "bytes": 1336,
+        "sha256": "59f7f16e1a3c126bd3266ec00334bc00825bef9d89c62340ece890178d2e6136"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-TIME-001",
+        "volume": true,
+        "edit": "File entry of path /a.bin Create10msIncrement@20 u8 255 File entry of path /a.bin LastModified10msIncrement@21 u8 200 --sums set of path /a.bin",
+        "result": "reads-as-valid",
+        "mistake": "Puts value * 10 into a milliseconds field, or checks strictly, so that an exception fails the listing or stat, or the time shows as the epoch (relan). Right: as Linux reads (rules.md section 7): /a.bin lists and reads (4096 A then 4096 C); its creation time is the stored date and time plus 2.55 s and its modification time plus 2.00 s. Linux adds value / 100 seconds and the rest without a range check; fsck.exfat reads no time field.",
+        "proven": true
+      }
+    ]
+  }
+}

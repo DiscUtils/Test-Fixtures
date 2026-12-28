@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-upcase-006-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-upcase-006-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "99e0913c9889220c373b0fe6018c8bed818c35907ce2876a0523d581b639df2a",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-006-b0-img0.vhdx.zst",
+        "bytes": 6615,
+        "sha256": "3709ac59f590528120a25d6480751ecd746059f1dae0c75318d5de241e0ab5fb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-upcase-006-b0.view.jsonl",
+      "bytes": 138,
+      "sha256": "4ee388306100597ef68626e56dc374293dfbf8124b69b972e2f1c6e43ace4e4e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-006-b0.view.jsonl.zst",
+        "bytes": 147,
+        "sha256": "3d2dd4f64490ad58d52dd115a8b7803b8674b3f701e5f426c3d4152a565c6ade"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-upcase-006-b0.dump.txt",
+      "bytes": 1249,
+      "sha256": "dd5dd211fcf81a2fc69321aa482924aa33eb6d23aba40fd1c718e0aafc07dfad",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-006-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "0a7c0756db8b55842daf4f13daff687ab122e0593c23525809994e3bea5c2f36"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-upcase-006-b0.tally.json",
+      "bytes": 5486,
+      "sha256": "b899829b3def0de30cbd306d4ad7aa7c899940439b79afaf220e1152b33f3917",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-006-b0.tally.json.zst",
+        "bytes": 1330,
+        "sha256": "76f068461ccf7f22335d58a3fad5bb918435270d389fc72b6f5cc4e64b8d9371"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-UPCASE-006",
+        "volume": true,
+        "edit": "up-case entry of the root FirstCluster@20 u32le 0",
+        "result": "refuses",
+        "mistake": "Silently takes a default table and lists the files, or reads outside the cluster heap and throws. Right: as Linux reads (rules.md section 7): the sector read fails and the mount is refused with -EIO. A cluster past the heap but inside the device would instead give the built-in table. fsck.exfat finds the table at cluster 3, after the bitmap, rewrites the entry and exits 1. relan refuses with -EIO.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

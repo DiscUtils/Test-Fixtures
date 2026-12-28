@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-upcase-run-over-sectors",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-upcase-run-over-sectors-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "5765cd0ec4e2eab930b66ca93dbc3006b55af58fbe1afffeb35a33a9889c5934",
+      "published": {
+        "path": "exfat-1/exfat-upcase-run-over-sectors-img0.vhdx.zst",
+        "bytes": 6564,
+        "sha256": "227e70b205bfe61636c51cf96e1020d47cdd2a30f1d1a64f6a44baa9aa09fba6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-upcase-run-over-sectors.view.jsonl",
+      "bytes": 3137,
+      "sha256": "94f7291ac028c45ea82c0bdab3d95d00b8c8185ba9ccc43f687cfb22c31a84ea",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-upcase-run-over-sectors.view.jsonl.zst",
+        "bytes": 829,
+        "sha256": "d305decbe72ea84c86b12f60df5e75fae1998c67f3d8812032ccb344d8963343"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-upcase-run-over-sectors.dump.txt",
+      "bytes": 1267,
+      "sha256": "599508ddf6478ec70297cc22aa43810e164b3b1019731b2e202412de3915f0c6",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-upcase-run-over-sectors.dump.txt.zst",
+        "bytes": 472,
+        "sha256": "db33f9a252cb457ec75a2fc0e31205305c82acb6ec5ecec9cfe89586727ac109"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-upcase-run-over-sectors.tally.json",
+      "bytes": 6642,
+      "sha256": "106dd7209c9af30188c195ccebe6e987c0924b13084219d09949e68437bb2a15",
+      "published": {
+        "path": "exfat-1/exfat-upcase-run-over-sectors.tally.json.zst",
+        "bytes": 1391,
+        "sha256": "1f87e3218a0d18981d459017ed1e067a37a69334509722522960dbeac3e01643"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-UPCASE-008",
+        "volume": true,
+        "holds": "exfat:upcase.split_run",
+        "result": "reads-as-valid",
+        "mistake": "Expands the table sector by sector or buffer by buffer and drops the pending marker: takes the count as a mapping, so every later mapping is shifted and names with those characters opened in another case are not found. Here the careless reader maps 00C0h to 0020h and é (00E9h) to 0108h; ASCII names still open.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,283 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "exfat-partition-offset",
+  "catalog": "exfat",
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5 (git e48d5ef75e88)",
+      "role": "format-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0 (git 0372fdeab2b8)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T13:38:14.328Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/exfat-partition-offset-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:14.329Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:14.391Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkexfatfs",
+        "-i",
+        "0x12345678",
+        "-s",
+        "8",
+        "-p",
+        "2048",
+        "-n",
+        "AB���CD",
+        "$WORK/exfat-partition-offset-img0.dd"
+      ],
+      "argv_raw": {
+        "8": "4142eda0804344"
+      },
+      "exit": 0,
+      "ended": "2026-12-28T13:38:14.397Z",
+      "cases_introduced": [
+        "EXFAT-BOOT-003",
+        "EXFAT-LABEL-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:38:14.501Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:14.575Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/exfat-partition-offset-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "exfat",
+        "steps",
+        "--opts",
+        "iocharset=utf8",
+        "--seed",
+        "exfat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:20.710Z",
+      "cases_introduced": [
+        "EXFAT-BOOT-003",
+        "EXFAT-LABEL-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:38:17.371Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:17.636Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:17.709Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:17.957Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:17.972Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:18.229Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rmdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:18.236Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:18.455Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:18.476Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:18.745Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:18.761Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:19.011Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/frag.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/frag.bin",
+        "--ranges",
+        "0:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:19.234Z",
+      "cases_introduced": [
+        "EXFAT-BOOT-003",
+        "EXFAT-LABEL-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:38:19.493Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/one.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/one.bin",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:19.714Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:19.997Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/frag.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/frag.bin",
+        "--ranges",
+        "4096:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:20.281Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:20.542Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:20.550Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:20.811Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:38:20.827Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:20.936Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 exfat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T13:38:20.994Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 327a6549533bbcf13eda56b5f423181c09d47aca919d3e6d54cd3a6da4778ad9, content seed exfat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "de6a0997c28a02f7e32e13f5db73d4e432e08a60f2a98ddaecc28fac3425b0ae"
+}

@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-boot-011-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-boot-011-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "91dc7f6eda6851e2f2928a903baaedb40144ce4bf0736bfa542188a917ba2a34",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-011-b0-img0.vhdx.zst",
+        "bytes": 6617,
+        "sha256": "dac918088da6eaa7492cd0fa88aabf6151a5869033902be850a01224627645be"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-boot-011-b0.view.jsonl",
+      "bytes": 136,
+      "sha256": "b47557a6925e3f05e6a4b7cbd2a08ef1843dec401e54745a5edefa4cd3015950",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-011-b0.view.jsonl.zst",
+        "bytes": 144,
+        "sha256": "ca210bcde952c5a627fd5272050895ac68b5ad70f693a90939faf01a04a327ba"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-boot-011-b0.dump.txt",
+      "bytes": 1245,
+      "sha256": "9ad429aecdc29470ca165066bfef0410b8dafb2a8360cc412d421d01199a9e4e",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-011-b0.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "dc7bb269e112aa7598ae91351b8a2662f060b2ed98ec7833532dcdacd6f5da38"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-boot-011-b0.tally.json",
+      "bytes": 5589,
+      "sha256": "588647ab9da6fdefcf2530a46541295235b73b51ada360c0fc9fb2d4aee156b1",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-011-b0.tally.json.zst",
+        "bytes": 1354,
+        "sha256": "aadc73afea2d8168e890e23cc7476043d40fa13e14f7b46300eee3e2e01c316e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-BOOT-011",
+        "volume": true,
+        "edit": "main boot sector (sector 0 of the main boot region) NumberOfFats@110 u8 0 backup boot sector (sector 0 of the backup boot region) NumberOfFats@110 u8 0 --sums main --sums backup",
+        "result": "refuses",
+        "mistake": "Tests only whether the number is 2, or not at all, and lists the files of a volume it must refuse. Right: refused; a boot-sector field with a forbidden value (rules.md section 7), in both regions, so neither copy serves. Linux refuses; fsck.exfat finds no sound region and exits 4; both do so for 3 as well.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

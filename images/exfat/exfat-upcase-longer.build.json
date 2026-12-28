@@ -1,0 +1,341 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "exfat-upcase-longer",
+  "catalog": "exfat",
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5 (git e48d5ef75e88)",
+      "role": "format-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0 (git 0372fdeab2b8)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T13:34:35.304Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/exfat-upcase-longer-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:35.305Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:35.372Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.exfat",
+        "-i",
+        "0x12345678",
+        "-L",
+        "UPC",
+        "$WORK/exfat-upcase-longer-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:35.377Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:35.437Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:35.492Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/exfat-upcase-longer-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "exfat",
+        "steps",
+        "--opts",
+        "iocharset=utf8",
+        "--seed",
+        "exfat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:40.003Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:37.521Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:37.669Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:37.725Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:37.884Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:37.891Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:38.071Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rmdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:38.076Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:38.243Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:38.257Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:38.406Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:38.417Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:38.561Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/a.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/a.bin",
+        "--ranges",
+        "0:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:38.703Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:38.840Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/b.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/b.bin",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:38.981Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:39.128Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/a.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/a.bin",
+        "--ranges",
+        "4096:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:39.261Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:39.418Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/¢.txt",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/¢.txt",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:39.544Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:39.683Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/ａ.txt",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/ａ.txt",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:39.808Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:39.949Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:39.954Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:40.091Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:40.103Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:40.161Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 exfat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:40.208Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: f76ed20feaae1aef75092a4effe6466210f2f8ea681a32f68c9393724d63c858, content seed exfat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T13:34:40.290Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-exfat/scripts/exfatedit.py",
+        "$WORK/exfat-upcase-longer-img0.dd",
+        "up-case table",
+        "stored word for index 00A1h: 00A1h to 00A2h@322",
+        "a200",
+        "up-case table",
+        "two words past the completing word@5836",
+        "41004200",
+        "up-case entry of the root",
+        "DataLength@24",
+        "d016000000000000",
+        "--sums",
+        "up-case"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:34:40.351Z",
+      "cases_introduced": [
+        "EXFAT-UPCASE-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:34:40.406Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-exfat/scripts/exfatedit.py $WORK/exfat-upcase-longer-img0.dd up-case table stored word for index 00A1h: 00A1h to 00A2h@322 a200 up-case table two words past the completing word@5836 41004200 up-case entry of the root DataLength@24 d016000000000000 --sums up-case",
+      "cases_introduced": [
+        "EXFAT-UPCASE-004"
+      ]
+    }
+  ],
+  "design": "e30d7c220117d2ce19b0ec49366cd7be7f7374a802725961ee3c517ce7d88494"
+}

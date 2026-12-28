@@ -1,0 +1,349 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "exfat-cluster-32m",
+  "catalog": "exfat",
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5 (git e48d5ef75e88)",
+      "role": "format-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0 (git 0372fdeab2b8)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T13:31:12.519Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "512M",
+        "$WORK/exfat-cluster-32m-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:12.520Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:12.621Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.exfat",
+        "-i",
+        "0x12345678",
+        "-c",
+        "32M",
+        "$WORK/exfat-cluster-32m-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:12.663Z",
+      "cases_introduced": [
+        "EXFAT-BOOT-002",
+        "EXFAT-DIR-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:31:12.741Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:12.799Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/exfat-cluster-32m-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "exfat",
+        "steps",
+        "--opts",
+        "iocharset=utf8",
+        "--seed",
+        "exfat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:19.736Z",
+      "cases_introduced": [
+        "EXFAT-BOOT-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:31:15.424Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:15.678Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:15.769Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:16.011Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:16.047Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:16.300Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rmdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:16.307Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:16.560Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:16.624Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:16.872Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:16.900Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:17.134Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:17.165Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:17.399Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-exfat/scripts/ops.py",
+        "names",
+        "$MOUNT/d",
+        "1",
+        "3",
+        "f%d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:17.539Z",
+      "cases_introduced": [
+        "EXFAT-BOOT-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:31:17.761Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "fallocate",
+        "-l",
+        "234881024",
+        "$MOUNT/hold"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:17.802Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:17.998Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/small.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/small.bin",
+        "--size",
+        "1000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:18.197Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:18.432Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/two.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/two.bin",
+        "--ranges",
+        "0:4096,33554432:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:18.644Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:18.881Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:18.900Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:19.178Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/hold"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:19.184Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:19.543Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:19.555Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:19.881Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:19.915Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:19.964Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 exfat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:20.069Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: d9bcac2a07e422457555b716ab026270c599678e0c891b39ebe3d66371863464, content seed exfat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:20.691Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-exfat/scripts/exfatedit.py",
+        "$WORK/exfat-cluster-32m-img0.dd",
+        "Stream Extension entry of path /d",
+        "ValidDataLength@8",
+        "u64le 268435456",
+        "Stream Extension entry of path /d",
+        "DataLength@24",
+        "u64le 268435456",
+        "allocation bitmap",
+        "bits of clusters 2 to 15@0",
+        "FF 3F",
+        "--sums",
+        "set of path /d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:21.324Z",
+      "cases_introduced": [
+        "EXFAT-DIR-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:31:21.418Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-exfat/scripts/exfatedit.py $WORK/exfat-cluster-32m-img0.dd Stream Extension entry of path /d ValidDataLength@8 u64le 268435456 Stream Extension entry of path /d DataLength@24 u64le 268435456 allocation bitmap bits of clusters 2 to 15@0 FF 3F --sums set of path /d",
+      "cases_introduced": [
+        "EXFAT-DIR-009"
+      ]
+    }
+  ],
+  "design": "f5a761b18b457e81399901555a4e5b2d5b9566e25bc36826be68397aac75a3e6"
+}

@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-clusters-above-2-28",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-clusters-above-2-28-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "121b4efa1e3a4b74e79a41b8f49fc9eee11452af2de9a1407a541ecacea205ca",
+      "published": {
+        "path": "exfat-1/exfat-clusters-above-2-28-img0.vhdx.zst",
+        "bytes": 204998,
+        "sha256": "13628df9aabbeb50450818b41134bf84b11f213773c0d795316b25aa738e17d7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-clusters-above-2-28.view.jsonl",
+      "bytes": 3131,
+      "sha256": "d17c5cf6e5c39cbd2a992ca0b2cefbd6e46c1340fc4e1f155d981809a3043db5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-clusters-above-2-28.view.jsonl.zst",
+        "bytes": 813,
+        "sha256": "d495b8a04ec68943a6979ab69776f2ebf0ebad0be22b410bb75d33b9ad715354"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-clusters-above-2-28.dump.txt",
+      "bytes": 1299,
+      "sha256": "e34e4c47fcdfccdaec329e53c7121c03e8a9635596cb0aac7946bc90a6aa74a3",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-clusters-above-2-28.dump.txt.zst",
+        "bytes": 492,
+        "sha256": "4a72105879dc005c5d0d9c33fba9d7078ddc0d3181b62497d57cb56567a220f4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-clusters-above-2-28.tally.json",
+      "bytes": 6833,
+      "sha256": "3a2c397117d273f6a5ac775f359609a100a0017b41a56abfd110c236fedd37cc",
+      "published": {
+        "path": "exfat-1/exfat-clusters-above-2-28.tally.json.zst",
+        "bytes": 1405,
+        "sha256": "2ce83d99ad87b072794998115997f0bbb5ada831e3c608a363e884be296323eb"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-CHAIN-005",
+        "paths": [
+          "/a"
+        ],
+        "holds": "exfat:alloc.high & exfat:alloc.runs>1",
+        "result": "reads-as-valid",
+        "mistake": "Masks FAT entries or FirstCluster to 28 bits as in FAT32 and returns bytes of low clusters (the freed range, or the bitmap). FatFs masks only the top bit of a FAT value (ff.c:1230), which leaves these numbers intact. The build time and the space mkfs.exfat takes are unobserved; record the cluster numbers in the build log.",
+        "proven": true
+      }
+    ]
+  }
+}

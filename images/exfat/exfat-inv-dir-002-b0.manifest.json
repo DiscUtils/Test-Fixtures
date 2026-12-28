@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-dir-002-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-dir-002-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "69ac9ef0f4bc6752360dfb466cc9224ed8570126207cded7e8d89cd06c2f4cf0",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-002-b0-img0.vhdx.zst",
+        "bytes": 5963,
+        "sha256": "df7fd6fbec5d228a7f8baa64c2757f239226828a554173dfe25a8dc5109cb8f0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-dir-002-b0.view.jsonl",
+      "bytes": 2944,
+      "sha256": "a6228929b29ebd5572073a212a63023afb372dbc4ef855024805c42e6e9e3083",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-002-b0.view.jsonl.zst",
+        "bytes": 619,
+        "sha256": "c6399e8ab6e7f4cf144ec24b15d7df3a811456bff81e8991426b746efa31b781"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-dir-002-b0.dump.txt",
+      "bytes": 1246,
+      "sha256": "ecb7c554ec9191fcdf723f81972b466643d1cc05784c86e498cd51163d764c2f",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-002-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "7e86521d79def6ca61d76b3fc7a99aaa0fe235e4146dbe13f35b90d7429e8516"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-dir-002-b0.tally.json",
+      "bytes": 5765,
+      "sha256": "55a8a2b90a77cb5141a7874b95b02e9be6bd3149adff28d155ae33b8887dde08",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-002-b0.tally.json.zst",
+        "bytes": 1348,
+        "sha256": "d0703afcdf6ad4b7abbbc5d8556354d3e386a4331b667937df87bb1d65b23068"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-DIR-002",
+        "paths": [
+          "/d/d"
+        ],
+        "edit": "Stream Extension entry of path /d FirstCluster@20 u32le 5 --sums set of path /d",
+        "result": "error-on-access",
+        "mistake": "Recurses without end when walking the tree. Right: as Linux reads: /d lists the root's entries (d and e), and opening /d/d fails with ELOOP; /e reads. A reader bounds the walk (a visited set of clusters). The old cluster of /d stays marked and unreferenced, and cluster 5 is now held twice (EXFAT-INV-CHAIN-009), which no edit keeps apart. fsck.exfat cuts /d to size 0, so first.txt is gone.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

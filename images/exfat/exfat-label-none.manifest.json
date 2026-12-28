@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-label-none",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-label-none-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "a22e955546fc737d17c75ccaf7f4a29c2e74787a674b0c27dee6c3327d355a68",
+      "published": {
+        "path": "exfat-1/exfat-label-none-img0.vhdx.zst",
+        "bytes": 6598,
+        "sha256": "efd1729d139a57f82957bf84038ff69b30a00ead49f012b94a100ddfc1f7b6aa"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-label-none.view.jsonl",
+      "bytes": 2383,
+      "sha256": "cc49230eab8dee56a90d01d21b1047d9217174520a8514823fd977af99d14cd4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-label-none.view.jsonl.zst",
+        "bytes": 734,
+        "sha256": "e2bf59119033886dfa6087dee870bdda2823ee22ed4385d1b6bf0ae01c8eebc7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-label-none.dump.txt",
+      "bytes": 1097,
+      "sha256": "39678e0d7b9047833d356569a462df165b7032e6416a09c6882b5deae4a1d3b8",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-label-none.dump.txt.zst",
+        "bytes": 432,
+        "sha256": "3afe8297a68176e48d87ca683076182710b356ce0a5d8f311d715a7a6a9a7cff"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-label-none.tally.json",
+      "bytes": 5226,
+      "sha256": "6cd411be9e9e4a3bcfbd1e5f1d3c48b40a3d6ff65779a326664955b89d654fde",
+      "published": {
+        "path": "exfat-1/exfat-label-none.tally.json.zst",
+        "bytes": 1240,
+        "sha256": "42b031bae762b0223829d6996515048a65b52c410c1dffc00b61906dcadc07cf"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-LABEL-005",
+        "volume": true,
+        "holds": "exfat:label.count=0 & exfat:label.deleted=0",
+        "result": "reads-as-valid",
+        "mistake": "Requires the entry and fails to open, or takes the label from another root entry, instead of reporting no label. Specification 7.3 allows 0 entries. Linux treats a missing entry as an empty label (dir.c:1299) and fsck.exfat gives no message. No current writer leaves this: mkfs.exfat and FatFs always write 83h, and mkexfatfs without -n leaves a 03h slot (EXFAT-LABEL-006). relan reports an empty label.",
+        "proven": true
+      }
+    ]
+  }
+}

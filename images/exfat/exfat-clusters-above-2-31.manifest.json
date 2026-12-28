@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-clusters-above-2-31",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-clusters-above-2-31-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 26214400,
+      "sha256": "efa43347c950e64b0ec214e025af73ff9fe41d0d690f098ab64ced8532ef17bb",
+      "published": {
+        "path": "exfat-1/exfat-clusters-above-2-31-img0.vhdx.zst",
+        "bytes": 1421000,
+        "sha256": "b0efe6d04462050ed8568582cf19240ce86810ba9c5816e80120e085e8fa42fc"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-clusters-above-2-31.view.jsonl",
+      "bytes": 2415,
+      "sha256": "2462c147c5977e5540d840cbe07afb162039bc8d5c13fe64a9c8392ecef7eca7",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-clusters-above-2-31.view.jsonl.zst",
+        "bytes": 772,
+        "sha256": "984883e3418e101260b3028d796330f0de7aa64d0415a800a3c3b78c0cfc27aa"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-clusters-above-2-31.dump.txt",
+      "bytes": 1313,
+      "sha256": "37d8b91e194a41fc64eb04f7486d37c4a73605af49be1148be12e7b2fb8555ea",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-clusters-above-2-31.dump.txt.zst",
+        "bytes": 502,
+        "sha256": "a2f2f389d9125ae79e79068621de357ee1a93fafd283070002404c904133e0e0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-clusters-above-2-31.tally.json",
+      "bytes": 5927,
+      "sha256": "ed727c1a48aec3d41cd5ce1fc4fdd1861b000aec60011b5943db8910f1d837cd",
+      "published": {
+        "path": "exfat-1/exfat-clusters-above-2-31.tally.json.zst",
+        "bytes": 1412,
+        "sha256": "3d1851344909528c408da19007c6acdff65d64c17b7e0e477d068a41a04781ed"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-FAT-002",
+        "paths": [
+          "/big.bin"
+        ],
+        "holds": "exfat:alloc.above_2g & exfat:alloc.runs>1",
+        "result": "reads-as-valid",
+        "mistake": "Holds a cluster number or ClusterCount in a signed 32-bit integer, so the volume is refused, FirstCluster or a next cluster counts as invalid or as the end of the chain, or the offset is negative, and files are missing, cut short or fail; or computes the entry's byte offset as cluster index * 4 in 32 bits, which for cluster 2147483664 wraps to byte 64, the entry of cluster 16 (a bitmap cluster, value 17), so big.bin reads its first cluster rightly and then bitmap clusters 17, 18, 19 with no error. The specification has implementations handle up to 2^32-11 clusters (3.1.9) with unsigned fields (1.4). Linux computes the FAT sector in 64 bits and exfatprogs the offset in off_t. Run at these numbers: Linux 7.3 allocated these clusters, listed and read both files, fsck.exfat -y exit 0.",
+        "proven": true
+      }
+    ]
+  }
+}

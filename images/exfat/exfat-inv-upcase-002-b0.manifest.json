@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-upcase-002-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-upcase-002-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "a328ceacfa6a96bc08599bd3cdf498b27da7c00faac1f33797931821047228ba",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-002-b0-img0.vhdx.zst",
+        "bytes": 6606,
+        "sha256": "b422695a838692d42c30b72b87dc93f49037d8715f7d98a159d27e0e7c410509"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-upcase-002-b0.view.jsonl",
+      "bytes": 2392,
+      "sha256": "efb6b0fd234cd4e961076b43020df08d526dccd6cba5b0f792bf08c074ad6118",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-002-b0.view.jsonl.zst",
+        "bytes": 762,
+        "sha256": "084aa0bd23f3ec95764325836134feb0218cd575097259f509204a3e9d639712"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-upcase-002-b0.dump.txt",
+      "bytes": 1248,
+      "sha256": "44f56a057164ceff3abbb2a09656555f8c99c8e32920cb5fc7ad255be95285ae",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-002-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "ebc6f1c18f3cb58bf7bcb1639105b315ae3b18427906671e35d6f122dac597fa"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-upcase-002-b0.tally.json",
+      "bytes": 5474,
+      "sha256": "b07860f8c17e153f9bbe16d056d1e7e4e8f9cac7caea90c2eb069ed0ffc7a43a",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-002-b0.tally.json.zst",
+        "bytes": 1347,
+        "sha256": "c579e4069abf1c04329021a079376d55658fb58ff034a5febb57570588723db1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-UPCASE-002",
+        "volume": true,
+        "edit": "up-case entry of the root DataLength@24 u64le 256 File Name entry of path /b.bin FileName character 0 (first File Name entry)@2 u16le 0x00E9 Stream Extension entry of path /b.bin NameHash@4 u16le 0xF0B2 --sums up-case --sums set of path /b.bin",
+        "result": "reads-as-valid",
+        "mistake": "Takes the short table because its checksum is right (characters above 007Fh then map to themselves, or index past its end) and does not find /é.bin by its name, or refuses the volume. Right: as Linux reads: it logs 'failed to load upcase table', takes its built-in table and reads /a.bin (4096 bytes of A then 4096 of C) and /é.bin (4096 of B), also opened as É.BIN. The specification requires the complete range (7.2.5.1). fsck.exfat accepts the short table without a message about it, finds the NameHash of /é.bin wrong under it and rewrites it, exit 1; Linux then lists /é.bin but does not find it (seen on v7.3 with a 128-entry table from mkfs.exfat --upcase, run 2026-12-27). relan loads a short table, the rest identity. mkfs.exfat --upcase writes such a table unchecked, which is not a writer route of a valid form.",
+        "proven": true
+      }
+    ]
+  }
+}

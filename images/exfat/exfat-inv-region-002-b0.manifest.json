@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-region-002-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-region-002-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "f96a5ff610d5ae2f754535fd99e3407491c9d746da19a0b08603d9bb9f99824b",
+      "published": {
+        "path": "exfat-1/exfat-inv-region-002-b0-img0.vhdx.zst",
+        "bytes": 6620,
+        "sha256": "642b46e1473406ab04c1042666151c1835b61aee9dd989a140fc0accef0f756e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-region-002-b0.view.jsonl",
+      "bytes": 138,
+      "sha256": "4023e83a8a6cdd40e665306d3a9e79e60c6ba1d908ddcf99141468c06888bd3a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-region-002-b0.view.jsonl.zst",
+        "bytes": 146,
+        "sha256": "3b2f1f591b93921f1c64a8a08c02d46a0c35eb1534fe8ae8a957bd82620acfb0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-region-002-b0.dump.txt",
+      "bytes": 1249,
+      "sha256": "c446a9926e9650195fde80dd0fe956ce7243cc48a5c014d0c5d5961752bf1d92",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-region-002-b0.dump.txt.zst",
+        "bytes": 469,
+        "sha256": "e672d2fcdc1c4de5a926e7709c2c5b506d9ec0880c3768c9d001d251b8aaa608"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-region-002-b0.tally.json",
+      "bytes": 5693,
+      "sha256": "af906cf1f63c7297ebb44285bd39412b563584393d06e7c8ba7b851a9e6ca6d8",
+      "published": {
+        "path": "exfat-1/exfat-inv-region-002-b0.tally.json.zst",
+        "bytes": 1394,
+        "sha256": "8c5467cd4d0b1d683fced8eaf37f94f880c0231e536d9b746608e577d2f9ce56"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-REGION-002",
+        "volume": true,
+        "edit": "main boot checksum sector (sector 11 of the main boot region) checksum word 127@508 00000000 backup boot checksum sector (sector 11 of the backup boot region) checksum word 127@508 00000000",
+        "result": "refuses",
+        "mistake": "Compares only the first word of the checksum sector, finds both regions sound and opens the volume; or skips the checksum, or falls back to the backup without checking it. Right: refused; no sound copy is left (3.1, 3.4), and every word of the sector is the checksum. Linux refuses with 'Invalid boot checksum' and fsck.exfat 1.4.5 exits 4 (run 2026-12-28). Both regions are broken because with the main one alone the right answer is the same files. The break also makes the main region fail, which is EXFAT-INV-REGION-001; no edit isolates it.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

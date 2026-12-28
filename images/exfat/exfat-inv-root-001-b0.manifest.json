@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-root-001-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-root-001-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "9dd0ebd0e906c6334d25d761b2e7a54f4dde24eac2ed1d740b25180e82bd48bd",
+      "published": {
+        "path": "exfat-1/exfat-inv-root-001-b0-img0.vhdx.zst",
+        "bytes": 6626,
+        "sha256": "c5871003f03523028e552b7f16f8465e96793cdbfa5164dc381446e31aab2372"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-root-001-b0.view.jsonl",
+      "bytes": 2389,
+      "sha256": "b51b21dd757c468e57652d3fdaf9abc4d97b0541da47e3b531bdfc40585a2ebd",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-root-001-b0.view.jsonl.zst",
+        "bytes": 748,
+        "sha256": "e3359731214fa3f992ada308e78d3e0eef46c2d8bf571b4033a8ff4cdb91c0cb"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-root-001-b0.dump.txt",
+      "bytes": 1245,
+      "sha256": "e77e3fb4e46a52b92e103b557ecf0b7eea83f49175d06cfe42b52ccc52f20615",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-root-001-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "8dbb67eb004b404cef64ecbae24588357a6f6cbde5becd109ee807b796f33a60"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-root-001-b0.tally.json",
+      "bytes": 5430,
+      "sha256": "44b93cae07478f298b0a514729cc82ffd70cd40812cadbc973520204af661818",
+      "published": {
+        "path": "exfat-1/exfat-inv-root-001-b0.tally.json.zst",
+        "bytes": 1323,
+        "sha256": "2939a4e8fd4e1d7e549b9576b2055973b3ee788d30ea96bc59598866eceb592b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-ROOT-001",
+        "volume": true,
+        "edit": "root directory of the volume entry 1 (an unknown critical primary entry)@32 8400200400000000000000000000000000000000000000000000000000000000",
+        "result": "reads-as-valid",
+        "mistake": "Lists the entry as a file or directory, or errors at it and returns a cut or empty listing. Right: as Linux reads (rules.md section 7): the volume mounts and the root lists only /a.bin and /b.bin, /a.bin whole, 4096 bytes of 'A' then 4096 of 'C', and /b.bin 4096 bytes of 'B'. The specification calls such a volume invalid (8.2), so a stricter reader may refuse it. Linux skips the entry without a message. fsck.exfat deletes it and ends 'clean' with exit 1; nothing a reader exposes changes. relan 1.4.0 refuses the mount (EIO).",
+        "proven": true
+      }
+    ]
+  }
+}

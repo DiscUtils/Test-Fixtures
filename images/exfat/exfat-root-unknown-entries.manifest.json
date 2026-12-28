@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-root-unknown-entries",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-root-unknown-entries-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "682875f3ee9382039f23adebccb7a74a9f6ff1a5e0f3cffd027fdd9f8d58c7f6",
+      "published": {
+        "path": "exfat-1/exfat-root-unknown-entries-img0.vhdx.zst",
+        "bytes": 6670,
+        "sha256": "2f18413e54a94e7d635264d2da0222e24d57e8c6bf15c4f1fd158d3771dfc1e7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-root-unknown-entries.view.jsonl",
+      "bytes": 2397,
+      "sha256": "b48d1c1381550e1f95ba39701fd7eaf82704190c2328765499b0da7d83248fbc",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-root-unknown-entries.view.jsonl.zst",
+        "bytes": 751,
+        "sha256": "f30dca76a0cacbc3972e20c136897d8e2783b0b0997e03473f7ca8d79218f02a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-root-unknown-entries.dump.txt",
+      "bytes": 1261,
+      "sha256": "c88845cdf7389bbf4bf7d87b30d140ced8b7613e9a4ea0fc7ad3b86fb2b77d5f",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-root-unknown-entries.dump.txt.zst",
+        "bytes": 473,
+        "sha256": "74a849ac4e1efe6423aef66d6cde916eb9c938a1f7c7fdb25f50a7587d799a19"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-root-unknown-entries.tally.json",
+      "bytes": 5541,
+      "sha256": "0d9c1bbae65cd5e700b1efcc0152414dd8d57247cde6be42156f5d1c60ba9819",
+      "published": {
+        "path": "exfat-1/exfat-root-unknown-entries.tally.json.zst",
+        "bytes": 1329,
+        "sha256": "63848c303319d87976b6b7207b82c5d5ec0993e7ae49bbf49c40efd7065bd7f8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-ROOT-003",
+        "volume": true,
+        "holds": "exfat:root.unknown_benign>0 & exfat:root.unknown_before",
+        "result": "reads-as-valid",
+        "mistake": "Stops at or rejects the unknown entry, or reads its secondaries as further objects, so system entries are not found or the root listing fails or holds an extra or garbled name. exfat-spec section 8.2: unrecognized benign primaries are not to be modified, which fsck.exfat does not honour. relan treats every unknown type as an error: the mount fails -EIO. Set A lies ahead of the bitmap and up-case entries, set B among the file sets.",
+        "proven": true
+      }
+    ]
+  }
+}

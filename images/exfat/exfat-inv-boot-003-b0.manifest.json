@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-boot-003-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-boot-003-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "993ed1fda4ac675c7eba9ab1a51c71772ce1365c0bf1b9d8fed470be72abab8b",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-003-b0-img0.vhdx.zst",
+        "bytes": 6608,
+        "sha256": "14da0bf641dc5ec7ecd945d4020a3b920009a814b72662a87ff2e49a00e69caf"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-boot-003-b0.view.jsonl",
+      "bytes": 136,
+      "sha256": "2c4838ce4111aa10085fc039eb6583dbe0c741eb379a77d236b58085aad534a6",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-003-b0.view.jsonl.zst",
+        "bytes": 144,
+        "sha256": "4c10d8a67e7d8c352d1c317207ef66a27a8648652598004b7ff7fbfb0e7f4ec5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-boot-003-b0.dump.txt",
+      "bytes": 1245,
+      "sha256": "4b9e2d7c8da40172dd5a70217dae4ab580909f89249f94c9ad70f54ee5bd2c57",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-003-b0.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "0f0abd5441679765c97cb5b0a33d2360ed8276af48fb1ac2b8c22ec8f61c3e9f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-boot-003-b0.tally.json",
+      "bytes": 5619,
+      "sha256": "4a54b8b96bd5031ae7f4f51f4e72cfafa1bc68825db8b56bd87ce6b5ab3a421f",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-003-b0.tally.json.zst",
+        "bytes": 1355,
+        "sha256": "60b1b77b04d12511f35c3860a2616ec9f991f93c0f3526e8fec69789f07867c9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-BOOT-003",
+        "volume": true,
+        "edit": "main boot sector (sector 0 of the main boot region) BootSignature@510 u16le 0x0000 backup boot sector (sector 0 of the backup boot region) BootSignature@510 u16le 0x0000 --sums main --sums backup",
+        "result": "refuses",
+        "mistake": "Does not check it and lists a volume the reference refuses. Right: refused; a boot-sector field with a forbidden value (rules.md section 7), in both regions, so neither copy serves. Linux refuses at its first check. fsck.exfat never tests the signature. A fault in the main region only is a different state: the backup serves.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

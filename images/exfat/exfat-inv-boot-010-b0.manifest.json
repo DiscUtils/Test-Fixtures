@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-boot-010-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-boot-010-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "48b7b9e62a237bcac23f6d4e0b78ee39b53d2c91869d89555f276edd465f2ae8",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-010-b0-img0.vhdx.zst",
+        "bytes": 6608,
+        "sha256": "897b0c244938a0f3cec9413d810b42ea7ddfc64745344e9338792f234fb76b66"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-boot-010-b0.view.jsonl",
+      "bytes": 2389,
+      "sha256": "ca0e30e4f6001146b3ac4b2ada4eb390338ae720d02d0aa8021514fe09014fff",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-010-b0.view.jsonl.zst",
+        "bytes": 747,
+        "sha256": "e237eae0d58e8f74e2a79d654114783017a74d45e1672cb516ffc82b5dc825b0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-boot-010-b0.dump.txt",
+      "bytes": 1245,
+      "sha256": "45d04805c7ae5ec7a5055695b5808d0b72c152dd35b03935e3d540fb03275129",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-010-b0.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "e08212fd945acaa23bd73786d323b69a0891cf0861edbd2ada3d92142911723d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-boot-010-b0.tally.json",
+      "bytes": 5623,
+      "sha256": "02a035361655ee5d47bbe386f95ee13c9edffc5ca7b7ae88f53b7820cd0c7426",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-010-b0.tally.json.zst",
+        "bytes": 1356,
+        "sha256": "cf6ed53d645048c0bb987694b5f4e4b53a75157d575e4bc6f87957fba521c0cb"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "linux": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-BOOT-010",
+        "volume": true,
+        "edit": "main boot sector (sector 0 of the main boot region) FileSystemRevision@104 u16le 0x0200 backup boot sector (sector 0 of the backup boot region) FileSystemRevision@104 u16le 0x0200 --sums main --sums backup",
+        "result": "refuses",
+        "mistake": "Never reads the revision (as the reference reader does): mounts and lists a volume of a layout it does not know. Right: refused; an implementation shall not mount another major revision (3.1.12). Linux never reads the field and reads the files: /a.bin is 4096 bytes of A then 4096 of C, /b.bin 4096 of B. fsck.exfat finds the same revision in both regions and exits 4; it and relan also refuse 1.01, which is valid (EXFAT-BOOT-013).",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-set-006-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-set-006-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "43654a25a05c6c4ec8b24504d61c727142f0c39c1f78fd06f6f64626bbf0d711",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-006-b0-img0.vhdx.zst",
+        "bytes": 6200,
+        "sha256": "f02e82df5b54ed7272fb3f33524958aef343422a6ba68a77cd7d1ac927484efe"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-set-006-b0.view.jsonl",
+      "bytes": 2402,
+      "sha256": "976a374bd03f9aefedda4c28a66fc6ea0a9dc8613f09bed62d854796d45db294",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-set-006-b0.view.jsonl.zst",
+        "bytes": 741,
+        "sha256": "2a209917e3f335e5188c8f827bf8daeb9febb49e86d98efa304ea7cfe35dfc61"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-set-006-b0.dump.txt",
+      "bytes": 1246,
+      "sha256": "e993540cf08b501fe757e262072a5450b4b6d5e5d60f08e2337241a2eb8f7d1d",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-006-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "8475610c64f160fd8bbfa1bbbc240cfb265c0521699db8e319b372b91d8d4d2d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-set-006-b0.tally.json",
+      "bytes": 5682,
+      "sha256": "e1d860d1971d2e15f15d1e5b27a6cf437d2f6634168a20bd583dc67ed0e7cf14",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-006-b0.tally.json.zst",
+        "bytes": 1340,
+        "sha256": "05468c15c33c2ed81cf44e374c1f446d731aea55acc2ef2dd3484471fe941988"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-SET-006",
+        "volume": true,
+        "edit": "directory entry 11 of the directory of path / EntryType@0 u8 0xC0 directory entry 12 of the directory of path / EntryType@0 u8 0xC1 directory entry 13 of the directory of path / EntryType@0 u8 0xC1 directory entry 14 of the directory of path / EntryType@0 u8 0xC1",
+        "result": "reads-as-valid",
+        "mistake": "Keeps the last File entry as current and hangs every C0h and C1h it meets on it, so keep1.txt gets the size, clusters and name characters of the deleted file, or stops at an orphan and loses keep2.txt, or assembles a phantom file. Right: as Linux reads: keep1.txt and keep2.txt read their 100 bytes and nothing else is listed; Linux skips the orphans without a message. fsck.exfat deletes the four orphans; the view is the same before and after that run.",
+        "proven": true
+      }
+    ]
+  }
+}

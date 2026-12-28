@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-name-003-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-name-003-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "db1ad586fed8af548e13284edae31bbfac15ad03cda1c2f611e94386c561a63a",
+      "published": {
+        "path": "exfat-1/exfat-inv-name-003-b0-img0.vhdx.zst",
+        "bytes": 6624,
+        "sha256": "4f93370911b5a30dea0e5e49932389f5b8e71cf852738bb89c2914fbde397f58"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-name-003-b0.view.jsonl",
+      "bytes": 2084,
+      "sha256": "0d53f866d20a13c5438476106a0100df225d908888025fd97bf8d3657b4e271b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-name-003-b0.view.jsonl.zst",
+        "bytes": 730,
+        "sha256": "866588e5698550eec3911ccba0b781145e1c2f2cd9c270b0dff224fdf4452262"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-name-003-b0.dump.txt",
+      "bytes": 1245,
+      "sha256": "d565e8aba5088503214daa164215e1bb75137409fc4bd216cc400d4b3e496822",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-name-003-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "4eced11c2e4791f86b5cd602c07efcae1a3262f88ba49dbb13617c8fa0108a4e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-name-003-b0.tally.json",
+      "bytes": 5509,
+      "sha256": "9cc21700d6a6c3ad702756cd27806c5bf3271746730ef4b5a28653c4ecd2fe53",
+      "published": {
+        "path": "exfat-1/exfat-inv-name-003-b0.tally.json.zst",
+        "bytes": 1343,
+        "sha256": "6a4a78a6d156f5c8ab916f9b02383380c1ee2e1ed5447a36c49bae0000c72c79"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-NAME-003",
+        "paths": [
+          "/abcdefghijk.bin"
+        ],
+        "edit": "File Name entry 1 of path /a.bin FileName@2 u\"abcdefghijk.bin\" Stream Extension entry of path /a.bin NameLength@3 u8 16 Stream Extension entry of path /a.bin NameHash@4 u16le 55745 --sums set of path /a.bin",
+        "result": "error-on-access",
+        "mistake": "Reads NameLength characters into the following entries or past the set and returns garbage or fails. Right: as Linux reads: the listing shows abcdefghijk.bin (15 characters), opening it fails (the stored length differs), /b.bin reads as 4096 B. A careless reader returns 16 characters, the last taken from /b.bin's File entry. fsck.exfat sets NameLength to 15; the content is then 4096 A and 4096 C under the stored name. The checker word compares with a name the edit itself stored; Phase 2 to confirm.",
+        "proven": true
+      }
+    ]
+  }
+}

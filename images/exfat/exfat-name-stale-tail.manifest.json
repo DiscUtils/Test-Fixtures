@@ -1,0 +1,141 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-name-stale-tail",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-name-stale-tail-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "0d3a80a6a4cb5a53042237c4b478dd40b46708a806cb603498e5cfd9f86f6dce",
+      "published": {
+        "path": "exfat-1/exfat-name-stale-tail-img0.vhdx.zst",
+        "bytes": 6713,
+        "sha256": "25911038c418992639f0d4294559e2aab8dae1a2c78f065bcc4070fb8264d60f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-name-stale-tail.view.jsonl",
+      "bytes": 2843,
+      "sha256": "6cc142f8009cd179efb18cec5720b8824e9fe4b2595b1a5ec645212ab981a812",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-name-stale-tail.view.jsonl.zst",
+        "bytes": 834,
+        "sha256": "94c1b8124b062da39144d8d2ec1408faeb85f04564d48c298f8939e8aff05aa7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-name-stale-tail.dump.txt",
+      "bytes": 1254,
+      "sha256": "9b19ef7857d3f728952f214ed05fb67ce6e25f53aed4cabd1b3b091064691297",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-name-stale-tail.dump.txt.zst",
+        "bytes": 471,
+        "sha256": "e9e3266d3854bf01a9a229247a1befb59e8439d5d958fb0846a46dc7abae89da"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-name-stale-tail.tally.json",
+      "bytes": 6448,
+      "sha256": "3bea43a1268a1182fb5e51081e94f53b826526d75f0bf3d2045a1bb0ea42dd27",
+      "published": {
+        "path": "exfat-1/exfat-name-stale-tail.tally.json.zst",
+        "bytes": 1401,
+        "sha256": "5e86cad417e264d1e55e59063894e86aa0c5dbc96dfe9e17e51be5fb2d4ec1e8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "EXFAT-NAME-009",
+        "path": "/abcdefghij0123456789",
+        "line": {
+          "type": "file",
+          "size": 100,
+          "exfat:attributes": [
+            "arch"
+          ],
+          "btime": "2026-12-28T13:17:46.710000000Z",
+          "mtime": "2026-12-28T13:17:46.710000000Z",
+          "atime": "2026-12-28T13:17:46.000000000Z",
+          "content": {
+            "sha256": "c3df77c7b25605cdbec51c67c7d17e9568a4a368fb59f1d7a1962544af0035d0",
+            "holes": []
+          }
+        }
+      },
+      {
+        "case": "EXFAT-NAME-009",
+        "path": "/abcdefghij0123456789ZZZZZZZZZZ",
+        "absent": true
+      }
+    ],
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-NAME-009",
+        "volume": true,
+        "holds": "exfat:name.behind",
+        "result": "reads-as-valid",
+        "mistake": "Reads the name up to a 0000h and lists it with ten Z behind it. Right: NameLength characters; the specification only says that unused units should be zero (7.7.3). Linux makes this mistake in the listing, and then finds the file by neither name. fsck.exfat 1.4.5 makes the longer name the real one and exits 1 (run 2026-12-27).",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

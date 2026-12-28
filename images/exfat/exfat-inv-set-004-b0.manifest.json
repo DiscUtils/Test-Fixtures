@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-set-004-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-set-004-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "2f22ae2894dfae792ef55c389b865609297af9400bd4a09d2d1e5cf3ab59912f",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-004-b0-img0.vhdx.zst",
+        "bytes": 6612,
+        "sha256": "4614f176757508b1fb1dc323efc0ac00b57f66d891f8873ed61976d779a41ccc"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-set-004-b0.view.jsonl",
+      "bytes": 1650,
+      "sha256": "265ac50bde0eff9c6258180ec3548365644d3f3f59770bb60ed822aa470b7809",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-set-004-b0.view.jsonl.zst",
+        "bytes": 658,
+        "sha256": "3af89a788644b9f2fd28bb6481f739c9f3555022b6688a0a8ce28cc45e9e2ee9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-set-004-b0.dump.txt",
+      "bytes": 1243,
+      "sha256": "b982814ed7697f4dbaf20b3ef79b10e94d85376db0867d1c63e54b933cb0b15a",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-004-b0.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "21d057de83855327f352989ac3e7088f34e1d582804bdb4c03c716adbea9806e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-set-004-b0.tally.json",
+      "bytes": 5058,
+      "sha256": "63c315ce21361480a77f505104c4be8fde3437275454f6ab251f476dbb816f54",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-004-b0.tally.json.zst",
+        "bytes": 1308,
+        "sha256": "cb2fecd4ec5554f952df9aae2e94b2ea410d5f723ccc253de209dacac9d9a556"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-SET-004",
+        "volume": true,
+        "edit": "Stream Extension entry of path /a.bin EntryType@0 u8 0xC1 --sums set of path /a.bin",
+        "result": "reads-as-valid",
+        "mistake": "Takes size and first cluster from whatever entry is second, without checking its type, and returns /a.bin as if sound. Right: as Linux reads: /a.bin is not there, /b.bin reads 4096 bytes of B. fsck.exfat deletes entries 4 and 5 and then the leftover name entry, exit 1. The form with a second File entry at that place breaks the same rule.",
+        "proven": true
+      }
+    ]
+  }
+}

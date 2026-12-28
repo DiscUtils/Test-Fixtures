@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-set-007-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-set-007-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "82f17c7bc66cddc26be4cf4c74a81c5f47874112ccabfb4f811f0b546d64e621",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-007-b0-img0.vhdx.zst",
+        "bytes": 6203,
+        "sha256": "b8bf1fdb04d8e5cd069c672cef8dcba0212ffd677e10b92af7e241cdba54eb72"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-set-007-b0.view.jsonl",
+      "bytes": 2402,
+      "sha256": "ab487aa79383d3b6aa0438d4975fdd844be3932678489c3f4fbf464ae822fc06",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-set-007-b0.view.jsonl.zst",
+        "bytes": 741,
+        "sha256": "d7d48dc6a38c8e34d9102b933c719ad1328e958a7b4ed3e9168dba160586607f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-set-007-b0.dump.txt",
+      "bytes": 1246,
+      "sha256": "f37a5843d1971aae4f9e0ae927a686b50ad99654eca84ad3a11de86ff0cd2abf",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-007-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "cd85d4dc428d79c87ff1ed34e9d56f79a44e819cb2e43cbf0a5e8dbcf006fb9a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-set-007-b0.tally.json",
+      "bytes": 5655,
+      "sha256": "5706bb4c2b71566787132a6cae77061ee861fcb757f05fd63a1a67ebeab33380",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-007-b0.tally.json.zst",
+        "bytes": 1328,
+        "sha256": "b8f7d4db59e559dc5c76dbe106c15717c020d95eece4fb1bbbb6f0a235f737a5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-SET-007",
+        "volume": true,
+        "edit": "directory entry 10 of the directory of path / EntryType@0 u8 0x80",
+        "result": "reads-as-valid",
+        "mistake": "Takes 80h as the end-of-directory marker and misses /keep2.txt, or fails the directory. Right: as Linux reads: /keep1.txt and /keep2.txt, 100 bytes each; Linux skips the entry. Observed 2026-12-27 (.corpus-work runs, '80h at entry 10'): both files listed, no log; fsck.exfat 1.4.5 deletes the entry and exits 1.",
+        "proven": true
+      }
+    ]
+  }
+}

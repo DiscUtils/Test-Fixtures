@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-boot-006-b1",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-boot-006-b1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "eea4da650576698b0bc4f4e74863e52906c2d0a8dcf0beb2be6224ba2f0a04db",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-006-b1-img0.vhdx.zst",
+        "bytes": 6617,
+        "sha256": "12598a34f6aa90fa83673b5a354277a00888f9725624b373fbfe7a37badb9bb1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-boot-006-b1.view.jsonl",
+      "bytes": 2389,
+      "sha256": "8776b5e354f7401c2290da571f5b7f0b44d6966508967a8933dfc6bf2049b33c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-006-b1.view.jsonl.zst",
+        "bytes": 747,
+        "sha256": "5d4325a87efdf9a72cddb977f1386dce195da6cdae4547086f444112958594ef"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-boot-006-b1.dump.txt",
+      "bytes": 1244,
+      "sha256": "5a6c55e9de2026c164f5829a71601f5db71ec15aa90a2caa06da7fa0d52c9971",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-006-b1.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "8776caf34972ac4ca32b28b7e7b3d8ef12a19ebc623e38cc9448935a738c0b6e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-boot-006-b1.tally.json",
+      "bytes": 5599,
+      "sha256": "65bb3a3e9dce30e65c400af5da1d15a0d2bbb87b1a3c90f565a6cb70280febc4",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-006-b1.tally.json.zst",
+        "bytes": 1356,
+        "sha256": "c125bfb258967df0d20cef9d6392eb49fbe10c6cc1f23445824b37b143055df5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "linux": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-BOOT-006",
+        "volume": true,
+        "edit": "main boot sector (sector 0 of the main boot region) VolumeLength@72 u64le 4000 backup boot sector (sector 0 of the backup boot region) VolumeLength@72 u64le 4000 --sums main --sums backup",
+        "result": "refuses",
+        "mistake": "Tests the count in unsigned arithmetic, so VolumeLength - ClusterHeapOffset wraps to a huge room when the heap starts past the end, and lists the files. Right: refused: a boot-sector field with a forbidden value, in both regions.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-sector-4096",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-sector-4096-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "4c20f2e380f2978256e82a6d4896dcffc3f00e19c392cd2e34826b61fd9e901c",
+      "published": {
+        "path": "exfat-1/exfat-sector-4096-img0.vhdx.zst",
+        "bytes": 6702,
+        "sha256": "0d00490ec51e97ac9924f1615af351fd69ab91d4f4351522abddbe1738e23ba0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-sector-4096.view.jsonl",
+      "bytes": 7502,
+      "sha256": "6413b952b89c2f7ecdc987675434bbe6d5a691f8c38b56b6d21f5602513fcf57",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-sector-4096.view.jsonl.zst",
+        "bytes": 1218,
+        "sha256": "aa61720770024e591c7410f993c5ec09707bac2a1436f7b4271674d2c099d61c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-sector-4096.dump.txt",
+      "bytes": 1243,
+      "sha256": "2e7c89599eb47ee0536cba3e2d23578e66393c809cbba342b73d4d309c02ed2a",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-sector-4096.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "d757f254b8beb0223555d0c2db6cf1e5e1b1305dd76215d32a65be06510f8dde"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-sector-4096.tally.json",
+      "bytes": 12775,
+      "sha256": "515e2047324b8b5c1faf7fa244c1df3cd4cbe4855730ee6e020c7c6f343abede",
+      "published": {
+        "path": "exfat-1/exfat-sector-4096.tally.json.zst",
+        "bytes": 1533,
+        "sha256": "c95f5d5751355bedf6ae4458faf553c9784c07db09b05b48acc573325cdd1ea4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-BOOT-001",
+        "volume": true,
+        "holds": "exfat:boot.sector_shift>9",
+        "result": "reads-as-valid",
+        "mistake": "A reader assumes 512-byte sectors, or looks for the signature at the sector end, and rejects the volume or computes wrong offsets; or scales the sector positions but keeps 128 FAT entries or 16 directory entries per sector: the entry of cluster 206 is then read from the wrong FAT sector (/a.bin cut short or failing) and only the files in the first 512 bytes of the root sector are listed. Linux switches its block size to the volume's sector size (refused only when that is smaller than the device's logical block size). With a sector above 512 bytes mkfs leaves bytes 512 to the end of the boot sector zero. Run at 1024, 2048 and 4096 with these files: Linux 7.3 read them all, fsck.exfat -y exit 0.",
+        "proven": true
+      }
+    ]
+  }
+}

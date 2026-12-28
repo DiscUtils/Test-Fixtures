@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-boot-013-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-boot-013-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "792ae04f8db8e06664505e1a7c114b778e8949cc552a5f6cd1203ff472aba2dd",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-013-b0-img0.vhdx.zst",
+        "bytes": 6620,
+        "sha256": "cd04b5919a3db56956706f02a60c8f631645694ac1d6075a145e5b8c3b4a3db2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-boot-013-b0.view.jsonl",
+      "bytes": 2389,
+      "sha256": "f2f61f4a24524c01288d7b797c0fe3eee330d9549640b0f8d7de6e5ad4a1a540",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-013-b0.view.jsonl.zst",
+        "bytes": 747,
+        "sha256": "01abb8c37f81e71bb24a349038a12d725dc69b850ab854dbd3594b58931531d1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-boot-013-b0.dump.txt",
+      "bytes": 1245,
+      "sha256": "01fc0a72846c8ae82836dea9d9f2c3569094f48b39d854e49a0dbc79d4d7ee6e",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-013-b0.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "48656896eb20e4946049addcaba8323567489c251a7560d51c7696fe73e59ffd"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-boot-013-b0.tally.json",
+      "bytes": 5497,
+      "sha256": "3016c341dac1b2e5270f7ddcbdf38d55e6b9d0dcc2b986995f0a7a691f663aba",
+      "published": {
+        "path": "exfat-1/exfat-inv-boot-013-b0.tally.json.zst",
+        "bytes": 1344,
+        "sha256": "9c74990fdb5f52b366932c293aa1541bc7bd53701e1bb5cda8e7670d3d836990"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-BOOT-013",
+        "volume": true,
+        "edit": "main boot sector (sector 0 of the main boot region) VolumeFlags@106 u16le 0x0001",
+        "result": "reads-as-valid",
+        "mistake": "Right: the files: /a.bin is 4096 bytes of A then 4096 of C, /b.bin 4096 of B. The value is forbidden (3.1.13.1), but VolumeFlags of the backup is stale by definition, so the backup region is sound and the volume reads (rules.md section 7). A reader without the check takes a second FAT at sector 2078, which does not exist: it finds zeros and cuts /a.bin short, or returns the bytes of /b.bin.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-upcase-003-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-upcase-003-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "9c0b50d643b4f2b74ea672a4f3e3c31d452c9694230c11f633fce14fd5c87d79",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-003-b0-img0.vhdx.zst",
+        "bytes": 6617,
+        "sha256": "a4e085b601525a99d262b0f0b6b47d70453e4c41f17f95b02536848709cb2d71"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-upcase-003-b0.view.jsonl",
+      "bytes": 2391,
+      "sha256": "e43aecb6fc8136a3dce478207145d7edf72fe6c9b49ffbf7daaf359514d58eef",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-003-b0.view.jsonl.zst",
+        "bytes": 750,
+        "sha256": "d5cbfa08638bb3b3191e901695086b5260a152c8a4bf0d5cf6138ab683ff85a9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-upcase-003-b0.dump.txt",
+      "bytes": 1249,
+      "sha256": "963f62ac4d81db66262de63bc20b97d0987cb26f698e2da7e336e5c9f386e537",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-003-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "900a9357e7c029f11316b8464c79b5d598bc9b6f59d775f48d477afdc61af43b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-upcase-003-b0.tally.json",
+      "bytes": 5472,
+      "sha256": "e3fb8412578a3ac75b5670220b6e04921c9e3e6a0c8e67ec63614399240a1426",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-003-b0.tally.json.zst",
+        "bytes": 1337,
+        "sha256": "6c2f469e2dabed0c0e52b780269af0d88cf9b842e05fe1bff3ab4f2416d2b4f5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-UPCASE-003",
+        "volume": true,
+        "edit": "up-case table count word of the last FFFFh run (index 2D26h)@5452 u16le 0xFFFF up-case entry of the root DataLength@24 u64le 5454 --sums up-case",
+        "result": "reads-as-valid",
+        "mistake": "Expands the run past its 65536-entry table and crashes or fails the open. Right: as Linux reads: the expansion stops at FFFFh and the files read: /a.bin is 4096 bytes of A then 4096 of C, /b.bin 4096 of B. DataLength is cut to the last word Linux consumes, since its checksum covers consumed bytes only; with 5836 it would take its built-in table (EXFAT-UPCASE-004). fsck.exfat lets a run past FFFFh end, exit 0. relan's run handling was not traced past the table end. The stub's other variant, a final FFFFh with no count, is not used: Linux takes the next word in the sector as the count, and at index FFFFh it is the literal mapping of EXFAT-UPCASE-002.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-label-003-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-label-003-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "801b5276317848d91f21a2063327f53c9b1aa2d85c1eb6f312bf78be113eb9e5",
+      "published": {
+        "path": "exfat-1/exfat-inv-label-003-b0-img0.vhdx.zst",
+        "bytes": 6621,
+        "sha256": "4b26fd4ea70705e23a8f076fd3818cf450165c8309e760c7328af0e5ccd28b14"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-label-003-b0.view.jsonl",
+      "bytes": 2417,
+      "sha256": "70a1715d63644223ff18e6850d0f57e484c10da2d8f33e1d526d2ca62daf54f9",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-label-003-b0.view.jsonl.zst",
+        "bytes": 758,
+        "sha256": "c082a9f6fb90b730a9a64f106b4e6c96226e29abe896c5bbb95cbb1524e19da8"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-label-003-b0.dump.txt",
+      "bytes": 1256,
+      "sha256": "a70584c680a16b03ae62074de2f9d4f2a4c68dd74445195d3c5df0f00b7b75d7",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-label-003-b0.dump.txt.zst",
+        "bytes": 476,
+        "sha256": "b781919a0a191a040040999779715ae17a02f2bfa5c94e40b14e68761d2af1e8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-label-003-b0.tally.json",
+      "bytes": 5537,
+      "sha256": "1c4aabd23c1e704a2fb596bb4ea65ec8460dd876f1c5e74a674b512a62755ac6",
+      "published": {
+        "path": "exfat-1/exfat-inv-label-003-b0.tally.json.zst",
+        "bytes": 1374,
+        "sha256": "c6c252f2fd714686b589e1963562b2d91fc378a415af50f884f16dbe85f99f15"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-LABEL-003",
+        "volume": true,
+        "edit": "volume label entry of the root CharacterCount@1 u8 15 volume label entry of the root VolumeLabel and Reserved@2 u\"ABCDEFGHIJKLMNO\"",
+        "result": "reads-as-valid",
+        "mistake": "Returns the 15 characters as the label (relan's tools do), fails the whole open or listing, or overruns an 11-unit buffer. Right: as Linux reads (rules.md section 7): reading the label fails (FS_IOC_GETFSLABEL returns EIO), and the files read whole, /a.bin is 4096 bytes of A then 4096 of C, /b.bin 4096 of B. The valid range is 0 to 11 (7.3.2). The mount never reads the label. fsck.exfat prints 'too long label' and 'failed to read volume label', counts nothing and exits 0. relan 1.4.0 accepts up to 15 and returns them; above 15 it fails the root directory, so the mount.",
+        "proven": true
+      }
+    ]
+  }
+}

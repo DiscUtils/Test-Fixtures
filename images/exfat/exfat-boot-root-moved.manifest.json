@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-boot-root-moved",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-boot-root-moved-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "8f59f72207f7e68ea953f8e08f65b2471e5abe87d6fb148be27a2344f2400a1b",
+      "published": {
+        "path": "exfat-1/exfat-boot-root-moved-img0.vhdx.zst",
+        "bytes": 6674,
+        "sha256": "c145fbcd6d50a22a80532f6c010bd1687707cb05d0e984322fcc6f97180f20e2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-boot-root-moved.view.jsonl",
+      "bytes": 2393,
+      "sha256": "065ebf6c1c4b4165c74139cc86b225c3305cbd8c9db0ef65ddf4f0bc4fbfd57b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-boot-root-moved.view.jsonl.zst",
+        "bytes": 731,
+        "sha256": "dcf89a9e98ae57d58f96ffc39a28fd91fafc84f21426527adfea289944a98de5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-boot-root-moved.dump.txt",
+      "bytes": 1251,
+      "sha256": "6eb0e7695541123c2028877f1f8c9161462f4c02f304623383f2da180cda85a7",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-boot-root-moved.dump.txt.zst",
+        "bytes": 472,
+        "sha256": "7ddcf590fd43b865aac670840894795e8eae139f9d60b8dca2a4c276992f74a1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-boot-root-moved.tally.json",
+      "bytes": 5402,
+      "sha256": "2b97572b02ef43d882c2e9bd45de426e95e9d9416d492f892bbb54bee3973ea9",
+      "published": {
+        "path": "exfat-1/exfat-boot-root-moved.tally.json.zst",
+        "bytes": 1296,
+        "sha256": "d432ebab7939e18323db0a9e3327bd62c906f4a2f93cb85bdb6aaa333a8e4c70"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-BOOT-008",
+        "volume": true,
+        "holds": "exfat:root.first=100",
+        "result": "reads-as-valid",
+        "mistake": "Assumes a fixed root cluster (2, or right after the up-case table): reads the old root at cluster 5, which the edit leaves in place, and reports the label GAP instead of NEWROOT (the files read the same from either root). mkfs.exfat and mkexfatfs always put the root right after the up-case table. defrag.exfat always moves the root to cluster 2, with the bitmap behind it, and writes it into both boot sectors and their checksums (from the source, defrag/defrag.c:831, not run). It is not a route here: this image has the root at cluster 100 and a stale root left at cluster 5.",
+        "proven": true
+      }
+    ]
+  }
+}

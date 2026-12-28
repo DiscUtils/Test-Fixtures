@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-set-001-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-set-001-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "f407f9bc2ba9c7ec06be8b0fc2c02765d61e14b7aa1be6c0a5e529451cdf283d",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-001-b0-img0.vhdx.zst",
+        "bytes": 6615,
+        "sha256": "56bbac8d6416064d6c1b52b0207992d1e576c915a08e7c95aaa02e1c031bdc39"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-set-001-b0.view.jsonl",
+      "bytes": 2388,
+      "sha256": "a872db546388a10ea7df8b307ea4cfeb8a0522f0c1f084e15b5af13fa2e00833",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-set-001-b0.view.jsonl.zst",
+        "bytes": 747,
+        "sha256": "540ec0a0b0ae20cc2bb284de164b89e4a30c3159599dc1e5488b654f31e8760d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-set-001-b0.dump.txt",
+      "bytes": 1243,
+      "sha256": "51b171a4574c70a373ec75f0c4b5179aaf5a7b8b78d69644c08ef0649a1c0f49",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-001-b0.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "626a9714086605e112793ee5e41b6553e62c8bc15511ca7c4694cb73b93f270f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-set-001-b0.tally.json",
+      "bytes": 5470,
+      "sha256": "c40c5c7891360b1a6d7e9ef7f5f42a98f34eecded4a67fc98b819840e4c8b139",
+      "published": {
+        "path": "exfat-1/exfat-inv-set-001-b0.tally.json.zst",
+        "bytes": 1340,
+        "sha256": "bff1c81de7998c563a49c0fe9d2855ecd5fb22e5aa2f5cadc44e93c5e054fdec"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-SET-001",
+        "volume": true,
+        "edit": "File entry of path /a.bin SetChecksum@2 0000",
+        "result": "reads-as-valid",
+        "mistake": "Drops /a.bin (or fails the listing) for the wrong SetChecksum, as fsck.exfat does, so /a.bin is missing. Right: as Linux reads (rules.md section 7): /a.bin whole, 4096 bytes of A then 4096 of C, and /b.bin 4096 of B. The specification requires verification before the set is used (6.3.3); Linux does not verify. fsck.exfat deletes the File entry and then its orphaned secondaries, so /a.bin is lost, exit 1 (trace).",
+        "proven": true
+      }
+    ]
+  }
+}

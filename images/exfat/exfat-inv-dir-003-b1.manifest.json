@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-dir-003-b1",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-dir-003-b1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "15ba4dab09f115fad2a597c3bf9637a7901e707dfacff9cdb3d45c665c55e456",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-003-b1-img0.vhdx.zst",
+        "bytes": 5970,
+        "sha256": "fd00623f400df21dcdb15c9efdbdbeb9dd7a79588667fcc6bbef017fedfc8d66"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-dir-003-b1.view.jsonl",
+      "bytes": 1971,
+      "sha256": "da20189783a88d2cf96151c5203235c07f9b07d6f4f756b5fa7b1c76a95a7abb",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-003-b1.view.jsonl.zst",
+        "bytes": 554,
+        "sha256": "7e671964fe213111d2a5f4aaa93480af2d7e974f918df091b76499f098531ac2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-dir-003-b1.dump.txt",
+      "bytes": 1246,
+      "sha256": "89933104af0fbc7eac1151f5fa3a6f078c8398b06f615d9420e25c1322e5f034",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-003-b1.dump.txt.zst",
+        "bytes": 469,
+        "sha256": "706fc0d4e3194a7ccc735fc072ea29bac1a34d7f182a718c0d4abd156aae9042"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-dir-003-b1.tally.json",
+      "bytes": 5686,
+      "sha256": "eaba2c9ae5279f9b5c2270c375ceba580095061875894619a4be09a72dfc97d4",
+      "published": {
+        "path": "exfat-1/exfat-inv-dir-003-b1.tally.json.zst",
+        "bytes": 1341,
+        "sha256": "cbfc85ee4511fd60aec14b442260a3bcda678b8f9e1b6236d44fd3f834b5f648"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-DIR-003",
+        "volume": true,
+        "edit": "Stream Extension entry of path /d GeneralSecondaryFlags@1 u8 0x01 Stream Extension entry of path /d ValidDataLength@8 u64le 0 Stream Extension entry of path /d DataLength@24 u64le 0 FAT entry of cluster 6 in FAT 0 FatEntry[6]@0 u32le 0xFFFFFFFF --sums set of path /d",
+        "result": "reads-as-valid",
+        "mistake": "Walks from FirstCluster to the 00h entry without looking at DataLength, or reads the first cluster before testing the length, and lists first.txt in /d; or computes the last cluster as count - 1 and fails. Right: /d and /e both list empty, with no error.",
+        "proven": true
+      }
+    ]
+  }
+}

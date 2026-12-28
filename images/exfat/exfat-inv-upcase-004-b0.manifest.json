@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-upcase-004-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-upcase-004-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "0bb9a4d8d4fccb17ad2bc3bbca5fbf33fa9683179b4812eeff26ecae639f8290",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-004-b0-img0.vhdx.zst",
+        "bytes": 6619,
+        "sha256": "487cf8b25be842f093af1b369e61c96c33494c1e769e9a7e08d88d746e83e642"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-upcase-004-b0.view.jsonl",
+      "bytes": 2391,
+      "sha256": "3bc0ff819b066c3c232e6e6d0459b59008c5721c75505c8c0d2f60100993a235",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-004-b0.view.jsonl.zst",
+        "bytes": 761,
+        "sha256": "e2bfc00262c1fa3ba66dae078810d31a8bdbef3bc8bae3cf239d07a266d9151d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-upcase-004-b0.dump.txt",
+      "bytes": 1249,
+      "sha256": "8e46f6acb917bfff88ffb5f1aed2125dd1b755c31feff55484f8ae0694208b1b",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-004-b0.dump.txt.zst",
+        "bytes": 469,
+        "sha256": "2295f30b55430beddd2649bf58f6c80985d0b2e8cd29f59118a767399c39bbd0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-upcase-004-b0.tally.json",
+      "bytes": 5381,
+      "sha256": "c2bca81f2f4978a4ae3e2a3550c56b5cf4c8b1b2f6e0d79eeb9cc6d5ce9624ce",
+      "published": {
+        "path": "exfat-1/exfat-inv-upcase-004-b0.tally.json.zst",
+        "bytes": 1316,
+        "sha256": "600a097b689200a376ae2a58cf526d860b5eed9cbc1789dc4d109c10a22adf15"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-UPCASE-004",
+        "volume": true,
+        "edit": "up-case table mapping of U+0061 (stored index 0x61)@194 u16le 0x0061 Stream Extension entry of path /a.bin NameHash@4 u16le 0xBCB2 --sums up-case --sums set of path /a.bin",
+        "result": "reads-as-valid",
+        "mistake": "Up-cases ASCII itself and ignores the table, so its hash for /a.bin differs from the stored one and the file is not found by name, or it opens A.BIN, which the reference reader does not find. Right: as Linux reads (rules.md section 7): the table is used as stored, /a.bin opens by the name a.bin (4096 bytes of A then 4096 of C) and not as A.BIN; /b.bin is 4096 bytes of B. The specification calls such a table invalid (7.2.5). fsck.exfat uses the table and exits 0. relan uses it too.",
+        "proven": true
+      }
+    ]
+  }
+}

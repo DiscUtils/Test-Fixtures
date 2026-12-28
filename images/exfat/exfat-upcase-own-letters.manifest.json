@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-upcase-own-letters",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-upcase-own-letters-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "c5aa464451b11747756cd48e87d12546bf89e5cb77a5adfe0fed710ddbfbc155",
+      "published": {
+        "path": "exfat-1/exfat-upcase-own-letters-img0.vhdx.zst",
+        "bytes": 6201,
+        "sha256": "8f33a6b6c38add518aacfee15524c74782a9bb1912f69fed82d936c1a65590a9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-upcase-own-letters.view.jsonl",
+      "bytes": 5356,
+      "sha256": "fbace87d3401d31eb46bc4070000f7917f82231c9d553021820665d4c23cc564",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-upcase-own-letters.view.jsonl.zst",
+        "bytes": 1033,
+        "sha256": "cb585aee7b0829069aa9522b60a84bf8e0e87ed014da21daff9de703034ec63c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-upcase-own-letters.dump.txt",
+      "bytes": 1257,
+      "sha256": "4c20ec6228fa0234aa63662c6a0903c4133b0223bccdf06574e1a474a77d4607",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-upcase-own-letters.dump.txt.zst",
+        "bytes": 471,
+        "sha256": "652494916f967153bcb18486777cd1e85422866ae428ee3c551f4650cdd519fb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-upcase-own-letters.tally.json",
+      "bytes": 10261,
+      "sha256": "9c1a0574a8b7f65687507bb46e81563aa0019d5036cd7cfb383c97925d7ef8a7",
+      "published": {
+        "path": "exfat-1/exfat-upcase-own-letters.tally.json.zst",
+        "bytes": 1496,
+        "sha256": "d5fa4a4d84a774a456dc279821991becbcecbabf52094fc021b55c4c9b476282"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-NAME-006",
+        "paths": [
+          "/É.txt"
+        ],
+        "holds": "exfat:upcase.differs~00e9 & exfat:name.case_twin",
+        "result": "reads-as-valid",
+        "mistake": "A reader folding with full Unicode or culture rules takes one file for the other; one that normalises names (NFC or NFD, when listing or looking up) shows two files with one name, loses one, or returns the content of the other. Names are compared after up-casing with the volume's table only (7.6.4, 7.7). Linux compares code points above U+FFFF exactly (linux:fs/exfat/namei.c:184). Run: Linux 7.3 (utf8) stored and opened all six, fsck.exfat -y exit 0.",
+        "proven": true
+      }
+    ]
+  }
+}

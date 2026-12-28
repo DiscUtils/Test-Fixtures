@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-inv-file-002-b0",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-inv-file-002-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "8313be322b05895421105097809ff77f93ab0ed6050c97d8b129e7a2d54998f4",
+      "published": {
+        "path": "exfat-1/exfat-inv-file-002-b0-img0.vhdx.zst",
+        "bytes": 6612,
+        "sha256": "b3eb9980fa0f161e8e5fd295bd38175d7f84c3bfe3063a069efc895b10927f8d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-inv-file-002-b0.view.jsonl",
+      "bytes": 2068,
+      "sha256": "20402013b042f70e98675f0d4c601afe7d24d4a724b86f975698f90542868baf",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-inv-file-002-b0.view.jsonl.zst",
+        "bytes": 718,
+        "sha256": "87911b1997a8a87558df04a71252cc50a37c3222dbd457ccbdc806fa755db930"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-inv-file-002-b0.dump.txt",
+      "bytes": 1245,
+      "sha256": "3ac9b38a77de869ba80bcd1751a76667534d20ea1a54d97721db9f653d2abfff",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-inv-file-002-b0.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "0c7ef7f8019f01b0d464bc8b89190941939fa22777f7ff17600bef603f4660ba"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-inv-file-002-b0.tally.json",
+      "bytes": 5644,
+      "sha256": "a49ec34ef4d275a483a050b9bbe06cb01909524384efc3b2131ad2ae272d4fa6",
+      "published": {
+        "path": "exfat-1/exfat-inv-file-002-b0.tally.json.zst",
+        "bytes": 1374,
+        "sha256": "db3e7a681d320fc770e7ba29465f3b6df459e84c14d3db31a4509fbc2178afbd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-INV-FILE-002",
+        "paths": [
+          "/a.bin"
+        ],
+        "edit": "Stream Extension entry of path /a.bin DataLength@24 u64le 0x8000000000000000 --sums set of path /a.bin",
+        "result": "error-on-access",
+        "mistake": "Trusts the length: allocates a buffer of that size, takes it as a negative number or shows a file of 2^63 bytes. Right: as Linux reads (rules.md section 7): /a.bin fails with EIO (the 64-bit value is negative, 'data valid size is invalid') and /b.bin is 4096 bytes of B. A length over the heap is always longer than the chain too, so the break also breaks EXFAT-INV-CHAIN-002 and no edit isolates it. fsck.exfat cuts DataLength to the chain's 8192 bytes, exit 1; its 'greater than cluster heap' line is not reached on a FAT chain. relan fails the whole root. With 2^44 + 8192 Linux passes look-up, because the used-cluster test truncates the count to 32 bits, shows the size and returns the 8192 stored bytes, then zeros (run).",
+        "proven": true
+      }
+    ]
+  }
+}

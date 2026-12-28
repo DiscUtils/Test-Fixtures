@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "exfat-full-run",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-full-run-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "f901a2d0fbcd2a7a12a9ee592cfa8691c2a99e2e8ce5604395bbe90f03302e8c",
+      "published": {
+        "path": "exfat-1/exfat-full-run-img0.vhdx.zst",
+        "bytes": 15254,
+        "sha256": "0a741d48415956ddac7047253b6e34d0775d42f63557a8d154ea25b260339976"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-full-run.view.jsonl",
+      "bytes": 3818,
+      "sha256": "41952692e60cbefbb920509049d19e4058744ac77ecff42c22b0bad63c98f65b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-1/exfat-full-run.view.jsonl.zst",
+        "bytes": 914,
+        "sha256": "5920805e48762f4d2cd92331f62cad95964c193f5d69e011a82849cba78d2810"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-full-run.dump.txt",
+      "bytes": 1230,
+      "sha256": "a916ff47976b3a832a37082550b188951e558f698adb811f60740bcd646b5458",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-1/exfat-full-run.dump.txt.zst",
+        "bytes": 462,
+        "sha256": "056a493dc9f6d4a70ddc8f204fa739aef56e989a799e36a8b50337e2bc2448d9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-full-run.tally.json",
+      "bytes": 7896,
+      "sha256": "35f7be5f298b64066282926da8915cca81c5115b6abb47ec5ae33b4ba641c9c0",
+      "published": {
+        "path": "exfat-1/exfat-full-run.tally.json.zst",
+        "bytes": 1504,
+        "sha256": "ce8dec14f1d50309338ae047860d393351ba759509a690aeb0b0bada5dd631d8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_bavail",
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-CHAIN-002",
+        "paths": [
+          "/f"
+        ],
+        "holds": "exfat:entry.type=file & exfat:alloc.backward",
+        "result": "reads-as-valid",
+        "mistake": "Guards against loops by requiring ascending cluster numbers and reports f as corrupt. The specification sentence at 4.1.3 ('shall not point to any FatEntry which precedes it in the given cluster chain') is about order in the chain, not cluster numbers. exfat-fuse and FatFs also reach this form when their search wraps. The allocation hint must lie in a later group of 64 clusters than the free ones, or Linux v7.3 reports no space.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-CHAIN-004",
+        "paths": [
+          "/last"
+        ],
+        "holds": "exfat:alloc.last_cluster",
+        "result": "reads-as-valid",
+        "mistake": "Bounds cluster indices with < ClusterCount and reports the file as corrupt or cuts it. Linux keeps a run that ends exactly at the last cluster NoFatChain; only a run that needs more wraps and becomes a FAT chain.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-LABEL-003",
+        "volume": true,
+        "holds": "exfat:label.behind",
+        "result": "reads-as-valid",
+        "mistake": "Reads to a NUL or all 11 units instead of CharacterCount, so it returns the name followed by stale characters (SHORTSTALE!), or a label where there is none. Right: the first CharacterCount units. Linux does this (linux-exfat-reader-system.md:81-95); fsck.exfat does not look behind the count. relan ignores the count and returns all 15 units up to a NUL (SHORTSTALE!OLDX; linux-exfat-reader-system.md:139-147). No current writer leaves stale units: mkfs.exfat, Linux, tune.exfat and FatFs zero the name field.",
+        "proven": true
+      }
+    ]
+  }
+}
