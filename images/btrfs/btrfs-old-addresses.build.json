@@ -1,0 +1,268 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "btrfs-old-addresses",
+  "catalog": "btrfs",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "4.14",
+      "pin": "v4.14 (git 9fe889ac02b9)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T16:17:14.584Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1G",
+        "$WORK/btrfs-old-addresses-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:14.589Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:14.687Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/tools/btrfs-progs-4.14/bin/mkfs.btrfs",
+        "-q",
+        "-U",
+        "864a3fea-473b-4fc2-ad34-0b242628d222",
+        "-m",
+        "single",
+        "-d",
+        "single",
+        "$WORK/btrfs-old-addresses-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:14.726Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:14.838Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:14.895Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-old-addresses-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "--writer",
+        "btrfs-progs=4.14",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:27.293Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:21.362Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:22.382Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:22.503Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:23.353Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:23.377Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:24.072Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-CHUNK-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:24.114Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:24.774Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-CHUNK-005/inline.txt",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-CHUNK-005/inline.txt",
+        "--size",
+        "1000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:25.231Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:25.724Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-CHUNK-005/big",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-CHUNK-005/big",
+        "--size",
+        "1048576",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:26.175Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:26.680Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-CHUNK-005/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:26.690Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:27.246Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-CHUNK-005/d/nested",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-CHUNK-005/d/nested",
+        "--size",
+        "102400",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:27.757Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:28.005Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:28.050Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:28.249Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:28.259Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:27.478Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 2 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:28.344Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 040e8b5d3048271968cf0e14f640314f795dc67dae07c84745e27732d40c27a8, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "571a54975c28f8afe18bb049e800e5b711ede82856f3f02a21cd25b814edfc57"
+}

@@ -1,0 +1,378 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "btrfs-changed-fsid",
+  "catalog": "btrfs",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T15:58:19.265Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/btrfs-changed-fsid-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:19.267Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:19.398Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "256M",
+        "$WORK/btrfs-changed-fsid-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:19.399Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:19.589Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "14241e22-812f-43ba-b1d8-3cb768011c00",
+        "-m",
+        "raid1",
+        "-d",
+        "raid1",
+        "$WORK/btrfs-changed-fsid-img0.dd",
+        "$WORK/btrfs-changed-fsid-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:20.194Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:20.298Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: btrfs-changed-fsid-img1.dd device"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:20.366Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:20.473Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-changed-fsid-img0.dd",
+        "--disk",
+        "$WORK/btrfs-changed-fsid-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:40.540Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:27.944Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 2 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:29.093Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:29.324Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:30.116Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:30.178Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:30.768Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:30.789Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:31.377Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-DEV-008"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:31.393Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:31.973Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DEV-008/inline.txt",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DEV-008/inline.txt",
+        "--size",
+        "1000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:32.334Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:32.808Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DEV-008/big",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DEV-008/big",
+        "--size",
+        "1048576",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:33.225Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:33.586Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-DEV-008/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:33.596Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:33.966Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DEV-008/d/nested",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DEV-008/d/nested",
+        "--size",
+        "102400",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:34.342Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:34.820Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:34.895Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:35.603Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan",
+        "--forget"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:35.624Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:36.328Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfstune",
+        "-M",
+        "6b1d2f4a-9c3e-4d7b-8a15-0e2c4f6a8b9d",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:36.560Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:37.127Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:37.165Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:37.755Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:37.792Z",
+      "cases_introduced": [
+        "BTRFS-DEV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:58:38.301Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:38.335Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:38.869Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:58:38.889Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:40.871Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T15:58:41.004Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: bd085e2d4fef467afef8c65185a36eb766e24f5158ba9e1b2b78e29a77076ae8, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "ffe8b215848c0589465968c4c669386ab08eeec9a876b7169b1f30edd02c73e5"
+}

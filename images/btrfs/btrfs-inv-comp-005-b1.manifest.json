@@ -1,0 +1,109 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-inv-comp-005-b1",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-inv-comp-005-b1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "c0ea9de294db52260de75cce56afa33df40a084f9dd3a09dfdd842e630584ac9",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-comp-005-b1-img0.vhdx.zst",
+        "bytes": 74832,
+        "sha256": "1d7f93087ac40e48b7f25ec77231417f4159d8660e40448e1263c8a6f40e78c7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-inv-comp-005-b1.view.jsonl",
+      "bytes": 9099,
+      "sha256": "4903f0e3ab2c1b1feac0b7050fca635db6545e18e1c221ad560c11f9045b5654",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-inv-comp-005-b1.view.jsonl.zst",
+        "bytes": 1453,
+        "sha256": "9421650071e49898d3ae3a7da9bd6612fd937ec2acd11e4e72056a28197f2bcf"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-inv-comp-005-b1.dump.txt",
+      "bytes": 25015,
+      "sha256": "eb54baa8aae9fc54ad7486b7fbb50d62de6d42f2dc57232acf67d22468c4c43f",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-comp-005-b1.dump.txt.zst",
+        "bytes": 3773,
+        "sha256": "c766da8ff82e4fe47c67918cfe6ba32636c1f51733562efda5d81f5fb4efea49"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-inv-comp-005-b1.tally.json",
+      "bytes": 7411,
+      "sha256": "edc0af11afff6b560c47ec9f19c278c98fc59b13f787c01f1c83bc1b001699c6",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-comp-005-b1.tally.json.zst",
+        "bytes": 1532,
+        "sha256": "056320d488a470f4a387e18f6a5bbe29b72cadd6ac974c04a0b014dc5613dfbc"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-INV-COMP-005",
+        "paths": [
+          "/h"
+        ],
+        "edit": "bytes at 0 of path /h lzo stream@0 2d000000 18000000 1241 20 000000000000000000000000000000 ed 0000 110000 09000000 1242 20ff3c1f 110000 --data-sums",
+        "result": "error-on-access",
+        "mistake": "Decompresses all segments into one buffer, so that the match in the second one takes bytes of the first. Right: an error for h, as each segment stands for itself.",
+        "proven": true
+      }
+    ]
+  }
+}

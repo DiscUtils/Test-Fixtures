@@ -1,0 +1,107 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-inv-dir-003-b0",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-inv-dir-003-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "44bdcaf6867d6b62af3d7ba132d566355fd696192752a4cdd177492ca450aeae",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-dir-003-b0-img0.vhdx.zst",
+        "bytes": 5325,
+        "sha256": "e87f101e2d7a5f934530b06ac9a0d902df787de13d0f1637e052bb993110b671"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-inv-dir-003-b0.view.jsonl",
+      "bytes": 136,
+      "sha256": "68960160e02a4fdef45b033db11a7dac39ab81b722e9eef896d38d6038ae5ebe",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-inv-dir-003-b0.view.jsonl.zst",
+        "bytes": 147,
+        "sha256": "6858322e0ec7da93124906200cbe7dbbc8067b80760ebd6f227073c97d00e414"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-inv-dir-003-b0.dump.txt",
+      "bytes": 24802,
+      "sha256": "91af27be9e53a7689f9f9f367c06de50f1c4f689c61aed7261567b05f73dcf3e",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-dir-003-b0.dump.txt.zst",
+        "bytes": 3486,
+        "sha256": "13dfe76d5fdeeaee1457fd975bd2af547ad2dddccfb879218307a14de88f2334"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-inv-dir-003-b0.tally.json",
+      "bytes": 8450,
+      "sha256": "9bdbc90557e9ae6487774155d55e8d102444f40e7f67e67108fef045da2e23d0",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-dir-003-b0.tally.json.zst",
+        "bytes": 1481,
+        "sha256": "c2d624dbfb84f2f7c654f499c68d9856195efbc18205c988e20f1aa4dd99eea1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-INV-DIR-003",
+        "volume": true,
+        "edit": "the DIR_INDEX item of the 255-byte name in /d gets a name of 256 bytes, its length field says 256, and the item grows by one byte",
+        "result": "refuses",
+        "mistake": "Keeps the length in one byte and lists an entry without a name. The item is as long as the name says, so a test of the item's end does not find it. Right: refused.",
+        "proven": true
+      }
+    ]
+  }
+}

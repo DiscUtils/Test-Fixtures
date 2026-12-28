@@ -1,0 +1,109 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-inv-comp-002-b0",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-inv-comp-002-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "54b2d4f4f4e382ae650f2b1519587c1cb33f5c51cc6a7baafbe2c86a8fe187fc",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-comp-002-b0-img0.vhdx.zst",
+        "bytes": 74836,
+        "sha256": "cb05221152487ad2e9a9c0388b91951bb0d66ed7eae26e254b2db8a89a658598"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-inv-comp-002-b0.view.jsonl",
+      "bytes": 3333,
+      "sha256": "dc945d787e7a8b687684781f4478e4c8349ae171b013d23fd7b128777b620043",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-inv-comp-002-b0.view.jsonl.zst",
+        "bytes": 1049,
+        "sha256": "6c83f4764ea89a6b34d0871149df9809036165d77e9ef793a9ed397968e49190"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-inv-comp-002-b0.dump.txt",
+      "bytes": 23613,
+      "sha256": "b2ed260852406099c45f55dfde76f94a31cb812c516dec58d230129f0f4387e7",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-comp-002-b0.dump.txt.zst",
+        "bytes": 3561,
+        "sha256": "e95b7070abbf854fa6e7439ad9d3954822a233e07e41766a2cce08decf31325b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-inv-comp-002-b0.tally.json",
+      "bytes": 5877,
+      "sha256": "5d2af951110a9838e057a9d5290383d38bd39e92effd50e2e1a407b5999ac8e9",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-comp-002-b0.tally.json.zst",
+        "bytes": 1431,
+        "sha256": "d2c057e6bb0e40913050939646a2b6e220c955f6598f5f1193deffc2d4190a3f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-INV-COMP-002",
+        "paths": [
+          "/f"
+        ],
+        "edit": "extent at 0 of path /f compression@16 u8 1",
+        "result": "error-on-access",
+        "mistake": "Decompresses what lies there, the stream of a removed file, does not miss the checksums and returns that file's bytes. Right: an error for f, as Linux takes the range for a stream without checksums.",
+        "proven": true
+      }
+    ]
+  }
+}

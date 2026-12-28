@@ -1,0 +1,292 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "btrfs-inv-dir-010-b0",
+  "catalog": "btrfs",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T16:45:19.619Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "128M",
+        "$WORK/btrfs-inv-dir-010-b0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:19.621Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:19.728Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "8c6600ba-4796-483e-be88-8536f2da746c",
+        "--device-uuid",
+        "2f64ea5d-5382-4472-b343-3209a40b8e33",
+        "$WORK/btrfs-inv-dir-010-b0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:19.917Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:20.099Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:20.226Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-inv-dir-010-b0-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:44.390Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:33.723Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:36.900Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:37.052Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:37.899Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:37.917Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:38.453Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rmdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:38.473Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:38.929Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/keep",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/keep",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:39.405Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:39.800Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:39.811Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:40.298Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/d/zebra",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/d/zebra",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:40.671Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:41.124Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/d/apple",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/d/apple",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:41.508Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:42.007Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/d/mango",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/d/mango",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:42.438Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:42.826Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:42.860Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:43.383Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:43.407Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:44.773Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:44.865Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 2ac59969b3a7ebe354e5b26e0c343be187bdac978bf7be1107273366690281a8, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T16:45:45.032Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-inv-dir-010-b0-img0.dd",
+        "--",
+        "dir index of path /d/apple",
+        "name@34",
+        "61"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:45:45.223Z",
+      "cases_introduced": [
+        "BTRFS-INV-DIR-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:45:45.330Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-inv-dir-010-b0-img0.dd -- dir index of path /d/apple name@34 61",
+      "cases_introduced": [
+        "BTRFS-INV-DIR-010"
+      ]
+    }
+  ],
+  "design": "0224711749137a1e1b8a42059e4575c3c69d97657cd05de711f84f38a0202710"
+}

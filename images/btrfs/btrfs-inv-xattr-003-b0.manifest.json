@@ -1,0 +1,107 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-inv-xattr-003-b0",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-inv-xattr-003-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "b9db689c1c517a3b540b2b7f7ee7a58447ecaebba48ac93b560e2b4093bd90b4",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-xattr-003-b0-img0.vhdx.zst",
+        "bytes": 5188,
+        "sha256": "7277d0b507e8b969feb00d8723889035a2f1e4bf29418aa736103b52a1b4f80a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-inv-xattr-003-b0.view.jsonl",
+      "bytes": 138,
+      "sha256": "3b0c45a7f6643e5b6adf69303fddb072c80a78a5a7e77965b05a7dd1fc251e59",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-inv-xattr-003-b0.view.jsonl.zst",
+        "bytes": 147,
+        "sha256": "0641e4fd261b29a57e6694663705f437a487a1485d19db6ee24b04ebf23bf54d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-inv-xattr-003-b0.dump.txt",
+      "bytes": 23916,
+      "sha256": "fddf43156687039ef7f978d527ac0cb1bba672f038eeeeef54d8ade5e300ddeb",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-xattr-003-b0.dump.txt.zst",
+        "bytes": 3378,
+        "sha256": "a8c98d661ff7bd30d559f5406b88343e9f6f5698c25edc7541df284e8be91e90"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-inv-xattr-003-b0.tally.json",
+      "bytes": 5355,
+      "sha256": "16302d3cf0a18921de9302907f95143e04f03159900efcf70aa285e5451bb510",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-xattr-003-b0.tally.json.zst",
+        "bytes": 1355,
+        "sha256": "4c3aacf0483b01868b3cd9205ceb62d83a542dec61af9a99c030b034b28240e4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-INV-XATTR-003",
+        "volume": true,
+        "edit": "name_len of the attribute user.nnn... of /n goes from 255 to 256 and data_len from 5 to 4, and the key has the hash of the longer name",
+        "result": "refuses",
+        "mistake": "Keeps the length in one byte and reads an empty name, or overruns a buffer of 255. Right: refused.",
+        "proven": true
+      }
+    ]
+  }
+}

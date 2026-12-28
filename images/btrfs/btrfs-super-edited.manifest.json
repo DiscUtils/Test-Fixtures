@@ -1,0 +1,157 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-super-edited",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-super-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 18874368,
+      "sha256": "e6cec9fad09347bce76a879e96a5786cf6cab4665ac50ee068b44ba4797b3f4a",
+      "published": {
+        "path": "btrfs-2/btrfs-super-edited-img0.vhdx.zst",
+        "bytes": 46887,
+        "sha256": "266fe0b1a0a16148bf465b880bae2bf5b080377f712f6d93f7055b8ede205832"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-super-edited.view.jsonl",
+      "bytes": 6546,
+      "sha256": "7716eced0d1b80b2efb4580eedd0688ec173504dff32d35af9c98959482cfae1",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-2/btrfs-super-edited.view.jsonl.zst",
+        "bytes": 1219,
+        "sha256": "a8e61da8b1b2975bb797495590fd54bd2d9f28c96560fc1d842a7c67c5cb7239"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-super-edited.dump.txt",
+      "bytes": 28336,
+      "sha256": "0352908440565216bd5f70d15bfd3fdc4d6d5ed57c7bdce666a7425b102398f6",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-2/btrfs-super-edited.dump.txt.zst",
+        "bytes": 4129,
+        "sha256": "fab9af3bf87d4bced5df9575d3369266cdb5e2cd0e63ebef6441ce37ac00f46e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-super-edited.tally.json",
+      "bytes": 9673,
+      "sha256": "c03b1a498b231fb2e6381473b682b612543423831caebe08ad0cabe8ecf3a3fe",
+      "published": {
+        "path": "btrfs-2/btrfs-super-edited.tally.json.zst",
+        "bytes": 1596,
+        "sha256": "647785c24c60cdee5dee44ae72929fefe80572090f6cac344a8fe86392c85a34"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-CHUNK-012",
+        "volume": true,
+        "holds": "btrfs:super.dev_total=1048576 & btrfs:super.dev_used=0",
+        "result": "reads-as-valid",
+        "mistake": "Holds the chunks' places against the super block's copy of the device item, 1 MiB, and refuses them. Right: the chunk tree's item counts.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SB-004",
+        "paths": [
+          "/cases/BTRFS-SB-004"
+        ],
+        "holds": "btrfs:dev.smaller>=1",
+        "result": "reads-as-valid",
+        "mistake": "Shows the disk's length as the volume's. Right: 200 MiB less 512 bytes.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SB-006",
+        "volume": true,
+        "holds": "btrfs:super.compat_ro~bit63",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the volume for a bit that it does not know in compat or compat_ro. Right: neither stops a reader.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SB-007",
+        "volume": true,
+        "holds": "btrfs:super.flags~error & btrfs:super.flags~metadump_v2",
+        "result": "reads-as-valid",
+        "mistake": "Expects the flags of a new volume. Right: ERROR and METADUMP_V2 do not stop a reader.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SB-010",
+        "volume": true,
+        "holds": "btrfs:super.unaligned_total",
+        "result": "reads-as-valid",
+        "mistake": "Asks for a multiple of the sector size and refuses the volume, or rounds the size. Right: the size as it is stored.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SB-011",
+        "volume": true,
+        "holds": "btrfs:super.boot_code",
+        "result": "reads-as-valid",
+        "mistake": "Sees 55 AA at byte 510 and takes the disk for a partitioned one without partitions. Right: the volume begins at byte 0.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SPACE-006",
+        "volume": true,
+        "holds": "btrfs:dev.stats>=1 & btrfs:dev.stats_errors>=1",
+        "result": "reads-as-valid",
+        "mistake": "Takes the statistics for a device extent, or drops a device with errors. Right: every file.",
+        "proven": true
+      }
+    ]
+  }
+}

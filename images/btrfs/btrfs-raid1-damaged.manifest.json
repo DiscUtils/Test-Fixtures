@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-raid1-damaged",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-raid1-damaged-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "edb2e68f6a2ddac9cc4820f37c87c5da2b5a94dcf68751a41820ca5d60f811cb",
+      "published": {
+        "path": "btrfs-1/btrfs-raid1-damaged-img0.vhdx.zst",
+        "bytes": 43338,
+        "sha256": "fef4862e255c7e0db09b1f34ed8011eed4831bb4a6d7903c860144de37c7b096"
+      }
+    },
+    {
+      "file": "btrfs-raid1-damaged-img1.vhdx",
+      "role": "device",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "d190027223263b6c40832105d5a6a5d6ef7a496aaca7319e0308b7653bcd2f88",
+      "published": {
+        "path": "btrfs-1/btrfs-raid1-damaged-img1.vhdx.zst",
+        "bytes": 41399,
+        "sha256": "04b7405724eec04f0c0f0ae9d752512fb5284a50d6cbb0513051271a55e32629"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-raid1-damaged.view.jsonl",
+      "bytes": 6549,
+      "sha256": "a287398165317a101855e13f579f93ac0881a2263a657ef49f242da4ac261ce0",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-raid1-damaged.view.jsonl.zst",
+        "bytes": 1211,
+        "sha256": "1cfb8d8f94fbd423c9b03bf9efac0fd83815f7b942d0ccccb0682c686cf5ccb2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-raid1-damaged.dump.txt",
+      "bytes": 36058,
+      "sha256": "f51b80ba7b8c209ead1a4c79c7de0c536e1d28023054e4cb66f4929306883b8e",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-raid1-damaged.dump.txt.zst",
+        "bytes": 4293,
+        "sha256": "996e14cc92371256a665e6ed4a7f859cbfc25817d287297148a041a798263caf"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-raid1-damaged.tally.json",
+      "bytes": 9942,
+      "sha256": "46dd9021d153cb5965e0da383cbfb30dce4abac4d72582c6b225ad52918d813b",
+      "published": {
+        "path": "btrfs-1/btrfs-raid1-damaged.tally.json.zst",
+        "bytes": 1698,
+        "sha256": "58274db12e1f87d251f0dcd03f6596536b8ee0295b057720745957e9f22bee1a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-RAID-015",
+        "paths": [
+          "/cases/BTRFS-RAID-015"
+        ],
+        "holds": "btrfs:raid.no_whole_copy & btrfs:raid.bad.raid1>=2 | btrfs:raid.no_whole_copy & btrfs:raid.bad.raid1c3>=2",
+        "result": "reads-as-valid",
+        "mistake": "Reads one copy only, or changes to another for a whole extent and finds none that is good throughout. Right: every file, sector by sector from a good copy.",
+        "proven": true
+      }
+    ]
+  }
+}

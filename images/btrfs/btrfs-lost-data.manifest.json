@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-lost-data",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-lost-data-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "343b6c31e2583956492b56f7deffe7ab658567afd151f05761dfe14f732e4d85",
+      "published": {
+        "path": "btrfs-1/btrfs-lost-data-img0.vhdx.zst",
+        "bytes": 24912,
+        "sha256": "b6cbd8f99129e6500b3ea06bde0d18259a278bdbe800b5b30e0d7b8de495bcdd"
+      }
+    }
+  ],
+  "missing_devices": [
+    {
+      "device": 1,
+      "role": "device"
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-lost-data.view.jsonl",
+      "bytes": 6386,
+      "sha256": "5c7a0c0c0603da1b31b143177882a5a40c4ca12ccdd8d4600f45b0ceddc12df2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5",
+        "degraded"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-lost-data.view.jsonl.zst",
+        "bytes": 1255,
+        "sha256": "b55cc0b16ce102912c588e514941dc995959f88e9c3e54b550c44c388eaa08a9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-lost-data.dump.txt",
+      "bytes": 29645,
+      "sha256": "fc38d4b5b931708fae398f49efef3f43a590eafd393ca79bd362ed91335ea7e8",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-lost-data.dump.txt.zst",
+        "bytes": 4308,
+        "sha256": "2636b8ade093344cc5b4cfd311da22ed6fd1ba4df1c7832374b377d382e92f30"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-lost-data.tally.json",
+      "bytes": 9480,
+      "sha256": "49a02e3fadc5f8ae30f32f5890b2a0ba748cf8eb32907f8d01082db4475d989e",
+      "published": {
+        "path": "btrfs-1/btrfs-lost-data.tally.json.zst",
+        "bytes": 1569,
+        "sha256": "3bf89ec626f7771ae5326fb853f8aa3cd20c13d753b07f69d618beab89cd9fc9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-RAID-022",
+        "paths": [
+          "/cases/BTRFS-RAID-022/big",
+          "/cases/BTRFS-RAID-022/d/nested"
+        ],
+        "holds": "btrfs:raid.lost>=1 & btrfs:raid.missing.raid0>=1",
+        "result": "error-on-access",
+        "mistake": "Refuses the volume, or returns zeros for what is lost. Right: the names, `inline.txt`, and an error for every second 64 KiB of `big`.",
+        "proven": true
+      }
+    ]
+  }
+}

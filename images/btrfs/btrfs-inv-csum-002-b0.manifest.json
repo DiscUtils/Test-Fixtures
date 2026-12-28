@@ -1,0 +1,107 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-inv-csum-002-b0",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-inv-csum-002-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "581a4cacc7b463d3e8e32894048260cbace07b86961ec505618da8289e467e12",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-csum-002-b0-img0.vhdx.zst",
+        "bytes": 9274,
+        "sha256": "b8196faa1b55410778823598ba95257d92bdb42eb44037f94a13b13f2248c479"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-inv-csum-002-b0.view.jsonl",
+      "bytes": 137,
+      "sha256": "d3e2ac15d972aea69cceb72922b73ff80c73d80a0fcd05382b71023ea2d8b2dd",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-inv-csum-002-b0.view.jsonl.zst",
+        "bytes": 147,
+        "sha256": "795febfdea5b1501b4d684989dec148a54eea78f20b80106b7fb4b65a7a2827d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-inv-csum-002-b0.dump.txt",
+      "bytes": 6744,
+      "sha256": "e78609df5a35a90e522d651d69cf868c03468c733fbd4cc6e1186d0b8676557b",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-csum-002-b0.dump.txt.zst",
+        "bytes": 1223,
+        "sha256": "a7ebc7f25ab3ee42e53f14c11d88273a0817ce8af2409b812b393296fbb33bed"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-inv-csum-002-b0.tally.json",
+      "bytes": 6059,
+      "sha256": "7498b845c0788b6a82ce99a658685e325710f5fd2afe2d95bc2e10583b0f0da5",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-csum-002-b0.tally.json.zst",
+        "bytes": 1423,
+        "sha256": "46ac389e58c8a5a89d33b3f32d4c9826eb7dc594e37507982044aefcb9555172"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-INV-CSUM-002",
+        "volume": true,
+        "edit": "extent at 0 of path /small.txt inline data@21 flip --stale root block of tree 5",
+        "result": "refuses",
+        "mistake": "Reads the block all the same and returns a changed byte of small.txt, which lies in it. Right: the tree's root fails its checksum in both copies, and the volume does not open.",
+        "proven": true
+      }
+    ]
+  }
+}

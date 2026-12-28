@@ -1,0 +1,245 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "btrfs-inv-file-002-b0",
+  "catalog": "btrfs",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T16:33:37.675Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "128M",
+        "$WORK/btrfs-inv-file-002-b0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:37.675Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:37.736Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "1fd7980c-6ff8-4a09-89fe-fb748f8b4b62",
+        "--device-uuid",
+        "da3f6858-d4e7-4514-a361-8c85896efa51",
+        "$WORK/btrfs-inv-file-002-b0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:38.333Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:38.404Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:38.458Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-inv-file-002-b0-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:42.264Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:40.651Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:40.821Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:40.868Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:41.034Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:41.039Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:41.209Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rmdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:41.213Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:41.379Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/s",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/s",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:41.544Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:41.723Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/big.bin",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/big.bin",
+        "--size",
+        "65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:41.885Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:42.067Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:42.117Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:42.329Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:42.336Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:42.437Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:42.525Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: d801b22e7a903a316dec1c749540308cc4c9531a17996d3f45583082f9aacebd, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T16:33:42.651Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-inv-file-002-b0-img0.dd",
+        "--",
+        "extent at 0 of path /s",
+        "ram_bytes@8",
+        "u64 +100",
+        "inode of path /s",
+        "size@16",
+        "u64 +100",
+        "inode of path /s",
+        "nbytes@24",
+        "u64 +100"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:33:42.763Z",
+      "cases_introduced": [
+        "BTRFS-INV-FILE-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:33:42.845Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-inv-file-002-b0-img0.dd -- extent at 0 of path /s ram_bytes@8 u64 +100 inode of path /s size@16 u64 +100 inode of path /s nbytes@24 u64 +100",
+      "cases_introduced": [
+        "BTRFS-INV-FILE-002"
+      ]
+    }
+  ],
+  "design": "fe896507b2b2416e9b03449f05005d150bf25d0763098f30e3abe42708ed38a3"
+}

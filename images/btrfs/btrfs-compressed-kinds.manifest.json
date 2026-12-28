@@ -1,0 +1,207 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-compressed-kinds",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-compressed-kinds-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 23068672,
+      "sha256": "0137cff4a180e3edfdadc799c544e038132e6575e8ee8b2e925eed9653fbaa11",
+      "published": {
+        "path": "btrfs-1/btrfs-compressed-kinds-img0.vhdx.zst",
+        "bytes": 887192,
+        "sha256": "c122ce747a730bdaad0fd0faae89d258b1d041c52ddae983d239e933cc3dad3a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-compressed-kinds.view.jsonl",
+      "bytes": 94582,
+      "sha256": "766d084e576f397866cd92acfc679c661cb66727316c9b49845c3e5de20cc665",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-compressed-kinds.view.jsonl.zst",
+        "bytes": 4857,
+        "sha256": "498078a85d23e62bc93977540e21b2c9043dde305cc5dd09d1fdeed40df10bd1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-compressed-kinds.dump.txt",
+      "bytes": 61917,
+      "sha256": "96437cfe7a7756b2f6aacf384054cf9ab568bb0e59ce6e5e620ed09a05a07d81",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-compressed-kinds.dump.txt.zst",
+        "bytes": 7581,
+        "sha256": "5c4a0de0747e1d7e6b420269c82aeb5b4a49d23ce94fe8429247d2742f6b092f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-compressed-kinds.tally.json",
+      "bytes": 36595,
+      "sha256": "46a7b0f97cc53ef0810196a376dc94c5a2047013b0f2296d51364fb179d36f2b",
+      "published": {
+        "path": "btrfs-1/btrfs-compressed-kinds.tally.json.zst",
+        "bytes": 2706,
+        "sha256": "57ef3f255ad474e8abb5b07d764174748178e7d30b76b840183846314b8d4476"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-COMP-001",
+        "paths": [
+          "/cases/BTRFS-COMP-001"
+        ],
+        "holds": "btrfs:comp.zlib>=1 & btrfs:comp.tail>=1",
+        "result": "reads-as-valid",
+        "mistake": "Returns the stored bytes, or takes them for deflate without a zlib header, or stumbles over the zeros behind the stream. Right: 128 KiB and 16 KiB as written.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-COMP-002",
+        "paths": [
+          "/cases/BTRFS-COMP-002"
+        ],
+        "holds": "btrfs:comp.lzo>=1 & btrfs:comp.lzo_crossing>=1",
+        "result": "reads-as-valid",
+        "mistake": "Restarts the LZO segments at each sector, or takes the first length for a segment. Right: 128 KiB as written.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-COMP-003",
+        "paths": [
+          "/cases/BTRFS-COMP-003"
+        ],
+        "holds": "btrfs:comp.lzo_padded>=1",
+        "result": "reads-as-valid",
+        "mistake": "Reads a segment's length over the end of a sector, where up to three bytes are padding: garbage from the next segment on. Right: f reads its random bytes, then zeros.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-COMP-004",
+        "paths": [
+          "/cases/BTRFS-COMP-004"
+        ],
+        "holds": "btrfs:comp.zstd>=1 & btrfs:comp.tail>=1",
+        "result": "reads-as-valid",
+        "mistake": "Asks for the frame to end where the extent ends. Right: 128 KiB as written.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-COMP-005",
+        "paths": [
+          "/cases/BTRFS-COMP-005"
+        ],
+        "holds": "btrfs:comp.extents>=2",
+        "result": "reads-as-valid",
+        "mistake": "Decodes one stream for the whole file, or the later ones with the first one's algorithm. Right: each 128 KiB from its own stream.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-COMP-006",
+        "paths": [
+          "/cases/BTRFS-COMP-006"
+        ],
+        "holds": "btrfs:comp.part>=1 & btrfs:comp.unordered>=1",
+        "result": "reads-as-valid",
+        "mistake": "Applies the item's offset to the address on the disk, or ignores it after decompressing. Right: f holds blocks 1, 2, 0, 1 of src; g has new bytes in its third block only.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-COMP-008",
+        "paths": [
+          "/cases/BTRFS-COMP-008"
+        ],
+        "holds": "btrfs:comp.inline=zlib | btrfs:comp.inline=lzo | btrfs:comp.inline=zstd",
+        "result": "reads-as-valid",
+        "mistake": "Returns an inline item's stream as contents, or takes ram_bytes for the length of the stored data. Right: 4000 and 4096 bytes.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-COMP-010",
+        "paths": [
+          "/cases/BTRFS-COMP-010"
+        ],
+        "holds": "btrfs:comp.no_saving>=1",
+        "result": "reads-as-valid",
+        "mistake": "Decides by the lengths, which are equal here, that nothing is compressed and returns the stream. Right: 6000 bytes and zeros.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-COMP-011",
+        "paths": [
+          "/cases/BTRFS-COMP-011"
+        ],
+        "holds": "btrfs:comp.lzo_long>=4097",
+        "result": "reads-as-valid",
+        "mistake": "Gives a segment one sector of room: one of a sector that does not compress is longer. Right: random bytes in the second sector, zeros around them.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-INODE-011",
+        "paths": [
+          "/cases/BTRFS-INODE-011"
+        ],
+        "holds": "btrfs:inode.compress_differs",
+        "result": "reads-as-valid",
+        "mistake": "Decides by the inode's flag whether data is compressed. Right: a has the flag and plain data, b compressed data without it.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SB-005",
+        "volume": true,
+        "holds": "btrfs:super.label_bytes>=1 & btrfs:super.label_tail & !btrfs:super.label_non_utf8",
+        "result": "reads-as-valid",
+        "mistake": "Returns all 256 bytes of the label, or decodes them as ASCII. Right: the 15 bytes up to the first NUL.",
+        "proven": true
+      }
+    ]
+  }
+}

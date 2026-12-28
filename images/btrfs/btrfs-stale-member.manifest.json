@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-stale-member",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-stale-member-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "96fa9f6b574fa234c7908eb37e25d3cb981f3338223336a8795296a0a9d62be6",
+      "published": {
+        "path": "btrfs-2/btrfs-stale-member-img0.vhdx.zst",
+        "bytes": 44057,
+        "sha256": "9ee13c6db0a4d50469350a63e19d741b9fa34a98de8a7e9e358e777459124784"
+      }
+    },
+    {
+      "file": "btrfs-stale-member-img1.vhdx",
+      "role": "device",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "04526d5557f07979e192cb84e3eef21004d3fe30a7faa8ecd72bf3d508a1d8a9",
+      "published": {
+        "path": "btrfs-2/btrfs-stale-member-img1.vhdx.zst",
+        "bytes": 1127820,
+        "sha256": "d3fc85531dcf04c9815ccc83cb31de256db4b37e8dbd7d38440e10c4947901cd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-stale-member.view.jsonl",
+      "bytes": 7547,
+      "sha256": "f35c17740a3d879c027365f18859d65f05492e8f18f1a3488d3895ffbeb035b4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-2/btrfs-stale-member.view.jsonl.zst",
+        "bytes": 1324,
+        "sha256": "59a2c0fef08a0c711ac69469a616d23fdc2b9876f9d2a51fd047a1b4bd646a34"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-stale-member.dump.txt",
+      "bytes": 36173,
+      "sha256": "ba3ba3a418b8645745f711ba824fb8f3478084b6e579e844787e761f9d422416",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-2/btrfs-stale-member.dump.txt.zst",
+        "bytes": 4396,
+        "sha256": "5a7dcbe37c3ee22519058f93f8e910091271d30d3ee4a272efa6b0c755be07ce"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-stale-member.tally.json",
+      "bytes": 10947,
+      "sha256": "04c2ec250a7c39a6ffc99b74fb09bf5d6a9c66caebb34d9f7ba60791d81fbf77",
+      "published": {
+        "path": "btrfs-2/btrfs-stale-member.tally.json.zst",
+        "bytes": 1708,
+        "sha256": "6fd3990231ccfac0d08dc54ee4a4c8954dcdb92bfcf9f123df8b118cdb0d3b41"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-DEV-004",
+        "paths": [
+          "/cases/BTRFS-DEV-004"
+        ],
+        "holds": "btrfs:dev.stale>=1 & btrfs:dev.stale_first & btrfs:dev.stale_leaf>=1",
+        "result": "reads-as-valid",
+        "mistake": "Takes the first disk's super block, or its copy of a tree block, which is sound but of an older generation: `later` is missing and `big` is old. Right: the state of the second disk.",
+        "proven": true
+      }
+    ]
+  }
+}

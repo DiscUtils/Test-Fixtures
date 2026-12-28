@@ -1,0 +1,249 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-subvolumes-nested",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-subvolumes-nested-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 24117248,
+      "sha256": "de086e3c97e1e8b25fd39139fc97f875f2dda90a75121f1d2d14284ddd16121c",
+      "published": {
+        "path": "btrfs-2/btrfs-subvolumes-nested-img0.vhdx.zst",
+        "bytes": 103664,
+        "sha256": "00a1fb956b1bfdbee4066c487bef58d089bdf36c1807c7ebe3f207d68ccfbd0b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-subvolumes-nested.view.jsonl",
+      "bytes": 1072913,
+      "sha256": "2541f8836f98e4e305a87faf2ae61c9158e19749ef35f139d66390811577fa21",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-2/btrfs-subvolumes-nested.view.jsonl.zst",
+        "bytes": 34833,
+        "sha256": "ef25775e4f097bad87d55cc1cbc9c5d1505e6ef3ba720126d23e31fe14015946"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-subvolumes-nested.dump.txt",
+      "bytes": 1113509,
+      "sha256": "17b13422829a618309694ab8eda594f32f8633252cbf727068bde282e1ec8ac8",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-2/btrfs-subvolumes-nested.dump.txt.zst",
+        "bytes": 43798,
+        "sha256": "3c71e27ed3797888e230cc6776289be11161ea654c61dbd9340aae5ea41944b3"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-subvolumes-nested.tally.json",
+      "bytes": 890877,
+      "sha256": "e92ff20f6d7ed880e46bb5144716c89d71a7c8ba45f34e4f28f9fa5a1fd7369d",
+      "published": {
+        "path": "btrfs-2/btrfs-subvolumes-nested.tally.json.zst",
+        "bytes": 9783,
+        "sha256": "97fb6bbf5007839ea3b7e48a998a93d50ac0f2412211d7d892a7e0a9263cc1d3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-SUBVOL-002",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-002"
+        ],
+        "holds": "btrfs:sub.id>=256 & btrfs:name.bytes>=1",
+        "result": "reads-as-valid",
+        "mistake": "Takes the entry's id for an inode number of its own tree and finds another folder, or looks for a root item with the entry's offset and finds none; or gives the snapshot its source's file. Right: `s/f` new, `snap/f` old.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-003",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-003"
+        ],
+        "holds": "btrfs:inode.twin_id & btrfs:inode.type=file",
+        "result": "reads-as-valid",
+        "mistake": "Knows inodes by their number alone: one file's bytes and mode for both. Right: inode 257 twice, 3000 bytes of mode 0600 and 9000 of 0644.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-004",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-004"
+        ],
+        "holds": "btrfs:sub.template & btrfs:sub.id>=256 & btrfs:inode.perm=0700",
+        "result": "reads-as-valid",
+        "mistake": "Answers from the inode inside the root item: mode 0755, size 3, owner 0. Right: mode 0700, size 8, owner 1000, the times of 2001.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-005",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-005"
+        ],
+        "holds": "btrfs:sub.depth>=2 & btrfs:sub.in_folder",
+        "result": "reads-as-valid",
+        "mistake": "Places a subvolume by the name in its reference alone, or looks for the folder in the top tree: a wrong path. Right: a/s1/b/s2/f.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-006",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-006"
+        ],
+        "holds": "btrfs:sub.in_folder & btrfs:sub.depth=1",
+        "result": "reads-as-valid",
+        "mistake": "Takes the parent from the top folder's own reference, which names itself. Right: the parent of `d/s` is `d`.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-007",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-007"
+        ],
+        "holds": "btrfs:sub.foreign_blocks>=1",
+        "result": "reads-as-valid",
+        "mistake": "Asks every tree block for the id of the subvolume that it reads, and fails in the snapshot. Right: 500 files in both.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-008",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-008"
+        ],
+        "holds": "btrfs:stub.why=no-ref",
+        "result": "reads-as-valid",
+        "mistake": "Follows the copied entry to the subvolume and shows `child` twice, or fails at the root that is gone. Right: two empty folders in `snap`.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-009",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-009"
+        ],
+        "holds": "btrfs:stub.why=other-name",
+        "result": "reads-as-valid",
+        "mistake": "Compares the parent and the id only, or also the name but not the folder: `child` or `other` is shown twice. Right: snap/moved and snap/d/other with their files, two empty folders.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-010",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-010"
+        ],
+        "holds": "btrfs:sub.readonly & !btrfs:sub.no_init",
+        "result": "reads-as-valid",
+        "mistake": "Shows a read-only subvolume as writable, or a subvolume inside it as read-only. Right: `ro` and `p` read-only, `s` and `p/inner` not.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-014",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-014"
+        ],
+        "holds": "btrfs:sub.snapshot & btrfs:sub.source_gone & !btrfs:sub.received",
+        "result": "reads-as-valid",
+        "mistake": "Takes parent_uuid for the subvolume that it lies in, or fails on an origin that is gone. Right: snap from s, snap2 from snap, `orphan` from a deleted one.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SUBVOL-015",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-015"
+        ],
+        "holds": "btrfs:sub.received & btrfs:sub.no_stime & btrfs:sub.shared_received",
+        "result": "reads-as-valid",
+        "mistake": "Asks for a set stime, or keys subvolumes by the received UUID and loses all but one. Right: r1/s.ro, r2/s.ro and `keep` share it, `changed` has none.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "BTRFS-SUBVOL-016",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-016"
+        ],
+        "holds": "btrfs:roots.default>=256 & btrfs:super.incompat~default_subvol",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the feature bit, or begins its listing at the default subvolume: all other files are missing. Right: from subvolume 5.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "BTRFS-SUBVOL-019",
+        "volume": true,
+        "holds": "btrfs:uuid.many>=1",
+        "result": "reads-as-valid",
+        "mistake": "Lists the subvolumes from the UUID tree, or reads one id of an item: subvolumes are missing. Right: by root items and references.",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "BTRFS-TREE-004",
+        "volume": true,
+        "holds": "btrfs:tree.high_ids>=1",
+        "result": "reads-as-valid",
+        "mistake": "Compares the ids as signed numbers or as bytes in their order on the disk: subvolumes or internal roots are not found. Right: unsigned, -9 last.",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "BTRFS-XATTR-007",
+        "paths": [
+          "/cases/BTRFS-XATTR-007"
+        ],
+        "holds": "btrfs:xattr.count>=1 & btrfs:inode.type=symlink",
+        "result": "reads-as-valid",
+        "mistake": "Looks for attributes on regular files only. Right: on a folder, a subvolume, a link, a pipe and a device.",
+        "proven": true
+      }
+    ]
+  }
+}

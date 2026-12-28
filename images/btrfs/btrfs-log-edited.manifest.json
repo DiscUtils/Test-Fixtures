@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-log-edited",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-log-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "766983e5afcf7f9c5dc1340cdc7d5123e23190af272cb75ce06d2940f0457942",
+      "published": {
+        "path": "btrfs-1/btrfs-log-edited-img0.vhdx.zst",
+        "bytes": 21323,
+        "sha256": "5d3063b98f3be8171d2f379ab3c52b52c6b204d8cfb7af742d7854d141a0b1e7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-log-edited.view.jsonl",
+      "bytes": 10715,
+      "sha256": "14c7692658df3c3bf89b0ebb893854c9e2865166ab88b4218adf0a23fe5c68a2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-log-edited.view.jsonl.zst",
+        "bytes": 1398,
+        "sha256": "eaa1171bb604bc0563d5048e1d2e1b77f29ad058949cb7e9629d86d6211e7e85"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-log-edited.dump.txt",
+      "bytes": 39249,
+      "sha256": "541fdbf4c184f28384f36b5d3f9c3f49a733a9f5eb7ea6fdcad98f865e9ea5e5",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-log-edited.dump.txt.zst",
+        "bytes": 5014,
+        "sha256": "51e91704cc87df16a1faf4925ace90ccf567d05353d3136563a4d41f64995d36"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-log-edited.tally.json",
+      "bytes": 15785,
+      "sha256": "f5f65e31241d42ac1f8b3343291f1164c0423eaf0ad15ab7bfafa53eecb059a2",
+      "published": {
+        "path": "btrfs-1/btrfs-log-edited.tally.json.zst",
+        "bytes": 1893,
+        "sha256": "6955daace6ba769a475931d85127d0f5e86a0f5532a7d3da3f0977bf54e67e3e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-LOG-004",
+        "paths": [
+          "/cases/BTRFS-LOG-004"
+        ],
+        "holds": "btrfs:logs.dead>=1",
+        "result": "reads-as-valid",
+        "mistake": "Refuses the volume, or shows files of a subvolume that is not there. Right: a/f, and `b` empty.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-LOG-006",
+        "paths": [
+          "/cases/BTRFS-LOG-006"
+        ],
+        "holds": "btrfs:logs.missing_child>=1",
+        "result": "reads-as-valid",
+        "mistake": "Adds the name: it opens nothing, or the committed `k1` is gone. Right: `k1` as committed, `f1` empty, the folder `s`.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "BTRFS-LOG-008",
+        "paths": [
+          "/cases/BTRFS-LOG-008"
+        ],
+        "holds": "btrfs:logs.unlinked>=1",
+        "result": "reads-as-valid",
+        "mistake": "Applies the items of an inode without links: other bytes behind 4 KiB. Right: `f` as it was committed, 64 KiB.",
+        "proven": true
+      }
+    ]
+  }
+}

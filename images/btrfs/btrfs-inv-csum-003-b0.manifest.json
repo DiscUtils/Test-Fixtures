@@ -1,0 +1,109 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-inv-csum-003-b0",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-inv-csum-003-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "00b1e7631c86820c595f2ba6ee33181aa5d90f804ca4297d25a9e98045cff82c",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-csum-003-b0-img0.vhdx.zst",
+        "bytes": 9042,
+        "sha256": "8eb89c18393d7d94630f695b7e8bc09926a547b0d11603153e5bf31520577cdb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-inv-csum-003-b0.view.jsonl",
+      "bytes": 3324,
+      "sha256": "5fc888a5d6c5505734da2acbb6c756355a31fbd7e18ddf3898838562d28a3b96",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-inv-csum-003-b0.view.jsonl.zst",
+        "bytes": 1048,
+        "sha256": "bb367d72090706b4b5198b3e40fbc5d087b88ca33eabd93005d35d42766ee9a2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-inv-csum-003-b0.dump.txt",
+      "bytes": 23867,
+      "sha256": "3f7f53866eaa377e8ab7007cd9cee50378f9cbd3373088ef7877889f56709134",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-csum-003-b0.dump.txt.zst",
+        "bytes": 3565,
+        "sha256": "86bebaa49a3fde63e6c60ae59b169b197ec47d005680bbfc52e54167cf7b18a4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-inv-csum-003-b0.tally.json",
+      "bytes": 5859,
+      "sha256": "50a7045d634553cf0b405d2ceb977ecab749e42386807aaf2faf77ba94cc6a47",
+      "published": {
+        "path": "btrfs-1/btrfs-inv-csum-003-b0.tally.json.zst",
+        "bytes": 1389,
+        "sha256": "60b168fc67d460143c4c85b719aff1858516f29563e02202c3fa41dc8e56cfbd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-INV-CSUM-003",
+        "paths": [
+          "/data.bin"
+        ],
+        "edit": "header of (-10, 128, *) of tree 7 key.offset@9 u64 +4096 header of (-10, 128, *) of tree 7 offset@17 u32 +4 header of (-10, 128, *) of tree 7 size@21 u32 -4 bytes at 0 of path /data.bin data@0 from bytes at 8192 of path /data.bin @0:4096",
+        "result": "error-on-access",
+        "mistake": "Takes a sector without an entry for one that needs none: the first 4 KiB of data.bin are those of offset 8192. Right: an error for them, the rest reads.",
+        "proven": true
+      }
+    ]
+  }
+}

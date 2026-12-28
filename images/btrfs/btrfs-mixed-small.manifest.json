@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-mixed-small",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-mixed-small-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "4f829f0821349392d96382ce7e2c0c19e1aabe6fdc59158216a995a0b5244d16",
+      "published": {
+        "path": "btrfs-1/btrfs-mixed-small-img0.vhdx.zst",
+        "bytes": 42824,
+        "sha256": "2c2d79ca7eadd75a4d54948cebe524bc2c42cdb8caff5fd1d5d50cf52ece030b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-mixed-small.view.jsonl",
+      "bytes": 6546,
+      "sha256": "517e12e486ed7ed98853169793c3d7f6aff3b77191249c6e76d1c98386e1c89e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-1/btrfs-mixed-small.view.jsonl.zst",
+        "bytes": 1209,
+        "sha256": "a15c053507691735ba97ea4d5966f8011d27aa6d18d5147637a8221f9d97d4ee"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-mixed-small.dump.txt",
+      "bytes": 24344,
+      "sha256": "ccb7c20706fe3c89c06480bd7bb1516e787103dc31b86485a57f1ad8c29e5bd6",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-1/btrfs-mixed-small.dump.txt.zst",
+        "bytes": 3962,
+        "sha256": "55c683e9cd84c905a06a49430ab4e86fe822f83cc706683c939fe1b96dd63c22"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-mixed-small.tally.json",
+      "bytes": 9063,
+      "sha256": "5e465f806349ec74329c3ca757e4632074d88041e0cb6a18efb60c4ee77e58cd",
+      "published": {
+        "path": "btrfs-1/btrfs-mixed-small.tally.json.zst",
+        "bytes": 1490,
+        "sha256": "db5f1efacff043a6a38af5431289ba810ccb59c008363327766f0e5933427ff6"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-CHUNK-006",
+        "paths": [
+          "/cases/BTRFS-CHUNK-006"
+        ],
+        "holds": "btrfs:chunk.mixed>=1 & btrfs:super.incompat~mixed_groups",
+        "result": "reads-as-valid",
+        "mistake": "Expects one type bit in a chunk and finds no chunk for metadata. Right: files and tree blocks out of the same chunks.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-SB-009",
+        "volume": true,
+        "holds": "btrfs:copy.there=0",
+        "result": "reads-as-valid",
+        "mistake": "Reads the copy at 64 MiB, which lies behind the end of the device, and does not open the volume. Right: the primary alone.",
+        "proven": true
+      }
+    ]
+  }
+}

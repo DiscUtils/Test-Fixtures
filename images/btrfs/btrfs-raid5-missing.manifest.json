@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "btrfs-raid5-missing",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-raid5-missing-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "1771ce284252cfb474a4d8b36bb649260021debe800a264315c786f7655d291f",
+      "published": {
+        "path": "btrfs-2/btrfs-raid5-missing-img0.vhdx.zst",
+        "bytes": 20662,
+        "sha256": "3ca97580402e07af80243fe4dca9b3f0bb076f1c7fd66f9891210db98a2e0b2e"
+      }
+    },
+    {
+      "file": "btrfs-raid5-missing-img1.vhdx",
+      "role": "device",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "f5155e1e601e9bc98f21878239f0b8105911ac7001ea53fa7eded6771cb59b2c",
+      "published": {
+        "path": "btrfs-2/btrfs-raid5-missing-img1.vhdx.zst",
+        "bytes": 20892,
+        "sha256": "239851cb6e3c4ba166d9cb43bce81ccc2055289348b72a292340fd94af3c8788"
+      }
+    }
+  ],
+  "missing_devices": [
+    {
+      "device": 2,
+      "role": "device"
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-raid5-missing.view.jsonl",
+      "bytes": 6568,
+      "sha256": "5962ba8556eaf2d16d404c879d435759387d9435cf73467e4d1e4e4a4068bd12",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5",
+        "degraded"
+      ],
+      "published": {
+        "path": "btrfs-2/btrfs-raid5-missing.view.jsonl.zst",
+        "bytes": 1238,
+        "sha256": "c720deb3bde5f6fb1934c346b791b43f5a123f0b4625b3610854c252ce0a06f7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-raid5-missing.dump.txt",
+      "bytes": 38230,
+      "sha256": "2cde563795781d9eee7a097357e9b4c3b655f3f6d17a371b2ec0e546ee8cdf86",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-2/btrfs-raid5-missing.dump.txt.zst",
+        "bytes": 4526,
+        "sha256": "8b1ed25c2d7a1a6e464a64a4d8dca9c3732904bcb4ea40d6e548fc25f5122ce6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-raid5-missing.tally.json",
+      "bytes": 9543,
+      "sha256": "7abac00679b4f5a2cdb3dffd4560a5a6906535bdd3e18a3c246d3292aecc8f5c",
+      "published": {
+        "path": "btrfs-2/btrfs-raid5-missing.tally.json.zst",
+        "bytes": 1598,
+        "sha256": "b081ace300ccef86fcf49875c0e7cb507d7b67ce40cdfec01f71d23008112643"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-RAID-020",
+        "paths": [
+          "/cases/BTRFS-RAID-020"
+        ],
+        "holds": "btrfs:raid.missing.raid5=1 & btrfs:raid.missing_data>=1 & !btrfs:raid.lost",
+        "result": "reads-as-valid",
+        "mistake": "Returns zeros or an error for what lay on the missing device. Right: every file, rebuilt from the other data and the parity.",
+        "proven": true
+      }
+    ]
+  }
+}
