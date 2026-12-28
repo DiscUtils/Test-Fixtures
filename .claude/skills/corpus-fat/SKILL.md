@@ -67,6 +67,9 @@ Designs are not written by hand: change the tables, run `make-designs.py try <sl
 | `scripts/checker-words.tsv`, `observed-words.py` | Where the repair's word, judged by the views, is not the record's, with the reason; and the same from the final images |
 | `scripts/prove-tally.py` | That a changed byte changes the tally |
 
+**What a case that went left behind.** `catalog/fat/reduced.tsv` lists each case taken out, why, and the case that stands for it. In the tables `im.left(ID)` keeps the steps of
+such a case on an image that stays, so the image is still built byte for byte; its folder keeps the old name (`folder=`), and nothing counts it. Never give out a listed ID.
+
 **A rule must not hold by chance.** Two things of a volume differ from build to build: the clock's times (the fine part of a creation time
 most of all), and the short name of the fifth and later file whose names begin alike, which has four digits of the clock in it. The case folders have such
 names. A rule over a time names a fixed date too; one over a tail or a checksum says what else the entry has. The replay finds a rule that does not.

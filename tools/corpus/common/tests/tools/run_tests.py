@@ -223,6 +223,13 @@ check("T-DIR-004" in got["T-XA-001"].get("interacts_with", []), "merge ends with
 p = run("merge.py", "--fs", "t", "--into", into, W / "elab" / "u1")
 check("already merged" in p.stderr and not (W / "merge.lock").exists(), "a rerun skips merged units and leaves no lock", p)
 
+put(W / "elab" / "u2" / "out.jsonl", jl([{"id": "T-DIR-005", "scenario": "x", "notes": "n", "interacts_with": ["T-DIR-004", "ref:quota/a limit"]}]))
+put(W / "elab" / "u2" / "log.md", "RECORDS 1\n")
+put(W / "xref-held.tsv", "ref:quota/a limit\tquota\telab/u2\n")
+p = run("merge.py", "--fs", "t", "--into", into, W / "elab" / "u2")
+got = {json.loads(l)["id"]: json.loads(l) for l in into.read_text().splitlines()}["T-DIR-005"]
+check(got["interacts_with"] == ["T-DIR-004"] and got["notes"] == "n (cross-area quota: a limit)", "merge turns a held reference into a note", p)
+
 # ---- union
 put(T / "p1.jsonl", jl([{"id": "P1-1", "feature": "T-DIR", "scenario": "Hashed directory with two levels", "anchors": ["a|b|c"]},
                         {"id": "P1-2", "feature": "T-DIR", "scenario": "Empty directory", "anchors": ["d|e|f"],
@@ -233,15 +240,15 @@ p = run("union.py", "--fs", "t", "--pass1", T / "p1.jsonl", "--pass2", T / "p2.j
         "--existing", CAT / "cases.jsonl", "--report", T / "u.tsv")
 u = {json.loads(l)["id"]: json.loads(l) for l in (T / "u.jsonl").read_text().splitlines()}
 check(sorted(u) == ["T-DIR-004", "T-DIR-005", "T-DIR-006"] and u["T-DIR-004"]["anchors"] == ["a|b|c", "x|y|z"]
-      and u["T-DIR-005"]["interacts_with"] == ["T-DIR-004"] and "matched 1, only-pass-1 1, only-pass-2 1" in p.stderr,
-      "union matches by anchor key and text, counts recall, allocates IDs after the existing ones", p)
+      and u["T-DIR-005"]["interacts_with"] == ["T-DIR-004"] and "matched" not in p.stderr and "recall.tsv" in p.stderr,
+      "union matches by anchor key and text, prints no recall of its own, allocates IDs after the existing ones", p)
 put(T / "p1b.jsonl", jl([{"id": "P1-1", "feature": "T-DIR", "scenario": "Directory with a deleted entry"},
                          {"id": "P1-2", "feature": "T-DIR", "scenario": "Directory with a deleted entry", "anchors": ["a|b|c"]}]))
 put(T / "p2b.jsonl", jl([{"id": "P2-1", "feature": "T-DIR", "scenario": "Directory with a deleted entry."},
                          {"id": "P2-2", "feature": "T-DIR", "scenario": "Directory with one deleted entry", "anchors": ["q|r|s"]}]))
 p = run("union.py", "--fs", "t", "--pass1", T / "p1b.jsonl", "--pass2", T / "p2b.jsonl", "--out", T / "ub.jsonl", "--report", T / "ub.tsv")
 rep = (T / "ub.tsv").read_text().splitlines()
-check(p.returncode == 0 and "matched\tP1-1\tP2-1\tT-DIR-001" in rep[1] and "matched 1, only-pass-1 1, only-pass-2 1" in p.stderr,
+check(p.returncode == 0 and "matched\tP1-1\tP2-1\tT-DIR-001" in rep[1] and sorted(r.split("\t")[0] for r in rep[1:]) == ["matched", "only-pass-1", "only-pass-2"],
       "union matches an anchorless pair on near-equal text only, never an anchored stub without a shared key", p)
 
 check(len(p.stderr.splitlines()) == 1 and not p.stdout, "union: default output is one summary line", p)
@@ -250,9 +257,13 @@ check(len(p.stderr.splitlines()) == 1 and not p.stdout, "union: default output i
 S2, W2 = REPO / "catalog" / "s2", REPO / ".corpus-work" / "s2"
 put(S2 / "cases.jsonl", "")
 put(W2 / "dups" / "d1" / "merged.jsonl", jl([
-    {"id": "S2-DIR-001", "feature": "S2-DIR", "area": "dir", "kind": "case", "scenario": "a form", "anchors": ["a|b|c"], "pointers": ["p:1"]},
-    {"id": "S2-INV-DIR-001", "feature": "S2-DIR", "area": "dir", "kind": "invariant", "scenario": "a rule", "pointers": ["p:2"]}]))
+    {"id": "S2-DIR-001", "feature": "S2-DIR", "area": "dir", "kind": "case", "scenario": "a form", "mistake": "m", "anchors": ["a|b|c"], "pointers": ["p:1"]},
+    {"id": "S2-INV-DIR-001", "feature": "S2-DIR", "area": "dir", "kind": "invariant", "scenario": "a rule", "mistake": "m", "pointers": ["p:2"]}]))
 p = run("assemble-stubs.py", "--fs", "s2", "--name", "b1", W2 / "dups" / "d1", "--seed")
+check(p.returncode == 2 and "without a class" in p.stderr and not (S2 / "invariants.jsonl").exists(), "assemble-stubs --seed refuses a rule that had no reader test", p)
+CL = W2 / "classes.tsv"
+put(CL, "id\tclass\tverdict\twhy\tkept_instead\nS2-INV-DIR-001\treads-wrong\tkeep\tw\t\n")
+p = run("assemble-stubs.py", "--fs", "s2", "--name", "b1", W2 / "dups" / "d1", "--classes", CL, "--seed")
 sc = [json.loads(l) for l in (S2 / "cases.jsonl").read_text().splitlines()]
 si = [json.loads(l) for l in (S2 / "invariants.jsonl").read_text().splitlines()]
 check(p.returncode == 0 and "kind" not in sc[0] and "feature" in sc[0] and "feature" not in si[0] and "kind" not in si[0]
@@ -264,18 +275,18 @@ check(p.returncode == 0, "the seeded invariant stub passes lint", p)
 ch = (W2 / "stubs" / "chunks-b1.tsv").read_text().splitlines()
 check(ch == ["dir-1\tdir\t1", "inv-dir-1\tdir\t1"] and (W2 / "stubs" / "elab-inv-dir-1.jsonl").is_file(),
       "assemble-stubs chunks the invariant stubs too (elab-inv-<area>-<n>)", p)
-p = run("assemble-stubs.py", "--fs", "s2", "--name", "b1", W2 / "dups" / "d1", "--seed")
+p = run("assemble-stubs.py", "--fs", "s2", "--name", "b1", W2 / "dups" / "d1", "--classes", CL, "--seed")
 check(p.returncode == 2 and "--force" in p.stderr, "assemble-stubs --seed refuses a stub already seeded", p)
-p = run("assemble-stubs.py", "--fs", "s2", "--name", "b1", W2 / "dups" / "d1", "--seed", "--force")
+p = run("assemble-stubs.py", "--fs", "s2", "--name", "b1", W2 / "dups" / "d1", "--classes", CL, "--seed", "--force")
 check(p.returncode == 0 and len((S2 / "cases.jsonl").read_text().splitlines()) == 1
       and len((S2 / "invariants.jsonl").read_text().splitlines()) == 1, "assemble-stubs --force --seed skips the IDs already seeded", p)
 put(W2 / "dups" / "d2" / "merged.jsonl", jl([{"feature": "S2-DIR", "area": "dir", "scenario": "no id here"}]))
 p = run("assemble-stubs.py", "--fs", "s2", "--name", "b2", W2 / "dups" / "d2")
 check(p.returncode == 2 and "Traceback" not in p.stderr and "no id here" in p.stderr, "assemble-stubs reports a stub without an id, not a KeyError", p)
 
-for u, stubs, rows in (("v1", [{"id": "V-vol-1", "feature": "S2-DIR", "area": "dir", "scenario": "x", "interacts_with": ["I-res-1"]}],
+for u, stubs, rows in (("v1", [{"id": "V-vol-1", "feature": "S2-DIR", "area": "dir", "scenario": "x", "mistake": "m", "interacts_with": ["I-res-1"]}],
                         "object\tdim\tclass\tcol4\tcol5\tids\nvol\td\tc\t\t\tV-vol-1\n"),
-                       ("i1", [{"id": "I-res-1", "feature": "S2-DIR", "area": "dir", "scenario": "y", "interacts_with": ["V-vol-1"]}], None)):
+                       ("i1", [{"id": "I-res-1", "feature": "S2-DIR", "area": "dir", "scenario": "y", "mistake": "m", "interacts_with": ["V-vol-1"]}], None)):
     put(W2 / "units" / u / "stubs.jsonl", jl(stubs))
     if rows:
         put(W2 / "units" / u / "rows.tsv", rows)
@@ -287,9 +298,118 @@ check(p.returncode == 0 and [m["interacts_with"] for m in ms] == [[ms[1]["id"]],
       "number-stubs numbers across units with one map (interacts_with and rows.tsv follow)", p)
 p = run(*nargs)
 check(p.returncode == 2 and "ids.tsv" in p.stderr, "number-stubs refuses a second run over an existing ids.tsv", p)
-put(W2 / "units" / "i2" / "stubs.jsonl", jl([{"id": "I-res-2", "feature": "S2-DIR", "area": "dir", "scenario": "z", "interacts_with": ["V-nope-9"]}]))
+put(W2 / "units" / "i2" / "stubs.jsonl", jl([{"id": "I-res-2", "feature": "S2-DIR", "area": "dir", "scenario": "z", "mistake": "m", "interacts_with": ["V-nope-9"]}]))
 p = run("number-stubs.py", "--fs", "s2", "--out", W2 / "dups" / "num2", W2 / "units" / "i2")
 check(p.returncode == 2 and "V-nope-9" in p.stderr, "number-stubs reports an interacts_with to an unknown provisional ID", p)
+
+put(W2 / "units" / "i3" / "stubs.jsonl", jl([{"id": "I-res-3", "feature": "S2-DIR", "area": "dir", "scenario": "z"}]))
+p = run("number-stubs.py", "--fs", "s2", "--out", W2 / "dups" / "num3", W2 / "units" / "i3")
+check(p.returncode == 2 and "I-res-3 has no mistake" in p.stderr, "number-stubs refuses a stub without a mistake", p)
+
+# ---- the reader test's prunes, chunks across features, apply-pass-review, case-to-rule, results-check
+stub = lambda i, feature, kind="case", **kw: {"id": i, "feature": feature, "area": "dir", "kind": kind, "scenario": f"text {i}", "mistake": "m", "pointers": ["p:1"], **kw}  # noqa: E731
+put(W2 / "dups" / "d3" / "merged.jsonl", jl([stub(f"S2-{f}-{n:03d}", f"S2-{f}") for f in ("HASH", "LIN") for n in range(11, 18)]
+                                            + [stub(f"S2-INV-DIR-{n:03d}", "S2-DIR", "invariant") for n in (12, 13)]))
+put(W2 / "c1.tsv", "S2-INV-DIR-012\tno-effect\tprune\twhy\tS2-INV-DIR-001\nS2-INV-DIR-013\twrite-only\tprune\twhy\t\n")
+put(W2 / "c2.tsv", "id\tclass\tverdict\twhy\tkept_instead\nS2-INV-DIR-013\treads-wrong\tkeep\tafter all\t\n")
+p = run("assemble-stubs.py", "--fs", "s2", "--name", "b3", W2 / "dups" / "d3", "--classes", W2 / "c1.tsv", W2 / "c2.tsv", "--chunk", "10", "--seed")
+ch = (W2 / "stubs" / "chunks-b3.tsv").read_text().splitlines()
+check(p.returncode == 0 and ch == ["dir-3\tdir\t7", "dir-4\tdir\t7", "inv-dir-3\tdir\t1"], "assemble-stubs fills chunks across an area's features", p)
+check("S2-INV-DIR-012" not in (S2 / "invariants.jsonl").read_text() and "S2-INV-DIR-013" in (S2 / "invariants.jsonl").read_text()
+      and (S2 / "pruned.tsv").read_text().splitlines()[1:] == ["whole rule\tno-effect\ttext S2-INV-DIR-012\twhy\tS2-INV-DIR-001"],
+      "a pruned rule goes to pruned.tsv only; a later classes file puts one back", p)
+put(W2 / "units" / "i4" / "stubs.jsonl", jl([{**stub("I-res-4", "S2-DIR", "invariant")}]))
+(S2 / "invariants.jsonl").write_text("".join(l + "\n" for l in (S2 / "invariants.jsonl").read_text().splitlines() if "S2-INV-DIR-013" not in l))
+p = run("number-stubs.py", "--fs", "s2", "--out", W2 / "dups" / "num4", W2 / "units" / "i4")
+check(p.returncode == 0 and "S2-INV-DIR-013" in (W2 / "dups" / "num4" / "ids.tsv").read_text(), "a pruned stub's ID (012) is not given out again", p)
+put(W2 / "dups" / "d4" / "merged.jsonl", jl([{**stub("S2-DIR-090", "S2-DIR"), "mistake": " "}]))
+p = run("assemble-stubs.py", "--fs", "s2", "--name", "b4", W2 / "dups" / "d4")
+check(p.returncode == 2 and "S2-DIR-090" in p.stderr, "assemble-stubs refuses a case without a mistake", p)
+
+E1 = W2 / "enumerate" / "P1-dir"
+put(E1 / "out.jsonl", jl([stub("P1-1", "S2-DIR"), stub("P1-2", "S2-DIR"), {**stub("P1-3", "S2-DIR", "recipe"), "mistake": ""}]))
+p = run("apply-pass-review.py", E1)
+check(p.returncode == 0 and "not re-reviewed" in p.stdout and len((E1 / "reviewed.jsonl").read_text().splitlines()) == 3, "apply-pass-review copies a pass no sample drew", p)
+check(run("apply-pass-review.py", "--check", E1 / "out.jsonl").returncode == 0, "apply-pass-review --check passes whole stubs")
+put(T / "bare.jsonl", jl([{**stub("P1-1", "S2-DIR"), "mistake": ""}, {**stub("P1-2", "S2-DIR"), "scenario": "as ref:xa/thing"}]))
+p = run("apply-pass-review.py", "--check", T / "bare.jsonl")
+check(p.returncode == 1 and "P1-1: no mistake" in p.stdout and "P1-2: holds a ref:" in p.stdout, "apply-pass-review --check names a stub without a mistake or with a ref:", p)
+RV = E1.parent / "P1-dir.re-review-1"
+RV.mkdir()
+check(run("apply-pass-review.py", E1).returncode == 2, "apply-pass-review refuses an unfinished review")
+put(RV / "drop.tsv", "key\treason\nP1-1\tan option\n")
+put(RV / "kind.tsv", "P1-2\tinvariant\n")
+put(RV / "missing.jsonl", jl([stub("P1-4", "S2-DIR")]))
+p = run("apply-pass-review.py", E1)
+check(p.returncode == 0 and [(s["id"], s["kind"]) for s in map(json.loads, (E1 / "reviewed.jsonl").read_text().splitlines())]
+      == [("P1-2", "invariant"), ("P1-3", "recipe"), ("P1-4", "case")], "apply-pass-review drops, sorts and adds", p)
+put(RV / "missing.jsonl", jl([stub("P1-2", "S2-DIR")]))
+p = run("apply-pass-review.py", E1)
+check(p.returncode == 2 and "used 2 times" in p.stderr, "apply-pass-review refuses a key used twice", p)
+
+put(T / "leads.tsv", "S2-HASH-011\tthe rule\tthe mistake\nS2-HASH-012\tr\tm\n")
+put(T / "lc.tsv", "S2-HASH-011\treads-wrong\tkeep\tw\t\nS2-HASH-012\tno-effect\tprune\tw\t\n")
+p = run("case-to-rule.py", "--fs", "s2", "--out", W2 / "dups" / "moved-1", T / "leads.tsv", "--classes", T / "lc.tsv")
+c = {r["id"]: r for r in map(json.loads, (S2 / "cases.jsonl").read_text().splitlines())}["S2-HASH-011"]
+r = {r["id"]: r for r in map(json.loads, (S2 / "invariants.jsonl").read_text().splitlines())}.get("S2-INV-HASH-001")
+check("S2-HASH-012" in p.stdout and p.returncode == 0 and (c["status"], c["moved_to"]) == ("retired", "S2-INV-HASH-001") and r and r["rule"] == "the rule", "case-to-rule numbers the rule and retires the case", p)
+p = run("lint-catalog.py", S2 / "cases.jsonl", S2 / "invariants.jsonl")
+check(p.returncode == 0, "both files pass lint after case-to-rule", p)
+p = run("assemble-stubs.py", "--fs", "s2", "--name", "m1", W2 / "dups" / "moved-1")
+check(p.returncode == 0 and "mistake" in (W2 / "stubs" / "elab-inv-dir-4.jsonl").read_text(), "its folder goes through assemble-stubs without --seed or --classes", p)
+p = run("case-to-rule.py", "--fs", "s2", "--out", W2 / "dups" / "moved-2", T / "leads.tsv", "--classes", T / "lc.tsv")
+check(p.returncode == 2 and "no live case" in p.stderr, "case-to-rule refuses a retired case", p)
+
+G1 = W2 / "elaborate" / "dir-2"
+put(G1 / "given.jsonl", jl([{"id": f"S2-LIN-{n:03d}"} for n in (11, 12, 13)]))
+put(G1 / "out.jsonl", jl([{"id": "S2-LIN-011"}]))
+put(G1 / "results.tsv", "S2-LIN-011\tok\nS2-LIN-012\trule: a check\n")
+p = run("results-check.py", G1 / "out.jsonl")
+check(p.returncode == 1 and "2 problem(s)" in p.stdout and "S2-LIN-013: no line" in p.stdout, "results-check names a stub without a result and an unlisted lead", p)
+put(G1 / "results.tsv", "S2-LIN-011\tok\nS2-LIN-012\trule: a check\nS2-LIN-013\tunbuildable: no\n")
+put(G1 / "invariant-leads.md", "S2-LIN-012\tr\tm\n")
+put(G1 / "out.jsonl", jl([{"id": "S2-LIN-011"}, {"id": "S2-LIN-013"}]))
+check(run("results-check.py", G1 / "out.jsonl").returncode == 0, "results-check passes a unit that accounts for every stub")
+
+# ---- find-dups without a decisions file; Markdown sections
+p = run("find-dups.py", S2 / "cases.jsonl", "--decisions", S2 / "none-yet.tsv")
+check("Traceback" not in p.stderr and "no file" in p.stderr and p.returncode in (0, 1), "find-dups takes a missing decisions file as no decisions", p)
+MD = T / "src" / "mdspec" / "1"
+put(MD / "spec.md", "# 1 Intro\n\n1. A list item\n\n## 2.1 Layout\n\ntext here\n\n2.2 Not a heading\n\n## 2.3 `Next`\n")
+put(T / "md" / "sources.json", json.dumps({"sources": [{"name": "MDSPEC", "kind": "document", "version": "1", "paths": ["spec.md"]}]}))
+for sec, rc in (("2.1", 0), ("2.3", 0), ("2.2", 1)):
+    put(T / "md" / "cases.jsonl", jl([{"id": "S2-DIR-001", "pointers": [f"MDSPEC {sec}"]}]))
+    p = run("check-citations.py", T / "md" / "cases.jsonl", "--sources", T / "md" / "sources.json", "--src-root", T / "src", "--report", T / "md" / "r.txt")
+    check(p.returncode == rc, f"a section pointer into a Markdown document: {sec} gives exit {rc}", p)
+
+# ---- fetch-sources: one source at a time, from a local repository
+bash = next((b for b in (str(Path(shutil.which("git") or "").parent.parent / "bin" / "bash.exe"), shutil.which("bash") or "") if b and Path(b).is_file()), None)
+if bash:
+    up = T / "up"
+    up.mkdir()
+    g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a], cwd=up, capture_output=True, text=True)  # noqa: E731
+    g("init", "-q")
+    put(up / "a.c", "int a;\n")
+    g("add", "-A"), g("commit", "-q", "-m", "one"), g("tag", "v1"), g("commit", "-q", "--allow-empty", "-m", "two"), g("tag", "v2")
+    g("checkout", "-q", "-b", "side"), g("commit", "-q", "--allow-empty", "-m", "side"), g("tag", "side1")
+    fsrc = T / "fetch.json"
+    entry = lambda n, repo: {"name": n, "kind": "git", "repo": repo, "tag": "v2", "paths": ["a.c"]}  # noqa: E731
+    put(fsrc, json.dumps({"sources": [entry("upsrc", "file://" + up.as_posix()), entry("gone", "file://" + (T / "nowhere").as_posix()), {"name": "doc", "kind": "document"}]}, indent=2))
+    env = {**os.environ, "CORPUS_SRC": (T / "cache").as_posix(), "FETCH_PAUSE": "0"}
+    fetch = lambda n: subprocess.run([bash, (COMMON / "fetch-sources.sh").as_posix(), "--fs", "x", "--sources", fsrc.as_posix(), "--source", n], capture_output=True, text=True, env=env)  # noqa: E731
+    p = fetch("upsrc")
+    got = json.loads(fsrc.read_text())["sources"]
+    tags = subprocess.run(["git", "-C", str(T / "cache" / "upsrc" / "v2"), "tag"], capture_output=True, text=True).stdout.split()
+    check(p.returncode == 0 and got[0].get("commit") and "commit" not in got[1] and tags == ["side1", "v1", "v2"] and (T / "cache/upsrc/v2/a.c").is_file(),
+          "fetch-sources --source fetches one source with every tag", p)
+    check(fetch("upsrc").returncode == 0 and not (T / "fetch.json.lock").exists(), "a second fetch reuses the checkout")
+    check(fetch("doc").returncode == 0 and fetch("nope").returncode == 1, "a source that is not git has nothing to fetch; an unknown one is an error")
+    put(T / "nm" / "cases.jsonl", jl([{"id": "S2-DIR-001", "pointers": ["upsrc:a.c:1 a"]}]))
+    put(T / "nm" / "sources.json", json.dumps({"sources": got[:1]}))
+    p = run("check-citations.py", T / "nm" / "cases.jsonl", "--src-root", T / "cache", "--report", T / "nm" / "r.txt")
+    check(p.returncode == 0, "check-citations finds a checkout by the source's name, not the repository's", p)
+    p = fetch("gone")
+    check(p.returncode == 1 and p.stderr.count("[retry]") == 2 and "clone failed" in p.stderr, "a source that cannot be fetched is tried three times", p)
 
 W3 = REPO / ".corpus-work" / "u3"
 put(W3 / "driver" / "state.json", json.dumps({"units": {"s/a": {"step": "s", "unit": "a", "model": "sonnet", "status": "done", "kind": "produce"}}}))

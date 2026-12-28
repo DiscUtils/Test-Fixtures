@@ -10,20 +10,20 @@ same reader mistake share one record. Each line gives the form, then the reason 
   cluster on FAT12 is FAT-INV-BPB-006.
 - **FAT32 layout with BPB_FATSz16 also set, on fewer than 65525 clusters.** FAT-INV-BPB-010 sets both FAT size fields on a larger
   volume. No writer makes it.
-- **BPB_FSInfo 0 with no FSInfo sector at sector 1.** FAT-FSINFO-008 has the 0, and the bad-signature records have the missing
-  sector. No writer makes the two together.
+- **BPB_FSInfo 0 with no FSInfo sector at sector 1.** FAT-INV-FSINFO-002 has a sector that is
+  not an FSInfo sector, and a reader that insists on one is seen there. No writer makes the two together.
 - **FAT32 with a BPB_RootEntCnt that is not a multiple of the entries per sector.** FAT-BPB-043 has a non-zero count on FAT32 and
   FAT-INV-BPB-005 the uneven count. No writer makes it.
 - **FAT32 with root cluster 0 and a non-zero BPB_RootEntCnt.** FAT-INV-BPB-012 has root cluster 0 and FAT-BPB-043 the count. No
   writer makes it.
-- **A label's long-name slot that no longer matches the label** (`mlabel`, then `fatlabel`). FAT-LABEL-027 has a label with a slot in
-  front, and the orphan-slot records have slots that match no entry.
+- **A label's long-name slot that no longer matches the label** (`mlabel`, then `fatlabel`). FAT-LABEL-025 has a label behind
+  long-name slots, and the orphan-slot records have slots that match no entry.
 - **A second '.' or '..' in a later slot of a subdirectory.** FAT-INV-DIR-001 has dot names where they do not belong, and
   FAT-INV-DIR-002 has them in later slots.
 - **The lower-case bit 0x20 of byte 12 on an entry whose short name is itself illegal.** FAT-SFN-032 has the bit, FAT-INV-SFN-001 and
   FAT-INV-SFN-002 the illegal bytes. The two together change only what `fsck.fat` accepts.
-- **FreeDOS SYS writing its backup boot sector over a sector of the first FAT copy.** A reader meets copies that differ, FAT-TABLE-027
-  and FAT-TABLE-029. FAT-INV-BPB-015 has the backup sector number outside the reserved area.
+- **FreeDOS SYS writing its backup boot sector over a sector of the first FAT copy.** A reader meets copies that differ,
+  FAT-TABLE-029. FAT-INV-BPB-015 has the backup sector number outside the reserved area.
 - **A directory rename cut after the new entry is written with first cluster 0.** The new entry has the bytes of FAT-INV-DIR-006.
 
 ## A reader does not see the difference

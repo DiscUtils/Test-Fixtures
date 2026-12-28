@@ -16,11 +16,11 @@ import tally  # noqa: E402
 import tally_fat  # noqa: E402
 
 PROOFS = (   # the edit, a case that it must bring, one that it must take away
-    (["set", "entry:/README.TXT+attr", "0x07"], "FAT-ATTR-007", None),
+    (["set", "entry:/README.TXT+attr", "0x01"], "FAT-ATTR-002", None),
     (["put", "bpb+bootsig", "28"], "FAT-BOOT-015", "FAT-BOOT-013"),
-    (["fat", "free:50", "bad"], "FAT-CHAIN-014", None),
+    (["fat", "0", "0xfffa"], "FAT-TABLE-028", None),
     (["put", "slot:/After the big one.data:1+13", "00"], "FAT-LFN-033", None),
-    (["text", "bpb+fstype", "8", "OTHER"], None, "FAT-BOOT-020"))
+    (["text", "bpb+fstype", "8", "OTHER"], "FAT-BOOT-026", None))
 
 
 def held(img):

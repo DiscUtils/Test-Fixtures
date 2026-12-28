@@ -2567,7 +2567,7 @@ User, 2026-12-24: before release, new agents reinterpret each format to find gap
 start from the catalog and share its blind spots, and all five new formats stopped at a wave limit, not at a clean wave. Change: corpus-audit has a third
 mode, in which workers list a reader's needs from the sources without the catalog, others match the lists against it, and judges rule on what is left.
 
-### SI-120: XFS's audit: missing forms and builds that do not work (proposed)
+### SI-120: XFS's audit: missing forms and builds that do not work (applied: the run of the command lines, by SI-131)
 
 XFS's second audit wave (2026-12-23, 71 auditors, 132 confirmed findings, 96 major) had two types above a third of the major findings: `missing-form`
 38 and `unbuildable` 34. The builds were read from source and not run in Phase 1. A script then ran every complete `mkfs.xfs` line of the live
@@ -2647,3 +2647,70 @@ User, 2026-12-26: seven branches, one for what is shared and, stacked on it, one
 Before, the shared files and the ext4 corpus were one branch, the other five were branched from it, and common files had been changed on single corpus branches.
 Change: those changes are combined on `corpus-shared`; the build VM runtime and the base machine setup, which every format uses, went from ext4's skills to `corpus-base-setup`. Build logs keep the paths that were run, except that `corpus-ext4/scripts/vm/` in one UDF log follows the move, since a replay needs it.
 The rule for later changes is in `.claude/skills/README.md`, "Branches".
+
+### SI-131: scope first for btrfs, exFAT and ISO 9660 (applied)
+
+User, 2026-12-27: phase 1 of three new formats runs in parallel, scoped better than the first six. XFS had retired 592 rules, 426 of them because they were out of scope, most after they had been written.
+Change: a stub names the reader's mistake it catches, or is not written (corpus-discover step 3); every writer command line runs once before the audit (step 4a, from SI-120). As before: two pilot
+areas, all scope questions to the user at once, then frozen rules; the reader test before rules are elaborated (SI-118); components, not combinations (SI-124); three audit waves at most (SI-122).
+Starting scopes the user approved. btrfs: trees, files, subvolumes and snapshots, compression, checksum types, each RAID layout with a few simple files, missing devices, log replay; not send
+streams, balance and other operations, or layouts multiplied by file cases. exFAT: boot region, FAT and bitmap, directory entries, names and up-case table, timestamps, damaged forms; not TexFAT,
+except how a plain reader treats such a volume. ISO 9660: the base format, Joliet, Rock Ridge, multi-session, El Torito, files in several extents; not the UDF half of a bridge disc, audio tracks or HFS hybrids.
+
+### SI-132: scope answers for btrfs, exFAT and ISO 9660 (decided; each `rules.md` and the shared files follow)
+
+User, 2026-12-27, after two pilot areas per format: all nine combined proposals accepted, downloads included.
+
+1. Valid or damaged: the defining specification decides (exFAT: Microsoft's; ISO 9660: ECMA-119 and its extension documents), also where Linux or a checker disagrees. What it allows is valid even if no known writer
+   makes it; such a form is made by editing bytes. exFAT: a forbidden boot-sector value is refused, a forbidden value elsewhere reads as Linux reads it. ISO 9660: a forbidden form is a fault, strict readers report it and
+   lenient ones read on with the exact values; a rule whose only answer is Linux's habit is dropped unless a document or two unrelated programs agree. btrfs has no such specification: Linux decides.
+2. Where the data can still be had, reading it is the right answer: a btrfs set with a missing device gives all files that copies or parity cover and an error for exactly the lost data; exFAT with a damaged main boot region and a
+   good backup gives the files. A btrfs sprout without its seed stays refused.
+3. TexFAT in a plain reader: two valid images, one per value of the ActiveFat flag, answered from the active copy.
+4. Names and views. ISO 9660: one listing, Rock Ridge, else Joliet, else enhanced, else plain; plain names in recorded case without `;1` and without a final dot; owner and mode not compared without Rock Ridge. btrfs: the listing
+   starts at the top level with every subvolume as a folder, and the default subvolume is a value of the volume.
+5. ISO 9660 beyond a listing: lines for boot entries, manifest fields `tree`, `trees` and `session_start`; the listing is always the last session. Path tables only where a fault changes the listing.
+6. Small extras in. btrfs: verity (2 cases, 1 rule), about 3 volumes from btrfs-convert, one 64 KiB-sector volume, the 5 stray-device cases (content only), one case and one rule for each structure only writers need, one case for
+   each way of recovering with the layouts as variants. exFAT: a cut-short up-case table, a partition entry in the boot sector. ISO 9660: zisofs (about 6 cases), one disc with a USB partition table.
+7. Out. btrfs: experimental features (one rule: an unknown feature is refused), zoned volumes. ISO 9660: High Sierra, Acorn names, raw 2352-byte images, sets of several discs; AAIP, Apple and XA entries only as something to step over.
+8. Oldest versions: btrfs Linux 2.6.31, exFAT Linux 5.7 (two older forms by byte edits), ISO 9660 the 2nd edition of 1987 and Rock Ridge 1.09.
+9. Downloads, read only, never committed: Rock Ridge 1.12, SUSP 1.12 and El Torito 1.0 as PDFs; the sources of FatFs, ntfs2btrfs and WinBtrfs.
+
+Small btrfs questions settled as proposed: 1 GiB unless a record says otherwise; 16 KiB nodes where counts depend on it; the encryption bit stays one case; a tree block across a stripe boundary is a rule; an interrupted replace is made
+by stopping a real one. The orchestrator moved the btrfs kernel forward: it is built during Phase 1, since 32 pilot command lines need a mount before the audit.
+
+### SI-133: shared fixes after the first pilots of btrfs, exFAT and ISO 9660 (applied)
+
+The three pilots reported where the shared skills and scripts were wrong, silent or slow. Changed:
+
+- Record-format section 8 has the case of SI-132 item 1: a specification that decides, with or without a checker. A case and a rule for one state are merged by that section. Formats whose `rules.md` names no such
+  specification are placed as before.
+- Every stub that can become a case or a rule names its mistake, by the defining source or by agreement of unrelated programs; the scripts refuse one without. Old records are not touched.
+- Rules take the reader test before they enter the catalog (kind `rule-classes`, `assemble-stubs.py --classes`). An elaborator checks that the careless reader's result differs on that very image, and that the base disk does not hide it.
+- Writers' command lines have a kind (`run`), and the format's tools are installed in pre-flight.
+- No `ref:` in stubs; a reference into an area without IDs is held as a lead instead of becoming a unit that must fail.
+- New scripts for what each run had written itself: `apply-pass-review.py`, `case-to-rule.py`, `results-check.py`. Chunks fill across the features of an area; `union.py` no longer prints a recall that is none; `wave.py` adds a commit trailer.
+- Sources are fetched one unit each, with retries, and found by their name in `sources.json`, not the repository's. Section pointers work into Markdown specifications.
+- Manifest fields `tree`, `trees`, `session_start` and boot lines in a view (SI-132 item 5); both optional, so no schema version changed.
+
+### SI-134: the six finished catalogs were reduced by today's rules (applied)
+
+User, 2026-12-27: ext4 has far more cases than today's rules would give; do the same for the other five, list every case to take away, and after sign-off take them away with their fixtures and all that belongs to them.
+Before, the six catalogs were written before the rules on the reader test (SI-118), components instead of combinations (SI-124) and scope first (SI-131).
+Method (`BRIEF.md`, `PLAN.md` in `.corpus-work/reduce-2026-12-27/`, not committed). Every live case got the first verdict that applied: only a writer or checker needs the structure (one plain case for each stays); no mistake
+a user would see; a combination of parts tested alone; the same code with another number; the same mistake as a kept case; a damage rule by record-format section 8; outside the format's scope; else kept. A limit of the format
+is not "another number" unless a kept case sits at it, and compared values are never "only a writer's". Each removal was then defended by a second, stronger model against its surviving case, in doubt kept; the lists were read
+in full, and Fable signed them off. The user took the eight proposals on the open questions, except that nothing new is compared (FAT keeps STATE-002 and STATE-009; FAT STATE-003 stayed as well).
+
+| Format | Cases before | Removed | Cases now | Rules now | Fixtures before | Fixtures now |
+|---|---|---|---|---|---|---|
+| ext4 | 1033 | 558 | 475 | 318 | 749 | 593 |
+| FAT | 440 | 232 | 208 | 67 | 410 | 309 |
+| SquashFS | 584 | 418 | 166 | 92 | 641 | 269 |
+| XFS | 781 | 540 | 241 | 367 | 378 | 336 |
+| LVM2 | 978 | 544 | 434 | 292 | 554 | 531 |
+| UDF | 656 | 316 | 340 | 237 | 537 | 449 |
+| all | 4472 | 2608 | 1864 | 1373 | 3269 | 2487 |
+
+Cases and rules count the records that are not `retired`. Each removed case is a row of `catalog/<fs>/reduced.tsv` (ID, reason, survivor, `-` where none is needed); its record and its designs are in git history. IDs were not
+renumbered (the disks are built), so a gap in a catalog is a removed case, and an ID in an entry of this file from before today may name one.

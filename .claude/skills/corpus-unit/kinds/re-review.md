@@ -15,7 +15,7 @@ first turn.
 A re-review after a settle or fix has no `sample` key and no packets: review only the IDs in `changed`, reading each record in
 `records` and the trace sections and rules it names by heading or line range.
 
-The rules that apply are the step's own: the kind file named by `brief_was` (`elaborate`, `inv-elaborate`, `check`, `variation`,
+The rules that apply are the step's own: the kind file named by `brief_was` (`elaborate`, `inv-elaborate`, `check`,
 `enumerate`, `map`, `version-read`, `version-decide`, ...), section "Check while writing" or its method. Rules file
 `catalog/<fs>/rules.md` and record-format sections 2, 3, 4, 5, 7, 8 (by heading, only where a record needs them).
 
@@ -29,6 +29,7 @@ Ask the unit's own check questions of each record against the trace sections in 
   `also_breaks` links hold for every break element; `expected` per branch from the traces;
 - every number the record states, recomputed (and the unit's worked numbers in its log);
 - `expected`, branch by branch; a claim the traces cannot settle is `unobserved`;
+- the `Mistake:` in `notes`: on this very image, what does the careless reader return, and does it differ from the right answer;
 - a ledger row or past-form case: the question it stopped at in the step 5 order, the era and writer.
 Also the completeness question for the record's object: could a real image fall outside every class listed, or a damaged image
 break the structure in a way no invariant names. A missing form or rule is one line in your summary, not an error.
@@ -52,11 +53,12 @@ What the driver does with your files depends on the step:
 **An enumeration output** (a step of kind `enumerate` or `inv-enumerate`; corpus-discover "Review of the passes"): the stubs are
 not records to correct. Write the stubs the pass lacks to `missing.jsonl` (stub lines in the stub form of `kinds/enumerate.md`,
 provisional keys continuing from the pass's highest), the stubs that are not on-disk forms (an option, an operation, a duplicate)
-to `drop.tsv` (`key<TAB>reason`), and an empty `errors.tsv`, so no rework unit is queued. The orchestrator appends `missing.jsonl`
-to the pass's output and removes the dropped keys before `union.py`.
+to `drop.tsv` (`key<TAB>reason`), those sorted into the wrong kind to `kind.tsv` (`key<TAB>case|invariant|recipe`), and an empty `errors.tsv`,
+so no rework unit is queued. A stub whose `mistake` is missing or names one program's habit is dropped, or replaced: its key in `drop.tsv`, the
+better stub in `missing.jsonl` under a new key. `apply-pass-review.py` applies the three files before `union.py`.
 
 ## Before finishing
-Every ID of `changed` was looked at; `errors.tsv` exists (and in an enumeration re-review, `missing.jsonl` and `drop.tsv` exist,
+Every ID of `changed` was looked at; `errors.tsv` exists (and in an enumeration re-review, `missing.jsonl`, `drop.tsv` and `kind.tsv` exist,
 possibly empty). No gates.
 
 ## Summary-line counts

@@ -130,7 +130,9 @@ the workers' one-line replies. It never opens a unit's `out.jsonl`, `run.out`, `
 
 **Wait, don't look.** Run dispatch.py with `--step-loop` in the background and wait for its exit notice: one wake-up per step,
 or per exception. Don't poll, tail logs or run `status`
-between notices; each such turn costs a full context read.
+between notices; each such turn costs a full context read. This holds for an orchestrator that is itself an agent: it ends its turn while
+dispatch.py runs in the background, and the exit notice resumes it. A brief for one says so and never forbids it; no one waits in the foreground,
+where a long command is cut or moved to the background.
 
 **Report rarely.** Whoever started a session or agent is woken by every message and every ended turn, and reads its whole context each time.
 So work through to the end of a step, and report only: a step's end, a question that only they can answer and that blocks all other work, a
@@ -151,11 +153,12 @@ tokens as a safety net; compaction loses detail, so the fresh session is the rul
 
 **Unit kinds.** `produce` writes records and goes through its step's review (below); `settle` is queued by the driver when an output's
 reviews are back; `fix` changes the records on its list; `xref` is queued by the driver for the owning area of each `ref:`
-placeholder and writes `resolved.tsv` (`<placeholder><TAB><ID>`); `script` writes or runs a script (fetch, an extractor, an anchor
+placeholder and writes `resolved.tsv` (`<placeholder><TAB><ID>`); a placeholder into an area with no record in the catalog yet makes no unit: it is held in
+`xref-held.tsv`, and `merge.py` turns it into a `(cross-area <area>: ...)` note; `script` writes or runs a script (fetch, an extractor, an anchor
 map, an assembler such as `merge.py`) with no gates and no review. `done` of a settle or fix unit runs `check-fix-scope.py` against
 `given.jsonl`.
 
-**`run-plan.json`:** `concurrency`, and per step `units` and `hours` (its budget), `gates` (command lines; `{out}`, `{unit}`, `{fs}`,
+**`run-plan.json`:** `concurrency`, `trailer` (the line `wave.py` ends its commit messages with, as the session's rules for commits ask), and per step `units` and `hours` (its budget), `gates` (command lines; `{out}`, `{unit}`, `{fs}`,
 `{work}` are filled in), `output` (`"none"` for a step whose units write no `out.jsonl`, such as writers, which edits `sources.json`,
 or dups, which write decisions elsewhere: the unit goes gate -> end with no review or sample, and its gates name the files they
 check, not `{out}`), `review` (`full`, the default, or `sample`), `review_batches`, `packet` (`rules`: the sections
@@ -227,14 +230,14 @@ budget comes from the user in the orchestrator's own session.
 
 Review asks two questions of a step's output: **could a real image fall outside every class listed here** (a yes is a missing
 case), **and can each record be built** from what it says. It does not ask whether a pointed-to line says exactly what the record
-says; Phase 2 finds that out by building and observing. Every step uses one pipeline: the unit's own completeness check, then the
-sampled re-review.
+says; Phase 2 finds that out by building and observing. Every step that writes records or enumeration stubs uses one pipeline: the unit's own completeness check, then the
+sampled re-review. A step with `"output": "none"` has the first alone.
 
 **A format's first fixture** has no batch to review: one Environment unit builds it end to end (corpus-build, Workers). The user
 reviews its report instead (the scripts, the observe route, the view keys and the registry, the compare result, and the skill and
 spec problems it met), and the registry is ratified with it.
 
-**Sampled re-review** (`review: sample`): for records checked against the traces while they are written (every produce step) and for corpus-audit's fix units. The unit's own check replaces the review and the
+**Sampled re-review** (`review: sample`): for records checked against the traces while they are written and for corpus-audit's fix units. The unit's own check replaces the review and the
 settle. Produce or fix, then gates, and the output waits for its wave. **The first dispatch of a step queues only a small first wave** (a few units
 per area, never the whole step), so that the whole re-review of that wave and the decision on its correction rate come before the rest of the
 step is queued; the rest is queued once the rate is below 10% (or after the brief or lessons are fixed), and `dispatch.py --step-loop` runs it. The step's first wave is re-reviewed whole (`wave.py` passes
@@ -340,9 +343,10 @@ catalog/<fs>/                 the committed catalog, flat, text only
 tools/corpus/
   README.md                   setup on a fresh machine, and every tool with what it checks
   requirements.txt            Python packages for every kept script
-  common/                     format-independent tools. Queue and assembly: driver.py, merge.py, union.py, assemble-stubs.py,
+  common/                     format-independent tools. Queue and assembly: driver.py, merge.py, apply-pass-review.py, union.py, assemble-stubs.py,
+                              number-stubs.py, case-to-rule.py,
                               packets.py, variation.py, set-open.py, relink-retired.py. Gates: relink-retired.py {out} --ref
-                              the catalog (first: a unit's links to records other units retired), lint-catalog.py, check-citations.py, check-fix-scope.py,
+                              the catalog (first: a unit's links to records other units retired), lint-catalog.py, check-citations.py, check-fix-scope.py, results-check.py,
                               find-dups.py. Recall: follow-includes.py, spec-anchors.py, coverage.py, triage-uncovered.py,
                               unmapped-anchors.py. Versions: change-points.py, checkpoints.py. IDs: renumber.py.
                               Fixtures: new-fixture.py, fixture-log.py and .ps1, tally.py, replay.py, regen-fixture.py,
@@ -408,7 +412,7 @@ with git sources:
   (globs for `git name-rev`) and `cache` (cache folder when it differs from the tree name). `sources.json` `survey.cutoff` overrides
   the cut-off. Needed by `change-points.py` (through `gitrel.py`), the one tool that asks release questions; `checkpoints.py` reads
   its `releases.json` and needs no plug-in. A tree's cache folder (its `TREES` key, or its `cache`) equals the `name` of its
-  git source in `sources.json` (the last part of the repository URL, `gitrel.cache_name`), since the fetcher writes
+  git source in `sources.json` (`gitrel.cache_name`; normally the last part of the repository URL), since the fetcher writes
   `<name>/<tag>` and `Git.repo` reads the newest checkout under that folder.
 
 Optional; a missing one gives a default or weaker triage, not an error:
@@ -505,7 +509,7 @@ record takes the lowest free number. Phase 1 ends with `renumber.py catalog/<fs>
 prefix's live records 001 to N in their current order, rewrites every reference in the catalog and removes links to deleted
 records; with `--keep-map` its id-map is committed as `catalog/<fs>/renumbered.tsv`, and git history keeps the old records. IDs are
 fixed from the start of Phase 2, gaps included: images hold them as names of files, folders, volumes and groups, so a renumbering after the
-first image makes a name on disk point at another record. Never renumber a catalog that has images. **Write every ID in full**, never `DIR-008, -014` or `(021)`: a renumbering follows full IDs only,
+first image makes a name on disk point at another record. Never renumber a catalog that has images. **Write every ID in full**, never `DIR-007, -014` or `(021)`: a renumbering follows full IDs only,
 so `renumber.py` refuses to run while short forms are left.
 
 **Format families.** One catalog per format. A family shares one catalog only when its members are really similar (variants of one

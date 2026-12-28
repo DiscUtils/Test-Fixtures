@@ -289,6 +289,10 @@ class Reader:
         self.serial, self.state, sig = w(at, 4), b[at - 2], b[at - 1]
         if static:
             self.serial = 0                                    # fat_read_static_bpb sets none
+        if self.has("dirty-refused") and self.state & 1 and not static:
+            raise Refused("dirty")
+        if self.has("unclean-refused") and self.bits > 12 and not first >> self.bits - (1 if self.bits == 16 else 5) & 1:
+            raise Refused("not clean")
         if self.has("dirty-not-read"):
             self.state = 0
         if self.has("dirty-any-bit"):
@@ -559,7 +563,7 @@ class Reader:
                 try:
                     u = raw2.decode("cp437" if self.has("codepage-437") else "latin-1" if self.has("codepage-latin1") else "shift_jis" if self.codepage == "cp932" and self.has("codepage-932-plain-sjis") else self.codepage)
                     uni += [ord(x) for x in u]
-                except UnicodeError:                          # a byte that this page has no table for stands for itself (FAT-SFN-040)
+                except UnicodeError:                          # a byte that this page has no table for stands for itself
                     own = n == 1 and c in NO_LEAD.get(self.codepage, ()) and not self.has("codepage-437", "codepage-latin1")
                     uni.append(0x20AC if own and (self.codepage, c) == ("cp936", 0x80) else c if own else 0x3F)
                 i += n

@@ -21,8 +21,10 @@ the last time on 2026-12-22, and [renumbered.tsv](renumbered.tsv) gives the new 
 
 Counted by script from the files in `catalog/fat/` (the audit lines from the run's wave table); `rules.md` version 1 in force.
 
-- **Cases:** 440 records. By status and confidence: `hypothesis`/`sourced` 346, `reader-only`/`sourced`
-  61, `hypothesis`/`hypothesis` 20, `reader-only`/`hypothesis` 13. By area: dir 185, volume 159, table 67, file 29.
+- **Cases:** 208 records. By status and confidence: `hypothesis`/`sourced` 162, `reader-only`/`sourced`
+  34, `hypothesis`/`hypothesis` 7, `reader-only`/`hypothesis` 5. By area: dir 99, volume 72, table 28, file 9.
+- **Reduced** (2026-12-27): 232 of the 440 cases went, because they test no reader mistake that a kept case does not test. [reduced.tsv](reduced.tsv) names each,
+  why it went and the case that stands for it; its ID is not given out again, and Git history keeps the record. 101 images went with them.
 - **Invariants:** 67 rules with 105 breaks, 5 of them retired (100 in use), all `hypothesis`/`sourced`; 27 rules have
   several breaks in the record. By area: BPB 16, LFN 11, DIR 9, CHAIN 8, FILE 5, SFN 5, TABLE 4, FSINFO 3, ATTR 2, BOOT 1, LABEL 1, ROOT 1, STATE 1.
   Expected reader words over the records' reader entries: not-detected 65, error-on-access 32, refuses 22, goes-read-only 11,
@@ -39,15 +41,16 @@ Counted by script from the files in `catalog/fat/` (the audit lines from the run
   FAT-INV-DIR-007 (element 2). A retired break stays in its record, so that the numbers of the others hold; its `how` begins
   with "Retired". FAT-INV-BPB-008 has no other break
   and stays as a rule for the reader test.
-- **Images:** 410, 310 of valid volumes and 100 of broken ones. They hold 439 of the 440 cases and all 100 breaks in use; what no image
-  holds is in [not-covered.md](not-covered.md). What each shows of a careless reader is in [fixture-plan.md](fixture-plan.md):
-  for 41 cases the reader with the mistake has no sibling volume that it reads right, and for 53 no such reader can be named.
+- **Images:** 309, 209 of valid volumes and 100 of broken ones. They hold all 208 cases and all 100 breaks in use; the values and retired breaks that no image
+  holds are in [not-covered.md](not-covered.md). What each shows of a careless reader is in [fixture-plan.md](fixture-plan.md):
+  for 10 cases the reader with the mistake has no sibling volume that it reads right, and for 12 no such reader can be named.
+  Eleven images were made for no case of their own: they stay as the volume to compare another image with. A folder on an image may be named after a removed case.
 - **Variation:** `variation.tsv` has 683 classes (one row each) over 9 objects (volume 115, directory entry 114, file data 81, fat 78,
-  long name 72, volume label 63, directory 59, fsinfo 52, root directory 49). By kind: case 521, invariant 122, n/a 24,
+  long name 72, volume label 63, directory 59, fsinfo 52, root directory 49). By kind: case 511, invariant 122, n/a 34,
   out-of-limit 16.
 - **Map:** 1367 keys. On-disk lists (struct-fields, constants, code-pages, spec-layout): 814 keys, 806 to records, 8
-  not-relevant. Invariant lists (copies, fsck-messages, fsck-tests, reader-checks, reserved, spec-rules): 553 keys, 174 to
-  invariants, 379 not-relevant (162 of them name the case that holds the form).
+  not-relevant. Invariant lists (copies, fsck-messages, fsck-tests, reader-checks, reserved, spec-rules): 553 keys, 179 to
+  invariants, 374 not-relevant (162 of them name the case that holds the form).
 - **Ledger:** 11 rows: an older release needed 7, the latest tools 2, no driver 2. **Writer recipes:** 37 (`writer-recipes.jsonl`).
 - **Audit:** 8 waves. Confirmed findings (major, minor): wave 1 20 (12, 8), wave 2 19 (14, 5), wave 3 5 (3, 2), wave 4 6 (4, 2),
   wave 5 34 (21, 13), wave 6 249 (198, 51), wave 7 217 (79, 138), wave 8 1 (1, 0). Waves 6 and 7 used Opus auditors that read their
@@ -74,7 +77,7 @@ Counted by script from the files in `catalog/fat/` (the audit lines from the run
   [left-out.md](left-out.md).
 - **How the sources were read:** every source line in the audit's material was given to an auditor; the code-page translation tables
   of linux `fs/nls` were compared by script and not read. ECMA-107 and ISO/IEC 9293 are not among the sources.
-- **Invariant-list keys with no invariant:** a share of the 379 not-relevant invariant-list keys (162 name a case in
+- **Invariant-list keys with no invariant:** a share of the 374 not-relevant invariant-list keys (162 name a case in
   their reason, mostly `fsck.fat` repairs) map to no invariant, because the form was ruled readable and is a
   case. Not wrong, but a reader looking for the rule as an invariant will not find it.
 - **Survey:** the extractors read the checkpoint tags, but the survey diffed them for three tags only (see the checkpoints under
@@ -82,8 +85,7 @@ Counted by script from the files in `catalog/fat/` (the audit lines from the run
 - **Closed writers:** MS-DOS and Windows (FORMAT, the FAT driver, CHKDSK/SCANDISK) have no build host; their behaviour is
   `unobserved` and goes in `notes`, described by the specification. FreeDOS was read from source only in Phase 1: its forms are field edits until the Phase 2 FreeDOS VM observes them.
 - **Not measured:** no sampled error rate. Wave 8 still found one major mistake in 16 slices, so a few more are likely.
-- **Build routes not run here:** one route each of FAT-CHAIN-032 and FAT-LABEL-030 (FreeDOS), FAT-CHAIN-034 (a power cut),
-  FAT-LABEL-004 (dosfslabel v3.0.15) and FAT-LABEL-009 (mkdosfs v3.0.15). Each case has another route. No case can be made
+- **Build routes not run here:** one route each of FAT-LABEL-030 (FreeDOS) and FAT-LABEL-004 (dosfslabel v3.0.15). Each case has another route. No case can be made
   only by MS-DOS, Windows or FreeDOS.
 
 ## For the next phase
@@ -93,24 +95,24 @@ Counted by script from the files in `catalog/fat/` (the audit lines from the run
   `mattrib`, ...), FreeDOS `format` and kernel. MS-DOS and Windows are closed writers. `minfo`, `mdir`, `mshowfat` and hex editors
   are build methods, never writers. Build host: WSL Ubuntu 24.04 with the corpus VM (linux v7.3 with `vfat`, `msdos` and `nls`),
   dosfstools 4.2 and mtools 4.0.50 built into `/opt/corpus`.
-- **Older writers** (the ledger rows with a release in `driver_needed`): mkdosfs v3.0.17 for the OEM name `mkdosfs` (FAT-BOOT-030;
-  FAT-V-005), labels stored as given (FAT-LABEL-029, FAT-LABEL-031; FAT-V-010) and bad clusters marked two too low (FAT-TABLE-028;
-  FAT-V-011); dosfslabel v3.0.15 for a label in the boot sector only (FAT-LABEL-004; FAT-V-007); mkdosfs v3.0.15 for a boot label of spaces (FAT-LABEL-009;
+- **Older writers** (the ledger rows with a release in `driver_needed`): mkdosfs v3.0.17 for the OEM name `mkdosfs` (FAT-BOOT-005;
+  FAT-V-005), labels stored as given (FAT-LABEL-006, FAT-LABEL-029; FAT-V-010) and bad clusters marked two too low (FAT-TABLE-028;
+  FAT-V-011); dosfslabel v3.0.15 for a label in the boot sector only (FAT-LABEL-004; FAT-V-007); mkdosfs v3.0.15 for a boot label of spaces (FAT-LABEL-004;
   FAT-V-008); mkfs.fat v4.1 for FAT16 with 4085 clusters (FAT-CHAIN-003; FAT-V-003) and the backup boot sector over the FSInfo
   sector (FAT-BPB-057; FAT-V-009). The default FAT32 layout of v4.1, without a backup FSInfo at sector 7, comes from the latest
-  tool with `-R 7` (FAT-BPB-053; FAT-V-002).
+  tool with `-R 7` (FAT-BPB-047; FAT-V-002).
 - **Checkpoints** (`survey` in `sources.json`): cut-off linux v2.6.12 and dosfstools v2.11. dosfstools v2.11 (cut-off) covers
   alignment, backup boot sector, cluster limits and the OEM name; dosfstools v3.0.28 (last release of a change point's range) covers
   alignment, backup boot sector, cluster limits and label deletion; linux v2.6.12 (cut-off) covers the `shortname=` default.
-- **Mount-option dependence** (`reader_parameters` of the cases, `rules.md` section 3): `shortname=` (SFN 17, LFN 1), `codepage=`
-  (SFN 16, LFN 2), `iocharset=` (SFN 5, LFN 2, TIME 1), `utf8` (SFN, LFN), `tz=` (TIME 21), `usefree` (FSINFO 5, CHAIN 1), `check=`
-  (LFN 1), `dotsOK` (ATTR 2, DIR 1), `rodir` and `sys_immutable` (ATTR), `dos1xfloppy` (BPB), `discard` (CHAIN), and the `vfat`
-  against `msdos` personality (LFN, ATTR, and one case each in DIR, SFN, TABLE and TIME). The linux `shortname=` default changed from lower to mixed (ledger FAT-V-006).
+- **Mount-option dependence** (`reader_parameters` of the cases, `rules.md` section 3): `shortname=` (SFN 8, LFN 1), `codepage=`
+  (SFN 9, LFN 1), `iocharset=` (SFN 2, LFN 2), `utf8` (SFN, LFN), `tz=` (TIME 12), `usefree` (FSINFO 1), `check=`
+  (LFN 1), `dotsOK` (ATTR 1), `sys_immutable` (ATTR), `dos1xfloppy` (BPB), and the `vfat`
+  against `msdos` personality (LFN, ATTR, and one case in TABLE). The linux `shortname=` default changed from lower to mixed (ledger FAT-V-006).
 - **DOS, Windows and FreeDOS specifics** the Linux driver does not show: `rules.md` section 1 makes them field edits on an open
   writer's base with `expected` following linux and `fsck.fat`, and the Microsoft or FreeDOS behaviour in `notes`. Cases with a
-  pointer into the Microsoft specification (`fatgen`): 181 (BPB 35, TABLE 25, CHAIN 22, LFN 21, BOOT 18, FSINFO 13, LABEL 12, SFN 11,
-  STATE 10, ATTR 5, FILE 4, ROOT 4, TIME 1); into FreeDOS `format`: 33 (BOOT 13, BPB 8, FSINFO 4, LABEL 4, ROOT 2, CHAIN 1, TABLE 1);
-  into the FreeDOS `kernel`: 64 (BPB 12, BOOT 9, LABEL 9, DIR 6, CHAIN 5, FILE 5, SFN 5, TABLE 4, ATTR 3, FSINFO 3, LFN 1, ROOT 1,
+  pointer into the Microsoft specification (`fatgen`): 90 (BPB 22, TABLE 14, LABEL 10, BOOT 9, LFN 9, SFN 9, CHAIN 7, FILE 3, ATTR 2, ROOT 2,
+  STATE 2, FSINFO 1); into FreeDOS `format`: 14 (BOOT 5, BPB 4, LABEL 3, FSINFO 1, ROOT 1);
+  into the FreeDOS `kernel`: 43 (BPB 9, LABEL 7, BOOT 6, SFN 5, DIR 3, TABLE 3, ATTR 2, CHAIN 2, FILE 2, FSINFO 1, LFN 1, ROOT 1,
   STATE 1).
   The classes: the boot signature and extended signature checks, short DOS BPBs, `BPB_ExtFlags` (active FAT, mirroring off),
   FSInfo and backup sector numbers 0xFFFF, the FAT[1] clean and error bits, the LFN attribute tested as a mask, labels in

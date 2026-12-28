@@ -2,4 +2,4 @@
 
 **Facts** (generated from the build log and the tally): a 1440 KiB image.
 
-A long name with a backslash in it, beside a folder and a file that the same text would name as a path. What a careless reader does with it: takes the backslash for the divider of a path and opens the other file.
+A long name has a backslash in it, where a folder and a file in it are named by what stands before and behind. What a careless reader does with it: takes a backslash in a name for the divider of a path and opens what that path names.

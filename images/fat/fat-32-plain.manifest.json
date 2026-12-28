@@ -10,7 +10,7 @@
       "bytes": 9437184,
       "sha256": "0222a1f7d6f4c0e7c97bc11cd8450e490ea6ee9d41f300f6b3ce9693f90548b7",
       "published": {
-        "path": "fat-2/fat-32-plain-img0.vhdx.zst",
+        "path": "fat-1/fat-32-plain-img0.vhdx.zst",
         "bytes": 2601,
         "sha256": "668bb10b6432b767cae484b71ca2e1785125ea5c8558c75a49825bba7d3aaf7d"
       }
@@ -31,7 +31,7 @@
         "tz=UTC"
       ],
       "published": {
-        "path": "fat-2/fat-32-plain.view.jsonl.zst",
+        "path": "fat-1/fat-32-plain.view.jsonl.zst",
         "bytes": 1411,
         "sha256": "d9da59b9c813834ffa72ce92c68c8957ed68deef6dc9306931d3fcc89c6ea568"
       }
@@ -44,7 +44,7 @@
       "sha256": "74849fe46f39320542091c89779d3414736e900a429778038aa0d53ccb44f461",
       "tool": "dosfstools",
       "published": {
-        "path": "fat-2/fat-32-plain.dump.txt.zst",
+        "path": "fat-1/fat-32-plain.dump.txt.zst",
         "bytes": 820,
         "sha256": "b009941d362d4bb91b0c7cbb75ff978f50a0b8b82c7edcf428a7bb984c7839c9"
       }
@@ -53,12 +53,12 @@
   "tally": [
     {
       "file": "fat-32-plain.tally.json",
-      "bytes": 23443,
-      "sha256": "42108fed94e3089a4ab4dda2679734e8f5677b8e2583c0f7731bee1890dbaf8e",
+      "bytes": 20709,
+      "sha256": "1a1b6774ad3ebeeaa0964000d88d1dbde7e18e5005c5085e1525b2043222afe8",
       "published": {
-        "path": "fat-2/fat-32-plain.tally.json.zst",
-        "bytes": 2670,
-        "sha256": "dbba4ee46edfbca5a7edf093f6d04afaa38785ec5f14e5f062970043930b9867"
+        "path": "fat-1/fat-32-plain.tally.json.zst",
+        "bytes": 2507,
+        "sha256": "b90e9b5b2ed29859c49292b529f9cc1c6395ceda6f14573242305b4c63f5ffbf"
       }
     }
   ],
@@ -114,16 +114,6 @@
     ],
     "cases": [
       {
-        "id": "FAT-BOOT-003",
-        "volume": true,
-        "holds": "fat:boot.jump=eb5890",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "takes the volume only when it begins with EB 3C 90, the jump of FAT12/16 (jump-3c-only: no volume)",
-        "proven": false,
-        "unproven": "no-sibling"
-      },
-      {
         "id": "FAT-BOOT-014",
         "volume": true,
         "holds": "fat:boot.bootsig=41 & fat:layout.fat_bits=32",
@@ -131,25 +121,6 @@
         "basis": "written",
         "mistake": "reads the boot sector's label at byte 43 on every volume (label-at-43: label 0002000000010006000000 for None)",
         "proven": true
-      },
-      {
-        "id": "FAT-BOOT-017",
-        "volume": true,
-        "holds": "fat:boot.serial=305441741 & fat:boot.bootsig=41",
-        "result": "reads-as-valid",
-        "basis": "written",
-        "mistake": "reads the serial number at byte 39 on every volume (serial-at-39: serial 0 for 305441741)",
-        "proven": true
-      },
-      {
-        "id": "FAT-BPB-010",
-        "volume": true,
-        "holds": "fat:bpb.sectors16=0 & fat:bpb.sectors32>=65536",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "reads the 16-bit number of sectors only (total-16-only: no volume)",
-        "proven": false,
-        "unproven": "no-sibling"
       },
       {
         "id": "FAT-BPB-016",
@@ -162,36 +133,6 @@
         "unproven": "no-sibling"
       },
       {
-        "id": "FAT-BPB-030",
-        "volume": true,
-        "holds": "fat:bpb.flags=0 & fat:layout.fat_bits=32",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "taking flags 0 for \"no active FAT\" or for an unsupported volume, and refusing it. A reader that ignores the field, or reads bit 7 the wrong way round, still uses FAT 0 and gets the same listing, so this disk does not catch that",
-        "proven": false,
-        "unproven": "judged"
-      },
-      {
-        "id": "FAT-BPB-034",
-        "volume": true,
-        "holds": "fat:bpb.backup_sector=6 & fat:backup.same",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "the backup at sector 6 is a valid, identical copy of sector 0: a reader that refuses the volume for the field or the copy, or gives other values because of it, is wrong. Ignoring, comparing or using the copy is right",
-        "proven": false,
-        "unproven": "judged"
-      },
-      {
-        "id": "FAT-CHAIN-022",
-        "volume": true,
-        "holds": "fat:info.free_right & fat:vol.objects>=1",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "the count in FSInfo is that of the FAT: a reader may take either",
-        "proven": false,
-        "unproven": "judged"
-      },
-      {
         "id": "FAT-FSINFO-001",
         "volume": true,
         "holds": "fat:info.valid & fat:info.trail & fat:info.free_right & !fat:info.next_outside",
@@ -200,15 +141,6 @@
         "mistake": "The FSInfo sector is valid and its free count is right. Refusing the volume or an object because of FSInfo is wrong, and so is reporting a free count other than the FAT's. Taking the free count from FSInfo is allowed, and so is ignoring FSInfo and counting the FAT.",
         "proven": false,
         "unproven": "judged"
-      },
-      {
-        "id": "FAT-FSINFO-010",
-        "volume": true,
-        "holds": "fat:backup.info & !fat:backup.info_same",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "gives the free count of the backup's FSInfo (info-backup-trusted: free 80627 for 80584)",
-        "proven": true
       },
       {
         "id": "FAT-LABEL-001",
@@ -230,59 +162,12 @@
         "unproven": "judged"
       },
       {
-        "id": "FAT-ROOT-012",
-        "volume": true,
-        "holds": "fat:layout.fat_bits=32 & fat:label.slot=0 | fat:layout.fat_bits=32 & fat:label.count=0",
-        "result": "reads-as-valid",
-        "basis": "written",
-        "mistake": "gives NO NAME as the label (no-name-is-a-name: label 4e4f204e414d45 for None)",
-        "proven": true
-      },
-      {
-        "id": "FAT-TABLE-007",
-        "volume": true,
-        "holds": "fat:bpb.fat_length16=0 & fat:bpb.fat_length32>=1 & fat:bpb.reserved>=2",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "looks for the first FAT behind the boot sector (reserved-is-1: no volume)",
-        "proven": false,
-        "unproven": "no-sibling"
-      },
-      {
-        "id": "FAT-TABLE-008",
-        "volume": true,
-        "holds": "fat:layout.fat_bits=32 & fat:layout.fat_spare>=1",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "counts free clusters over the whole FAT, past the last cluster (free-over-fat: free 80594 for 80584)",
-        "proven": true
-      },
-      {
         "id": "FAT-TABLE-015",
         "volume": true,
         "holds": "fat:layout.fat_bits=32 & fat:table.high=0 & fat:table.used>=1",
         "result": "reads-as-valid",
         "basis": "defined",
         "mistake": "a reader that takes the FAT32 entries as 16-bit or 12-bit values, or in big-endian order, follows wrong chains: files of more than one cluster (README.TXT, BIG.BIN, PIECES1.BIN) fail or give wrong bytes. A reader that only forgets to mask the high 4 bits is not caught here, for they are zero",
-        "proven": false,
-        "unproven": "judged"
-      },
-      {
-        "id": "FAT-TABLE-021",
-        "volume": true,
-        "holds": "fat:layout.fat_bits=32 & fat:table.ends~fffffff",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "takes only the all-ones value as the end of a chain (end-is-ff-only: no volume)",
-        "proven": true
-      },
-      {
-        "id": "FAT-TABLE-022",
-        "volume": true,
-        "holds": "fat:bpb.flags=0 & fat:layout.fat_bits=32",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "the common form: every reader of FAT has to get it, and one that does not reads nothing here",
         "proven": false,
         "unproven": "judged"
       }

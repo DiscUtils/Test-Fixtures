@@ -26,20 +26,22 @@ section 0, "Running the queue").
 | Step | Unit (kind) | Writes (worker output under `.corpus-work/<fs>/`) | Model |
 |---|---|---|---|
 | 1. Sources | (orchestrator) | `catalog/<fs>/sources.json` | - |
-| 1. Fetch | one script unit: `tools/corpus/common/fetch-sources.sh --fs <fs>`, then `follow-includes.py` | the cache, headers to add | Sonnet |
+| 1. Fetch | one script unit per source: `tools/corpus/common/fetch-sources.sh --fs <fs> --source <name>`; the driver's source also `follow-includes.py` | the cache, headers to add | Sonnet |
 | 2. Anchors | one script unit per anchor list | extractor in its unit folder (`<unit>/scripts/`; the orchestrator installs it in `.claude/skills/corpus-<fs>/scripts/anchors/`: headless workers cannot write under `.claude/`), its TSV, a self-check | Sonnet |
 | 2b. Writers | one produce unit | `writers` in `catalog/<fs>/sources.json` | Sonnet |
 | 2c. Pre-flight | (orchestrator), then the pilot: two areas through steps 3-5 | `catalog/<fs>/rules.md`, `run-plan.json` | - / Sonnet |
 | 3. Enumerate | one produce unit per area (two, sliced differently, in the pilot areas) | `enumerate-<pass>/<area>/out.jsonl` (stubs, provisional keys) | Sonnet |
 | 3. Union | script unit: `union.py`, then `find-dups.py --all-areas --decisions`; one produce unit per area decides the pairs and merges the stubs | IDs, `catalog/<fs>/dups-decided.tsv`, `dups/<unit>/merged.jsonl` (the area's merged stubs: the input of `assemble-stubs.py`) | Haiku / Sonnet |
+| 3a. Reader test | one unit per area that has rule stubs (kind `rule-classes`), before `assemble-stubs.py --seed` | `rule-classes/<area>/classes.tsv` | Sonnet |
 | 3b. Trace | one trace unit per tool area and per reader area | `catalog/<fs>/traces/<tool>.md` | Sonnet |
 | 4. Elaborate | one produce unit per 10-15 stubs, written and checked against the traces | `elaborate/<unit>/out.jsonl` | Sonnet |
+| 4a. Run | one script unit per writer | `runs/<writer>/results.tsv` | Sonnet |
 | 4b. Check (rerun path) | one check unit per 10-15 records written before their traces existed | `trace-check/<unit>/out.jsonl` | Sonnet |
 | 5. Variation | one produce unit per object; script unit `variation.py` | `variation/<object>/rows.tsv`, then `catalog/<fs>/variation.tsv` | Sonnet / Haiku |
 | 6. Interactions | one produce unit per shared resource | `interactions/<resource>/out.jsonl` | Sonnet |
 | 7. Map | script unit `unmapped-anchors.py`; one produce unit per list with unmapped keys | `map/<list>/out.tsv` | Haiku |
 | 8. Coverage | script units `coverage.py`, `triage-uncovered.py`; a skim per directory; one reading unit per flagged group | `coverage/...` | Haiku / Sonnet |
-| Review | every produce step: the unit's completeness check, then the re-review, whole in the first wave and sampled after (conventions section 0, "Review rounds") | `<step>/<unit>.re-review/`, `<step>/<unit>.review-<i>/` | Sonnet |
+| Review | every step that writes records or enumeration stubs: the unit's completeness check, then the re-review, whole in the first wave and sampled after (conventions section 0, "Review rounds") | `<step>/<unit>.re-review/`, `<step>/<unit>.review-<i>/` | Sonnet |
 | Waves | `wave.py` per wave of a step: merge, sibling scan, commit, sample, one status line; `set-open.py` for disputes and user questions | the catalog files, `PROGRESS.md` | script |
 
 Every unit is a worker that follows [../corpus-unit/SKILL.md](../corpus-unit/SKILL.md) (packets, few turns, citations, where it
@@ -75,12 +77,13 @@ block-I/O patterns). Only `change-points.py` needs it (`TREES`); `follow-include
 defaults for what it leaves out, and `checklist.py` needs `CORE_WRITERS` and `VOLUME_KINDS` (conventions section 1). A tree's cache
 folder equals its git source's `name`. A spec-only format needs no plug-in.
 
-**Fetch** (brief: kind `fetch`; it supplies the downloads the user approved and the sources still to pin). One worker runs
-`tools/corpus/common/fetch-sources.sh --fs <fs>`, the one fetcher of every catalog: it reads `catalog/<fs>/sources.json`, fetches
+**Fetch** (brief: kind `fetch`; it supplies the source, the downloads the user approved and the versions still to pin). One unit per source, so that a slow
+server holds up only its own: a unit of a later step waits (`driver.py add --after`) for the sources it reads, not for all. The worker runs
+`tools/corpus/common/fetch-sources.sh --fs <fs> --source <name>`, the one fetcher of every catalog: it reads `catalog/<fs>/sources.json`, fetches
 git sources into `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<repo>/<tag>`, writes the resolved commit back, fails if a path is missing,
 and fetches an older tag on request (`--tag v3.16`). A document source (a specification) is downloaded once, with the user's
 approval, into `<name>/<version>/`. The cache is shared by every catalog: a fetch only adds this catalog's paths to a checkout's
-sparse set. The same worker then runs `follow-includes.py` and writes the plug-in; the headers it lists are added before step 2.
+sparse set. The unit of the driver's source also runs `follow-includes.py` and writes the plug-in; the headers it lists are added before that source's anchors.
 
 ## 2. Extract the anchor lists by script (one script unit per list)
 
@@ -124,23 +127,28 @@ never a list of files).
 2. **Known questions.** Go through the checklist of record-format section 12 (the checker and its verdict mapping, the log and
    what a replay counts as, the writers, peer writers and debugging tools, the reference kinds and edit values, the key spelling,
    the standard build host, the objects and granularity, the compressed structures, authority against reader). Fill in each answer the sources give into the `rules.md` section the
-   checklist names; the others join the scope questions of item 5. Write `keys.tsv` and `locators.tsv`, name the pinned environment
+   checklist names; the others join the scope questions of item 5. Copy `keys.tsv` and `locators.tsv` from the folder of the `keys-locators` unit into
+   `catalog/<fs>/`, name the pinned environment
    in `sources.json` `environment`, set the audit wave limit in `rules.md` section 0, and for a closed writer queue the script unit
    that dumps its default bases (record-format section 12, item 6).
-3. **Run plan.** Write `.corpus-work/<fs>/run-plan.json` (conventions section 0, "Running the queue"): the steps, the areas, a
+   **Tools.** Install the format's open writers and checker at their pinned releases in WSL now, not in Phase 2: the format's part of `corpus-host-setup` when it has
+   one, else a script unit that builds them in a folder of the user's own, without root (a build dependency that is missing is a question to the user, not an install). Write the paths into run-facts. A `run` unit then gives the exit code of the
+   checker's repair command on a fresh, sound volume, before the verdict mapping goes into `rules.md`.
+3. **Run plan.** Write `.corpus-work/<fs>/run-plan.json` (conventions section 0, "Running the queue"): the commit `trailer`, the steps, the areas, a
    budget per step, the gates and review batches; steps 4 and 4b with `"review": "sample"` (the first dispatch of each step queues a small first wave, a few units per area, which is re-reviewed whole before the rest is queued) and `"packet": {"rules": ["rf2",
    "rf4", "rf5", "rf6", "rf7", "rf8", "2", "3", "4", "5", "7"], "traces": true}` for case units and `["rf3", "rf4", "rf5", "rf7",
    "rf8", "2", "3", "4", "5", "7"]` for invariant units (record-format sections as `rf<n>`, then the format's own `rules.md`
    sections). The lint gate of every step that writes case records runs with `--fix-symmetric` (`lint-catalog.py {out} --kind
-   cases --fix-symmetric ...`): a one-way `interacts_with` link inside a unit's output is mirrored by the gate, not by hand. Steps
-   whose units write no `out.jsonl` take `"output": "none"` from the start: anchors, writers, preflight, dups, trace, variation,
+   cases --fix-symmetric ...`): a one-way `interacts_with` link inside a unit's output is mirrored by the gate, not by hand. The gates of steps 4 and corpus-invariants 3 include `results-check.py {out}`; the gate of the enumeration steps is
+   `apply-pass-review.py --check {out}`, so that a stub without a `mistake` fails while its worker can still mend it. A changed run plan counts after `driver.py replan`. Steps
+   whose units write no `out.jsonl` take `"output": "none"` from the start: anchors, writers, preflight, dups, rule-classes, run, trace, variation,
    interactions, map and coverage (their gates name the files those units do write).
 4. **Pilot.** Run two areas through steps 3 to 5, traces included: one structural area and a second area of a different kind (a log,
    state, encoding or compression area), for example directories, and a journal or log. Never a tool-options area. Collect every scope
    question the format raises (a wrapper format, a peer writer, a reserved field group, a migration path) and the rules the template
-   lacks, and every known question of record-format section 12 the pilot answers differently. An xref unit the driver makes for a
-   link into an area not enumerated yet cannot resolve: dismiss it (`driver.py dismiss`), keep its lead under "Held leads" in
-   `PROGRESS.md`, and hand the lead to that area's enumerate brief. This is expected, not a failure to triage.
+   lacks, and every known question of record-format section 12 the pilot answers differently. A
+   link into an area not enumerated yet makes no xref unit: the driver lists it in `xref-held.tsv` (`status` counts them). Hand those lines to that area's
+   enumerate brief as leads.
 5. **Ask every scope question and open known question at once.** Write each answer into `rules.md`, marked (user, date). A
    question about the record itself, not the format, is a record-format question: it goes to the user the same way, and its
    answer becomes a new record-format version, not a `rules.md` ruling.
@@ -151,10 +159,10 @@ never a list of files).
 Finding scenarios and filling records are separate steps, so that recall can be measured. Briefs: kind `enumerate` (supplies the
 area, pass, paths, anchor slice, output folder) and kind `dups` (the features it decides, the union folder).
 
-**A stub** is a provisional key, its `feature` (from the area's feature list in `rules.md`; `union.py` builds the final ID from it), its `area`, its `kind` (`case`, `invariant` or `recipe`; `assemble-stubs.py` and `number-stubs.py` refuse a stub without `area`), the one-line scenario, its anchor keys (`anchors`) and one pointer. Nothing else. Pass 1 writes keys
+**A stub** is a provisional key, its `feature` (from the area's feature list in `rules.md`; `union.py` builds the final ID from it), its `area`, its `kind` (`case`, `invariant` or `recipe`; `assemble-stubs.py` and `number-stubs.py` refuse a stub without `area`), the one-line scenario, its anchor keys (`anchors`), one pointer, and the `mistake` it catches: what a plausible reader does wrong, by the defining source or by agreement of unrelated programs (kind `enumerate`), and visibly returns. Nothing else. A form without a nameable mistake is no stub, and `number-stubs.py` and `assemble-stubs.py` refuse a case or a rule without one. Pass 1 writes keys
 `P1-<n>`, pass 2 `P2-<n>`.
 
-**Two passes in the pilot, one after it.** The pilot areas run both passes. If the pass-2-only stubs are under 10% of
+**Two passes in the pilot, one after it.** The pilot areas run both passes. If the pass-2-only stubs after the duplicate units' decisions are under 10% of
 the union in every pilot area, the other areas get one pass, sliced by on-disk anchor list: `union.py` still allocates their IDs (its `--pass2` is an empty
 file), and the area's duplicate unit still decides the text matches inside it and writes its `dups/<unit>/merged.jsonl`. Otherwise
 every area runs both.
@@ -163,23 +171,24 @@ every area runs both.
 source file (the files the area's code and documents live in). Neither sees the other's output. Both spell `anchors` as keys of
 the anchor lists: pass 2 finds its forms in the files, then looks each form's keys up in the lists (a lookup, not a source to
 enumerate from); a form with no key gets none. `union.py` matches the passes by
-anchor key and scenario similarity, reports matched, only-pass-1 and only-pass-2 stubs, and allocates the IDs `<FS>-<FEATURE>-<NNN>`
-(`<FS>-INV-<FEATURE>-<NNN>` for a stub of kind invariant). Independently worded stubs rarely reach its text ratio, so its counts
-are not yet the recall measure. `find-dups.py --all-areas --decisions catalog/<fs>/dups-decided.tsv` proposes the text matches it
+anchor key and scenario similarity, joins the few pairs worded alike, and allocates the IDs `<FS>-<FEATURE>-<NNN>`
+(`<FS>-INV-<FEATURE>-<NNN>` for a stub of kind invariant). Independently worded stubs rarely reach its text ratio: recall is counted by the duplicate units. `find-dups.py --all-areas --decisions catalog/<fs>/dups-decided.tsv` proposes the text matches it
 left (inside an area too); one unit per area (or per group of its features) decides them into that file, then pairs each
 only-pass-2 stub with the only-pass-1 stubs by meaning, merges the pairs (the survivor, the pass-1 stub where the pair spans both
 passes, keeps its ID and both stubs' anchors and pointers; the other's ID stays unused until `renumber.py`), and counts matched,
 only-pass-1 and only-pass-2 after its decisions, and writes the area's merged stubs to `dups/<unit>/merged.jsonl`: those counts are
 the recall measure to report per area. A pair across two areas is decided
-by the unit of the first stub's area. `assemble-stubs.py --fs <fs> --name <batch> <dups/<unit> folders> --seed` puts the merged stubs into `catalog/<fs>/cases.jsonl` and
+by the unit of the first stub's area.
+**The reader test comes before the catalog.** A `rule-classes` unit per area judges the rule stubs of the merged files (corpus-invariants, "Which rules stay"), and a second
+one looks again at those it prunes. The same holds for the rule stubs of steps 5 to 8, one unit for all of a step's.
+`assemble-stubs.py --fs <fs> --name <batch> <dups/<unit> folders> --classes <classes.tsv files, the second look last> --seed` leaves out the pruned rules (they go to `pruned.tsv`), puts the merged stubs into `catalog/<fs>/cases.jsonl` and
 `invariants.jsonl` by kind, with the fields lint accepts there, so the links elaboration writes resolve (merge.py replaces each stub
-with its record), keeps the recipe stubs for `writer-recipes.jsonl`, and cuts the case stubs into the elaboration chunks
+with its record), keeps the recipe stubs for `writer-recipes.jsonl`, and cuts the stubs of each area into the elaboration chunks
 (`elab-<chunk>.jsonl`, `chunks-<batch>.tsv`) that `driver.py add --records` takes. The invariant stubs it seeds, and those it keeps
 in `stubs/<batch>-invariant.jsonl`, are elaborated by corpus-invariants step 3.
-**Review of the passes.** The re-review of an enumeration output writes missing stubs to `missing.jsonl` and stubs that are not
-on-disk forms (an option, an operation, a duplicate) to `drop.tsv`, and an empty `errors.tsv`, so no rework unit is
-queued. Before `union.py`, the orchestrator appends the missing stubs to the pass's output, keyed on from the pass's highest key, and
-removes the dropped keys. A broken or refused form found while enumerating is a stub of `kind: invariant` (the rule, in one line), kept in
+**Review of the passes.** The re-review of an enumeration output writes `missing.jsonl`, `drop.tsv` and `kind.tsv` (kind `re-review`) and an
+empty `errors.tsv`, so no rework unit is queued. `apply-pass-review.py <pass folders>` applies them and writes each pass's `reviewed.jsonl`, the input of
+`union.py`. A broken or refused form found while enumerating is a stub of `kind: invariant` (the rule, in one line), kept in
 the pass's output: `union.py` numbers it `<FS>-INV-...`, `assemble-stubs.py --seed` puts it into `invariants.jsonl`, and
 corpus-invariants step 3 elaborates it. A lead too thin for a stub goes in `invariant-leads.md` in the unit's folder, which
 corpus-invariants step 2 reads.
@@ -199,9 +208,9 @@ Together the briefs cover all of `sources.json`.
 **References between areas.** A worker that meets a topic another area owns does not write a stub for it. Where a record points at a
 case in another area (`interacts_with`, `requires`), it writes `ref:<area>/<short description>`, never a guessed ID. The driver
 turns each placeholder into an xref unit for the owning area, which resolves it to an ID or adds the stub; `merge.py` replaces the
-placeholders and refuses while one is open. A placeholder is a whole list element, never text inside prose. An area not yet
+placeholders and refuses while one is open. A placeholder is a whole list element of a record, never text inside prose and never in a stub. An area not yet
 enumerated (the other areas, during the pilot) has nothing to resolve against: the elaborate unit names the topic in the record's
-`notes` as `(cross-area <area>: <description>)` instead. Once that area's stubs have IDs, the orchestrator finds these notes
+`notes` as `(cross-area <area>: <description>)` instead; where one wrote `ref:` all the same, the driver makes no unit, lists it in `xref-held.tsv`, and `merge.py` writes that note. Once that area's stubs have IDs, the orchestrator finds these notes
 (`rg -F '(cross-area <area>:'`) and queues one fix unit per area holding them, which turns each note into the ID of the matching
 stub or a `ref:` placeholder.
 
@@ -251,12 +260,20 @@ most often. What the orchestrator relies on:
   orchestrator collects the units' files into `.corpus-work/<fs>/ledger-candidates.jsonl` for the version survey.
 - **A seeded stub elaboration drops** stays live in `cases.jsonl` and fails `lint --done`, so the unit retires it in `out.jsonl`
   (`duplicate`, `out-of-scope`, `wrong`).
-- **A stub that turns out to be an invariant** is left out of `out.jsonl` and listed in `invariant-leads.md` in the unit's folder:
-  `moved-to-invariant` needs the invariant's ID in `moved_to`, which exists once corpus-invariants has numbered it (the pass-1 units'
-  `invariants/enumerate-P1/<area>/lead-map.tsv`, `lead<TAB>case ID<TAB>invariant key`, and the union report). Until then the stub stays live and `lint --done` fails on it;
-  then one fix unit reads that file and retires it, and its ID stays unused until `renumber.py`.
-- The summary counts per record `ok`, `fixed` or `unbuildable: <why>` (the list goes to `results.tsv`); a form any trace shows
+- **A stub that turns out to be an invariant** is left out of `out.jsonl` and listed in `invariant-leads.md` in the unit's folder. After the wave,
+  `case-to-rule.py --fs <fs> --out .corpus-work/<fs>/dups/moved-<n> <leads.tsv> --classes <classes.tsv>` (the leads of all units in one file, `case ID<TAB>rule<TAB>mistake`, after a `rule-classes` unit has judged them) numbers and seeds the rules
+  and retires the cases as `moved-to-invariant`; `assemble-stubs.py` without `--seed` cuts that folder into chunks. A case whose rule fails the test (the script names them) is retired as `out-of-scope` by a
+  fix unit. A lead that a rule of the catalog already states is left out of the file and retired by a fix unit too, with that rule in `moved_to`.
+- The summary counts per record `ok`, `fixed` or `unbuildable: <why>` (the list goes to `results.tsv`, which `results-check.py` gates); a form any trace shows
   and no record covers is a lead.
+
+## 4a. Run the writers' command lines (one script unit per writer)
+
+After the last wave of step 4, and before corpus-audit, a script unit (kind `run`; the tools are those of pre-flight) runs every complete command line of the live records for each writer that is
+open and scriptable, at its pinned release, on sparse files in WSL. It takes minutes. XFS had 55 of 497 `mkfs.xfs` lines refused, after the
+records had been read several times (SI-120). It writes `runs/<writer>/results.tsv` and
+replies with one line of counts. The refused lines, the forms that differ and the trace differences go to fix units. Needs no mount and no root;
+where the kernel module and the build VM are ready, the check of corpus-audit (mount, apply each break) can follow at once.
 
 ## 4b. Check records written before their traces (rerun path)
 
@@ -287,7 +304,8 @@ invariant stub `<FS>-INV-...`), replaces the keys in `rows.tsv` and in `interact
 class goes where record-format section 8 puts it.
 
 `variation.py` assembles `catalog/<fs>/variation.tsv` and reports objects missing a dimension, `n/a` rows without a reason and
-classes without IDs; those go back to the object's unit as a fix. Review of this step asks the completeness question directly.
+classes without IDs; those go back to the object's unit as a fix. The step has no re-review (`"output": "none"`): the unit answers the
+completeness question itself, its stubs are reviewed when they are elaborated, and the audit waves look for missing classes.
 
 ## 6. Interactions (one unit per shared resource)
 
@@ -337,14 +355,14 @@ them:
    and re-review the next wave whole too (`wave.py --whole`). Errors go back as a `rework` fix unit, not as disputes;
 3. corpus-audit, which measures what is left.
 
-**Steps 2b, 3 and 5 to 8** have the same shape: the unit's completeness check (for step 3 and 5, "could a real image fall
-outside every class listed here", record-format section 11), then the re-review of conventions section 0. Later changes are fix
-units; no area is redone.
+**Step 3** has the unit's completeness check ("could a real image fall outside every stub listed here", record-format section 11), then the
+re-review of conventions section 0. **Steps 2b and 5 to 8**, and the duplicate, reader-test and run units, write no records (`"output": "none"`): the unit's own completeness check and the
+scripts named in the step are their review, and their stubs are reviewed when elaborated. Later changes are fix units; no area is redone.
 
 ## Done means
 
 The completeness criterion comes first: every object has its rows in `variation.tsv`, every class there names a case or invariant,
-and the review of each object answered "no" to "could a real image fall outside every class listed here?" (or its yes became a
+and each object's unit answered "no" to "could a real image fall outside every class listed here?" (or its yes became a
 case). The rest is checked by script:
 
 - `lint-catalog.py catalog/<fs>/cases.jsonl --done` reports nothing: schema and vocabulary, every link resolves and is mirrored, no

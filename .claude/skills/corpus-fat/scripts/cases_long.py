@@ -6,56 +6,57 @@ g = Image("fat-12-long-names", "12", defer=True, mount=["utf8"], purpose="Long n
           accepted=[{"text": "reader word of FAT-LFN-020: reads-as-valid", "reason": "the record's word is that of the trailing dot; for the space in front it says that both names are listed and open their own data"}])
 
 
-def one(n, names, rule, mistakes, **k):
-    with g.case(f"LFN-{n:03}", rule, mistakes, **k):
+def one(n, names, rule=None, mistakes="", **k):
+    """Without a rule: what a case that was taken away left."""
+    with g.case(f"LFN-{n:03}", rule, mistakes, **k) if rule else g.left(f"LFN-{n:03}"):
         for i, x in enumerate([names] if isinstance(names, str) else names):
             g.w(x, 500 + 3 * n + i)
 
 
 one(1, "Hello.txt", "lfn.valid & lfn.slots=1 & lfn.units=9 & lfn.padding=ffff", "long-names-ignored")
 one(2, "ThirteenChars", "lfn.valid & lfn.units=13 & lfn.slots=1 & lfn.padding=none", "long-end-by-zero-only")
-one(3, "LongFileName14", "lfn.valid & lfn.units=14 & lfn.last_units=1 & lfn.ids=4201", "long-one-slot")
-one(4, "ABCDEFGHIJKLMnopqrstuvwxyz", "lfn.valid & lfn.units=26 & lfn.padding=none", "long-end-by-zero-only")
-one(6, (A * 10)[:254], "lfn.valid & lfn.units=254 & lfn.slots=20", "long-ordinal-4-bits")
+one(3, "LongFileName14")
+one(4, "ABCDEFGHIJKLMnopqrstuvwxyz")
+one(6, (A * 10)[:254])
 one(7, (A * 10)[:255], "lfn.valid & lfn.units=255 & lfn.slots=20", "long-254-most")
-with g.case("LFN-005", "lfn.valid & lfn.padding=0000 | lfn.valid & lfn.padding=other", "long-padding-checked"):
+with g.left("LFN-005"):
     g.w("Hello.txt", 515)
     g.w("Filled.txt", 516)
     g.ed("put", "slot:@/Hello.txt:1+24", "0000")
     g.ed("put", "slot:@/Hello.txt:1+28", "00000000")
     g.ed("put", "slot:@/Filled.txt:1+28", "20002000")
-with g.case("LFN-008", "dir.deleted_slots=2 & dir.deleted=1", "deleted-shown"):
+with g.left("LFN-008"):
     g.w("LongFileName14", 524)
     g.w("STAYS.TXT", 525)
     g.vm("sync")
     g.rm("LongFileName14")
-one(9, "Hello.txt", "lfn.valid & lfn.sum_right & lfn.slots=1", "sum-plain")
-one(10, "LongFileName14", "lfn.valid & lfn.sum=0xF7 & lfn.units=14", "sum-carry-dropped sum-plain")
-with g.case("LFN-012", "lfn.over_clusters>=2 & lfn.valid", "long-set-in-cluster"):
+one(9, "Hello.txt")
+one(10, "LongFileName14")
+with g.left("LFN-012"):
     g.mk("SUB")
     g.names("SUB", 1, 12)
     g.w("SUB/LongFileNameLast.txt", 536)
-one(14, "LongFileNameLast.txt", "lfn.valid & lfn.slots=2 & !lfn.attr_like", "slots-shown")
-one(15, "LongFileNameLast.txt", "lfn.valid & lfn.slots=2 & !lfn.type", "-", shows="byte 12 of a slot is 0 and no reader needs it: the image shows a plain name")
-one(16, "LongFileNameLast.txt", "lfn.valid & lfn.slots=2 & !lfn.start", "slots-shown")
+one(14, "LongFileNameLast.txt")
+one(15, "LongFileNameLast.txt")
+one(16, "LongFileNameLast.txt")
 one(17, ("Zo\u00eb-\u00dcnic\u00f6de.txt", "\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac.txt", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439.txt", "\u65e5\u672c\u8a9e.txt"),
     "lfn.valid & lfn.above_latin1 | lfn.valid & lfn.nonascii & !lfn.above_latin1", "name-ascii name-low-byte long-names-ignored")
-one(18, "abcd\u00e9\u00dfefgh\u0416\u03a9\u0141\u0104", "lfn.valid & lfn.above_latin1 & lfn.units=14 & lfn.slots=2", "long-middle-field-lost long-name-field-swapped")
+one(18, "abcd\u00e9\u00dfefgh\u0416\u03a9\u0141\u0104")
 one(21, (".hidden", "a.b.c", "...test"), "lfn.first_dot & lfn.dots=1 | lfn.dots=2 & !lfn.first_dot | lfn.first_dot & lfn.dots=3", "dot-names-skipped long-names-ignored")
 one(22, "Readme.txt", "lfn.valid & lfn.case_only", "long-case-only-ignored")
-one(23, "LongFileName.txt", "lfn.valid & entry.tail=1 & lfn.sum_right", "long-names-ignored long-twice")
-one(24, "Price\u20ac.txt", "lfn.valid & entry.name_hex=50524943455f7e31545854", "long-names-ignored name-ascii")
-with g.case("LFN-025", "entry.type=dir & lfn.valid & lfn.units=19", "long-for-files-only"):
+one(23, "LongFileName.txt")
+one(24, "Price\u20ac.txt")
+with g.left("LFN-025"):
     g.mk("Long Directory Name")
     g.w("Long Directory Name/Inside it.txt", 575)
-with g.case("LFN-026", "lfn.valid & entry.attr=7 | lfn.valid & entry.attr=1 | lfn.valid & entry.attr=2 | lfn.valid & entry.attr=4", "hidden-skipped"):
+with g.left("LFN-026"):
     for v, t in ((1, "Read only"), (2, "Hidden"), (4, "System"), (7, "Hidden System")):
         g.w(f"{t} File.txt", 570 + v)
         g.attr(f"{t} File.txt", v)
 one(27, ("SHORT.TXT", "LongFileName.txt", "README.TXT"), "dir.long=1 & dir.plain=2", "long-carried-over")
-one(28, "Mixed Case Name.txt", "lfn.valid & lfn.units=19 & !lfn.nonascii", "long-names-ignored")
-one(29, "a b+c,d;e=f[g].txt", "lfn.valid & lfn.long_only", "long-short-rules")
-with g.case("LFN-030", "lfn.valid & lfn.is_short", "long-twice"):
+one(28, "Mixed Case Name.txt")
+one(29, "a b+c,d;e=f[g].txt")
+with g.left("LFN-030"):
     g.w("Readme.txt", 590)
     g.ed("put", "slot:@/Readme.txt:1+1", "52004500410044004d00")
     g.ed("put", "slot:@/README.TXT:1+14", "45002e005400580054000000")
@@ -71,12 +72,12 @@ with g.case("LFN-036", "lfn.deleted_before=2 & !lfn.slots", "long-from-deleted")
 for n, edits, rule, mistakes in (
         (37, [("slot:@/LongFileName14:2", "43")], "lfn.slots=2 & lfn.ids=4301 & lfn.why=order", "long-any-order"),
         (38, [("slot:@/LongFileName14:1", "02")], "lfn.slots=2 & lfn.ids=4202 & !lfn.valid", "long-order-unchecked"),
-        (39, [], "lfn.ids=0142 & !lfn.valid", "long-any-order"),
+        (39, [], None, ""),                                     # without a rule: what a case that was taken away left
         (40, [("dir:@:2", "02")], "lfn.ids=0201 & lfn.why=first", "long-first-bit-ignored"),
         (41, [("dir:@:3", "41")], "lfn.ids=4241 & lfn.starts=2", "long-any-order"),
         (43, [("dir:@:2+13", "38")], "lfn.sums_differ & !lfn.valid", "long-sum-ignored"),
         (47, [("dir:@:3+14", "0000")], "lfn.valid & lfn.behind_zero", "name-zero-ignored")):
-    with g.case(f"LFN-{n:03}", rule, mistakes):
+    with g.case(f"LFN-{n:03}", rule, mistakes) if rule else g.left(f"LFN-{n:03}"):
         g.w("LongFileName14", 500 + 3 * n)
         for a, b in edits:
             g.ed("put", a, b)
@@ -115,7 +116,7 @@ with g.case("LFN-020", "lfn.valid & lfn.last_dot | lfn.valid & lfn.first_space",
     g.w(" lead.txt", 660)
 
 im = Image("fat-12-long-names-as-msdos", "12", mtype="msdos", purpose="Slots of long names, read by a driver that knows short names only.")
-with im.case("LFN-031", "lfn.valid & lfn.slots=2", "slots-shown"):
+with im.left("LFN-031"):
     im.w("LONGFI~1.TXT", 593)
     im.w("NEXT.TXT", 594)
     im.ed("copy", "dir:@:3", "dir:@:5", 32)
@@ -146,20 +147,6 @@ with im.case("LFN-050", "lfn.only_lone", "lone-surrogate-replaced"):
     im.ed("slots", "@:3", "x", "XLOWER~1TXT")
     im.ed("put", "dir:@:3+1", "00dc0000ffffffffffff")
 
-im = Image("fat-12-root-full-of-names", "12", purpose="A root directory that is full to its last entry, which ends a long name.")
-with im.case("LFN-013", "lfn.valid & entry.in_root & entry.slot=223", "root-last-slot-lost", root=True):
-    im.names("/", 1, 219)
-    im.w("/LongFileNameLast.txt", 539)
-
-for v, n in (("one", 1), ("both", 2)):
-    im = Image(f"fat-12-delete-stopped-{v}", "12", variant=None if n == 1 else "both", purpose=f"A delete that stopped at a sector boundary: {'one slot' if n == 1 else 'both slots'} of a long name still live, the rest deleted.")
-    with im.case("LFN-034", "dir.orphans=1 & dir.deleted_slots=1 | dir.orphans=2 & dir.deleted=1", "orphan-set-shown"):
-        im.names("", 1, 15 - n - 1, "F%02d.TXT")
-        im.w("LongFileName14", 0)
-        im.w("BEHIND.TXT", 602)
-        first = 2 + 15 - n - 1
-        for k in range(n, 3):
-            im.ed("put", f"dir:@:{first + k}", "e5")
 
 im = Image("fat-12-create-stopped", "12", purpose="A create that stopped: the slots of a long name fill the last two entries of a folder, and no short entry follows.")
 with im.case("LFN-035", "dir.orphans=2 & dir.orphans_last & !dir.end", "orphan-set-shown"):

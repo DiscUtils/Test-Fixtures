@@ -22,7 +22,7 @@ defined in [fixture.md](fixture.md).
 | Term | Meaning |
 |---|---|
 | Feature | A capability of the format: extents, inline data, a differencing disk. Groups cases; not itself tested |
-| Case | A catalog record: one on-disk form a reader must handle, with an ID (`EXT4-SYMLINK-004`). The unit of coverage. Names a form, never an operation. A fixture covers many cases |
+| Case | A catalog record: one on-disk form a reader must handle, with an ID (`EXT4-SYMLINK-007`). The unit of coverage. Names a form, never an operation. A fixture covers many cases |
 | Form | What a case describes: the bytes and structures as they sit on disk. "Scenario" is the one-line text of a case's form (the `scenario` field); in prose, use case or form |
 | Past form | A form no writer produces at its latest release; still a case, still built (record-format section 2) |
 | State | A condition a whole image is in: clean, dirty journal, orphans present, mid-migration. A fixture holds exactly one |

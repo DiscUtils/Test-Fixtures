@@ -1,6 +1,6 @@
 #!/bin/sh
 # Smoke checks of the older lvm2 releases: each reports its version, writes one small (sparse) volume group in a VM under the
-# pinned kernel, and the first PV's metadata shows the old form of the named record. One VM per release. Run as root in WSL.
+# pinned kernel, and the first PV's metadata shows the old form named in the line. One VM per release. Run as root in WSL.
 # Usage: lvm.sh <version>...     Prints one PASS or FAIL line per release.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -34,21 +34,21 @@ for V in "$@"; do
   [ -x "/opt/corpus/tools/lvm2-$V/sbin/lvm" ] || { REC=-; fail "not built"; continue; }
   case "$V" in
     2.00.15)
-      REC="LVM-MDA-130, LVM-VG-097, LVM-VG-098, LVM-TEXT-079"
+      REC="LVM-MDA-130, LVM-TEXT-079"
       disks 100M
       job '$L pvcreate /dev/vda; $L vgcreate vg /dev/vda; $L lvcreate -L 8M -n lv vg'; rc=$?; dump
       if reports && has 'mda_start 2048 mda_size 194560' && has '^vg \{' && ! has '^[[:space:]]*(format|metadata_copies|flags) *='; then
         pass "mda_header at 2048 of 194560 bytes; no format, metadata_copies or flags keys"
       else fail "rc $rc $(head -3 "$W/dump" | tr '\n' ' ') $(why)"; fi ;;
     2.02.05)
-      REC=LVM-MIRROR-115
+      REC="8 KiB mirror log"
       disks 34G 34G 100M
       job '$L pvcreate /dev/vda /dev/vdb /dev/vdc; $L vgcreate -s 8k vg /dev/vda /dev/vdb /dev/vdc; $L lvcreate -m 1 -L 32G -Z n -n m vg || true; $L lvs -a vg'
       rc=$?; dump
       n=$(block 'm_mlog [{]' | sed -n 's/^[[:space:]]*extent_count = \([0-9]*\).*/\1/p' | head -1)
       if reports && [ "$n" = 1 ]; then pass "mirror log LV of one 8 KiB extent for 65536 regions"; else fail "rc $rc log extents ${n:-none} $(why)"; fi ;;
     2.02.93)
-      REC=LVM-THIN-064
+      REC=LVM-THIN-131
       disks 100M
       job '$L pvcreate /dev/vda; $L vgcreate vg /dev/vda; $L lvcreate -L 32M -T vg/pool'; rc=$?; dump
       if reports && has 'type = "thin-pool"' && ! has 'discards'; then pass "thin-pool segment without a discards key"
@@ -68,14 +68,14 @@ for V in "$@"; do
       job '$L pvcreate /dev/vd[abcd]; $L vgcreate vg /dev/vd[abcd]; $L lvcreate --type raid10 -i 2 -m 1 -L 16M -n r vg'; rc=$?; dump
       if reports && has 'type = "raid10"' && ! has '^[[:space:]]*data_copies *='; then pass "raid10 segment without data_copies"; else fail "rc $rc $(why)"; fi ;;
     2.02.171)
-      REC=LVM-CACHE-195
+      REC="METADATA_FORMAT status word"
       disks 700M
       job '$L pvcreate /dev/vda; $L vgcreate vg /dev/vda; $L lvcreate -n fast -L 64M vg
         $L lvconvert --yes --type cache-pool --cachemetadataformat 2 vg/fast'; rc=$?; dump
       if reports && has 'status = \[.*"METADATA_FORMAT"' && has 'metadata_format = 2'; then pass "METADATA_FORMAT in the LV status list"
       else fail "rc $rc $(why)"; fi ;;
     2.02.177)
-      REC=LVM-MDA-202
+      REC="first VG text at offset 4096"
       disks 100M
       job '$L pvcreate /dev/vda; $L vgcreate P /dev/vda'; rc=$?; dump
       if reports && has 'mda_start 4096 .* text_offset 4096$'; then pass "first VG text at offset 4096 of the metadata area"

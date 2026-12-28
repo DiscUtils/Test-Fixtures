@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-view-line-3.schema.json",
   "title": "One line of a fixture view (<slug>.view.jsonl), version 3",
-  "description": "The logical view (fixture.md section 4): what the mounted origin driver reports after loading the image read-only (files, contents, statfs, sysfs, mount options, FIEMAP and other ioctl results), one JSON object per line. Values read from the format's dump tools are not in a view: they are the tally's facts. The first line is the volume record (a filesystem) or the disk record (a container), with the fixture's slug as `fixture` beside it; then one line per entry sorted by the raw bytes of `path`, or one line per range in offset order. A key the observer never asked for is left out; a key it asked for and found nothing is null, as is a key that does not apply to the entry's type, so every entry line of a view has the same keys. Common keys are unprefixed; everything format-specific is a scoped key `<scope>:<name>`, listed in the catalog's rules.md registry. Named values are written by name, never as coded numbers. A view line names no schema: the file name says what it is.",
+  "description": "The logical view (fixture.md section 4): what the mounted origin driver reports after loading the image read-only (files, contents, statfs, sysfs, mount options, FIEMAP and other ioctl results), one JSON object per line. Values read from the format's dump tools are not in a view: they are the tally's facts. The first line is the volume record (a filesystem) or the disk record (a container), with the fixture's slug as `fixture` beside it; then, of a disc with a boot catalog, one line per boot entry in catalog order, then one line per entry sorted by the raw bytes of `path`, or one line per range in offset order. A key the observer never asked for is left out; a key it asked for and found nothing is null, as is a key that does not apply to the entry's type, so every entry line of a view has the same keys. Common keys are unprefixed; everything format-specific is a scoped key `<scope>:<name>`, listed in the catalog's rules.md registry. Named values are written by name, never as coded numbers. A view line names no schema: the file name says what it is.",
   "oneOf": [
     {
       "$ref": "#/$defs/volumeLine"
@@ -12,6 +12,9 @@
     },
     {
       "$ref": "#/$defs/rangeLine"
+    },
+    {
+      "$ref": "#/$defs/bootLine"
     },
     {
       "$ref": "#/$defs/entryLine"
@@ -393,6 +396,73 @@
             "type": "string",
             "pattern": "^[A-Z0-9_]+$"
           }
+        }
+      },
+      "patternProperties": {
+        "^[a-z0-9]+:[a-z0-9_.-]+$": {}
+      },
+      "additionalProperties": false
+    },
+    "bootLine": {
+      "description": "One entry of the disc's boot catalog (El Torito), the default entry first.",
+      "type": "object",
+      "required": [
+        "boot",
+        "platform",
+        "bootable",
+        "emulation",
+        "load_address",
+        "offset",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "boot": {
+          "description": "The entry's number, from 0 in catalog order.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "platform": {
+          "description": "The platform by name (x86, powerpc, mac, efi), or the byte in hex when it has none.",
+          "type": "string",
+          "minLength": 1
+        },
+        "bootable": {
+          "type": "boolean"
+        },
+        "emulation": {
+          "description": "The emulation by name (none, floppy-1.2m, floppy-1.44m, floppy-2.88m, hard-disk), or the value in hex when it has none.",
+          "type": "string",
+          "minLength": 1
+        },
+        "load_address": {
+          "description": "The load address in bytes; null when the platform has none.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "offset": {
+          "description": "Where the boot image starts, in bytes from the start of the disc.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytes": {
+          "description": "The length of the boot image as the entry gives it; null when it gives none.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sha256": {
+          "description": "The SHA-256 of those bytes; null when they cannot be read or `bytes` is null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
         }
       },
       "patternProperties": {

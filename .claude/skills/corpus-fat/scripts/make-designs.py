@@ -161,7 +161,7 @@ class Trial:
         c = im.cases[cid]
         if c.at:
             return c.at
-        return None if c.root else f"/cases/{self.fmt.case_folder(cid, d['configuration'].get('mount_type'))}"
+        return None if c.root else f"/cases/{self.fmt.case_folder(c.folder, d['configuration'].get('mount_type'))}"
 
     def holds(self, cid, facts, at):
         """Where the case's rule holds: `volume`, or the paths among the case's own (`at`; None: anywhere)."""
@@ -490,7 +490,7 @@ def write_plan():
             if "-INV-" in cid:                                  # with a broken volume a refusal proves least
                 ks.sort(key=lambda k: k == "too strict")
             name = cid + (re.search(r"-b\d+$", s)[0] if "-INV-" in cid else "")
-            why = choice.get(name, "") or ("a reader may refuse what is broken; the driver reads on" if "-INV-" in cid and ks[0] == "too strict" else "")
+            why = choice.get(name, "") or choice.get(f"{name}/{s}", "") or ("a reader may refuse what is broken; the driver reads on" if "-INV-" in cid and ks[0] == "too strict" else "")
             rows.append((name, s, f"FAT{im.base}" if im.base else "-", how, ks[0], " ".join(c.mistakes.split()) if c.mistakes != "-" else "", "yes" if done[s] else "no", why))
     rows += [(c.replace("FAT-FAT-", "FAT-"), "", "", "", "none", "", "no", "") for c in dl.SKIPPED]
     rows.sort()

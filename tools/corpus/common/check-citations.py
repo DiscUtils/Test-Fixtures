@@ -42,6 +42,7 @@ LOC = re.compile(r"^(?:([^\s:/]+):)?([^\s:]+):(\d+)(?:-(\d+))?(?:@(\S+))?$")
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 SECTION = re.compile(r"^\d+(?:\.\d+)*\.?$")
 HEADING = re.compile(r"^\s*(\d+(?:\.\d+)*)\.?\s+[A-Za-z(\[]")
+MD_HEADING = re.compile(r"^#{1,6}\s+(\d+(?:\.\d+)*)\.?\s+\S")   # in a .md file: only its # headings, never a numbered list item
 
 
 def count_lines(data):
@@ -50,7 +51,7 @@ def count_lines(data):
 
 def cache_name(source):
     if source.get("repo"):
-        return re.sub(r"\.git$", "", source["repo"].rstrip("/").rsplit("/", 1)[-1])
+        return source["name"]   # as fetch-sources.sh names it, whatever the repository is called
     return source["name"].lower()
 
 
@@ -142,12 +143,12 @@ class Trees:
         if key not in self.cache:
             base = self.root / cache_name(source) / str(pinned(source))
             paths = source.get("paths") or (source["revisions"][-1].get("paths") if source.get("revisions") else None)
-            files = [base / p for p in paths] if paths else sorted(base.rglob("*.txt"))
+            files = [base / p for p in paths] if paths else sorted([*base.rglob("*.txt"), *base.rglob("*.md")])
             found = set()
             for f in files:
                 if f.is_file():
                     for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
-                        m = HEADING.match(line)
+                        m = (MD_HEADING if f.suffix.lower() == ".md" else HEADING).match(line)
                         if m:
                             found.add(m.group(1))
             self.cache[key] = found if base.is_dir() else None

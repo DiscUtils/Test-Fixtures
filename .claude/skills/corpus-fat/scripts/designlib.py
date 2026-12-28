@@ -2,6 +2,7 @@
 
 An Image is one fixture: its format command, mount options and steps. `with im.case(ID, rule, mistakes, shows)` names the case that the
 steps after it belong to. In names and addresses `@` is the case's folder, /cases/<ID>; a case with root=True has none and `@` is the root.
+A case that was taken away (catalog/fat/reduced.tsv) has its steps under `with im.left(ID)`: the disk keeps its files, in its folder, and they belong to no case.
 Steps go in the order they are written; those on the mounted volume (w, mk, vm, ops) before or after those on the unmounted image (ed, host).
 Contents are the generator's; every name of a file is its identity. Python 3.9+, standard library only."""
 import json
@@ -20,8 +21,8 @@ SKIPPED = {}         # case -> why it has no image
 
 
 class Case:
-    def __init__(self, im, cid, mistakes, shows, root, at):
-        self.im, self.id, self.mistakes, self.shows, self.root, self.at = im, cid, mistakes, shows, root, at
+    def __init__(self, im, cid, mistakes, shows, root, at, folder=None):
+        self.im, self.id, self.mistakes, self.shows, self.root, self.at, self.folder = im, cid, mistakes, shows, root, at, folder or cid
 
     def __enter__(self):
         self.outer, self.im.now = self.im.now, self
@@ -43,8 +44,8 @@ class Image:
         self.steps, self.source, self.cases, self.now, self.variant = [], [], {}, None, variant
         IMAGES[slug] = self
 
-    def case(self, cid, rule=None, mistakes="", shows="", root=False, note="", at=None, held=None, elsewhere=None):
-        """`at`: the path of the case's object where it is not in the case's folder. A rule is given once for a case of several images."""
+    def case(self, cid, rule=None, mistakes="", shows="", root=False, note="", at=None, held=None, elsewhere=None, folder=None):
+        """`at`: the path of the case's object where it is not in the case's folder. `folder`: the name on the disk of its folder, where that is of a case merged into it. A rule is given once for a case of several images."""
         if not cid.startswith("FAT-"):
             cid = "FAT-" + cid
         if rule is not None:
@@ -53,16 +54,24 @@ class Image:
         for check, reason in (("held-before", held), ("elsewhere", elsewhere)):
             if reason and (check, cid) not in [x[:2] for x in OK]:
                 OK.append((check, cid, reason))
-        c = self.cases.get(cid) or Case(self, cid, mistakes, shows, root, at)
+        folder = folder and "FAT-" + folder
+        c = self.cases.get(cid) or Case(self, cid, mistakes, shows, root, at, folder)
         if cid not in self.cases:
             self.cases[cid] = c
             if not root:
-                self._vm(["mkdir", f"$MOUNT/cases/{cid}"], cid)
+                self._vm(["mkdir", f"$MOUNT/cases/{c.folder}"], cid)
+        return c
+
+    def left(self, cid, root=False):
+        """What a case that was taken away left on this disk: `with im.left("DIR-008")` for the steps that made it."""
+        c = Case(self, None, "", "", root, None, "FAT-" + cid)
+        if not root:
+            self._vm(["mkdir", f"$MOUNT/cases/{c.folder}"])
         return c
 
     # ---- the steps
     def _case(self):
-        return [self.now.id] if self.now else None
+        return [self.now.id] if self.now and self.now.id else None
 
     def _add(self, argv, where, case=None, **more):
         s = {"argv": [str(a) for a in argv], **({"where": "host"} if where == "host" else {}), **({"case": case} if case else {}), **more}
@@ -72,7 +81,7 @@ class Image:
         self._add(argv, "vm", [cid] if cid else self._case(), **more)
 
     def _at(self, text, mounted):
-        top = "" if self.now is None or self.now.root else f"/cases/{self.now.id}"
+        top = "" if self.now is None or self.now.root else f"/cases/{self.now.folder}"
         return re.sub(r"@(?=/|:|$)", lambda m: ("$MOUNT" if mounted else "") + top, str(text))
 
     def path(self, name):
@@ -150,7 +159,8 @@ class Image:
         for c in silent:
             whose = re.match(r"/cases/([^/]+)/", self.cases[c].at or "")
             if whose:                                          # a second case of a file that stands in the folder of the first
-                next(s for s in self.steps if makes(s) and whose[1] in s.get("case", []))["case"].append(c)
+                s = next(s for s in self.steps if makes(s) and any(f"/cases/{whose[1]}/" in a for a in s["argv"]))
+                s["case"] = (s.get("case") or []) + [c]
             else:                                              # the format command alone makes these: the first file written shows them
                 free = [s for s in [*self.steps, *self.source] if makes(s) and s.get("silent", "case" not in s)]
                 free[0].setdefault("case", []).append(c)
