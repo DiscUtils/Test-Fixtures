@@ -1,0 +1,78 @@
+{
+ "slug": "btrfs-inv-csum-002-b0",
+ "purpose": "Every tree block has, in each copy, in its first csum_size bytes the checksum (of the super block's csum_type) of bytes 32 to the end of the node: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "16b82e90-9c2e-45e0-87e5-1270a5f486b8",
+   "--device-uuid",
+   "27ce371b-f439-4129-a155-5c7255b3562f",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/data.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/data.bin",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/small.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "extent at 0 of path /small.txt",
+    "inline data@21",
+    "flip",
+    "--stale",
+    "root block of tree 5"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-CSUM-002"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-CSUM-002": "Reads the block all the same and returns a changed byte of small.txt, which lies in it. Right: the tree's root fails its checksum in both copies, and the volume does not open."
+ },
+ "refuses": true
+}

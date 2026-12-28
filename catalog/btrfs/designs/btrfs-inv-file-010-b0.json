@@ -1,0 +1,234 @@
+{
+ "slug": "btrfs-inv-file-010-b0",
+ "purpose": "For a file extent item with disk_bytenr not 0, offset plus num_bytes is at most disk_num_bytes when uncompressed (BTRFS-FILE-012: ram_bytes may be smaller) and at most ram_bytes when compressed: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "6fbb17a3-768e-4477-9f82-1e9685e03353",
+   "--device-uuid",
+   "e5a2e6a4-9782-45e0-8360-442f4118a793",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p",
+    "--ranges",
+    "65536:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--ranges",
+    "65536:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p",
+    "--ranges",
+    "131072:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--ranges",
+    "131072:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p",
+    "--ranges",
+    "196608:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--ranges",
+    "196608:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "extent at 0 of path /p",
+    "offset@37",
+    "u64 4096"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-FILE-010"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-FILE-010": "Reads on past a buffer that is as long as the extent. Linux reads what the addresses say: p is 4096 bytes off, and its last sector there is the first one of x."
+ },
+ "content": {
+  "/p": [
+   {
+    "offset": 0,
+    "length": 61440,
+    "kind": "content",
+    "identity": "/p",
+    "at": 4096
+   },
+   {
+    "offset": 61440,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/x",
+    "at": 0
+   },
+   {
+    "offset": 65536,
+    "length": 196608,
+    "kind": "content",
+    "identity": "/p"
+   }
+  ]
+ },
+ "kernel_warnings_expected": true
+}

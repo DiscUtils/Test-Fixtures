@@ -1,0 +1,118 @@
+{
+ "slug": "btrfs-inv-subvol-005-b0",
+ "purpose": "Every ROOT_REF (parent, 156, id) has a ROOT_BACKREF (id, 144, parent) with the same dirid and name, and the reverse: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "b7fd5783-2975-4b0f-93e2-bc21b921f77a",
+   "--device-uuid",
+   "2f3ebc66-6c24-4b4e-9d63-75f2cf5d2b77",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/s"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/s/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/s/f",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "snapshot",
+    "$MOUNT/s",
+    "$MOUNT/snap"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/s/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/s/f#2",
+    "--size",
+    "200"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "(256, 144, 5) of the root tree",
+    "name@18",
+    "74"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-SUBVOL-005"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-SUBVOL-005": "Takes the name of a subvolume from its back reference and shows t. Right: s, with its file."
+ },
+ "kernel_warnings_expected": true,
+ "content": {
+  "/snap/f": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/s/f"
+   }
+  ]
+ }
+}

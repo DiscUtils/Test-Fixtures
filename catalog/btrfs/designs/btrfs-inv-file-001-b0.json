@@ -1,0 +1,94 @@
+{
+ "slug": "btrfs-inv-file-001-b0",
+ "purpose": "An inline extent holds at most one sector: uncompressed, ram_bytes is below the sector size (at most 4095 at 4 KiB); compressed, ram_bytes is at most the sector size: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "b71cd508-1422-4433-8269-a2ffbe8d2ec1",
+   "--device-uuid",
+   "9fcf9b08-241b-484e-9f5a-f2cf456e7a49",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300",
+   "max_inline=4095"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/m",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/m",
+    "--size",
+    "4095",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "inode of path /m",
+    "size@16",
+    "u64 4097",
+    "inode of path /m",
+    "nbytes@24",
+    "u64 4097",
+    "replace (258, 108, 0) of tree 5",
+    "from extent at 0 of path /m @0:8 u64 4097 from extent at 0 of path /m @16:4100 5a5a"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-FILE-001"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-FILE-001": "Returns the 4097 bytes that the item holds, or overruns a buffer of one sector. Right: Linux takes one sector from it, and the byte behind it is 0."
+ },
+ "content": {
+  "/m": [
+   {
+    "offset": 0,
+    "length": 4095,
+    "kind": "content",
+    "identity": "/m",
+    "stream": 1
+   },
+   {
+    "offset": 4095,
+    "length": 1,
+    "kind": "other",
+    "what": "a byte of the longer item",
+    "sha256": "bbeebd879e1dff6918546dc0c179fdde505f2a21591c9a9c96e36b054ec5af83"
+   },
+   {
+    "offset": 4096,
+    "length": 1,
+    "kind": "zero"
+   }
+  ]
+ },
+ "kernel_warnings_expected": true
+}

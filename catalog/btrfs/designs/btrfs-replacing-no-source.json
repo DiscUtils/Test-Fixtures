@@ -1,0 +1,177 @@
+{
+ "slug": "btrfs-replacing-no-source",
+ "purpose": "a stopped replace without its source: the disk of the target is written in part",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "bc246ce2-8ee5-4f0d-a4c9-7adc756d0316",
+   "-m",
+   "raid1",
+   "-d",
+   "raid0",
+   "$IMG2",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M",
+    "missing": true
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-017"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-017/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-017/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-017/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-017/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-017/d"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-017/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-017/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-017/long",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-017/long",
+    "--size",
+    "16777216",
+    "--stream",
+    "1"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "throttle",
+    "1",
+    "262144"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "replace",
+    "start",
+    "1",
+    "$DEV1",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "argv": [
+    "sleep",
+    "2"
+   ],
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "BTRFS-DEV-017"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DEV-017": "Reads the source's stripes from the target, which has few of them: wrong bytes. Right: an error for what lay on device 1."
+ },
+ "kernel_warnings_expected": true
+}

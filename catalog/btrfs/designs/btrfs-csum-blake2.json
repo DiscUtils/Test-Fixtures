@@ -1,0 +1,82 @@
+{
+ "slug": "btrfs-csum-blake2",
+ "purpose": "checksums of the type blake2",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "0da9cb93-8c21-41e9-8050-b1bf9c4edccc",
+   "--device-uuid",
+   "739f5d1a-ff21-4dd7-96af-61c73e7ed9d4",
+   "--csum",
+   "blake2",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-CSUM-004"
+   ],
+   "case": [
+    "BTRFS-CSUM-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-CSUM-004/data.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-CSUM-004/data.bin",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-CSUM-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-CSUM-004/small.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-CSUM-004/small.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "BTRFS-CSUM-004"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-CSUM-004"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-CSUM-004": "Takes SHA-256, which is as long, or BLAKE2b with a key or of 64 bytes cut to 32, and refuses the volume or sound data. Right: both files read."
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "slug": "btrfs-inv-chunk-001-b0",
+ "purpose": "A chunk item that is not flagged REMAPPED has num_stripes of at least 1: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "266f4698-a0bd-4e38-b2dc-d30809fbaf30",
+   "-m",
+   "raid0",
+   "-d",
+   "raid0",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/inline.txt",
+    "--size",
+    "1000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "1048576"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/nested",
+    "--size",
+    "102400"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "chunk of data",
+    "num_stripes@44",
+    "u16 0"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-CHUNK-001"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-CHUNK-001": "Divides by the number of stripes, or maps the chunk nowhere. Right: the item is refused, and the volume with it."
+ },
+ "refuses": true
+}

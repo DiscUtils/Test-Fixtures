@@ -1,0 +1,185 @@
+{
+ "slug": "btrfs-stray-device",
+ "purpose": "RAID1 of two devices, and beside them the disk of a device that was removed while it was away",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "8f063f23-0ed0-4abd-ae98-24a9e2c85ae0",
+   "-m",
+   "raid1",
+   "-d",
+   "raid1",
+   "$IMG1",
+   "$IMG2",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-007"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-007/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-007/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-007/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-007/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-007/d"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-007/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-007/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "scan",
+    "--forget"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "scan",
+    "$DEV2"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "btrfs",
+    "-o",
+    "noatime,nodiscard,commit=300,degraded",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "remove",
+    "missing",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-007/later",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-007/later",
+    "--size",
+    "1048576",
+    "--stream",
+    "1"
+   ],
+   "case": [
+    "BTRFS-DEV-007"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DEV-007": "Takes the older super block of the disk that belongs no longer, or counts it as a member: old trees or a refusal. Right: devices 2 and 3."
+ },
+ "kernel_warnings_expected": true
+}

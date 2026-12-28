@@ -1,0 +1,121 @@
+{
+ "slug": "btrfs-raid5-missing",
+ "purpose": "RAID5 of three devices without the first",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "b20794e6-ad4f-440e-99ab-5ec37f0e9512",
+   "-m",
+   "raid5",
+   "-d",
+   "raid5",
+   "$IMG2",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M",
+    "missing": true
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-020"
+   ],
+   "case": [
+    "BTRFS-RAID-020"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-020/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-020/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-RAID-020"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-RAID-020"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-020/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-020/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-RAID-020"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-020/d"
+   ],
+   "case": [
+    "BTRFS-RAID-020"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-020/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-020/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-RAID-020"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-RAID-020": "Returns zeros or an error for what lay on the missing device. Right: every file, rebuilt from the other data and the parity."
+ },
+ "kernel_warnings_expected": true
+}

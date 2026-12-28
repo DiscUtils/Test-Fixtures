@@ -1,0 +1,111 @@
+{
+ "slug": "btrfs-inv-dir-010-b0",
+ "purpose": "In a subvolume tree every name has both a DIR_ITEM record and a DIR_INDEX item with the same location, type and name: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "8c6600ba-4796-483e-be88-8536f2da746c",
+   "--device-uuid",
+   "2f64ea5d-5382-4472-b343-3209a40b8e33",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/zebra",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/zebra",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/apple",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/apple",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/mango",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/mango",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "dir index of path /d/apple",
+    "name@34",
+    "61"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-DIR-010"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-DIR-010": "Lists appla from the index and opens it by the number beside it. Right: appla gives an error, as a search by name finds only apple."
+ },
+ "kernel_warnings_expected": true,
+ "content": {
+  "/d/apple": null
+ }
+}

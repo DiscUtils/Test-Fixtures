@@ -1,0 +1,116 @@
+{
+ "slug": "btrfs-lost-data",
+ "purpose": "RAID1 for metadata and RAID0 for data, without the second device",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "699d8cb6-d4ed-45e5-927c-afe84b1c2239",
+   "-m",
+   "raid1",
+   "-d",
+   "raid0",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M",
+    "missing": true
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-022"
+   ],
+   "case": [
+    "BTRFS-RAID-022"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-022/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-022/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-RAID-022"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-RAID-022"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-022/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-022/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-RAID-022"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-022/d"
+   ],
+   "case": [
+    "BTRFS-RAID-022"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-022/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-022/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-RAID-022"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-RAID-022": "Refuses the volume, or returns zeros for what is lost. Right: the names, `inline.txt`, and an error for every second 64 KiB of `big`."
+ },
+ "kernel_warnings_expected": true
+}

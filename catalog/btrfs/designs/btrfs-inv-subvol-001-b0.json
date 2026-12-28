@@ -1,0 +1,117 @@
+{
+ "slug": "btrfs-inv-subvol-001-b0",
+ "purpose": "The size of a UUID tree item (type 251 or 252) is a multiple of 8, an array of 8-byte subvolume ids: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "b7fd5783-2975-4b0f-93e2-bc21b921f77a",
+   "--device-uuid",
+   "2f3ebc66-6c24-4b4e-9d63-75f2cf5d2b77",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/s"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/s/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/s/f",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "snapshot",
+    "$MOUNT/s",
+    "$MOUNT/snap"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/s/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/s/f#2",
+    "--size",
+    "200"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "replace (*, 251, *) of tree 9",
+    "from (*, 251, *) of tree 9 @1:7"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-SUBVOL-001"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-SUBVOL-001": "Reads the UUID tree when it opens the volume and refuses it for the bad item. Right: a listing never needs the tree, and all is there."
+ },
+ "kernel_warnings_expected": true,
+ "content": {
+  "/snap/f": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/s/f"
+   }
+  ]
+ }
+}

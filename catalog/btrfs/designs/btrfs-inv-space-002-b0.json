@@ -1,0 +1,76 @@
+{
+ "slug": "btrfs-inv-space-002-b0",
+ "purpose": "The extent_count of a block group's free space info item equals the number of free extents of that group, counted from its free space extent items or from the runs of set bits in its bitmap items.: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "16b82e90-9c2e-45e0-87e5-1270a5f486b8",
+   "--device-uuid",
+   "27ce371b-f439-4129-a155-5c7255b3562f",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/data.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/data.bin",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/small.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "(13631488, 198, 8388608) of tree 10",
+    "extent_count@0",
+    "u32 1000"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-SPACE-002"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-SPACE-002": "Refuses a volume for a count that only a writer needs. Right: both files read."
+ },
+ "kernel_warnings_expected": true
+}

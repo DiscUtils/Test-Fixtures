@@ -1,0 +1,108 @@
+{
+ "slug": "btrfs-inv-space-003-b0",
+ "purpose": "While the quota status flags have neither INCONSISTENT nor RESCAN, the rfer and excl of each qgroup info item equal the referenced and exclusive bytes of the extents its qgroup covers; under simple quotas (status flag SIMPLE_MODE) only extents of generation enable_gen or later count, each for its owner subvolume alone and the qgroups above it, so both fields equal the bytes of those extents.: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "77a97b46-f2a8-484a-85c0-a89cd03f7ef1",
+   "--device-uuid",
+   "6bd1f62e-1326-475e-a1ad-ef1ee4601c9b",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/s1"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/s1/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/s1/f",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "quota",
+    "enable",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "quota",
+    "rescan",
+    "-w",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/s1/g",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/s1/g",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "(0, 242, 256) of tree 8",
+    "rfer@8",
+    "u64 12345"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-SPACE-003"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-SPACE-003": "Refuses a volume for its quota counts, or reports 12345 bytes as the size of s1. Right: all files read."
+ },
+ "kernel_warnings_expected": true
+}

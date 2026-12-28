@@ -1,0 +1,134 @@
+{
+ "slug": "btrfs-inv-dir-005-b1",
+ "purpose": "A directory entry name holds no \"/\" and no NUL byte and is neither \".\" nor \"..\": broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "5b4ecf93-5efb-4b2d-b574-0dfcb3275568",
+   "--device-uuid",
+   "fcf48ce2-0711-49dc-a9c4-9e2ef02ac875",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/a",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/b",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/e",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/e",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d/d"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/d/b"
+   ]
+  },
+  {
+   "argv": [
+    "chmod",
+    "0600",
+    "$MOUNT/d/e"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "-d",
+    "@1000000000",
+    "$MOUNT/d/e"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "header of (258, 84, 0xcc443fcc) of tree 5",
+    "offset@9",
+    "u64 0xd32c1e54",
+    "dir item of path /d/a",
+    "name@30",
+    "2e",
+    "dir index of path /d/a",
+    "name@30",
+    "2e",
+    "ref of path /d/a",
+    "name@10",
+    "2e"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-DIR-005"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-DIR-005": "Lists the stored name `.` as any other, so a file stands where a program means the folder itself. Right: only e and d are of use in d."
+ },
+ "kernel_warnings_expected": true,
+ "content": {
+  "/d/a": null
+ }
+}

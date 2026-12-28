@@ -1,0 +1,77 @@
+{
+ "slug": "btrfs-inv-symlink-002-b0",
+ "purpose": "A symlink has an inline extent item at key offset 0 whose data is at least as long as the inode size: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "8a4d1b9f-0a02-4f19-a9de-d0ff2fce337c",
+   "--device-uuid",
+   "ed957741-b0fb-421f-908a-899aa6de7016",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/target",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/target",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "target",
+    "$MOUNT/link"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "inode of path /link",
+    "size@16",
+    "u64 100"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-SYMLINK-002"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-SYMLINK-002": "Returns 100 bytes as the target, the most of them from outside the item. Right: `target`."
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/link\", \"fact\": \"target_bytes\", \"view\": 6, \"dump\": 100",
+   "reason": "the size says 100, the item holds 6 bytes, and the driver fills up with NULs"
+  }
+ ],
+ "kernel_warnings_expected": true
+}

@@ -1,0 +1,91 @@
+{
+ "slug": "btrfs-inv-xattr-001-b0",
+ "purpose": "The value of a system.posix_acl_access or system.posix_acl_default attribute is empty (BTRFS-XATTR-008) or a 4-byte version 2 header followed by whole 8-byte entries with tags 1, 2, 4, 8, 16 or 32: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "42ed9b32-c400-428c-847e-6132f906fbf4",
+   "--device-uuid",
+   "0dac4d5a-de6f-400b-bd0e-28c0cedb779d",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/f"
+   ]
+  },
+  {
+   "argv": [
+    "setfacl",
+    "-m",
+    "u:1001:rw-,g:2002:r--",
+    "$MOUNT/f"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "xattr system.posix_acl_access of path /f",
+    "value@53",
+    "u32 3"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-XATTR-001"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-XATTR-001": "Reads the entries of a version that it does not know as permissions. Right: an error for the list, the file reads."
+ },
+ "kernel_warnings_expected": true
+}

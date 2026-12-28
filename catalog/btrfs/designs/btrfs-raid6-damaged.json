@@ -1,0 +1,142 @@
+{
+ "slug": "btrfs-raid6-damaged",
+ "purpose": "RAID6 on four devices with bad sectors in two data columns of one full stripe",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "40a8f052-80bc-4ca7-93b7-8a336b352835",
+   "-m",
+   "raid6",
+   "-d",
+   "raid6",
+   "$IMG",
+   "$IMG1",
+   "$IMG2",
+   "$IMG3"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-017"
+   ],
+   "case": [
+    "BTRFS-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-017/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-017/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-017/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-017/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-017/d"
+   ],
+   "case": [
+    "BTRFS-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-017/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-017/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "bytes at 0 of path /cases/BTRFS-RAID-017/big",
+    "data@0",
+    "a5 x 4096",
+    "bytes at 65536 of path /cases/BTRFS-RAID-017/big",
+    "data@0",
+    "a5 x 4096"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-RAID-017"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-RAID-017": "Rebuilds with P alone, which two bad columns of one row defeat. Right: `big` rebuilt with P and Q."
+ },
+ "kernel_warnings_expected": true
+}

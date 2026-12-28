@@ -1,0 +1,112 @@
+{
+ "slug": "btrfs-inv-dir-008-b0",
+ "purpose": "The location key of an entry is INODE_ITEM with objectid from 256 to -256 and offset 0, or ROOT_ITEM with a subvolume tree id: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "786ec94d-249a-41a1-8e55-93849302761f",
+   "--device-uuid",
+   "0b93b83e-0216-4a35-926f-8330aaaccd5c",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/inner",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/a"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/b"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/s"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/s/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/s/f",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "dir item of path /s",
+    "location.type@8",
+    "u8 0",
+    "dir index of path /s",
+    "location.type@8",
+    "u8 0"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-DIR-008"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-DIR-008": "Takes only the number out of the location: the subvolume s has the number of the folder d, and s shows the files of d. Right: s is listed and gives an error."
+ },
+ "kernel_warnings_expected": true,
+ "content": {
+  "/s/f": null
+ }
+}

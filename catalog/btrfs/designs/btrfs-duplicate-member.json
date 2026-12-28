@@ -1,0 +1,198 @@
+{
+ "slug": "btrfs-duplicate-member",
+ "purpose": "RAID1 with two disks for its second device: the current one and an older copy",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "162c4440-9aab-4773-b7c8-f4e701da87df",
+   "-m",
+   "raid1",
+   "-d",
+   "raid1",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-005"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-005/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-005/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-005/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-005/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-005/d"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-005/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-005/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "scan",
+    "--forget"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "clone-disk",
+    "$DEV1",
+    "$DEV2"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "scan",
+    "$DEV1"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "btrfs",
+    "-o",
+    "noatime,nodiscard,commit=300",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-005/later",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-005/later",
+    "--size",
+    "1048576",
+    "--stream",
+    "1"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-005/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-005/big#2",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DEV-005"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DEV-005": "Takes the disk that comes last, or any: `later` is missing or `big` is old where the older copy is read. Right: of two disks with one device number and UUID the one of the higher generation."
+ }
+}

@@ -1,0 +1,103 @@
+{
+ "slug": "btrfs-rootdir-lzo",
+ "purpose": "a volume that mkfs.btrfs filled from a folder: inline LZO data without the feature bit, and a link stored with a NUL",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "cb937d80-a9b1-4181-aada-95355b95c929",
+   "--device-uuid",
+   "cae9d5a7-1c87-4ba4-bd5c-73324a02bfda",
+   "--compress",
+   "lzo",
+   "--rootdir",
+   "$SRC",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": false,
+  "read_only": true
+ },
+ "steps": [],
+ "source": [
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/cases"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/cases/BTRFS-COMP-009"
+   ],
+   "case": [
+    "BTRFS-COMP-009"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/cases/BTRFS-COMP-009/i",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-COMP-009/i",
+    "--size",
+    "4000"
+   ],
+   "case": [
+    "BTRFS-COMP-009"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/cases/BTRFS-SYMLINK-002"
+   ],
+   "case": [
+    "BTRFS-SYMLINK-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/cases/BTRFS-SYMLINK-002/target",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-SYMLINK-002/target",
+    "--size",
+    "40"
+   ],
+   "case": [
+    "BTRFS-SYMLINK-002"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "target",
+    "$SRC/cases/BTRFS-SYMLINK-002/link"
+   ],
+   "case": [
+    "BTRFS-SYMLINK-002"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-COMP-009": "Chooses its decompressors by the feature bits, which do not name LZO here: the file is refused, or its stream returned. Right: 4000 bytes.",
+  "BTRFS-SYMLINK-002": "Takes the length from the inline item and returns the target with a NUL. Right: `target`."
+ }
+}

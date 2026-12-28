@@ -1,0 +1,205 @@
+{
+ "slug": "btrfs-balanced-high",
+ "purpose": "a volume balanced until every chunk has an address above the disk's length",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "192M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "19c17fcf-2fe9-4cc7-82e2-ee342b0eb418",
+   "--device-uuid",
+   "301c9119-7d73-42a4-bd38-ca7544bd9b1f",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-CHUNK-004"
+   ],
+   "case": [
+    "BTRFS-CHUNK-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-CHUNK-004/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-CHUNK-004/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-CHUNK-004",
+    "BTRFS-CHUNK-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-CHUNK-004/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-CHUNK-004/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-CHUNK-004"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-CHUNK-004/d"
+   ],
+   "case": [
+    "BTRFS-CHUNK-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-CHUNK-004/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-CHUNK-004/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-CHUNK-004"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-TREE-008"
+   ],
+   "case": [
+    "BTRFS-TREE-008"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-TREE-008/e"
+   ],
+   "case": [
+    "BTRFS-TREE-008"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/BTRFS-TREE-008/e",
+    "--count",
+    "500",
+    "--name-len",
+    "100",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/e"
+   ],
+   "case": [
+    "BTRFS-TREE-008"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-TREE-008"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "balance",
+    "start",
+    "--full-balance",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-TREE-008"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "balance",
+    "start",
+    "--full-balance",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-TREE-008"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "balance",
+    "start",
+    "--full-balance",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-TREE-008"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "balance",
+    "start",
+    "--full-balance",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-TREE-008"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "balance",
+    "start",
+    "-f",
+    "-m",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-TREE-008"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-CHUNK-001": "Reads the chunk tree's root at its address as if that were a place on the disk. Right: the one entry of the array maps it.",
+  "BTRFS-CHUNK-004": "Compares an address with the disk's length and refuses it, or expects chunks without gaps. Right: every file.",
+  "BTRFS-TREE-008": "Compares the whole flags word with 1 and refuses tree blocks that a balance moved. Right: 500 empty files."
+ }
+}

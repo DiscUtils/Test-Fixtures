@@ -1,0 +1,146 @@
+{
+ "slug": "btrfs-raid1c3-damaged",
+ "purpose": "damaged copies: the first sector of `big` in copies 1 and 2 and the second in copy 3, and the root blocks of the file tree and of the chunk tree",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "bb636fc2-2f70-4d98-af04-dcc82f7bb5cc",
+   "-m",
+   "raid1c3",
+   "-d",
+   "raid1c3",
+   "$IMG",
+   "$IMG1",
+   "$IMG2"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-015"
+   ],
+   "case": [
+    "BTRFS-RAID-015"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-015/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-015/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-RAID-015"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-015/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-015/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-RAID-015"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-015/d"
+   ],
+   "case": [
+    "BTRFS-RAID-015"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-015/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-015/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-RAID-015"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "bytes at 0 of path /cases/BTRFS-RAID-015/big copy 1",
+    "data@0",
+    "a5 x 4096",
+    "bytes at 0 of path /cases/BTRFS-RAID-015/big copy 2",
+    "data@0",
+    "a5 x 4096",
+    "bytes at 4096 of path /cases/BTRFS-RAID-015/big copy 3",
+    "data@0",
+    "a5 x 4096",
+    "root block of tree 5 copy 1",
+    "items@101",
+    "a5 x 32",
+    "root block of tree 5 copy 2",
+    "items@101",
+    "a5 x 32",
+    "--stale",
+    "root block of tree 5",
+    "root block of the chunk tree copy 1",
+    "items@101",
+    "a5 x 32",
+    "root block of the chunk tree copy 2",
+    "items@101",
+    "a5 x 32",
+    "--stale",
+    "root block of the chunk tree"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-RAID-015"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-RAID-015": "Tries two copies and gives up, though the third is good. Right: every file, sector by sector from a good copy."
+ },
+ "kernel_warnings_expected": true
+}

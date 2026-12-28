@@ -1,0 +1,83 @@
+{
+ "slug": "btrfs-inv-link-003-b0",
+ "purpose": "In a subvolume tree the link count of an inode equals the number of its names, the records of its INODE_REF and INODE_EXTREF items; the old inode number cache inode (objectid -12, BTRFS-INODE-015: link count 1, no name), which Linux reads and btrfs check reports and relinks, does not count as valid: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "ad2689a1-d890-4c94-b68d-08c78607aa3f",
+   "--device-uuid",
+   "7941515c-975c-4d3a-a968-7469768c2d0a",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/a",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "$MOUNT/d/a",
+    "$MOUNT/d/bb"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "$MOUNT/d/a",
+    "$MOUNT/d/ccc"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "inode of path /d/a",
+    "nlink@40",
+    "u32 1"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-LINK-003"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-LINK-003": "Stops looking for names after the first, or takes bb and ccc for other files. Right: three names of one inode, whose count says 1."
+ },
+ "kernel_warnings_expected": true
+}

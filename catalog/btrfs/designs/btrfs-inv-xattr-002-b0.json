@@ -1,0 +1,86 @@
+{
+ "slug": "btrfs-inv-xattr-002-b0",
+ "purpose": "The records of an XATTR_ITEM (30-byte header, name and value) fill the item exactly: none crosses its end: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "5cf6fef7-bd49-48b2-bcbd-7f40db73dd42",
+   "--device-uuid",
+   "58447b6b-689b-4768-bab9-87e2138f1cb6",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/u",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/u",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.color",
+    "-v",
+    "blue",
+    "$MOUNT/u"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "xattr user.color of path /u",
+    "data_len@25",
+    "u16 +100"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-XATTR-002"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-XATTR-002": "Returns `blue` and 100 bytes of the items behind it as the value. Right: refused."
+ },
+ "refuses": true
+}

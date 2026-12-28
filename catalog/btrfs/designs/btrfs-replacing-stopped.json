@@ -1,0 +1,196 @@
+{
+ "slug": "btrfs-replacing-stopped",
+ "purpose": "a replace of the first device that a crash stopped: the third disk is its half written target, device 0",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "bb58b848-73d2-4841-934e-0f5948a2345b",
+   "-m",
+   "raid1",
+   "-d",
+   "raid0",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-016"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-016/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-016/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-016/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-016/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-016/d"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-016/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-016/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-016/long",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-016/long",
+    "--size",
+    "16777216",
+    "--stream",
+    "1"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "throttle",
+    "1",
+    "262144"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "replace",
+    "start",
+    "1",
+    "$DEV2",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "sleep",
+    "3"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "filesystem",
+    "sync",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "BTRFS-DEV-016"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DEV-016": "Refuses device number 0, or a disk more than num_devices, or reads from the target what was not copied yet; or counts the target in the volume's size. Right: devices 1 and 2, 512 MiB."
+ },
+ "accepted": [
+  {
+   "text": "WARNING: block/bdev.c:",
+   "reason": "the same line"
+  },
+  {
+   "text": "Call Trace:",
+   "reason": "the same line"
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+{
+ "slug": "btrfs-raid1-files",
+ "purpose": "RAID1 for data and metadata on two devices",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "cc640152-4246-4355-b6d5-111e42d1abd4",
+   "-m",
+   "raid1",
+   "-d",
+   "raid1",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-005"
+   ],
+   "case": [
+    "BTRFS-RAID-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-005/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-005/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-RAID-005",
+    "BTRFS-DEV-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-005/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-005/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-RAID-005"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-005/d"
+   ],
+   "case": [
+    "BTRFS-RAID-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-005/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-005/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-RAID-005"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DEV-001": "Opens the first device alone, or looks for every chunk on it. Right: both device items, each found by its number and UUID.",
+  "BTRFS-RAID-005": "Takes the two stripes for striping and reads every other 64 KiB from the wrong place. Right: each is a whole copy."
+ }
+}

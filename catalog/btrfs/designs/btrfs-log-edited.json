@@ -1,0 +1,338 @@
+{
+ "slug": "btrfs-log-edited",
+ "purpose": "logs that a reader has to pass over in part: of a subvolume that is gone, a name without an inode, an unlinked inode",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "97c7b3fe-377f-4f29-87d8-6ea5dad84c79",
+   "--device-uuid",
+   "35835a30-8ad1-4d9d-9784-e0efa02f0bce",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-LOG-006"
+   ],
+   "case": [
+    "BTRFS-LOG-006"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-LOG-006/d"
+   ],
+   "case": [
+    "BTRFS-LOG-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-LOG-006/d/k1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-LOG-006/d/k1",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "BTRFS-LOG-006"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-LOG-008"
+   ],
+   "case": [
+    "BTRFS-LOG-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-LOG-008/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-LOG-008/f",
+    "--size",
+    "65536"
+   ],
+   "case": [
+    "BTRFS-LOG-008"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-LOG-004"
+   ],
+   "case": [
+    "BTRFS-LOG-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/cases/BTRFS-LOG-004/a"
+   ],
+   "case": [
+    "BTRFS-LOG-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/cases/BTRFS-LOG-004/b"
+   ],
+   "case": [
+    "BTRFS-LOG-004"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "btrfs",
+    "-o",
+    "noatime,nodiscard,commit=300",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-LOG-006/d/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-LOG-006/d/f1",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "BTRFS-LOG-006"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-LOG-006/d/s"
+   ],
+   "case": [
+    "BTRFS-LOG-006"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/cases/BTRFS-LOG-006/d"
+   ],
+   "case": [
+    "BTRFS-LOG-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-LOG-008/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-LOG-008/f#2",
+    "--ranges",
+    "4096:4096"
+   ],
+   "case": [
+    "BTRFS-LOG-008"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/cases/BTRFS-LOG-008/f"
+   ],
+   "case": [
+    "BTRFS-LOG-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-LOG-004/a/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-LOG-004/a/f",
+    "--size",
+    "8192"
+   ],
+   "case": [
+    "BTRFS-LOG-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-LOG-004/b/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-LOG-004/b/f",
+    "--size",
+    "8192",
+    "--stream",
+    "1"
+   ],
+   "case": [
+    "BTRFS-LOG-004"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/cases/BTRFS-LOG-004/a/f",
+    "$MOUNT/cases/BTRFS-LOG-004/b/f"
+   ],
+   "case": [
+    "BTRFS-LOG-004"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "BTRFS-LOG-006",
+    "BTRFS-LOG-008",
+    "BTRFS-LOG-004"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "data of (259, 96, 3) of the log of 5",
+    "location.objectid@0",
+    "u64 9999",
+    "data of (259, 96, 3) of the log of 5",
+    "name@30",
+    "6b 31"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-LOG-006"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "data of (262, 1, 0) of the log of 5",
+    "nlink@40",
+    "u32 0"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-LOG-008"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "header of (-6, 132, 257) of the log root",
+    "key.offset@9",
+    "u64 300"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-LOG-004"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-LOG-006": "Adds the name: it opens nothing, or the committed `k1` is gone. Right: `k1` as committed, `f1` empty, the folder `s`.",
+  "BTRFS-LOG-008": "Applies the items of an inode without links: other bytes behind 4 KiB. Right: `f` as it was committed, 64 KiB.",
+  "BTRFS-LOG-004": "Refuses the volume, or shows files of a subvolume that is not there. Right: a/f, and `b` empty."
+ },
+ "content": {
+  "/cases/BTRFS-LOG-004/b/f": null,
+  "/cases/BTRFS-LOG-006/d/f1": [],
+  "/cases/BTRFS-LOG-008/f": [
+   {
+    "offset": 0,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/cases/BTRFS-LOG-008/f"
+   }
+  ]
+ },
+ "accepted": [
+  {
+   "text": "reader word of BTRFS-LOG-004: warn-continue",
+   "reason": "Linux 7.3 counts wrong at the unmount after it has passed over a log (the record of BTRFS-LOG-004 has the lines); what it reads is right"
+  },
+  {
+   "text": "reader word of BTRFS-LOG-006: warn-continue",
+   "reason": "Linux 7.3 counts wrong at the unmount after it has passed over a log (the record of BTRFS-LOG-004 has the lines); what it reads is right"
+  },
+  {
+   "text": "reader word of BTRFS-LOG-008: warn-continue",
+   "reason": "Linux 7.3 counts wrong at the unmount after it has passed over a log (the record of BTRFS-LOG-004 has the lines); what it reads is right"
+  },
+  {
+   "text": "WARNING: fs/btrfs/block-group.c:",
+   "reason": "Linux 7.3 counts wrong at the unmount after it has passed over a log (the record of BTRFS-LOG-004 has the lines); what it reads is right"
+  },
+  {
+   "text": "Call Trace:",
+   "reason": "Linux 7.3 counts wrong at the unmount after it has passed over a log (the record of BTRFS-LOG-004 has the lines); what it reads is right"
+  }
+ ]
+}

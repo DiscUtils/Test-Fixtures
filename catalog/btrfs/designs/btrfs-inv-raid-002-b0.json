@@ -1,0 +1,116 @@
+{
+ "slug": "btrfs-inv-raid-002-b0",
+ "purpose": "A tree block in a striped chunk (RAID0, RAID10, RAID5, RAID6) lies inside one 64 KiB stripe unit: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "fabad3f1-82cb-489c-8901-5a6b1b3af851",
+   "-m",
+   "raid0",
+   "-d",
+   "raid0",
+   "-O",
+   "^free-space-tree,^block-group-tree",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300",
+   "nospace_cache"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/inline.txt",
+    "--size",
+    "1000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "1048576"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/nested",
+    "--size",
+    "102400"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "block at 39116800",
+    "whole@0",
+    "from block at 39010304 @0:16384",
+    "block at 39116800",
+    "bytenr@48",
+    "u64 39116800",
+    "root item of tree 5",
+    "bytenr@176",
+    "u64 39116800",
+    "insert (39116800, 169, 0) of tree 2",
+    "from (39010304, 169, 0) of tree 2 @0:33",
+    "delete (39010304, 169, 0) of tree 2"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-RAID-002"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-RAID-002": "Maps the first byte of the block and reads the rest from the same device: its checksum fails. Right: half of the root of tree 5 lies on each device, and all files read."
+ },
+ "kernel_warnings_expected": true
+}

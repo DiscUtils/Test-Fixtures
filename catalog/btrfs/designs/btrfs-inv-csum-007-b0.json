@@ -1,0 +1,76 @@
+{
+ "slug": "btrfs-inv-csum-007-b0",
+ "purpose": "csum_type of the super block is 0 (crc32c), 1 (xxhash64), 2 (sha256) or 3 (blake2b): broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "16b82e90-9c2e-45e0-87e5-1270a5f486b8",
+   "--device-uuid",
+   "27ce371b-f439-4129-a155-5c7255b3562f",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/data.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/data.bin",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/small.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "csum_type@196",
+    "u16 4"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-CSUM-007"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-CSUM-007": "Gate. Falls back to CRC-32C, which fits here, and lists the files. Right: refused."
+ },
+ "refuses": true
+}

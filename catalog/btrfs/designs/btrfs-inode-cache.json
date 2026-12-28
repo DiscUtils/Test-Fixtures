@@ -1,0 +1,77 @@
+{
+ "slug": "btrfs-inode-cache",
+ "purpose": "the inode number cache of kernels before 5.11: an inode without a name; its link count is wrong for the checker, so it has a volume of its own",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "b4869b16-3a7e-4e96-9c83-1953a642a71a",
+   "--device-uuid",
+   "fc1336cc-5367-40d5-bb08-b317b55fa909",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-INODE-015"
+   ],
+   "case": [
+    "BTRFS-INODE-015"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-INODE-015/here",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-INODE-015/here",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "BTRFS-INODE-015"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-INODE-015"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "insert (-12, 1, 0) of tree 5",
+    "u64 0 u64 5 00 x 24 u32 1 00 x 8 u32 33152 00 x 8 u64 24 00 x 88"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INODE-015"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INODE-015": "Refuses the number, or shows the nameless inode as a file. Right: `here` alone."
+ }
+}

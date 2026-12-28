@@ -1,0 +1,177 @@
+{
+ "slug": "btrfs-replacing-no-target",
+ "purpose": "a stopped replace without its target",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "05ea9200-ed87-4e77-977d-b08ba78a9005",
+   "-m",
+   "raid1",
+   "-d",
+   "raid0",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M",
+    "missing": true
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-018"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-018/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-018/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-018/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-018/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-018/d"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-018/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-018/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-018/long",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-018/long",
+    "--size",
+    "16777216",
+    "--stream",
+    "1"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "throttle",
+    "1",
+    "262144"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "replace",
+    "start",
+    "1",
+    "$DEV2",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "argv": [
+    "sleep",
+    "2"
+   ],
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "BTRFS-DEV-018"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DEV-018": "Refuses the volume for the want of the target, which holds nothing of its own. Right: every file."
+ },
+ "kernel_warnings_expected": true
+}

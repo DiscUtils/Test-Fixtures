@@ -1,0 +1,244 @@
+{
+ "slug": "btrfs-sprout-added",
+ "purpose": "a volume that grew on a seed: the first disk is the new device, the second the seed",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "d120dce7-a164-455a-ad58-509a9c4aa2b6",
+   "--device-uuid",
+   "993231e7-fa9d-4111-af7a-503a08fcca3b",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-011"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-011/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-011/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-011/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-011/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-011/d"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-011/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-011/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "scan",
+    "--forget"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "btrfstune",
+    "-S",
+    "1",
+    "$DEV"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "btrfs",
+    "-o",
+    "noatime,nodiscard,commit=300",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "add",
+    "$DEV1",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-o",
+    "remount,rw",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-011/new",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-011/new",
+    "--size",
+    "1048576",
+    "--stream",
+    "1"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "scan",
+    "--forget"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "swap-disks",
+    "$DEV",
+    "$DEV1"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "scan",
+    "$DEV1"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "btrfs",
+    "-o",
+    "noatime,nodiscard,commit=300",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-011"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DEV-011": "Asks for the volume's own fsid in every device item, disk and tree block: the seed is not found, and `big` with it. Right: the old files from the seed, `new` from the first disk."
+ },
+ "kernel_warnings_expected": true
+}

@@ -1,0 +1,91 @@
+{
+ "slug": "btrfs-inv-dir-004-b0",
+ "purpose": "The name of a directory entry is not empty (name_len >= 1): broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "658bb46e-22a7-4978-98c8-eea5c65b7084",
+   "--device-uuid",
+   "118caf44-312b-4fd4-b593-82c781539227",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/zebra"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/apple"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/mango"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "replace (259, 96, 3) of tree 5",
+    "from dir index of path /d/apple @0:27 u16 0 from dir index of path /d/apple @29:1"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-DIR-004"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-DIR-004": "Lists an entry without a name, whose path is the folder itself, and walks it again without end. The item ends with its header, so nothing else is wrong in it. Right: the listing of d ends with an error."
+ },
+ "kernel_warnings_expected": true,
+ "content": {
+  "/d/apple": null,
+  "/d/mango": null,
+  "/d/zebra": null
+ }
+}

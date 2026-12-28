@@ -1,0 +1,82 @@
+{
+ "slug": "btrfs-inv-file-002-b0",
+ "purpose": "In an uncompressed inline extent ram_bytes equals the item size less 21: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "1fd7980c-6ff8-4a09-89fe-fb748f8b4b62",
+   "--device-uuid",
+   "da3f6858-d4e7-4514-a361-8c85896efa51",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/s",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/big.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big.bin",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "extent at 0 of path /s",
+    "ram_bytes@8",
+    "u64 +100",
+    "inode of path /s",
+    "size@16",
+    "u64 +100",
+    "inode of path /s",
+    "nbytes@24",
+    "u64 +100"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-FILE-002"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-FILE-002": "Copies ram_bytes from the item, 100 bytes past its end, and returns another item's bytes in s. Right: refused."
+ },
+ "refuses": true
+}

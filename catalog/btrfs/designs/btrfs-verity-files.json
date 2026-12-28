@@ -1,0 +1,150 @@
+{
+ "slug": "btrfs-verity-files",
+ "purpose": "a file with fs-verity, and one whose verity was never finished: its half built tree would refuse the sound data",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "154b9499-fa99-404b-856d-68878855ba15",
+   "--device-uuid",
+   "0493dd17-6637-4d8f-bfb6-25a796fbfe7f",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-VERITY-001"
+   ],
+   "case": [
+    "BTRFS-VERITY-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-VERITY-001/v",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-VERITY-001/v",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VERITY-001"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VERITY-001"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "verity",
+    "$MOUNT/cases/BTRFS-VERITY-001/v"
+   ],
+   "case": [
+    "BTRFS-VERITY-001"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-VERITY-002"
+   ],
+   "case": [
+    "BTRFS-VERITY-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-VERITY-002/v",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-VERITY-002/v",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VERITY-002"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VERITY-002"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "verity",
+    "$MOUNT/cases/BTRFS-VERITY-002/v"
+   ],
+   "case": [
+    "BTRFS-VERITY-002"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "inode of path /cases/BTRFS-VERITY-002/v",
+    "ro_flags@68",
+    "u32 0",
+    "(261, 37, 0) of tree 5",
+    "root hash@0",
+    "00 x 32"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-VERITY-002"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "insert (-5,48,261) of tree 5",
+    "00 x 0"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-VERITY-002"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VERITY-001": "Refuses the unknown items or the feature bit, or adds the hash tree to the contents. Right: 1 MiB.",
+  "BTRFS-VERITY-002": "Decides by the items that the file has verity and tests it with the unfinished tree: an error for sound data. Right: an ordinary file of 1 MiB."
+ }
+}

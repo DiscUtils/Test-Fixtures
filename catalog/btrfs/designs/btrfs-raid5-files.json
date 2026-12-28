@@ -1,0 +1,109 @@
+{
+ "slug": "btrfs-raid5-files",
+ "purpose": "RAID5 for data and metadata on three devices",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "81fa80e4-23e2-48cf-868f-521b3fa78fdd",
+   "-m",
+   "raid5",
+   "-d",
+   "raid5",
+   "$IMG",
+   "$IMG1",
+   "$IMG2"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-010"
+   ],
+   "case": [
+    "BTRFS-RAID-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-010/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-010/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-RAID-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-010/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-010/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-RAID-010"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-010/d"
+   ],
+   "case": [
+    "BTRFS-RAID-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-010/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-010/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-RAID-010"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-RAID-010": "Counts the parity as data, or does not turn it with the rows: wrong bytes from the second full stripe on. Right: 1 MiB, each line with its own offset."
+ }
+}

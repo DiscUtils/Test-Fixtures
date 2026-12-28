@@ -1,0 +1,77 @@
+{
+ "slug": "btrfs-inv-comp-007-b0",
+ "purpose": "The stream of a compressed inline extent decompresses to at least ram_bytes bytes: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "e7264c18-5451-4b55-9864-0555f9e3286b",
+   "--device-uuid",
+   "62c6f1bb-dd1c-4264-8650-ccf0bfea2ccf",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300",
+   "compress-force=zlib"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/i",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/i",
+    "--size",
+    "4000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "extent at 0 of path /i",
+    "inline data: zlib stream@21",
+    "789c7374a43d000002e91965"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-COMP-007"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-COMP-007": "Fills the short output with zeros, as in an extent: 100 letters, then zeros. Right: an error for i."
+ },
+ "kernel_warnings_expected": true
+}

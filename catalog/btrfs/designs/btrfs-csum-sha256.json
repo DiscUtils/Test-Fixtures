@@ -1,0 +1,82 @@
+{
+ "slug": "btrfs-csum-sha256",
+ "purpose": "checksums of the type sha256",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "19b6e21a-6b8d-4c54-857c-927e3a19daf6",
+   "--device-uuid",
+   "36c1c68d-dbeb-455e-8185-4cfe8a9c778e",
+   "--csum",
+   "sha256",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-CSUM-003"
+   ],
+   "case": [
+    "BTRFS-CSUM-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-CSUM-003/data.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-CSUM-003/data.bin",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-CSUM-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-CSUM-003/small.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-CSUM-003/small.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "BTRFS-CSUM-003"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-CSUM-003"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-CSUM-003": "Takes less than 32 bytes for each checksum, or another algorithm, and refuses the volume or sound data. Right: both files read."
+ }
+}

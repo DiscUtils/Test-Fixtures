@@ -1,0 +1,105 @@
+{
+ "slug": "btrfs-inv-chunk-004-b0",
+ "purpose": "A chunk item's stripe_len is 65536: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "5d4ec1f9-930a-42b9-8b86-ba57f8f14e35",
+   "-m",
+   "raid0",
+   "-d",
+   "raid0",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300",
+   "nodatasum"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/inline.txt",
+    "--size",
+    "1000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "1048576"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/nested",
+    "--size",
+    "102400"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "chunk of data",
+    "stripe_len@16",
+    "u64 32768"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-CHUNK-004"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-CHUNK-004": "Changes the device every 32 KiB as the field says: big has bytes of other offsets. Right: refused."
+ },
+ "refuses": true
+}

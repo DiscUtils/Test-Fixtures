@@ -1,0 +1,96 @@
+{
+ "slug": "btrfs-inv-file-007-b0",
+ "purpose": "ram_bytes, disk_bytenr, disk_num_bytes, offset and num_bytes of a regular or preallocated file extent item are each a multiple of the sector size: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "d9b6450c-f658-4efd-8d6f-d365ab5ac0e8",
+   "--device-uuid",
+   "9de99a56-185b-402b-9bce-9e9c85a3f7fb",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "196608"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f#2",
+    "--ranges",
+    "65536:65536"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "extent at 0 of path /f",
+    "offset@37",
+    "u64 10"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-FILE-007"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-FILE-007": "Adds the offset as it is and returns f from its tenth byte on. Right: refused."
+ },
+ "refuses": true
+}

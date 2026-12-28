@@ -1,0 +1,943 @@
+{
+ "slug": "btrfs-inv-tree-006-b0",
+ "purpose": "A root block named by a root item or the super block has that tree's id as header owner (log and relocation trees excepted); a block below a non-file tree's root has that tree's id, and a block below a file tree's root has the id of a file tree (5, or 256 to -256).: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "f39e3d41-3fda-4be7-a7d4-891f0180e664",
+   "--device-uuid",
+   "25642c7a-50a9-4251-ba49-be33ea020e39",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/a"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/a",
+    "--count",
+    "40",
+    "--size",
+    "1000",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/a"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "snapshot",
+    "$MOUNT/a",
+    "$MOUNT/old"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "snapshot",
+    "$MOUNT/a",
+    "$MOUNT/b"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a/f20",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a/f20#2",
+    "--ranges",
+    "0:1000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b/f20",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b/f20",
+    "--ranges",
+    "0:1000"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "block 2 of level 0 of tree 256",
+    "items and header@56",
+    "from block 2 of level 0 of tree 258 @56:16328",
+    "block 2 of level 0 of tree 256",
+    "owner@88",
+    "u64 7"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-TREE-006"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-TREE-006": "Takes a block that says it is the checksum tree's: a/f20 has other bytes. Right: an error for what lies in the leaf."
+ },
+ "kernel_warnings_expected": true,
+ "content": {
+  "/b/f00": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f00"
+   }
+  ],
+  "/b/f01": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f01"
+   }
+  ],
+  "/b/f02": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f02"
+   }
+  ],
+  "/b/f03": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f03"
+   }
+  ],
+  "/b/f04": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f04"
+   }
+  ],
+  "/b/f05": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f05"
+   }
+  ],
+  "/b/f06": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f06"
+   }
+  ],
+  "/b/f07": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f07"
+   }
+  ],
+  "/b/f08": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f08"
+   }
+  ],
+  "/b/f09": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f09"
+   }
+  ],
+  "/b/f10": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f10"
+   }
+  ],
+  "/b/f11": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f11"
+   }
+  ],
+  "/b/f12": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f12"
+   }
+  ],
+  "/b/f13": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f13"
+   }
+  ],
+  "/b/f14": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f14"
+   }
+  ],
+  "/b/f15": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f15"
+   }
+  ],
+  "/b/f16": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f16"
+   }
+  ],
+  "/b/f17": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f17"
+   }
+  ],
+  "/b/f18": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f18"
+   }
+  ],
+  "/b/f19": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f19"
+   }
+  ],
+  "/b/f20": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/b/f20"
+   }
+  ],
+  "/b/f21": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f21"
+   }
+  ],
+  "/b/f22": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f22"
+   }
+  ],
+  "/b/f23": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f23"
+   }
+  ],
+  "/b/f24": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f24"
+   }
+  ],
+  "/b/f25": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f25"
+   }
+  ],
+  "/b/f26": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f26"
+   }
+  ],
+  "/b/f27": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f27"
+   }
+  ],
+  "/b/f28": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f28"
+   }
+  ],
+  "/b/f29": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f29"
+   }
+  ],
+  "/b/f30": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f30"
+   }
+  ],
+  "/b/f31": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f31"
+   }
+  ],
+  "/b/f32": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f32"
+   }
+  ],
+  "/b/f33": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f33"
+   }
+  ],
+  "/b/f34": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f34"
+   }
+  ],
+  "/b/f35": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f35"
+   }
+  ],
+  "/b/f36": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f36"
+   }
+  ],
+  "/b/f37": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f37"
+   }
+  ],
+  "/b/f38": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f38"
+   }
+  ],
+  "/b/f39": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f39"
+   }
+  ],
+  "/old/f00": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f00"
+   }
+  ],
+  "/old/f01": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f01"
+   }
+  ],
+  "/old/f02": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f02"
+   }
+  ],
+  "/old/f03": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f03"
+   }
+  ],
+  "/old/f04": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f04"
+   }
+  ],
+  "/old/f05": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f05"
+   }
+  ],
+  "/old/f06": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f06"
+   }
+  ],
+  "/old/f07": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f07"
+   }
+  ],
+  "/old/f08": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f08"
+   }
+  ],
+  "/old/f09": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f09"
+   }
+  ],
+  "/old/f10": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f10"
+   }
+  ],
+  "/old/f11": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f11"
+   }
+  ],
+  "/old/f12": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f12"
+   }
+  ],
+  "/old/f13": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f13"
+   }
+  ],
+  "/old/f14": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f14"
+   }
+  ],
+  "/old/f15": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f15"
+   }
+  ],
+  "/old/f16": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f16"
+   }
+  ],
+  "/old/f17": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f17"
+   }
+  ],
+  "/old/f18": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f18"
+   }
+  ],
+  "/old/f19": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f19"
+   }
+  ],
+  "/old/f20": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f20"
+   }
+  ],
+  "/old/f21": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f21"
+   }
+  ],
+  "/old/f22": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f22"
+   }
+  ],
+  "/old/f23": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f23"
+   }
+  ],
+  "/old/f24": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f24"
+   }
+  ],
+  "/old/f25": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f25"
+   }
+  ],
+  "/old/f26": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f26"
+   }
+  ],
+  "/old/f27": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f27"
+   }
+  ],
+  "/old/f28": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f28"
+   }
+  ],
+  "/old/f29": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f29"
+   }
+  ],
+  "/old/f30": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f30"
+   }
+  ],
+  "/old/f31": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f31"
+   }
+  ],
+  "/old/f32": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f32"
+   }
+  ],
+  "/old/f33": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f33"
+   }
+  ],
+  "/old/f34": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f34"
+   }
+  ],
+  "/old/f35": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f35"
+   }
+  ],
+  "/old/f36": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f36"
+   }
+  ],
+  "/old/f37": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f37"
+   }
+  ],
+  "/old/f38": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f38"
+   }
+  ],
+  "/old/f39": [
+   {
+    "offset": 0,
+    "length": 1000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/a/f39"
+   }
+  ]
+ }
+}

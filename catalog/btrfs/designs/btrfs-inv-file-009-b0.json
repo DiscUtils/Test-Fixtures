@@ -1,0 +1,231 @@
+{
+ "slug": "btrfs-inv-file-009-b0",
+ "purpose": "num_bytes of a regular or preallocated file extent item is not 0: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "6fbb17a3-768e-4477-9f82-1e9685e03353",
+   "--device-uuid",
+   "e5a2e6a4-9782-45e0-8360-442f4118a793",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p",
+    "--ranges",
+    "65536:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--ranges",
+    "65536:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p",
+    "--ranges",
+    "131072:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--ranges",
+    "131072:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p",
+    "--ranges",
+    "196608:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--ranges",
+    "196608:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "extent at 65536 of path /p",
+    "num_bytes@45",
+    "u64 0"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-FILE-009"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-FILE-009": "Puts each extent behind the one before, and all behind this one lies 64 KiB too early; or goes on by 0 bytes without end. Right: Linux steps over the item, and its range is zeros."
+ },
+ "content": {
+  "/p": [
+   {
+    "offset": 0,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/p"
+   },
+   {
+    "offset": 65536,
+    "length": 65536,
+    "kind": "zero"
+   },
+   {
+    "offset": 131072,
+    "length": 131072,
+    "kind": "content",
+    "identity": "/p"
+   }
+  ]
+ },
+ "kernel_warnings_expected": true
+}

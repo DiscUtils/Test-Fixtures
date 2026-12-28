@@ -1,0 +1,105 @@
+{
+ "slug": "btrfs-inv-chunk-009-b0",
+ "purpose": "The super block's sys_chunk_array_size is at least 97 (one disk key of 17 bytes and one chunk with one stripe of 80 bytes) and at most 2048: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "c5414fb4-24c1-47bb-b71a-c1fc6df50a5f",
+   "--device-uuid",
+   "5e078791-3259-4860-b20a-28da03c4f741",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "balance",
+    "start",
+    "-f",
+    "-s",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/inline.txt",
+    "--size",
+    "1000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "1048576"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/nested",
+    "--size",
+    "102400"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "sys_chunk_array_size@160",
+    "u32 2049"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-INV-CHUNK-009"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-INV-CHUNK-009": "Takes the one real entry, stops at the zeros behind it and lists the files. Right: refused, the array has 2048 bytes."
+ },
+ "refuses": true
+}

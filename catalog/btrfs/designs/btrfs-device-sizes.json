@@ -1,0 +1,116 @@
+{
+ "slug": "btrfs-device-sizes",
+ "purpose": "two devices of unequal size, the first shrunk below its disk",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "512M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "f19a18be-fa7e-4df8-89bd-f8c2aee2e0a9",
+   "-m",
+   "raid1",
+   "-d",
+   "raid1",
+   "$IMG",
+   "$IMG1"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-003"
+   ],
+   "case": [
+    "BTRFS-DEV-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-003/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-003/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-DEV-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-003/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-003/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DEV-003"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-003/d"
+   ],
+   "case": [
+    "BTRFS-DEV-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-003/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-003/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-DEV-003"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "filesystem",
+    "resize",
+    "1:-128m",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DEV-003"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DEV-003": "Takes the disk's length, or one device's size for all: a wrong size of the volume, or a refusal. Right: 384 MiB and 256 MiB, 640 MiB together; every file."
+ }
+}
