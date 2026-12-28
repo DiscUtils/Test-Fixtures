@@ -1,5 +1,7 @@
 # Trace: kernel reverse-mapping and refcount readers (linux v7.3, fs/xfs)
 
+Forms given here by their words and not by a number were cases until 2026-12-27; [reduced.tsv](../reduced.tsv) has the case that stays for each.
+
 Pointers: `linux:fs/xfs/<path>:<line> <symbol>`. Outcomes: EFSCORRUPTED (error returned to the caller; metadata marked sick), EFSBADCRC (crc failure, same handling), REFUSE-MOUNT, SHUTDOWN (log forced shut down), SILENT (no check). `unobserved` = the code read does not settle it. xfs_repair and scrub are outside this unit. Older eras: none named by a stub; `unobserved`.
 The verifiers run when a btree block is read from disk (`verify_read`). Whether a bad block fails a mount depends on who reads it first: the AGF verifier only checks the AGF fields (see `check: AGF rmap and refcount fields`); the btrees themselves are read on first use. CoW recovery at mount reads the refcount btree (see below).
 
@@ -38,7 +40,7 @@ The verifiers run when a btree block is read from disk (`verify_read`). Whether 
 - Checks (linux:fs/xfs/libxfs/xfs_refcount.c:130 xfs_refcount_check_irec): (a) rc_blockcount 0 fails (the `> XFS_REFC_LEN_MAX` test can never fire for a 32-bit field; 0xffffffff is the last valid value, linux:fs/xfs/libxfs/xfs_format.h:1814); (b) domain: COW needs rc_refcount == 1, SHARED needs rc_refcount >= 2 (linux:fs/xfs/libxfs/xfs_refcount.h:69 xfs_refcount_check_domain); (c) `xfs_verify_agbext` on the stripped start and count (inside the AG, no overflow); (d) rc_refcount 0 fails (0xffffffff valid, linux:fs/xfs/libxfs/xfs_format.h:1813 XFS_REFC_REFCOUNT_MAX). All EFSCORRUPTED.
 - So shared refcount 1 (XFS-INV-REFLINK-005), CoW refcount != 1 (-006), refcount 0 (-007), blockcount 0 or past the AG end (-008) fail on access, not in the block verifier.
 - rtrefcount: `xfs_rtrefcount_check_irec` is the same with `xfs_verify_rgbext` against the group (linux:fs/xfs/libxfs/xfs_refcount.c:151 xfs_rtrefcount_check_irec).
-- Not checked: order between records, overlap, adjacent equal-refcount records that should have merged (XFS-INV-REFLINK-009, XFS-REFLINK-032): SILENT in the kernel. Refcount against the real number of mappers (-018, -019): no check on read: `unobserved` for the free path.
+- Not checked: order between records, overlap, adjacent equal-refcount records that should have merged (XFS-INV-REFLINK-009, the form "neighbouring records with counts 3 and 2"): SILENT in the kernel. Refcount against the real number of mappers (-018, -019): no check on read: `unobserved` for the free path.
 
 ## check: refcount key and sort order
 - The key is rc_startblock including the COW bit, so COW-domain records sort after all shared-domain records (linux:fs/xfs/libxfs/xfs_refcount_btree.c:195 xfs_refcountbt_cmp_two_keys, comparing the be32 start; linux:fs/xfs/libxfs/xfs_format.h:1810 xfs_refcount_key).
@@ -55,7 +57,7 @@ The verifiers run when a btree block is read from disk (`verify_read`). Whether 
 - Unknown RO_COMPAT bits: alert; the mount is allowed only read-only, a read-write mount is refused ("Filesystem can only be safely mounted read only") (linux:fs/xfs/libxfs/xfs_sb.c:213 xfs_validate_sb_common; the later EFSCORRUPTED re-check at :356); ro->rw remount refused (linux:fs/xfs/xfs_super.c:2064 xfs_fs_reconfigure). RMAPBT and REFLINK are known bits in v7.3; older kernels without them: `unobserved`.
 - reflink on a realtime fs with an extent size `xfs_reflink_supports_rextsize` rejects: "reflink not compatible with realtime extent size", EINVAL, REFUSE-MOUNT; reflink with a zoned rt device: "reflink not compatible with zoned RT device!", REFUSE-MOUNT (linux:fs/xfs/xfs_super.c:1956 xfs_fs_fill_super). The rextsize rule: `unobserved`.
 - DAX plus reflink on a partition: EINVAL (linux:fs/xfs/xfs_super.c:379 xfs_setup_dax_always).
-- reflink and rmapbt each valid alone or together: no cross-check in the paths read (XFS-REFLINK-003): `unobserved` beyond that.
+- reflink and rmapbt each valid alone or together: no cross-check in the paths read (the form "reflink with and without the reverse map"): `unobserved` beyond that.
 
 ## check: CoW staging recovery at mount (xfs_reflink_recover_cow)
 - Entry: `xlog_recover_finish` runs intents, a log force, unlinked inodes, then `xfs_reflink_recover_cow` (linux:fs/xfs/xfs_log_recover.c:3526 xlog_recover_finish; :3563). `xfs_log_mount_finish` calls it only when `xlog_recovery_needed` (a dirty log) and never under norecovery (linux:fs/xfs/xfs_log.c:672 xfs_log_mount_finish; :699). `xfs_reflink_recover_cow` has no other caller in fs/xfs, so a CLEAN log with CoW records in the refcount btree is not cleaned at mount; the "or the next mount" wording of XFS-REFLINK-018 is not supported by this code.
@@ -70,14 +72,14 @@ The verifiers run when a btree block is read from disk (`verify_read`). Whether 
 - `xfs_reflink_trim_around_shared`: the mapping is trimmed at shared and unshared boundaries using a refcount lookup only for an inode that has XFS_DIFLAG2_REFLINK (linux:fs/xfs/xfs_reflink.c:228 xfs_reflink_trim_around_shared; flag value linux:fs/xfs/libxfs/xfs_format.h:1234 XFS_DIFLAG2_REFLINK). An inode without the flag whose extents are shared is read normally (SILENT on read); write consequences `unobserved` (XFS-INV-REFLINK-010).
 - Flag on a fs without reflink or on a non-regular file (XFS-INV-REFLINK-002, -020): the inode verifier decides; not read in this unit: `unobserved`.
 - Unwritten shared extents (XFS-REFLINK-016): the refcount record has no unwritten state (linux:fs/xfs/libxfs/xfs_format.h:1810 xfs_refcount_key and record layout); the bmbt record carries it.
-- CoW extent size hint (XFS-REFLINK-017, linux:fs/xfs/xfs_reflink.c:1296): write-side; reader outcome `unobserved` (inode verifier).
+- CoW extent size hint (the form "copy-on-write size hint on a reflink volume", linux:fs/xfs/xfs_reflink.c:1296): write-side; reader outcome `unobserved` (inode verifier).
 - The flag is cleared when the last shared extent is gone (linux:fs/xfs/xfs_reflink.c:1851 clear flag): writer behaviour, not a reader outcome.
 
 ## check: refcount intents in the log
 - Refcount intents (types in linux:fs/xfs/libxfs/xfs_refcount.h:46 xfs_refcount_intent_type: increase, decrease, alloc CoW, free CoW) replay in `xlog_recover_process_intents` before CoW recovery; failure -> "Failed to recover intents", log shutdown, mount fails (linux:fs/xfs/xfs_log_recover.c:3526 xlog_recover_finish). Item parsing: log trace or `unobserved`.
 
 ## check: rmap owner constants and ownership
-- Valid owners: NULL -1, UNKNOWN -2, FS -3, LOG -4, AG -5, INOBT -6, INODES -7, REFC -8, COW -9, MIN -10 (linux:fs/xfs/libxfs/xfs_format.h:1677-1686). `xfs_rmap_check_irec` accepts -10..-3 and inode numbers (see above). No kernel reader check relates the rmapbt to the real allocations (XFS-INV-RMAP-023, XFS-RMAP-007..013): scrub and repair only.
+- Valid owners: NULL -1, UNKNOWN -2, FS -3, LOG -4, AG -5, INOBT -6, INODES -7, REFC -8, COW -9, MIN -10 (linux:fs/xfs/libxfs/xfs_format.h:1677-1686). `xfs_rmap_check_irec` accepts -10..-3 and inode numbers (see above). No kernel reader check relates the rmapbt to the real allocations (XFS-INV-RMAP-023, the form "reverse map record for the group headers"..013): scrub and repair only.
 - The root block position XFS_RMAP_BLOCK (XFS-RMAP-033, linux:fs/xfs/libxfs/xfs_format.h:1747 XFS_RMAP_BLOCK) is a writer constant; the reader takes the root from agf_rmap_root only.
 - AG reservation XFS_AG_RESV_RMAPBT (XFS-RMAP-022, linux:fs/xfs/libxfs/xfs_types.h:197): mount-time reservation behaviour `unobserved` (xfs_ag_resv.c not read).
 

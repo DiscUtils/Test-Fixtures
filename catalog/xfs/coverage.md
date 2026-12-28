@@ -2,443 +2,396 @@
 
 Forms contained in a fixture against forms listed (catalog/xfs/checklist.tsv, made by tools/corpus/common/checklist.py). `tally`: a fixture's image satisfies the form's case rule (catalog/xfs/case-rules.tsv); `proven`: a per-case trigger and proof proved it in a fixture; `claimed`: only a build log introduces it.
 
-**Total: 948 of 1147 forms contained (83%).**
+**Total: 415 of 608 forms contained (68%).**
 
 ## By kind
 
 | | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| case | 781 | 775 (99%) | 767 | 0 | 8 | 771 | 10 |
-| invariant | 366 | 173 (47%) | 0 | 0 | 173 | 0 | 0 |
+| case | 241 | 241 (100%) | 239 | 0 | 2 | 239 | 2 |
+| invariant | 367 | 174 (47%) | 0 | 0 | 174 | 0 | 0 |
 
 ## By origin
 
 | | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| broken | 366 | 173 (47%) | 0 | 0 | 173 | 0 | 0 |
-| field-edit | 132 | 132 (100%) | 130 | 0 | 2 | 130 | 2 |
-| old | 14 | 14 (100%) | 14 | 0 | 0 | 14 | 0 |
-| writer | 635 | 629 (99%) | 623 | 0 | 6 | 627 | 8 |
+| broken | 367 | 174 (47%) | 0 | 0 | 174 | 0 | 0 |
+| field-edit | 51 | 51 (100%) | 50 | 0 | 1 | 50 | 1 |
+| old | 6 | 6 (100%) | 6 | 0 | 0 | 6 | 0 |
+| writer | 184 | 184 (100%) | 183 | 0 | 1 | 183 | 1 |
 
 ## By scope
 
 | | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| object | 586 | 437 (75%) | 304 | 0 | 133 | 307 | 5 |
-| volume | 561 | 511 (91%) | 463 | 0 | 48 | 464 | 5 |
+| object | 397 | 250 (63%) | 119 | 0 | 131 | 119 | 0 |
+| volume | 211 | 165 (78%) | 120 | 0 | 45 | 120 | 2 |
 
 ## By area
 
 | | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| attr | 126 | 105 (83%) | 80 | 0 | 25 | 81 | 1 |
-| dir | 132 | 101 (77%) | 66 | 0 | 35 | 68 | 0 |
-| file | 106 | 91 (86%) | 67 | 0 | 24 | 67 | 1 |
-| inode | 138 | 102 (74%) | 80 | 0 | 22 | 81 | 0 |
-| log | 271 | 231 (85%) | 191 | 0 | 40 | 191 | 4 |
-| metadir | 34 | 28 (82%) | 25 | 0 | 3 | 25 | 0 |
-| quota | 52 | 48 (92%) | 47 | 0 | 1 | 47 | 1 |
-| rt | 78 | 61 (78%) | 56 | 0 | 5 | 56 | 2 |
-| shared | 50 | 47 (94%) | 45 | 0 | 2 | 45 | 1 |
-| volume | 160 | 134 (84%) | 110 | 0 | 24 | 110 | 0 |
+| attr | 78 | 58 (74%) | 34 | 0 | 24 | 34 | 0 |
+| dir | 97 | 68 (70%) | 33 | 0 | 35 | 33 | 0 |
+| file | 64 | 50 (78%) | 26 | 0 | 24 | 26 | 0 |
+| inode | 75 | 40 (53%) | 18 | 0 | 22 | 18 | 0 |
+| log | 147 | 107 (73%) | 69 | 0 | 38 | 69 | 2 |
+| metadir | 11 | 5 (45%) | 2 | 0 | 3 | 2 | 0 |
+| quota | 6 | 2 (33%) | 2 | 0 | 0 | 2 | 0 |
+| rt | 38 | 21 (55%) | 17 | 0 | 4 | 17 | 0 |
+| shared | 7 | 5 (71%) | 3 | 0 | 2 | 3 | 0 |
+| volume | 85 | 59 (69%) | 35 | 0 | 24 | 35 | 0 |
 
 ## Forms per fixture
 
 | fixture | forms |
 |---|---:|
-| xfs-4k-default | 247 |
-| xfs-4k-dirty-many | 187 |
-| xfs-4k-dirty | 170 |
-| xfs-4k-dirty-rtgroups | 160 |
-| xfs-4k-dirty-quota | 155 |
-| xfs-4k-inv-bmap-023-0 | 152 |
-| xfs-4k-inv-bmap-035-0 | 148 |
-| xfs-4k-trees | 147 |
-| xfs-4k-rtgroups | 145 |
-| xfs-4k-inv-metadir-003-0 | 142 |
-| xfs-4k-inv-sb-041-0 | 142 |
-| xfs-4k-inv-zoned-002-0 | 142 |
-| xfs-4k-inv-zoned-024-0 | 142 |
-| xfs-4k-log-append-rt | 142 |
-| xfs-4k-dirty-growfs-rt | 141 |
-| xfs-4k-inv-dir-032-0 | 141 |
-| xfs-4k-attr-dir | 137 |
-| xfs-4k-inv-bmap-027-0 | 137 |
-| xfs-4k-rtgroups-odd | 136 |
-| xfs-4k-plain-forms | 135 |
-| xfs-4k-inv-zoned-006-0 | 134 |
-| xfs-4k-inv-bmap-007-0 | 133 |
-| xfs-4k-inv-bmap-020-0 | 133 |
-| xfs-4k-inv-inv-dir-022-0 | 133 |
-| xfs-4k-inv-log-026-0 | 132 |
-| xfs-4k-inv-log-085-0 | 132 |
-| xfs-4k-inv-reflink-027-0 | 132 |
-| xfs-1k-inv-symlink-010-0 | 131 |
-| xfs-4k-dirty-intents | 131 |
-| xfs-4k-inv-attr-048-0 | 131 |
-| xfs-4k-inv-bmap-032-0 | 131 |
-| xfs-4k-inv-bmap-033-0 | 131 |
-| xfs-4k-inv-inv-dir-002-0 | 131 |
-| xfs-4k-inv-log-065-0 | 131 |
-| xfs-4k-inv-log-089-0 | 131 |
-| xfs-4k-inv-special-001-0 | 131 |
-| xfs-4k-inv-attr-046-0 | 130 |
-| xfs-4k-inv-bmap-022-0 | 130 |
-| xfs-4k-inv-bmap-031-0 | 130 |
-| xfs-4k-inv-dir-022-0 | 130 |
-| xfs-4k-inv-inode-001-0 | 130 |
-| xfs-4k-inv-inode-086-0 | 130 |
-| xfs-4k-inv-log-077-0 | 130 |
-| xfs-4k-inv-log-098-0 | 130 |
-| xfs-4k-inv-log-100-0 | 130 |
-| xfs-4k-inv-log-128-0 | 130 |
-| xfs-4k-inv-rmap-025-0 | 130 |
-| xfs-4k-quota-rt | 130 |
-| xfs-1k-blocks | 129 |
-| xfs-4k-dirty-one-cycle | 129 |
-| xfs-4k-dirty-orphans | 129 |
-| xfs-4k-inv-log-079-0 | 129 |
-| xfs-4k-inv-log-086-0 | 129 |
-| xfs-4k-inv-sb-015-0 | 129 |
-| xfs-4k-bmap | 128 |
-| xfs-4k-inv-attr-036-0 | 128 |
-| xfs-4k-inv-bmap-006-0 | 128 |
-| xfs-4k-inv-log-151-0 | 128 |
-| xfs-4k-quota | 128 |
-| xfs-4k-short-ag | 128 |
-| xfs-4k-dirty-wrapped | 127 |
-| xfs-4k-inv-attr-032-0 | 127 |
-| xfs-4k-inv-attr-049-0 | 127 |
-| xfs-4k-inv-bmap-001-0 | 127 |
-| xfs-4k-inv-dir-015-0 | 127 |
-| xfs-4k-ci | 126 |
-| xfs-4k-inv-attr-013-0 | 126 |
-| xfs-4k-inv-attr-023-0 | 126 |
-| xfs-4k-inv-bmap-003-0 | 126 |
-| xfs-4k-inv-dir-041-0 | 126 |
-| xfs-4k-inv-dir-051-0 | 126 |
-| xfs-4k-inv-inobt-002-0 | 126 |
-| xfs-4k-inv-inode-006-0 | 126 |
-| xfs-4k-inv-inode-009-0 | 126 |
-| xfs-4k-inv-inode-032-0 | 126 |
-| xfs-4k-inv-inv-dir-001-0 | 126 |
-| xfs-4k-inv-inv-dir-003-0 | 126 |
-| xfs-4k-inv-inv-dir-010-2 | 126 |
-| xfs-4k-inv-inv-dir-037-0 | 126 |
-| xfs-4k-inv-inv-dir-047-0 | 126 |
-| xfs-4k-inv-inv-dir-070-0 | 126 |
-| xfs-4k-many-links | 126 |
-| xfs-4k-dirty-regions | 125 |
-| xfs-4k-edit-attr | 125 |
-| xfs-4k-inv-attr-010-0 | 125 |
-| xfs-4k-inv-attr-010-1 | 125 |
-| xfs-4k-inv-bmap-028-0 | 125 |
-| xfs-4k-inv-dir-004-0 | 125 |
-| xfs-4k-inv-dir-010-0 | 125 |
-| xfs-4k-inv-dir-042-0 | 125 |
-| xfs-4k-inv-inode-003-0 | 125 |
-| xfs-4k-inv-inode-004-0 | 125 |
-| xfs-4k-inv-inode-035-0 | 125 |
-| xfs-4k-inv-inode-067-0 | 125 |
-| xfs-4k-inv-inode-075-0 | 125 |
-| xfs-4k-inv-inode-075-5 | 125 |
-| xfs-4k-inv-inv-dir-004-0 | 125 |
-| xfs-4k-inv-metadir-083-0 | 125 |
-| xfs-4k-inv-attr-001-0 | 124 |
-| xfs-4k-inv-attr-002-0 | 124 |
-| xfs-4k-inv-attr-003-0 | 124 |
-| xfs-4k-inv-attr-006-1 | 124 |
-| xfs-4k-inv-attr-006-3 | 124 |
-| xfs-4k-inv-attr-011-0 | 124 |
-| xfs-4k-inv-attr-031-0 | 124 |
-| xfs-4k-inv-bmap-009-0 | 124 |
-| xfs-4k-inv-bmap-018-1 | 124 |
-| xfs-4k-inv-dir-009-0 | 124 |
-| xfs-4k-inv-dir-013-0 | 124 |
-| xfs-4k-inv-inode-011-0 | 124 |
-| xfs-4k-inv-inode-077-0 | 124 |
-| xfs-4k-inv-inv-dir-007-4 | 124 |
-| xfs-4k-inv-sb-067-0 | 124 |
-| xfs-4k-log-append-maps | 124 |
-| xfs-64k-blocks | 124 |
-| xfs-4k-edit-inode | 123 |
-| xfs-4k-inv-attr-005-0 | 123 |
-| xfs-4k-inv-attr-006-0 | 123 |
-| xfs-4k-inv-attr-014-0 | 123 |
-| xfs-4k-inv-attr-014-2 | 123 |
-| xfs-4k-inv-attr-022-0 | 123 |
-| xfs-4k-inv-attr-041-0 | 123 |
-| xfs-4k-inv-dir-042-1 | 123 |
-| xfs-4k-inv-inode-018-0 | 123 |
-| xfs-4k-inv-inv-dir-005-0 | 123 |
-| xfs-4k-inv-inv-dir-005-2 | 123 |
-| xfs-4k-inv-inv-dir-007-0 | 123 |
-| xfs-4k-inv-inv-dir-010-0 | 123 |
-| xfs-4k-inv-symlink-004-0 | 123 |
-| xfs-4k-inv-symlink-009-0 | 123 |
-| xfs-4k-log-append-xattrs | 123 |
-| xfs-4k-inv-acl-001-0 | 122 |
-| xfs-4k-inv-acl-002-0 | 122 |
-| xfs-4k-inv-inode-012-0 | 122 |
-| xfs-4k-inv-inode-014-0 | 122 |
-| xfs-4k-inv-inode-033-0 | 122 |
-| xfs-4k-inv-inode-072-0 | 122 |
-| xfs-4k-inv-inode-106-0 | 122 |
-| xfs-4k-inv-log-097-0 | 122 |
-| xfs-4k-inv-sb-008-0 | 122 |
-| xfs-4k-inv-symlink-001-0 | 122 |
-| xfs-4k-inv-symlink-005-0 | 122 |
-| xfs-4k-inv-symlink-005-1 | 122 |
-| xfs-4k-inv-symlink-006-0 | 122 |
-| xfs-4k-log-append-done | 122 |
-| xfs-4k-rtgroups-min | 122 |
-| xfs-4k-dirty-cow | 121 |
-| xfs-4k-inv-inode-015-0 | 121 |
-| xfs-4k-inv-sb-016-0 | 121 |
-| xfs-4k-extlog | 120 |
-| xfs-4k-inv-attr-010-5 | 120 |
-| xfs-4k-inv-bmap-005-0 | 120 |
-| xfs-4k-inv-dir-035-0 | 120 |
-| xfs-4k-rtgroups-count | 120 |
-| xfs-4k-zoned-gaps | 120 |
-| xfs-4k-inv-attr-007-0 | 119 |
-| xfs-4k-inv-attr-008-0 | 119 |
-| xfs-4k-inv-bmap-005-1 | 119 |
-| xfs-4k-inv-dir-028-1 | 119 |
-| xfs-4k-inv-sb-036-0 | 119 |
-| xfs-4k-rtgroups-many | 119 |
-| xfs-4k-rtgroups-meta-uuid | 119 |
-| xfs-4k-inv-dir-029-0 | 118 |
-| xfs-4k-inv-log-017-0 | 118 |
-| xfs-4k-inv-log-020-0 | 118 |
-| xfs-4k-inv-log-022-0 | 118 |
-| xfs-4k-inv-log-023-0 | 118 |
-| xfs-4k-inv-log-024-0 | 118 |
-| xfs-4k-inv-log-112-0 | 118 |
-| xfs-4k-inv-log-131-0 | 118 |
-| xfs-4k-inv-symlink-002-0 | 118 |
-| xfs-4k-rt-edit | 118 |
-| xfs-4k-dirty-dirblk | 117 |
-| xfs-4k-log-append-items | 117 |
-| xfs-4k-no-parent | 117 |
-| xfs-4k-rtgroups-max | 117 |
-| xfs-4k-zoned | 116 |
-| xfs-4k-zoned-gaps-bit | 116 |
-| xfs-4k-dirblk | 115 |
-| xfs-4k-inv-log-007-0 | 115 |
-| xfs-4k-inv-log-009-0 | 115 |
-| xfs-4k-inv-log-034-0 | 115 |
-| xfs-4k-inv-log-035-0 | 115 |
-| xfs-4k-inv-log-055-0 | 115 |
-| xfs-4k-inv-log-056-0 | 115 |
-| xfs-4k-inv-log-102-0 | 115 |
-| xfs-4k-inv-log-108-0 | 115 |
-| xfs-4k-inv-log-111-0 | 115 |
-| xfs-4k-inv-log-133-0 | 115 |
-| xfs-4k-inv-log-147-0 | 115 |
-| xfs-4k-log-torn | 115 |
-| xfs-4k-inv-log-021-0 | 114 |
-| xfs-4k-inv-log-108-1 | 114 |
-| xfs-4k-inv-log-109-0 | 114 |
-| xfs-4k-inv-sb-047-0 | 114 |
-| xfs-4k-zoned-internal | 114 |
-| xfs-4k-dirty-32bit | 113 |
-| xfs-4k-inv-sb-038-0 | 113 |
-| xfs-4k-log-append | 113 |
-| xfs-1k-bmap | 112 |
-| xfs-4k-dirty-meta-uuid | 112 |
-| xfs-4k-inv-log-071-0 | 112 |
-| xfs-4k-inv-log-105-0 | 112 |
-| xfs-4k-dirty-256k | 111 |
-| xfs-4k-dirty-split | 111 |
-| xfs-4k-edit-quota-edge | 111 |
-| xfs-4k-inv-dir-050-0 | 111 |
-| xfs-4k-inv-sb-001-0 | 111 |
-| xfs-4k-log-append-reuse | 111 |
-| xfs-4k-quota-defaults | 111 |
-| xfs-4k-attr-scattered | 110 |
-| xfs-4k-inv-attr-043-0 | 110 |
-| xfs-4k-inv-dir-053-0 | 110 |
-| xfs-4k-zoned-reset | 110 |
-| xfs-4k-dirty-reserved | 109 |
-| xfs-4k-leftovers | 109 |
-| xfs-4k-log-hole | 109 |
-| xfs-4k-quota-bigtime | 109 |
-| xfs-4k-dir-large | 108 |
-| xfs-4k-dirty-growfs | 108 |
-| xfs-4k-edit-quota | 107 |
-| xfs-4k-log-append-untyped | 107 |
-| xfs-1k-huge | 106 |
-| xfs-4k-dirty-extlog | 106 |
-| xfs-4k-edit-attr-fixed | 106 |
-| xfs-4k-log-append-rmt | 106 |
-| xfs-4k-log-end-dirty | 106 |
-| xfs-4k-dirty-small-fields | 105 |
-| xfs-4k-dirty-small-record | 105 |
-| xfs-4k-edit-late | 105 |
-| xfs-4k-inv-ag-002-0 | 105 |
-| xfs-4k-inv-sb-009-0 | 105 |
-| xfs-4k-many-ags | 105 |
-| xfs-4k-upgraded | 105 |
-| xfs-4k-log-torn-tail | 104 |
-| xfs-4k-quota-one-block | 104 |
-| xfs-4k-edit-orphans-lost | 103 |
-| xfs-4k-log-append-efi | 103 |
-| xfs-4k-log-append-uuid | 103 |
-| xfs-4k-inode1k | 102 |
-| xfs-4k-log-append-unmount | 102 |
-| xfs-4k-log-crc-pad | 102 |
-| xfs-4k-no-nrext64 | 102 |
-| xfs-4k-sector4k | 102 |
-| xfs-4k-stripe | 102 |
-| xfs-4k-dir-empty-block | 101 |
-| xfs-4k-edit-orphans | 100 |
-| xfs-4k-edit-sb | 100 |
-| xfs-4k-quota-no-bigtime | 100 |
-| xfs-4k-full-ag | 99 |
-| xfs-4k-label12 | 99 |
-| xfs-4k-log-append-efi-none | 99 |
-| xfs-4k-log-append-minimal | 99 |
-| xfs-4k-long-extent | 99 |
-| xfs-4k-short-ag-grown | 99 |
-| xfs-4k-dirty-big-counts | 98 |
-| xfs-4k-dirty-low-count | 98 |
-| xfs-4k-edit-grow-cut | 98 |
-| xfs-4k-edit-inode-fixed | 98 |
-| xfs-4k-edit-orphan-fifo | 98 |
-| xfs-4k-edit-quota-fixed | 98 |
-| xfs-4k-ftype-moved | 98 |
-| xfs-4k-log-append-empty | 98 |
-| xfs-4k-log-sizes | 98 |
-| xfs-4k-log-torn-only | 98 |
-| xfs-4k-quota-btree | 98 |
-| xfs-512-v4 | 98 |
-| xfs-4k-ci-twins | 97 |
-| xfs-4k-inv-sb-014-0 | 97 |
-| xfs-4k-no-metadir | 97 |
-| xfs-4k-dirty-swapext | 96 |
-| xfs-4k-edit-dir | 96 |
-| xfs-4k-growfs | 96 |
-| xfs-4k-inv-inobt-017-0 | 96 |
-| xfs-4k-lost-found-file | 96 |
-| xfs-4k-odd-ag | 96 |
-| xfs-4k-v4 | 96 |
-| xfs-4k-no-bigtime | 95 |
-| xfs-64k-sector32k | 95 |
-| xfs-2k-quota | 94 |
-| xfs-4k-edit-quota-hole | 94 |
-| xfs-4k-edit-sb-inprogress | 94 |
-| xfs-4k-edit-sb-shared | 94 |
-| xfs-4k-log-cycle-max | 94 |
-| xfs-4k-log-end | 94 |
-| xfs-4k-log-irix | 94 |
-| xfs-4k-log-su | 94 |
-| xfs-4k-log-su256k | 94 |
-| xfs-4k-meta-uuid | 94 |
-| xfs-4k-needsrepair | 94 |
-| xfs-4k-quota-noenforce | 94 |
-| xfs-4k-short-volume | 94 |
-| xfs-4k-dirty-rt | 93 |
-| xfs-4k-edit-ro-compat | 93 |
-| xfs-4k-inode2k | 93 |
-| xfs-4k-log-edit | 93 |
-| xfs-4k-log-edit-crc | 93 |
-| xfs-4k-log-max | 93 |
-| xfs-4k-log-old-mkfs | 93 |
-| xfs-4k-quota-off | 93 |
-| xfs-4k-quota-unchecked | 93 |
-| xfs-4k-quota-user | 93 |
-| xfs-1k-huge-edit | 92 |
-| xfs-4k-attr-255 | 92 |
-| xfs-4k-edit-leaf-one | 92 |
-| xfs-4k-inv-ag-001-0 | 92 |
-| xfs-4k-log-ag0 | 92 |
-| xfs-4k-log-min | 92 |
-| xfs-4k-rt-ext28k | 92 |
-| xfs-4k-inv-dir-003-0 | 91 |
-| xfs-4k-inv-log-130-0 | 91 |
-| xfs-4k-inv-inv-dir-017-0 | 90 |
-| xfs-4k-inv-inv-dir-019-0 | 90 |
-| xfs-4k-inv-inv-dir-071-0 | 90 |
-| xfs-4k-inv-log-012-0 | 90 |
-| xfs-4k-rt-bitmap | 90 |
-| xfs-4k-v5-no-ftype | 89 |
-| xfs-512-inv-attr-024-0 | 89 |
-| xfs-4k-edit-quota-v4bits-project | 88 |
-| xfs-4k-inv-inv-dir-016-0 | 88 |
-| xfs-4k-inv-inv-dir-023-0 | 88 |
-| xfs-4k-inv-sb-079-0 | 88 |
-| xfs-4k-no-reflink | 88 |
-| xfs-4k-quota-project | 88 |
-| xfs-4k-single-ag | 88 |
-| xfs-4k-inv-inv-dir-063-0 | 87 |
-| xfs-4k-log-zeroed | 87 |
-| xfs-4k-rt-full | 87 |
-| xfs-4k-edit-quota-v4bits-group | 86 |
-| xfs-4k-inv-inv-dir-012-0 | 86 |
-| xfs-4k-no-ftype | 86 |
-| xfs-4k-quota-group | 86 |
-| xfs-4k-quota-removed | 86 |
-| xfs-4k-rt | 86 |
-| xfs-4k-ftype-unannounced | 85 |
-| xfs-4k-inv-inode-049-0 | 85 |
-| xfs-4k-inv-metadir-002-0 | 85 |
-| xfs-4k-v4-rt | 85 |
-| xfs-4k-fresh | 84 |
-| xfs-4k-quota-never-mounted | 84 |
-| xfs-4k-dirblk-split | 83 |
-| xfs-4k-inv-sb-023-0 | 83 |
-| xfs-4k-rt-split-extent | 81 |
-| xfs-4k-inv-sb-007-0 | 80 |
-| xfs-4k-dirty-old-kernel | 78 |
-| xfs-4k-inv-dir-001-0 | 78 |
-| xfs-4k-v4-bits | 78 |
-| xfs-4k-dirty-quotaoff | 76 |
-| xfs-4k-v4-attr1 | 70 |
-| xfs-4k-v4-log-append | 70 |
-| xfs-4k-dirty-v4-log1 | 69 |
-| xfs-4k-kernel-3-10 | 69 |
-| xfs-4k-sunit-moved | 69 |
-| xfs-4k-v4-ci | 69 |
-| xfs-4k-v4-quota-group | 69 |
-| xfs-1k-inv-sb-011-0 | 67 |
-| xfs-4k-kernel-2-6-12 | 67 |
-| xfs-4k-kernel-4-1 | 66 |
-| xfs-4k-v4-edit-sb-morebits | 66 |
-| xfs-4k-v4-quota | 65 |
-| xfs-4k-dirty-v4 | 64 |
-| xfs-4k-v4-edit-sb-misplaced | 63 |
-| xfs-4k-v4-no-attr-bit | 63 |
-| xfs-4k-v4-edit-inode | 62 |
-| xfs-4k-v4-log1 | 61 |
-| xfs-4k-inv-sb-004-0 | 60 |
-| xfs-4k-v4-edit-sb | 59 |
-| xfs-4k-v4-log2-admin | 59 |
-| xfs-4k-v4-quota-group-only | 59 |
-| xfs-4k-inv-sb-003-0 | 58 |
-| xfs-4k-xfsprogs-1-3-0 | 58 |
-| xfs-4k-v4-edit-sb-fixed | 57 |
-| xfs-4k-inode256-v4 | 55 |
-| xfs-4k-inv-sb-002-0 | 2 |
-| xfs-4k-inv-sb-012-0 | 2 |
-| xfs-4k-inv-sb-013-0 | 2 |
-| xfs-4k-inv-sb-025-0 | 2 |
-| xfs-4k-inv-sb-084-0 | 2 |
+| xfs-4k-default | 58 |
+| xfs-4k-attr-dir | 34 |
+| xfs-4k-dirty-many | 34 |
+| xfs-4k-trees | 24 |
+| xfs-4k-v4 | 24 |
+| xfs-4k-ci | 23 |
+| xfs-4k-dirty | 23 |
+| xfs-4k-many-links | 23 |
+| xfs-4k-plain-forms | 23 |
+| xfs-1k-blocks | 22 |
+| xfs-4k-bmap | 22 |
+| xfs-4k-edit-attr | 22 |
+| xfs-4k-inv-bmap-027-0 | 22 |
+| xfs-4k-inv-bmap-035-0 | 22 |
+| xfs-4k-inv-inode-001-0 | 22 |
+| xfs-512-v4 | 22 |
+| xfs-1k-huge | 21 |
+| xfs-4k-dir-node-level2 | 21 |
+| xfs-4k-edit-inode | 21 |
+| xfs-4k-edit-late | 21 |
+| xfs-4k-inv-bmap-005-0 | 21 |
+| xfs-4k-inv-dir-015-0 | 21 |
+| xfs-4k-inv-dir-022-0 | 21 |
+| xfs-4k-inv-dir-032-0 | 21 |
+| xfs-4k-inv-dir-035-0 | 21 |
+| xfs-4k-inv-dir-042-0 | 21 |
+| xfs-4k-inv-inode-012-0 | 21 |
+| xfs-4k-inv-inode-086-0 | 21 |
+| xfs-4k-inv-inv-dir-002-0 | 21 |
+| xfs-4k-inv-inv-dir-022-0 | 21 |
+| xfs-4k-inv-sb-041-0 | 21 |
+| xfs-4k-no-parent | 21 |
+| xfs-4k-v5-no-ftype | 21 |
+| xfs-512-inv-attr-024-0 | 21 |
+| xfs-1k-inv-symlink-010-0 | 20 |
+| xfs-4k-dirblk | 20 |
+| xfs-4k-dirty-intents | 20 |
+| xfs-4k-dirty-quota | 20 |
+| xfs-4k-inv-attr-007-0 | 20 |
+| xfs-4k-inv-attr-008-0 | 20 |
+| xfs-4k-inv-attr-011-0 | 20 |
+| xfs-4k-inv-attr-032-0 | 20 |
+| xfs-4k-inv-attr-036-0 | 20 |
+| xfs-4k-inv-attr-049-0 | 20 |
+| xfs-4k-inv-bmap-001-0 | 20 |
+| xfs-4k-inv-bmap-003-0 | 20 |
+| xfs-4k-inv-bmap-005-1 | 20 |
+| xfs-4k-inv-bmap-007-0 | 20 |
+| xfs-4k-inv-bmap-020-0 | 20 |
+| xfs-4k-inv-bmap-031-0 | 20 |
+| xfs-4k-inv-bmap-032-0 | 20 |
+| xfs-4k-inv-bmap-033-0 | 20 |
+| xfs-4k-inv-dir-003-0 | 20 |
+| xfs-4k-inv-dir-009-0 | 20 |
+| xfs-4k-inv-dir-028-1 | 20 |
+| xfs-4k-inv-dir-029-0 | 20 |
+| xfs-4k-inv-dir-050-0 | 20 |
+| xfs-4k-inv-dir-051-0 | 20 |
+| xfs-4k-inv-inode-006-0 | 20 |
+| xfs-4k-inv-inode-014-0 | 20 |
+| xfs-4k-inv-inode-032-0 | 20 |
+| xfs-4k-inv-inode-072-0 | 20 |
+| xfs-4k-inv-inv-dir-016-0 | 20 |
+| xfs-4k-inv-inv-dir-017-0 | 20 |
+| xfs-4k-inv-inv-dir-019-0 | 20 |
+| xfs-4k-inv-inv-dir-047-0 | 20 |
+| xfs-4k-inv-inv-dir-071-0 | 20 |
+| xfs-4k-inv-log-085-0 | 20 |
+| xfs-4k-inv-sb-009-0 | 20 |
+| xfs-4k-inv-symlink-002-0 | 20 |
+| xfs-4k-inv-zoned-002-0 | 20 |
+| xfs-4k-inv-zoned-006-0 | 20 |
+| xfs-4k-inv-zoned-024-0 | 20 |
+| xfs-4k-leftovers | 20 |
+| xfs-4k-log-append-maps | 20 |
+| xfs-4k-log-torn | 20 |
+| xfs-4k-rtgroups-odd | 20 |
+| xfs-4k-v4-rt | 20 |
+| xfs-4k-dirty-orphans | 19 |
+| xfs-4k-dirty-rtgroups | 19 |
+| xfs-4k-edit-attr-fixed | 19 |
+| xfs-4k-inv-acl-001-0 | 19 |
+| xfs-4k-inv-acl-002-0 | 19 |
+| xfs-4k-inv-attr-001-0 | 19 |
+| xfs-4k-inv-attr-010-0 | 19 |
+| xfs-4k-inv-attr-010-1 | 19 |
+| xfs-4k-inv-attr-013-0 | 19 |
+| xfs-4k-inv-attr-023-0 | 19 |
+| xfs-4k-inv-attr-031-0 | 19 |
+| xfs-4k-inv-attr-041-0 | 19 |
+| xfs-4k-inv-attr-046-0 | 19 |
+| xfs-4k-inv-attr-048-0 | 19 |
+| xfs-4k-inv-bmap-006-0 | 19 |
+| xfs-4k-inv-bmap-009-0 | 19 |
+| xfs-4k-inv-bmap-018-1 | 19 |
+| xfs-4k-inv-bmap-022-0 | 19 |
+| xfs-4k-inv-bmap-023-0 | 19 |
+| xfs-4k-inv-bmap-028-0 | 19 |
+| xfs-4k-inv-dir-004-0 | 19 |
+| xfs-4k-inv-dir-010-0 | 19 |
+| xfs-4k-inv-dir-013-0 | 19 |
+| xfs-4k-inv-dir-041-0 | 19 |
+| xfs-4k-inv-dir-042-1 | 19 |
+| xfs-4k-inv-inobt-002-0 | 19 |
+| xfs-4k-inv-inode-003-0 | 19 |
+| xfs-4k-inv-inode-004-0 | 19 |
+| xfs-4k-inv-inode-009-0 | 19 |
+| xfs-4k-inv-inode-011-0 | 19 |
+| xfs-4k-inv-inode-015-0 | 19 |
+| xfs-4k-inv-inode-018-0 | 19 |
+| xfs-4k-inv-inode-033-0 | 19 |
+| xfs-4k-inv-inode-035-0 | 19 |
+| xfs-4k-inv-inode-067-0 | 19 |
+| xfs-4k-inv-inode-075-0 | 19 |
+| xfs-4k-inv-inode-075-5 | 19 |
+| xfs-4k-inv-inode-077-0 | 19 |
+| xfs-4k-inv-inv-dir-001-0 | 19 |
+| xfs-4k-inv-inv-dir-003-0 | 19 |
+| xfs-4k-inv-inv-dir-004-0 | 19 |
+| xfs-4k-inv-inv-dir-005-0 | 19 |
+| xfs-4k-inv-inv-dir-005-2 | 19 |
+| xfs-4k-inv-inv-dir-007-0 | 19 |
+| xfs-4k-inv-inv-dir-007-4 | 19 |
+| xfs-4k-inv-inv-dir-010-0 | 19 |
+| xfs-4k-inv-inv-dir-010-2 | 19 |
+| xfs-4k-inv-inv-dir-023-0 | 19 |
+| xfs-4k-inv-inv-dir-037-0 | 19 |
+| xfs-4k-inv-inv-dir-063-0 | 19 |
+| xfs-4k-inv-inv-dir-070-0 | 19 |
+| xfs-4k-inv-log-077-0 | 19 |
+| xfs-4k-inv-log-079-0 | 19 |
+| xfs-4k-inv-metadir-003-0 | 19 |
+| xfs-4k-inv-reflink-027-0 | 19 |
+| xfs-4k-inv-sb-008-0 | 19 |
+| xfs-4k-inv-sb-015-0 | 19 |
+| xfs-4k-inv-sb-079-0 | 19 |
+| xfs-4k-inv-special-001-0 | 19 |
+| xfs-4k-inv-symlink-009-0 | 19 |
+| xfs-4k-log-append | 19 |
+| xfs-4k-log-append-reuse | 19 |
+| xfs-4k-log-append-rt | 19 |
+| xfs-4k-log-append-xattrs | 19 |
+| xfs-4k-rt-ext28k | 19 |
+| xfs-4k-rt-full | 19 |
+| xfs-64k-blocks | 19 |
+| xfs-1k-bmap | 18 |
+| xfs-4k-attr-scattered | 18 |
+| xfs-4k-dirty-regions | 18 |
+| xfs-4k-inv-attr-002-0 | 18 |
+| xfs-4k-inv-attr-003-0 | 18 |
+| xfs-4k-inv-attr-005-0 | 18 |
+| xfs-4k-inv-attr-006-0 | 18 |
+| xfs-4k-inv-attr-006-1 | 18 |
+| xfs-4k-inv-attr-006-3 | 18 |
+| xfs-4k-inv-attr-010-5 | 18 |
+| xfs-4k-inv-attr-014-0 | 18 |
+| xfs-4k-inv-attr-014-2 | 18 |
+| xfs-4k-inv-attr-022-0 | 18 |
+| xfs-4k-inv-attr-043-0 | 18 |
+| xfs-4k-inv-dir-053-0 | 18 |
+| xfs-4k-inv-inode-049-0 | 18 |
+| xfs-4k-inv-inode-106-0 | 18 |
+| xfs-4k-inv-inv-dir-012-0 | 18 |
+| xfs-4k-inv-log-026-0 | 18 |
+| xfs-4k-inv-log-065-0 | 18 |
+| xfs-4k-inv-log-086-0 | 18 |
+| xfs-4k-inv-log-089-0 | 18 |
+| xfs-4k-inv-log-097-0 | 18 |
+| xfs-4k-inv-log-098-0 | 18 |
+| xfs-4k-inv-log-100-0 | 18 |
+| xfs-4k-inv-log-128-0 | 18 |
+| xfs-4k-inv-log-151-0 | 18 |
+| xfs-4k-inv-metadir-083-0 | 18 |
+| xfs-4k-inv-sb-014-0 | 18 |
+| xfs-4k-inv-sb-016-0 | 18 |
+| xfs-4k-inv-sb-036-0 | 18 |
+| xfs-4k-inv-sb-047-0 | 18 |
+| xfs-4k-inv-sb-067-0 | 18 |
+| xfs-4k-inv-symlink-001-0 | 18 |
+| xfs-4k-inv-symlink-004-0 | 18 |
+| xfs-4k-inv-symlink-005-0 | 18 |
+| xfs-4k-inv-symlink-005-1 | 18 |
+| xfs-4k-inv-symlink-006-0 | 18 |
+| xfs-4k-quota | 18 |
+| xfs-4k-rtgroups | 18 |
+| xfs-4k-zoned-gaps | 18 |
+| xfs-4k-ci-twins | 17 |
+| xfs-4k-dir-empty-block | 17 |
+| xfs-4k-dir-large | 17 |
+| xfs-4k-dirty-one-cycle | 17 |
+| xfs-4k-dirty-wrapped | 17 |
+| xfs-4k-edit-orphans-lost | 17 |
+| xfs-4k-inv-dir-001-0 | 17 |
+| xfs-4k-inv-metadir-002-0 | 17 |
+| xfs-4k-inv-rmap-025-0 | 17 |
+| xfs-4k-inv-sb-001-0 | 17 |
+| xfs-4k-inv-sb-023-0 | 17 |
+| xfs-4k-log-append-done | 17 |
+| xfs-4k-log-append-items | 17 |
+| xfs-4k-log-hole | 17 |
+| xfs-4k-no-nrext64 | 17 |
+| xfs-4k-stripe | 17 |
+| xfs-4k-upgraded | 17 |
+| xfs-4k-v4-bits | 17 |
+| xfs-4k-zoned-internal | 17 |
+| xfs-4k-attr-255 | 16 |
+| xfs-4k-dirty-32bit | 16 |
+| xfs-4k-dirty-dirblk | 16 |
+| xfs-4k-dirty-growfs-rt | 16 |
+| xfs-4k-dirty-small-fields | 16 |
+| xfs-4k-edit-dir | 16 |
+| xfs-4k-extlog | 16 |
+| xfs-4k-inode1k | 16 |
+| xfs-4k-inv-log-071-0 | 16 |
+| xfs-4k-inv-sb-038-0 | 16 |
+| xfs-4k-log-torn-tail | 16 |
+| xfs-4k-rt-split-extent | 16 |
+| xfs-4k-rtgroups-meta-uuid | 16 |
+| xfs-4k-short-ag | 16 |
+| xfs-4k-zoned | 16 |
+| xfs-4k-dirty-256k | 15 |
+| xfs-4k-dirty-meta-uuid | 15 |
+| xfs-4k-dirty-old-kernel | 15 |
+| xfs-4k-dirty-split | 15 |
+| xfs-4k-edit-inode-fixed | 15 |
+| xfs-4k-edit-orphan-fifo | 15 |
+| xfs-4k-edit-sb | 15 |
+| xfs-4k-ftype-moved | 15 |
+| xfs-4k-inv-ag-002-0 | 15 |
+| xfs-4k-inv-log-112-0 | 15 |
+| xfs-4k-inv-log-131-0 | 15 |
+| xfs-4k-kernel-2-6-12 | 15 |
+| xfs-4k-label12 | 15 |
+| xfs-4k-log-crc-pad | 15 |
+| xfs-4k-log-old-mkfs | 15 |
+| xfs-4k-no-bigtime | 15 |
+| xfs-4k-rt | 15 |
+| xfs-4k-rt-bitmap | 15 |
+| xfs-4k-rtgroups-count | 15 |
+| xfs-4k-sector4k | 15 |
+| xfs-4k-short-ag-grown | 15 |
+| xfs-4k-v4-ci | 15 |
+| xfs-4k-dirblk-split | 14 |
+| xfs-4k-dirty-extlog | 14 |
+| xfs-4k-full-ag | 14 |
+| xfs-4k-inv-ag-001-0 | 14 |
+| xfs-4k-inv-inobt-017-0 | 14 |
+| xfs-4k-inv-log-007-0 | 14 |
+| xfs-4k-inv-log-009-0 | 14 |
+| xfs-4k-inv-log-017-0 | 14 |
+| xfs-4k-inv-log-020-0 | 14 |
+| xfs-4k-inv-log-022-0 | 14 |
+| xfs-4k-inv-log-023-0 | 14 |
+| xfs-4k-inv-log-024-0 | 14 |
+| xfs-4k-inv-log-034-0 | 14 |
+| xfs-4k-inv-log-035-0 | 14 |
+| xfs-4k-inv-log-055-0 | 14 |
+| xfs-4k-inv-log-056-0 | 14 |
+| xfs-4k-inv-log-102-0 | 14 |
+| xfs-4k-inv-log-108-0 | 14 |
+| xfs-4k-inv-log-109-0 | 14 |
+| xfs-4k-inv-log-111-0 | 14 |
+| xfs-4k-inv-log-133-0 | 14 |
+| xfs-4k-inv-log-147-0 | 14 |
+| xfs-4k-inv-sb-007-0 | 14 |
+| xfs-4k-log-admin-uuid | 14 |
+| xfs-4k-log-append-efi | 14 |
+| xfs-4k-log-append-unmount | 14 |
+| xfs-4k-log-torn-only | 14 |
+| xfs-4k-odd-ag | 14 |
+| xfs-4k-rtgroups-max | 14 |
+| xfs-4k-rtgroups-min | 14 |
+| xfs-4k-sunit-moved | 14 |
+| xfs-64k-sector32k | 14 |
+| xfs-4k-dirty-growfs | 13 |
+| xfs-4k-dirty-rt | 13 |
+| xfs-4k-dirty-small-record | 13 |
+| xfs-4k-edit-ro-compat | 13 |
+| xfs-4k-edit-sb-inprogress | 13 |
+| xfs-4k-inode2k | 13 |
+| xfs-4k-inv-log-021-0 | 13 |
+| xfs-4k-inv-log-105-0 | 13 |
+| xfs-4k-inv-log-108-1 | 13 |
+| xfs-4k-inv-sb-003-0 | 13 |
+| xfs-4k-log-cycle-max | 13 |
+| xfs-4k-log-edit | 13 |
+| xfs-4k-log-end | 13 |
+| xfs-4k-log-irix | 13 |
+| xfs-4k-log-max | 13 |
+| xfs-4k-log-sizes | 13 |
+| xfs-4k-log-su256k | 13 |
+| xfs-4k-long-extent | 13 |
+| xfs-4k-meta-uuid | 13 |
+| xfs-4k-needsrepair | 13 |
+| xfs-4k-no-metadir | 13 |
+| xfs-4k-quota-bigtime | 13 |
+| xfs-4k-quota-project | 13 |
+| xfs-4k-rtgroups-many | 13 |
+| xfs-4k-short-volume | 13 |
+| xfs-4k-v4-edit-inode | 13 |
+| xfs-4k-v4-edit-sb-morebits | 13 |
+| xfs-4k-xfsprogs-1-3-0 | 13 |
+| xfs-4k-dirty-big-counts | 12 |
+| xfs-4k-fresh | 12 |
+| xfs-4k-growfs | 12 |
+| xfs-4k-inv-log-012-0 | 12 |
+| xfs-4k-inv-log-130-0 | 12 |
+| xfs-4k-inv-sb-004-0 | 12 |
+| xfs-4k-log-append-empty | 12 |
+| xfs-4k-log-append-minimal | 12 |
+| xfs-4k-log-append-uuid | 12 |
+| xfs-4k-quota-one-block | 12 |
+| xfs-4k-quota-removed | 12 |
+| xfs-4k-quota-user | 12 |
+| xfs-4k-v4-log2-admin | 12 |
+| xfs-4k-dirty-swapext | 11 |
+| xfs-4k-dirty-v4-log1 | 11 |
+| xfs-4k-log-append-efi-none | 11 |
+| xfs-4k-log-zeroed | 11 |
+| xfs-4k-single-ag | 11 |
+| xfs-4k-v4-attr1 | 11 |
+| xfs-4k-v4-edit-sb-misplaced | 11 |
+| xfs-4k-v4-quota-group | 11 |
+| xfs-1k-inv-sb-011-0 | 10 |
+| xfs-4k-dirty-quotaoff | 10 |
+| xfs-4k-inode256-v4 | 10 |
+| xfs-4k-v4-log1 | 10 |
+| xfs-4k-v4-no-attr-bit | 10 |
+| xfs-4k-v4-edit-sb-fixed | 9 |
+| xfs-4k-v4-log-append | 9 |
+| xfs-4k-dirty-v4 | 8 |
+| xfs-4k-inv-sb-002-0 | 1 |
+| xfs-4k-inv-sb-012-0 | 1 |
+| xfs-4k-inv-sb-013-0 | 1 |
+| xfs-4k-inv-sb-025-0 | 1 |
+| xfs-4k-inv-sb-084-0 | 1 |
 
 ## Uncovered forms with a case rule (the next gap fixtures)
 
 Writer-produced first; each line: id, origin, scope, rule, form.
 
-- XFS-ATTR-059 (writer, object) `!xfs:inode.flag2.nrext64 & xfs:inode.anextents=32767 & !xfs:inode.internal | xfs:inode.flag2.nrext64 & xfs:inode.anextents>32767 & !xfs:inode.internal`: Attr-fork extent count at the limit: XFS_MAX_EXTCNT_ATTR_FORK_SMALL 32767 and _LARGE 4294967295 with NREXT64
-- XFS-DIR-033 (writer, object) `xfs:dir.form=node & xfs:dir.node_levels>=2 & !xfs:inode.internal`: Node directory whose da btree has depth 2: an interior da node (level 2 root) over level-1 interior nodes over LEAFN blocks
-- XFS-DIR-106 (writer, object) `xfs:dir.form=node & xfs:dir.node_root_full & !xfs:inode.internal`: Node directory whose da root node holds the maximum entries (geo->node_ents: 504 with v5 4096-byte blocks, 510 with v4); the next insert that splits a LEAFN ...
-- XFS-INOBT-030 (writer, volume) `xfs:inobt.levels_max>=3`: inobt with three levels (bb_level 2 root, agi_level 3), reached by allocating enough chunks; reader walks root, interior and leaves
 
-## Uncovered forms without a case rule (195)
+## Uncovered forms without a case rule (193)
 
 These need a fixture built for them whose log introduces them (or a richer tally).
 
-- XFS-BMAP-019 (writer): bmbt at the maximum height for the geometry (xfs_bmap_compute_maxlevels)
 - XFS-INV-ACL-003 (broken): Every ACL entry has ae_perm within 0 to 7 (read, write, execute bits) and ae_pad zero
 - XFS-INV-ACL-004 (broken): An ACL attribute (SGI_ACL_FILE, SGI_ACL_DEFAULT) holds an ACL_USER_OBJ, an ACL_GROUP_OBJ and an ACL_OTHER entry, each at least once
 - XFS-INV-ACL-005 (broken): An ACL attribute holds at most one ACL_USER_OBJ, one ACL_GROUP_OBJ, one ACL_OTHER and one ACL_MASK entry, and no (tag, ae_id) pair repeats among its ACL_USER...
@@ -632,4 +585,3 @@ These need a fixture built for them whose log introduces them (or a richer tally
 - XFS-INV-ZONED-020 (broken): With an internal rt section (sb_rtstart non-zero) on a zoned device, sb_rtstart places the start of every rtgroup on a zone start of the device
 - XFS-INV-ZONED-023 (broken): The zoned rt device holds at least sb_rgcount zones (device size divided by zone size is at least sb_rgcount)
 - XFS-INV-ZONED-029 (broken): On a zoned filesystem with an internal rt section (sb_rtstart non-zero) the rt section ends inside the data device: the device holds at least sb_rtstart + sb...
-- XFS-RMAP-006 (writer): rmapbt at the maximum height the AG geometry allows (agf_rmap_level equal to m_rmap_maxlevels, root bb_level one less)

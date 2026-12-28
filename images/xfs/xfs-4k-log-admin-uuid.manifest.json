@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "xfs-4k-log-admin-uuid",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-4k-log-admin-uuid-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 79691776,
+      "sha256": "ad15d610c8ad1b6070f751c425bf3fb3e3f45da4bc262edc79d35e6a8685e488",
+      "published": {
+        "path": "xfs-1/xfs-4k-log-admin-uuid-img0.vhdx.zst",
+        "bytes": 16826,
+        "sha256": "07d35ba1d42bb25d32703ca01a1b1acfd2d456e25d7c8dd6770d3b2d22b6138d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-4k-log-admin-uuid.view.jsonl",
+      "bytes": 6164,
+      "sha256": "1bf6c100215f1771e3e35169de920de34432450e5d761201a17a139f3a4c8f75",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-1/xfs-4k-log-admin-uuid.view.jsonl.zst",
+        "bytes": 1490,
+        "sha256": "d01616f8b3f04c084de875d3b4012273068823095d932ada4b9386dfd1dcb595"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-4k-log-admin-uuid.dump.txt",
+      "bytes": 20439,
+      "sha256": "18602b8710fdf5c10d0fb7a619667fcb508350f2909f8ee9bf6baee329b85a59",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-1/xfs-4k-log-admin-uuid.dump.txt.zst",
+        "bytes": 2574,
+        "sha256": "5ef23dcb52511ed2ad19d993d010ffa961287a6e72fbfc4724811123ad6d3d81"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-4k-log-admin-uuid.tally.json",
+      "bytes": 24409,
+      "sha256": "e4b8fcce07f4c09caf8947e2311b7cb32b596d3241c1d7cb7c40804abb5d2ddb",
+      "published": {
+        "path": "xfs-1/xfs-4k-log-admin-uuid.tally.json.zst",
+        "bytes": 3203,
+        "sha256": "7089172fc66f5d799b46a89086cf052d1ba3accfb3b5ecd57a4c3f8f0bca8a57"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-LOG-270",
+        "paths": [
+          "/cases/XFS-LOG-270"
+        ],
+        "holds": "xfs:log.state=clean & xfs:log.head_cycle>=2 & xfs:log.rec.crc_zero & !xfs:log.rec.crc_ok & xfs:log.stale_cycles",
+        "result": "reads-as-valid",
+        "mistake": "[state-tail-cycle] takes the log for dirty, as its tail lies in an earlier cycle than its head, and refuses the volume or replays old records; right is that it opens with the files as they are",
+        "proven": true
+      }
+    ]
+  }
+}

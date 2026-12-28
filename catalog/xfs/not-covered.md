@@ -6,45 +6,23 @@ The breaks come from [break-table.tsv](break-table.tsv), which has what Linux an
 
 ## Cases
 
-- XFS-ATTR-059: more than about 1 GiB of data: attribute values of 64 KiB each in 32767 extents and more.
-- XFS-BMAP-019: more than about 1 GiB of metadata: the maximum height needs a file of billions of extents.
-- XFS-BMAP-034: a block number of 2^43 needs a volume of 8 PiB or more; the largest VHDX holds 64 TiB.
-- XFS-DIR-033: 127000 to 254000 names in one folder, as folder blocks have at least 4096 bytes; the attribute tree of xfs-4k-attr-dir has two levels,
-  in the same tree code.
-- XFS-DIR-106: 127000 to 254000 names in one folder, as folder blocks have at least 4096 bytes.
-- XFS-INOBT-030: 465000 inodes, 240 MB of inode blocks; no reader of files meets the third level.
-- XFS-RMAP-006: more than about 1 GiB of metadata: the maximum height needs millions of reverse map records.
+None: every live case has an image.
 
 ## Forms of a case, where another form of it is held
 
-- XFS-AG-009, `agf.fl_full`: only an edit fills the list.
-- XFS-SB-051, `sb.imax_pct=100`: the largest percentage: only a writer reads it.
-
 The records ask for each of these forms too, and the case is held by another one. The records stay as they are; the reason stands with each.
 
-- XFS-AG-006 (held by xfs-4k-trees): `agf.bno_level_max=3`; a free space tree of three levels needs tens of thousands of free pieces in one group of 4
-  KiB blocks.
-- XFS-ALLOC-008 (held by xfs-4k-trees): `bnobt.leaf_full & bnobt.levels_max>=2 & sb.blocksize=1024`; a full leaf below a root on 1 KiB blocks, which
-  only the order of many frees gives; the 4 KiB form is held.
 - XFS-BMAP-036 (held by xfs-4k-bmap): `data.levels=4`; four levels need more than 60,000 extents, a file of tens of megabytes.
-- XFS-INOBT-007 (held by xfs-4k-short-ag): `inobt.holemask.0x8000`, `inobt.holemask.0xaaaa`; an edit of a mask alone contradicts the counts, the free
-  inode tree and the reverse map; all of them would have to be written by hand.
 - XFS-LOG-070 (held by xfs-4k-dirty): `log.state=dirty & log.inode.field.abroot>0`; a logged root of an attribute fork that is a tree needs a crash
   right after an attribute fork has become a tree.
 - XFS-LOG-071 (held by xfs-4k-dirty-swapext): `log.state=dirty & log.inode.field.aowner>0`; only an exchange of attribute forks logs that field, and
   no program asks the driver for one.
 - XFS-LOG-108 (held by xfs-4k-log-max): `log.blocks=2097152 & sb.blocksize=1024`; no field or place differs from the largest log on 4 KiB blocks; the
   disk was dropped on 2026-12-24.
-- XFS-LOG-109 (held by xfs-4k-log-min): `sb.version=4 & sb.logblocks=854`; no field or place differs from the smallest log of version 5; the disk was
-  dropped on 2026-12-24.
 - XFS-RT-040 (held by xfs-4k-rtgroups): `rt.refcount.refcount_max=4294967295`; a count of 4294967295 owners is only an edit that no reverse map agrees
   with, and a reader does not ask the counts.
 - XFS-SB-078 (held by xfs-4k-edit-ro-compat): `sb.ro_compat.unknown_0x80000000`; the same unknown feature as the bit that is held, which every reader
   tests in one comparison; the disk was dropped on 2026-12-24.
-- XFS-ZONED-004 (held by xfs-4k-zoned): `sb.incompat.zoned & sb.rtreserved>0`; the reserve only lowers the free space that a tool reports; the disk
-  was dropped on 2026-12-24.
-- XFS-DIR-046 (held by xfs-4k-default): a folder with a link count of 65535 or 65536; it takes as many subfolders, over 65,000 inodes for each of the
-  two; xfs-4k-many-links has a file with 65536 names.
 
 ## Small gaps of the blind reading, looked at and closed
 
@@ -52,14 +30,14 @@ Two blind readings of the sources (2026-12-24) named these forms too. None is on
 
 - XFS-ATTR-025, `firstused` stored as 0 for 65536 on 64 KiB blocks: only a program that checks the field can trip over it, and the mistake it makes,
   to call an empty leaf damaged, shows at 4 KiB already.
-- XFS-INODE-001, no birth time in a version 2 inode: the views hold no birth time.
-- XFS-SB-006, inode chunks off the cluster boundary on version 4 (`align=0`): the inode number gives the block and the place in it; a wrong cluster
+- XFS-INODE-086, no birth time in a version 2 inode: the views hold no birth time.
+- XFS-SB-001, inode chunks off the cluster boundary on version 4 (`align=0`): the inode number gives the block and the place in it; a wrong cluster
   gives the same place.
-- XFS-SB-065, feature bits only in `sb_bad_features2`: they rule counters and how the driver writes attributes, nothing that a reader of files shows.
+- XFS-SB-081, feature bits only in `sb_bad_features2`: they rule counters and how the driver writes attributes, nothing that a reader of files shows.
 - XFS-INV-SB-029, impossible free space counters with a clean log: nothing that a reader of files returns differs, which is why the rule is retired.
 - leftover upper halves of project ids without the feature bit: Linux reads both halves without asking for the bit.
-- XFS-LOG-151, a cancel for the same first block but another length: a program that counts cancels and goes in order drops the cancel before the
-  block's new contents come, whatever the length; one that does not already fails on XFS-LOG-100 and XFS-LOG-151.
+- XFS-LOG-100, a cancel for the same first block but another length: a program that counts cancels and goes in order drops the cancel before the
+  block's new contents come, whatever the length; one that does not already fails on XFS-LOG-100.
 
 ## Breaks that need a zoned device (4)
 
@@ -198,13 +176,13 @@ The only difference is the size of the folder, file or link, which is the number
 
 ## Held, but no wrong reader proves it
 
-[proof-kinds.tsv](proof-kinds.tsv) has a line for each of the 776 pairs of a case and an image; [siblings.tsv](siblings.tsv) has the image or folder
+[proof-kinds.tsv](proof-kinds.tsv) has a line for each of the 255 pairs of a case and an image; [siblings.tsv](siblings.tsv) has the image or folder
   where the same reader is right.
 
-- 502 are proven: 480 with other data, 22 by a reader that refuses what Linux reads.
-- 174 are of no matter to a reader of files: only a checker or a writer meets the form.
-- 93 are judged: the mistake is described, and no reader with it was written.
-- 7 are of volumes that Linux 7.3 refuses though the format of their time allowed them, or that must be refused.
+- 212 are proven: 202 with other data, 10 by a reader that refuses what Linux reads.
+- 14 are of no matter to a reader of files: only a checker or a writer meets the form.
+- 27 are judged: the mistake is described, and no reader with it was written.
+- 2 are of volumes that Linux 7.3 refuses though the format of their time allowed them, or that must be refused.
 
 ## Held, but not as the record makes it
 

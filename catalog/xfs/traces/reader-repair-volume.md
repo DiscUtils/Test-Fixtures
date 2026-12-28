@@ -1,5 +1,7 @@
 # Trace: reader-repair-volume (xfs_repair phases 1, 2 and 5: superblock, AG headers, free space)
 
+Forms given here by their words and not by a number were cases until 2026-12-27; [reduced.tsv](../reduced.tsv) has the case that stays for each.
+
 Tags: xfsprogs-dev v7.3.0 (X: = xfsprogs-dev:, paths under repair/). Kernel mount is traced in reader-kernel-*, not here. Older eras: none named; `unobserved`. "-n" = `xfs_repair -n` (no_modify set); "repair" = default run. Stub cases served: XFS-SB-060, SB-061, INV-SB-020, INV-SB-030, AG-035, AG-009, AG-007, ALLOC-007, ALLOC-009, INV-ALLOC-006/008/009, INV-AG-010, SB-034, SB-016, INV-SB-018, INV-SB-003, INV-SB-012.
 
 ## check: phase 1 flow (primary superblock read and verify)
@@ -7,7 +9,7 @@ Tags: xfsprogs-dev v7.3.0 (X: = xfsprogs-dev:, paths under repair/). Kernel moun
 - X:repair/sb.c:568 get_sb reads, converts with libxfs_sb_from_disk and runs `verify_sb(buf, sbp, agno == 0)` (sb.c:602).
 - verify fails: warn "bad primary superblock - <err_string> !!!" (phase1.c:71), then `find_secondary_sb`; no hit -> `no_sb`: "Sorry, could not find valid secondary superblock" / "Exiting now." exit(1) (phase1.c:14 no_sb). Hit -> `primary_sb_modified = 1` (phase1.c:75). Same in -n and repair up to here.
 - verify passes: `verify_set_primary_sb(sb, 0, &primary_sb_modified)` (phase1.c:76; sb.c:707). Non-OK return warns "couldn't verify primary superblock - <err> !!!" (phase1.c:78) and goes to find_secondary_sb as above.
-- features2: `sb_bad_features2 != 0 && != sb_features2` -> OR into features2, set both, warn "superblock has a features2 mismatch, correcting", primary_sb_modified=1 (phase1.c:91-97). Stub XFS-SB-016: equal or zero -> silent; different -> this warning (also under -n).
+- features2: `sb_bad_features2 != 0 && != sb_features2` -> OR into features2, set both, warn "superblock has a features2 mismatch, correcting", primary_sb_modified=1 (phase1.c:91-97). Stub the form "both copies of the v4 feature word equal": equal or zero -> silent; different -> this warning (also under -n).
 - `sb_shared_vn != 0` -> warn "resetting shared_vn to zero", set 0, primary_sb_modified=1 (phase1.c:132-136). verify_sb has no shared_vn test (XR_BAD_SVN is declared at X:repair/globals.h:31 but sb.c:391-529 never returns it), so INV-SB-018 is repaired here, not refused.
 - Write: repair prints "writing modified primary superblock" and `write_primary_sb(sb, sb->sb_sectsize)` (phase1.c:140-141; X:repair/sb.c:532 write_primary_sb: zero-filled sector buffer, sb_to_disk, CRC updated on v5, written at offset 0). -n prints "would write modified primary superblock" (phase1.c:143) and writes nothing (sb.c:536).
 - -n gate: after phase 1, `no_modify && primary_sb_modified` -> "Primary superblock would have been modified. / Cannot proceed further in no_modify mode. / Exiting now." and returns 1 (X:repair/xfs_repair.c:1134-1143). So under -n a damaged primary stops the run; phase 2 onward does not run. Verdict: -n reports and aborts; repair repairs and continues.

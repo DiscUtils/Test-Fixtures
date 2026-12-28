@@ -12,39 +12,45 @@ handle; each invariant in `invariants.jsonl` is one rule every valid volume obey
 linux `v7.3` (c03c1a14507d), xfsprogs-dev `v7.3.0` (e02d0a8efd81) and xfs-documentation `v2025-04-08` (7d07fb949b0f), as
 `sources.json` pins them (with xfstests-dev `v2026.12.07`), 2026-12-24, accepted at the wave limit. The plan allowed three
 whole-catalog audit waves; two were run, and two blind readings of the reader and layout code followed.
-IDs are permanent: images refer to them, and retired records stay in the files with their reason.
+IDs are permanent: images refer to them. Retired records stay in the files with their reason; the cases of `reduced.tsv` are
+in the Git history only, and their IDs are not used again.
 
 ## State
 
-- **Cases:** 895 records. Live 781: 731 `hypothesis`, 50 `reader-only`; confidence `sourced` 478, `hypothesis` 303; 9 live past
-  forms (a `superseded_by` link). Retired 114: duplicate 51, out-of-scope 38, moved-to-invariant 20, wrong 5. Build routes: 769 by
-  a writer, 196 by a field edit.
-  - Expected reader: reads-as-valid 696, unobserved 64, warn-continue 11, refuses 8, read-only-only 2.
-  - Expected checker: no-change 456, abort 177, unobserved 133, fix-no-loss 8, fix-discards-data 7.
-  - By area: log 195, volume 110, attr 82, inode 81, file 68, dir 68, rt 58, quota 48, shared 46, metadir 25.
-- **Invariants:** 958 records. Live 366: confidence `sourced` 282, `hypothesis` 84. By area: log 76, dir 64, inode 57, volume 50,
-  attr 44, file 38, rt 20, metadir 9, quota 4, shared 4. Retired 592: out-of-scope 426, duplicate 126, moved-to-case 36, wrong 4.
+- **Cases:** 355 records. Live 241: `hypothesis` 223, `reader-only` 18; confidence `sourced` 153, `hypothesis` 88; 4 live
+  past forms (a `superseded_by` link). Retired 114: duplicate 51, out-of-scope 38, moved-to-invariant 20, wrong 5. Build
+  routes: 210 by a writer, 69 by a field edit.
+  - Expected reader: reads-as-valid 211, unobserved 18, warn-continue 7, refuses 4, read-only-only 1.
+  - Expected checker: no-change 129, abort 62, unobserved 44, fix-no-loss 4, fix-discards-data 2.
+  - By area: log 71, volume 35, attr 34, dir 33, file 26, inode 18, rt 17, shared 3, metadir 2, quota 2.
+- **Reduction:** on 2026-12-27 540 cases were taken out by the rules on components and combinations, with the images that
+  only they needed: [reduced.tsv](reduced.tsv) has each with its reason and the case that stays for it, and the Git history
+  has the records. Their numbers are not given again. A folder on a disk keeps the name it got, so `/cases/XFS-...` can name
+  a case that is gone.
+- **Invariants:** 959 records. Live 367: confidence `sourced` 283, `hypothesis` 84. By area: log 76, dir 64, inode 57, volume
+  50, attr 44, file 38, rt 21, metadir 9, quota 4, shared 4. Retired 592: out-of-scope 426, duplicate 126, moved-to-case 36,
+  wrong 4.
   - Reader actions (entries of live invariants): error-on-access 178, refuses 176, not-detected 150, warn-continue 9, unobserved
     7, goes-read-only 6, hangs 4, read-only-only 1, crashes 1.
   - Checker actions: fix-discards-data 191, fix-no-loss 179, abort 102, not-detected 21, report-only 3, unobserved 1.
-- **Breaks:** every live invariant has a break file in `breaks/` (index `breaks/index.tsv`): 568 files for 366 invariants, one
+- **Breaks:** every live invariant has a break file in `breaks/` (index `breaks/index.tsv`): 569 files for 367 invariants, one
   per break element, run on kernel 7.3 with xfsprogs 7.3.0 (the unrun ones are under Known gaps). The `needs` column
   lists what a break needs beyond the format.
-  158 of the 568 elements are retired because no reader of files goes wrong on them, 410 are in use; a retired one keeps its
+  158 of the 569 elements are retired because no reader of files goes wrong on them, 411 are in use; a retired one keeps its
   number, its `how` begins with "Retired" and `pruned.tsv` has the reason. 116 rules have no break in use and stay for the
   reader test.
-- **Images (Phase 2):** 192 valid and 186 broken ones in `images/xfs`, for 774 cases and 186 breaks. The expected words are what
+- **Images (Phase 2):** 150 valid and 186 broken ones in `images/xfs`, for 241 cases and 187 breaks. The expected words are what
   Linux 7.3 and xfsprogs 7.3.0 did with the images; `word-differs.tsv` has the places where an observation shows another word, with
   who is right and why. Other reasonable answers stand beside Linux's in the notes. `checklist.tsv` and `coverage.md` list what
-  each image holds; they count BMAP-034 as held, but only the broken image of SB-007 has such a block number.
+  each image holds.
 - **Fewer images:** on 2026-12-24 16 valid images were taken out, because they showed nothing about reading files that another image does
   not. Their cases have a home in another image; 12 that no image holds any more are retired (`pruned.tsv`).
 - **Pruning:** 467 invariants that a reader test showed to be the same mistake or without effect are retired (`pruned.tsv`,
   which also lists the 158 retired break elements).
 - **Duplicates:** a last pass (2026-12-23) judged the 504 undecided pairs, a second judge checked every merge, 52 records were
   retired into another one and 0 pairs are undecided (`dups-decided.tsv`).
-- **Variation:** 1240 rows over 28 objects: 774 classes held by a case, 207 by an invariant, 203 not applicable, 56 out of limit.
-- **Map:** 7941 keys over 6 lists, 4681 to records and 3260 not-relevant. A key whose rule was pruned names the rule kept for the
+- **Variation:** 1240 rows over 28 objects: 773 classes held by a case, 207 by an invariant, 204 not applicable, 56 out of limit.
+- **Map:** 7941 keys over 6 lists, 4679 to records and 3262 not-relevant. A key whose rule was pruned names the rule kept for the
   same reader mistake, not a rule with the same text (`pruned.tsv` has the old rule).
 - **Ledger:** 38 rows; recorded as latest-tools-option 21, older-driver 15, latest-driver 1, none 1.
 - **Writer recipes:** none committed.
@@ -92,7 +98,7 @@ IDs are permanent: images refer to them, and retired records stay in the files w
   layout of superblock version 1 (XFS-INV-SB-003). The records that do so say it.
 - **Try and record differ:** the try of INODE-073 (element 0) lowers the count of a list of extents, the record that of a tree; its
   expected words are from Phase 1. INODE-072 has the image for this mistake.
-- **Not in an image:** 7 live cases, some forms and some breaks; `not-covered.md` has the reasons.
+- **Not in an image:** some forms and some breaks; `not-covered.md` has the reasons.
 - **Scope:** forms only IRIX wrote are in the `notes` of the nearest record; the xfs_metadump image format is out.
 
 Checks behind "Current as of": `lint-catalog.py --done` on cases and invariants, `variation.py --check --done`, `find-dups.py

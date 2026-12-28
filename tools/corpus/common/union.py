@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Union of the two enumeration passes: match their stubs, measure recall, allocate the IDs.
+"""Union of the two enumeration passes: join the stubs worded alike, allocate the IDs. Recall is not measured here.
 
 Usage:
     python tools/corpus/common/union.py --fs <FS> --pass1 P1.jsonl [...] --pass2 P2.jsonl [...] --out union.jsonl [--report FILE] [--verbose]
-    (one summary line on stderr; --verbose adds the matched/only-pass counts per feature file)
+    (one summary line on stderr; --verbose adds the matched/only-pass counts per feature)
            [--existing catalog/<fs>/cases.jsonl] [--feature <FS>-<FEATURE>] [--report union.tsv] [--ratio 0.6]
 
 Stubs carry a provisional key (`P1-<n>` in pass 1, `P2-<n>` in pass 2) as `id`, a one-line `scenario`, their anchor keys in `anchors`
@@ -15,8 +15,8 @@ record: pass 1's, with the union of both anchors and pointers. Output:
              (numbered per feature, after the highest number in --existing (give invariants.jsonl too); pass-1 order
              first, then pass-2-only stubs), provisional keys inside records (interacts_with, ...) replaced; sorted by ID
   --report   `status<TAB>p1<TAB>p2<TAB>id<TAB>feature<TAB>scenario`, status matched | only-pass-1 | only-pass-2
-  stderr     per feature: matched, only-pass-1, only-pass-2 (not the recall measure: independently worded stubs rarely reach --ratio;
-             the per-area counts after the duplicate units' decisions are, corpus-discover step 3)
+  stderr     records and stubs read; no recall count: independently worded stubs rarely reach --ratio, so recall is counted after the
+             duplicate units' decisions (their recall.tsv, corpus-discover step 3)
 IDs may be renumbered until Phase 1 is done, so a rerun from the same passes gives the same IDs. Exit 2 on bad input. Stdlib only.
 """
 import argparse
@@ -110,7 +110,7 @@ def main():
             match[i] = j
     by2 = {r["id"]: r for r in p2}
     last = {}
-    for ex in [p for p in a.existing if Path(p).is_file()]:
+    for ex in [p for p in [*a.existing, f".corpus-work/{a.fs.lower()}/stubs/pruned.jsonl"] if Path(p).is_file()]:   # a pruned stub's ID stays taken
         for line in Path(ex).read_text(encoding="utf-8").splitlines():
             m = re.fullmatch(r"(.+)-(\d{3,})", json.loads(line)["id"]) if line.strip() else None
             if m:
@@ -143,9 +143,8 @@ def main():
     if a.verbose:
         for f, c in sorted(stats.items()):
             print(f"{f}: matched {c['matched']}, only-pass-1 {c['only-pass-1']}, only-pass-2 {c['only-pass-2']}", file=sys.stderr)
-    tot = {k: sum(c[k] for c in stats.values()) for k in ("matched", "only-pass-1", "only-pass-2")}
-    print(f"{len(merged)} record(s) from {len(p1)} pass-1 and {len(p2)} pass-2 stub(s) (matched {tot['matched']}, only-pass-1 "
-          f"{tot['only-pass-1']}, only-pass-2 {tot['only-pass-2']}) -> {a.out}", file=sys.stderr)
+    print(f"{len(merged)} record(s) from {len(p1)} pass-1 and {len(p2)} pass-2 stub(s) -> {a.out}; recall: the duplicate units' recall.tsv",
+          file=sys.stderr)
     return 0
 
 

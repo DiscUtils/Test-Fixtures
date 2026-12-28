@@ -71,7 +71,7 @@ check(md.record_steps(build) == [["$EDIT", "set", "agf:1", "--crc", "recompute",
 check(md.record_steps({**build, "edits": [{**edit, "size": 16, "value": "fill 0xa5 16"}]})[0][-1] == "+208:16=fill:0xa5:16", "a record's fill")
 for change in ({"value": "the h_lsn of the record"}, {"value": "fill 0xa5 9"}, {"structure": "the inode of f"}, {"offset": "after the header"}):
     check(not refused(md.record_steps, {**build, "edits": [{**edit, **change}]}).startswith("no refusal"), f"refused: {change}")
-check(not refused(md.record_steps, {**build, "base": "XFS-AG-001"}).startswith("no refusal"), "a record that edits another case's volume")
+check(not refused(md.record_steps, {**build, "base": "XFS-AG-005"}).startswith("no refusal"), "a record that edits another case's volume")
 
 # the steps of a design
 cfg = {"mount": ["logdev=/dev/vdb"], "devices": [{"role": "log"}]}

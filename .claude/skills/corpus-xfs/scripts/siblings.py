@@ -117,7 +117,8 @@ def survey(slugs):
     right, failed = wr.module(), 0
     for slug in slugs:
         design = json.loads((ROOT / "catalog/xfs/designs" / f"{slug}.json").read_text(encoding="utf-8"))
-        cases = sorted({c for s in design["steps"] for c in s.get("case") or []} | set(design.get("shows") or {}))
+        cases = sorted({c for s in design["steps"] for c in s.get("case") or []} | set(design.get("shows") or {})
+                       | set(re.findall(r"@(XFS-[A-Z0-9]+-[0-9]+)", " ".join((design.get("shows") or {}).values()))))
         work = Path(wr.WORK) / ("s-" + slug)
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)

@@ -1,5 +1,7 @@
 # Trace: xfs_repair as checker of attributes and parent pointers (xfsprogs-dev v7.3.0)
 
+Forms given here by their words and not by a number were cases until 2026-12-27; [reduced.tsv](../reduced.tsv) has the case that stays for each.
+
 Source: `xfsprogs-dev:repair/`. Pointer form `file:line symbol`. "-n" = `no_modify` set; "default" = repair mode. Messages go through `do_warn` (the run goes on) unless noted. The exit status from the findings is `unobserved` here (rules section 3 gives the mapping). Checker only; the kernel's attr reader is `reader-kernel-attr`. Checks in `libxfs` that repair calls (`libxfs_attr_namecheck`, `libxfs_attr_check_namespace`, `libxfs_attr_shortform_verify`, `libxfs_attr_hashval`, and the buffer verifiers `xfs_attr3_leaf_buf_ops`, `xfs_da3_node_buf_ops`, `xfs_attr3_rmt_buf_ops`) are the kernel's code (`libxfs/xfs_attr.c:1614 xfs_attr_check_namespace`, `libxfs/xfs_attr.c:1621 xfs_attr_namecheck`, `libxfs/xfs_attr_leaf.c:1153 xfs_attr_shortform_verify`); their per-field conditions are in the kernel trace.
 
 ## flow: where attribute forks are checked
@@ -147,7 +149,7 @@ Source: `xfsprogs-dev:repair/`. Pointer form `file:line symbol`. "-n" = `no_modi
 
 ## check: parent pointer on a filesystem without the feature
 - Shortform: the entry is removed (see "shortform entry flags"). Leaf local or remote entry: the whole fork is cleared (see the leaf checks). `check_parent_ptrs` itself does nothing (`pptr.c:1327`).
-- No code in `pptr.c`, `attr_repair.c` or `da_util.c` sets `XFS_SB_FEAT_INCOMPAT_PARENT`; whether another part of xfs_repair upgrades a filesystem to add pointers (XFS-PPTR-006) is `unobserved` in this unit.
+- No code in `pptr.c`, `attr_repair.c` or `da_util.c` sets `XFS_SB_FEAT_INCOMPAT_PARENT`; whether another part of xfs_repair upgrades a filesystem to add pointers (the form "volume with the parent pointer feature bit") is `unobserved` in this unit.
 
 ## check: parent pointer name length
 - The xattr name is the dirent name and the value is a fixed `xfs_parent_rec` (`pptr.c:619 libxfs_parent_from_attr`). Repair has no length check of its own for pointers; a 255-byte or 1-byte name is accepted or refused by `libxfs_parent_from_attr` and the leaf `libxfs_attr_namecheck` (`attr_repair.c:309`, `attr_repair.c:500`). The exact limits are `unobserved` here; see the kernel trace (`libxfs/xfs_parent.c`).

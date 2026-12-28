@@ -6,7 +6,7 @@ Usage (from the repository root, on Windows or in WSL as root):
   python .claude/skills/corpus-xfs/scripts/wrong-readers.py --all SLUG...  every reader on every case, to choose from
   python .claude/skills/corpus-xfs/scripts/wrong-readers.py --list         the readers
 A reader named `log-...` replays the log as xfs_checks.py does, with one mistake, and is compared with the right replay.
-A line names its reader first: `"XFS-BMAP-003": "[unwritten] ignores the unwritten flag: ..."`; `[a|b]` names several, and each must be wrong. A line
+A line names its reader first: `"XFS-BMAP-028": "[unwritten] ignores the unwritten flag: ..."`; `[a|b]` names several, and each must be wrong. A line
 without a name is a judgement. `[no-replay@XFS-LOG-080]` looks in another case's folder, `[no-replay@volume]` at the volume's label and size. A reader is tools/corpus/common/xfs_disk.py, with READ below, and one piece of source text replaced (READERS); those of
 VOLUME_READERS answer for the whole volume: which inodes are in use, the quota report, whether the log is clean. `log-words` compares what is stored: the log's items
 with and without the saved first words. First the
@@ -410,6 +410,18 @@ READERS = {
     "attribute-first-of-hash": ("takes the first attribute with the hash and does not compare the name", [('hashlib.sha256(e["value"] or b"")', 'hashlib.sha256(next(x for x in a["entries"] if da_hash(x["name"]) == da_hash(e["name"]))["value"] or b"")')]),
     "features2-always": ("reads the second feature word without its bit", [('if s["versionnum"] & 0x8000 else []', 'if True else []')]),
     "root-is-128": ("takes inode 128 for the root folder", [("        self.agis, self.agfs, self.inodes = [], [], {}\n", "        self.agis, self.agfs, self.inodes = [], [], {}\n        s[\"rootino\"] = 128\n")]),
+    "name-length-signed": ("takes the length of a name in a folder inside its inode as a signed byte", [("            n, off = raw[pos], be(raw, pos + 1, 2)\n",
+        "            n, off = raw[pos], be(raw, pos + 1, 2)\n            if n > 127:\n                break\n")]),
+    "last-inode": ("refuses the chunk of inodes that ends at the end of its group", [('if ag >= s["agcount"] or (agino >> s["inopblog"]) >= s["agblocks"]:',
+        'if ag >= s["agcount"] or (agino | 63) + 1 >= min(s["agblocks"], s["dblocks"] - ag * s["agblocks"]) << s["inopblog"]:')]),
+    "value-block-more": ("counts the blocks of a remote value as its length / the room of a block + 1, and checks the offset in each header", [("blocks = -(-v // (self.bs - head))", "blocks = v // (self.bs - head) + 1"),
+        ("                value += b[head:]", "                if self.v5 and be(b, 4, 4) != i * (self.bs - head):\n                    raise Bad(\"another offset in the header\")\n                value += b[head:]")]),
+    "tree-two-levels": ("knows an extent tree of a root and leaves only", [('if MAGICS.get(m) != "bmbt" or got != lev:', 'if MAGICS.get(m) != "bmbt" or got != lev or lev:')]),
+    "folder-leaf-full": ("refuses a hash block of a folder that is full", [('                n, stale = be(buf, at, 2), be(buf, at + 2, 2)\n',
+        '                n, stale = be(buf, at, 2), be(buf, at + 2, 2)\n                if m == 0x3DF1 and head + 8 * (n + 1) > len(buf) - 4 - 2 * len(data):\n                    raise Bad("too many entries")\n')]),
+    "project-signed": ("shows the project number as signed", [('"projid": f["projid_lo"] | f["projid_hi"] << 16', '"projid": (f["projid_lo"] | f["projid_hi"] << 16) - (f["projid_hi"] >> 15 << 32)')]),
+    "group-end": ("refuses an extent that ends at the last block of its group", [('        return self.disk.read(self.fsb(fsblock), n)\n',
+        '        if (fsblock & ((1 << self.sb["agblklog"]) - 1)) + n // self.bs >= self.sb["agblocks"]:\n            raise Bad("an extent past its group")\n        return self.disk.read(self.fsb(fsblock), n)\n')]),
     "mode-9": ("drops setuid, setgid and sticky", [("i.mode & 0o7777", "i.mode & 0o777")]),
 }
 # readers of a dirty log: the replay of xfs_checks.py with one mistake. Compared with the right replay, which is the driver's (against-linux.py)
@@ -476,6 +488,19 @@ LOG_READERS = {
     "log-skip-rtbitmap": ("skips a logged block of the realtime bitmap", [('        cell = self.get(it["blkno"], it["len"])\n        b = cell[0]\n', '        if it["blft"] == "rtbitmap":\n            return\n        cell = self.get(it["blkno"], it["len"])\n        b = cell[0]\n')]),
     "log-skip-rtsummary": ("skips a logged block of the realtime summary", [('        cell = self.get(it["blkno"], it["len"])\n        b = cell[0]\n', '        if it["blft"] == "rtsummary":\n            return\n        cell = self.get(it["blkno"], it["len"])\n        b = cell[0]\n')]),
     "log-skip-dino": ("skips a logged block of new inodes", [('        cell = self.get(it["blkno"], it["len"])\n        b = cell[0]\n', '        if it["blft"] == "dino":\n            return\n        cell = self.get(it["blkno"], it["len"])\n        b = cell[0]\n')]),
+    "log-four-headers": ("has room for four header blocks of a record", [('r["hblks"] = max(1, -(-size // 32768)) if self.v2 else 1', 'r["hblks"] = max(1, min(4, -(-size // 32768))) if self.v2 else 1')]),
+    "log-stop-efi32": ("stops the replay at an intent with extents of 12 bytes", [("        cancel = {}\n        for t in log.transactions:\n",
+        "        cancel = {}\n        cut = next((k for k, t in enumerate(log.transactions) if any(it['type'][:3] in ('efi', 'efd') and it.get('n') and len(it['regions'][0]) == 16 + 12 * it['n'] for it in t['items'])), None)\n"
+        "        log.transactions = log.transactions[:cut]\n        for t in log.transactions:\n")]),
+    "log-stop-parents": ("stops the replay at an intent for a parent pointer", [("        cancel = {}\n        for t in log.transactions:\n",
+        "        cancel = {}\n        cut = next((k for k, t in enumerate(log.transactions) if any(it['type'] == 'attri' and it['regions'][0][24] in (4, 5, 6) for it in t['items'])), None)\n"
+        "        log.transactions = log.transactions[:cut]\n        for t in log.transactions:\n")]),
+    "log-stop-realtime": ("stops the replay at an item for realtime space that is not known", [("        cancel = {}\n        for t in log.transactions:\n",
+        "        cancel = {}\n        cut = next((k for k, t in enumerate(log.transactions) if any(it['type'][-3:] == '_rt' for it in t['items'])), None)\n"
+        "        log.transactions = log.transactions[:cut]\n        for t in log.transactions:\n")]),
+    "log-stop-rtbitmap": ("stops the replay at a logged block of the realtime bitmap or summary", [("        cancel = {}\n        for t in log.transactions:\n",
+        "        cancel = {}\n        cut = next((k for k, t in enumerate(log.transactions) if any(it['type'] == 'buf' and it.get('blft') in ('rtbitmap', 'rtsummary') for it in t['items'])), None)\n"
+        "        log.transactions = log.transactions[:cut]\n        for t in log.transactions:\n")]),
     "log-32k": ("refuses a record of more than 32 KiB", [('0 < r["len"] <= (r["size"] if log.v2 else 32768)', '0 < r["len"] <= 32768')]),
     "log-two-cycles": ("takes a log whose blocks are all of one cycle for empty", [("        self.zeroed = not any(cyc)\n", "        self.zeroed = not any(cyc) or cyc[0] == cyc[-1]\n")]),
     "log-times-in-parts": ("turns the byte order of a logged time by halves", [("        parts = 2 if name in (\"atime\", \"mtime\", \"ctime\", \"crtime\") and not flags2 & 8 else 1\n", "        parts = 2 if name in (\"atime\", \"mtime\", \"ctime\", \"crtime\") else 1\n")]),
@@ -497,6 +522,7 @@ RIGHT_READERS = {
     "stale-is-end": ("ends a search at a removed entry", [("                if not where:\n                    continue\n", "                if not where:\n                    break\n")]),
     "hash-signed": ("takes the bytes of a name as signed when it computes the hash", [("            return da_hash(name)\n", "            return da_hash([c - (c >> 7 << 8) for c in name])\n")]),
     "hash-as-written": ("hashes a name as it is written on a volume without case", [('        if not self.sb["versionnum"] & 0x4000:\n', "        if True:\n")]),
+    "folder-one-node": ("goes down one level of nodes of a hash tree only", [("        for _ in range(6):\n", "        for _ in range(2):\n")]),
     "hash-ascii": ("folds only the letters A to Z on a volume without case", [("if 0x41 <= c <= 0x5A or 0xC0 <= c <= 0xD6 or 0xD8 <= c <= 0xDE:", "if 0x41 <= c <= 0x5A:")]),
     "any-case": ("compares the names of a folder without case", [('["entries"] if x == name), None)', '["entries"] if x.lower() == name.lower()), None)')]),
     "acl-as-in-memory": ("reads the entries of an access list as 8 bytes, as they are in memory", [("tag, who, perm = be(b, 4 + 12 * k, 4), be(b, 8 + 12 * k, 4), be(b, 12 + 12 * k, 2)", "tag, who, perm = be(b, 4 + 8 * k, 2), be(b, 8 + 8 * k, 4), be(b, 6 + 8 * k, 2)")]),
@@ -549,6 +575,8 @@ VOLUME_READERS = {
     "quota-type-is-one-bit": ("refuses a record with the bigtime bit in its type", [("                    d = fields(DQUOT, b)\n                    o =", "                    d = fields(DQUOT, b)\n                    if d[\"type\"] & 0x80:\n                        raise Bad(f\"{kind} {n}: type {d['type']:#x}\")\n                    o =")], QUOTAS),
     "quota-needs-folder": ("refuses a volume whose flags are set and that has no quota folder", [("        there = dict(names_plain(v, top[b\"quota\"])) if b\"quota\" in top else {}\n", "        there = dict(names_plain(v, top[b\"quota\"])) if s[\"qflags\"] or b\"quota\" in top else {}\n")], QUOTAS),
     "state-no-unmount": ("does not know the unmount record", [("r[\"num_logops\"] == 1 and bool(ops[0][\"flags\"] & 0x20)", "False")], STATE),
+    "state-no-wrap": ("does not take the end of the log for its start: the head lies outside, and the log is dirty", [("        self.clean = len(ops) >= 1 and ", "        self.clean = r[\"bno\"] + r[\"hblks\"] + r[\"dblks\"] < n and len(ops) >= 1 and ")], STATE),
+    "state-tail-cycle": ("takes a log whose tail is of an earlier cycle than its head for dirty", [("        self.clean = len(ops) >= 1 and ", "        self.clean = tail_lsn >> 32 == r[\"cycle\"] and len(ops) >= 1 and ")], STATE),
     "state-one-header": ("takes one header block for every record", [LOG_READERS["log-one-header"][1][0]], STATE),
     "state-by-place": ("takes the record that lies last in the log for the newest", LOG_READERS["log-by-place"][1], STATE),
     "state-in-data": ("looks for an external log in the data device", LOG_READERS["log-in-data"][1], STATE),
@@ -791,8 +819,9 @@ def outcome(sound, seen, under):
 
 def tree_outcome(a, b):
     wrong = [p for p in {**a, **b} if a.get(p) != b.get(p)]
-    bad = [p for p in b if "error" in b[p] and "error" not in a.get(p, {})]
-    return "" if not wrong else "other data" if any(not any(p == q or p.startswith(q + b"/") for q in bad) for p in wrong) else "too strict"
+    bad = {p for p in b if "error" in b[p] and "error" not in a.get(p, {})}
+    below = lambda p: p in bad or any(p[:n] in bad for n, x in enumerate(p) if x == 0x2F)  # noqa: E731  (in one of bad, or that itself)
+    return "" if not wrong else "other data" if any(not below(p) for p in wrong) else "too strict"
 
 
 def prove(slug, everything, fl, tl):

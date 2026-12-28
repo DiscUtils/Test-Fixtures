@@ -216,6 +216,13 @@ check("a disk that Linux has not read yet: listed, and no crash", p.returncode =
 half = json.loads(expect.dumped({"p": "/\ud83d", "q": "é"}))
 equal("half of a pair in a path is written as an escape", half["p"], "/\ud83d")
 expect.dumped({"p": "/\ud83d"}).encode("utf-8")
+# tally.py rematch brings a manifest's hashes up to date; its expect block can hold such a path
+mp = r.folder / "half.manifest.json"
+(r.folder / "half.tally.json").write_text("{}\n", encoding="utf-8")
+mp.write_text(expect.dumped({"tally": [{"file": "half.tally.json", "bytes": 0, "sha256": "0"}], "expect": {"/\ud83d": {}}}), encoding="utf-8")
+equal("a manifest with half of a pair is refreshed", fl.refresh_manifest_hashes(mp), True)
+got = json.loads(mp.read_text(encoding="utf-8"))
+equal("and keeps the path, with the new size", (list(got["expect"]), got["tally"][0]["bytes"]), (["/\ud83d"], (r.folder / "half.tally.json").stat().st_size))
 
 # ---- inconsistent blocks
 view = expect.Listing([("\n".join(json.dumps(x) for x in [*broken, entry("/c")]) + "\n").encode()])

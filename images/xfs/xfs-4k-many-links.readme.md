@@ -4,4 +4,4 @@
 
 A file with 65536 names, one more than 16 bits hold, and a file whose access list has 5461 entries, the most that a value of 65536 bytes takes. The log is the smallest that mkfs.xfs takes for a volume of this size.
 
-A reader that keeps the link count in 16 bits gets 0. The folder `XFS-INODE-040/subject` carries the realtime flag on a volume without a realtime device: its file lies on the data device.
+A reader that keeps the link count in 16 bits gets 0. The folder `/cases/XFS-INODE-040/subject` carries the realtime flag on a volume without a realtime device: its file lies on the data device.

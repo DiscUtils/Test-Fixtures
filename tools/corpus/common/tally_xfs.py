@@ -19,7 +19,7 @@ VOLUME_PREFIXES = ("xfs:sb.", "xfs:ag.", "xfs:agf.", "xfs:agi.", "xfs:agfl.", "x
                    "xfs:rmapbt.", "xfs:refcountbt.", "xfs:log.", "xfs:quota.", "xfs:rt.", "xfs:crc.")
 # rules that hold where a checksum is wrong, and the cases about one (tally.py checksums)
 WRONG_CHECKSUMS = ("xfs:crc.bad", "xfs:log.torn_crc", "xfs:log.torn & !xfs:log.torn_crc", "xfs:log.tail_crc_bad", "xfs:log.rec.crc_bad & !xfs:log.tail_crc_bad")
-CHECKSUM_CASES = {"XFS-LOG-020", "XFS-LOG-127", "XFS-LOG-140", "XFS-LOG-258", "XFS-LOG-261"}
+CHECKSUM_CASES = {"XFS-LOG-020", "XFS-LOG-127", "XFS-LOG-261"}
 OF_AN_INODE = ("inode", "dir", "dirleaf", "dirfree", "attr", "attrrmt", "symlink", "rtbitmap", "rtsummary", "dquot")
 
 

@@ -40,9 +40,9 @@ this is the compaction step that makes them so):
 Before anything else it looks for SHORT FORMS, because it rewrites full IDs only and a short form would name another record after
 the run. It refuses (exit 1, also with --dry-run) while one is left in the catalog, in the format's own skill
 (.claude/skills/corpus-<fs>) or in a --follow file, and lists each with file and line in <root>/.corpus-work/<fs>/short-forms.tsv:
-  - `area`: an ID without the format's prefix (DIRIDX-003, INV-VOLUME-024, VOLUME-024);
-  - `list`: a number that goes on from an ID or a short form (EXT4-DIR-008, -014 and -021; FRAG-006/007; EXT4-SB-001 to 005;
-    EXT4-DIR-008-014);
+  - `area`: an ID without the format's prefix (DIRIDX-008, INV-VOLUME-024, VOLUME-024);
+  - `list`: a number that goes on from an ID or a short form (EXT4-DIR-007, -014 and -021; FRAG-006/007; EXT4-SB-002 to 005;
+    EXT4-DIR-007-014);
   - `bare`: three digits that start with 0 and stand alone ((021), "rule 024", #021, -021);
   - `built`: code that puts an ID together (f'EXT4-SB-{n:03d}', "EXT4-SB-$n", f'{fs}-SB-012') and a wildcard over digits (EXT4-SB-07*).
 An `area` row also names the records it can mean; with two of them (INODE-005: a case and a rule) the sentence decides.
@@ -84,7 +84,7 @@ from collections import defaultdict
 from pathlib import Path
 
 # An ID: upper-case segments joined by '-', ending in -<digits>; not part of a longer word, not followed by a wildcard.
-# A single `*` after the digits is a wildcard (EXT4-SB-07*), but `**` is Markdown bold (**EXT4-SB-072**) and the ID is a reference.
+# A single `*` after the digits is a wildcard (EXT4-SB-07*), but `**` is Markdown bold (**EXT4-SB-070**) and the ID is a reference.
 TOKEN = re.compile(r"(?<![A-Za-z0-9_-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[0-9]+(?![A-Za-z0-9_]|\*(?!\*)|-[A-Za-z0-9*])")
 SPLIT = re.compile(r"^(.*)-([0-9]+)$")
 ID_LIST = re.compile(r"^\s*(?:[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[0-9]+)(?:\s*[,;]\s*(?:[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[0-9]+))*\s*$")

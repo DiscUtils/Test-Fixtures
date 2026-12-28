@@ -1,5 +1,7 @@
 # Trace: xfs_db (field editor for crafted forms) and xfs_io shutdown
 
+Forms given here by their words and not by a number were cases until 2026-12-27; [reduced.tsv](../reduced.tsv) has the case that stays for each.
+
 Source: xfsprogs-dev v7.3.0 (`X:` = xfsprogs-dev), linux v7.3 where named. All claims are `source`-read, not run (Phase 2 observes). What was not read is marked `unobserved`.
 
 ## xfs_db:-x
@@ -35,7 +37,7 @@ Source: xfsprogs-dev v7.3.0 (`X:` = xfsprogs-dev), linux v7.3 where named. All c
   - `-c`: write invalid data and do not recompute the CRC (verify_write = xfs_dummy_verify, :156-158). Prints "Allowing write of corrupted data and bad CRC". The CRC stays as it was before the edit (stale).
   - `-c` with `-d` refused (:123). On v4 both only drop the verifier (:154).
 - write_cur (X:db/io.c:518): CRC skipped on v4, with no b_ops or the dummy verifier (:527-530); else inode/dquot buffers call `xfs_inode_set_crc`/`xfs_dquot_set_crc` (:532-537); then libxfs_bwrite (:475, direct) and re-read (:480). After a skipped CRC an inode buffer's `ino_crc_ok` is recomputed (:543-548). A buffer over several extents is written by write_cur_bbs (:487).
-- xfs_dir3_set_crc (X:db/dir2.c:977) picks the CRC offset by magic: data/block XFS_DIR3_DATA_CRC_OFF (:989), free (:992), leaf (:1001), da node (:1004). Whether the recompute covers a dir block of several fs blocks (bbmap buffer; XFS-DIR-022) is `unobserved`.
+- xfs_dir3_set_crc (X:db/dir2.c:977) picks the CRC offset by magic: data/block XFS_DIR3_DATA_CRC_OFF (:989), free (:992), leaf (:1001), da node (:1004). Whether the recompute covers a dir block of several fs blocks (bbmap buffer; the form "One checksum over a directory block of several filesystem blocks") is `unobserved`.
 
 ## xfs_db:crc
 - X:db/crc.c:25 `crc [-i|-r|-v]`; registered only on a v5 fs (crc.c:32): absent on v4.

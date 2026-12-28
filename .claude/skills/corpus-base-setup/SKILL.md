@@ -53,6 +53,9 @@ Run in WSL as root (`wsl -d Ubuntu -u root -- sh <script>`). A script in a Windo
    builds `bzImage` with ext4, 9p, virtio, device mapper (log-writes, flakey, snapshot), quota, encryption, verity and gdb debug
    info (KASLR off) into `/opt/corpus/kernels/linux-7.3/` (`bzImage`, `vmlinux`, `config`); writes the `linux` row. Another
    version for an `older:` route: the same script with that version.
+   `--btrfs` builds the kernel for btrfs, exFAT and ISO 9660 (Joliet, zisofs) from its own tree into
+   `/opt/corpus/kernels/linux-7.3-btrfs/` (btrfs with POSIX ACLs, experimental off; `vm-run.sh --kernel 7.3-btrfs`); its row is
+   in `/opt/corpus/env-btrfs.tsv`, `env.tsv` is untouched. `JOBS=N` caps the compile jobs.
 5. **VM runtime.** `scripts/install-vm.sh [<folder>]`: copies `vm-run.sh`, `init.sh` and `oldvm.sh` from this skill's `scripts/vm/`
    (the default when run from the repository) into `/opt/corpus/vm/` with LF line ends, copies `oldinit.c` beside them and builds it
    static with musl (`musl-tools`, installed when missing) as `oldinit`, and makes `/job` in the WSL root (the VM mounts that
@@ -93,6 +96,7 @@ Run in WSL as root (`wsl -d Ubuntu -u root -- sh <script>`). A script in a Windo
   env.tsv                       e2fsprogs <version> <prefix>; linux <version> <tarball sha256> <kernel folder>; wsl-kernel <uname -r> -
   e2fsprogs-1.47.4/             the pinned format tools (sbin/mke2fs, e2fsck, debugfs, dumpe2fs; etc/mke2fs.conf)
   kernels/linux-7.3/            bzImage, vmlinux, config
+  kernels/linux-7.3-btrfs/      bzImage, vmlinux, config (step 4, --btrfs); env-btrfs.tsv
   vm/                           vm-run.sh, init.sh; oldvm.sh, oldinit, oldinit-arm64, oldinit.c (the initramfs route)
   kernels/linux-7.3-arm64-64k/  Image, config (step 8)
   e2fsprogs-1.47.4-gdtspill/    EXT4-INV-LAYOUT-025's writer (step 3)
@@ -110,6 +114,7 @@ command in `/job`.
 
 - Stdout is what the command printed (stdout and stderr, in order) and nothing else, except one line when it failed:
   `vm-run: command exited N (console: <path>)`, or `vm-run: the VM ended without running the command (console: <path>)`.
+- The guest has no loop device nodes: a job that needs one first runs `mknod /dev/loop-control c 10 237; for i in 0 1 2 3; do mknod /dev/loop$i b 7 $i; done`.
 - Exit code: the command's; 2 for bad arguments or no kernel; 3 when the VM ended without running the command.
 - `--smp` is the VM's CPU count, 1 by default, and `envlib` passes `--smp 1`: mballoc places a small file in the preallocation
   of the CPU its writer runs on (per-CPU locality groups, `fs/ext4/mballoc.c` `ext4_mb_group_or_file`), so with two CPUs two builds

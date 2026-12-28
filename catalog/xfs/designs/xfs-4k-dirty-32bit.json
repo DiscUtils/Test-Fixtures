@@ -1,6 +1,6 @@
 {
  "slug": "xfs-4k-dirty-32bit",
- "purpose": "A dirty log with items in the layout of a 32-bit kernel: inode items of 52 bytes, and extent free intents and their done item with extents of 12 bytes.",
+ "purpose": "A dirty log with items in the layout of a 32-bit kernel: inode items of 52 bytes, and extent free intents and their done item with extents of 12 bytes; the first intent in one transaction with a change of mode.",
  "configuration": {
   "size": "300M",
   "format": [
@@ -30,7 +30,7 @@
  },
  "shows": {
   "XFS-LOG-181": "[log-inode-56] refuses an inode item of 52 bytes: the mode of subject stays 644; right is 600",
-  "XFS-LOG-088": "nothing differs: subject is empty in its inode before and after, and kept is whole; a reader that reads extents of 16 bytes frees wrong blocks or misses that the second intent is done, which a writer would then turn into damage"
+  "XFS-LOG-088": "[log-stop-efi32] knows intents with extents of 16 bytes only and stops the replay at the item: the mode of subject stays 644; right is 600"
  },
  "steps": [
   {
@@ -92,6 +92,16 @@
     "XFS-LOG-088"
    ],
    "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-088/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-088"
+   ],
+   "argv": [
     "$CONTENT",
     "write",
     "$MOUNT/cases/XFS-LOG-088/kept",
@@ -125,7 +135,7 @@
    "argv": [
     "$EDIT",
     "log-append",
-    "[{\"tid\":2,\"items\":[[{\"join\":[{\"le\":\"HHIHHQ\",\"v\":[4667,2,1,0,0,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-181/subject'))>>18)*19200+((((ino('/cases/XFS-LOG-181/subject'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-181/subject'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,4098,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c119035f53595db\"}]}]]},{\"tid\":3,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,3]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',1)\",1]}]}]]},{\"tid\":4,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]},{\"tid\":5,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4663,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]}]"
+    "[{\"tid\":2,\"items\":[[{\"join\":[{\"le\":\"HHIHHQ\",\"v\":[4667,2,1,0,0,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-181/subject'))>>18)*19200+((((ino('/cases/XFS-LOG-181/subject'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-181/subject'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,4098,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-181/subject')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c119035f53595db\"}]}]]},{\"tid\":3,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,3]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/subject',1)\",1]}]}],[{\"join\":[{\"le\":\"HHIHHQ\",\"v\":[4667,2,1,0,0,\"ino('/cases/XFS-LOG-088/subject')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-088/subject'))>>18)*19200+((((ino('/cases/XFS-LOG-088/subject'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-088/subject'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,0]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,0,0]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,4099,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-088/subject')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c119035f53595db\"}]}]]},{\"tid\":4,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4662,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]},{\"tid\":5,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4663,1,2,4]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',0)\",1]},{\"le\":\"QI\",\"v\":[\"start('/cases/XFS-LOG-088/kept',1)\",1]}]}]]}]"
    ],
    "where": "host"
   },
@@ -139,6 +149,7 @@
     "inode:/cases/XFS-LOG-088/subject",
     "--crc",
     "recompute",
+    "gen=4099",
     "size=0",
     "nblocks=0",
     "big_nextents=0"

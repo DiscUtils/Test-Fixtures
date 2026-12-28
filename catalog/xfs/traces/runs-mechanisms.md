@@ -1,5 +1,7 @@
 # Trace: mechanisms settled by runs (linux v7.3, xfsprogs-dev v7.3.0)
 
+Forms given here by their words and not by a number were cases until 2026-12-27; [reduced.tsv](../reduced.tsv) has the case that stays for each.
+
 This trace reports runs of the official programs, not a reading alone. Each section gives the commands, the output lines that decide it, the
 result, and the reason in the source.
 
@@ -22,7 +24,7 @@ another cause. LSNs are `cycle:block`; blocks are 512-byte log blocks from the l
 | one | `touch f`, `xfs_io -x -c 'shutdown -f'` | 6/2 dirty | 6/2 dirty |
 | short | as clean, ended by the shutdown | 19/2 dirty | 15/2 dirty |
 | dirty | 12 synced files, the shutdown | 73/2 dirty | 51/2 dirty |
-| hand022, hand145 | record 0 rewritten as XFS-LOG-022 and XFS-LOG-145 build it | 2/0 dirty | 2/0 dirty |
+| hand022, hand145 | record 0 rewritten as a never mounted log with one record that wraps or fills it build it | 2/0 dirty | 2/0 dirty |
 
 ## operation: head and tail after an edited record header
 
@@ -194,7 +196,7 @@ After a mount `-d` also lists the empty headers ("Cycle 0 ... len 0 ops 0") that
 - **v5: replay skips the logged superblock.** With the logged copy edited to "LOGGED" (`run:lab-v5-logged-differs`) the label stays ONLINE after the mount. With `sb_lsn` also set to 0 (`run:lab-v5-logged-differs-lsn0`) it becomes LOGGED.
 - **v4: replay always applies it** (`run:lab-v4-logged-differs`: LOGGED); v4 has no `sb_lsn`.
 - All of them: two recovery notices, `reads-as-valid`; repair 1/2/1, `abort`.
-- Reason: linux:fs/xfs/xfs_buf_item_recover.c:1082-1083 xlog_recover_buf_commit_pass2 skips a buffer whose LSN is not older than the record; :936-944 xlog_recover_get_buf_lsn reads `sb_lsn`, which is 0 on v4. The ioctl writes the superblock in place: linux:fs/xfs/libxfs/xfs_sb.c:1487-1489 (from the notes of XFS-LOG-168).
+- Reason: linux:fs/xfs/xfs_buf_item_recover.c:1082-1083 xlog_recover_buf_commit_pass2 skips a buffer whose LSN is not older than the record; :936-944 xlog_recover_get_buf_lsn reads `sb_lsn`, which is 0 on v4. The ioctl writes the superblock in place: linux:fs/xfs/libxfs/xfs_sb.c:1487-1489 (from the notes of the form "Superblock buffer of a grown volume in the log").
 
 ## operation: growfs, then shutdown
 
@@ -264,7 +266,7 @@ Full edit (`cow-*-full`): a refcount record with `cowflag` 1, an rmap record wit
 |---|---|---|---|
 | clean | full | mounts, record stays | "leftover CoW extent (0/32) len 1", 1/4/0 |
 | dirty, rw or ro | full | two recovery notices, extent freed | 1/2/1 |
-| clean | refcount record only (XFS-REFLINK-008) | mounts, record stays: `reads-as-valid` | "extent (0/32) len 1 claimed, state is 2", 1/4/0 |
+| clean | refcount record only (the form "record of an unfinished copy-on-write") | mounts, record stays: `reads-as-valid` | "extent (0/32) len 1 claimed, state is 2", 1/4/0 |
 | dirty | refcount record only | `refuses`, mount exit 32: "Internal error ... xfs_rmap.c", "Failed to recover leftover CoW staging extents, err -117" | 1/2/1 |
 
 - The writer-made state (`run:cow-writer`) is only in the log before the mount and gone after it.
@@ -281,7 +283,7 @@ Full edit (`cow-*-full`): a refcount record with `cowflag` 1, an rmap record wit
 - **An intent whose done item is in the same checkpoint is not written.** No other base (clean, dirty, fork, growfs, orphan, CoW) holds an intent either. linux:fs/xfs/xfs_log_cil.c:1770-1800 xlog_cil_process_intents; :1303-1323 skips such items at the push.
 - **A log force between them writes both**: ATTRI in record 149 (block 3767, op 21, 40-byte format, 3 regions, op 4 = PPTR_SET), ATTRD in record 150 (block 3794, 16 bytes). It hit once in about 1000 changes: a timing route.
 - **A shortform attribute change logs no intent**: linux:fs/xfs/libxfs/xfs_attr.c:1043-1073 xfs_attr_setname, xfs_attr_removename.
-- `int-same` contains the steps of XFS-PPTR-019. That build therefore leaves no ATTRI in the log.
+- `int-same` contains the steps of the form "dirty log with finished parent pointer intents". That build therefore leaves no ATTRI in the log.
 
 ## operation: replay of an unfinished ATTRI
 
@@ -297,11 +299,11 @@ The log of `int-forced`, zeroed from the record with the ATTRD (block 3794) on; 
 - All print only the two recovery notices: `reads-as-valid`. There is no "experimental" or other warning. The state of XFS-LOG-011 is the last row.
 - Repair 1/2/1. `-n` on the image with the bit: "would sync log incompat feature in AG n super, 0x1 != 0x0".
 
-## base: XFS-LOG-119
+## base: the form "Small dirty log with one record"
 
 `touch f`, `xfs_io -x -c 'shutdown -f'`. Built as written (`run:p-r-log119`). One checkpoint, record at block 2, `h_len` 1536, 15 ops. Head 6, **tail 2**, not block 0. Two recovery notices: `reads-as-valid`; repair 1/2/1.
 
-## base: XFS-LOG-145
+## base: the form "Smallest hand-made transaction with an empty quotaoff item"
 
 Record 0 rewritten, `h_len` 84, 4 ops (`run:r145-v5`, `run:r145-v4`). It replays; head 2, tail 0; repair 1/2/1.
 
@@ -318,13 +320,13 @@ Record 0 rewritten, `h_len` 84, 4 ops (`run:r145-v5`, `run:r145-v4`). It replays
 
 ## base: XFS-LOG-011
 
-Built from `int-forced` as in "replay of an unfinished ATTRI", because the base of the record (XFS-PPTR-019) holds no ATTRI.
+Built from `int-forced` as in "replay of an unfinished ATTRI", because the base of the record (the form "dirty log with finished parent pointer intents") holds no ATTRI.
 
-## base: XFS-REFLINK-008
+## base: the form "record of an unfinished copy-on-write"
 
 Built as written; see "leftover CoW extents at mount".
 
-## base: XFS-DIR-001
+## base: the form "Empty shortform directory"
 
 A fresh image, read by `xfs_db` before its first mount (`run:dir001-v5`, `run:dir001-v4`).
 
@@ -399,7 +401,7 @@ Compared row by row with `catalog/xfs/traces/log-head-tail.md`, which was read f
 
 ## check: open
 
-- `unobserved`: XFS-LOG-011 through the exact steps of XFS-PPTR-019. Those steps leave no ATTRI, so another base was used.
+- `unobserved`: XFS-LOG-011 through the exact steps of the form "dirty log with finished parent pointer intents". Those steps leave no ATTRI, so another base was used.
 - `unobserved`: a log force between an EFI, RUI, CUI, BUI or XMI and its done item. Only the ATTRI pair was made.
 - `unobserved`: every header edit on a wrapped log (base XFS-LOG-017) and on records with an extended header (base XFS-LOG-029).
 - `unobserved`: the empty cells of the head and tail tables.

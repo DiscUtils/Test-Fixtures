@@ -1,5 +1,7 @@
 # Trace: where the log head and tail land (linux v7.3, xfsprogs-dev v7.3.0)
 
+Forms given here by their words and not by a number were cases until 2026-12-27; [reduced.tsv](../reduced.tsv) has the case that stays for each.
+
 Pointers: `linux:<path>:<line> <symbol>` and `xfsprogs-dev:<path>:<line> <symbol>`. Blocks are 512-byte log blocks from the log start; an LSN is
 written `cycle:block`. "Repair" is xfs_repair, which reaches libxlog through zero_log. The single checks are in reader-kernel-log.md and
 reader-repair-log.md; this trace walks them in order to a result. Everything here is read from code and, where the tables say so, run through a
@@ -55,7 +57,7 @@ Four parts: 1 logs of the usual bases (`base:`), 2 head and tail after one edit 
 - A record is an iclog, not a checkpoint. A large checkpoint runs over several records; then only the first holds START and the header, only the last holds COMMIT, and a region cut at the record end is continued with the CONTINUE and WAS_CONT flags. A small record may hold several checkpoints. "At least 5 ops" holds for a record that has a whole checkpoint, not for every record.
 - Cycle 1, h_crc computed (v4 and v5), h_version 2, h_size 32768 by default, as above. No unmount record. Shutdown with a log flush forces the log first (linux:fs/xfs/xfs_log.c:3376), so completed transactions are in it.
 - Head = the block after the last record; tail = its h_tail_lsn; dirty in the kernel, "valuable metadata changes" and exit 2 in repair (model: bases D1, D3 and L12, no edit).
-- The hand-built forms of XFS-LOG-022 and XFS-LOG-145 are the exception: there record 0 at block 0 is the edited mkfs record and does hold the transaction. In them the tail record, the last record and the only record are the same one.
+- The hand-built forms of a never mounted log with one record that wraps or fills it are the exception: there record 0 at block 0 is the edited mkfs record and does hold the transaction. In them the tail record, the last record and the only record are the same one.
 
 # Part 2: Head and tail after one edit
 
@@ -92,7 +94,7 @@ Four parts: 1 logs of the usual bases (`base:`), 2 head and tail after one edit 
 
 ## edit: how to read the tables
 - Log: 20480 blocks, 512-byte log sector, mkfs record at 0, 4096 empty cycle-0 headers written by the mount except in F and H. Driver records in the model are 2 blocks each (1 header, 1 data) with 5 ops. Real records are longer; the block numbers move, the outcome per position does not.
-- Bases: **F** never mounted. **H** the only record, at block 0, is a dirty transaction (XFS-LOG-022 and 145). **C** clean: driver record at 2, unmount record at 4. **C3** clean: records at 2, 4, 6, unmount record at 8. **D1** dirty: one driver record at 2. **D3** dirty: records at 2, 4, 6. **L12** dirty: 12 records at 2 to 24, so 2 to 8 are more than 8 records before the head.
+- Bases: **F** never mounted. **H** the only record, at block 0, is a dirty transaction (a hand-built form). **C** clean: driver record at 2, unmount record at 4. **C3** clean: records at 2, 4, 6, unmount record at 8. **D1** dirty: one driver record at 2. **D3** dirty: records at 2, 4, 6. **L12** dirty: 12 records at 2 to 24, so 2 to 8 are more than 8 records before the head.
 - Cell: `K` kernel, `R` repair, `head/tail`. `clean`: mounts, or repair goes on. `dirty`: replays (kernel; the first and last replayed record follow) or exit 2 (repair). `=` the same as without the edit. `rec:` the record CRC was recomputed after the edit, `stale:` it was not; no prefix: no difference. `v5:`/`v4:` only where they differ.
 - `torn@b`: "Torn write" warning, head truncated to b. `tail>b`: "Tail block overwrite detected", tail moved to b. `zeroed`: "totally zeroed log" is printed.
 - Kernel refusals (mount fails with "log mount/recovery failed: error %d", linux:fs/xfs/xfs_log.c:623 xfs_log_mount):

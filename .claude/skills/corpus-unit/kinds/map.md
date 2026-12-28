@@ -20,7 +20,7 @@ Each key gets one row. Many keys share a case:
 - a field of the same layout in another tree (another driver, tool or document) maps to the cases of the primary tree's field at
   the same offset;
 - a key with no case: if it names an on-disk form a reader must handle, write a stub to `stubs.jsonl` (`{"id": "K-<unit>-<n>",
-  "feature", "area", "scenario", "anchors": ["<the key>"], "pointers": [...], "kind": "case"}`) and map the key to `K-<unit>-<n>` (provisional: the orchestrator numbers the stubs with `number-stubs.py` and replaces the keys in
+  "feature", "area", "scenario", "anchors": ["<the key>"], "pointers": [...], "kind": "case", "mistake": "..."}`, `mistake` as in kind `enumerate`) and map the key to `K-<unit>-<n>` (provisional: the orchestrator numbers the stubs with `number-stubs.py` and replaces the keys in
   `out.tsv` from its `ids.tsv`);
   otherwise `not-relevant` with a reason ("not present at <tag>" row; padding; a field only another format uses; in-memory only).
 

@@ -92,4 +92,4 @@ dependencies. This is that shape.
 4. **The catalog's skills:** `corpus-pipeline` says which phase and skill come next; use the catalog's own skill (`corpus-<fs>`)
   beside it for the format's scripts and particulars.
 
-Phase 1 needs only steps 1 and the fetch of step 2; the build machine is for Phase 2.
+Phase 1 needs step 1, the fetch of step 2 and the format's own tools (corpus-discover step 2c); the rest of the build machine is for Phase 2.

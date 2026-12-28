@@ -1,6 +1,6 @@
 {
  "slug": "xfs-4k-log-append-xattrs",
- "purpose": "A dirty log with logged attribute operations: parent pointer and user attribute intents released by their done items, and one user attribute set left for recovery to finish, with the log-incompatible xattr bit set.",
+ "purpose": "A dirty log with logged attribute operations: parent pointer and user attribute intents released by their done items, and one user attribute set left for recovery to finish, with the log-incompatible xattr bit set; a change of mode behind the parent pointer items.",
  "configuration": {
   "size": "300M",
   "format": [
@@ -26,18 +26,11 @@
   "mount": []
  },
  "shows": {
-  "XFS-LOG-224": "nothing differs for names and data: a reader that runs the finished intent again changes the parent pointers only, which a list of attributes leaves out",
   "XFS-LOG-011": "[log-no-intents] does not finish the pending attribute intent: the file has no attribute user.new; right is user.new with the value replayed",
-  "XFS-LOG-094": "nothing differs for names and data: a reader that runs the finished intents again changes the parent pointers only, which a list of attributes leaves out",
-  "XFS-LOG-095": "[log-all-intents] redoes the done intents: the files get attributes user, trusted and security that they must not have; right is none",
-  "XFS-PPTR-019": "nothing differs for names and data: a reader that runs the finished intents again changes the parent pointers only, which a list of attributes leaves out",
-  "XFS-LOG-093": "[log-all-intents] runs intents that are done: user.added appears, and user.kept is gone or has another value; right is user.kept with old alone"
+  "XFS-LOG-094": "[log-stop-parents] does not know the operations on parent pointers and stops the replay at them: the mode of set stays 644; right is 600"
  },
  "steps": [
   {
-   "case": [
-    "XFS-LOG-224"
-   ],
    "argv": [
     "mkdir",
     "-p",
@@ -65,9 +58,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-LOG-095"
-   ],
    "argv": [
     "mkdir",
     "-p",
@@ -75,9 +65,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-PPTR-019"
-   ],
    "argv": [
     "mkdir",
     "-p",
@@ -85,9 +72,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-LOG-093"
-   ],
    "argv": [
     "mkdir",
     "-p",
@@ -95,9 +79,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-LOG-093"
-   ],
    "argv": [
     "$CONTENT",
     "write",
@@ -111,9 +92,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-LOG-093"
-   ],
    "argv": [
     "setfattr",
     "-n",
@@ -125,9 +103,6 @@
   },
   {
    "where": "host",
-   "case": [
-    "XFS-LOG-224"
-   ],
    "argv": [
     "$EDIT",
     "set",
@@ -153,9 +128,6 @@
   },
   {
    "where": "host",
-   "case": [
-    "XFS-PPTR-019"
-   ],
    "argv": [
     "$EDIT",
     "set",
@@ -166,9 +138,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-LOG-224"
-   ],
    "argv": [
     "$CONTENT",
     "write",
@@ -218,6 +187,16 @@
     "XFS-LOG-094"
    ],
    "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-094/set"
+   ]
+  },
+  {
+   "case": [
+    "XFS-LOG-094"
+   ],
+   "argv": [
     "$CONTENT",
     "write",
     "$MOUNT/cases/XFS-LOG-094/remove",
@@ -246,9 +225,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-LOG-095"
-   ],
    "argv": [
     "$CONTENT",
     "write",
@@ -262,9 +238,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-LOG-095"
-   ],
    "argv": [
     "$CONTENT",
     "write",
@@ -278,9 +251,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-LOG-095"
-   ],
    "argv": [
     "$CONTENT",
     "write",
@@ -294,9 +264,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-PPTR-019"
-   ],
    "argv": [
     "$CONTENT",
     "write",
@@ -310,9 +277,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-PPTR-019"
-   ],
    "argv": [
     "setfattr",
     "-n",
@@ -323,9 +287,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-PPTR-019"
-   ],
    "argv": [
     "ln",
     "$MOUNT/cases/XFS-PPTR-019/f",
@@ -333,17 +294,11 @@
    ]
   },
   {
-   "case": [
-    "XFS-PPTR-019"
-   ],
    "argv": [
     "sync"
    ]
   },
   {
-   "case": [
-    "XFS-PPTR-019"
-   ],
    "argv": [
     "ln",
     "$MOUNT/cases/XFS-PPTR-019/f",
@@ -351,9 +306,6 @@
    ]
   },
   {
-   "case": [
-    "XFS-PPTR-019"
-   ],
    "argv": [
     "rm",
     "$MOUNT/cases/XFS-PPTR-019/h"
@@ -361,9 +313,6 @@
   },
   {
    "where": "host",
-   "case": [
-    "XFS-LOG-224"
-   ],
    "argv": [
     "$EDIT",
     "set",
@@ -431,9 +380,6 @@
   },
   {
    "where": "host",
-   "case": [
-    "XFS-LOG-095"
-   ],
    "argv": [
     "$EDIT",
     "set",
@@ -445,9 +391,6 @@
   },
   {
    "where": "host",
-   "case": [
-    "XFS-LOG-095"
-   ],
    "argv": [
     "$EDIT",
     "set",
@@ -459,9 +402,6 @@
   },
   {
    "where": "host",
-   "case": [
-    "XFS-LOG-095"
-   ],
    "argv": [
     "$EDIT",
     "set",
@@ -473,9 +413,6 @@
   },
   {
    "where": "host",
-   "case": [
-    "XFS-PPTR-019"
-   ],
    "argv": [
     "$EDIT",
     "set",
@@ -488,17 +425,13 @@
   {
    "where": "host",
    "case": [
-    "XFS-LOG-224",
     "XFS-LOG-011",
-    "XFS-LOG-094",
-    "XFS-LOG-095",
-    "XFS-PPTR-019",
-    "XFS-LOG-093"
+    "XFS-LOG-094"
    ],
    "argv": [
     "$EDIT",
     "log-append",
-    "[{\"tid\":501,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,0,501,\"ino('/cases/XFS-LOG-093/s')\",1,5,11,0]},{\"hex\":\"6164646564000000\"},{\"hex\":\"6e6f7420746f20636f6d6500\"}]]},{\"tid\":502,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,501]}]]},{\"tid\":503,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,2,0,502,\"ino('/cases/XFS-LOG-093/s')\",2,4,0,0]},{\"hex\":\"6b657074\"}]]},{\"tid\":504,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,502]}]]},{\"tid\":505,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,0,503,\"ino('/cases/XFS-LOG-093/s')\",3,4,11,0]},{\"hex\":\"6b657074\"},{\"hex\":\"6e6f7420746f20636f6d6500\"}]]},{\"tid\":506,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,503]}]]},{\"tid\":1,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,100,1,\"ino('/cases/XFS-LOG-224/s')\",4,5,12,8]},{\"hex\":\"6578747261000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-224')\",5000]}]]},{\"tid\":2,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,1]}]]},{\"tid\":3,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,102,2,\"ino('/cases/XFS-LOG-094/set')\",4,5,12,8]},{\"hex\":\"6578747261000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]}]]},{\"tid\":4,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,2]}]]},{\"tid\":5,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,103,3,\"ino('/cases/XFS-LOG-094/remove')\",5,6,12,8]},{\"hex\":\"72656d6f76650000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]}]]},{\"tid\":6,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,3]}]]},{\"tid\":7,\"items\":[[{\"le\":\"HHIQQIHHII\",\"v\":[4678,5,104,4,\"ino('/cases/XFS-LOG-094/old')\",6,3,3,12,8]},{\"hex\":\"6f6c6400\"},{\"hex\":\"6e657700\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]}]]},{\"tid\":8,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,4]}]]},{\"tid\":9,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,105,5,\"ino('/cases/XFS-LOG-095/user')\",1,255,5,0]},{\"hex\":\"6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e00\"},{\"hex\":\"7676767676000000\"}]]},{\"tid\":10,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,5]}]]},{\"tid\":11,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,106,6,\"ino('/cases/XFS-LOG-095/root')\",1,1,3,2]},{\"hex\":\"72000000\"},{\"hex\":\"77777700\"}]]},{\"tid\":12,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,6]}]]},{\"ops\":[{\"tid\":13,\"flags\":1},{\"tid\":13,\"flags\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,1]}},{\"tid\":13,\"flags\":0,\"data\":{\"le\":\"HHIQQIIII\",\"v\":[4678,3,107,7,\"ino('/cases/XFS-LOG-095/secure')\",1,1,65536,4]}},{\"tid\":13,\"flags\":0,\"data\":{\"hex\":\"73000000\"}},{\"tid\":13,\"flags\":4,\"data\":{\"zero\":24000}}]},{\"ops\":[{\"tid\":13,\"flags\":12,\"data\":{\"zero\":24000}}]},{\"ops\":[{\"tid\":13,\"flags\":24,\"data\":{\"zero\":17536}},{\"tid\":13,\"flags\":2}]},{\"tid\":14,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,7]}]]},{\"tid\":15,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,108,8,\"ino('/cases/XFS-PPTR-019/f')\",5,1,12,8]},{\"hex\":\"68000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-PPTR-019')\",5004]}]]},{\"tid\":16,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,8]}]]},{\"tid\":17,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,108,9,\"ino('/cases/XFS-PPTR-019/f')\",4,1,12,8]},{\"hex\":\"67000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-PPTR-019')\",5004]}]]},{\"tid\":18,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,9]}]]},{\"tid\":19,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,101,10,\"ino('/cases/XFS-LOG-011/s')\",1,3,8,0]},{\"hex\":\"6e657700\"},{\"hex\":\"7265706c61796564\"}]]}]"
+    "[{\"tid\":501,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,0,501,\"ino('/cases/XFS-LOG-093/s')\",1,5,11,0]},{\"hex\":\"6164646564000000\"},{\"hex\":\"6e6f7420746f20636f6d6500\"}]]},{\"tid\":502,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,501]}]]},{\"tid\":503,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,2,0,502,\"ino('/cases/XFS-LOG-093/s')\",2,4,0,0]},{\"hex\":\"6b657074\"}]]},{\"tid\":504,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,502]}]]},{\"tid\":505,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,0,503,\"ino('/cases/XFS-LOG-093/s')\",3,4,11,0]},{\"hex\":\"6b657074\"},{\"hex\":\"6e6f7420746f20636f6d6500\"}]]},{\"tid\":506,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,503]}]]},{\"tid\":1,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,100,1,\"ino('/cases/XFS-LOG-224/s')\",4,5,12,8]},{\"hex\":\"6578747261000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-224')\",5000]}]]},{\"tid\":2,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,1]}]]},{\"tid\":3,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,102,2,\"ino('/cases/XFS-LOG-094/set')\",4,5,12,8]},{\"hex\":\"6578747261000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]}]]},{\"tid\":4,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,2]}]]},{\"tid\":5,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,103,3,\"ino('/cases/XFS-LOG-094/remove')\",5,6,12,8]},{\"hex\":\"72656d6f76650000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]}]]},{\"tid\":6,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,3]}]]},{\"tid\":7,\"items\":[[{\"le\":\"HHIQQIHHII\",\"v\":[4678,5,104,4,\"ino('/cases/XFS-LOG-094/old')\",6,3,3,12,8]},{\"hex\":\"6f6c6400\"},{\"hex\":\"6e657700\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]}]]},{\"tid\":8,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,4]}]]},{\"tid\":94,\"items\":[[{\"join\":[{\"le\":\"HHIHHIQ\",\"v\":[4667,2,1,0,0,0,\"ino('/cases/XFS-LOG-094/set')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-094/set'))>>18)*19200+((((ino('/cases/XFS-LOG-094/set'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-094/set'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,102,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-094/set')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c112b49ef36f7cb\"}]}]]},{\"tid\":9,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,105,5,\"ino('/cases/XFS-LOG-095/user')\",1,255,5,0]},{\"hex\":\"6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e00\"},{\"hex\":\"7676767676000000\"}]]},{\"tid\":10,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,5]}]]},{\"tid\":11,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,106,6,\"ino('/cases/XFS-LOG-095/root')\",1,1,3,2]},{\"hex\":\"72000000\"},{\"hex\":\"77777700\"}]]},{\"tid\":12,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,6]}]]},{\"ops\":[{\"tid\":13,\"flags\":1},{\"tid\":13,\"flags\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,1]}},{\"tid\":13,\"flags\":0,\"data\":{\"le\":\"HHIQQIIII\",\"v\":[4678,3,107,7,\"ino('/cases/XFS-LOG-095/secure')\",1,1,65536,4]}},{\"tid\":13,\"flags\":0,\"data\":{\"hex\":\"73000000\"}},{\"tid\":13,\"flags\":4,\"data\":{\"zero\":24000}}]},{\"ops\":[{\"tid\":13,\"flags\":12,\"data\":{\"zero\":24000}}]},{\"ops\":[{\"tid\":13,\"flags\":24,\"data\":{\"zero\":17536}},{\"tid\":13,\"flags\":2}]},{\"tid\":14,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,7]}]]},{\"tid\":15,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,108,8,\"ino('/cases/XFS-PPTR-019/f')\",5,1,12,8]},{\"hex\":\"68000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-PPTR-019')\",5004]}]]},{\"tid\":16,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,8]}]]},{\"tid\":17,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,108,9,\"ino('/cases/XFS-PPTR-019/f')\",4,1,12,8]},{\"hex\":\"67000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-PPTR-019')\",5004]}]]},{\"tid\":18,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,9]}]]},{\"tid\":19,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,101,10,\"ino('/cases/XFS-LOG-011/s')\",1,3,8,0]},{\"hex\":\"6e657700\"},{\"hex\":\"7265706c61796564\"}]]}]"
    ]
   },
   {
