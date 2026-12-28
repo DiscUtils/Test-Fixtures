@@ -51,7 +51,7 @@ Every fact of an ext4 tally (fixture.md section 8) is `ext4:<structure>.<field>`
 | `ext4:inode.uid` | object | read | `User:` |
 | `ext4:inode.gid` | object | read | `Group:` |
 | `ext4:inode.projid` | object | read | `Project:` (absent on a 128-byte inode) |
-| `ext4:inode.raw_projid` | object | read | i_projid from the inode's bytes (debugfs `id`, offset 156) when it is not 0, on a project volume with inodes of 160 bytes or more, for an inode whose i_extra_isize is 0 (debugfs stat then prints no `Project:`; a Hurd-creator volume, EXT4-HURD-012) |
+| `ext4:inode.raw_projid` | object | read | i_projid from the inode's bytes (debugfs `id`, offset 156) when it is not 0, on a project volume with inodes of 160 bytes or more, for an inode whose i_extra_isize is 0 (debugfs stat then prints no `Project:`; a Hurd-creator volume, EXT4-HURD-008) |
 | `ext4:inode.size` | object | read | i_size (`Size:`) |
 | `ext4:inode.file_acl` | object | read | i_file_acl, the external xattr block (`File ACL:`) |
 | `ext4:inode.links` | object | read | i_links_count (`Links:`) |

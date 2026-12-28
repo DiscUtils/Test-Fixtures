@@ -414,92 +414,92 @@ Each: [t] by the greps named in 6, 8, 10, 12, 13 unless noted.
 
 "no-change": the form is valid for pass 1 (no code is raised). "not-detected": the form is invalid or odd but nothing is raised. Codes are as in 1.
 
-EXT4-ACL-001, EXT4-ACL-002, EXT4-ACL-003, EXT4-ACL-004, EXT4-ACL-009, EXT4-ACL-010, EXT4-ACL-011, EXT4-ACL-012 -> 16 (ACL not decoded), 9: no-change; the entry sits in the in-inode area or block under 9 / 10.
-EXT4-ACL-005 -> 10, 16: no-change (block checks only).
-EXT4-ACL-006 -> 11, 16: no-change if the EA inode passes 11.
+EXT4-ACL-001, EXT4-ACL-002, EXT4-ACL-001, EXT4-ACL-002, EXT4-ACL-002, a removed case, EXT4-ACL-011, EXT4-ACL-012 -> 16 (ACL not decoded), 9: no-change; the entry sits in the in-inode area or block under 9 / 10.
+EXT4-ACL-001 -> 10, 16: no-change (block checks only).
+EXT4-XATTR-017 -> 11, 16: no-change if the EA inode passes 11.
 EXT4-ACL-007 -> 16: no-change.
 EXT4-ACL-008 -> 16: not-detected.
-EXT4-CRYPT-001, EXT4-CRYPT-002, EXT4-CRYPT-003, EXT4-CRYPT-004, EXT4-CRYPT-026 -> 12.1, 16: no-change (superblock fields never read).
+a removed case, a removed case, a removed case, a removed case, a removed case -> 12.1, 16: no-change (superblock fields never read).
 EXT4-CRYPT-005 -> 12.2-12.5: fix-no-loss for the lost+found variant (`PR_3_LPF_ENCRYPTED`); an ordinary encrypted directory: no-change.
 EXT4-CRYPT-006 -> 12.2: no-change if the block is readable (context read before the block is validated).
-EXT4-CRYPT-007, EXT4-CRYPT-008, EXT4-CRYPT-030, EXT4-CRYPT-034 -> 12.6: no-change (contents not read).
+EXT4-CRYPT-007, EXT4-CRYPT-007, EXT4-CRYPT-030, EXT4-CRYPT-034 -> 12.6: no-change (contents not read).
 EXT4-CRYPT-009 -> 12.4: names under 16 bytes -> `PR_2_BAD_ENCRYPTED_NAME`; dot and dotdot exempt; otherwise no-change.
 EXT4-CRYPT-010 -> 12.6: not covered (htree hash of encrypted directories is pass 2 / 3A; pass 1 `handle_htree` does not read names).
 EXT4-CRYPT-011, EXT4-CRYPT-028 -> 12.4: no-change.
-EXT4-CRYPT-012, EXT4-CRYPT-013, EXT4-CRYPT-014, EXT4-CRYPT-018, EXT4-CRYPT-019, EXT4-CRYPT-020, EXT4-CRYPT-021, EXT4-CRYPT-022, EXT4-CRYPT-031 -> 12.3: no-change (version 1 / 2 and the right length are recorded; modes, flags, reserved bytes, `log2_data_unit_size` unvalidated; v2 policies differing only there are different policies for 12.4).
-EXT4-CRYPT-015, EXT4-CRYPT-016, EXT4-CRYPT-017 -> 12.4: no-change (only the under-16 test).
-EXT4-CRYPT-023, EXT4-CRYPT-024, EXT4-CRYPT-025, EXT4-CRYPT-037, EXT4-CRYPT-038 -> 7.4: no-change when `le16 + 2 == i_size` and `i_size < 60` (fast) or `< blocksize` (slow: size 62 needs one block holding le16 60); otherwise `PR_2_INVALID_SYMLINK`.
-EXT4-CRYPT-032, EXT4-CRYPT-035 -> 12.3: no-change (empty directory still needs 1 block: `PR_1_ZERO_LENGTH_DIR` otherwise).
-EXT4-CRYPT-033 -> 12.3, 12.4: no-change (equal policies; nonce excluded).
-EXT4-CRYPT-036 -> 12.1: no-change (no flags).
-EXT4-CRYPT-039 -> 12.2, 12.3: fix-no-loss (`PR_1_MISSING_ENCRYPTION_XATTR`, flag cleared; the file stays ciphertext).
-EXT4-CRYPT-040 -> not covered: no block-size/page check in pass 1.
-EXT4-CRYPT-041 -> 12.5: fix-no-loss (`PR_3_LPF_ENCRYPTED`, pass 3).
+EXT4-CRYPT-012, EXT4-CRYPT-013, EXT4-CRYPT-014, EXT4-CRYPT-018, EXT4-CRYPT-019, EXT4-CRYPT-020, EXT4-CRYPT-042, EXT4-CRYPT-022, EXT4-CRYPT-031 -> 12.3: no-change (version 1 / 2 and the right length are recorded; modes, flags, reserved bytes, `log2_data_unit_size` unvalidated; v2 policies differing only there are different policies for 12.4).
+EXT4-CRYPT-015, EXT4-CRYPT-009, EXT4-CRYPT-017 -> 12.4: no-change (only the under-16 test).
+EXT4-CRYPT-023, EXT4-CRYPT-024, EXT4-CRYPT-025, EXT4-CRYPT-023, EXT4-CRYPT-038 -> 7.4: no-change when `le16 + 2 == i_size` and `i_size < 60` (fast) or `< blocksize` (slow: size 62 needs one block holding le16 60); otherwise `PR_2_INVALID_SYMLINK`.
+EXT4-CRYPT-005, EXT4-CRYPT-009 -> 12.3: no-change (empty directory still needs 1 block: `PR_1_ZERO_LENGTH_DIR` otherwise).
+EXT4-CRYPT-007 -> 12.3, 12.4: no-change (equal policies; nonce excluded).
+a removed case -> 12.1: no-change (no flags).
+EXT4-INV-CRYPT-014 -> 12.2, 12.3: fix-no-loss (`PR_1_MISSING_ENCRYPTION_XATTR`, flag cleared; the file stays ciphertext).
+a removed case -> not covered: no block-size/page check in pass 1.
+EXT4-CRYPT-005 -> 12.5: fix-no-loss (`PR_3_LPF_ENCRYPTED`, pass 3).
 EXT4-CRYPT-027 -> 12.1, 12.2: the feature is not tested; recorded as encrypted when the xattr reads; no-change. (If neither `ext_attr` nor `inline_data` is set the context cannot be read: `PR_1_MISSING_ENCRYPTION_XATTR`.)
 EXT4-INV-CRYPT-005 -> 12.1: no-change (flag clear: row 15 not taken).
-EXT4-CRYPT-029 -> 12.2, 6: not detected as a combination; INLINE_DATA_FL needs `system.data` (6) and the context must read; unobserved otherwise (no code tests the pair).
-EXT4-FILESIZE-001, EXT4-FILESIZE-002 -> 13.2: block-mapped: `size > (12+b+b^2+b^3)*blocksize` -> `PR_1_BAD_I_SIZE` (bad_size 4); the driver's lower limits are not tested; at or below the limit no-change.
+a removed case -> 12.2, 6: not detected as a combination; INLINE_DATA_FL needs `system.data` (6) and the context must read; unobserved otherwise (no code tests the pair).
+EXT4-FILESIZE-001, EXT4-FILESIZE-001 -> 13.2: block-mapped: `size > (12+b+b^2+b^3)*blocksize` -> `PR_1_BAD_I_SIZE` (bad_size 4); the driver's lower limits are not tested; at or below the limit no-change.
 EXT4-FILESIZE-003, EXT4-FILESIZE-004 -> 13.2, 13.4: extent-mapped: `size > 2^(32+bits)-1` -> bad_size 6; otherwise no-change.
-EXT4-FILESIZE-005, EXT4-FILESIZE-006, EXT4-FILESIZE-007, EXT4-FILESIZE-008, EXT4-FILESIZE-009, EXT4-FILESIZE-003 -> 13.2, 13.3: no-change; size >= 2^31 on a regular file counts toward `PR_2_FEATURE_LARGE_FILES` (006: feature set in the form: no report).
-EXT4-FILESIZE-010 -> 13.2: fix-no-loss (`PR_2_FEATURE_LARGE_FILES`: feature set, pass2.c:304-310).
-EXT4-FILESIZE-011 -> 13.3: no-change (blocks times blocksize/512 times cluster ratio).
-EXT4-HURD-001, EXT4-HURD-002, EXT4-HURD-003, EXT4-HURD-004, EXT4-HURD-006 -> 14.1, 14.5, 16: no-change (osd1 / author not read; with metadata_csum `h_i_author` is under the inode checksum, 2.2).
+EXT4-FILESIZE-006, EXT4-FILESIZE-006, EXT4-FILESIZE-007, EXT4-FILESIZE-008, EXT4-FILESIZE-009, EXT4-FILESIZE-003 -> 13.2, 13.3: no-change; size >= 2^31 on a regular file counts toward `PR_2_FEATURE_LARGE_FILES` (006: feature set in the form: no report).
+EXT4-FILESIZE-012 -> 13.2: fix-no-loss (`PR_2_FEATURE_LARGE_FILES`: feature set, pass2.c:304-310).
+EXT4-BIGALLOC-001 -> 13.3: no-change (blocks times blocksize/512 times cluster ratio).
+EXT4-HURD-001, a removed case, EXT4-SB-005, a removed case, a removed case -> 14.1, 14.5, 16: no-change (osd1 / author not read; with metadata_csum `h_i_author` is under the inode checksum, 2.2).
 EXT4-HURD-005 -> 14.3: no-change without the `64bit` feature; with `64bit` on a Hurd-creator volume the word is read as `i_file_acl_high` and a nonzero value makes block 1 an out-of-range block (`PR_2_FILE_ACL_BAD`, discards the xattr block reference).
 EXT4-HURD-007 -> 10, 16: no-change (index 10 not tested in blocks; nonzero index passes 8b).
-EXT4-HURD-010 -> 14.4: pass 0, fix-no-loss (not `-n`); outside pass 1.
+EXT4-DIR-021 -> 14.4: pass 0, fix-no-loss (not `-n`); outside pass 1.
 EXT4-HURD-011 -> 14.4: e2fsck has no refusal for these features on Hurd volumes; unobserved for other effects.
-EXT4-HURD-012 -> 14.3: pass 1 does not read `i_projid`; quota accounting uses the stored `i_extra_isize`; no-change.
+EXT4-HURD-008 -> 14.3: pass 1 does not read `i_projid`; quota accounting uses the stored `i_extra_isize`; no-change.
 EXT4-HURD-008 -> 8: e2fsck honours the stored `i_extra_isize` 0 (xattr area at 128); no code complains; no-change.
-EXT4-HURD-009 -> 14.2: fix-discards-data (pass 1 marks bad; pass 2 `PR_2_FRAG_ZERO` / `PR_2_FSIZE_ZERO`; the short i_blocks is not reported, 3687).
-EXT4-INODE-001, EXT4-INODE-002, EXT4-INODE-003, EXT4-INODE-004, EXT4-INODE-005, EXT4-INODE-026, EXT4-INODE-027, EXT4-INODE-028, EXT4-INODE-029, EXT4-INODE-030, EXT4-INODE-031 -> 8, 9: no-change for in-range multiples of 4 (0 or 4 up to the record size); 855/856: the xattr area is scanned at `128 + i_extra_isize` (if magic there) or skipped when fewer than 8 bytes remain; the time fields are tested whatever the covering.
-EXT4-INODE-006 -> 2.3, 8: no-change; the garbage test is off when the inode size equals the block size.
-EXT4-INODE-007, EXT4-INODE-008 -> not covered: inode counts are superblock geometry (pass 0); pass 1 only loops to `s_inodes_count`.
-EXT4-INODE-009, EXT4-INODE-010, EXT4-INODE-011 -> 13.3: no-change when counted equal; `HUGE_FILE_FL` with `l_i_blocks_hi != 0` and the feature -> `PR_1_BAD_I_BLOCKS` regardless of counts.
-EXT4-INODE-012, EXT4-INODE-013, EXT4-INODE-014, EXT4-INODE-015, EXT4-INODE-016, EXT4-INODE-017, EXT4-INODE-032, EXT4-INODE-035 -> 16: no-change / not-detected (857: not-detected), values not read.
+EXT4-HURD-001 -> 14.2: fix-discards-data (pass 1 marks bad; pass 2 `PR_2_FRAG_ZERO` / `PR_2_FSIZE_ZERO`; the short i_blocks is not reported, 3687).
+EXT4-INODE-001, EXT4-INODE-002, EXT4-INODE-003, EXT4-INODE-004, EXT4-INODE-005, EXT4-INODE-026, EXT4-INODE-027, EXT4-INODE-027, EXT4-INODE-027, EXT4-INODE-030, EXT4-INODE-030 -> 8, 9: no-change for in-range multiples of 4 (0 or 4 up to the record size); 855/856: the xattr area is scanned at `128 + i_extra_isize` (if magic there) or skipped when fewer than 8 bytes remain; the time fields are tested whatever the covering.
+EXT4-INODE-005 -> 2.3, 8: no-change; the garbage test is off when the inode size equals the block size.
+EXT4-ALLOC-031, EXT4-INODE-008 -> not covered: inode counts are superblock geometry (pass 0); pass 1 only loops to `s_inodes_count`.
+a removed case, EXT4-INODE-010, EXT4-INODE-011 -> 13.3: no-change when counted equal; `HUGE_FILE_FL` with `l_i_blocks_hi != 0` and the feature -> `PR_1_BAD_I_BLOCKS` regardless of counts.
+EXT4-INODE-012, a removed case, EXT4-INODE-014, a removed case, a removed case, EXT4-INODE-017, EXT4-INODE-032, EXT4-INODE-035 -> 16: no-change / not-detected (857: not-detected), values not read.
 EXT4-INODE-018 -> 6, 7.2: no-change on a regular file or directory; on special files and symlinks `PR_1_SET_IMMUTABLE`.
-EXT4-INODE-019, EXT4-INODE-020, EXT4-INODE-022, EXT4-INODE-023, EXT4-INODE-024, EXT4-INODE-040, EXT4-INODE-047 -> 6: no-change (flags not read; EOFBLOCKS, TOPDIR, PROJINHERIT, JOURNAL_DATA etc. by grep).
-EXT4-INODE-021 -> 6: no-change (feature set: map only).
+EXT4-INODE-018, EXT4-INODE-020, EXT4-INODE-018, EXT4-INODE-018, EXT4-INODE-018, EXT4-INODE-018, EXT4-INODE-020 -> 6: no-change (flags not read; EOFBLOCKS, TOPDIR, PROJINHERIT, JOURNAL_DATA etc. by grep).
+EXT4-INODE-020 -> 6: no-change (feature set: map only).
 EXT4-INODE-036 -> 7.1: no-change for the seven types; any other type nibble -> `mark_inode_bad` -> `PR_2_BAD_MODE`.
-EXT4-INODE-037 -> 2.2: no-change.
-EXT4-INODE-038 -> 2.1, 2.2, 4: no-change; on a group-checksum volume the slot is outside the scan when it lies in the last `bg_itable_unused` of its group; elsewhere an all-zero slot has links 0, mode 0: `continue` with no report; an all-zero 128-byte base passes the checksum.
-EXT4-INODE-039, EXT4-INODE-041, EXT4-INODE-025 -> 4: no-change (links 0: skipped; mode nonzero and dtime 0 would be `PR_1_ZERO_DTIME`; dtime below `s_inodes_count` is `PR_1_LOW_DTIME` unless disabled).
-EXT4-INODE-042, EXT4-INODE-044, EXT4-INODE-045 -> 15, 2.4: 4000 no-change for order, `PR_1_PROGERR_CLAIMED_BLOCK` message for a repeated data block; 7100 fix-discards-data (`PR_1_BBINODE_BAD_METABLOCK`, then `_PROMPT`); 7101 fix-discards-data (pass 1 skips the inodes of the listed table block; pass 2 `PR_2_BB_INODE`).
-EXT4-INODE-043 -> 8, 16: no-change (no test relates `inline_data` to the inode size).
-EXT4-INODE-046 -> 4: fix-no-loss (`PR_1_ZERO_DTIME`).
+a removed case -> 2.2: no-change.
+a removed case -> 2.1, 2.2, 4: no-change; on a group-checksum volume the slot is outside the scan when it lies in the last `bg_itable_unused` of its group; elsewhere an all-zero slot has links 0, mode 0: `continue` with no report; an all-zero 128-byte base passes the checksum.
+a removed case, a removed case, a removed case -> 4: no-change (links 0: skipped; mode nonzero and dtime 0 would be `PR_1_ZERO_DTIME`; dtime below `s_inodes_count` is `PR_1_LOW_DTIME` unless disabled).
+EXT4-SPECIAL-002, EXT4-SPECIAL-002, EXT4-SPECIAL-002 -> 15, 2.4: 4000 no-change for order, `PR_1_PROGERR_CLAIMED_BLOCK` message for a repeated data block; 7100 fix-discards-data (`PR_1_BBINODE_BAD_METABLOCK`, then `_PROMPT`); 7101 fix-discards-data (pass 1 skips the inodes of the listed table block; pass 2 `PR_2_BB_INODE`).
+EXT4-INODE-001 -> 8, 16: no-change (no test relates `inline_data` to the inode size).
+a removed case -> 4: fix-no-loss (`PR_1_ZERO_DTIME`).
 EXT4-INODE-034 -> 16: no-change (128-byte inode: step 8a returns; no `i_projid` reader).
 EXT4-INODE-033 -> 13.3, 14.2: fix-no-loss (`PR_2_BLOCKS_HI_ZERO`, creator Linux only); `HUGE_FILE_FL` itself not tested.
-EXT4-OWNER-001, EXT4-OWNER-002, EXT4-OWNER-003, EXT4-OWNER-004, EXT4-OWNER-005, EXT4-OWNER-006 -> 14.1, 16: no-change (008: a freed inode is skipped, 4).
-EXT4-SPECIALFILE-001, EXT4-SPECIALFILE-002, EXT4-SPECIALFILE-003, EXT4-SPECIALFILE-004, EXT4-SPECIALFILE-005 -> 7.2: no-change (`i_block[0..3]` untested; words 4-14 only with immutable/append).
-EXT4-TIME-001, EXT4-TIME-002, EXT4-TIME-003, EXT4-TIME-004, EXT4-TIME-005, EXT4-TIME-007, EXT4-TIME-008, EXT4-TIME-009, EXT4-TIME-010, EXT4-TIME-013, EXT4-TIME-014, EXT4-TIME-015, EXT4-TIME-017, EXT4-TIME-019, EXT4-TIME-020, EXT4-TIME-021 -> 8: no-change (not examined: only epoch 3 with bit 31 set is).
-EXT4-TIME-006, EXT4-TIME-016, EXT4-TIME-018 -> 8e: fix-discards-data when `ctx->now < 2242` (epoch bits cleared; 600: extra 0xFFFFFFFF becomes 0xFFFFFFFC); else no-change. `-n`/`-p`: answered no / yes, never invalidates the volume.
-EXT4-TIME-011, EXT4-TIME-012 -> 4: no-change when `i_dtime >= s_inodes_count`; `PR_1_LOW_DTIME` below it (unless disabled by the superblock times).
-EXT4-VERITY-001 -> 13.5: no-change.
-EXT4-VERITY-002, EXT4-VERITY-003, EXT4-VERITY-004, EXT4-VERITY-005, EXT4-VERITY-006, EXT4-VERITY-007, EXT4-VERITY-008, EXT4-VERITY-009, EXT4-VERITY-010, EXT4-VERITY-011, EXT4-VERITY-012, EXT4-VERITY-013, EXT4-VERITY-014, EXT4-VERITY-015, EXT4-VERITY-016, EXT4-VERITY-017, EXT4-VERITY-018, EXT4-VERITY-020, EXT4-VERITY-021, EXT4-VERITY-022, EXT4-VERITY-023, EXT4-VERITY-024, EXT4-VERITY-025 -> 13.5: no-change (extent end past `eof_block` and size test 3 exempted by the flag; tree contents never read; 4241 unwritten extent within `i_size`).
-EXT4-VERITY-019 -> 13.5: fix-no-loss if pass 1 reaches the inode before the orphan cleanup (size test 3 extends `i_size`); unobserved for the order with `release_orphan_inodes`.
-EXT4-VERITY-026 -> 13.5: not-detected.
+EXT4-OWNER-002, EXT4-OWNER-002, EXT4-OWNER-003, EXT4-OWNER-004, a removed case, EXT4-SPECIAL-007 -> 14.1, 16: no-change (008: a freed inode is skipped, 4).
+EXT4-SPECIALFILE-001, EXT4-SPECIALFILE-002, EXT4-INODE-036, EXT4-SPECIALFILE-004, EXT4-SPECIALFILE-005 -> 7.2: no-change (`i_block[0..3]` untested; words 4-14 only with immutable/append).
+EXT4-TIME-001, EXT4-TIME-002, EXT4-TIME-007, EXT4-TIME-004, EXT4-TIME-013, EXT4-TIME-007, a removed case, EXT4-TIME-009, EXT4-INODE-026, EXT4-TIME-013, EXT4-TIME-001, EXT4-TIME-001, EXT4-TIME-001, a removed case, EXT4-TIME-018, EXT4-TIME-018 -> 8: no-change (not examined: only epoch 3 with bit 31 set is).
+EXT4-TIME-013, EXT4-TIME-018, EXT4-TIME-018 -> 8e: fix-discards-data when `ctx->now < 2242` (epoch bits cleared; 600: extra 0xFFFFFFFF becomes 0xFFFFFFFC); else no-change. `-n`/`-p`: answered no / yes, never invalidates the volume.
+a removed case, EXT4-ORPHAN-001 -> 4: no-change when `i_dtime >= s_inodes_count`; `PR_1_LOW_DTIME` below it (unless disabled by the superblock times).
+EXT4-VERITY-002 -> 13.5: no-change.
+EXT4-VERITY-002, EXT4-VERITY-003, EXT4-VERITY-004, EXT4-VERITY-005, EXT4-VERITY-024, EXT4-VERITY-029, EXT4-VERITY-002, EXT4-VERITY-009, EXT4-VERITY-010, EXT4-VERITY-011, EXT4-VERITY-012, EXT4-VERITY-013, EXT4-VERITY-014, EXT4-VERITY-020, EXT4-VERITY-016, EXT4-VERITY-017, EXT4-VERITY-018, EXT4-VERITY-020, EXT4-VERITY-021, EXT4-VERITY-021, EXT4-VERITY-018, EXT4-VERITY-024, EXT4-VERITY-018 -> 13.5: no-change (extent end past `eof_block` and size test 3 exempted by the flag; tree contents never read; 4241 unwritten extent within `i_size`).
+EXT4-ORPHAN-003 -> 13.5: fix-no-loss if pass 1 reaches the inode before the orphan cleanup (size test 3 extends `i_size`); unobserved for the order with `release_orphan_inodes`.
+a removed case -> 13.5: not-detected.
 EXT4-VERITY-027 -> 13.5: no-change (silent: flag/type not tested).
 EXT4-XATTR-001, EXT4-XATTR-004, EXT4-XATTR-006, EXT4-XATTR-028 -> 9: no-change.
-EXT4-XATTR-002, EXT4-XATTR-003, EXT4-XATTR-005, EXT4-XATTR-007, EXT4-XATTR-008, EXT4-XATTR-009, EXT4-XATTR-013, EXT4-XATTR-014, EXT4-XATTR-024, EXT4-XATTR-025, EXT4-XATTR-029, EXT4-XATTR-035, EXT4-XATTR-044, EXT4-XATTR-048, EXT4-XATTR-056, EXT4-XATTR-032, EXT4-XATTR-046, EXT4-XATTR-042 -> 10: no-change (order, h_hash, h_reserved, stale or absent h_checksum without metadata_csum not tested; 1004 passes 8c at `offs + size == blocksize`; 970 needs `64bit`).
+EXT4-XATTR-002, EXT4-XATTR-003, EXT4-XATTR-003, EXT4-XATTR-003, EXT4-XATTR-008, EXT4-XATTR-009, a removed case, EXT4-XATTR-014, EXT4-XATTR-024, EXT4-XATTR-025, EXT4-XATTR-028, EXT4-XATTR-035, EXT4-XATTR-003, a removed case, EXT4-XATTR-056, EXT4-XATTR-032, EXT4-XATTR-014, EXT4-CSUM-001 -> 10: no-change (order, h_hash, h_reserved, stale or absent h_checksum without metadata_csum not tested; 1004 passes 8c at `offs + size == blocksize`; 970 needs `64bit`).
 EXT4-XATTR-010 -> 9: no-change if a 4-byte terminator remains after the value, else `PR_1_INODE_EA_ALLOC_COLLISION`.
-EXT4-XATTR-011, EXT4-XATTR-012, EXT4-XATTR-047 -> 10: no-change when `h_refcount - 1` equals the further referrers (no upper bound, 1024 included).
-EXT4-XATTR-015, EXT4-XATTR-016, EXT4-XATTR-033 -> 9, 10: no-change (signed or unsigned hash accepted per entry).
-EXT4-XATTR-017, EXT4-XATTR-018, EXT4-XATTR-019, EXT4-XATTR-020, EXT4-XATTR-021, EXT4-XATTR-022, EXT4-XATTR-023, EXT4-XATTR-041, EXT4-XATTR-030 -> 11: no-change when the checks of 11 hold (027: Lustre branch; 950: one reference per shared block; 3850/025: no size cap below 2^24 beyond equality with the EA inode size).
-EXT4-XATTR-026 -> 9: no-change (magic zero: area skipped).
-EXT4-XATTR-034 -> 13.3, 10: no-change (xattr block counted as one cluster).
+EXT4-XATTR-011, EXT4-XATTR-047, EXT4-XATTR-047 -> 10: no-change when `h_refcount - 1` equals the further referrers (no upper bound, 1024 included).
+EXT4-XATTR-015, EXT4-XATTR-016, EXT4-XATTR-016 -> 9, 10: no-change (signed or unsigned hash accepted per entry).
+EXT4-XATTR-017, EXT4-XATTR-057, EXT4-XATTR-017, EXT4-XATTR-017, EXT4-XATTR-021, EXT4-XATTR-022, EXT4-XATTR-023, EXT4-XATTR-041, EXT4-XATTR-017 -> 11: no-change when the checks of 11 hold (027: Lustre branch; 950: one reference per shared block; 3850/025: no size cap below 2^24 beyond equality with the EA inode size).
+EXT4-XATTR-045 -> 9: no-change (magic zero: area skipped).
+EXT4-SYMLINK-015 -> 13.3, 10: no-change (xattr block counted as one cluster).
 EXT4-XATTR-036, EXT4-XATTR-051 -> 8, 9: no-change (1027 scans an 8-byte area; 6057 returns before scanning).
-EXT4-XATTR-037 -> not covered by pass 1: super.c `release_orphan_inodes` (pass 0) is not read; in pass 1 an EA inode with links 0 is skipped before EA tracking (11).
-EXT4-XATTR-038 -> 10: not covered (pass 5; pass 1 never sees an unreferenced block).
-EXT4-XATTR-039 -> 10 steps 4-5: fix-discards-data (`PR_1_BAD_EA_BLOCK`, `i_file_acl` cleared; header error beats checksum).
-EXT4-XATTR-040 -> not covered (kernel orphan-file path); pass 1 side as 1079.
+EXT4-ORPHAN-001 -> not covered by pass 1: super.c `release_orphan_inodes` (pass 0) is not read; in pass 1 an EA inode with links 0 is skipped before EA tracking (11).
+EXT4-ALLOC-001 -> 10: not covered (pass 5; pass 1 never sees an unreferenced block).
+a removed case -> 10 steps 4-5: fix-discards-data (`PR_1_BAD_EA_BLOCK`, `i_file_acl` cleared; header error beats checksum).
+EXT4-ORPHAN-014 -> not covered (kernel orphan-file path); pass 1 side as 1079.
 EXT4-XATTR-043 -> 9, 10: no-change (in-inode any index; block any nonzero index); index 0 in a block is `PR_1_EA_BAD_NAME` (= EXT4-INV-XATTR-027).
 EXT4-XATTR-045 -> 8d, 9: no-change (area skipped).
 EXT4-XATTR-049 -> 11: no-change (value crc not recomputed; the hash compared uses the EA inode's raw `i_atime`).
-EXT4-XATTR-050 -> 9, 10: no-change in-inode; in a block the entry hash must match the hash of the empty name and value.
+EXT4-ACL-001 -> 9, 10: no-change in-inode; in a block the entry hash must match the hash of the empty name and value.
 EXT4-XATTR-052 -> 9, 10, 16: no-change (no cross-area comparison; the two scans are independent).
 EXT4-XATTR-053 -> 9, 10, 11: no-change in pass 1; libext2fs readers (`ext2fs_xattrs_read`, `EXT2_ET_EA_BAD_VALUE_OFFSET`) are called from pass 1 only for inline-data inodes (6, `get_inline_data_ea_size`) and encrypted inodes (12.2), where the error becomes `PR_1_INLINE_DATA_NO_ATTR` / `PR_1_MISSING_ENCRYPTION_XATTR`.
-EXT4-XATTR-054 -> 10: fix-no-loss (`PR_1_EXTATTR_REFCOUNT`).
-EXT4-XATTR-027 -> 9, 10: no-change.
-EXT4-XATTR-055 -> 10: no-change on a `64bit` volume (high word used); without `64bit` the block number is the low word only.
+EXT4-XATTR-011 -> 10: fix-no-loss (`PR_1_EXTATTR_REFCOUNT`).
+a removed case -> 9, 10: no-change.
+EXT4-XATTR-032 -> 10: no-change on a `64bit` volume (high word used); without `64bit` the block number is the low word only.
 EXT4-XATTR-031 -> 11: unobserved (depends on the stored `e_hash`; the hash compared is the name hash folded with the stored `i_atime`).
 EXT4-INV-CRYPT-001 -> 12.3: fix-discards-data (`PR_1_CORRUPT_ENCRYPTION_XATTR`, inode cleared).
 EXT4-INV-CRYPT-002 -> 12.3: not-detected (version >= 3: UNRECOGNIZED).

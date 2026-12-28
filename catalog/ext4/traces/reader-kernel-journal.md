@@ -339,67 +339,67 @@ Size tiers of mke2fs (ORPHAN-2500..2502): reader accepts every file up to 512 bl
 Format `ID -> sections`; `note` = trace-specific remark for the check unit. `not covered` = the reader code read does not settle it.
 
 ### FC records
-EXT4-FC-001 -> S13#3, S14 (fs compat flag only turns `JOURNAL_FAST_COMMIT` on; reader unaffected otherwise)
-EXT4-FC-002 -> S6#7, S14
-EXT4-FC-003 -> S14 (same code for a device journal), S5
-EXT4-FC-004 -> S6#7, S14, S13#3 (0 means 256)
-EXT4-FC-005 -> S14 (`j_last = s_maxlen - N`; block `s_maxlen - N` unused; N-1 usable; `j_fc_last` is past the end)
-EXT4-FC-006 -> S14 gate, S8 end, S15
-EXT4-FC-007 -> S7 (`j_tail == 0`: no recovery, area unread)
+EXT4-FC-038 -> S13#3, S14 (fs compat flag only turns `JOURNAL_FAST_COMMIT` on; reader unaffected otherwise)
+EXT4-FC-038 -> S6#7, S14
+EXT4-FC-038 -> S14 (same code for a device journal), S5
+EXT4-FC-076 -> S6#7, S14, S13#3 (0 means 256)
+EXT4-FC-038 -> S14 (`j_last = s_maxlen - N`; block `s_maxlen - N` unused; N-1 usable; `j_fc_last` is past the end)
+EXT4-FC-038 -> S14 gate, S8 end, S15
+a removed case -> S7 (`j_tail == 0`: no recovery, area unread)
 EXT4-FC-008 -> S14 gate (replay does not need the fs flag; `fc_debug_force` is debug-config only)
 EXT4-FC-009 -> S15 driver loop (`jread(s_maxlen)` -EFSCORRUPTED), S7; also on the wipe path
-EXT4-FC-010 -> S15 HEAD (`fc_len == 8`, features must be 0)
+EXT4-FC-038 -> S15 HEAD (`fc_len == 8`, features must be 0)
 EXT4-FC-011 -> S15 (no HEAD needed after block 0; CRC restarts after each TAIL)
-EXT4-FC-012 -> S15 TAIL (CRC over tags up to and including `fc_tid`; `fc_len >= 8`)
+EXT4-FC-038 -> S15 TAIL (CRC over tags up to and including `fc_tid`; `fc_len >= 8`)
 EXT4-FC-013 -> S15 loop condition (`cur <= end-4`; tail bytes 1-3 skipped)
 EXT4-FC-014 -> S15 HEAD (stale tid: STOP, no error, kernel); note: nonzero `fc_features` or `fc_len != 8` on a stale HEAD errors first
-EXT4-FC-015 -> S15 (PAD any length counted into CRC)
+EXT4-FC-040 -> S15 (PAD any length counted into CRC)
 EXT4-FC-016 -> S15 (PAD length 0 valid; loop bound 4 bytes)
 EXT4-FC-017 -> S15 loop condition
-EXT4-FC-018 -> S15 length 16, S16 ADD_RANGE
-EXT4-FC-019 -> S16 ADD_RANGE (unwritten flag from `ee_len > 32768`)
+EXT4-FC-063 -> S15 length 16, S16 ADD_RANGE
+EXT4-FC-077 -> S16 ADD_RANGE (unwritten flag from `ee_len > 32768`)
 EXT4-FC-020 -> S16 ADD_RANGE (`ee_len` 32768 = written 32768)
-EXT4-FC-021 -> S16 ADD_RANGE
+EXT4-FC-066 -> S16 ADD_RANGE
 EXT4-FC-022 -> S15 length 12, S16 DEL_RANGE
-EXT4-FC-023 -> S15 INODE length, S16 INODE (`i_block` not copied for extent inodes)
+EXT4-FC-038 -> S15 INODE length, S16 INODE (`i_block` not copied for extent inodes)
 EXT4-FC-024 -> S15 INODE (`len-4 >= 128`), S16 INODE
-EXT4-FC-025 -> S16 INODE (INLINE_DATA: `i_block` copied; whole tag bytes copied)
+EXT4-FC-070 -> S16 INODE (INLINE_DATA: `i_block` copied; whole tag bytes copied)
 EXT4-FC-026 -> S16 INODE (bytes past `128+extra` left as on disk)
 EXT4-FC-027 -> S16 INODE; note: `i_links_count == 0` makes the re-read `ext4_iget` fail -ESTALE -> -EFSCORRUPTED, recovery aborts (traced fast_commit.c:1992-1998, inode.c:5449-5460)
-EXT4-FC-028 -> S16 CREAT (after INODE; `mark_inode_used`, link, `set_nlink(1)`)
+EXT4-FC-038 -> S16 CREAT (after INODE; `mark_inode_used`, link, `set_nlink(1)`)
 EXT4-FC-029 -> S16 CREAT (`ext4_init_new_dir`; parent iget failure skips)
-EXT4-FC-030 -> S16 CREAT (any type is linked; only dir special-cased)
-EXT4-FC-031 -> S16 LINK
-EXT4-FC-032 -> S16 UNLINK (-ENOENT ignored)
+EXT4-FC-029 -> S16 CREAT (any type is linked; only dir special-cased)
+EXT4-FC-033 -> S16 LINK
+EXT4-FC-033 -> S16 UNLINK (-ENOENT ignored)
 EXT4-FC-033 -> S16 (tags applied in order)
-EXT4-FC-034 -> S15 name length 1
+EXT4-FC-033 -> S15 name length 1
 EXT4-FC-035 -> S15 name length 255 (`<= EXT4_NAME_LEN`)
-EXT4-FC-036 -> S16 (order of application)
-EXT4-FC-037 -> S15 first block
+EXT4-FC-063 -> S16 (order of application)
+EXT4-FC-074 -> S15 first block
 EXT4-FC-038 -> S7, S14, S15, S16
 EXT4-FC-039 -> S15 TAIL (STOP when an earlier TAIL was valid), S16 (only `num_tags` tags replayed)
 EXT4-FC-040 -> S15 (CRC runs across blocks)
 EXT4-FC-041 -> S15; note: zero tag with `num_tags == 0` -> -ECANCELED -> recovery fails -> refuse-mount (traced fast_commit.c:2553-2555)
 EXT4-FC-042 -> S14 (bit absent: not scanned), S13#3
-EXT4-FC-043 -> S14 (no ratio test), S6#7
-EXT4-FC-044 -> S6#7 (`s_maxlen - 1024 < N` false at equality), S13#3 (`j_last - N < 1024` false at equality)
-EXT4-FC-045 -> S13#3 (`-ENOSPC` when `s_maxlen - 256 < 1024`), S14
+EXT4-FC-038 -> S14 (no ratio test), S6#7
+EXT4-FC-038 -> S6#7 (`s_maxlen - 1024 < N` false at equality), S13#3 (`j_last - N < 1024` false at equality)
+a removed case -> S13#3 (`-ENOSPC` when `s_maxlen - 256 < 1024`), S14
 EXT4-FC-046 -> S8#3, S11 (kernel wraps at `j_last`; e2fsck not covered)
 EXT4-FC-047 -> S16 CREAT/LINK (raw bytes; no UTF-8 test unless strict casefold dir)
 EXT4-FC-048 -> S16 UNLINK/CREAT/LINK (casefold: `ext4_match` `generic_ci_match`; `CONFIG_UNICODE`)
-EXT4-FC-049 -> S6#7, S14
+EXT4-FC-042 -> S6#7, S14
 EXT4-FC-050 -> S16 ADD_RANGE (`ext4_ext_pblock`, no range test)
-EXT4-FC-051 -> S16 INODE (recompute requires metadata_csum and `s_creator_os == Linux`)
-EXT4-FC-052 -> S15 (no jbd2 csum on fc blocks)
+EXT4-FC-071 -> S16 INODE (recompute requires metadata_csum and `s_creator_os == Linux`)
+EXT4-FC-038 -> S15 (no jbd2 csum on fc blocks)
 EXT4-FC-053 -> S16 idempotence
-EXT4-FC-054 -> S15 (first tag not HEAD: silent STOP; HEAD stale tid: STOP; unknown features or `fc_len != 8`: error)
-EXT4-FC-055 -> S16 ADD_RANGE
+EXT4-FC-014 -> S15 (first tag not HEAD: silent STOP; HEAD stale tid: STOP; unknown features or `fc_len != 8`: error)
+EXT4-FC-063 -> S16 ADD_RANGE
 EXT4-FC-056 -> S15 TAIL (-EFSBADCRC / STOP), S7
-EXT4-FC-057 -> S16 INODE (without metadata_csum nothing recomputed)
+EXT4-CSUM-001 -> S16 INODE (without metadata_csum nothing recomputed)
 EXT4-FC-058 -> S16 ADD_RANGE (`len 0`), S15
-EXT4-FC-059 -> S16 DEL_RANGE (`lblk 0` removes all extents; `lblk > 0` see table)
+a removed case -> S16 DEL_RANGE (`lblk 0` removes all extents; `lblk > 0` see table)
 EXT4-FC-060 -> S15 HEAD at any offset
-EXT4-FC-061 -> S16 ADD_RANGE (iget error returns 0)
+EXT4-FC-067 -> S16 ADD_RANGE (iget error returns 0)
 EXT4-FC-062 -> S15 (no jbd2 csum), S13#2
 EXT4-FC-063 -> S16 ADD_RANGE (remap, old blocks freed)
 EXT4-FC-064 -> S16 UNLINK (encrypted parent without key; names under 12 base64 chars always -ENOENT; others not traced, `unobserved`)
@@ -407,141 +407,141 @@ EXT4-FC-065 -> S16 CREAT/LINK (encrypted parent: -ENOKEY from `fscrypt_setup_fil
 
 ### JOURNAL records
 EXT4-JOURNAL-001 -> S4 (mapping follows i_flags), S6
-EXT4-JOURNAL-002 -> S4
+EXT4-JOURNAL-039 -> S4
 EXT4-JOURNAL-003 -> S19 (never read)
 EXT4-JOURNAL-004 -> S2 (no-journal branch)
-EXT4-JOURNAL-005 -> S5 (sb at block `1024/bs`, journal sb `+1`)
+EXT4-JOURNAL-117 -> S5 (sb at block `1024/bs`, journal sb `+1`)
 EXT4-JOURNAL-006 -> S5
 EXT4-JOURNAL-007 -> S5, S3#3, S19
-EXT4-JOURNAL-008 -> S5#8
+EXT4-JOURNAL-083 -> S5#8
 EXT4-JOURNAL-009 -> S6#5, S13#2-4 (V1: csum/fc/64bit feature sets fail; data mode depends on `data=`/`s_default_mount_opts`)
 EXT4-JOURNAL-010 -> S6, S12, S13 (revoke bit set at first runtime revoke, not at mount; 64bit and csum at mount)
-EXT4-JOURNAL-011 -> S10
-EXT4-JOURNAL-012 -> S6 (tag size), S11
+EXT4-JOURNAL-032 -> S10
+EXT4-JOURNAL-019 -> S6 (tag size), S11
 EXT4-JOURNAL-013 -> S13#1, S6 (tag size)
 EXT4-JOURNAL-014 -> S8#8, S9#2
-EXT4-JOURNAL-015 -> S9#5
+EXT4-JOURNAL-036 -> S9#5
 EXT4-JOURNAL-016 -> S6 (tag 10/14 bytes), S9, S11
 EXT4-JOURNAL-017 -> S6, S9, S11
 EXT4-JOURNAL-018 -> S6 tag size, S11 walk
 EXT4-JOURNAL-019 -> S6 tag size, S11
-EXT4-JOURNAL-020 -> S6 tag size, S11
-EXT4-JOURNAL-021 -> S6 tag size, S11
+EXT4-JOURNAL-121 -> S6 tag size, S11
+EXT4-JOURNAL-016 -> S6 tag size, S11
 EXT4-JOURNAL-022 -> S6 tag size, S11
-EXT4-JOURNAL-023 -> S6 tag size, S11
-EXT4-JOURNAL-024 -> S11 walk (+16 after a tag without SAME_UUID)
+EXT4-JOURNAL-017 -> S6 tag size, S11
+EXT4-JOURNAL-018 -> S11 walk (+16 after a tag without SAME_UUID)
 EXT4-JOURNAL-025 -> S8#8-9, S11
 EXT4-JOURNAL-026 -> S8#9, S11 (tags to block end)
 EXT4-JOURNAL-027 -> S11 (ESCAPE)
-EXT4-JOURNAL-028 -> S10
+EXT4-JOURNAL-102 -> S10
 EXT4-JOURNAL-029 -> S10
-EXT4-JOURNAL-030 -> S10, S8#10
+EXT4-JOURNAL-032 -> S10, S8#10
 EXT4-JOURNAL-031 -> S10
 EXT4-JOURNAL-032 -> S10 (`tid_gt` rule), S11
 EXT4-JOURNAL-033 -> S10, S11
-EXT4-JOURNAL-034 -> S8 (commit counts; `next_commit_ID++`)
-EXT4-JOURNAL-035 -> S9#3 (no checksum feature: accepted)
+EXT4-JOURNAL-112 -> S8 (commit counts; `next_commit_ID++`)
+EXT4-JOURNAL-018 -> S9#3 (no checksum feature: accepted)
 EXT4-JOURNAL-036 -> S9#5 (async: scan continues, `end_transaction` stops replay; non-async: `j_failed_commit`)
-EXT4-JOURNAL-037 -> S12 (`j_head == 0` -> `s_first`)
-EXT4-JOURNAL-038 -> S12 (`s_head`)
+a removed case -> S12 (`j_head == 0` -> `s_first`)
+a removed case -> S12 (`s_head`)
 EXT4-JOURNAL-039 -> S7, S11
 EXT4-JOURNAL-040 -> S8, S11
 EXT4-JOURNAL-041 -> S8#4-6 (silent end, no replay of the transaction without commit)
 EXT4-JOURNAL-042 -> S8#3, S11 (wrap at `j_last`)
 EXT4-JOURNAL-043 -> S7 (`s_start == 0`: flag only left for `setup_super`/`mark_recovery_complete`)
-EXT4-JOURNAL-044 -> S12 (`s_errno`)
+EXT4-JOURNAL-119 -> S12 (`s_errno`)
 EXT4-JOURNAL-045 -> S8#1, S10 (modulo compare for replay end and revoke; scan equality)
-EXT4-JOURNAL-046 -> S8#4-5
-EXT4-JOURNAL-047 -> S6#7, S6 journal_reset (1024 passes)
-EXT4-JOURNAL-048 -> S19 (no upper bound), S4
+EXT4-JOURNAL-079 -> S8#4-5
+EXT4-JOURNAL-039 -> S6#7, S6 journal_reset (1024 passes)
+EXT4-JOURNAL-051 -> S19 (no upper bound), S4
 EXT4-JOURNAL-073 -> S11
-EXT4-JOURNAL-074 -> S3#8, S11
+EXT4-JOURNAL-111 -> S3#8, S11
 EXT4-JOURNAL-075 -> S9#2
 EXT4-JOURNAL-076 -> S9#4
-EXT4-JOURNAL-077 -> S9#5, S12
+EXT4-JOURNAL-036 -> S9#5, S12
 EXT4-JOURNAL-078 -> S9#1b/#5
 EXT4-JOURNAL-079 -> S8#5
 EXT4-JOURNAL-080 -> S8 `done`, S12
-EXT4-JOURNAL-081 -> S2, S19
-EXT4-JOURNAL-082 -> S4 (zero inode 8: iget "special inode unallocated" -> "no journal found" -EFSCORRUPTED)
+EXT4-JOURNAL-004 -> S2, S19
+a removed case -> S4 (zero inode 8: iget "special inode unallocated" -> "no journal found" -EFSCORRUPTED)
 EXT4-JOURNAL-083 -> S5#8
 EXT4-JOURNAL-084 -> S10
 EXT4-JOURNAL-086 -> S11, S19
-EXT4-JOURNAL-087 -> S4 (block map via `ext4_map_blocks`; `ext4_ind_map_blocks` not read: `unobserved` for the indirect levels)
-EXT4-JOURNAL-088 -> S4, S6 (`j_total_len = s_maxlen`)
-EXT4-JOURNAL-089 -> S6 (size from `s_maxlen`)
-EXT4-JOURNAL-090 -> S7 (clean: no block read)
-EXT4-JOURNAL-091 -> S12 (`s_errno`)
-EXT4-JOURNAL-092 -> S4 (`ext4_ind_map_blocks`, `unobserved`)
-EXT4-JOURNAL-093 -> S4 (depth <= 5 accepted; deeper -EFSCORRUPTED)
+EXT4-JOURNAL-001 -> S4 (block map via `ext4_map_blocks`; `ext4_ind_map_blocks` not read: `unobserved` for the indirect levels)
+EXT4-JOURNAL-010 -> S4, S6 (`j_total_len = s_maxlen`)
+EXT4-JOURNAL-010 -> S6 (size from `s_maxlen`)
+a removed case -> S7 (clean: no block read)
+EXT4-JOURNAL-119 -> S12 (`s_errno`)
+EXT4-JOURNAL-001 -> S4 (`ext4_ind_map_blocks`, `unobserved`)
+EXT4-EXTENTS-009 -> S4 (depth <= 5 accepted; deeper -EFSCORRUPTED)
 EXT4-JOURNAL-094 -> S4 (bmap ignores unwritten)
-EXT4-JOURNAL-049 -> S4, S19 (`large_file` not read)
-EXT4-JOURNAL-050 -> S4, S19
+EXT4-JOURNAL-051 -> S4, S19 (`large_file` not read)
+EXT4-JOURNAL-051 -> S4, S19
 EXT4-JOURNAL-051 -> S4 (`i_size_high`), S19
-EXT4-JOURNAL-052 -> not covered (v7.3 has no journal creation at mount: grep `create_journal`: none; past driver not read)
-EXT4-JOURNAL-095 -> S13#1
-EXT4-JOURNAL-096 -> S13#2
-EXT4-JOURNAL-097 -> S5#8
-EXT4-JOURNAL-098 -> S13#3 (fc default on with the fs flag; V1 fails `set_features`)
-EXT4-JOURNAL-053 -> S4
+EXT4-JOURNAL-109 -> not covered (v7.3 has no journal creation at mount: grep `create_journal`: none; past driver not read)
+EXT4-JOURNAL-009 -> S13#1
+EXT4-JOURNAL-009 -> S13#2
+EXT4-JOURNAL-083 -> S5#8
+EXT4-JOURNAL-009 -> S13#3 (fc default on with the fs flag; V1 fails `set_features`)
+EXT4-CONVERT-001 -> S4
 EXT4-JOURNAL-099 -> S19
-EXT4-JOURNAL-100 -> S19, S6#3
-EXT4-JOURNAL-054 -> S8#6, S10 (block types handled whatever their position)
-EXT4-JOURNAL-055 -> S11, S19
-EXT4-JOURNAL-056 -> S9, S19
+EXT4-JOURNAL-007 -> S19, S6#3
+EXT4-JOURNAL-112 -> S8#6, S10 (block types handled whatever their position)
+EXT4-JOURNAL-086 -> S11, S19
+a removed case -> S9, S19
 EXT4-JOURNAL-057 -> S10 (`r_count` bounds)
-EXT4-JOURNAL-058 -> S8#9, S11
-EXT4-JOURNAL-059 -> S8, S9
-EXT4-JOURNAL-060 -> S8#4
-EXT4-JOURNAL-061 -> S8#5
-EXT4-JOURNAL-062 -> S11
-EXT4-JOURNAL-063 -> S10
-EXT4-JOURNAL-101 -> S12 (`journal_reset` head check; fast-commit area accepted)
-EXT4-JOURNAL-064 -> S5#4
-EXT4-JOURNAL-065 -> S5#8, S19 (`s_users[0]` not compared)
-EXT4-JOURNAL-066 -> S5#8 (no kernel code ever sets `s_nr_users`)
-EXT4-JOURNAL-067 -> S19, S4
+EXT4-JOURNAL-026 -> S8#9, S11
+a removed case -> S8, S9
+a removed case -> S8#4
+EXT4-JOURNAL-113 -> S8#5
+EXT4-JOURNAL-040 -> S11
+EXT4-JOURNAL-112 -> S10
+EXT4-JOURNAL-099 -> S12 (`journal_reset` head check; fast-commit area accepted)
+EXT4-CSUM-008 -> S5#4
+EXT4-JOURNAL-007 -> S5#8, S19 (`s_users[0]` not compared)
+EXT4-JOURNAL-006 -> S5#8 (no kernel code ever sets `s_nr_users`)
+EXT4-JOURNAL-109 -> S19, S4
 EXT4-JOURNAL-068 -> S4
-EXT4-JOURNAL-069 -> S6 (`j_total_len = s_maxlen`)
-EXT4-JOURNAL-070 -> S4 overhead note
+a removed case -> S6 (`j_total_len = s_maxlen`)
+EXT4-BIGALLOC-001 -> S4 overhead note
 EXT4-JOURNAL-071 -> S4 (64-bit `m_pblk`)
 EXT4-JOURNAL-072 -> S6#6
 
 ### ORPHAN records
 EXT4-ORPHAN-001 -> S18#6 (no directory scan; reaches inode through the chain)
-EXT4-ORPHAN-002 -> S18#6
+EXT4-ORPHAN-001 -> S18#6
 EXT4-ORPHAN-003 -> S18#6 (nlink > 0: `ext4_truncate`)
-EXT4-ORPHAN-004 -> S18#6
-EXT4-ORPHAN-005 -> S18#6 (fast symlink path; slow symlink `ext4_ext_check_inode` `unobserved`)
-EXT4-ORPHAN-006 -> S18#6-7 (list first, file second)
-EXT4-ORPHAN-007 -> S17#1, S19
-EXT4-ORPHAN-008 -> S17#4, S4 (block map read by `ext4_bread`)
-EXT4-ORPHAN-009 -> S17#5-7
-EXT4-ORPHAN-010 -> S17#6
-EXT4-ORPHAN-011 -> S17#6 (not read without metadata_csum)
-EXT4-ORPHAN-012 -> S17
-EXT4-ORPHAN-013 -> S17#2
+EXT4-ORPHAN-035 -> S18#6
+EXT4-ORPHAN-001 -> S18#6 (fast symlink path; slow symlink `ext4_ext_check_inode` `unobserved`)
+EXT4-ORPHAN-014 -> S18#6-7 (list first, file second)
+EXT4-ORPHAN-014 -> S17#1, S19
+EXT4-ORPHAN-014 -> S17#4, S4 (block map read by `ext4_bread`)
+EXT4-ORPHAN-014 -> S17#5-7
+EXT4-ORPHAN-014 -> S17#6
+EXT4-ORPHAN-014 -> S17#6 (not read without metadata_csum)
+EXT4-ORPHAN-014 -> S17
+EXT4-ORPHAN-014 -> S17#2
 EXT4-ORPHAN-014 -> S18#7
-EXT4-ORPHAN-015 -> S18 end (rw mount does not clear the flag; ro mount and unmount do)
-EXT4-ORPHAN-016 -> S18#7
-EXT4-ORPHAN-017 -> S17 (loads without journal), S18#8
-EXT4-ORPHAN-029 -> S18#7
-EXT4-ORPHAN-030 -> S17#2 (tiers above 512 blocks refuse)
-EXT4-ORPHAN-031 -> S17#2
-EXT4-ORPHAN-032 -> S17#2
-EXT4-ORPHAN-033 -> S17#4
-EXT4-ORPHAN-034 -> S17#4
-EXT4-ORPHAN-018 -> S17#6, S1 (mount fails after recovery)
-EXT4-ORPHAN-019 -> S17#6
-EXT4-ORPHAN-020 -> S18#4, S18 end (ro mount refuse; rw mount leaves entries)
-EXT4-ORPHAN-021 -> S18#1
-EXT4-ORPHAN-022 -> S18#6, S18#8, S2
-EXT4-ORPHAN-023 -> S17#7, S18#1
-EXT4-ORPHAN-024 -> S17#2
-EXT4-ORPHAN-025 -> S17#3, S18
-EXT4-ORPHAN-026 -> S18#6 reaches `iput`; `ext4_evict_inode` xattr release not read: not covered
-EXT4-ORPHAN-027 -> S18#6; deletion path (`ext4_evict_inode`) not read: not covered
-EXT4-ORPHAN-028 -> S17#4 (reads logical blocks)
+EXT4-ORPHAN-014 -> S18 end (rw mount does not clear the flag; ro mount and unmount do)
+EXT4-ORPHAN-014 -> S18#7
+EXT4-ORPHAN-014 -> S17 (loads without journal), S18#8
+EXT4-ORPHAN-014 -> S18#7
+EXT4-ORPHAN-014 -> S17#2 (tiers above 512 blocks refuse)
+EXT4-ORPHAN-014 -> S17#2
+EXT4-ORPHAN-014 -> S17#2
+EXT4-ORPHAN-014 -> S17#4
+EXT4-ORPHAN-014 -> S17#4
+EXT4-ORPHAN-014 -> S17#6, S1 (mount fails after recovery)
+EXT4-ORPHAN-014 -> S17#6
+EXT4-ORPHAN-014 -> S18#4, S18 end (ro mount refuse; rw mount leaves entries)
+a removed case -> S18#1
+EXT4-ORPHAN-001 -> S18#6, S18#8, S2
+EXT4-ORPHAN-014 -> S17#7, S18#1
+EXT4-ORPHAN-014 -> S17#2
+EXT4-ORPHAN-014 -> S17#3, S18
+EXT4-ORPHAN-001 -> S18#6 reaches `iput`; `ext4_evict_inode` xattr release not read: not covered
+EXT4-ORPHAN-001 -> S18#6; deletion path (`ext4_evict_inode`) not read: not covered
+EXT4-ORPHAN-014 -> S17#4 (reads logical blocks)
 
 ### Invariant records
 EXT4-INV-FASTCOMMIT-001 -> S15 TAIL (no earlier valid TAIL: -EFSBADCRC refuse-mount; earlier valid TAIL: STOP, not-detected), S7

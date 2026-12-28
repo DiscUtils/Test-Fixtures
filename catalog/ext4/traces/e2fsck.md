@@ -9,16 +9,16 @@ Inputs read: `.corpus-work/ext4/trace-pilot/inputs-e2fsck.jsonl` (18 lines, all 
 
 | record | e2fsck operation | section |
 |---|---|---|
-| EXT4-EXTENTS-016 | `-f -E bmap2extent` (extent rebuild, split at 32768) | 4, 5 |
+| EXT4-EXTENTS-015 | `-f -E bmap2extent` (extent rebuild, split at 32768) | 4, 5 |
 | EXT4-QUOTA-001 | hide a visible quota inode (inode to 3 / 4) | 3.2 |
-| EXT4-QUOTA-003, -017 | rewrite of an existing project quota file | 3.3, 3.5, 3.6 |
-| EXT4-QUOTA-007, -009 | quota file rewrite with / without `extent` | 3.4, 3.5 |
-| EXT4-QUOTA-015, -019 | usage computation (what is charged) | 3.7 |
-| EXT4-QUOTA-017 | quota with `orphan_file` | 3.7, 3.9 |
-| EXT4-QUOTA-019, -022, -024, -025, -027, -034 | quota file layout e2fsck writes | 3.5, 3.6 |
-| EXT4-QUOTA-027 | limits and grace timers on rewrite | 3.8 |
-| EXT4-QUOTA-036 | crash inside `move_quota_inode` | 3.2 |
-| EXT4-QUOTA-043 | `-f`, EA inode charging, rewrite on difference | 2, 3.7, 3.4 |
+| EXT4-QUOTA-001, -017 | rewrite of an existing project quota file | 3.3, 3.5, 3.6 |
+| EXT4-QUOTA-001, -009 | quota file rewrite with / without `extent` | 3.4, 3.5 |
+| a removed case, -019 | usage computation (what is charged) | 3.7 |
+| a removed case | quota with `orphan_file` | 3.7, 3.9 |
+| a removed case, -022, -024, -025, -027, -034 | quota file layout e2fsck writes | 3.5, 3.6 |
+| a removed case | limits and grace timers on rewrite | 3.8 |
+| a removed case | crash inside `move_quota_inode` | 3.2 |
+| a removed case | `-f`, EA inode charging, rewrite on difference | 2, 3.7, 3.4 |
 | `-f`, no option, `-y/-p/-n` | invocation, skip, answers | 1 |
 
 ## 1. Invocation of e2fsck (applies to every record)
@@ -48,10 +48,10 @@ Default: quota feature at open decides `qctx`; no other default is taken from `m
 Writes when the run changes nothing: only the superblock fields of the final-state row (above). The block bitmaps/inode tables are untouched. A build that
 needs "e2fsck did not change X" must still expect `s_lastcheck`, `s_mnt_count`, `s_state` and the superblock/group-descriptor checksums to change. traced.
 
-## 2. `-f` (EXT4-QUOTA-043, and the options-less e2fsck runs)
+## 2. `-f` (a removed case, and the options-less e2fsck runs)
 
 `-f` alone has no code of its own besides `check_if_skip` (above). Everything below happens only because pass 1 and the end-of-run quota block run on every forced check. traced.
-For EXT4-QUOTA-043 see 3.7 (EA inode charging) and 3.4 (when the file is rewritten): the rewrite needs `needs_writeout` (usage differs from the file) AND an
+For a removed case see 3.7 (EA inode charging) and 3.4 (when the file is rewritten): the rewrite needs `needs_writeout` (usage differs from the file) AND an
 answer yes to `PR_6_UPDATE_QUOTAS`; with `-f` alone and no `-y/-p` the run asks (interactive).
 
 ## 3. Quota
@@ -91,7 +91,7 @@ Guards (`quota.c:79-96`):
 4. `ext2fs_write_new_inode(to)`: unconditionally overwrites inode 3 or 4 (no check that it is free or cleared); sets `i_extra_isize = 32` (large inodes),
    `i_crtime = now`, fills zero atime/ctime/mtime with now (`ext2fs/inode.c:1038-1074`).
 5. `ext2fs_unlink(ROOT, "aquota.user" | "aquota.group", from)`. Name built by `quota_get_qf_name(type, QFMT_VFS_V1)` = `"aquota" "." "user"|"group"` (`support/quotaio.c:71-79`, `28-34`).
-   A failure here returns the error AFTER step 4: that is the crash/error state of EXT4-QUOTA-036 (inode 3/4 written, old inode and root entry still there, superblock unchanged).
+   A failure here returns the error AFTER step 4: that is the crash/error state of a removed case (inode 3/4 written, old inode and root entry still there, superblock unchanged).
 6. `ext2fs_inode_alloc_stats(from, -1)`; old inode zeroed (`memset` + `ext2fs_write_inode`). Blocks of the file are not freed and not copied: they stay referenced by `i_block` of the new inode.
 7. back in the caller: `*quota_sb_inump = to`, `ext2fs_mark_super_dirty`.
 
@@ -101,7 +101,7 @@ the inode link counts are repaired in later passes if needed. Inodes 3/4 and the
 Preconditions a build must create (not made by mke2fs 1.47.4, see 3.5): a superblock `s_usr_quota_inum` (or group) that is non-zero and not 3 (4), pointing at a regular inode with the file, and a root entry `aquota.user` (`aquota.group`) linking it. `mke2fs -O quota` here writes 3 and 4
 (`support/quotaio.c:323` takes `quota_type2inum`), so plain `mke2fs -t ext4 -O quota` followed by e2fsck gives hide = no-op. EXT4-QUOTA-001's `how` as written produces no move. unobserved for the old-tool route (needs tune2fs 1.42.x, outside the sources).
 
-### 3.3 Validation of the quota inode numbers and of the inodes (EXT4-QUOTA-003, -017, -001)
+### 3.3 Validation of the quota inode numbers and of the inodes (EXT4-QUOTA-001, -017, -001)
 
 `e2fsck_validate_quota_inodes` (`quota.c:100-127`, called at `super.c:1361`): for each type, if `s_*_quota_inum` is non-zero and is one of
 bad(1), root(2), boot loader(5), undel dir(6), resize(7), journal(8), exclude(9), replica(10) or `> s_inodes_count`, and `PR_0_INVALID_QUOTA_INO` is answered yes
@@ -121,7 +121,7 @@ e2fsck never creates a quota inode: with `s_*_quota_inum == 0` no dict exists (`
 and `quota_file_create`'s branch that allocates a project inode (`support/quotaio.c:324-330`) is unreachable from e2fsck (`quota_write_inode` skips types without dict, `support/mkquota.c:195-197`). That
 matches the record text "does not create the inode". traced.
 
-### 3.4 When e2fsck rewrites a quota file (EXT4-QUOTA-007, -009, -016, -7062)
+### 3.4 When e2fsck rewrites a quota file (EXT4-QUOTA-001, -009, -016, -7062)
 
 Two routes, both call `quota_write_inode(qctx, 1 << type)`:
 
@@ -179,17 +179,17 @@ Block numbers 2..5 are allocated in order of first use by `get_free_dqblk` (`quo
 `v2r1_disk_dqblk` (72 bytes, `quotaio_v2.h:54-67`): `dqb_id` le32 @0, `dqb_pad` le32 @4 (written 0 because `ddquot` is zeroed first, `quotaio_tree.c:333`), `ihardlimit` @8, `isoftlimit` @16, `curinodes` @24, `bhardlimit` @32 (1 KiB units), `bsoftlimit` @40, `curspace` @48 (bytes), `btime` @56, `itime` @64 (le64 each). Data block entries per block: `(1024-16)/72 = 14` (`quotaio_tree.c:45-49`). Header `dqdh_pad1/2` are 0 in a file e2fsck writes. traced.
 
 Free-entry list when filling: a new data block becomes `dqi_free_entry`; when the 14th entry goes in (`entries + 1 >= 14`, `quotaio_tree.c:227-229`) the block is removed from the list (`dqi_free_entry` = its `next_free` = 0, `next_free = prev_free = 0` written into the block). The 15th id makes a second data block (`dqi_free_entry` = new block, `dqdh_entries` 1). Placement inside a data block is first free slot, by insertion order = ascending id, not by tree path. So:
-- 1 id (typical, id 0 = root, lost+found): one data block, `dqdh_entries = 1`, `dqi_free_entry = 5` (partly filled block, EXT4-QUOTA-023 usual state). traced.
-- 14 ids (EXT4-QUOTA-021): one full data block 14 x 72 + 16 = 1024 bytes, `dqi_free_entry = 0`; tree blocks depend on the ids' prefixes. traced.
-- 15 ids (EXT4-QUOTA-022): two data blocks; `dqi_free_entry` names the second. traced.
+- 1 id (typical, id 0 = root, lost+found): one data block, `dqdh_entries = 1`, `dqi_free_entry = 5` (partly filled block, a removed case usual state). traced.
+- 14 ids (a removed case): one full data block 14 x 72 + 16 = 1024 bytes, `dqi_free_entry = 0`; tree blocks depend on the ids' prefixes. traced.
+- 15 ids (a removed case): two data blocks; `dqi_free_entry` names the second. traced.
 - ids that share no prefix each need up to 3 more tree blocks (e.g. an id above 2^24 starts a second branch at the root). The record's "dqi_blocks 6" holds only for ids that share the whole path with id 0 (all ids below 256 share the path). traced.
-- deleting entries (free-entry reinsert at `quotaio_tree.c:354-393`) is only exercised if `v2_commit_dquot` deletes a zero entry that already has `dqb_off` (never in the rewrite flow: `dqb_off == 0`). The "partly filled block with zeroed slots" and "block one entry short re-inserted" variants of EXT4-QUOTA-023 cannot be made by e2fsck's rewrite. traced.
+- deleting entries (free-entry reinsert at `quotaio_tree.c:354-393`) is only exercised if `v2_commit_dquot` deletes a zero entry that already has `dqb_off` (never in the rewrite flow: `dqb_off == 0`). The "partly filled block with zeroed slots" and "block one entry short re-inserted" variants of a removed case cannot be made by e2fsck's rewrite. traced.
 
 File length per fs block size (`i_size` 6144 for one id; the same tree blocks are packed into fs blocks):
 
 | fs block size | allocated fs blocks for the 6 tree blocks (one id) | `i_blocks` (512-byte units) | note |
 |---|---|---|---|
-| 1024 | 6 | 12 | one tree block per fs block (EXT4-QUOTA-029) |
+| 1024 | 6 | 12 | one tree block per fs block (a removed case) |
 | 2048 | 3 (blocks 0-1, 2-3, 4-5) | 12 | |
 | 4096 | 2 (blocks 0-3, 4-5), i_size 6144 not a multiple of 4096 | 16 | |
 | 65536 | 1 | 128 | 64 tree blocks per fs block, i_size 6144 |
@@ -200,43 +200,43 @@ Reading side checks of the file e2fsck opens (a file failing them is rewritten, 
 - `v2_check_file` (`quotaio_v2.c:212-233`): fails when the header cannot be read, or when `be32(magic) == expected magic` (wrong endianness), or when `version` is neither 0 nor 1. **The little-endian magic is not compared with the type's magic**: a file with the wrong-type magic passes.
 - `v2_init_io` (`quotaio_v2.c:238-293`): version 0 (48-byte entries) and 1 (72-byte) are accepted. Fails (`EIO`) if `file size > 2^31`, or `dqi_blocks > ceil(size/1024)`, or `dqi_free_blk >= dqi_blocks`, or `dqi_free_entry >= dqi_blocks`. A zero-entry freshly created file (32 bytes, `dqi_blocks = 2`) would fail the second test: the files e2fsck reads always hold at least the entries of root and lost+found (id 0). traced.
 - `qtree_scan_dquots` (`quotaio_tree.c:659-687`) fails on any tree reference `>= dqi_blocks`.
-- A version-0 file that is consistent is left as is; one that is rewritten becomes version 1 (`v2_new_io` always R1). EXT4-QUOTA-021 variant "21 entries of 48 bytes" is therefore not made by e2fsck. traced.
+- A version-0 file that is consistent is left as is; one that is rewritten becomes version 1 (`v2_new_io` always R1). a removed case variant "21 entries of 48 bytes" is therefore not made by e2fsck. traced.
 
-### 3.6 Project quota (EXT4-QUOTA-003, -017, -019)
+### 3.6 Project quota (EXT4-QUOTA-001, -017, -019)
 
 - Context: the project dict exists only if `s_prj_quota_inum != 0` at `quota_init_context` (`mkquota.c:315-317`). Not driven by the `project` feature bit.
 - Charging: `quota_data_add/sub/inodes` skip the project type when `EXT2_INODE_SIZE(sb) <= 128` (`project_quota_valid`, `mkquota.c:255-258`, `404-405`, `433-434`, `461-462`). So `-I 128` volumes with a project inode never get project usage (and with the dict empty, `quota_compare_and_update` sees "missing entries"). `-I 256` in the records is consistent.
-- Project id of an inode: `get_qid` returns `i_projid` only when `128 + i_extra_isize` covers `i_projid` (`ext2fs_inode_includes(inode_size, i_projid)`), else 0 (`mkquota.c:269-273`). Inodes with `i_extra_isize < 32` (offset of `i_projid` is at 128 + 28..32, so `i_extra_isize >= 32` is needed) are charged to project id 0 (EXT4-QUOTA-018). The pointed code takes `i_extra_isize` straight from the inode with no validation here; pass 1 `check_inode_extra_space` may have already repaired a wrong `i_extra_isize` (`pass1.c:1967`). traced; the exact `i_projid` offset not followed here (struct `ext2_inode_large`, assumed).
+- Project id of an inode: `get_qid` returns `i_projid` only when `128 + i_extra_isize` covers `i_projid` (`ext2fs_inode_includes(inode_size, i_projid)`), else 0 (`mkquota.c:269-273`). Inodes with `i_extra_isize < 32` (offset of `i_projid` is at 128 + 28..32, so `i_extra_isize >= 32` is needed) are charged to project id 0 (a removed case). The pointed code takes `i_extra_isize` straight from the inode with no validation here; pass 1 `check_inode_extra_space` may have already repaired a wrong `i_extra_isize` (`pass1.c:1967`). traced; the exact `i_projid` offset not followed here (struct `ext2_inode_large`, assumed).
 - The project quota inode is excluded from charging (`pass1.c:3598`, `mkquota.c:512`, `rehash.c:1105`, `pass2.c:1949`) and skipped in pass 4. Its own blocks are therefore not in any dquot. It is an ordinary inode number: written by `quota_file_create` using the number in the superblock, so the rewrite keeps the same number (`quotaio.c:323`) and resets its inode as in 3.5. traced.
 - e2fsck's mke2fs analogue creates the project inode inside `quota_write_inode` (`quotaio.c:324-330`) from `mke2fs` (`misc/mke2fs.c:3149-3167`, `3720-3721`); e2fsck cannot.
 
-### 3.7 What pass 1 charges (EXT4-QUOTA-015, -018, -019, -7062)
+### 3.7 What pass 1 charges (a removed case, -018, -019, -7062)
 
 Per inode, `check_blocks` end (`pass1.c:3598-3609`): charged only if ALL of
 - `ino != quota_type2inum(PRJQUOTA)` (the project inode),
-- `ino != s_orphan_file_inum` (orphan file, EXT4-QUOTA-017),
+- `ino != s_orphan_file_inum` (orphan file, a removed case),
 - `ino == EXT2_ROOT_INO || ino >= EXT2_FIRST_INODE(sb)` (so inodes 3-10, including 3 and 4 quota files, resize 7, journal 8 are never charged; inodes from `s_first_ino` up are; with a non-default `s_first_ino` the boundary moves),
 - `!(i_flags & EXT4_EA_INODE_FL)` (EA inodes are not charged themselves).
 Space: `pb.num_blocks * EXT2_CLUSTER_SIZE` bytes, where `num_blocks` (in clusters) counts data blocks, indirect blocks, extent tree blocks, the EA block (`pass1.c:3506-3510`, one fs block per referencing inode even when shared) and the EA-inode value space of this inode (`ea_ibody_quota->blocks`, `pass1.c:3483`; block EA: `pass1.c:2688-2701`). Inode count `+1` plus the number of EA inodes it references (`3605-3608`). It is computed from the walk, not from `i_blocks`, so a wrong stored `i_blocks` does not affect the charge (it is repaired later in `check_blocks`). traced.
 
 Per EA inode reference (`check_large_ea_inode`, `pass1.c:328-379`): referenced inode number must be in `[first_ino, inodes_count]`; `e_value_size` must be non-zero and equal the EA inode's `i_size`; the entry hash must match (or the legacy Lustre test: `i_mtime == referencing ino` and equal generation, charge 0) else `PR_1_ATTR_VALUE_*`/`PR_1_ATTR_HASH` fire and the reference is cleared. The charge is `size_to_quota_blocks(e_value_size)` = value size rounded up to a cluster (`pass1.c:316-322`), not the EA inode's `i_blocks`. If feature `ea_inode` is missing, `PR_1_EA_INODE_FEATURE` sets it (`pass1.c:556-559`, `2690-2694`). traced.
-EXT4-QUOTA-043: with "several referencing inodes sharing one EA inode" each referencing inode is charged the value size and +1 inode; the EA inode is not charged. A volume written by an ext4 driver that uses the same rule gives equal usage and e2fsck would not rewrite; the rewrite happens only for a volume with different usage (tune2fs `quota_compute_usage` route: `mkquota.c:472-524` counts every inode with `i_links_count != 0` from `s_first_ino` up by `i_blocks << 9`, the EA inode on its own ids, referencing inodes without the EA inode data). Note that route differs on two more points: it counts `i_links_count == 0` inodes as unused (e2fsck counts by used-map), and uses `i_blocks`. traced.
+a removed case: with "several referencing inodes sharing one EA inode" each referencing inode is charged the value size and +1 inode; the EA inode is not charged. A volume written by an ext4 driver that uses the same rule gives equal usage and e2fsck would not rewrite; the rewrite happens only for a volume with different usage (tune2fs `quota_compute_usage` route: `mkquota.c:472-524` counts every inode with `i_links_count != 0` from `s_first_ino` up by `i_blocks << 9`, the EA inode on its own ids, referencing inodes without the EA inode data). Note that route differs on two more points: it counts `i_links_count == 0` inodes as unused (e2fsck counts by used-map), and uses `i_blocks`. traced.
 
 Mount-state precondition recorded as `{"mount": "user_xattr"}` for 7062: e2fsck does not look at mount options. unobserved for the driver's side.
 
-### 3.8 Limits and timers on a rewrite (EXT4-QUOTA-027)
+### 3.8 Limits and timers on a rewrite (a removed case)
 
 - Limits (`dqb_isoftlimit`, `dqb_ihardlimit`, `dqb_bsoftlimit`, `dqb_bhardlimit`): copied from the old file into the dict by the compare scan (`mkquota.c:562-567`) and written back. Kept. But only if the rewrite comes from route A. On route B the limits come from `quota_read_all_dquots` with `QREAD_LIMITS` (`super.c:284`). Both kept. traced.
 - Timers (`dqb_btime`, `dqb_itime`): never read from the old file into the dict; recomputed on write by `update_grace_times` (`quotaio.c:84-106`, called at `mkquota.c:159`): if `bsoftlimit != 0` and `toqb(curspace) > bsoftlimit` then `btime = now + dqi_bgrace` (604800), else 0; same for inodes with `isoftlimit`/`curinodes`. A timer value in the file is replaced by `now + 604800` (over soft limit) or 0 (not over). The record's "grace timers set: ... nonzero absolute epoch seconds" survives only if the file is NOT rewritten, or equals `rewrite time + 604800`. traced.
-- Info-block grace periods: not read from the old file for the rewrite: always 604800 / 604800 after a rewrite (new_io), so a volume with other `dqi_bgrace/igrace` (set by quotactl) loses them when e2fsck rewrites it. traced (EXT4-QUOTA-019 variant 2 is consistent only for an unrewritten file).
+- Info-block grace periods: not read from the old file for the rewrite: always 604800 / 604800 after a rewrite (new_io), so a volume with other `dqi_bgrace/igrace` (set by quotactl) loses them when e2fsck rewrites it. traced (a removed case variant 2 is consistent only for an unrewritten file).
 - `dqb_pad` / `dqdh_pad*` / `dqi_flags`: written 0 (3.5) on a rewrite; a non-zero value survives only without rewrite. traced.
 - A setquota entry with limits and zero usage: kept (limits non-zero, the entry is not "all zero"). A usage-only entry stays. An entry with limits 0 and usage 0 vanishes (3.5). traced.
 
-### 3.9 Quota with `orphan_file` (EXT4-QUOTA-017) and with the journal inode
+### 3.9 Quota with `orphan_file` (a removed case) and with the journal inode
 
 Nothing in e2fsck's quota code depends on `orphan_file` except: the orphan file inode is not charged (`pass1.c:3599`, `mkquota.c:513`, `rehash.c:1106`), and `unix.c:374-376` forces a check when `orphan_present` is set. With `orphan_file` and a non-empty file, `release_orphan_inodes` (route B, 3.4) runs and rewrites every quota file. traced.
 
-## 4. Extent rebuild: `-E bmap2extent` and `fixes_only` (EXT4-EXTENTS-016)
+## 4. Extent rebuild: `-E bmap2extent` and `fixes_only` (EXT4-EXTENTS-015)
 
 ### 4.1 Option parsing and global effects
 
@@ -284,7 +284,7 @@ Rebuild frees indirect/extent-tree blocks and allocates new tree blocks: `quota_
 - the shape optimisation (no `bmap2extent`) asks `PR_1E_CAN_COLLAPSE_EXTENT_TREE`/`PR_1E_CAN_NARROW_EXTENT_TREE` (`PROMPT_OPTIMIZE`, flags `NO_OK|PREEN_NO|PREEN_OK|NOT_A_FIX`, `problem.c:1458-1465`): under `-p` the default is no (`PR_PREEN_NO`, `problem.c:2560-2563`), under `-y` yes, under `-n` not asked (`e2fsck_rebuild_extents_later` refuses under `-n`). So an optimisation rebuild needs `-y` or interactive; `bmap2extent` works under `-p` too.
 - "rebuild" decision rule when not converting (`e2fsck_should_rebuild_extents`, `extents.c:569-618`): rebuild when the tree can lose a level (`num_extents` of level i < `max_extents` of a shallower level j < i) or a level has more than one block's worth of free entry slots (`max_extents - num_extents > (blocksize - 12) / 12`), or `max_depth > 4` (`MAX_EXTENT_DEPTH_COUNT`: assumed 5, defined in `e2fsck.h`, not followed). A tree already minimal (inline, 4 extents or fewer, depth 0) is never rewritten. A file with depth 0 and 2 extents is not touched. traced.
 
-### 4.6 Does EXT4-EXTENTS-016 produce its form from the build in the record?
+### 4.6 Does EXT4-EXTENTS-015 produce its form from the build in the record?
 
 - Premise "run longer than the limit" exists only in memory: on disk an initialized extent is at most 32768 blocks, so the pre-state never contains an over-limit entry; the rebuild re-splits what `load_extents` merged. The on-disk result of the rebuild equals the kernel's usual split (32768 + remainder). A reader test of "extent of exactly 32768 initialized blocks" is produced by any writer; what only e2fsck adds is the re-merge and re-split. traced.
 - A block-mapped input needs a physically contiguous data run across the indirect blocks, which an indirect-mapped file normally lacks (4.3 step 1). With `-E bmap2extent` on such a file the result is many extents of at most one indirect-block span (about 12, then 256 or 1024 per piece for 1 KiB/4 KiB blocks) and does not reach 32768. Build the premise from an extent file (the kernel or an `fs->now` writer wrote 32768-block extents; e2fsck merges and re-splits them to the same shape) or with a non-extent file whose run was created contiguous by direct block writes (debugfs/field edits). unobserved.
@@ -301,7 +301,7 @@ e2fsck changes, on any writable run: superblock `s_state`, `s_lastcheck`, `s_mnt
 ## 6. Traps
 
 1. **A consistent quota file is not rewritten** (3.4). Builds that need "the file as e2fsck writes it" (layout 3.5, grace 604800, version 1, free-entry list, 14 entries per block) must first make the file differ in usage (or have orphans, route B). `-f` alone on a correct volume leaves the creator's bytes.
-2. **Limits survive, timers and info grace periods do not** (3.8): EXT4-QUOTA-027's timer variants and EXT4-QUOTA-019's grace-period variant are not preserved by a rewrite.
+2. **Limits survive, timers and info grace periods do not** (3.8): a removed case's timer variants and a removed case's grace-period variant are not preserved by a rewrite.
 3. **e2fsck never creates a quota inode** and cannot set `-O quota` or `-O project`; with `s_prj_quota_inum == 0` the project file is ignored (3.3).
 4. **Hide only moves user and group files to 3 and 4** and only when the superblock holds another number (3.2); plain `mke2fs -O quota` already uses 3 and 4: EXT4-QUOTA-001's `how` yields no hide. A step that makes a visible quota inode needs a field edit of `s_usr_quota_inum` plus a regular inode and an `aquota.user` entry in the root.
 5. **`move_quota_inode` sets `EXTENTS_FL` from the feature, not from the file's mapping**, and overwrites inode 3/4 blindly (3.2).
@@ -331,15 +331,15 @@ Inputs: `.corpus-work/ext4/trace-round/inputs/e2fsck.jsonl` (48 lines), `e2fsck.
 |---|---|---|
 | EXT4-HTREE-002/-003/-004/-006/-010/-015/-016/-959/-2000/-2001/-2300/-941, EXT4-CSUM-016 r1, EXT4-DIR-019, EXT4-CASEFOLD-005/-007/-012/-013/-024/-2000 | `-D` and automatic directory rehash (pass 3A) | R2-R6 |
 | EXT4-CSUM-016 r4 | `ext2fs_link` into an htree directory | R7 |
-| EXT4-DIR-016, EXT4-INODE-002 | pass 3 `/lost+found` creation | R8 |
+| EXT4-CONVERT-001, EXT4-INODE-002 | pass 3 `/lost+found` creation | R8 |
 | EXT4-LINK-004 | pass 4 link count of a directory | R9 |
-| EXT4-INODE-041 | `e2fsck_clear_inode` / `deallocate_inode` | R10 |
-| EXT4-JOURNAL-081, EXT4-ORPHAN-022 base | journal checks, `-E journal_only`, journal recreation | R11 |
-| EXT4-FC-053, EXT4-SB-007 | fast-commit replay state | R12 |
-| EXT4-MMP-011, EXT4-MMP-017 | MMP start/stop/repair | R13 |
-| EXT4-SPECIAL-002, EXT4-INODE-044/-7101 | `-c`, `-l`, `-L` (bad blocks inode) | R14 |
-| EXT4-ALLOC-012, EXT4-ALLOC-028 | `-E discard`, `ext2fs_set_gdt_csum`, bitmap writing | R15 |
-| EXT4-SB-020/-040/-041/-046/-081/-085/-086/-089/-092, EXT4-STATE-001 | final superblock state, backups | R16 |
+| a removed case | `e2fsck_clear_inode` / `deallocate_inode` | R10 |
+| EXT4-JOURNAL-004, EXT4-ORPHAN-001 base | journal checks, `-E journal_only`, journal recreation | R11 |
+| EXT4-FC-053, EXT4-STATE-003 | fast-commit replay state | R12 |
+| EXT4-MMP-011, EXT4-MMP-011 | MMP start/stop/repair | R13 |
+| EXT4-SPECIAL-002, EXT4-SPECIAL-002/-7101 | `-c`, `-l`, `-L` (bad blocks inode) | R14 |
+| EXT4-ALLOC-009, EXT4-ALLOC-009 | `-E discard`, `ext2fs_set_gdt_csum`, bitmap writing | R15 |
+| EXT4-SB-025/-040/-041/-046/-081/-085/-086/-089/-092, a removed case | final superblock state, backups | R16 |
 | EXT4-CSUM-018 | EA block rewrite | R17 |
 | `-f`, `-y` rows of the options file | invocation order, skip path | R1, Corrections |
 | `-E` (`discard`), `-c`, `-l`, `-L`, `e2fsck.conf indexed_dir_slack_percentage` | options | R15, R14, R5 |
@@ -452,13 +452,13 @@ Worked, 1 KiB blocks (limits: root 124 / 123 with csum; interior 127 / 126 with 
 
 | case | names | leaves L | tree | pointer |
 |---|---|---|---|---|
-| EXT4-HTREE-020 (csum, 255-byte names) | 369 | 123 (3 per leaf) | root only, `count = limit = 123`, `indirect_levels 0`, `i_size = 124 * 1024`. 370 names give 124 leaves and two levels | `793` |
+| EXT4-HTREE-003 (csum, 255-byte names) | 369 | 123 (3 per leaf) | root only, `count = limit = 123`, `indirect_levels 0`, `i_size = 124 * 1024`. 370 names give 124 leaves and two levels | `793` |
 | EXT4-HTREE-019 (no csum, 255-byte names) | 400 | 134 (3 per leaf, last has 1) | two levels: interior 1 holds leaves 1-127 (`count = limit = 127`), interior 2 holds leaves 128-134 (`count 7`), root `count 2`, root entry 1 hash = hash of leaf 128; blocks 0, leaves 1-134, interior 135 and 136, `i_size = 137 * 1024` | `804-827` |
 | EXT4-HTREE-005 (three levels) | `L > c1 * interior_limit` = 124*127 = 15748 leaves (no csum) / 123*126 = 15498 (csum) | >= 15749 / 15499 | `indirect_levels 2` (the route text "more than 124 * 127 = 15748 leaf blocks" is the same bound, no csum) | `828-833` |
 | 4 KiB limits | root 508 / 507, interior 511 / 510 | two levels above 508 (507) leaves; three above 508*511 = 259588 (507*510 = 258570) | | |
 | 64 KiB limits (EXT4-DIR-019) | root 8188 / 8187, interior 8191 / 8190 | two levels above 8188 (8187) leaves = 512 MiB of 64 KiB leaf blocks | | |
 
-Parameter rules: the leaf slack percentage is the only knob; `-D` has no option for the hash version (it takes `s_def_hash_version`; EXT4-HTREE-007's route sets that field with `tune2fs -E hash_alg=` or `mke2fs.conf hash_alg`, `mke2fs.c:3402-3407`, default `half_md4`).
+Parameter rules: the leaf slack percentage is the only knob; `-D` has no option for the hash version (it takes `s_def_hash_version`; EXT4-HTREE-025's route sets that field with `tune2fs -E hash_alg=` or `mke2fs.conf hash_alg`, `mke2fs.c:3402-3407`, default `half_md4`).
 
 ## R6. Writing the directory (`write_directory`, `write_dir_block`, `rehash.c:894-983`)
 
@@ -475,7 +475,7 @@ Parameter rules: the leaf slack percentage is the only knob; `-D` has no option 
 - No room: `dx_grow_tree`. It appends one block (`ext2fs_fallocate` with `FORCE_INIT|ZERO_BLOCKS`, size + 1 block). If the lowest tree level that has a free slot is the leaf level, `dx_split_leaf` splits the leaf by sorted hash: from the highest hash downwards entries move to the new block while `move_size + size/2 <= blocksize/2`; the new index entry's hash is the first moved hash, `+1` when it equals the previous hash. A full interior node is split in two halves (`count/2`); a full root grows the tree by one level (root count 1, `indirect_levels + 1`). `dx_move_dirents` repacks both leaves (entries at `EXT2_DIR_REC_LEN`, last entry stretched to the block end minus the tail). `lib/link.c:374-555`. traced.
 - Unlike pass 3A there is no slack: a split leaf is about half full; leaves from `-D` are filled to `100 - slack` percent. traced.
 
-## R8. Pass 3: creating `/lost+found` (EXT4-DIR-016, EXT4-INODE-002)
+## R8. Pass 3: creating `/lost+found` (EXT4-CONVERT-001, EXT4-INODE-002)
 
 Path: `e2fsck_pass3` -> `e2fsck_get_lost_and_found(ctx, 1)` (`pass3.c:116-117,391-595`).
 - Skipped when `-n` (`READONLY`, `pass3.c:116`). Found: `ext2fs_lookup(ROOT, "lost+found")`; kept when it is a directory (not inline, not encrypted); a non-directory, an inline-data or an encrypted entry is unlinked after a prompt (`PR_3_LPF_NOTDIR`, `PR_3_LPF_INLINE_DATA`, `PR_3_LPF_ENCRYPTED`, all `PROMPT_*` with flags 0), which restarts the run if it was a directory (`E2F_FLAG_RESTART`). traced.
@@ -497,7 +497,7 @@ Path: `e2fsck_pass3` -> `e2fsck_get_lost_and_found(ctx, 1)` (`pass3.c:116-117,39
 - `i_links_count` is 16 bits: pass 4 never stores above 65500. unobserved for e2fsck's behaviour on counts above 65500 beyond the saturation above.
 Defaults: none from `mke2fs.conf`. traced.
 
-## R10. `e2fsck_clear_inode` and `deallocate_inode` (EXT4-INODE-041)
+## R10. `e2fsck_clear_inode` and `deallocate_inode` (a removed case)
 
 - Callers: pass 1 clears (`e2fsck_clear_inode`, `pass1.c:2860-2896`), pass 2 `e2fsck_process_bad_inode` -> `deallocate_inode` after a `PR_2_BAD_MODE` (`PROMPT_CLEAR`, flags 0: halts under `-p`), bad device/fifo/socket/symlink codes (`pass2.c:2008-2039,1882-1964`). Pass 4 `PR_4_ZERO_LEN_INODE` also (`pass4.c:59-73`). traced.
 - On the inode (the disk record, 128-byte `struct ext2_inode` written with `ext2fs_write_inode`, the extra part of a large inode is left as it was): `i_flags = 0`, `i_links_count = 0`, `i_dtime = ctx->now & 0xffffffff` raised to `s_inodes_count` when smaller (`lib/ext2fs.h:2400-2411`: values below the inode count are orphan-list links); when `ino < s_first_ino` also `i_block[]` zeroed; the bad blocks inode is zeroed whole. The checksum is recomputed. `i_size`, `i_blocks`, `i_block[]` (for `ino >= first_ino`), `i_mode`, `i_uid`, times other than dtime, and **`i_file_acl`** stay: `deallocate_inode` zeroes `i_file_acl` only in its local copy (`pass2.c:1920`), then re-reads the inode from disk (`1962`) and clears that copy, so the zero is lost. With `i_flags = 0` the extent header in `i_block` is no longer flagged. traced.
@@ -507,44 +507,44 @@ Defaults: none from `mke2fs.conf`. traced.
 ## R11. Journal: checks, `-E journal_only`, backup, recreation
 
 `e2fsck_check_ext3_journal` (`journal.c:1503-1628`):
-- Nothing to do when there is no `has_journal`, no `needs_recovery`, `s_journal_inum == 0`, `s_journal_dev == 0` and a null `s_journal_uuid` (`1514-1517`): a volume after `tune2fs -O ^has_journal` is left alone by this function (EXT4-JOURNAL-081's tune2fs form is not touched or repaired by e2fsck). traced.
+- Nothing to do when there is no `has_journal`, no `needs_recovery`, `s_journal_inum == 0`, `s_journal_dev == 0` and a null `s_journal_uuid` (`1514-1517`): a volume after `tune2fs -O ^has_journal` is left alone by this function (EXT4-JOURNAL-004's tune2fs form is not touched or repaired by e2fsck). traced.
 - `e2fsck_get_journal` (`959-1226`): the journal inode must exist, be a regular file with links, not encrypted, at least `JBD2_MIN_JOURNAL_BLOCKS` (1024) long, all blocks mapped (`process_journal_block`); on `EXT2_ET_BAD_INODE_NUM|BAD_BLOCK_NUM|JOURNAL_TOO_SMALL|NO_JOURNAL` -> `e2fsck_journal_fix_bad_inode`. If `s_jnl_backup_type == EXT3_JNL_BACKUP_BLOCKS` the backup in `s_jnl_blocks` is tried first (`1025-1060`), and if it works and the volume is writable the journal inode is rewritten from it (`1061-1066`). traced.
-- `e2fsck_journal_fix_bad_inode` (`1228-1258`): when `has_journal` or `s_journal_inum != 0`, `PR_0_JOURNAL_BAD_INODE` (`PROMPT_CLEAR`, `PREEN_OK`): clears feature `has_journal`, `s_journal_inum = 0`, zeroes `s_jnl_blocks[17]`, sets `E2F_FLAG_JOURNAL_INODE`, clears `MASTER_SB_ONLY`, calls `e2fsck_clear_recover(ctx, 1)` (clears `needs_recovery`, sets `s_state` not valid). **Not touched: `s_jnl_backup_type`, `s_journal_dev`, `s_journal_uuid`.** The result is the EXT4-JOURNAL-081 form (`has_journal` clear, inum 0, blocks zero, `s_jnl_backup_type` still 1) if the journal is then not recreated. traced.
+- `e2fsck_journal_fix_bad_inode` (`1228-1258`): when `has_journal` or `s_journal_inum != 0`, `PR_0_JOURNAL_BAD_INODE` (`PROMPT_CLEAR`, `PREEN_OK`): clears feature `has_journal`, `s_journal_inum = 0`, zeroes `s_jnl_blocks[17]`, sets `E2F_FLAG_JOURNAL_INODE`, clears `MASTER_SB_ONLY`, calls `e2fsck_clear_recover(ctx, 1)` (clears `needs_recovery`, sets `s_state` not valid). **Not touched: `s_jnl_backup_type`, `s_journal_dev`, `s_journal_uuid`.** The result is the EXT4-JOURNAL-004 form (`has_journal` clear, inum 0, blocks zero, `s_jnl_backup_type` still 1) if the journal is then not recreated. traced.
 - Recreation: `unix.c:1941-1963`: after the passes, if `E2F_FLAG_JOURNAL_INODE` and not `invalid_bitmaps`, `PR_6_RECREATE_JOURNAL` (`PROMPT_NULL`, `PREEN_OK|NO_OK`, `problem.c:2283-2285`); on yes: size from `journal_size` computed BEFORE the passes from the backup (`unix.c:1921-1926`: `(s_jnl_blocks[15] << 12) | (s_jnl_blocks[16] >> 20)`, which is in MiB; it is 0 after the zeroing above), `jparams.num_journal_blocks = journal_size` when `>= 1024` (a MiB count used as a block count), else `ext2fs_get_journal_params` default (`ext2fs_default_journal_size`: 1024 blocks below 32768 fs blocks, 4096 below 262144, then 8192, 16384, ...; fast_commit adds `/64`), then `ext2fs_add_journal_inode3(fs, &jparams, ~0ULL, 0)`: goal = start of the group with the most free blocks among the middle group and its neighbours (`lib/mkjournal.c:248-272`), extents flag when feature `extent`, `i_mode 0100600`, `i_links_count 1`, `i_mtime = i_ctime = now`, size = blocks * blocksize, new journal superblock written, `s_jnl_blocks[0..14] = i_block`, `[15] = i_size_high`, `[16] = i_size`, `s_jnl_backup_type = 1` (`write_journal_inode:277-350`). The run with `-n` or answer no leaves the 1058 form. traced; the physical journal location is unobserved (allocator state).
-- `-E journal_only` (`unix.c:720-725`): `check_if_skip` goes to `skip` right after replay and the journal checks (`371-372`): nothing after the journal is checked, `s_last_orphan`, orphans and the free counts are left (the EXT4-ORPHAN-022 route), the superblock and group descriptors written by recovery/`flush` stay. traced.
+- `-E journal_only` (`unix.c:720-725`): `check_if_skip` goes to `skip` right after replay and the journal checks (`371-372`): nothing after the journal is checked, `s_last_orphan`, orphans and the free counts are left (the EXT4-ORPHAN-001 route), the superblock and group descriptors written by recovery/`flush` stay. traced.
 - `e2fsck_move_ext3_journal` (`1756-1870`): if `s_jnl_backup_type == 0` or `s_jnl_blocks` differs from the inode's `i_block` (when the type is 1), `PR_0_BACKUP_JNL` (`PROMPT_NONE`, flags 0) copies `i_block` and size into `s_jnl_blocks` and sets type 1, marks the superblock dirty and clears `MASTER_SB_ONLY` (`1788-1800`): an old volume with no backup gets one from e2fsck, without `-f`. A visible journal file (`.journal`, `journal`, `.journal.dat`, `journal.dat` in root, link count 1, inode not 8) is moved to inode 8 (`1805-1870`, rest not followed). traced for the backup part.
 - `needs_recovery` with `-n`: warning only (`unix.c:1789-1793`).
 
-## R12. Fast-commit replay state (EXT4-FC-053, EXT4-SB-007)
+## R12. Fast-commit replay state (EXT4-FC-053, EXT4-STATE-003)
 
 - The replay callback is installed only when the volume has feature `fast_commit` (`journal.c:1203-1206`). Replay: `ext4_fc_replay` (`860-957`). At the start of the replay pass (`fc_current_pass != pass`, `874-898`) it sets `IGNORE_CSUM_ERRORS`, reads the bitmaps, saves `s_state`, sets `s_state |= EXT2_ERROR_FS | EXT4_FC_REPLAY` (0x0002 | 0x0020) and calls `ext2fs_flush`. Primary superblock only (`MASTER_SB_ONLY` is set from open): the flush writes `s_state` as it is in memory (`closefs.c:427-428`), with `VALID_FS` as the saved state had it. At `replay_done` (`943-956`): summary stats recomputed (`ext2fs_calculate_summary_stats(fs, 0)`), bitmaps and super written, `ext2fs_set_gdt_csum`, `s_state = fc_super_state`, `ext2fs_flush`. A handler returning a negative value (`default: -ECANCELED`, `934-936`; the other handlers' errors) leaves the flushed `ERROR_FS|FC_REPLAY` state on disk and stops the run's replay. traced.
 - What survives a stop in between (killed process): the journal superblock is cleaned only in `e2fsck_journal_release(reset=1)` after replay (`1685`); so a stop before it leaves `needs_recovery` set, journal `s_start != 0`, the superblock with `ERROR_FS|FC_REPLAY` and the tag effects already applied on disk (each handler writes as it goes). Timing dependent: unobserved.
 - After a replay error: `e2fsck_run_ext3_journal` reopens the volume, so `s_state` comes from disk with `FC_REPLAY` still in it, re-adds `ERROR_FS` (`journal.c:1719,1736`) and calls `e2fsck_clear_recover(ctx, 1)` (the volume is marked not valid). If the run then completes with a valid result, the cleanup assignment `sb->s_state = EXT2_VALID_FS` (`unix.c:2084`) clears `FC_REPLAY`. Whether the later passes leave the volume valid: unobserved.
 
-## R13. MMP (EXT4-MMP-011, EXT4-MMP-017)
+## R13. MMP (EXT4-MMP-011, EXT4-MMP-011)
 
 - First open uses `EXT2_FLAG_SKIP_MMP`; with feature `mmp`, `e2fsck_check_mmp` (`unix.c:1223-1311,1753-1764`) reads the MMP block and checks `mmp_seq`: `EXT4_MMP_SEQ_CLEAN` ok; `EXT4_MMP_SEQ_FSCK` -> `EXT2_ET_MMP_FSCK_ON` (message, fatal); above `EXT4_MMP_SEQ_MAX` -> `UNKNOWN_SEQ` (fatal); wrong magic -> `PR_0_MMP_INVALID_MAGIC` (`PROMPT_FIX`, `PREEN_OK|NO_OK`) -> `ext2fs_mmp_clear` (rewrites the block with `mmp_magic`, `mmp_seq = CLEAN`, `mmp_time 0`, `nodename = gethostname`, `bdevname = device name`, `check_interval = max(s_mmp_update_interval, 5)`); bad checksum -> `PR_0_MMP_CSUM_INVALID` likewise; `s_mmp_block <= s_first_data_block` or `>= blocks_count` -> `PR_0_MMP_INVALID_BLK` (`PROMPT_CLEAR`, `PREEN_OK`) -> `s_mmp_block = 0`, `mark_super_dirty`, returns 0 (`lib/mmp.c:44-124`). traced.
 - Then the fs is closed (flushing the repaired superblock) and reopened without `SKIP_MMP`: `ext2fs_open2` runs `ext2fs_mmp_start` for `RW|EXCLUSIVE` opens (`lib/openfs.c:516-525`). `ext2fs_mmp_start` (`mmp.c:296-391`): reads the block; if clean: writes a fresh random `mmp_seq` (`<= EXT4_MMP_SEQ_MAX`) + nodename + bdevname + `mmp_time`, sleeps `min(2*interval+1, interval+60)` seconds (interval = `max(s_mmp_update_interval, 5)`; or the MMP block's `mmp_check_interval` if larger), reads again, requires the seq unchanged, then writes `mmp_seq = EXT4_MMP_SEQ_FSCK` (0xE24D4D50). A run that dies while the fs is open leaves that value. `ext2fs_mmp_stop` (from `ext2fs_close2`) writes `CLEAN` back only if the block is unchanged (`399-439`); `ext2fs_mmp_update2` refreshes `mmp_time` at most every 60 s (`446-485`). All MMP writes use the checksum of `ext2fs_mmp_csum_set` (metadata_csum) and set `mmp_time = now()` (`126-163`). traced; the delay is real wall time: unobserved for the time stamps.
-- After `PR_0_MMP_INVALID_BLK` the reopen runs `ext2fs_mmp_start` on `s_mmp_block == 0`, which fails with `EXT2_ET_MMP_BAD_BLOCK` (`mmp.c:50-52`): the open fails (`openfs.c:519-523`) and e2fsck exits with "while trying to open" (`unix.c:1596-1599`). The superblock with `s_mmp_block 0`, feature `mmp` kept, `s_mmp_update_interval` unchanged is on disk (flushed by the close before the reopen). A second run repeats the same. traced for the path; the exit code and message text: unobserved. The EXT4-MMP-017 record states the on-disk effect; it does not say the run ends in an open error.
+- After `PR_0_MMP_INVALID_BLK` the reopen runs `ext2fs_mmp_start` on `s_mmp_block == 0`, which fails with `EXT2_ET_MMP_BAD_BLOCK` (`mmp.c:50-52`): the open fails (`openfs.c:519-523`) and e2fsck exits with "while trying to open" (`unix.c:1596-1599`). The superblock with `s_mmp_block 0`, feature `mmp` kept, `s_mmp_update_interval` unchanged is on disk (flushed by the close before the reopen). A second run repeats the same. traced for the path; the exit code and message text: unobserved. The EXT4-MMP-011 record states the on-disk effect; it does not say the run ends in an open error.
 - The MMP block position is `s_mmp_block`, allocated by `ext2fs_mmp_init` (`ext2fs_alloc_block2(fs, 0, ...)`, first free block) at mke2fs; e2fsck never moves it. traced.
 
-## R14. `-c`, `-l <file>`, `-L <file>` (EXT4-SPECIAL-002, EXT4-INODE-044/-7101)
+## R14. `-c`, `-l <file>`, `-L <file>` (EXT4-SPECIAL-002, EXT4-SPECIAL-002/-7101)
 
 - Option parse: `-l file` appends, `-L file` replaces (`replace_bad_blocks`), `-c` runs `badblocks`, `-c -c` adds `-n` (non-destructive write test, `E2F_OPT_WRITECHECK`); `-k` keeps the old list for `-c` (`unix.c:926-930,964-971,995-997,1890-1893`). `-n` with any of them, `-c` with `-l/-L`: fatal (`1014-1023,1114-1118`). They bypass `check_if_skip` (`368`). traced.
 - `read_bad_blocks_file` (`badblocks.c:27-119`), after `check_super_block` and before pass 1: reads bitmaps; clears impossible block numbers in inode 1 (`check_bb_inode_blocks`); unless replacing, reads the current list; reads the numbers from the file (`ext2fs_read_bb_FILE`: out-of-range numbers print "Bad block N out of range; ignored.") or from `badblocks -b <blocksize> -X [-s] [-n] <device> <blocks_count - 1>` through `popen` (an external program: not available to this trace; unobserved); calls `ext2fs_update_bb_inode`.
 - `ext2fs_update_bb_inode` (`lib/bb_inode.c:57-146`): (1) walks inode 1 with `BLOCK_FLAG_DEPTH_TRAVERSE`, frees every mapped block (`ext2fs_block_alloc_stats2(-1)`), remembers the old indirect blocks; (2) walks again with `BLOCK_FLAG_APPEND`, assigning the sorted list: a data block is the next list entry; an indirect block is the first remembered indirect block that is free, else `ext2fs_new_block(fs, 0, 0, &blk)` = the first free block in the in-memory bitmap; each indirect block is first written as a zero block (`io_channel_write_blk64`, direct to disk, before pass 1); every block gets `ext2fs_block_alloc_stats2(+1)` in memory (the bitmaps reach the disk at the end of the run); (3) inode 1: `i_atime = i_mtime = now`, `i_ctime = now` if it was 0, **`i_blocks = bad_block_count * blocksize/512` (data blocks only; the indirect blocks are not counted)**, `i_size = bad_block_count * blocksize`, `ext2fs_write_inode`. `i_mode`, `i_links_count` stay as mke2fs left them (0), `i_flags` 0: block-mapped. The block pointers: 12 direct, then single, double, triple indirect in the usual order. traced.
-- Interrupt windows (EXT4-INODE-044/-7101): inode 1 and the new indirect blocks reach the disk before pass 1; the bitmaps, pass 1/2 repairs and the clearing of directory entries do not. A list naming the block that `ext2fs_new_block` would pick for an indirect block, or an inode-table block that holds in-use inodes, therefore exists on disk until the run ends. A deterministic interrupt needs a harness: unobserved.
+- Interrupt windows (EXT4-SPECIAL-002/-7101): inode 1 and the new indirect blocks reach the disk before pass 1; the bitmaps, pass 1/2 repairs and the clearing of directory entries do not. A list naming the block that `ext2fs_new_block` would pick for an indirect block, or an inode-table block that holds in-use inodes, therefore exists on disk until the run ends. A deterministic interrupt needs a harness: unobserved.
 - Blocks named in the list are not moved or copied by e2fsck here; files using them are handled by pass 1's `process_bad_block` (not followed). unobserved.
 
-## R15. `-E discard`, group flags, bitmaps (EXT4-ALLOC-012, EXT4-ALLOC-028)
+## R15. `-E discard`, group flags, bitmaps (EXT4-ALLOC-009, EXT4-ALLOC-009)
 
 - `-E discard` sets `E2F_OPT_DISCARD`; `nodiscard` clears it; `-n` clears it (`unix.c:726-731,1093-1096`). traced.
 - **Correction to the record text** ("an image file on a host without discard does not do it; not buildable on an image file"): for a regular file `unix_open` sets `CHANNEL_FLAGS_DISCARD_ZEROES` (it assumes punch-hole will zero; only a real block device must answer `BLKDISCARDZEROES`) (`lib/unix_io.c:949-969`), and `unix_discard` on a regular file uses `fallocate(PUNCH_HOLE|KEEP_SIZE)` (`1559-1572`). So with `-E discard` on an image file the pass 5 branch can run. traced; whether the host file system supports punch-hole (`EOPNOTSUPP` sets `NODISCARD` and `E2F_OPT_DISCARD` is cleared by the first failed `e2fsck_discard_blocks`) is host state: unobserved.
 - Pass 5 inode loop (`pass5.c:616-762`): free inodes in a group are discarded in whole inode-table blocks (`e2fsck_discard_inodes`, `217-265`, skipped unless `E2F_OPT_DISCARD` and discard-zeroes). At the end of each group, **if `E2F_OPT_DISCARD` is still set**, discard-zeroes is true and the group lacks `INODE_ZEROED`: `ext2fs_bg_flags_set(group, EXT2_BG_INODE_ZEROED)` and `ext2fs_group_desc_csum_set` (`735-742`). The flag is set whether or not any block was actually discarded. Any bitmap difference found by this pass (`704`), any change to the filesystem made earlier (`pass5.c:203-204`, `ext2fs_test_changed`), or a failed discard clears the option first, and no flag is set. The flag is set on every group of a clean run, not only on groups that had no flag. The `INODE_ZEROED` bit is written even when feature `uninit_bg`/`metadata_csum` is off (no feature test around `bg_flags_set`; `ext2fs_set_gdt_csum` and `group_desc_csum_set` return early without the feature, so nothing clears it): the form "ZEROED without a group checksum" is reachable. traced for the code; the bit's survival without `uninit_bg` is unobserved (nothing else in the read path was followed).
-- `ext2fs_set_gdt_csum` (`lib/csum.c:823-870`), called by every writable run at the end (`unix.c:2093`) and after fast-commit replay: only with `uninit_bg`/`metadata_csum`; per group: `BLOCK_UNINIT` is SET when `bg_free_blocks_count == s_blocks_per_group` and the group is not the last one (never cleared here); if `bg_free_inodes_count == s_inodes_per_group`: set `INODE_UNINIT`, `bg_itable_unused = s_inodes_per_group`; else clear `INODE_UNINIT` and set `bg_itable_unused = s_inodes_per_group - (index of the last inode in use in the group, 1-based)`; then the descriptor checksum. So `bg_itable_unused` is 0 exactly when the last inode of the group is in use. The mark of EXT4-ALLOC-012 ("`bg_itable_unused` zero") needs the group's last inode used after the run. traced.
+- `ext2fs_set_gdt_csum` (`lib/csum.c:823-870`), called by every writable run at the end (`unix.c:2093`) and after fast-commit replay: only with `uninit_bg`/`metadata_csum`; per group: `BLOCK_UNINIT` is SET when `bg_free_blocks_count == s_blocks_per_group` and the group is not the last one (never cleared here); if `bg_free_inodes_count == s_inodes_per_group`: set `INODE_UNINIT`, `bg_itable_unused = s_inodes_per_group`; else clear `INODE_UNINIT` and set `bg_itable_unused = s_inodes_per_group - (index of the last inode in use in the group, 1-based)`; then the descriptor checksum. So `bg_itable_unused` is 0 exactly when the last inode of the group is in use. The mark of EXT4-ALLOC-009 ("`bg_itable_unused` zero") needs the group's last inode used after the run. traced.
 - Bitmaps are written at the end by `e2fsck_write_bitmaps` (`unix.c:2108`): `lib/rw_bitmaps.c:79-150`: groups flagged `BLOCK_UNINIT` / `INODE_UNINIT` (with the checksum feature) are not written; the others get the bitmap block, the padding after the last valid bit set to 1, and `bg_*_bitmap_csum` (metadata_csum); descriptor checksum after. traced.
 
-## R16. Final superblock state and backups (EXT4-SB-020/-040/-041/-046/-081/-085/-086/-089/-092, EXT4-STATE-001)
+## R16. Final superblock state and backups (EXT4-SB-025/-040/-041/-046/-081/-085/-086/-089/-092, a removed case)
 
 All at `unix.c:2074-2117` on a writable run whose `ext2fs_test_valid(fs)` holds (else `VALID_FS` is cleared instead):
 
@@ -563,7 +563,7 @@ All at `unix.c:2074-2117` on a writable run whose `ext2fs_test_valid(fs)` holds 
 | backup test | the first group above 0 that has a backup (`ext2fs_bg_has_super`) is compared with the primary: a difference in `s_feature_compat`, `s_feature_incompat` (ignoring `extents`, `needs_recovery`), `s_feature_ro_compat` (ignoring `large_file`, `dir_nlink`, `orphan_present`), `s_blocks_count(_hi)`, `s_inodes_count` or `s_uuid` makes e2fsck rewrite ALL backups; only that one group is read (`break` after the first) | `super.c:1405-1477` |
 | backup content when written | each backup: `s_block_group_nr = group` (clamped to 65535), `s_state` without `VALID_FS`, `needs_recovery` cleared, `s_wtime`, checksum recomputed; the primary keeps `s_state` and the features as saved (`fs_state`, `feature_incompat` restored after the loop) | `closefs.c:253-271,301-305,322-329,427-429` |
 
-All traced. Observation traps: a run that writes only the primary leaves older backups (EXT4-SB-045's "backups keep an older feature set" holds after e2fsck unless the listed fields differ).
+All traced. Observation traps: a run that writes only the primary leaves older backups (EXT4-BG-001's "backups keep an older feature set" holds after e2fsck unless the listed fields differ).
 
 ## R17. EA block rewrites (EXT4-CSUM-018)
 
@@ -633,7 +633,7 @@ For CASEFOLD-012 (encrypted + casefolded directory, `hash_in_entry`): root `hash
 
 1. **A full check can happen without `-f`, a "skipped" run still writes** (Corrections 1, 2). To keep a volume byte-identical, use `-n` (and then nothing is repaired).
 2. **Any e2fsck run on a `dir_index` volume turns linear directories of 3 or more blocks into htrees** (R2, `pass1.c:3717-3721`), and `-D` rewrites every directory (compacting `.`/`..`, sorting by inode number, dropping deleted entries and tail blocks). Builds that need a linear multi-block directory must not pass through a full e2fsck run on a `dir_index` volume.
-3. **`-D` rewrites a directory of 2+ blocks as an index only if its live entries total `>= blocksize - 24`**; a smaller one becomes one packed linear block (EXT4-HTREE-018's claim holds only for that threshold, R2).
+3. **`-D` rewrites a directory of 2+ blocks as an index only if its live entries total `>= blocksize - 24`**; a smaller one becomes one packed linear block (EXT4-HTREE-004's claim holds only for that threshold, R2).
 4. **Leaf fill is a percentage, default 20 % slack**, set by `e2fsck.conf` (`indexed_dir_slack_percentage`), not by an option; per-leaf counts follow the table in R4: 3 names of 255 bytes at 1 KiB, 69 four-byte names at 1 KiB without csum (the "68 per leaf" in the EXT4-HTREE-019 route holds only with `metadata_csum`).
 5. **The three-level tree needs no `large_dir`**; a root of `limit` entries is the largest single-level tree (R5).
 6. **`s_def_hash_version` goes into the root unchanged**; the unsigned variant is chosen at hash time from `s_flags`, not stored. `0xFFFFFFFE` is not remapped; entries' hash low bit is cleared and the `| 1` mark goes only into the interior entry.

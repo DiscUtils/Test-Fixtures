@@ -89,8 +89,8 @@ vdo_format() {
   mkdir -p "$STAGE$P/bin"; install -m 755 utils/vdo/vdoformat "$STAGE$P/bin/vdoformat"
 }
 build_vdo8() { vdo_format; }
-# 6.x: utils/vdo is a library (base) and the programs (user); 6.1 defines variables in headers (-fcommon). libuds.a is kept: a record creates its index with the release's
-# own library (LVM-VDO-318), which no program of the release does.
+# 6.x: utils/vdo is a library (base) and the programs (user); 6.1 defines variables in headers (-fcommon). libuds.a is kept: with it an index can be made by the release's own
+# library, which no program of the release does (no case needs that since the reduction of the catalogs).
 build_vdo6() {
   $M -C utils/uds MY_FLAGS=-Wno-error EXTRA_FLAGS=-Wno-error CC="gcc -fcommon"
   $M -C utils/vdo/base MY_FLAGS=-Wno-error EXTRA_FLAGS=-Wno-error CC="gcc -fcommon"

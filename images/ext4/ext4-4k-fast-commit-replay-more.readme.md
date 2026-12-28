@@ -4,4 +4,4 @@
 
 **Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. EXT4-FC-027: INODE tag whose raw inode has i_links_count 0. That is the strict answer. A lenient reader opens it, and gives exactly what the manifest says for one.
 
-fast_commit volume cut by a power-off with unreplayed fast commits: a 128 MiB unwritten range (split ADD_RANGE tags), an INODE tag of an unlinked open file (link count 0), a CREAT tag of a name that is not valid UTF-8. The 128 MiB range and the raw name serve no case here; EXT4-FC-021 and EXT4-FC-047 are on ext4-4k-fast-commit-ranges.
+fast_commit volume cut by a power-off with unreplayed fast commits: a 128 MiB unwritten range (split ADD_RANGE tags), an INODE tag of an unlinked open file (link count 0), a CREAT tag of a name that is not valid UTF-8. The 128 MiB range and the raw name serve no case here; the removed case "Long block range split over several fast commit records" (see EXT4-FC-066) and EXT4-FC-047 are on ext4-4k-fast-commit-ranges.

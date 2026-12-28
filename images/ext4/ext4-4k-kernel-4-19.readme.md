@@ -7,4 +7,4 @@ encryption policy with contents mode 7 and filenames mode 8, Speck128/256-XTS an
 (context bytes 01 07 08, EXT4-CRYPT-031), covers a directory with a file, a subdirectory and a symlink, made with fsop's
 throwaway v1 key added through the keyring. The same mode numbers mean SM4 in current kernels, so v7.3 cannot decrypt the tree
 and there is no unlocked twin. A regular file carries PROJINHERIT, which `chattr +P` could set on files up to v5.2
-(EXT4-INODE-023).
+(the removed case "Regular file with the project-inherit flag, from older kernels" (see EXT4-INODE-018)).

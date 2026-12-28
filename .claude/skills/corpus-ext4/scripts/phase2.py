@@ -15,7 +15,7 @@ import tally_ext4 as tx
 # time in the future and repair it (e2fsck/super.c:1340-1342). What the driver stamps is not pinned.
 FORMAT_TIME = 1767225600   # 2026-01-01T00:00:00Z
 FL_USER_VISIBLE = 0x705BDFFF  # linux fs/ext4/ext4.h EXT4_FL_USER_VISIBLE: what FS_IOC_GETFLAGS reports
-# mke2fs as a host step only in its super-only form, `-S` (EXT4-JOURNAL-082: the superblock and group descriptors rewritten on an
+# mke2fs as a host step only in its super-only form, `-S` (the superblock and group descriptors rewritten on an
 # existing image, its inodes and data kept); any other mke2fs run would replace the image the earlier steps made.
 SUPER_ONLY_TOOLS = ("mke2fs", "mkfs.ext4")
 # What a `$FUSE2FS -- TOOL ...` host step may run on the image mounted by fuse2fs (tools/corpus/common/fusemount.py TOOLS)
@@ -332,7 +332,7 @@ class Ext4(formats.Format):
         # mke2fs: its super-only form (-S), or, through $LOOPDEV, a volume other than the fixture's image attached to the journal
         # device (-J device=@LOOP@: a second user of an external journal, $IMG2 or the throwaway $OTHER)
         attach = bool(loop) and any("device=@LOOP@" in a for a in argv) and str(img) not in argv
-        # a whole format of $IMG run as a non-root "user" (a writer that records who ran it, EXT4-OWNER-006): only as the design's
+        # a whole format of $IMG run as a non-root "user" (a writer that records who ran it): only as the design's
         # first step, so it replaces the empty volume prepare made before any step wrote to it (the VM steps after it make /cases)
         user_format = step.get("user") is not None and first and not loop and str(img) in argv
         whole = tool in SUPER_ONLY_TOOLS and "-S" not in argv[1:]
@@ -393,7 +393,7 @@ class Ext4(formats.Format):
         """The raw dump text: dumpe2fs, then debugfs `stat <N>` and `ex <N>` of each object number the view shows."""
         env = el.tool_env()
         cwd = img.parent
-        # A tool that exits nonzero on a damaged volume (dumpe2fs exit 1 when the journal inode is missing, EXT4-JOURNAL-082) still
+        # A tool that exits nonzero on a damaged volume (dumpe2fs exit 1 when the journal inode is missing) still
         # printed what it could: the dump records it with the exit code; only a tool that printed nothing at all fails observe
         r = subprocess.run([el.tool("dumpe2fs"), img.name], cwd=cwd, env=env, capture_output=True, text=True)
         if r.returncode != 0 and not r.stdout.strip():

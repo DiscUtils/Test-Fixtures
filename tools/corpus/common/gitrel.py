@@ -71,7 +71,7 @@ def corpus_root():
 
 def cache_name(source):
     if source.get("repo"):
-        return source["repo"].rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
+        return source["name"]   # as fetch-sources.sh names it, whatever the repository is called
     return source["name"].lower()
 
 

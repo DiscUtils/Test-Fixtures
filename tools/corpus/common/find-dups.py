@@ -16,7 +16,7 @@ either one makes a candidate:
 By default only pairs from different areas (`feature`, else `area`, else the ID without its number) are listed; --all-areas lists
 pairs inside an area too. Retired records are left out unless --include-retired.
 --decisions FILE (header `a<TAB>b<TAB>decision`, decision free text such as `keep-apart` or `merged into <ID>`): decided pairs, in
-either order, are left out of the output. --done exits 1 while any candidate is undecided.
+either order, are left out of the output; a file that does not exist yet holds no decisions, and the summary line says so. --done exits 1 while any candidate is undecided.
 --new FILE (SI-095): only pairs with at least one record of FILE (a unit's output) against the files given and each other, for a
 per-unit gate; a record of FILE replaces a record with its ID in the files.
 Speed (SI-095): pairs of one area are skipped before scoring (unless --all-areas), and only candidate pairs are scored. The word test
@@ -154,7 +154,8 @@ def main():
         if n == len(a.files):
             new = {r["id"] for r in got if isinstance(r, dict) and r.get("id")}
     decided = set()
-    if a.decisions:
+    no_file = bool(a.decisions) and not Path(a.decisions).exists()   # a new catalog: nothing decided yet
+    if a.decisions and not no_file:
         try:
             lines = Path(a.decisions).read_text(encoding="utf-8").splitlines()
         except OSError as e:
@@ -225,7 +226,7 @@ def main():
         dest.write_text(table, encoding="utf-8", newline="\n")
         where = f"; pairs in {dest}"
     print(f"{len(info)} record(s), {len(out)} undecided candidate pair(s) ({sum(1 for r in out if r[0] == 2)} on both signals), "
-          f"{len(decided)} decided{where}", file=sys.stderr)
+          f"{len(decided)} decided{f' (no file {a.decisions} yet)' if no_file else ''}{where}", file=sys.stderr)
     return 1 if a.done and out else 0
 
 

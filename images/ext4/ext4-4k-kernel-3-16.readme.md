@@ -4,5 +4,5 @@
 
 Older driver: a metadata_csum volume with 64bit mounted with journal_checksum by the v3.16 kernel, the last release before
 checksum v3: the journal superblock carries JBD2_FEATURE_INCOMPAT_CSUM_V2 and 64BIT, and the transactions it wrote use 14-byte
-descriptor tags (EXT4-JOURNAL-016, EXT4-JOURNAL-021). v3.6 writes the same feature but a journal superblock checksum it then
+descriptor tags (EXT4-JOURNAL-016, the removed case "Old checksum log with 14-byte tags, 64-bit feature on" (see EXT4-JOURNAL-016)). v3.6 writes the same feature but a journal superblock checksum it then
 refuses itself on the next mount ("JBD: journal checksum error"), so the v3.16 kernel builds this fixture.

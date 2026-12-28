@@ -49,12 +49,12 @@
   "tally": [
     {
       "file": "ext4-4k-nojournal-edit.tally.json",
-      "bytes": 41171,
-      "sha256": "656d362dbc729e9e0e369e33dd8adfe9a606435c3d47a6671d6ac44b12bf72d9",
+      "bytes": 37265,
+      "sha256": "ef0891f8115ccdbfc422be2fbf4b839e6f49529cc4f5ca43b2d4afbf96f21991",
       "published": {
         "path": "ext4-3/ext4-4k-nojournal-edit.tally.json.zst",
-        "bytes": 3720,
-        "sha256": "542084ee834c470c51a2105989d2a178630232f400de160d90454f91dd1dd050"
+        "bytes": 3450,
+        "sha256": "3f1076cba326924217e37bf8ec3e9374300befef8018b7ad72e1f78d09af53fa"
       }
     }
   ],
@@ -99,51 +99,21 @@
     ],
     "cases": [
       {
-        "id": "EXT4-DIR-027",
-        "paths": [
-          "/cases/EXT4-DIR-027"
-        ],
-        "form": "Directory growth interrupted on a volume without a journal: the new directory block is mapped in the inode and written, but i_size and i_blocks do not yet co...",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "EXT4-EXTENTS-038",
+        "id": "EXT4-INV-EXTENTS-001",
         "paths": [
           "/cases/EXT4-EXTENTS-038/subject"
         ],
-        "form": "Interrupted extent tree growth without a journal: inode root rewritten as a depth-1 index whose leaf block was never written",
+        "edit": "Journal-less volume with interrupted-write states made by field edits on the unmounted image: a directory block mapped but not counted, an orphan chain on a volume without a journal, an xattr block no inode references, an inode root grown to a depth-1 index whose leaf was never written, and inodes whose xattr block is zeroed, stale or has a bad h_blocks.",
         "result": "error-on-access",
         "proven": false,
         "unproven": "no-reader"
       },
       {
-        "id": "EXT4-ORPHAN-022",
-        "volume": true,
-        "holds": "!ext4:sb.feature.has_journal & ext4:sb.first_orphan_inode",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "EXT4-XATTR-038",
-        "paths": [
-          "/cases/EXT4-XATTR-038"
-        ],
-        "form": "Journal-less crash state: an xattr block was allocated, marked used in the block bitmap and written, but the owning inode still has i_file_acl 0 (unreference...",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "EXT4-XATTR-039",
+        "id": "EXT4-INV-XATTR-002",
         "paths": [
           "/cases/EXT4-XATTR-039/stage-bad-h-blocks"
         ],
-        "form": "Journal-less crash state: the owning inode has i_file_acl set but the block it names still holds old content (h_magic 0 on a fresh block, or leftover data) b...",
+        "edit": "Journal-less volume with interrupted-write states made by field edits on the unmounted image: a directory block mapped but not counted, an orphan chain on a volume without a journal, an xattr block no inode references, an inode root grown to a depth-1 index whose leaf was never written, and inodes whose xattr block is zeroed, stale or has a bad h_blocks.",
         "result": "error-on-access",
         "lenient": [
           {
@@ -162,6 +132,15 @@
             "value": null
           }
         ],
+        "basis": "defined",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "EXT4-ORPHAN-001",
+        "volume": true,
+        "holds": "ext4:sb.first_orphan_inode & ext4:vol.orphans=1",
+        "result": "reads-as-valid",
         "basis": "defined",
         "proven": false,
         "unproven": "no-reader"

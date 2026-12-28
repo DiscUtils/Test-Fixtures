@@ -320,17 +320,17 @@ Sections refer to this file. `T` = settled by the traced code; `U`/`not covered`
 **Group layout and descriptors**
 - 12 (locating copies, has_super, meta_bg, packed): EXT4-BG-001, BG-002, BG-003, BG-004, BG-005, BG-006, BG-007, BG-6208, BG-920, BG-921, BG-989, BG-991, BG-992.
 - 13 + 14 (descriptor table positions of bitmaps and tables, overlap tests): EXT4-BG-008, BG-009, BG-010, BG-011, BG-012, BG-1001 (13: refused without flex_bg, passes with it; 14: refused if it overlaps another range), BG-1028 (13, 8), BG-3002 (8, 13), BG-984 (13), BG-801 (13, 23).
-- 15.2-15.5 (UNINIT, flags, inode table init): EXT4-BG-013, BG-015, BG-016, BG-017, BG-018, BG-650, BG-6205, BG-922 (15.2 after-init count, 15.7 overhead, 14 overlap rules).
-- 15.2 (free counts vs bitmap): EXT4-BG-030.
+- 15.2-15.5 (UNINIT, flags, inode table init): EXT4-ALLOC-009, BG-015, BG-016, BG-017, BG-018, BG-650, BG-6205, BG-922 (15.2 after-init count, 15.7 overhead, 14 overlap rules).
+- 15.2 (free counts vs bitmap): EXT4-ALLOC-013.
 - 15.6: EXT4-BG-028.
-- 7 and 22: EXT4-BG-018 (no mount-path comparison of meta_bg and resize_inode: 7; online resize refuses: 22).
+- 7 and 22: EXT4-BG-005 (no mount-path comparison of meta_bg and resize_inode: 7; online resize refuses: 22).
 
 **Geometry**
 - 3, 11: EXT4-GEOM-001, GEOM-002, GEOM-003, GEOM-004 (15.2 padding), GEOM-014, GEOM-087, GEOM-095, GEOM-3050, GEOM-4000 (10, 3 block-size-above-page note).
 - 8, 12: EXT4-GEOM-005, GEOM-007, GEOM-008.
-- 15.7: EXT4-GEOM-008.
+- 15.7: EXT4-ALLOC-013.
 - 5, 23: EXT4-GEOM-010.
-- 13 and 14: EXT4-GEOM-013 (positions from each descriptor), EXT4-GEOM-016 (bad blocks inode never read: 20; e2fsck half not covered).
+- 13 and 14: EXT4-ALLOC-031 (positions from each descriptor), EXT4-SPECIAL-002 (bad blocks inode never read: 20; e2fsck half not covered).
 
 **Layout invariants**
 - 10: EXT4-INV-LAYOUT-001, -002, -003, -004; LAYOUT-3800.
@@ -352,23 +352,23 @@ Sections refer to this file. `T` = settled by the traced code; `U`/`not covered`
 
 **Resize**
 - 22, 20: EXT4-RESIZE-001, RESIZE-003, RESIZE-004, RESIZE-313, RESIZE-314, RESIZE-920 (22: online resize refuses sparse_super2), RESIZE-921, RESIZE-925 (11), RESIZE-927 (22), RESIZE-951.
-- not covered: EXT4-RESIZE-010 and RESIZE-958 (interrupted tool: only the derivation of the group count is settled, section 22).
+- not covered: a removed case and RESIZE-958 (interrupted tool: only the derivation of the group count is settled, section 22).
 
 **Superblock fields**
-- 3: EXT4-SB-001.
+- 3: a removed case.
 - 5, 7: EXT4-SB-002, SB-003.
-- 7: EXT4-SB-004, SB-008, SB-010, SB-6200, SB-096, SB-097, SB-801, SB-8220, SB-3100.
+- 7: a removed case, SB-008, SB-010, SB-6200, SB-096, SB-097, SB-801, SB-8220, SB-3100.
 - 6: EXT4-SB-025, SB-060, SB-061, SB-062, EXT4-INV-SUPERBLOCK-008, SB-018, SB-021.
-- 17, 23: EXT4-SB-007, SB-022, SB-023, SB-024, SB-025, SB-027, SB-029, SB-030, SB-031, SB-033, SB-035, SB-036, SB-038, SB-040, SB-041, SB-046, SB-064, SB-065, SB-067, SB-068, SB-069, SB-072, SB-074, SB-075, SB-076, SB-078, SB-081, SB-085, SB-086, SB-087, SB-094 (16), SB-986, SB-4000, SB-805, SB-1139, SB-664, SB-6206.
-- 12, 17: EXT4-SB-043, SB-091, SB-092, SB-1049, SB-920, SB-7100, SB-7101 (also 18.1).
+- 17, 23: EXT4-STATE-003, SB-022, SB-023, SB-024, SB-025, SB-027, SB-029, SB-030, SB-031, SB-033, SB-035, SB-036, SB-038, SB-040, SB-041, SB-046, SB-064, SB-065, SB-067, SB-068, SB-069, SB-072, SB-074, SB-075, SB-076, SB-078, SB-081, SB-085, SB-086, SB-087, SB-094 (16), SB-986, SB-4000, SB-805, SB-1139, SB-664, SB-6206.
+- 12, 17: EXT4-BG-001, SB-091, SB-092, SB-1049, SB-920, SB-7100, SB-7101 (also 18.1).
 - 9: EXT4-SB-058, SB-1145.
-- 8, 11, 23: EXT4-SB-051, SB-804, SB-901, SB-7201, EXT4-SB-060 (12).
-- 23, 18: EXT4-SB-055 (s_journal_dev: only the external-journal path, 18.1 `[U]` body not followed).
+- 8, 11, 23: EXT4-SB-051, SB-804, SB-901, SB-7201, EXT4-SB-053 (12).
+- 23, 18: EXT4-JOURNAL-007 (s_journal_dev: only the external-journal path, 18.1 `[U]` body not followed).
 
 **State**
-- 17, 18.3: EXT4-STATE-001, STATE-002, STATE-003, STATE-004, STATE-005, STATE-006, STATE-008, STATE-010, STATE-011, STATE-015, STATE-016, STATE-664, STATE-668, STATE-670.
-- 17: EXT4-STATE-013 (nothing in the superblock to read: no branch).
-- not covered (interrupted offline tools, the kernel branch is the plain mount of the mixed state): EXT4-STATE-010, STATE-683.
+- 17, 18.3: a removed case, STATE-002, STATE-003, STATE-004, STATE-005, STATE-006, STATE-008, STATE-010, STATE-011, STATE-015, STATE-016, STATE-664, STATE-668, STATE-670.
+- 17: a removed case (nothing in the superblock to read: no branch).
+- not covered (interrupted offline tools, the kernel branch is the plain mount of the mixed state): EXT4-STATE-006, STATE-683.
 
 **Invariants (state, orphan)**
 - 18.3: EXT4-INV-STATE-001, -002, -003, -2000, -2002.
@@ -384,11 +384,11 @@ Sections refer to this file. `T` = settled by the traced code; `U`/`not covered`
 - 12: EXT4-INV-SUPERBLOCK-010 (backups never read).
 
 **Special inodes, convert**
-- 20: EXT4-SPECIAL-001, SPECIAL-002, SPECIAL-003, SPECIAL-005, SPECIAL-006, SPECIAL-007, EXT4-CONVERT-001, CONVERT-013, CONVERT-944, CONVERT-919 (a bitmap/i_blocks mismatch is not read at mount).
-- 15.2, 12: EXT4-CONVERT-003 (flags), CONVERT-018 (flex size 0: 15.6), CONVERT-945 (backup layout vs sparse_super: kernel computes from the feature only, 12; the state bit: 17).
-- 7, 23: EXT4-CONVERT-012 (the reserved count applies regardless of the feature: 12; the online-resize refusal: 22).
-- 18.1: EXT4-CONVERT-005, CONVERT-023, CONVERT-316, CONVERT-956.
+- 20: EXT4-SPECIAL-002, SPECIAL-002, SPECIAL-003, SPECIAL-005, SPECIAL-006, SPECIAL-007, EXT4-CONVERT-001, CONVERT-013, CONVERT-944, CONVERT-919 (a bitmap/i_blocks mismatch is not read at mount).
+- 15.2, 12: a removed case (flags), CONVERT-018 (flex size 0: 15.6), CONVERT-945 (backup layout vs sparse_super: kernel computes from the feature only, 12; the state bit: 17).
+- 7, 23: EXT4-RESIZE-001 (the reserved count applies regardless of the feature: 12; the online-resize refusal: 22).
+- 18.1: EXT4-JOURNAL-004, CONVERT-023, CONVERT-316, CONVERT-956.
 - 4, 20: EXT4-CONVERT-016 (without the feature no checksum is verified; the dirent-tail/dx_tail reading is directory code: not covered beyond that).
 - not covered (directory code): EXT4-CONVERT-013 (`ext4_dx_csum_verify` and the dx limit are in namei.c, not read here).
-- not covered (interrupted tool state, kernel branch is a plain mount of the mixed bytes): EXT4-CONVERT-017, CONVERT-958.
-- not covered (extent code): EXT4-CONVERT-008.
+- not covered (interrupted tool state, kernel branch is a plain mount of the mixed bytes): a removed case, CONVERT-958.
+- not covered (extent code): EXT4-EXTENTS-017.

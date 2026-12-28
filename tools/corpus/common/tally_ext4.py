@@ -120,7 +120,7 @@ VOCABULARY = [
     ("ext4:inode.projid", "object", "read", "`Project:` (absent on a 128-byte inode)"),
     ("ext4:inode.raw_projid", "object", "read", "i_projid from the inode's bytes (debugfs `id`, offset 156) when it is not 0, on a "
      "project volume with inodes of 160 bytes or more, for an inode whose i_extra_isize is 0 (debugfs stat then prints no "
-     "`Project:`; a Hurd-creator volume, EXT4-HURD-012)"),
+     "`Project:`; a Hurd-creator volume, EXT4-HURD-008)"),
     ("ext4:inode.size", "object", "read", "i_size (`Size:`)"),
     ("ext4:inode.file_acl", "object", "read", "i_file_acl, the external xattr block (`File ACL:`)"),
     ("ext4:inode.links", "object", "read", "i_links_count (`Links:`)"),
@@ -696,7 +696,7 @@ def derived_inode(o, f, bs):
                 o["ext4:inode.times.post2038"] = True
     xattrs = f.get("xattrs") or {}
     if not xattrs and f.get("file_acl"):
-        o["ext4:xattr.count"] = 0   # an xattr block kept with no attribute left in it (EXT4-XATTR-029)
+        o["ext4:xattr.count"] = 0   # an xattr block kept with no attribute left in it
     if xattrs:
         o["ext4:xattr.count"] = len(xattrs)
         o["ext4:xattr.max_value"] = max(v["bytes"] for v in xattrs.values())
@@ -879,8 +879,8 @@ def dirent_name_lengths(block, bs):
 
 
 def long_name_length(block, pos, rec, n):
-    """The length of the name of the entry at `pos`: name_len holds the length modulo 256 for a name of 256 bytes or more
-    (EXT4-DIR-018), so the bytes after the n-byte name are the rest of it, ended by the zero padding or the entry end; that
+    """The length of the name of the entry at `pos`: name_len holds the length modulo 256 for a name of 256 bytes or more,
+    so the bytes after the n-byte name are the rest of it, ended by the zero padding or the entry end; that
     longer length is taken only when the excess is a multiple of 256, else n."""
     name = block[pos + 8:pos + rec]
     z = name.find(b"\0", n)
@@ -1015,7 +1015,7 @@ def facts(img):
     if vol.get("ext4:sb.filesystem_os_type") == "Hurd" and "ext4:sb.feature.huge_file" in vol:
         # i_blocks_high is osd2 bytes 0-1, which debugfs stat prints on a Hurd volume as the fragment number (byte 116) and size
         # (byte 117) and leaves out of Blockcount; the driver reads them as the high word whatever the creator OS
-        # (ext4_inode_blocks, EXT4-HURD-009)
+        # (ext4_inode_blocks)
         for o in objs.values():
             hi = o.get("ext4:inode.fragment_number", 0) | o.get("ext4:inode.fragment_size", 0) << 8
             if hi and isinstance(o.get("ext4:inode.blockcount"), int):

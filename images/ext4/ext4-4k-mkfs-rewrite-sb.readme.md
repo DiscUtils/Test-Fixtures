@@ -1,7 +1,0 @@
-# ext4-4k-mkfs-rewrite-sb
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; ext4 with 4 KiB blocks, 256-byte inodes; features 64bit, dir_index, dir_nlink, ext_attr, extent, extra_isize, filetype, flex_bg, has_journal, huge_file, large_file, resize_inode, sparse_super; a journal.
-
-**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. EXT4-JOURNAL-082: Superblock rewritten by mke2fs -S with has_journal set and s_journal_inum 8 while inode 8 and its blocks were not created. The mistake it shows: A reader that opens the volume but loses or changes an object: the root folder, lost+found, the case folders and the subject file (20000 bytes) are intact, because mke2fs -S rewrote only the superblock and the group descriptors. Also wrong: replaying a journal from the zero inode 8, or reading it as a real journal. That is the strict answer. A lenient reader opens it, and gives exactly what the manifest says for one.
-
-`mke2fs -S -E nodiscard` with has_journal rewrote the superblock and group descriptors of a volume made without a journal and without metadata_csum: the superblock names journal inode 8, which was never created, while the root folder and the file under it are still there. The driver refuses the mount for inode 8, and e2fsck removes the journal reference and makes a new journal. A reader has to fail cleanly, or say that the journal is not there.

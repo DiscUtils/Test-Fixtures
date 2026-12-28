@@ -12,22 +12,22 @@ gives instead the layouts fuse2fs leaves for the forms the entries build).
 
 | entry | writer | options | what it builds | sections |
 |---|---|---|---|---|
-| EXT4-EXTENTS-001 | fuse2fs | none | empty regular file, extents feature | 2, 3 |
+| EXT4-FILESIZE-008 | fuse2fs | none | empty regular file, extents feature | 2, 3 |
 | EXT4-EXTENTS-002 | fuse2fs | none | one contiguous run (<32769 blocks), regular file or directory; variants 2/3 extents in root, ee_len 1 | 3, 4, 5 |
 | EXT4-EXTENTS-003 | fuse2fs | none | 8 blocks, 4 non-adjacent extents (punch or sparse write) | 5, 6, 7, 8 |
 | EXT4-EXTENTS-004 | fuse2fs | none | 5 non-adjacent extents (root overflow, depth 1), block sizes 1024..65536 | 5, 6, 7, 8, 9 |
 | EXT4-EXTENTS-005 | fuse2fs | none | more extents than one leaf (700 at 4096) | 6, 7 |
-| EXT4-EXTENTS-006 | fuse2fs | none | 1021..1360 extents (3 full leaves .. 4 leaves) | 6 |
+| EXT4-EXTENTS-003 | fuse2fs | none | 1021..1360 extents (3 full leaves .. 4 leaves) | 6 |
 | EXT4-EXTENTS-007 | fuse2fs | none | >1360 extents (depth 2); depth 3 and 4 as variants | 6, 10 |
-| EXT4-EXTENTS-008 / 010 | fuse2fs | none (`-b 1024` required by 010) | >4*84^3 and >4*84^4 extents (depth 4 / 5) | 6, 10 |
-| EXT4-EXTENTS-010 | fuse2fs | none | exactly eh_max extents in first leaf plus one in a following leaf | 6 |
-| EXT4-EXTENTS-011 | fuse2fs | none | leaf split by append or middle insert; fill levels one / half / other | 6 |
-| EXT4-EXTENTS-012 | fuse2fs | none (`^metadata_csum` in image) | depth-1 tree without metadata_csum | 6, 11 |
+| EXT4-EXTENTS-009 / 010 | fuse2fs | none (`-b 1024` required by 010) | >4*84^3 and >4*84^4 extents (depth 4 / 5) | 6, 10 |
+| EXT4-EXTENTS-003 | fuse2fs | none | exactly eh_max extents in first leaf plus one in a following leaf | 6 |
+| EXT4-EXTENTS-004 | fuse2fs | none | leaf split by append or middle insert; fill levels one / half / other | 6 |
+| EXT4-CSUM-001 | fuse2fs | none (`^metadata_csum` in image) | depth-1 tree without metadata_csum | 6, 11 |
 | EXT4-EXTENTS-013 / 016 | fuse2fs | none (`64bit` in image) | file / leaf block past block 2^32 | 5, 6, 10a |
 | EXT4-EXTENTS-015 / 018 | fuse2fs | none | 32768 / >=32769 contiguous blocks in one file | 5 |
-| EXT4-EXTENTS-022 | fuse2fs | none | depth-1 tree, halves of one split extent in adjacent leaves | 6, 8 |
-| EXT4-EXTENTS-023 | fuse2fs | none | depth-1 tree reduced to 1-3 extents, not collapsed | 8 |
-| EXT4-EXTENTS-028 | e2fsdroid | `-s` (+`-f <dir>`, requires EXT4-SB-048) | two files / two blocks with identical content share a block | 13 |
+| a removed case | fuse2fs | none | depth-1 tree, halves of one split extent in adjacent leaves | 6, 8 |
+| EXT4-EXTENTS-004 | fuse2fs | none | depth-1 tree reduced to 1-3 extents, not collapsed | 8 |
+| EXT4-SB-048 | e2fsdroid | `-s` (+`-f <dir>`, requires EXT4-SB-048) | two files / two blocks with identical content share a block | 13 |
 
 fuse2fs is a mounted file system: every build is a sequence of POSIX calls from the host kernel into `op_*` (section 1). The image
 itself is made by another tool (mke2fs); fuse2fs only opens an existing image. The `mke2fs.conf` defaults, image size class and block size
@@ -101,7 +101,7 @@ An unclean end (process killed, no `op_destroy`) leaves `s_state` without `VALID
 reserve guard of `fs_can_allocate` (:4728-4732, :594-595). Environment `FUSE2FS_LOGFILE` redirects stdout/stderr (:922-927).
 No option controls extents, block allocation policy or extent merging. `-o ro` makes every build impossible (write ops return -EROFS or libfuse rejects).
 
-## 3. Empty regular file: `op_create` (EXT4-EXTENTS-001)
+## 3. Empty regular file: `op_create` (EXT4-FILESIZE-008)
 
 **Path.** `op_create` -> `fs_can_allocate(ff, 1)` -> `ext2fs_namei(parent)` -> `check_inum_access` -> `ext2fs_new_inode` -> `ext2fs_link` -> inode built in memory
 -> `ext2fs_extent_open2` (when `extents` feature) -> `ext2fs_write_new_inode` -> `fuse2fs_write_inode` -> `ext2fs_inode_alloc_stats2` -> `__op_open`.

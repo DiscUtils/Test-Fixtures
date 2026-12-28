@@ -72,6 +72,11 @@ name them by full path under `/opt/corpus/tools/`.
   (`/dev/zloop-control`) keeps zones as files. `scripts/smoke/xfs.sh` shows both. The guest always has a plain `/dev/nullb0`.
 - **SquashFS:** the kernel has no lzma decompressor (compressor id 2): it refuses such an image; userspace reads it.
 
+## btrfs, exFAT and ISO 9660
+
+`vm-run.sh --kernel 7.3-btrfs` boots the kernel for these three (`corpus-base-setup` step 4, `--btrfs`); `7.3-all` has ISO 9660
+but neither btrfs nor exFAT.
+
 ## Older releases (`older:` routes)
 
 `scripts/older.tsv` is the table of older releases: kind, name, version, formats, tag, commit, and the compiler's Debian suite
@@ -141,32 +146,33 @@ under 7.3. UDF volumes for these kernels take 2048-byte blocks unless the job mo
 
 | Format | Release | Records |
 |---|---|---|
-| UDF | linux 2.6.12 | AD-070, AD-071, FE-070, FE-071, FE-072, FID-070, SPACE-070, SPACE-072, SPACE-073, TIME-070 |
-| XFS | linux 2.6.12 | ATTR-066, INODE-003, INODE-082, LOG-083, LOG-142 |
-| UDF, XFS | linux 2.6.20 | FE-120, AD-123 (also written by 3.18); SB-081 |
-| UDF | linux 2.6.37 | SPACE-071, FID-070 (second route) |
-| XFS, UDF, LVM2 | linux 3.10 | AG-057, LOG-083, LOG-255, QUOTA-079, QUOTA-080, SB-101; FE-121; THIN-152 |
-| XFS | linux 4.1 | ATTR-094 |
-| UDF, LVM2 | linux 4.4 | AD-072, AD-127, NAME-095, NAME-096; CACHE-107, CACHE-108, RAID-064 |
-| LVM2 | linux 4.8 | CACHE-115, CACHE-116, RAID-206 |
-| UDF | linux 5.0 | LVID-095, PERM-095, SPACE-095, STREAM-095, UNIQUE-095, AD-035, AD-122, AD-128 |
-| UDF | linux 5.17 | AD-120, AD-121, AD-124, AD-125, AD-129, FID-120, LVID-120 |
-| FAT | dosfstools 3.0.17 | BOOT-032, BPB-056, CHAIN-003 |
-| SquashFS | squashfs-tools 4.0, 4.1 | 4.0: SB-037; 4.1: COMP-006 |
-| UDF | udftools 1.0.0b1 | FSD-195, ICB-195, SPACE-195, SPACE-196, SPACE-197 |
-| UDF | udftools 1.0.0b3 | ANCHOR-220, FE-220, FE-221 (wrudf), FSD-220, NAME-220, REV-220, REV-221, SPACE-220, STREAM-220, STREAM-221, VDS-220 |
-| UDF | udftools 1.3 | ANCHOR-245, ANCHOR-270, BLOCK-245, FID-270 (wrudf), FSD-245, NAME-030, PERM-270, REV-270, SPACE-270, SPARING-001, TAG-270, VAT-245 |
-| UDF | udftools 2.0, 2.2 | 2.0: ANCHOR-295, SPACE-013, VAT-296; 2.2: ANCHOR-320, BLOCK-320, VRS-320 |
-| XFS | xfsprogs 1.3.0, 3.1.11-g906b762f, 3.2.4 | 1.3.0: BMAP-080 and the mkfs of the 2.6.12 routes; 3.1.11: the mkfs of the 3.10 v5 routes; 3.2.4: ATTR-094 |
-| LVM2 | vdo 6.1.0.61, 6.2.0.35, 8.1.0.264 | 6.1: VDO-315, VDO-316, VDO-318 (needs a program on libuds); 6.2: VDO-323; 8.1: VDO-032 |
-| LVM2 | lvm2 2.00.15 | MDA-130, LV-109, LV-110, SNAP-094, MIRROR-107, TEXT-079, VG-097, VG-098, PVHDR-014, PVHDR-109 |
-| LVM2 | lvm2 2.02.05, 2.02.93, 2.02.111 | 05: MIRROR-016, MIRROR-115; 93: THIN-064, THIN-066; 111: CACHE-171, CACHE-187 |
-| LVM2 | lvm2 2.02.117, 2.02.171, 2.02.177 | 117: CACHE-180, RAID-157, PVHDR-015; 171: CACHE-195, RAID-278, RAID-279; 177: MDA-202, MDA-203, VG-025 |
-| LVM2 | lvm2 2.03.02, 2.03.05, 2.03.39 | 02: VDO-275, VDO-276; 05: CACHE-219, CACHE-220; 39: VDO-291 |
+| UDF | linux 2.6.12 | AD-070, AD-071, FID-070, SPACE-072 |
+| XFS | linux 2.6.12 | INODE-003, LOG-083, LOG-142 |
+| UDF, XFS | linux 2.6.20 | AD-123 (also written by 3.18); SB-081 |
+| UDF | linux 2.6.37 | SPACE-071, FID-272, FID-070 (second route) |
+| XFS, LVM2 | linux 3.10 | LOG-083, LOG-181 (i386 build), SB-101; THIN-152 |
+| UDF, LVM2 | linux 4.4 | AD-127, NAME-095; RAID-064 |
+| LVM2 | linux 4.8 | RAID-206 |
+| UDF | linux 5.0 | LVID-095, SPACE-095, UNIQUE-095, AD-035, AD-122, AD-128, AD-130 |
+| UDF | linux 5.17 | AD-129 |
+| FAT | dosfstools 3.0.17 | BPB-056, CHAIN-003 |
+| SquashFS | squashfs-tools 4.1 | COMP-006 |
+| UDF | udftools 1.0.0b1 | FSD-195 |
+| UDF | udftools 1.0.0b3 | ANCHOR-220, NAME-220, REV-220, REV-221, VDS-220 |
+| UDF | udftools 1.3 | ANCHOR-245, ANCHOR-270, FSD-245, NAME-030, REV-270, SPARING-001, VAT-245 |
+| UDF | udftools 2.2 | ANCHOR-320, BLOCK-320 |
+| XFS | xfsprogs 1.3.0, 3.1.11-g906b762f | 1.3.0: BMAP-080 and the mkfs of the 2.6.12 routes; 3.1.11: the mkfs of the 3.10 v5 routes |
+| LVM2 | vdo 6.1.0.61, 6.2.0.35, 8.1.0.264 | 6.1: VDO-315; 6.2: VDO-323; 8.1: VDO-032 |
+| LVM2 | lvm2 2.00.15 | MDA-130, LV-109, LV-110, TEXT-079, PVHDR-014 |
+| LVM2 | lvm2 2.02.05, 2.02.93, 2.02.111 | 05: MIRROR-016; 93: THIN-066; 111: CACHE-171 |
+| LVM2 | lvm2 2.02.117, 2.02.171, 2.02.177 | 117: RAID-157, PVHDR-015; 171: RAID-279; 177: VG-025 |
+| LVM2 | lvm2 2.03.02, 2.03.05, 2.03.39 | 02: VDO-275; 05: CACHE-219; 39: VDO-291 |
 
-No writer here: UDF MISC-195 (needs CD-RW hardware), VAT-295 and LVM2 MDA-034, MDA-146 (big-endian host), THIN-297
-(big-endian), UDF AD-126 (no release writes it), LVM2 VDO-324 (the kvdo module), THIN-296, CACHE-243, CACHE-244
-(thin-provisioning-tools 1.0.3 needs crates that are not approved), SquashFS SB-039 (the 4.0 release writes all-ones).
+Built and checked by `smoke-older/`, but with no record left since the reduction of the catalogs: linux 4.1, squashfs-tools 4.0,
+udftools 2.0, xfsprogs 3.2.4 (its `xfs_db` still reads the version 1 inodes of 1.3.0).
+
+No writer here: UDF VAT-295 and LVM2 MDA-034 (big-endian host), UDF AD-126 (no release writes it), SquashFS SB-039 (the 4.0
+release writes all-ones).
 
 ## Not here
 

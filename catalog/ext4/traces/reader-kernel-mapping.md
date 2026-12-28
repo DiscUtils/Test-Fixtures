@@ -361,44 +361,44 @@ Case-insensitive grep of `s_lpf_ino|lost\+found|lpf` over `fs/ext4` (v7.3) finds
 | EXT4-BLOCKMAP-007 | 10.2 step 1, 3 | |
 | EXT4-BLOCKMAP-010 | 10.3, 9 | |
 | EXT4-BLOCKMAP-008 | 10.3, 9 | |
-| EXT4-BLOCKMAP-009 | 10.3 | |
-| EXT4-EXTENTS-001 | 4 (tests 3-6), 6.2 | empty root |
+| EXT4-BLOCKMAP-002 | 10.3 | |
+| EXT4-FILESIZE-008 | 4 (tests 3-6), 6.2 | empty root |
 | EXT4-EXTENTS-002 | 6.2, 4.1 | |
 | EXT4-EXTENTS-003 | 4 (test 5 equality passes), 6.2 | |
 | EXT4-EXTENTS-004, 005, 006, 007 | 4.1, 5.2, 6.2 | |
-| EXT4-EXTENTS-008, 010 | 5.1, 5.2 | reader part only; the e2fsck statements are not this reader's |
-| EXT4-EXTENTS-010, 012 | 4 | |
-| EXT4-EXTENTS-012 | 4.3 | |
+| EXT4-EXTENTS-009, 010 | 5.1, 5.2 | reader part only; the e2fsck statements are not this reader's |
+| EXT4-EXTENTS-003, 012 | 4 | |
+| EXT4-CSUM-001 | 4.3 | |
 | EXT4-EXTENTS-013, 016 | 4.1, 8.3, 9 | 48-bit block numbers (`ext4_extents.h:219-239`); need `64bit` for a block count above 2^32 |
 | EXT4-EXTENTS-015, 018 | 8.1 | |
 | EXT4-EXTENTS-017, 020, 021, 022, 024 | 6.3, 8.2, 7.1 | |
-| EXT4-EXTENTS-022, 026 | 5.2, 6.2 | reader part only (e2fsck statements not covered) |
+| a removed case, 026 | 5.2, 6.2 | reader part only (e2fsck statements not covered) |
 | EXT4-EXTENTS-024, 030 | 8.4 | |
-| EXT4-EXTENTS-026, 032 | 8.5 | |
-| EXT4-EXTENTS-028 | 8.6 | |
-| EXT4-EXTENTS-037, 3251 | 6.5, 4 | |
-| EXT4-EXTENTS-039, 983 | 3 (row 3), 10.2 | iget of the leaked inode (`nlink 0`) is `-ESTALE` unless orphan cleanup passes it (3 row 3); no directory reaches it (`unobserved`: not traced over every lookup route; nfs handle route `ext4_iget(EXT4_IGET_HANDLE)` reaches row 3); the original reads through its map (10.2) with no cross-owner test (section 16) |
-| EXT4-EXTENTS-029, 611, 651 | 8.7, 3.1 | |
+| EXT4-BIGALLOC-001, 032 | 8.5 | |
+| EXT4-SB-048 | 8.6 | |
+| a removed case, 3251 | 6.5, 4 | |
+| a removed case, 983 | 3 (row 3), 10.2 | iget of the leaked inode (`nlink 0`) is `-ESTALE` unless orphan cleanup passes it (3 row 3); no directory reaches it (`unobserved`: not traced over every lookup route; nfs handle route `ext4_iget(EXT4_IGET_HANDLE)` reaches row 3); the original reads through its map (10.2) with no cross-owner test (section 16) |
+| a removed case, 611, 651 | 8.7, 3.1 | |
 | EXT4-EXTENTS-040 | 8.3 | |
-| EXT4-EXTENTS-032 | 4 (test 4) | writer-side statement (tree grows at 3 entries) not covered |
+| EXT4-EXTENTS-033 | 4 (test 4) | writer-side statement (tree grows at 3 entries) not covered |
 | EXT4-EXTENTS-033 | 4.3 | |
-| EXT4-EXTENTS-034 | 6.4 | |
+| a removed case | 6.4 | |
 | EXT4-EXTENTS-035 | 4.1, 6.2 | |
 | EXT4-INLINE-001, 002, 003, 004, 005 | 12.1-12.3 | |
-| EXT4-INLINE-006, 009 | 12.3 | |
+| EXT4-INLINE-021, 009 | 12.3 | |
 | EXT4-INLINE-008, 011, 012, 013, 015, 016 | 13.2, 13.5 | |
-| EXT4-INLINE-014 | 12.5 | |
+| EXT4-INLINE-001 | 12.5 | |
 | EXT4-INLINE-015 | 12.4 | |
 | EXT4-INLINE-016 | 12.3 | |
-| EXT4-INLINE-017 | 12.6 | |
+| EXT4-SPARSE-011 | 12.6 | |
 | EXT4-INLINE-018 | 13.4 | the traced layout contradicts "not-detected" for readdir |
-| EXT4-INLINE-019 | 13.6 | partly `unobserved` |
+| EXT4-INLINE-009 | 13.6 | partly `unobserved` |
 | EXT4-INLINE-020 | 12.1, 12.3 | |
 | EXT4-SPARSE-001 .. 007 | 10.2 step 4, 10.3, 7.1 | |
 | EXT4-SPARSE-008, 009, 010, 011 | 6.2, 7.1 | |
-| EXT4-SPARSE-012 | 7.1, 10.3 | SEEK_DATA/SEEK_HOLE `unobserved` |
-| EXT4-SPARSE-013 | 6.2 | |
-| EXT4-SPARSE-014 | 8.5 | |
+| a removed case | 7.1, 10.3 | SEEK_DATA/SEEK_HOLE `unobserved` |
+| EXT4-EXTENTS-005 | 6.2 | |
+| EXT4-BIGALLOC-001 | 8.5 | |
 | EXT4-INV-BLOCKMAP-001 | 10.1, 10.2, 10.3, 9, 11.1 | six outcomes of the record: iget, indirect entry, key, mapped run, truncate/unlink, free |
 | EXT4-INV-BLOCKMAP-002 | 10.1, 10.2 step 5, 10.3 | write row (allocation refusal `indirect.c:602-606`): `-EFSCORRUPTED` via `EXT4_ERROR_INODE`, only on the create branch after `err != -EIO`; traced at that line only |
 | EXT4-INV-BLOCKMAP-003 | 10.3, 16 | write row `unobserved` (`inode.c:4762` store path not traced) |

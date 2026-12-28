@@ -162,6 +162,8 @@ byte-identical manifest, tally and view.
 - `views` is a list of exactly one: `driver` is the `name` of the
   dependency (role `driver`) that loaded the image, which holds its version; `mount` the options the view was read with; `keys` the
   keys file whose keys were added before the view was read (section 9), absent when none was.
+- Optional, for a disc whose image holds more than its view shows (ISO 9660): `tree`, the directory tree the view lists, and `trees`, all that the volume holds, by the names
+  `rules.md` gives them (`["plain", "rock-ridge", "joliet"]`); `session_start`, the first sector of the last session, the one the view lists.
 - `dumps[].tool` is the `name` of the dependency (role `dump-tool`) that wrote the dump. `tally` lists the tally file as `views` and
   `dumps` list theirs.
 - `dependencies` are the external tools, by name, the version they report and the pinned source; the repository's own scripts are
@@ -365,7 +367,7 @@ key `named` or `number`; `lint-fixture.py` rejects a number, or a numeric string
 {"fixture": "ext4-4k-kitchen",
  "volume": {"format": "ext4", "label": "kitchen", "uuid": "...", "bytes": 268435456, "ext4:statfs_bsize": 4096,
             "ext4:mount_options": ["ro", "noload"]}}
-{"path": "/cases/EXT4-SYMLINK-004/subject", "type": "symlink", "size": 5, "mode_octal": "0120777", "owner": {"uid": 0, "gid": 0},
+{"path": "/cases/EXT4-SYMLINK-007/subject", "type": "symlink", "size": 5, "mode_octal": "0120777", "owner": {"uid": 0, "gid": 0},
  "nlink": 1, "object": 14, "mtime": "2026-01-01T00:00:00.000000000Z", "atime": "2026-01-01T00:00:00.000000000Z",
  "ctime": "2026-01-01T00:00:00.000000000Z", "btime": "2026-01-01T00:00:00.000000000Z",
  "xattrs": {"trusted.big": {"bytes": 3000, "sha256": "..."}}, "target": "short", "content": null, "category": "ordinary",
@@ -376,6 +378,9 @@ key `named` or `number`; `lint-fixture.py` rejects a number, or a numeric string
   format of the bytes, not the catalog), `label`, `uuid`, `bytes` and `sector_size`, each where the driver reports it; the rest is
   scoped. A volume value only the format's dump tool gives (ext4's filesystem state) is a fact of the tally, not a key of the view.
   `sector_size` is there only where the format or its container has one; a raw filesystem image file has none.
+- **Boot entries.** Of a disc with a boot catalog, one line per entry follows the first line, in catalog order: `{"boot": 0, "platform": "x86", "bootable": true,
+  "emulation": "none", "load_address": 31744, "offset": 55296, "bytes": 2048, "sha256": "..."}` (`boot` counts from 0; `offset` and `bytes` place the boot image on the disc).
+  They are no part of the listing: `expect` corrections and the comparison of listings pass over them.
 - **A container** is described as its virtual disk: the first line `{"fixture", "disk": {"format", "bytes", "sector_size", "parent_chain":
   ["<slug>-img1.vhdx"]}}`, then one line per range `{"range": [offset, length], "allocated": true, "sha256": "..."}` in offset
   order, at a range size the format's rules name; anything else is scoped (`vhdx:block_size`).
@@ -588,7 +593,7 @@ It then evaluates every case rule of `catalog/<catalog>/case-rules.tsv` against 
                          "<12>": {"ext4:inode.special": true}},
              "errors": []}],
  "cases": {"EXT4-ACL-002": {"at": "/cases/EXT4-ACL-002/subject", "count": 3},
-           "EXT4-SB-001": {"at": "volume", "count": 1},
+           "EXT4-SB-002": {"at": "volume", "count": 1},
            "EXT4-XATTR-004": {"at": "/cases/EXT4-XATTR-004/subject", "count": 1,
                               "proof": {"contains": ["  user.big (5000)"], "fields": ["xattrs"]},
                               "variant": {"inode size and i_extra_isize": "256"}}}}
@@ -674,10 +679,12 @@ files share:
 | `format` | the format of the image's bytes as the driver reads it | a view's `volume` or `disk` line |
 | `file` | a bare file name: an image in the store, or a sidecar beside the manifest | manifest `images`, `views`, `dumps`, `tally`; tally `images`, and a case entry when it is not the `image` file |
 | `role` | the part an item plays in the fixture: an image's (`image`, `journal`, ...) or a tool's (`driver`, `dump-tool`, `format-tool`, `vm`) | manifest and tally `images`; `dependencies` |
-| `bytes` | the length in bytes of stored bytes: a file, a volume, an xattr value | manifest `images`, `views`, `dumps`, `tally`, `published`; view `volume`, `xattrs`; the tally's `ext4:inode.xattrs` |
+| `bytes` | the length in bytes of stored bytes: a file, a volume, an xattr value | manifest `images`, `views`, `dumps`, `tally`, `published`; view `volume`, `xattrs`, boot lines; the tally's `ext4:inode.xattrs` |
 | `size` | the size a driver states: an entry's st_size | view entry lines |
-| `sha256` | the SHA-256 of those bytes, 64 hex digits | manifest `images`, `views`, `dumps`, `tally`, `published`; view `content`, `xattrs`, range lines |
+| `sha256` | the SHA-256 of those bytes, 64 hex digits | manifest `images`, `views`, `dumps`, `tally`, `published`; view `content`, `xattrs`, range and boot lines |
 | `published` | where a file is published: `path` (`<release>/<file>.zst`), and the `.zst`'s `bytes` and `sha256` | manifest `images`, `views`, `dumps`, `tally` |
+| `tree`, `trees`, `session_start` | the directory tree the view lists, all the volume holds, and the first sector of the session it lists | manifest |
+| `boot` | a boot entry's number in catalog order | view boot lines |
 | `count` | how many objects satisfy a case's rule | tally case entries |
 | `cases` | per case ID where the fixture holds it, or what was observed | tally; observation |
 | `cases_introduced` | the case IDs a build step aims to make; the union over a log is the build's aimed cases | build log entries |

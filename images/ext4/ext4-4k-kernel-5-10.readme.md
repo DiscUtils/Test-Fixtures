@@ -5,5 +5,5 @@
 Older driver: files written by the v5.10 kernel (Debian buster GCC 8). An xattr `user.é` (name bytes c3 a9) with a 100-byte
 value went to the xattr block, whose entry hash v5.10 computed over the name bytes as signed char, the x86 default before v6.2
 (EXT4-XATTR-016). A 10-byte inline-data file extended by `truncate -s 4096` kept INLINE_DATA_FL with i_size 4096, above the 60
-bytes of inline capacity (EXT4-INLINE-016); current kernels convert or refuse it. EXT4-XATTR-033 (a later entry with the unsigned
+bytes of inline capacity (EXT4-INLINE-016); current kernels convert or refuse it. the removed case "Attribute block with one old signed-hash entry and one new unsigned-hash entry" (see EXT4-XATTR-016) (a later entry with the unsigned
 hash in the same block) needs a second writer kernel and is not built here.

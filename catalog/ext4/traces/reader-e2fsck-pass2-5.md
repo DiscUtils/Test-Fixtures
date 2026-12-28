@@ -301,51 +301,51 @@ For each inode `1..s_inodes_count`, skipping the project quota inode, the orphan
 Format: `ID -> sections: effect for the check unit`. `not covered` = the code read for this unit does not settle it (reason given).
 
 EXT4-ALLOC-001 -> 2: found vs bitmap, `-` bit means free, marked-but-unused PR_5_BLOCK_UNUSED / used-unmarked PR_5_BLOCK_USED, fix-no-loss
-EXT4-ALLOC-002 -> 2, 4: cluster stepping, bit n = cluster n
-EXT4-ALLOC-003 -> 4: last-group padding, PR_5_BLOCK_BMAP_PADDING if clear
-EXT4-ALLOC-004 -> 1, 4: no tail, no padding test
-EXT4-ALLOC-005 -> 1, 2: UNINIT bitmap synthesized in e2fsck (not read from disk)
-EXT4-ALLOC-006 -> 1, 5: descriptor count compared to synthesized count, PR_5_FREE_BLOCK_COUNT_GROUP
-EXT4-ALLOC-007 -> 1, 2: PR_5_BLOCK_USED + PR_5_BLOCK_UNINIT when the group hosts used blocks beyond base metadata
-EXT4-ALLOC-008 -> not covered: PR_0_BB_UNINIT_LAST at `sup:1182-1189` (pass 0), pointer in 2
+EXT4-ALLOC-001 -> 2, 4: cluster stepping, bit n = cluster n
+EXT4-ALLOC-001 -> 4: last-group padding, PR_5_BLOCK_BMAP_PADDING if clear
+EXT4-ALLOC-001 -> 1, 4: no tail, no padding test
+EXT4-ALLOC-001 -> 1, 2: UNINIT bitmap synthesized in e2fsck (not read from disk)
+EXT4-ALLOC-013 -> 1, 5: descriptor count compared to synthesized count, PR_5_FREE_BLOCK_COUNT_GROUP
+EXT4-ALLOC-001 -> 1, 2: PR_5_BLOCK_USED + PR_5_BLOCK_UNINIT when the group hosts used blocks beyond base metadata
+EXT4-ALLOC-001 -> not covered: PR_0_BB_UNINIT_LAST at `sup:1182-1189` (pass 0), pointer in 2
 EXT4-ALLOC-009 -> 1, 3: bit n = inode n+1, used map vs bitmap
-EXT4-ALLOC-010 -> 1, 4: inode tail bytes `ipg/8..` must be 0xFF else PR_5_INODE_BMAP_PADDING
-EXT4-ALLOC-011 -> 9, 18: only a directory entry naming an inode `>= first_unused_inode` is reported (PR_2_INOREF_IN_UNUSED); nothing else uses the field
-EXT4-ALLOC-012 -> 9, 18: nothing to skip, nothing checked
+EXT4-ALLOC-009 -> 1, 4: inode tail bytes `ipg/8..` must be 0xFF else PR_5_INODE_BMAP_PADDING
+EXT4-ALLOC-039 -> 9, 18: only a directory entry naming an inode `>= first_unused_inode` is reported (PR_2_INOREF_IN_UNUSED); nothing else uses the field
+EXT4-ALLOC-009 -> 9, 18: nothing to skip, nothing checked
 EXT4-ALLOC-013 -> 5: PR_5_FREE_BLOCK_COUNT_GROUP
-EXT4-ALLOC-014 -> 5: PR_5_FREE_INODE_COUNT_GROUP
-EXT4-ALLOC-015 -> 5: PR_5_FREE_DIR_COUNT_GROUP
-EXT4-ALLOC-016 -> 5: `EXT2FS_C2B` conversion of the cluster total before comparing with the superblock
-EXT4-ALLOC-017 -> 5: hi word joined only with 64bit
-EXT4-ALLOC-018 -> 5: PR_5_FREE_BLOCK_COUNT / PR_5_FREE_INODE_COUNT, silent under -p, no unmark under -n
-EXT4-ALLOC-019 -> 18: never read by e2fsck/libext2fs
-EXT4-ALLOC-020 -> 1, 2, 3: flags honoured as stored; the last-group rule is pass 0
-EXT4-ALLOC-021 -> 1, 4: tail bytes not 0xFF -> PR_5_BLOCK_BMAP_PADDING
-EXT4-ALLOC-022 -> 4: inode tail test is from `ipg/8`, not from `blocks_per_group`; only a tail beyond `blocks_per_group/8` inside the block exists on small-group geometries
-EXT4-ALLOC-023 -> 5: PR_5_FREE_BLOCK_COUNT and PR_5_FREE_INODE_COUNT, fix-no-loss, silent under -p
+EXT4-ALLOC-013 -> 5: PR_5_FREE_INODE_COUNT_GROUP
+EXT4-ALLOC-013 -> 5: PR_5_FREE_DIR_COUNT_GROUP
+EXT4-ALLOC-013 -> 5: `EXT2FS_C2B` conversion of the cluster total before comparing with the superblock
+EXT4-ALLOC-013 -> 5: hi word joined only with 64bit
+EXT4-ALLOC-013 -> 5: PR_5_FREE_BLOCK_COUNT / PR_5_FREE_INODE_COUNT, silent under -p, no unmark under -n
+EXT4-ALLOC-013 -> 18: never read by e2fsck/libext2fs
+EXT4-ALLOC-001 -> 1, 2, 3: flags honoured as stored; the last-group rule is pass 0
+EXT4-ALLOC-001 -> 1, 4: tail bytes not 0xFF -> PR_5_BLOCK_BMAP_PADDING
+EXT4-ALLOC-009 -> 4: inode tail test is from `ipg/8`, not from `blocks_per_group`; only a tail beyond `blocks_per_group/8` inside the block exists on small-group geometries
+EXT4-ALLOC-013 -> 5: PR_5_FREE_BLOCK_COUNT and PR_5_FREE_INODE_COUNT, fix-no-loss, silent under -p
 EXT4-ALLOC-024 -> 1: no gdt csum: both bitmaps read, flags/itable_unused ignored by the loader; PR_0_GDT_UNINIT in pass 0 if set
-EXT4-ALLOC-025 -> 1, 5: `alloc_sb.c`/`closefs.c` meta_bg marks, no reserved GDT
-EXT4-ALLOC-026 -> 1: cluster-granular marks, shared clusters counted once
-EXT4-ALLOC-027 -> 3: reserved inodes always in the used map; clear bit -> PR_5_INODE_USED
-EXT4-ALLOC-028 -> 18: INODE_ZEROED never read
-EXT4-ALLOC-029 -> 2, 4: `end = B2C(blocks_count-1)` rounds up
-EXT4-ALLOC-030 -> 5: PR_5_FREE_BLOCK_COUNT_GROUP rewrites the descriptor to the bitmap's count
+EXT4-ALLOC-001 -> 1, 5: `alloc_sb.c`/`closefs.c` meta_bg marks, no reserved GDT
+EXT4-ALLOC-013 -> 1: cluster-granular marks, shared clusters counted once
+EXT4-ALLOC-009 -> 3: reserved inodes always in the used map; clear bit -> PR_5_INODE_USED
+EXT4-ALLOC-009 -> 18: INODE_ZEROED never read
+EXT4-BIGALLOC-001 -> 2, 4: `end = B2C(blocks_count-1)` rounds up
+a removed case -> 5: PR_5_FREE_BLOCK_COUNT_GROUP rewrites the descriptor to the bitmap's count
 EXT4-ALLOC-031 -> 3, 4: 8 inodes, tail test from byte 1; limits at open U (4)
-EXT4-ALLOC-032 -> 1, 3, 5: INODE_UNINIT bitmap not read, checksum skipped, stale bytes stay
+EXT4-ALLOC-039 -> 1, 3, 5: INODE_UNINIT bitmap not read, checksum skipped, stale bytes stay
 EXT4-ALLOC-033 -> 4: group of 8 accepted at open (`openfs.c:395`); tail test from byte 1
-EXT4-ALLOC-034 -> 2, 5: no problem
-EXT4-ALLOC-035 -> 1, 5, 18: block bitmap of a valid-csum BLOCK_UNINIT group not read, csum not compared
-EXT4-ALLOC-036 -> 4: same tail test, 256 bits real
-EXT4-ALLOC-037 -> 4: bound at open is 8; the other bounds not read (`sup`), U
-EXT4-ALLOC-038 -> 18: `s_overhead_clusters` never read by e2fsck: no report
+EXT4-ALLOC-013 -> 2, 5: no problem
+EXT4-ALLOC-001 -> 1, 5, 18: block bitmap of a valid-csum BLOCK_UNINIT group not read, csum not compared
+EXT4-ALLOC-033 -> 4: same tail test, 256 bits real
+EXT4-ALLOC-033 -> 4: bound at open is 8; the other bounds not read (`sup`), U
+EXT4-ALLOC-013 -> 18: `s_overhead_clusters` never read by e2fsck: no report
 EXT4-CASEFOLD-001 -> 17: table for encoding 1 loaded at open
-EXT4-CASEFOLD-002 -> 10: bit 0 enables the name-encoding test in pass 2 (`p2:1085`)
-EXT4-CASEFOLD-003 -> 10: bit 1 never read by e2fsck: no effect
-EXT4-CASEFOLD-004 -> 10, 12: casefold flag chooses `cf_dir` and the hash flag
+EXT4-CASEFOLD-001 -> 10: bit 0 enables the name-encoding test in pass 2 (`p2:1085`)
+EXT4-CASEFOLD-001 -> 10: bit 1 never read by e2fsck: no effect
+EXT4-CASEFOLD-007 -> 10, 12: casefold flag chooses `cf_dir` and the hash flag
 EXT4-CASEFOLD-005 -> 12, 17: hash over the folded name for the index ranges
-EXT4-CASEFOLD-006 -> 10, 17: default `not-detected`; `-E check_encoding` or strict: PR_2_BAD_ENCODED_NAME, bytes from first invalid position become `.`
+EXT4-CASEFOLD-019 -> 10, 17: default `not-detected`; `-E check_encoding` or strict: PR_2_BAD_ENCODED_NAME, bytes from first invalid position become `.`
 EXT4-CASEFOLD-007 -> 11, 17: byte compare in pass 2 unless `cf_dir`; casefold compare in 3A
-EXT4-CASEFOLD-008 -> 10, 17: unassigned code points are valid UTF-8 for the table
+EXT4-CASEFOLD-020 -> 10, 17: unassigned code points are valid UTF-8 for the table
 EXT4-CASEFOLD-009 -> 7, 12: hash read after the name; length enters the geometry test
 EXT4-CASEFOLD-010 -> 12: root hash_version 6, stored hashes used for the ranges
 EXT4-CASEFOLD-011 -> 17: 4096-byte fold buffer; no 255-byte limit in e2fsck
@@ -354,18 +354,18 @@ EXT4-CASEFOLD-013 -> 12: e2fsck rehashes with its own fold; ranges compared; no 
 EXT4-CASEFOLD-014 -> 7: rec_len 272 meets `dir_rec_len(255, extended)` exactly
 EXT4-CASEFOLD-015 -> 17: any fold length (buffer 4096)
 EXT4-CASEFOLD-016 -> 17: 4-byte sequences valid; duplicates need `cf_dir` or 3A
-EXT4-CASEFOLD-017 -> 7: rec_len 32 passes, 24 corrupts
-EXT4-CASEFOLD-018 -> 10: only bit 0 read; other bits ignored
+EXT4-CASEFOLD-009 -> 7: rec_len 32 passes, 24 corrupts
+EXT4-SB-053 -> 10: only bit 0 read; other bits ignored
 EXT4-CSUM-001 -> 13: no verification without metadata_csum
 EXT4-CSUM-002 -> not covered: group descriptor crc16/crc32c verify is `csum:786-794`, pass 0 caller `sup:1157-1167`; gate for UNINIT reads traced in 1
 EXT4-CSUM-003 -> not covered: same (64-byte descriptor covered by `size = EXT2_DESC_SIZE`, `csum:716-770`)
 EXT4-CSUM-004 -> not covered: same (metadata_csum branch `csum:737-757`)
 EXT4-CSUM-005 -> 5: 16 bits only when `EXT2_DESC_SIZE < ..._HI_END`
-EXT4-CSUM-006 -> 5: 32 bits with hi field when descriptor is large enough
-EXT4-CSUM-007 -> 13: `ext2fs_verify_csum_type`; the caller is open (not pass 2-5)
+a removed case -> 5: 32 bits with hi field when descriptor is large enough
+a removed case -> 13: `ext2fs_verify_csum_type`; the caller is open (not pass 2-5)
 EXT4-CSUM-008 -> 13: superblock checksum verify `csum:83-107`, open caller; not pass 2-5
 EXT4-CSUM-009 -> 13: seed from UUID
-EXT4-CSUM-010 -> 13: seed from `s_checksum_seed` when the feature is set
+EXT4-CSUM-011 -> 13: seed from `s_checksum_seed` when the feature is set
 EXT4-CSUM-011 -> 13: stored seed used; all csums use `fs->csum_seed`
 EXT4-CSUM-012 -> 13, 18: verify logic traced; caller pass 1, not covered
 EXT4-CSUM-013 -> 13, 18: same
@@ -374,64 +374,64 @@ EXT4-CSUM-015 -> 13, 18: primitive only
 EXT4-CSUM-016 -> 12, 13: dx tail position and limit
 EXT4-CSUM-017 -> 13: PR_2_LEAF_NODE_MISSING_CSUM -> pass 3A rebuild, fix-no-loss
 EXT4-CSUM-018 -> 13, 18: primitive only
-EXT4-CSUM-019 -> 13, 18: primitive only
-EXT4-CSUM-020 -> 1, 5: UNINIT group skipped in read and in checksum compare
-EXT4-CSUM-021 -> 1, 5: same for inode bitmap
+a removed case -> 13, 18: primitive only
+a removed case -> 1, 5: UNINIT group skipped in read and in checksum compare
+a removed case -> 1, 5: same for inode bitmap
 EXT4-CSUM-022 -> 13: no creator-OS test in `ext2fs_inode_csum_verify`
 EXT4-CSUM-026 -> not covered: PR_0_CSUM_SEED_WITHOUT_META_CSUM `sup:1068-1075` (pass 0): FIX clears feature and zeroes seed; seed derivation `csum:33-41` read
-EXT4-CSUM-027 -> not covered: `check_backup_super_block` `sup:1411-1477` compares features, counts, UUID of the FIRST backup only and never its `s_checksum`: `not-detected` (pass 0/exit, outside)
-EXT4-CSUM-023 -> 13: inode seed construction `csum:621-649`
+a removed case -> not covered: `check_backup_super_block` `sup:1411-1477` compares features, counts, UUID of the FIRST backup only and never its `s_checksum`: `not-detected` (pass 0/exit, outside)
+EXT4-CSUM-013 -> 13: inode seed construction `csum:621-649`
 EXT4-CSUM-024 -> 13: type byte ignored without metadata_csum
 EXT4-CSUM-025 -> 13: seed from UUID when the feature is off, field ignored
 EXT4-DIR-001 -> 7, 10: type byte, nonzero clears with PR_2_CLEAR_FILETYPE
 EXT4-DIR-002 -> 10: type validated against the inode
-EXT4-DIR-003 -> 10: `should_be` from maps/inode
-EXT4-DIR-004 -> 7, 8: `.`/`..` only, passes
+EXT4-DIR-002 -> 10: `should_be` from maps/inode
+a removed case -> 7, 8: `.`/`..` only, passes
 EXT4-DIR-005 -> 7, 13: tail outside `max_block_size`
-EXT4-DIR-006 -> 7: inode 0 entry skipped
+EXT4-DIR-009 -> 7: inode 0 entry skipped
 EXT4-DIR-007 -> 7: inode 0 entries ignored (old bytes unread)
-EXT4-DIR-008 -> 7: same
+EXT4-DIR-007 -> 7: same
 EXT4-DIR-009 -> 7: inode 0 skipped, name bytes unread
 EXT4-DIR-010 -> 7: same
-EXT4-DIR-011 -> 7: slack accepted
-EXT4-DIR-012 -> 7, 18: not checked
+EXT4-DIR-007 -> 7: slack accepted
+a removed case -> 7, 18: not checked
 EXT4-DIR-013 -> 7: 65535 decoded to 65536 on 64 KiB only
 EXT4-DIR-014 -> 7: 0 decoded to 65536 on 64 KiB only
 EXT4-DIR-015 -> 6, 12, 18: no check; with dir_index and >= 3 blocks queued for 3A (`p1:3717-3721`); without dir_index nothing
-EXT4-DIR-016 -> 15: creation path
-EXT4-DIR-017 -> 8, 15: `..` = self checked in pass 3 (root parent set at `p2:173`)
+EXT4-CONVERT-001 -> 15: creation path
+a removed case -> 8, 15: `..` = self checked in pass 3 (root parent set at `p2:173`)
 EXT4-DIR-023 -> 6, 7: inline tiling, exact end passes
-EXT4-DIR-024 -> 7, 12: empty leaf passes; index untouched
-EXT4-DIR-025 -> 15: PR_3_NO_LF_DIR create (not under -n), counts +1 on root
+EXT4-DIR-009 -> 7, 12: empty leaf passes; index untouched
+a removed case -> 15: PR_3_NO_LF_DIR create (not under -n), counts +1 on root
 EXT4-DIR-026 -> 6: dblist form independent of mapping
-EXT4-DIR-027 -> 18: pass 1 PR_1_BAD_I_SIZE (bad_size 2) and PR_1_BAD_I_BLOCKS, not pass 2-5
+EXT4-DIR-030 -> 18: pass 1 PR_1_BAD_I_SIZE (bad_size 2) and PR_1_BAD_I_BLOCKS, not pass 2-5
 EXT4-INV-DIR-018 -> 7: rec_len < `dir_rec_len(16,1) = 32` -> PR_2_DIR_CORRUPTED, salvage rule 4/5 drops the entry
 EXT4-DIR-028 -> 12: stored hash used only for ranges; linear dir: not-detected
-EXT4-DIR-029 -> 15, 16: PR_3_LPF_NOTDIR, unlink, new directory on a different inode, old file reconnected as `#11` in pass 4
-EXT4-DIR-018 -> 7: `name_len` low byte; slack ignored
+a removed case -> 15, 16: PR_3_LPF_NOTDIR, unlink, new directory on a different inode, old file reconnected as `#11` in pass 4
+EXT4-NAME-003 -> 7: `name_len` low byte; slack ignored
 EXT4-DIR-019 -> 7, 13: 64 KiB raw rec_len defeats the csum locators -> csum invalid -> HTREE_ROOT/NODE_CSUM_INVALID, rebuild
-EXT4-DIR-020 -> 13: same with rec_len 0
+EXT4-DIR-019 -> 13: same with rec_len 0
 EXT4-DIR-021 -> 10: PR_2_SET_FILETYPE, silent under -n, fix-no-loss
-EXT4-DIR-022 -> 12: no dx info, not-detected; pass 1 queues >= 3 blocks only when dir_index is on
+EXT4-HTREE-024 -> 12: no dx info, not-detected; pass 1 queues >= 3 blocks only when dir_index is on
 EXT4-HTREE-001 -> 6, 12: pass 1 queues rebuild (`>= 3` blocks) with dir_index; < 3 untouched
 EXT4-HTREE-002 -> 12: classified root + leaves, ranges consistent: no-change
 EXT4-HTREE-003 -> 12: `count == limit` accepted
 EXT4-HTREE-004 -> 12: nodes parsed, depth compared
 EXT4-HTREE-005 -> 12: `indirect_levels >= level` -> PR_2_HTREE_BAD_ROOT without largedir (differs from the record text)
 EXT4-HTREE-006 -> 12, 14: `largedir` raised by PR_2_FEATURE_LARGE_DIRS (`p1:2159`); `i_size_high` without largedir marks bad (PR_2_DIR_SIZE_HIGH_ZERO)
-EXT4-HTREE-007 -> 12, 17: hash version/signedness as stored, unsigned +3
+EXT4-HTREE-025 -> 12, 17: hash version/signedness as stored, unsigned +3
 EXT4-HTREE-008 -> 12: strict compares, `& ~1`
 EXT4-HTREE-009 -> 17: chunk sizes 32 and 16
 EXT4-HTREE-010 -> 17: zero seed -> default constants
-EXT4-HTREE-011 -> 17: seed words used as stored
+EXT4-HTREE-002 -> 17: seed words used as stored
 EXT4-HTREE-012 -> 12: 28-bit mask, silent
 EXT4-HTREE-013 -> 12: entries from `24 + info_length`, expected limit follows
-EXT4-HTREE-018 -> 12: count 1 works
+EXT4-HTREE-004 -> 12: count 1 works
 EXT4-HTREE-019 -> 12: `count == limit` fine
-EXT4-HTREE-020 -> 12, 13: root limit `(bs-40)/8`, mismatch PR_2_HTREE_BAD_LIMIT
+EXT4-HTREE-003 -> 12, 13: root limit `(bs-40)/8`, mismatch PR_2_HTREE_BAD_LIMIT
 EXT4-HTREE-021 -> 12: PR_2_HTREE_NOTREF (+ PR_2_HTREE_MAX_HASH on the same block), PR_2_HTREE_CLEAR, 3A keeps all names
-EXT4-HTREE-022 -> 13: dt_reserved untested
-EXT4-HTREE-023 -> 12, 13: linear read, no problem
+EXT4-CSUM-016 -> 13: dt_reserved untested
+EXT4-HTREE-024 -> 12, 13: linear read, no problem
 EXT4-HTREE-024 -> 12, 13: PR_2_DIR_CORRUPTED, tail inserted (U for layout details)
 EXT4-HTREE-014 -> 12: node stays a leaf; NOTREF/BAD_DEPTH then PR_2_HTREE_CLEAR; with csum also PR_2_DIR_CORRUPTED
 EXT4-HTREE-015 -> 12: plain limit accepted: no-change
@@ -439,13 +439,13 @@ EXT4-HTREE-016 -> 12: 0xFFFFFFFE accepted as last range; no remap
 EXT4-HTREE-017 -> 12: only the INCOMPAT bit tested (pass 1); rebuild writes 0
 EXT4-LINK-001 -> 11, 16: per-entry counts
 EXT4-LINK-002 -> 16: under the 65500 cap, equal
-EXT4-LINK-003 -> 16: `2 + n`
+a removed case -> 16: `2 + n`
 EXT4-LINK-004 -> 16: counted > 65000 becomes 1, equals stored 1
-EXT4-LINK-005 -> 16: PR_4_DIR_OVERFLOW_REF_COUNT (indexed) or PR_4_BAD_REF_COUNT, silent under -n for the former
-EXT4-LINK-007 -> 16: PR_4_DIR_NLINK_FEATURE (FIX, no P)
+EXT4-LINK-004 -> 16: PR_4_DIR_OVERFLOW_REF_COUNT (indexed) or PR_4_BAD_REF_COUNT, silent under -n for the former
+EXT4-LINK-004 -> 16: PR_4_DIR_NLINK_FEATURE (FIX, no P)
 EXT4-LINK-008 -> 9, 11, 16: wrapped count: BAD_REF_COUNT to 65500; stored 0: PR_2_UNUSED_INODE on every entry, fix-discards-data
-EXT4-LINK-006 -> 15, 16: PR_3_BAD_DOT_DOT, counts adjusted by `fix_dotdot`
-EXT4-NAME-001 -> 7: one byte passes
+a removed case -> 15, 16: PR_3_BAD_DOT_DOT, counts adjusted by `fix_dotdot`
+EXT4-NAME-002 -> 7: one byte passes
 EXT4-NAME-002 -> 7: 255 passes
 EXT4-NAME-003 -> 7: `rec_len >= dir_rec_len(name_len)`
 EXT4-NAME-004 -> 10: no normalization; distinct entries
@@ -453,21 +453,21 @@ EXT4-NAME-005 -> 10: not examined in a plain directory
 EXT4-NAME-006 -> 10, 11: case differs, byte compare: distinct
 EXT4-NAME-007 -> 10: only `/` and NUL flagged
 EXT4-NAME-008 -> 8: ordinary names
-EXT4-NAME-009 -> 8: `check_dot`
-EXT4-NAME-010 -> 8: `check_dotdot`
+a removed case -> 8: `check_dot`
+a removed case -> 8: `check_dotdot`
 EXT4-NAME-011 -> 10: encrypted branch skips `check_name`
 EXT4-NAME-012 -> 10: only length >= 16 required
 EXT4-NAME-013 -> 10: same
 EXT4-SYMLINK-001 -> 14: pass
 EXT4-SYMLINK-002 -> 14: pass
 EXT4-SYMLINK-003 -> 14: pass
-EXT4-SYMLINK-004 -> 14: single extent len 1 depth 0 passes
+EXT4-SYMLINK-003 -> 14: single extent len 1 depth 0 passes
 EXT4-SYMLINK-005 -> 14: only `i_block[0]` nonzero passes
 EXT4-SYMLINK-006 -> 14: `len < buflen` passes at blocksize-1
 EXT4-SYMLINK-007 -> 14: fast by size; `has_valid_blocks2` branch noted
 EXT4-SYMLINK-008 -> 14: same
 EXT4-SYMLINK-009 -> 14: inline branch, `i_size == inline size`
-EXT4-SYMLINK-010 -> 14: slow branch
+EXT4-SYMLINK-003 -> 14: slow branch
 EXT4-SYMLINK-011 -> 14: bytes verbatim; NUL in target shortens `strnlen` and fails `len != i_size`
 EXT4-SYMLINK-012 -> 14: rejected (`len >= buflen`)
 EXT4-SYMLINK-013 -> 14: inline branch (no `system.data` makes `ext2fs_inline_data_size` fail: reject)

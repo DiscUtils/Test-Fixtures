@@ -5,7 +5,7 @@
 Older writer: formatted by mke2fs of e2fsprogs 1.43.3 with only a project quota file, then edited by that release's debugfs and
 tune2fs. libext2fs 1.43.3 writes a slow symlink whose 4096-byte target fills its block with no NUL (EXT4-SYMLINK-012), a 60-byte
 inline symlink with no system.data (EXT4-SYMLINK-013), xattrs as one sorted array (user.a before user.zz although user.zz was set
-first, EXT4-XATTR-027) and an ACL value stored untranslated in the userspace format, version 2 with 8-byte entries, which the v7.3
+first, the removed case "In-inode attributes stored in sorted order by old mke2fs") and an ACL value stored untranslated in the userspace format, version 2 with 8-byte entries, which the v7.3
 driver refuses with EINVAL (EXT4-ACL-008). `tune2fs -Q usrquota,grpquota` charges the project quota inode 12 to uid and gid 0
-(EXT4-QUOTA-014). The writer routes are debugfs `symlink` and `ea_set`, which call the same libext2fs functions as the cases'
+(the removed case "Old tools counted the project quota file itself in its owner's usage"). The writer routes are debugfs `symlink` and `ea_set`, which call the same libext2fs functions as the cases'
 mke2fs -d and fuse2fs routes.

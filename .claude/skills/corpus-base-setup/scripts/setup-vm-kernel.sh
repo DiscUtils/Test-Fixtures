@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build a pinned Linux kernel for the corpus build VM (QEMU/KVM in WSL). Run as root.
-# Usage: setup-vm-kernel.sh [--rebuild] [--debug | --qfmt-v1] <version, e.g. 7.3>
+# Usage: setup-vm-kernel.sh [--rebuild] [--debug | --qfmt-v1 | --btrfs] <version, e.g. 7.3>
 # Downloads the release tarball from kernel.org into its own folder, checks its SHA-256 against kernel.org's list,
 # builds bzImage with ext4 and the features the corpus needs built in, and gdb-friendly debug info. One line per step.
 # Rerunnable: the tarball is downloaded once, a kernel already built in /opt/corpus/kernels/linux-<version> is kept (--rebuild to
@@ -8,29 +8,34 @@
 # --debug: the same kernel with CONFIG_EXT4_DEBUG (the fc_debug_force and fc_debug_max_replay mount options: EXT4-FC-008), built
 # from its own copy of the source into /opt/corpus/kernels/linux-<version>-debug, with the env.tsv row `linux@<version>-debug`
 # (an older-writer row: a design selects it with "writers": {"linux": "<version>-debug"}; vm-run.sh --kernel <version>-debug).
-# --qfmt-v1: the same kernel with CONFIG_QFMT_V1 (the original vfsold quota format, quotaon -F vfsold: EXT4-QUOTA-011), its own
+# --qfmt-v1: the same kernel with CONFIG_QFMT_V1 (the original vfsold quota format, quotaon -F vfsold), its own
 # tree, /opt/corpus/kernels/linux-<version>-qfmtv1, env.tsv row `linux@<version>-qfmtv1` (a design's VM step selects it with
 # the step key "kernel": "<version>-qfmtv1", or the whole design with "writers": {"linux": "<version>-qfmtv1"}).
+# --btrfs: the kernel for the btrfs, exFAT and ISO 9660 work: the same kernel with btrfs (POSIX ACLs; its compression and
+# checksum algorithms come with it; experimental features off), exFAT, and ISO 9660 with Joliet and zisofs, its own tree,
+# /opt/corpus/kernels/linux-<version>-btrfs (vm-run.sh --kernel <version>-btrfs). Its row goes to /opt/corpus/env-btrfs.tsv;
+# env.tsv is not touched. JOBS=N caps the compile jobs (every variant; default: all CPUs).
 set -eu
-REBUILD=""; DEBUG=""; QV1=""
+REBUILD=""; DEBUG=""; QV1=""; BTRFS=""
 while [ $# -gt 1 ]; do
   case "$1" in
     --rebuild) REBUILD=1; shift ;;
     --debug) DEBUG=1; shift ;;
     --qfmt-v1) QV1=1; shift ;;
+    --btrfs) BTRFS=1; shift ;;
     *) break ;;
   esac
 done
-[ $# -eq 1 ] || { echo "usage: setup-vm-kernel.sh [--rebuild] [--debug | --qfmt-v1] <version>"; exit 2; }
+[ $# -eq 1 ] || { echo "usage: setup-vm-kernel.sh [--rebuild] [--debug | --qfmt-v1 | --btrfs] <version>"; exit 2; }
 V="$1"; MAJ="${V%%.*}"
 ROOT=/opt/corpus; DL=$ROOT/downloads/linux-$V; LOG=$ROOT/logs
-SUF=""; [ -n "$DEBUG" ] && SUF="-debug"; [ -n "$QV1" ] && SUF="-qfmtv1"
+SUF=""; [ -n "$DEBUG" ] && SUF="-debug"; [ -n "$QV1" ] && SUF="-qfmtv1"; [ -n "$BTRFS" ] && SUF="-btrfs"
 SRC=$ROOT/src/linux-$V$SUF; OUT=$ROOT/kernels/linux-$V$SUF
 mkdir -p "$DL" "$OUT" "$LOG" "$ROOT/src"
 step() { echo "$(date +%H:%M:%S) $*"; }
 
 step "apt: qemu-system-x86, xz-utils, cpio"
-DEBIAN_FRONTEND=noninteractive apt-get install -y -q qemu-system-x86 xz-utils cpio >"$LOG/apt-vm.log" 2>&1
+DEBIAN_FRONTEND=noninteractive apt-get install -y -q qemu-system-x86 xz-utils cpio >"$LOG/apt-vm$SUF.log" 2>&1
 
 if [ ! -f "$DL/linux-$V.tar.xz" ]; then
   step "download linux-$V.tar.xz"
@@ -73,14 +78,29 @@ $C -e TRANSPARENT_HUGEPAGE -e EXT4_FS -e EXT4_FS_POSIX_ACL -e EXT4_FS_SECURITY -
    -e EXT2_FS -e EXT3_FS
 [ -n "$DEBUG" ] && $C -e EXT4_DEBUG
 [ -n "$QV1" ] && $C -e QFMT_V1
+[ -n "$BTRFS" ] && $C -e BTRFS_FS -e BTRFS_FS_POSIX_ACL -d BTRFS_EXPERIMENTAL -e EXFAT_FS -e ISO9660_FS -e JOLIET -e ZISOFS \
+   -e NLS_UTF8 -e BLK_DEV_LOOP
 make -s olddefconfig >>"$LOG/k-$V$SUF-config.log" 2>&1
 [ -z "$DEBUG" ] || grep -q '^CONFIG_EXT4_DEBUG=y' .config || { echo "CONFIG_EXT4_DEBUG did not stay set"; exit 1; }
 [ -z "$QV1" ] || grep -q '^CONFIG_QFMT_V1=y' .config || { echo "CONFIG_QFMT_V1 did not stay set"; exit 1; }
+if [ -n "$BTRFS" ]; then
+  for o in BTRFS_FS BTRFS_FS_POSIX_ACL EXFAT_FS ISO9660_FS JOLIET ZISOFS NLS_UTF8 BLK_DEV_LOOP FS_VERITY; do
+    grep -q "^CONFIG_$o=y" .config || { echo "CONFIG_$o did not stay set"; exit 1; }
+  done
+  ! grep -q '^CONFIG_BTRFS_EXPERIMENTAL=y' .config || { echo "CONFIG_BTRFS_EXPERIMENTAL is on"; exit 1; }
+fi
 step "build bzImage"
-make -j"$(nproc)" bzImage >"$LOG/k-$V$SUF-build.log" 2>&1
+make -j"${JOBS:-$(nproc)}" bzImage >"$LOG/k-$V$SUF-build.log" 2>&1
 cp arch/x86/boot/bzImage "$OUT/bzImage"; cp .config "$OUT/config"; cp vmlinux "$OUT/vmlinux"
 fi
 # One row per kernel in env.tsv: replace this kernel's row (the pinned `linux` row, or the debug kernel's `linux@<v>-debug`).
+if [ -n "$BTRFS" ]; then
+  printf 'linux\t%s%s\t%s\t%s\tconfig:%s\n' "$V" "$SUF" "$GOT" "$OUT" "$(sha256sum "$OUT/config" | cut -d' ' -f1)" >"$ROOT/env-btrfs.tsv.new"
+  [ ! -f "$ROOT/env-btrfs.tsv" ] || awk -F'\t' '$1 != "linux"' "$ROOT/env-btrfs.tsv" >>"$ROOT/env-btrfs.tsv.new"
+  mv "$ROOT/env-btrfs.tsv.new" "$ROOT/env-btrfs.tsv"
+  step "done: $OUT/bzImage ($(stat -c %s "$OUT/bzImage") bytes)"
+  exit 0
+fi
 touch "$ROOT/env.tsv"
 if [ -n "$SUF" ]; then
   awk -F'\t' -v n="linux@$V$SUF" '$1 != n' "$ROOT/env.tsv" >"$ROOT/env.tsv.new"

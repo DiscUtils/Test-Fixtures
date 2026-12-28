@@ -41,6 +41,8 @@ worker, reviewer or settler.
 
 The default scope is conventions section 7, and the goal and its limit are at the top of the conventions.
 
+What is valid (record-format section 8): `<the specification decides: <source and extension documents> | the programs decide>` (user, `<date>`).
+
 Format-specific exceptions (from the pilot, each answered by the user):
 
 - `<exception>` (user, `<date>`)

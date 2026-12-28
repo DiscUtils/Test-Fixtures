@@ -324,14 +324,14 @@ Section keys: A1..A11 (encryption), B1..B6 (verity), C1..C7 (quota), 0 (switches
 
 | Record | Section | Note |
 |---|---|---|
-| EXT4-CRYPT-001 | A1 | feature + `s_encrypt_algos` not read |
-| EXT4-CRYPT-002 | A1 | tune ioctl: `ioctl.c:1263` allows setting `ENCRYPT` (grep: no `s_encrypt_algos` write in ioctl.c); field unread |
-| EXT4-CRYPT-003 | A1 | pwsalt ioctl only |
-| EXT4-CRYPT-004 | A1, A4 | UUID-change ioctl and IV_INO_LBLK check; resize2fs/tune2fs refusals are not kernel (not covered) |
+| a removed case | A1 | feature + `s_encrypt_algos` not read |
+| a removed case | A1 | tune ioctl: `ioctl.c:1263` allows setting `ENCRYPT` (grep: no `s_encrypt_algos` write in ioctl.c); field unread |
+| a removed case | A1 | pwsalt ioctl only |
+| a removed case | A1, A4 | UUID-change ioctl and IV_INO_LBLK check; resize2fs/tune2fs refusals are not kernel (not covered) |
 | EXT4-CRYPT-005 | A2, A3, A6; checker part not covered (checker) | driver side: no special case for inode 11 (A11) |
 | EXT4-CRYPT-006 | A2 | xattr block fallback |
 | EXT4-CRYPT-007 | A6, A10 | kernel returns `-ENOKEY` at open; ciphertext only below the driver |
-| EXT4-CRYPT-008 | A10 | zero-range writer side: `ext4_issue_zeroout`; read side decrypts mapped blocks |
+| EXT4-CRYPT-007 | A10 | zero-range writer side: `ext4_issue_zeroout`; read side decrypts mapped blocks |
 | EXT4-CRYPT-009 | A8 | `.`/`..` pass-through; <16 bytes error |
 | EXT4-CRYPT-010 | A8 | `dx_probe` hash input |
 | EXT4-CRYPT-011 | A7, A11 | step 1 of `has_permitted_context` |
@@ -339,102 +339,102 @@ Section keys: A1..A11 (encryption), B1..B6 (verity), C1..C7 (quota), 0 (switches
 | EXT4-CRYPT-013 | A3, A4, A5 | v2 |
 | EXT4-CRYPT-014 | A4 | mode pair table |
 | EXT4-CRYPT-015 | A8 | no pad test on read; writer size formula |
-| EXT4-CRYPT-016 | A8 | floor 16 |
+| EXT4-CRYPT-009 | A8 | floor 16 |
 | EXT4-CRYPT-017 | A8 | clamp 255; `-ENAMETOOLONG` for 256 |
 | EXT4-CRYPT-018 | A4, A5 | v1 DIRECT_KEY (Adiantum only) |
 | EXT4-CRYPT-019 | A4, A5 | v2 DIRECT_KEY |
 | EXT4-CRYPT-020 | A4, A5 | IV_INO_LBLK conditions |
-| EXT4-CRYPT-021 | A4 | `log2_data_unit_size` 9 lower bound |
+| EXT4-CRYPT-042 | A4 | `log2_data_unit_size` 9 lower bound |
 | EXT4-CRYPT-022 | A4, A7 | equality is by bytes |
 | EXT4-CRYPT-023 | A9 | fast symlink |
 | EXT4-CRYPT-024 | A9 | slow symlink |
 | EXT4-CRYPT-025 | A9 | reader accepts up to block size - 2; writer limit is -3 |
 | EXT4-CRYPT-030 | A10 | holes/unwritten zero-fill; collapse/insert `-EOPNOTSUPP` |
 | EXT4-CRYPT-031 | A4 | v1 pair (7,8) is refused at v7.3 (SM4 is v2-only) |
-| EXT4-CRYPT-032 | A2, A10 | empty file read path |
-| EXT4-CRYPT-033 | A7 | equal policy bytes, nonce differs |
+| EXT4-CRYPT-005 | A2, A10 | empty file read path |
+| EXT4-CRYPT-007 | A7 | equal policy bytes, nonce differs |
 | EXT4-CRYPT-034 | A10 | no hole detection by content |
-| EXT4-CRYPT-035 | A8, A11 | readdir of dot/dotdot; set-policy rules are ioctl (A11) |
-| EXT4-CRYPT-036 | A1 | ioctl gate list |
-| EXT4-CRYPT-037 | A9 | fast edge (`len + 2 <= 60`) |
+| EXT4-CRYPT-009 | A8, A11 | readdir of dot/dotdot; set-policy rules are ioctl (A11) |
+| a removed case | A1 | ioctl gate list |
+| EXT4-CRYPT-023 | A9 | fast edge (`len + 2 <= 60`) |
 | EXT4-CRYPT-038 | A9 | slow symlink; `ext4_inode_is_fast_symlink` |
-| EXT4-CRYPT-039 | A2, A3, A6, A7 | `-ENODATA`; lookup -> `-EPERM` for child; older-tag `-EACCES`: `ext4_file_open` maps any key error to `-EACCES` (linux:fs/ext4/file.c:290-295 @v4.1; `ext4_generate_encryption_key` (`fs/ext4/crypto_key.c` @v4.1, line not recorded) returns `-EINVAL` for an xattr of size != 28 and the xattr error otherwise, and `ext4_file_open` turns any error of it into `-EACCES`) |
-| EXT4-CRYPT-040 | A1 | host page size |
-| EXT4-CRYPT-041 | A11 | driver side only; e2fsck part not covered (checker) |
-| EXT4-CRYPT-026 | A1 | field unread |
+| EXT4-INV-CRYPT-014 | A2, A3, A6, A7 | `-ENODATA`; lookup -> `-EPERM` for child; older-tag `-EACCES`: `ext4_file_open` maps any key error to `-EACCES` (linux:fs/ext4/file.c:290-295 @v4.1; `ext4_generate_encryption_key` (`fs/ext4/crypto_key.c` @v4.1, line not recorded) returns `-EINVAL` for an xattr of size != 28 and the xattr error otherwise, and `ext4_file_open` turns any error of it into `-EACCES`) |
+| a removed case | A1 | host page size |
+| EXT4-CRYPT-005 | A11 | driver side only; e2fsck part not covered (checker) |
+| a removed case | A1 | field unread |
 | EXT4-CRYPT-027 | A1 | feature not tested on read |
 | EXT4-INV-CRYPT-005 | A11, A2 | flag, not xattr, decides |
 | EXT4-CRYPT-028 | A7, A11 | special files |
-| EXT4-CRYPT-029 | A10 | inline + encrypt: U (open path), no decrypt in inline.c |
+| a removed case | A10 | inline + encrypt: U (open path), no decrypt in inline.c |
 | EXT4-QUOTA-001 | C1 | per-type inum |
-| EXT4-QUOTA-002 | C1 | zero inum skipped |
-| EXT4-QUOTA-003 | C1, C5 | `>= 11`; `is_special_ino` |
-| EXT4-QUOTA-004 | C1 | |
-| EXT4-QUOTA-005 | C1, C5, 0 | feature gate `ext4_feature_set_ok` |
-| EXT4-QUOTA-006 | C1, C5 | |
-| EXT4-QUOTA-007 | C2 | regular file, not mode/flags |
-| EXT4-QUOTA-008 | C3 | block-mapped |
-| EXT4-QUOTA-009 | C1, C2, C6 | `-EUCLEAN` (v6.2+); older: no check (`@v6.1`); e2fsck hiding not covered (checker) |
-| EXT4-QUOTA-010 | C6 | root dir lookup, vfsv0 |
-| EXT4-QUOTA-011 | C6 | vfsold record layout and host size |
-| EXT4-QUOTA-012 | C6, C3 | vfsv1 |
-| EXT4-QUOTA-013 | C6 | flags set by `ext4_quota_on`, cleared by `ext4_quota_off` |
-| EXT4-QUOTA-014 | C5 | usage taken as stored; writer-side recount not covered (checker) |
-| EXT4-QUOTA-015 | C5 | usage as stored |
-| EXT4-QUOTA-016 | C5 | |
-| EXT4-QUOTA-017 | C5 | |
-| EXT4-QUOTA-018 | C5 | `EXT4_DEF_PROJID` |
-| EXT4-QUOTA-019 | C3 | v1 header |
-| EXT4-QUOTA-020 | C4 | depth 4 |
-| EXT4-QUOTA-021 | C4 | full block leaves the free-entry list |
-| EXT4-QUOTA-022 | C4 | |
-| EXT4-QUOTA-023 | C4 | |
-| EXT4-QUOTA-024 | C4 | |
-| EXT4-QUOTA-025 | C4 | |
-| EXT4-QUOTA-026 | C4 | |
-| EXT4-QUOTA-027 | C4 | |
-| EXT4-QUOTA-028 | C3, C5 | `-ERANGE` is in `do_set_dqblk` |
-| EXT4-QUOTA-029 | C3 | |
+| EXT4-QUOTA-001 | C1 | zero inum skipped |
+| EXT4-QUOTA-001 | C1, C5 | `>= 11`; `is_special_ino` |
+| EXT4-QUOTA-001 | C1 | |
+| EXT4-INODE-014 | C1, C5, 0 | feature gate `ext4_feature_set_ok` |
+| EXT4-QUOTA-001 | C1, C5 | |
+| EXT4-QUOTA-001 | C2 | regular file, not mode/flags |
+| EXT4-QUOTA-001 | C3 | block-mapped |
+| EXT4-QUOTA-001 | C1, C2, C6 | `-EUCLEAN` (v6.2+); older: no check (`@v6.1`); e2fsck hiding not covered (checker) |
+| EXT4-QUOTA-001 | C6 | root dir lookup, vfsv0 |
+| a removed case | C6 | vfsold record layout and host size |
+| a removed case | C6, C3 | vfsv1 |
+| a removed case | C6 | flags set by `ext4_quota_on`, cleared by `ext4_quota_off` |
+| a removed case | C5 | usage taken as stored; writer-side recount not covered (checker) |
+| a removed case | C5 | usage as stored |
+| a removed case | C5 | |
+| a removed case | C5 | |
+| a removed case | C5 | `EXT4_DEF_PROJID` |
+| a removed case | C3 | v1 header |
+| a removed case | C4 | depth 4 |
+| a removed case | C4 | full block leaves the free-entry list |
+| a removed case | C4 | |
+| a removed case | C4 | |
+| a removed case | C4 | |
+| a removed case | C4 | |
+| a removed case | C4 | |
+| a removed case | C4 | |
+| a removed case | C3, C5 | `-ERANGE` is in `do_set_dqblk` |
+| a removed case | C3 | |
 | EXT4-QUOTA-039 | C5 | `-EINVAL` from `dqget` on write-type operations when project quota is loaded |
-| EXT4-QUOTA-040 | C3 | equality passes |
-| EXT4-QUOTA-041 | C3, C5 | |
-| EXT4-QUOTA-042 | C4 | |
-| EXT4-QUOTA-030 | C5 | usage as stored |
-| EXT4-QUOTA-031 | C1 | |
-| EXT4-QUOTA-032 | C1, C7 | e2fsck part not covered (checker) |
-| EXT4-QUOTA-033 | C5 | cluster-granular charge: `EXT4_C2B` in ext4; `i_blocks` figure U |
-| EXT4-QUOTA-034 | C1 | kernel does not read inodes 3/4 unless named; e2fsck part not covered (checker) |
-| EXT4-QUOTA-035 | C1 | `special inode unallocated`; e2fsck part not covered (checker) |
-| EXT4-QUOTA-036 | C1 | e2fsck part not covered (checker) |
-| EXT4-QUOTA-043 | C5 | |
-| EXT4-QUOTA-037 | C3, C4 | |
-| EXT4-QUOTA-038 | C5 | |
-| EXT4-VERITY-001 | B1 | |
+| a removed case | C3 | equality passes |
+| a removed case | C3, C5 | |
+| a removed case | C4 | |
+| a removed case | C5 | usage as stored |
+| a removed case | C1 | |
+| a removed case | C1, C7 | e2fsck part not covered (checker) |
+| a removed case | C5 | cluster-granular charge: `EXT4_C2B` in ext4; `i_blocks` figure U |
+| a removed case | C1 | kernel does not read inodes 3/4 unless named; e2fsck part not covered (checker) |
+| a removed case | C1 | `special inode unallocated`; e2fsck part not covered (checker) |
+| a removed case | C1 | e2fsck part not covered (checker) |
+| a removed case | C5 | |
+| a removed case | C3, C4 | |
+| a removed case | C5 | |
+| EXT4-VERITY-002 | B1 | |
 | EXT4-VERITY-002 | B2-B6 | |
 | EXT4-VERITY-003 | B3, B4 | |
 | EXT4-VERITY-004 | B3, B4 | empty file with extents: tree blocks make the extent walk non-empty |
 | EXT4-VERITY-005 | B4, B6 | |
-| EXT4-VERITY-006 | B4 | |
-| EXT4-VERITY-007 | B1, B3 | |
-| EXT4-VERITY-008 | B3 | |
+| EXT4-VERITY-024 | B4 | |
+| EXT4-VERITY-029 | B1, B3 | |
+| EXT4-VERITY-002 | B3 | |
 | EXT4-VERITY-009 | B4 | |
 | EXT4-VERITY-010 | B4 | host `PAGE_SHIFT` and block size bound |
 | EXT4-VERITY-011 | B4 | |
 | EXT4-VERITY-012 | B4, B2 | |
 | EXT4-VERITY-013 | B2 | `salt_size <= 32` |
 | EXT4-VERITY-014 | B5 | needs `CONFIG_FS_VERITY_BUILTIN_SIGNATURES` + sysctl |
-| EXT4-VERITY-015 | B3 | |
+| EXT4-VERITY-020 | B3 | |
 | EXT4-VERITY-016 | B2, B3 | |
 | EXT4-VERITY-017 | A11, B6 | |
 | EXT4-VERITY-018 | B6 | whole-hole folios verified; partly-hole folios U |
-| EXT4-VERITY-019 | not covered | orphan processing of the in-progress inode (`ext4_orphan_cleanup`, `ext4_truncate`): only `ext4_process_orphan` (orphan.c:322-360) was read, not the truncate path |
+| EXT4-ORPHAN-003 | not covered | orphan processing of the in-progress inode (`ext4_orphan_cleanup`, `ext4_truncate`): only `ext4_process_orphan` (orphan.c:322-360) was read, not the truncate path |
 | EXT4-VERITY-020 | B2, B3 | size 16384 passes `>` test |
 | EXT4-VERITY-021 | B4 | |
-| EXT4-VERITY-022 | B4 | |
-| EXT4-VERITY-023 | B3, B6 | |
+| EXT4-VERITY-021 | B4 | |
+| EXT4-VERITY-018 | B3, B6 | |
 | EXT4-VERITY-024 | B4 | 8-level limit not reached |
-| EXT4-VERITY-025 | B3, B6 | unwritten extent counts as extent end |
-| EXT4-VERITY-026 | B1 | |
+| EXT4-VERITY-018 | B3, B6 | unwritten extent counts as extent end |
+| a removed case | B1 | |
 | EXT4-VERITY-027 | B1 | |
 | EXT4-INV-CRYPT-001 | A2, A3, A6, A7 | size > 40 -> `-ERANGE`, not `-EINVAL`; directories: no-key treatment |
 | EXT4-INV-CRYPT-002 | A3, A7 | |
@@ -473,4 +473,4 @@ Section keys: A1..A11 (encryption), B1..B6 (verity), C1..C7 (quota), 0 (switches
 | EXT4-INV-VERITY-007 | B6 | |
 | EXT4-INV-VERITY-008 | B4 | |
 
-Not covered, with reasons: every e2fsck/e2fsprogs/tune2fs/resize2fs statement of the inputs (checker or writer, outside "the ext4 driver (reference reader)"); EXT4-VERITY-019 (orphan truncate path not followed); crypto algorithm behaviour, blk-crypto, the keyring (runtime state, outside the tree); host page size and kernel config (switches table).
+Not covered, with reasons: every e2fsck/e2fsprogs/tune2fs/resize2fs statement of the inputs (checker or writer, outside "the ext4 driver (reference reader)"); EXT4-ORPHAN-003 (orphan truncate path not followed); crypto algorithm behaviour, blk-crypto, the keyring (runtime state, outside the tree); host page size and kernel config (switches table).

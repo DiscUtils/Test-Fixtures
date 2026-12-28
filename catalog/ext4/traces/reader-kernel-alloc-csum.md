@@ -260,42 +260,42 @@ Inode bitmap loaders: `__ext4_new_inode`, `ext4_free_inode`, `ext4_orphan_get`, 
 | Record | Section | Note |
 |---|---|---|
 | EXT4-ALLOC-001, -002 | 4, 11 | bitmap read + cluster mapping; no error |
-| EXT4-ALLOC-003, -005 | 4 (8iii), 11 | padding test; last-group cluster count rounds up |
-| EXT4-ALLOC-005, -007 | 4 (step 4-5), 3 (`add_groupinfo`), 6 | allocator count computed; mount counter uses descriptor count |
-| EXT4-ALLOC-007, -010 | 4 (step 5), 11 | UNINIT path sets only own metadata; last group handled by padding code |
+| EXT4-ALLOC-001, -005 | 4 (8iii), 11 | padding test; last-group cluster count rounds up |
+| EXT4-ALLOC-001, -007 | 4 (step 4-5), 3 (`add_groupinfo`), 6 | allocator count computed; mount counter uses descriptor count |
+| EXT4-ALLOC-001, -010 | 4 (step 5), 11 | UNINIT path sets only own metadata; last group handled by padding code |
 | EXT4-ALLOC-009, -012 | 5, 8 | tail bits not validated; set by synthesis |
-| EXT4-ALLOC-011, -015 | 14, 6 | itable_unused uses |
+| EXT4-ALLOC-039, -015 | 14, 6 | itable_unused uses |
 | EXT4-ALLOC-013, -017, -018 | 3, 14 | counters |
-| EXT4-ALLOC-016, -021, -022 | 3, 14 | counters, hi word |
-| EXT4-ALLOC-019 | 1 | overhead recompute |
-| EXT4-ALLOC-020, -051 | 13 | resize forms; padding test affects -051 |
-| EXT4-ALLOC-022 | 13 | v2.6.28 path |
-| EXT4-ALLOC-023 | 3 | counters overwritten |
+| EXT4-ALLOC-013, -021, -022 | 3, 14 | counters, hi word |
+| EXT4-ALLOC-013 | 1 | overhead recompute |
+| EXT4-ALLOC-001, -051 | 13 | resize forms; padding test affects -051 |
+| EXT4-ALLOC-009 | 13 | v2.6.28 path |
+| EXT4-ALLOC-013 | 3 | counters overwritten |
 | EXT4-ALLOC-024 | 1, 2, 4, 5 | no csum feature: flags ignored, bitmaps read |
-| EXT4-ALLOC-025 | 11 | meta_bg base blocks |
-| EXT4-ALLOC-026 | 11 | overhead clusters |
-| EXT4-ALLOC-027 | 8 | reserved inode test |
-| EXT4-ALLOC-028 | 6 (itable mode), 14 | INODE_ZEROED |
-| EXT4-ALLOC-029 | 11 | rounding |
-| EXT4-ALLOC-030 | 6 (`generate_buddy`), 0 | mismatch handling |
+| EXT4-ALLOC-001 | 11 | meta_bg base blocks |
+| EXT4-ALLOC-013 | 11 | overhead clusters |
+| EXT4-ALLOC-009 | 8 | reserved inode test |
+| EXT4-ALLOC-009 | 6 (itable mode), 14 | INODE_ZEROED |
+| EXT4-BIGALLOC-001 | 11 | rounding |
+| a removed case | 6 (`generate_buddy`), 0 | mismatch handling |
 | EXT4-ALLOC-031 | 1 | ipg minimum |
-| EXT4-ALLOC-032, -4001 | 4 (step 4), 5 (step 4) | stale UNINIT bytes never read; block UNINIT also tests gdp csum |
+| EXT4-ALLOC-039, -4001 | 4 (step 4), 5 (step 4) | stale UNINIT bytes never read; block UNINIT also tests gdp csum |
 | EXT4-ALLOC-033, -4141, -4142 | 1 | bpg bounds |
-| EXT4-ALLOC-034 | 3, 6, 7 | full group; ENOSPC from `ext4_has_free_clusters`/group skip |
-| EXT4-ALLOC-038 | 1 | overhead ignored |
+| EXT4-ALLOC-013 | 3, 6, 7 | full group; ENOSPC from `ext4_has_free_clusters`/group skip |
+| EXT4-ALLOC-013 | 1 | overhead ignored |
 | EXT4-BIGALLOC-001, -005, -921, -924, -928, -940, -920 | 1 (clustersize, geometry), 11 | |
-| EXT4-BIGALLOC-008 | 1 (descriptor size) | |
+| EXT4-BIGALLOC-001 | 1 (descriptor size) | |
 | EXT4-CSUM-001 | 1, 2, 4, 5, 9 | no checks |
 | EXT4-CSUM-002, -003, -004 | 2 | group descriptor csum algorithms |
 | EXT4-CSUM-005, -006 | 4, 5 | bitmap csum width |
-| EXT4-CSUM-007, -008 | 1 | type, sb csum |
+| a removed case, -008 | 1 | type, sb csum |
 | EXT4-CSUM-009, -010, -011 | 1, 10 | seed |
 | EXT4-CSUM-012, -013, -014, -901 | 9 | inode csum |
 | EXT4-CSUM-015, -017, -018, -019, -020 | 10 (pointers only) | extent/dir/xattr/MMP csums not traced: extents.c:54, namei.c:352/451, xattr.c:138, mmp.c:17 pointers only: not covered |
-| EXT4-CSUM-020, -023 | 4 (step 4), 5 (step 4) | UNINIT csum field never looked at |
+| a removed case, -023 | 4 (step 4), 5 (step 4) | UNINIT csum field never looked at |
 | EXT4-CSUM-022 | 9 | creator OS test |
 | EXT4-CSUM-026 | 1, 10 | seed without metadata_csum |
-| EXT4-CSUM-027 | 10 | backup csum, also reached from mount overhead write |
+| a removed case | 10 | backup csum, also reached from mount overhead write |
 | EXT4-CSUM-024, -916 | 1 | stale type/seed |
 | EXT4-INV-ALLOC-001 | 4 (8i), 12, 3 (lazy init), 6 | |
 | EXT4-INV-ALLOC-002 | 7, 12 | free-path difference journalled vs not |

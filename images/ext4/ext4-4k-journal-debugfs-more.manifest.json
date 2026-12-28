@@ -8,52 +8,52 @@
       "role": "image",
       "container": "vhdx",
       "bytes": 10485760,
-      "sha256": "ea511e677a50c67cbfdcd3b28653207e25a1f31925f4a2637c62ec46e33536a8",
+      "sha256": "659d8812b10814419e0fb3f2ee875a168e269d6a9f004c37d413351db4e56e21",
       "published": {
         "path": "ext4-3/ext4-4k-journal-debugfs-more-img0.vhdx.zst",
-        "bytes": 1886,
-        "sha256": "fc5246f1df9e2e1115baf2ccad675756398be2007e62a3b58010e30157ab1d2c"
+        "bytes": 43308,
+        "sha256": "7b4309d626fd46dc406f52814f46988d79e8c5b1a741d52bfb404f9a88fe2065"
       }
     }
   ],
   "views": [
     {
       "file": "ext4-4k-journal-debugfs-more.view.jsonl",
-      "bytes": 7071,
-      "sha256": "ea2a34b6c7fd06c746fde3d3388f87312566a07b8f221bf45a3ff41ffe7cd461",
+      "bytes": 9855,
+      "sha256": "5f343b3d4e95aec59fb894ab695be2b194a8516289477f70ed7e91c02e4c36e0",
       "driver": "linux",
       "mount": [
         "ro"
       ],
       "published": {
         "path": "ext4-3/ext4-4k-journal-debugfs-more.view.jsonl.zst",
-        "bytes": 937,
-        "sha256": "23ace4ee444f5398595a39439ef9d81099449812b3a6d08972c03f8b50d7b10e"
+        "bytes": 1360,
+        "sha256": "db6aa57aea611d27e1d761293c4b38f4e2939488d0d0fd971ce8df9e52e97b66"
       }
     }
   ],
   "dumps": [
     {
       "file": "ext4-4k-journal-debugfs-more.dump.txt",
-      "bytes": 7821,
-      "sha256": "bc485ec56fcc693124518905cd6e17bef5236572c61f7c375e11ed31fc6c81dc",
+      "bytes": 9807,
+      "sha256": "2e6d3f5ad8212ba9c555a4e9ce13bc742990f62b38aee0ba39080ba856520d98",
       "tool": "e2fsprogs",
       "published": {
         "path": "ext4-3/ext4-4k-journal-debugfs-more.dump.txt.zst",
-        "bytes": 1642,
-        "sha256": "23d249095cf351a823001d40e4b33e315882f7b0006c6f87d1a66c817dce7e10"
+        "bytes": 1880,
+        "sha256": "a12329586b6417ddf5ef898a557d936ec46b26c8abe958d8ab35392f5f808f23"
       }
     }
   ],
   "tally": [
     {
       "file": "ext4-4k-journal-debugfs-more.tally.json",
-      "bytes": 30866,
-      "sha256": "486f88cfd67b9cb1972c95b4a7008d12439659d2eee8a0d44a8550b1f4f1fd5a",
+      "bytes": 31686,
+      "sha256": "e6803d2f2d9c1252a9d534ae980f46860527f2ef6e8517b4f03aafb5201ed33a",
       "published": {
         "path": "ext4-3/ext4-4k-journal-debugfs-more.tally.json.zst",
-        "bytes": 3060,
-        "sha256": "5dc00eebe15f5419ee675c12cf8fa6d8568f0cffc94c3826605d27918682ca24"
+        "bytes": 3038,
+        "sha256": "f1fe6fc785419694d35dba4fadb7bd60be22a86fa033009505158977e4b90763"
       }
     }
   ],
@@ -98,45 +98,35 @@
     ],
     "cases": [
       {
-        "id": "EXT4-JOURNAL-059",
-        "volume": true,
-        "form": "Transaction made of a commit block only (no descriptor, no revoke block)",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "EXT4-JOURNAL-060",
-        "volume": true,
-        "form": "Unused block between a commit-only transaction and the next transaction",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
         "id": "EXT4-JOURNAL-073",
-        "volume": true,
+        "paths": [
+          "/cases/EXT4-JOURNAL-073"
+        ],
         "form": "Descriptor block whose tags after the first carry no JBD2_FLAG_SAME_UUID: a 16-byte UUID follows every such tag",
         "result": "reads-as-valid",
+        "mistake": "a reader that expects no UUID after the later tags takes the UUID for the tag of e: e keeps its old bytes, or the replay stops",
         "proven": false,
         "unproven": "no-reader"
       },
       {
         "id": "EXT4-JOURNAL-084",
-        "volume": true,
+        "paths": [
+          "/cases/EXT4-JOURNAL-084"
+        ],
         "form": "Revoke block whose r_count is not a whole number of records after the 16-byte header (a trailing partial record, or r_count below the header): the partial re...",
         "result": "reads-as-valid",
-        "mistake": "Breaks this: In the scan pass (max - offset) / record_len is negative and only changes the nr_revokes statistic, so a reader must not compute the record count with unsigned (r_count - 16)",
+        "mistake": "a reader that goes on while the offset is below r_count takes the part entry as a whole one, which names the block of a: a keeps its old bytes",
         "proven": false,
         "unproven": "no-reader"
       },
       {
         "id": "EXT4-JOURNAL-085",
-        "volume": true,
+        "paths": [
+          "/cases/EXT4-JOURNAL-085"
+        ],
         "form": "Revoke block whose r_count is below the 16-byte header (0 to 15): no record is read and nothing is revoked",
         "result": "reads-as-valid",
-        "mistake": "Breaks this: A reader must not compute the record count with unsigned (r_count - 16)",
+        "mistake": "a reader that takes r_count minus the header as an unsigned number reads entries to the end of the block, the first of which names the block of b: b keeps its old bytes",
         "proven": false,
         "unproven": "no-reader"
       }

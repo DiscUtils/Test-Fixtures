@@ -13,14 +13,14 @@ Sources absent from the tree read: `include/linux/quotaops.h`, `include/linux/dq
 | Record | Sections |
 |---|---|
 | EXT4-QUOTA-001, 004, 006, 019 | 3, 9, 10 (mke2fs side only pointed) |
-| EXT4-QUOTA-010, 012, 013, 014 | 2, 4, 6.3, 6.4 |
-| EXT4-QUOTA-019 (3 builds), 022, 024, 025, 027, 034 | 3, 5, 6, 7, 12 |
-| EXT4-QUOTA-024, 029 | 5.4, 6.5, 12 |
-| EXT4-QUOTA-026, 031, 032, 4261 | 7, 6.2 |
-| EXT4-QUOTA-042 | 2, 4, 6, 12 |
-| EXT4-QUOTA-033 | 8.2 |
-| EXT4-QUOTA-043 | 8.3 |
-| EXT4-QUOTA-037, 743 | 11 |
+| EXT4-QUOTA-001, 012, 013, 014 | 2, 4, 6.3, 6.4 |
+| a removed case (3 builds), 022, 024, 025, 027, 034 | 3, 5, 6, 7, 12 |
+| a removed case, 029 | 5.4, 6.5, 12 |
+| a removed case, 031, 032, 4261 | 7, 6.2 |
+| a removed case | 2, 4, 6, 12 |
+| a removed case | 8.2 |
+| a removed case | 8.3 |
+| a removed case, 743 | 11 |
 | EXT4-R-079 | 9.3 |
 | base layouts 020, 022, 027, 028, 029 | 12 |
 
@@ -207,14 +207,14 @@ Free-block chain after deleting the only entry of the minimal tree (blocks 2,3,4
 | block limit given in units that overflow the shift | silent wrap: `qbtos` has no check (units above 2^53-1 wrap) | quota.c:177-180 |
 Effects: sets `dqb_*`; grace timers recomputed (`dquot.c:2741-2758`: block/inode timer cleared when usage <= soft limit or soft limit 0; else set to now + `dqi_bgrace/igrace` unless the caller supplied a timer); `DQ_FAKE_B` set or cleared by "all four limits zero" (`2759-2763`); then `mark_dquot_dirty` (journalled: written at once). A dquot with all limits zero and zero usage after this is deleted at release (5.4). `traced`.
 **Limits are stored whether or not enforcement is enabled** (`do_set_dqblk` does not test `sb_has_quota_limits_enabled`); enforcement (`dquot_add_inodes` `dquot.c:1248-1291`, `dquot_add_space` `1293-1359`) skips limit checks when limits are off or `DQ_FAKE_B` is set. `traced`.
-- EXT4-QUOTA-041: 2^63-1 inode limits pass the range check on a V1 file (equal to the cap, `>` is false). Block limit written as `v2_stoqb(m->dqb_bhardlimit)` (`quota_v2.c:313`): with `dqb_bhardlimit` input 2^53-1 (units) -> bytes 2^63-1024 -> stored 2^53-1. The in-memory type is signed 64-bit, so 2^63-1 itself is the maximum. `dqb_valid` must carry QIF_BLIMITS / QIF_ILIMITS. `traced`.
-- EXT4-QUOTA-027 "dqb_pad non-zero ... rewritten as 0": `v2r1_mem2diskdqb` sets `dqb_pad = 0` (`quota_v2.c:318`) but only on a rewrite of that entry; v0 entries have no pad.
+- a removed case: 2^63-1 inode limits pass the range check on a V1 file (equal to the cap, `>` is false). Block limit written as `v2_stoqb(m->dqb_bhardlimit)` (`quota_v2.c:313`): with `dqb_bhardlimit` input 2^53-1 (units) -> bytes 2^63-1024 -> stored 2^53-1. The in-memory type is signed 64-bit, so 2^63-1 itself is the maximum. `dqb_valid` must carry QIF_BLIMITS / QIF_ILIMITS. `traced`.
+- a removed case "dqb_pad non-zero ... rewritten as 0": `v2r1_mem2diskdqb` sets `dqb_pad = 0` (`quota_v2.c:318`) but only on a rewrite of that entry; v0 entries have no pad.
 
 ### 7.2 Q_SETINFO (setquota -t / edquota -t)
 `quota_setinfo` `quota.c:147-175` -> `dquot_set_dqinfo` `dquot.c:2825-2855`: sets `dqi_bgrace` / `dqi_igrace` (`QC_SPC_TIMER`, `QC_INO_TIMER`); the flags field accepts only `DQF_SETINFO_MASK` and ROOT_SQUASH only for the old format (`quota.c:159-165`; `dquot.c:2835-2839`); then `mark_info_dirty` and `write_info` -> `ext4_write_info` `super.c:7138-7152` -> `v2_write_file_info`: **rewrites the 24-byte info at file offset 8** (grace x2, flags 0, `dqi_blocks`, `dqi_free_blk`, `dqi_free_entry` from memory) in a 2-credit handle. Nothing else changes. Needs the type active (`-ESRCH`) and, on a feature volume, works through `dquot_quotactl_sysfile_ops.set_info` (`dquot.c:2863`). `traced`.
 Kernel default grace when it reads a V2 file: whatever the file holds (`quota_v2.c:143-144`); e2fsprogs writes 604800 each (`e2fsprogs:lib/support/quotaio_v2.c:315-316`, `quotaio.h:95-96`).
 
-### 7.3 Zero entry (EXT4-QUOTA-026)
+### 7.3 Zero entry (a removed case)
 An id-0 entry with zero limits and usage escapes itime=1 (6.1). It is produced by `dquot_acquire` committing a fresh dquot (5.1) and by Q_SETQUOTA zeroing; **it survives only while the dquot is referenced** (mounted image, crash image, or a held reference): at the last `dqput` or unmount `qtree_release_dquot` deletes it (5.4). A cleanly unmounted image does not contain it. `traced`.
 
 ## 8. What the driver charges to a dquot
@@ -222,8 +222,8 @@ An id-0 entry with zero limits and usage escapes itime=1 (6.1). It is produced b
 ### 8.1 Inodes
 `ext4_new_inode`: owner/ids set, `i_projid` from parent if PROJINHERIT (9.3), `dquot_initialize` `fs/ext4/ialloc.c:1004`, then `dquot_alloc_inode` `ialloc.c:1316` (charge 1 inode; failure -EDQUOT unwinds `1364-1374`). Free: `dquot_free_inode` `ialloc.c:274-275`. Chown: `ext4_setattr` -> `dquot_transfer` `inode.c:6039-6062` (`__dquot_transfer` charges `inode_usage = ext4_get_inode_usage` = EA inode references + 1: `xattr.c:866-914`, `dquot.c:1957-1961`). Special inodes (`S_NOQUOTA`: quota files `super.c:7278`, EA inodes `xattr.c:459, 1523`) are never charged. `traced`.
 ### 8.2 Blocks, bigalloc
-Allocation charges `dquot_alloc_block(inode, EXT4_C2B(sbi, ar->len))`: **whole clusters in blocks**, `mballoc.c:6271-6283`; delalloc reserves per cluster `inode.c:1627`; free `mballoc.c:6663`; xattr block `xattr.c:2064-2065`. So on a bigalloc volume `dqb_curspace` is a multiple of the cluster size for data of a new id; a write into an already allocated cluster charges nothing more (cluster reservation logic `inode.c` region, `assumed`). Block size in the charge: `dquot_alloc_block` multiplies by `i_blkbits` (`quotaops.h`, not in tree: `assumed`). EXT4-QUOTA-033 needs bigalloc **and** extents (bigalloc requires extents: check `assumed`, e2fsprogs side). `traced` for the cluster unit, `assumed` for arithmetic.
-### 8.3 EA inodes (EXT4-QUOTA-043)
+Allocation charges `dquot_alloc_block(inode, EXT4_C2B(sbi, ar->len))`: **whole clusters in blocks**, `mballoc.c:6271-6283`; delalloc reserves per cluster `inode.c:1627`; free `mballoc.c:6663`; xattr block `xattr.c:2064-2065`. So on a bigalloc volume `dqb_curspace` is a multiple of the cluster size for data of a new id; a write into an already allocated cluster charges nothing more (cluster reservation logic `inode.c` region, `assumed`). Block size in the charge: `dquot_alloc_block` multiplies by `i_blkbits` (`quotaops.h`, not in tree: `assumed`). a removed case needs bigalloc **and** extents (bigalloc requires extents: check `assumed`, e2fsprogs side). `traced` for the cluster unit, `assumed` for arithmetic.
+### 8.3 EA inodes (a removed case)
 Value larger than `EXT4_XATTR_SIZE(len) > blocksize - 56` (= `EXT4_XATTR_MIN_LARGE_EA_SIZE`: block - `EXT4_XATTR_LEN(3)` 20 - header 32 - 4; `xattr.h:90-91`) goes to an EA inode when the `ea_inode` feature is set (`xattr.c:2444-2447`; ibody/block first fails: value must be in_inode=1). Each reference charges the **referencing** inode: `ext4_xattr_inode_alloc_quota` = `dquot_alloc_inode(parent)` + `dquot_alloc_space_nodirty(parent, round_up_cluster(len))` (`xattr.c:926-937`), **even when the EA inode is shared** (`xattr.c:1589-1601`, "Account inode & space to quota even if sharing"). The EA inode itself: created, then its own charge undone and `S_NOQUOTA` set (`xattr.c:1516-1524`); reads of an existing one set `S_NOQUOTA` (`459-460`) except old Lustre inodes (`452-456`). Dedup is by the mbcache lookup on hash+value (`xattr.c:1595-1601`) = needs the same value bytes and the cache populated (`mb_cache_entry_create` `1617-1619`), same mount session `unobserved`. Names in `user.` need `user_xattr` (default mount option from the profile, `mke2fs.conf.in:3`). `traced`.
 
 ## 9. Project quota and project ids
@@ -232,7 +232,7 @@ Value larger than `EXT4_XATTR_SIZE(len) > blocksize - 56` (= `EXT4_XATTR_MIN_LAR
 `i_projid` is the last field of `struct ext4_inode` at **offset 0x9C (156), 4 bytes**; `i_extra_isize` at 0x80 (`ext4.h:844-852`); the field exists in an inode iff `EXT4_FITS_IN_INODE` = `156+4 <= 128 + i_extra_isize`, i.e. `i_extra_isize >= 32` (`ext4.h:869-874`).
 Read: `ext4_iget` takes it only if the project feature is on, inode size > 128 and it fits (`inode.c:5425-5430`), else 0. Write: `ext4_do_update_inode` writes it only if inode size > 128 and it fits (`inode.c:4870-4872`); a non-zero projid with the feature off makes the update return -EFSCORRUPTED (`4866-4868`). A project id set on a 128-byte-inode volume is therefore kept in core and **lost at write-out**. `traced`.
 New inodes get `i_extra_isize = s_want_extra_isize` (`ialloc.c:1308`), which is **32** for any inode size > 128 whatever the features are (`super.c:4624-4626`: `sizeof(struct ext4_inode)` in this tree is 160, since `i_projid` ends at 0x9C+4, so 160-128 = 32), raised by `s_want_extra_isize`/`s_min_extra_isize` of the sb if the `extra_isize` feature is on (`super.c:4627-4648`; > inode_size-128 refuses the mount `4632-4635`). An inode loaded with `i_extra_isize == 0` gets 32 in core (`inode.c:5546-5551`). `traced`.
-**Kernel widens extra_isize on any dirtying**: `ext4_mark_inode_dirty` -> `ext4_try_to_expand_extra_isize` when `i_extra_isize < s_want_extra_isize` (`inode.c:6703-6705`), unless !SB_ACTIVE (-EBUSY, `6607-6608`), no journal credits, xattr write lock busy, `EXT4_STATE_NO_EXPAND`, or in-inode xattrs that cannot move (`6619-6624`, `6641-6644`, `6555-6580`). So on v7.3 an old inode with `i_extra_isize` 28 (or 0) that is touched (atime, chown, anything that dirties) while mounted rw is rewritten with 32 and its new bytes zeroed (`inode.c:6557-6561`). EXT4-QUOTA-018's "inodes with i_extra_isize below 32" cannot be made or kept by the v7.3 driver; they must exist before (older writer, or a field edit of `i_extra_isize` at inode+0x80, 2 bytes, with inode checksum recompute) and stay untouched. `traced`; history of older kernels (sizeof was 156 before i_projid) `unobserved`, no older tree read.
+**Kernel widens extra_isize on any dirtying**: `ext4_mark_inode_dirty` -> `ext4_try_to_expand_extra_isize` when `i_extra_isize < s_want_extra_isize` (`inode.c:6703-6705`), unless !SB_ACTIVE (-EBUSY, `6607-6608`), no journal credits, xattr write lock busy, `EXT4_STATE_NO_EXPAND`, or in-inode xattrs that cannot move (`6619-6624`, `6641-6644`, `6555-6580`). So on v7.3 an old inode with `i_extra_isize` 28 (or 0) that is touched (atime, chown, anything that dirties) while mounted rw is rewritten with 32 and its new bytes zeroed (`inode.c:6557-6561`). a removed case's "inodes with i_extra_isize below 32" cannot be made or kept by the v7.3 driver; they must exist before (older writer, or a field edit of `i_extra_isize` at inode+0x80, 2 bytes, with inode checksum recompute) and stay untouched. `traced`; history of older kernels (sizeof was 156 before i_projid) `unobserved`, no older tree read.
 
 ### 9.2 Setting a project id: FS_IOC_FSSETXATTR (no `EXT4_IOC_SETPROJECT` exists in v7.3)
 `ioctl(FS_IOC_FSSETXATTR)` -> `vfs fileattr_set` `fs/file_attr.c:184-221` -> `ext4_fileattr_set` `ioctl.c:1011-1039` -> `ext4_ioctl_check_immutable` `534-550` -> `ext4_ioctl_setflags` `596-713` (PROJINHERIT is in `EXT4_FL_USER_MODIFIABLE`, `ext4.h:531`) -> `ext4_ioctl_setproject` `ioctl.c:716-800`. `traced`.
@@ -251,7 +251,7 @@ New inodes get `i_extra_isize = s_want_extra_isize` (`ialloc.c:1308`), which is 
 | project quota not active | **no charge transfer** (`dqget` -ESRCH is not an error here, `IS_ERR` skips), the id is still stored | ioctl.c:776-788; dquot.c:958-959 |
 | transfer over a project limit | -EDQUOT, id not changed | ioctl.c:783-787 |
 | kernel without CONFIG_QUOTA | any non-zero id -EOPNOTSUPP | ioctl.c:801-807 |
-Writes: `i_projid`, ctime, i_version, inode dirty in a handle of `INIT+DEL+3` credits (`ioctl.c:766-798`); no superblock change. The quota feature is **not** required: with only the project feature (EXT4-QUOTA-005) ids are stored and no quota inode exists; `ext4_get_projid` returns -EOPNOTSUPP when the feature is off (`inode.c:5224-5230`) so no project dquot is attached then. `traced`.
+Writes: `i_projid`, ctime, i_version, inode dirty in a handle of `INIT+DEL+3` credits (`ioctl.c:766-798`); no superblock change. The quota feature is **not** required: with only the project feature (EXT4-INODE-014) ids are stored and no quota inode exists; `ext4_get_projid` returns -EOPNOTSUPP when the feature is off (`inode.c:5224-5230`) so no project dquot is attached then. `traced`.
 
 ### 9.3 Inheritance (recipe EXT4-R-079)
 `ext4_new_inode`: `if (project feature && PROJINHERIT on dir) ei->i_projid = dir->i_projid else 0` (`ialloc.c:990-994`); done before `dquot_initialize` (`1004`) so the new inode is charged to the inherited project when project quota is active. PROJINHERIT itself is inherited by new directories (it is in `EXT4_FL_INHERITED`, `ext4.h:545-550`; `ialloc.c:1271-1273`) and stripped for regular files (`ext4_mask_flags`, `ext4.h:553-575`). Guards to remember: the dir must carry PROJINHERIT **and** a non-zero id (set both in one `FS_IOC_FSSETXATTR`, 9.2); the volume needs 256-byte inodes or the id never reaches disk (9.1); quota need not be on. link/rename across different project ids with PROJINHERIT on the target dir is refused -EXDEV (`namei.c:3507-3509, 3826-3828, 4070-4075`). `ext4_fileattr_get` hides PROJINHERIT for regular files (`ioctl.c:1001-1002`). `statfs` on a PROJINHERIT dir reports project limits when project limits are enforced (`super.c:7024-7027`). `traced`.
@@ -260,9 +260,9 @@ Writes: `i_projid`, ctime, i_version, inode dirty in a handle of `INIT+DEL+3` cr
 - `mke2fs -O quota` default types user+group (`e2fsprogs:misc/mke2fs.c:109-110`); `-O project` or `-E quotatype=...prj` sets the project feature and adds the PRJ bit (`mke2fs.c:2721-2725`); inode size 128 with project is refused, inode size 0 becomes at least 256 (`2726-2738`). `-O project` alone creates **no** quota file (no quota feature, so `create_quota_inodes` `mke2fs.c:3720-3721` does not run). The `[defaults]` inode size is already 256 (`mke2fs.conf.in:6`).
 - Quota inode creation: user inode 3, group 4, project: `ext2fs_new_inode(EXT2_ROOT_INO, ...)` = first free inode (`e2fsprogs:lib/support/quotaio.c:317-333`); inode `i_mode = 0100600`, `i_links_count 1`, flags IMMUTABLE (0x10) plus EXTENTS (0x80000) when extents feature (`quotaio.c:289-301`); superblock number set by `quota_set_sb_inum` (`mkquota.c:94-106, 218`). New file: header v1, `dqi_blocks = QT_TREEOFF+1 = 2`, free_blk 0, free_entry 0, grace 604800 (`quotaio_v2.c:304-330`), tree depth 4 (`quotaio_tree.h:13`). Entries inserted by the same algorithm as the kernel (`quotaio_tree.c:194-312`). `traced` for structure; the usage values and which ids appear: `assumed` (`quota_compute_usage`, mke2fs unit).
 
-## 11. Crash recipes (EXT4-QUOTA-037, 743)
+## 11. Crash recipes (a removed case, 743)
 - **Journaled volume (has_journal): the data block write and the info write of one insert are in one handle**: `ext4_acquire_dquot` opens a handle, `dquot_acquire` does `commit_dqblk` (blocks) then `write_file_info` (info) inside it (`super.c:7071-7081`; `dquot.c:497-503`); the quota writes are journaled metadata (`ext4_handle_dirty_metadata`, `super.c:7462`). A power cut cannot leave "block written, info block not written" in the journaled quota file: either the whole transaction commits or none. The state the image holds after a cut is a journal needing recovery, the quota file consistent after replay. For the "new block, stale info" form use a volume without a journal (`^has_journal`) and cut before writeback, or a field edit. `traced`; outcome `unobserved`.
-- **No journal (EXT4-QUOTA-038)**: `ext4_quota_write` runs with the nojournal handle (`ext4_get_nojournal`, `ext4_jbd2.c:33, 121, 160`), blocks and inode (`i_size`, `i_disksize`) are plain dirty buffers (`super.c:7462-7471`): which of them reach the disk before the cut is not decided by the code. `quota_mode` message says "writeback" (`super.c:4347-4360`, feature => "journalled" only when `s_journal` set). On the next mount nothing reconciles usage (the kernel does not recompute it); `needs e2fsck`. `unobserved`.
+- **No journal (a removed case)**: `ext4_quota_write` runs with the nojournal handle (`ext4_get_nojournal`, `ext4_jbd2.c:33, 121, 160`), blocks and inode (`i_size`, `i_disksize`) are plain dirty buffers (`super.c:7462-7471`): which of them reach the disk before the cut is not decided by the code. `quota_mode` message says "writeback" (`super.c:4347-4360`, feature => "journalled" only when `s_journal` set). On the next mount nothing reconciles usage (the kernel does not recompute it); `needs e2fsck`. `unobserved`.
 - Usage is only updated by deltas: stale usage persists after a crash until e2fsck rewrites (`dquot.c:1255, 1306-1356`, no recount at mount). `traced`.
 
 ## 12. Base layouts
@@ -282,7 +282,7 @@ Image size is not named by any record. Layout depends on it only through geometr
 
 **Quota file content, offsets inside the quota file** (1024-byte tree blocks, V1, 72-byte entries): magic at 0 (user 0xd9c01f11, group 0xd9c01927, project 0xd9c03f14); version +4 = 1; `dqi_bgrace` +8, `dqi_igrace` +0xC (604800 each, e2fsprogs), `dqi_flags` +0x10 = 0, `dqi_blocks` +0x14, `dqi_free_blk` +0x18, `dqi_free_entry` +0x1C. `traced` (6.1, 10).
 
-### Base EXT4-QUOTA-020 (id 0 only; also the starting state of 020 and 027)
+### Base a removed case (id 0 only; also the starting state of 020 and 027)
 After `mke2fs -O quota` (single id 0 per type; **`assumed` from `quota_compute_usage`: every inode of a fresh fs is owned by uid/gid 0 and project 0**, `e2fsprogs:misc/mke2fs.c:3160`) and any rw mount/unmount of the ext4 driver that does not change an owner:
 - `dqi_blocks` 6, `dqi_free_blk` 0, `dqi_free_entry` 5, `i_size` 6144. `traced` from `do_insert_tree`/`find_free_dqentry` (6.2, `quotaio_tree.c:252-302`).
 - block 1 (0x400): u32 ref[0] = 2; block 2 (0x800): ref[0] = 3; block 3 (0xC00): ref[0] = 4; block 4 (0x1000): ref[0] = 5 (all other refs 0). `traced`.
@@ -290,23 +290,23 @@ After `mke2fs -O quota` (single id 0 per type; **`assumed` from `quota_compute_u
 - Group file: same shape, magic 0xd9c01927. Project file (when project): same, magic 0xd9c03f14, id 0 `assumed`.
 - Unmount with the driver idle: unchanged (section 3). A kernel that changes ownership or adds an id: see 6.2.
 
-### Base EXT4-QUOTA-019 (info block)
+### Base a removed case (info block)
 The same file as 022; the info block (offset 8..31) is rewritten by the driver only through `Q_SETINFO` (7.2) or when block allocation/free marks it dirty (6.2, 6.5). A rewrite changes `dqi_bgrace` +8 and `dqi_igrace` +0xC and re-emits `dqi_blocks/free_blk/free_entry` from memory; `dqi_flags` is forced 0. The three builds listed in the base_layout (mke2fs, tune2fs, e2fsck, driver mount, driver Q_SETINFO) leave the same geometry except: **the driver's `jqfmt=vfsv0` is ignored on a feature volume** (2), so a 020 variant "visible vfsv1 file" needs a volume with the quota feature **off**, a file made by quota-tools (`quotacheck -F vfsv1`) and `Q_QUOTAON` with `QFMT_VFS_V1` (4); then the file lives in the root directory, `s_*_quota_inum` = 0, and the inode flags are IMMUTABLE|NOATIME while on (4). `traced`.
 
-### Base EXT4-QUOTA-023 (partly filled data block)
+### Base a removed case (partly filled data block)
 Same as 022: `dqi_free_entry = 5` and `dqdh_entries = 1` of 14 (v1). With the driver: ids added below 256 raise `dqdh_entries` at 0x1408 and append entries at 0x1410 + n*72 (v1) (or *48 v0, only on a visible v0 file). The block is dropped from the free list when it reaches 14 (v1) / 21 (v0) entries (`find_free_dqentry` `quota_tree.c:295-302`): `dqi_free_entry` becomes 0, then the next insert opens block 6 (`dqi_blocks` 7). `traced`.
 
-### Base EXT4-QUOTA-024 (two data blocks, one id released from each)
+### Base a removed case (two data blocks, one id released from each)
 Start: 022. Add ids below 256: entries 2..14 fill block 5 (block 5 leaves the free list at the 14th), the 15th opens block 6 (`dqi_blocks` 7, `dqi_free_entry` 6, `5.next_free` 0). Remove files of one id in block 5 and one in block 6, then unmount:
 - Release of the id in block 5 (full: 14 -> 13 entries): slot zeroed, `dqdh_entries` 13, block 5 inserted at the head of the free-entry list (`next_free` = old head, `prev_free` 0, old head's `prev_free` 5); leaf-index slot of that id cleared in block 4.
 - Release of the id in block 6: if block 6 has 2+ entries: slot zeroed, entries--. If it was the only entry (15 ids): block 6 is unlinked from the free-entry list and pushed on `dqi_free_blk` (`dqi_free_blk` 6, `6.next_free` 0, `dqdh_entries` 0).
 - Order of the two releases and of unmount ordering of dquots: `unobserved` (workqueue/hash order, `dquot.c:838-875`, `599-651`). `dqi_blocks` stays 7 and `i_size` 7168. **Requires the ids to have no limits: limits keep `DQ_FAKE_B` clear and the entry stays** (5.4). `traced`.
 - The record's `jqfmt=vfsv0` does not apply to the feature volume (2): 14 entries/block (V1), not 21.
 
-### Base EXT4-QUOTA-025 (freed data block chain)
+### Base a removed case (freed data block chain)
 Start: 028 state with 15 ids (block 6 has 1 entry: the 15th id). Remove everything owned by that id and unmount: `free_dqentry` (block 6 entries 1 -> 0): `remove_free_dqentry(6)` (`dqi_free_entry` = old next = 0, since block 5 is full), `put_free_dqblk(6)`: `dqi_free_blk` = 6, block 6 header `next_free` 0, `prev_free` 0, `entries` 0; the id's slot in block 4 cleared, block 4 still has id 0's ref so it stays. `dqi_blocks` 7, `i_size` 7168. For a chain of several freed blocks: each `put_free_dqblk` pushes on the head (`next_free` = previous head), so the last freed block is `dqi_free_blk`. All dquots deleted (6.5): root block 1 stays with all-zero refs, blocks 2-5 chained 2->3->4->5 (order of pushing 5,4,3,2), `dqi_free_blk` 2. Note the clean-unmount deletion applies to zero-usage ids only (5.4): id 0 normally keeps usage because the root directory is owned by it, so "all dquots deleted" needs a base where even id 0 has no usage: not reachable on a mounted fs (`unobserved`). `traced`.
 
-### Variation by block size (EXT4-QUOTA-029)
+### Variation by block size (a removed case)
 Quota tree geometry does not change with the fs block size. Only the number of fs blocks and i_size granularity: 1 KiB fs: one tree block per fs block; 2 KiB: 2; 4 KiB: 4 (6 tree blocks = 6144 bytes in 2 fs blocks; the second fs block holds tree blocks 4, 5 and two unwritten (zero) tree blocks; zeroing of a new block by `ext4_bread` `assumed`); 64 KiB: up to 64 tree blocks per fs block. `ext4_quota_write` refuses a write that crosses an fs block boundary (-EIO), which cannot happen for aligned 1024-byte writes (`super.c:7431-7440`). `traced`/`assumed` as marked.
 
 ## 13. Per-record check of the builds against the code

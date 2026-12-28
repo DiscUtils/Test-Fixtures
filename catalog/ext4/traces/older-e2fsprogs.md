@@ -244,7 +244,7 @@ Guards: size must differ from the current size; refused when the fs is mounted, 
 
 ## Base layouts
 
-Only two base families in `bases.jsonl` use a case whose route is an older e2fsprogs writer: **EXT4-BG-014** (three rows: mke2fs `-O ^resize_inode`, mke2fs default, and a field-edit row built on it) and **EXT4-HTREE-007** (mke2fs `-O dir_index`, tune2fs `-O dir_index`, mke2fs with `hash_alg = tea`). Rows carry no era; I read them as "this writer at the case's `older:` route era" (v1.42.9 for BG-015, v1.41.0 for HTREE-010). **Ambiguity noted for the orchestrator** (rules file silent).
+Only two base families in `bases.jsonl` use a case whose route is an older e2fsprogs writer: **EXT4-ALLOC-001** (three rows: mke2fs `-O ^resize_inode`, mke2fs default, and a field-edit row built on it) and **EXT4-HTREE-025** (mke2fs `-O dir_index`, tune2fs `-O dir_index`, mke2fs with `hash_alg = tea`). Rows carry no era; I read them as "this writer at the case's `older:` route era" (v1.42.9 for BG-015, v1.41.0 for HTREE-010). **Ambiguity noted for the orchestrator** (rules file silent).
 
 ### Superblock and descriptor offsets (traced from `ext2_fs.h@v1.41.0:498-583`, `:138-150`)
 

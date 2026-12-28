@@ -56,7 +56,7 @@ the stored VHDX's size and the disk's. Its work folders are under `$CORPUS_WORK_
   file of the fixture) is written into the image store (env `CORPUS_IMAGE_STORE`, default `images/ext4` of the main checkout; never
   git) as a dynamic VHDX with 1 MiB blocks, `<slug>-img<N>.vhdx` (`fixturelib.store_image`), without the logger.
 - **Image size** (corpus-build section 1): any apparent size, sparse throughout, at most about 1 GiB of real data per fixture
-  (`ext4-4k-largedir-huge`, `ext4-4k-verity-deep-tree` and the VERITY-021 and VERITY-022 fixtures are accepted with more). prepare's
+  (`ext4-4k-largedir-huge`, `ext4-4k-verity-deep-tree` and the VERITY-021 fixture are accepted with more). prepare's
   doubling stops at 4 GiB (`envlib.MAX_SIZE`); a design gives a larger size explicitly. The work images are raw files on WSL's ext4,
   which keeps holes and stops at 16 TiB per file: a larger disk is built with `CORPUS_WORK_ROOT` on an XFS mount (a sparse XFS image
   on WSL's ext4, loop-mounted), and the tally's and replay's work goes there too. Never a full-size write.
@@ -106,11 +106,11 @@ the stored VHDX's size and the disk's. Its work folders are under `$CORPUS_WORK_
     switch, `-g` down to 8; EXT4-INV-LAYOUT-025, with `sparse_super2` and `-E num_backup_sb=0` so no backup superblock collides
     with the spill, and `"exact_size": true`, since the 1 GiB reference of such a `-g` does not fit).
   - a VM step's `"kernel": "<version>"` boots that kernel for its step group (groups split where the kernel changes; logged as
-    vm-run.sh `--kernel`, so replay boots it again): two writer kernels in one design (EXT4-XATTR-033).
+    vm-run.sh `--kernel`, so replay boots it again): two writer kernels in one design.
   - a host step's `"user": N` runs it as that user (`setpriv`, logged); as the design's first step a whole mke2fs format of `$IMG`
-    as that user is allowed (EXT4-OWNER-006: mke2fs before 1.42.8 gives the root directory to the user who ran it).
+    as that user is allowed (mke2fs before 1.42.8 gives the root directory to the user who ran it).
   - host step `$FUSE2FS -- TOOL ARGS...` (TOOL one of truncate, touch, mkdir, rm, rmdir, mv, ln, chmod, chown, setfattr; `@MNT`
-    the mount point) runs through `tools/corpus/common/fusemount.py` with the fuse2fs of corpus-base-setup (EXT4-STATE-008).
+    the mount point) runs through `tools/corpus/common/fusemount.py` with the fuse2fs of corpus-base-setup.
   - host step `$OLDVM KERNEL JOBFILE $IMG` (KERNEL `2.x` or `7.3-arm64-64k`, an env.tsv `linux@` row; JOBFILE a repository
     path beside the design, `<slug>.<what>.oldjob`): one boot of that kernel through the initramfs route (corpus-base-setup's `vm/oldvm.sh`), whose
     only userspace is the static `oldinit` running the job's lines (mount, umount, sync, mkdir, create, fill, pwrite,
@@ -118,7 +118,7 @@ the stored VHDX's size and the disk's. Its work folders are under `$CORPUS_WORK_
     oldvm.sh with the inode number of /PATH on the image. It is for writers WSL's userspace cannot run under: the v2.6.28 driver
     (`ext4-4k-kernel-2-6-28`, `-journal`) and the arm64 guest with 64 KiB pages (`ext4-16k-verity-64k-pages`). Prepare's boot and
     every VM step stay on the pinned v7.3, so a design writes its files there and leaves only the old writer's own operation to
-    the job. The v2.6.28 driver mounts no volume without a journal unless given `journal=<inode>` (EXT4-JOURNAL-052), and refuses
+    the job. The v2.6.28 driver mounts no volume without a journal unless given `journal=<inode>`, and refuses
     metadata_csum read-write. The boot's lines are the host step's logged output; replay runs it again.
   - fsop `read` (the whole file, so the driver knows its holes), `freeze` (FIFREEZE, before a crash step) and `swap-boot` (EXT4_IOC_SWAP_BOOT).
   - Quota pitfalls: vfsold files need the `7.3-qfmtv1` kernel; `usrjquota=` names a file in the root folder (link the subject
@@ -220,7 +220,7 @@ generated from `VOCABULARY` in `tally_ext4.py` (`tally.py facts-md --fs ext4`; `
   diagnosed on an isolated scratch fixture first (corpus-build section 3).
 - **Running from Windows:** `wsl.exe -- bash -c '...'` expands `$` in the Windows shell first; put commands in a script file and run
   the file. From Git Bash set `MSYS_NO_PATHCONV=1`. Scripts copied from a Windows checkout may need CRLF stripped.
-- **Every e2fsprogs here is built with _FORTIFY_SOURCE**: a 49th journal user (EXT4-JOURNAL-097) aborts mke2fs ("buffer
+- **Every e2fsprogs here is built with _FORTIFY_SOURCE**: a 49th user of a journal device (EXT4-JOURNAL-083 has the 48 that fit) aborts mke2fs ("buffer
   overflow detected") before anything is written.
 
 ## Existing triggers and proofs

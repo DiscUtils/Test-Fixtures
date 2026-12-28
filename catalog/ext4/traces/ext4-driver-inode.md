@@ -250,7 +250,7 @@ Records: BLOCKMAP-001..007/927/937, FILESIZE-001/002, SPARSE-001..007, XATTR-026
 | unmap / truncate | `ext4_ind_truncate` / `ext4_ind_remove_space`: not followed (`unobserved` for stale pointer bytes) | |
 | allocation count in `i_blocks` | data blocks plus every indirect/double/triple block, each x (bs/512) | traced |
 
-Worked i_blocks (EXT4-BLOCKMAP-009, `-b 1024`, 4 data blocks at 0, 12, 268, 65804): metadata = IND 1; DIND 1 + IND 1; TIND 1 + DIND 1 + IND 1 = 6; i_blocks = (4 + 6) * 2 = 20 sectors (record agrees; traced).
+Worked i_blocks (EXT4-BLOCKMAP-002, `-b 1024`, 4 data blocks at 0, 12, 268, 65804): metadata = IND 1; DIND 1 + IND 1; TIND 1 + DIND 1 + IND 1 = 6; i_blocks = (4 + 6) * 2 = 20 sectors (record agrees; traced).
 Sparse single block at the first TIND position (BLOCKMAP-006 at 1024): file block 12+256+65536 = 65804: chain TIND(1) + DIND(1) + IND(1) + data(1) = 4 blocks, i_blocks 8 sectors; i_size = 65805 * 1024 = 67384320 when the write is a full block (the write extends i_size to offset + length).
 Largest file (BLOCKMAP-007, FILESIZE-001/002): last block number = `bitmap_maxbytes/bs - 1`: 1024: 16843019; 4096 with `huge_file`: 1074791435; without `huge_file`, the last block is lower: 4096 -> 536346109 (traced from S:3502-3574).
 Dense file length: the numbers of data blocks listed in the records (12, 13, 12+p, 13+p, 12+p+p^2): exactly the ones at which the next pointer level is entered (traced from IND:86-103).
@@ -352,7 +352,7 @@ Block sizes above PAGE_SIZE (XATTR-1004, 65536 blocks): mount allowed except wit
 - `security.*` set by an LSM at inode creation (`ext4_init_security` -> `ext4_initxattrs`, `linux:fs/ext4/xattr_security.c:25-62`, each with `XATTR_CREATE`); kernel config / LSM dependent: `unobserved`.
 - Encryption context: name index 9 name `"c"` (`EXT4_XATTR_NAME_ENCRYPTION_CONTEXT`, XH:139); created first in `ext4_new_inode` so it lands in the inode body (A:1320-1329).
 - `ext4_xattr_inode_alloc_quota`, credits calculations: bookkeeping, not on-disk.
-- EXT4-XATTR-038/1089 (no journal): writeback order of bitmap, inode table block and xattr block is the buffer cache's: `unobserved`. XATTR-3301 / 1079: window between the transaction that drops the EA inode ref to 0 and the deferred iput: `unobserved` (timing).
+- EXT4-ALLOC-001/1089 (no journal): writeback order of bitmap, inode table block and xattr block is the buffer cache's: `unobserved`. XATTR-3301 / 1079: window between the transaction that drops the EA inode ref to 0 and the deferred iput: `unobserved` (timing).
 - Xattr block above block 2^32 (XATTR-970/7061): goal is the first block of the inode's group (X:2129); `i_file_acl_high` (16 bits) carries bits 32..47 (I:4831); allowed only when the inode's group is that high: not followed (allocator choice: `unobserved`).
 
 ---

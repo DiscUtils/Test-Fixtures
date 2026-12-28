@@ -1,6 +1,6 @@
 #!/bin/sh
 # Smoke checks of the older writers that work on image files (dosfstools, squashfs-tools, udftools, xfsprogs, vdo): each
-# reports its version, writes one small image, and the image shows the old form of the named record. Run on the WSL host.
+# reports its version, writes one small image, and the image shows the old form named in the line. Run on the WSL host.
 # Usage: host-tools.sh <name>-<version>...     Prints one PASS or FAIL line per release.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -23,7 +23,7 @@ for ID in "$@"; do
   P=$T/$ID; i=$W/$ID.img; rm -f "$i"
   case "$ID" in
     dosfstools-3.0.17)
-      REC="FAT-BOOT-030, FAT-BPB-053, FAT-CHAIN-003"
+      REC="old OEM name and boot sectors, FAT-CHAIN-003"
       "$P/sbin/mkdosfs" -F 32 -C "$i" 65536 >"$W/out" 2>&1; a=$(bytes "$i" 3 8); s7=$(bytes "$i" 3584 512 | tr -d 0)
       rm -f "$i"; "$P/sbin/mkdosfs" -F 16 -s 1 -f 2 -r 512 -C "$i" 2075 >"$W/out2" 2>&1; rc=$?
       cl=$(python3 -I -c 'import struct,sys
@@ -37,7 +37,7 @@ print((tot-rsv-nf*fsz-(root*32+bps-1)//bps)//spc)' "$i" 2>/dev/null)
       mkdir -p "$W/src"; seq 1 2000 >"$W/src/f"
       v=${ID##*-}
       if [ "$v" = 4.0 ]; then
-        REC="SQUASHFS-SB-034"
+        REC="xattr table start of all ones"
         "$P/bin/mksquashfs" "$W/src" "$i" -noappend -no-exports >"$W/out" 2>&1
         x=$(bytes "$i" 56 8); l=$(bytes "$i" 88 8); f=$(bytes "$i" 24 2)
         if says 'version 4.0' "$P/bin/mksquashfs" -version && [ "$x" = ffffffffffffffff ]; then
@@ -64,14 +64,14 @@ print((tot-rsv-nf*fsz-(root*32+bps-1)//bps)//spc)' "$i" 2>/dev/null)
       l=$(udf "$i" 2048 | grep -m1 ' tag 1 ')
       if [ $v = 0 ] && echo "$l" | grep -q 'LinuxUDF.*len 17'; then pass "volSetIdent of 16 characters ending LinuxUDF"; else fail "version $v; '$l'"; fi ;;
     udftools-1.3)
-      REC="UDF-TAG-270"
+      REC="UDF-TAG-001"
       truncate -s 8M "$i"; m=$(ls "$P"/*bin/mkudffs)
       "$m" --blocksize=2048 --space=unallocbitmap "$i" >"$W/out" 2>&1
       says '1\.3' "$m" --help; v=$?
       l=$(udf "$i" 2048 | grep -m1 ' tag 264 ')
       if [ $v = 0 ] && echo "$l" | grep -q 'crclen 0$'; then pass "space bitmap descriptor tag: $l"; else fail "version $v; '$l'; $(tail -2 "$W/out")"; fi ;;
     udftools-2.0)
-      REC="UDF-ANCHOR-295"
+      REC="two descriptor sequences on a small volume"
       m=$(ls "$P"/*bin/mkudffs); truncate -s 102400 "$i"
       "$m" --blocksize=512 "$i" >"$W/out" 2>&1
       says '2\.0' "$m" --help; v=$?
@@ -97,7 +97,7 @@ print((tot-rsv-nf*fsz-(root*32+bps-1)//bps)//spc)' "$i" 2>/dev/null)
       "$P/sbin/mkfs.xfs" -m crc=1 "$i" >"$W/out" 2>&1
       s=$("$X" -r -c 'sb 0' -c 'p versionnum features_incompat' "$i" 2>&1 | head -5 | tr '\n' ' ')
       if [ "$ID" = xfsprogs-3.2.4 ]; then
-        REC="XFS-ATTR-094 (writer of its volume)"
+        REC="writer of a v5 volume"
         if says '3\.2\.4' "$P/sbin/mkfs.xfs" -V && echo "$s" | grep -qE 'features_incompat = 0x1( |$)'; then pass "v5 volume: $s"; else fail "$s $(tail -3 "$W/out")"; fi
       else
         REC="XFS-SB-101 (writer of its volume)"
