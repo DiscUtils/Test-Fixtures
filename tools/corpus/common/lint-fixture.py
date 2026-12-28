@@ -31,6 +31,7 @@ Per fixture [code]:
                                               beside it, with the manifest's size and SHA-256 too; each may be there as <file>.zst
   release-split                               a fixture's own files (its images, views, dumps and tally) published in more than one
                                               release (`published.path` starts with the release tag)
+  missing-devices                             the manifest's `missing_devices` are the build log's, and no file of one is listed or stored
   image-unlisted                              an image in the store the manifest does not list (a raw <slug>-img0.dd left beside
                                               its VHDX among them)
   image-in-repo                               a <slug>-img* file beside the sidecars; images never live in the repository
@@ -38,6 +39,7 @@ Per fixture [code]:
   view-json, view-schema, view-first, view-sort   each view line against the view line schema, volume or disk line first, sorted by the bytes of
                                               the path (range lines by offset)
   content-ranges                              a view line's `content.ranges` leave a byte out, overlap, or do not end at the size
+  content-prefix                              a `content_prefix` on a line with `content` or without a refused seek or read, or longer than the size
   key-unregistered, key-number, rules-missing a scoped key (scope:name) not in the registry; a number (or numeric string, or a list of
                                               them) in a key of kind `named`
   key-kind                                    a key of kind `number` holding a value that is not a number (or a list of them), of kind
@@ -92,7 +94,7 @@ import expect  # noqa: E402
 import fixturelib as fl  # noqa: E402
 import tally as tl  # noqa: E402
 
-OPTIONAL_VIEW_KEYS = {"name_raw", "target_raw", "entry_type"}   # only on the lines of names and targets that are not valid UTF-8, and of an entry whose type is not its inode's
+OPTIONAL_VIEW_KEYS = {"name_raw", "target_raw", "entry_type", "content_prefix"}   # only on the lines of names and targets that are not valid UTF-8, of an entry whose type is not its inode's, and of a file that was refused
 REPLAY_STAMPS = {"mtime", "atime", "ctime", "btime"}   # left out of a line when the replay of the log itself set them
 
 def count_in_file(path, needle):
@@ -203,6 +205,16 @@ class Lint:
             for code, msg in fl.shared_image_problems(folder, slug, images):
                 add(code, msg)
             self.expect(folder, slug, mdict, bdict)
+            owner = next((fl.image_owner(e["file"]) for e in images if e.get("role") == "image"), slug)
+            made = bdict
+            if owner not in (None, slug) and (folder / f"{owner}.build.json").is_file():
+                made = json.loads((folder / f"{owner}.build.json").read_text(encoding="utf-8"))
+            said = [e.get("device") for e in entries("missing_devices")]
+            if said != list(fl.missing_devices(made)):
+                add("missing-devices", f"the manifest's missing_devices {said} are not the build log's {list(fl.missing_devices(made))}")
+            for n in said:
+                if f"{owner}-img{n}.{fl.CONTAINER}" in image_names + stored:
+                    add("missing-devices", f"{owner}-img{n}.{fl.CONTAINER} is a missing device, and it is listed or stored")
         own = [e for e in images if fl.image_owner(e["file"]) == slug] + view_entries + dump_entries \
             + [e for e in entries("tally") if isinstance(e.get("file"), str)]
         tags = sorted({e["published"]["path"].split("/")[0] for e in own
@@ -349,6 +361,12 @@ class Lint:
                 bad = content.range_problem(bytes_of["ranges"], obj.get("size")) if isinstance(bytes_of, dict) and "ranges" in bytes_of else None
                 if bad:
                     add("content-ranges", f"{name}:{n}: {bad}")
+                part = obj.get("content_prefix")
+                if isinstance(part, dict):
+                    if bytes_of is not None or not {"seek", "read"} & set(obj.get("errors") or {}):
+                        add("content-prefix", f"{name}:{n}: `content_prefix` is only for a file without `content` whose seek or read is in `errors`")
+                    elif isinstance(part.get("bytes"), int) and isinstance(obj.get("size"), int) and part["bytes"] > obj["size"]:
+                        add("content-prefix", f"{name}:{n}: {part['bytes']} bytes were read of a file of {obj['size']}")
                 if idx == 0 and not head:
                     add("view-first", f"{name}:{n}: the first line must be the volume or disk record")
                 if idx == 0 and head and obj.get("fixture") != slug:

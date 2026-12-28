@@ -19,7 +19,8 @@ catalog/<fs>/designs/<slug>.json) or a packing file with an entry for the slug (
                format's `devices` hook), each sized with `truncate --size` after the image's own truncate, where replay starts, and
                formatted. A format argument names them `$IMG1`, ...; `@LOOP@` in one runs the command through loopdev.py with the
                first of them on a loop device. Every VM boot has them as /dev/vdb, ... (envlib.vm_job), so mount options name those.
-               Their roles go in a note (`devices: ...`, fixturelib.device_roles).
+               Their roles go in a note (`devices: ...`, fixturelib.device_roles). A device with "missing": true is formatted and
+               written as the others, and the observation leaves it out.
   the volume   in the build VM: mounted with the configuration's "mount" options, /cases created, synced, unmounted. Not for a
                format or design that is read-only, one without a "format", or one that is not mounted (a `mount:` note then holds the
                configuration's options and type, for observe).
@@ -139,7 +140,7 @@ def fill_record(record, fx, uname=None, kernel_row=None):
 def fill(argv, img, disks, src):
     """`argv` with $SRC, $IMG<N> and $IMG replaced by the real paths, and the whole run through loopdev.py with the first other
     disk on a loop device when an argument says @LOOP@."""
-    names = {"$SRC": src, **{f"$IMG{n}": d for n, d in enumerate(disks, 1)}, "$IMG": img}   # $IMG last: a prefix of $IMG1
+    names = {"$SRC": src, **{f"$IMG{n}": d for n, d in reversed(list(enumerate(disks, 1)))}, "$IMG": img}   # longest first: $IMG1 is a prefix of $IMG10
     out = []
     for a in map(str, argv):
         for k, v in names.items():
@@ -217,7 +218,11 @@ def prepare(slug, packing, work, start=None, fx=None, record=None):
     cfg = fx["configuration"]
     devices = fmt.devices(cfg)
     if not isinstance(devices, list) or any(not isinstance(d, dict) or not d.get("role") or not d.get("size") for d in devices):
-        raise el.Fatal('configuration.devices: [{"role": "log", "size": "8M", "format": [tool, args...] (optional)}, ...]')
+        raise el.Fatal('configuration.devices: [{"role": "log", "size": "8M", "format": [tool, args...] (optional), "missing": true (optional)}, ...]')
+    gone = [d.get("missing", False) for d in devices]
+    if any(type(x) is not bool for x in gone) or gone != sorted(gone):
+        raise el.Fatal('configuration.devices: "missing" is true or false, and the missing devices are the last of the list: the others '
+                       'keep their names (/dev/vdb, ...)')
     bad = [d["role"] for d in devices if d["role"] == "image" or not re.fullmatch(r"[a-z][a-z0-9-]*", str(d["role"]))]
     if bad:
         raise el.Fatal(f"configuration.devices: role {bad[0]!r}: lowercase letters, digits and hyphens, not `image`")
@@ -311,7 +316,7 @@ def prepare(slug, packing, work, start=None, fx=None, record=None):
     if img.stat().st_size % 512:   # a disk is whole sectors; the format command made the file (size `none`)
         el.log(record, "truncate", "--size", "%512", img)
     if cfg.get("devices"):
-        el.log_note(record, "devices: " + ", ".join(f"{p.name} {d['role']}" for d, p in zip(devices, disks)))
+        el.log_note(record, "devices: " + ", ".join(f"{p.name} {d['role']}{' missing' if d.get('missing') else ''}" for d, p in zip(devices, disks)))
     if ranged:
         el.log_note(record, f"{contents.MARK}{contents.stream_of(fx)}: every byte of a file is accounted for by the view's content.ranges")
     uname = None

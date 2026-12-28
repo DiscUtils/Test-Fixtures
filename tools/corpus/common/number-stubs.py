@@ -4,7 +4,7 @@
 Usage, from the repository root:
     python tools/corpus/common/number-stubs.py --fs <fs> --out DIR UNIT_DIR [...] [--dry-run]
 
-Each UNIT_DIR may hold `stubs.jsonl` (stubs with provisional IDs such as `V-volume-1`, `I-label-2`, `K-<unit>-1`, `R-<unit>-1` or `S-<unit>-1`, a `feature`, an `area` and a
+Each UNIT_DIR may hold `stubs.jsonl`, or without one the stubs of its `out.jsonl` (stubs with provisional IDs such as `V-volume-1`, `I-label-2`, `K-<unit>-1`, `R-<unit>-1` or `S-<unit>-1`, a `feature`, an `area` and a
 `kind`) and `rows.tsv` (variation rows whose `ids` column may name provisional IDs). Each stub gets the next free number of its
 feature (`<FEATURE>-<NNN>`, or `<FS>-INV-<FEATURE without FS>-<NNN>` for kind invariant) after the highest number in
 catalog/<fs>/cases.jsonl and invariants.jsonl, in the order the unit folders are given. Provisional IDs are replaced in the stubs'
@@ -50,8 +50,12 @@ def main():
     loaded = []
     for u in map(Path, a.units):
         st = u / "stubs.jsonl"
+        alone = not st.is_file()   # an inv-map unit writes its stubs as its output
+        st = u / "out.jsonl" if alone else st
         try:
             stubs = load(st) if st.is_file() else []
+            if alone:
+                stubs = [s for s in stubs if re.match(r"[VIKRS]-", str(s.get("id")))]
         except json.JSONDecodeError as e:
             print(f"number-stubs: {st}: {e}", file=sys.stderr)
             return 2

@@ -176,8 +176,8 @@ def host_argv(s, img, slug, first=False, mtype=None):
     fmt = el.FMT
     src = img.parent / "source"
     disk = lambda n: img.with_name(img.name.replace("-img0.", f"-img{n}."))  # noqa: E731
-    names = {**{f"$IMG{n}": disk(n) for n in range(1, 10)}, **{k: disk(n) for k, n in fmt.IMG_ALIASES.items()},
-             "$OTHER": img.parent / "other-volume.dd", "$SRC": src, "$IMG": img}   # $IMG last: a prefix of $IMG1
+    names = {**{f"$IMG{n}": disk(n) for n in range(255, 0, -1)}, **{k: disk(n) for k, n in fmt.IMG_ALIASES.items()},
+             "$OTHER": img.parent / "other-volume.dd", "$SRC": src, "$IMG": img}   # longest first: $IMG1 is a prefix of $IMG10
     if any("$SRC" in str(a) and ".." in re.split(r"[/=:,]", str(a)) for a in s["argv"]):
         raise el.Fatal(f"host step names a path outside $SRC: {' '.join(map(str, s['argv']))[:120]}")
     argv = []
@@ -237,7 +237,8 @@ def check_base(cases, img, fx, slug, bases):
     if not cases:
         return
     mod, roles = tl.plugin(el.FS), [d.get("role") for d in fx["configuration"].get("devices") or []]
-    disks = el.sibling_disks(img)
+    gone = [bool(d.get("missing")) for d in fx["configuration"].get("devices") or []]
+    disks = [p for n, p in enumerate(el.sibling_disks(img)) if not (n < len(gone) and gone[n])]
     try:
         facts = tl.file_facts(mod, img, [(p, roles[n] if n < len(roles) else None) for n, p in enumerate(disks)])
     except tl.Fatal:   # two objects with one path: the tally part's fault, and the finished image's tally would stop on it too
@@ -448,8 +449,12 @@ def build(slug, packing, work):
         rec["design"] = stale.design_hash(design)
         fl.atomic_write_text(record, json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
     store = fl.image_dir(el.FS, create=True)
-    for f in [img] + el.sibling_disks(img):   # the image and the fixture's other files (<slug>-img1.dd, ...),
-        fl.store_image(f, store / fl.stored_name(f.name))   # each its own dynamic VHDX; storing is not a build step
+    gone = fl.missing_devices(json.loads(Path(record).read_text(encoding="utf-8")))
+    for n, f in enumerate([img] + el.sibling_disks(img)):   # the image and the fixture's other files (<slug>-img1.dd, ...),
+        if n in gone:
+            fl.drop_kept(store / fl.stored_name(f.name))   # of an earlier build
+        else:
+            fl.store_image(f, store / fl.stored_name(f.name))   # each its own dynamic VHDX; storing is not a build step
     fl.validate_written([record], "build")
     return store / fl.stored_name(img.name)
 

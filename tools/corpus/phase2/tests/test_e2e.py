@@ -60,7 +60,7 @@ def facts(img):
             objects.append({"path": m.group(3) or "/", "tsq:entry.size": int(m.group(2)), "tsq:entry.type": {"-": "file", "d": "dir", "l": "symlink"}[m.group(1)]})
     return {"volume": {"tsq:sb.compression": re.search(r"Compression (\S+)", run("-s")).group(1)}, "objects": objects, "errors": []}
 '''
-VM_RUN = ".claude/skills/corpus-base-setup/scripts/vm/vm-run.sh"   # this checkout's, not the installed copy
+VM_RUN = ".claude/skills/corpus-base-setup/scripts/vm/vm-run.sh"
 RANGED = ("tsq", "tmd", "tft", "tjr")   # their plug-ins have CONTENT_STREAM = 2
 TMD = r'''
 import formats
@@ -74,8 +74,10 @@ class Tmd(formats.Format):
     DRIVER_CREATED = ("/", "/lost+found")
     ENTRY_VALUES = ("statx", "flags", "fiemap")
     KERNEL_PROBLEMS = "EXT4-fs error"
-    def view_options(self, mount):
-        return ["ro", "noload"] + [o for o in mount if o.startswith("journal_path=")]
+    def view_options(self, mount):   # nodiscard stands for the option of a volume with a device left out
+        return ["ro", "noload"] + [o for o in mount if o.startswith("journal_path=")] + ["nodiscard"] * bool(self.missing)
+    def reader_options(self, mount):
+        return super().reader_options(mount) + ["nodiscard"] * bool(self.missing)
     def dump_commands(self, el, disks, numbers):
         return [["dumpe2fs", d] for d in disks]
     def oracle(self, lines, facts, volume):
@@ -280,7 +282,8 @@ DESIGNS = {"tsq": {
     "steps": [{"where": "host", "argv": ["mksquashfs", "$SRC/more", "$IMG", "-no-progress", "-all-root"]}]},
  "tmd": {
     "slug": "tmd-log-two", "purpose": "test", "writers": {"e2fsprogs": "1.43.3"}, "configuration": {
-        "size": "8M", "devices": [{"role": "log", "size": "8M", "format": ["mke2fs", "-q", "-F", "-O", "journal_dev", "-b", "4096"]}],
+        "size": "8M", "devices": [{"role": "log", "size": "8M", "format": ["mke2fs", "-q", "-F", "-O", "journal_dev", "-b", "4096"]},
+                                   {"role": "spare", "size": "2M", "missing": True}],
         "format": ["mkfs.ext4", "-q", "-F", "-b", "4096", "-J", "device=@LOOP@"], "mount": ["journal_path=/dev/vdb"], "format_env": {"MALLOC_PERTURB_": "85"}},
     "steps": [{"argv": ["mkdir", "-p", "$MOUNT/cases/TMD-FILE-001", "$MOUNT/cases/TMD-LABEL-001", "$MOUNT/cases/TMD-BAD-001"]},
               {"case": ["TMD-BAD-001"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TMD-BAD-001/subject", "--seed", "$SEED", "--identity", "/y", "--size", "6000"]},
@@ -442,6 +445,11 @@ class Tba(formats.Format):
         elif does == "chatty":
             for n in range(9):
                 say(f"EXT4-fs error: line {n}")
+        elif does == "flood" and batch:   # more than any limit lets through, also /dev/kmsg's own
+            with open("/dev/kmsg", "w") as f:
+                for n in range(150):
+                    f.write(f"EXT4-fs error: flood {n}\n")
+                    f.flush()
         return word
 FORMAT = Tba()
 '''
@@ -454,7 +462,7 @@ el.use("tba")
 top = Path(sys.argv[1])
 (top / "tree/cases/TBA-A-001").mkdir(parents=True)
 (top / "tree/cases/TBA-A-001/subject").write_bytes(b"x" * 5000)
-names = ["good-1", "oops", "good-2", "hangs-once", "good-3", "taints", "good-4", "late", "good-5", "leaves", "good-6", "chatty", "chatty-2", "hangs", "good-7"]
+names = ["good-1", "oops", "good-2", "hangs-once", "good-3", "taints", "good-4", "late", "good-5", "leaves", "good-6", "chatty", "chatty-2", "flood", "hangs", "good-7"]
 for name in names:
     img = top / f"{name}-img0.dd"
     subprocess.run(["truncate", "-s", "8M", img], check=True)
@@ -489,12 +497,31 @@ def tba_batch(tree, top):
     print("     " + r.stderr.strip().replace("\n", "\n     "))
     got = json.loads(r.stdout.splitlines()[-1]) if r.returncode == 0 else {"new": {}, "old": {}, "late": None, "jobs": 0, "boots": 0, "again": 0}
     check("did not come back at the access of /cases/TBA-A-001" in str(got["new"].pop("hangs", "")), "tba: an image that hangs alone too fails, and says where", got)
+    flood = [got[k].pop("flood", None) for k in ("new", "old")]
+    check(flood[0] and len(flood[0][2]) >= 150, "tba: a batch VM's kernel drops no line to a rate limit", flood[0] and len(flood[0][2]))
     check(got["old"] and got["new"] == got["old"], "tba: every other image gives what it gives alone", got)
     said = {x.split(":")[1].split("-img0")[0].strip(): x for x in r.stderr.splitlines() if "run again alone, " in x and "job(s)" not in x}
-    check({"oops", "hangs-once", "taints", "late", "hangs"} <= set(said) <= {"oops", "hangs-once", "taints", "late", "hangs", "chatty-2"},
+    check({"oops", "hangs-once", "taints", "late", "hangs"} <= set(said) <= {"oops", "hangs-once", "taints", "late", "hangs"},
           "tba: a crash, a hang, a taint and a late line are run again alone", said)
-    check("chatty-2" in said and "lines like" in said["chatty-2"], "tba: so is an image whose lines the kernel's rate limit may have cut", said)
     check("good" not in "".join(said) and got["late"] == [], "tba: no other image is", (said, got["late"]))
+
+
+DISK_COUNT = 58
+
+
+def many_disks(tree, top):
+    """More disks than the machine's own PCI slots take: each comes up under its name, in the order given."""
+    disks = [top / "many" / f"d{n}.dd" for n in range(DISK_COUNT)]
+    disks[0].parent.mkdir()
+    for n, d in enumerate(disks):
+        d.write_bytes(bytes([n]) * 4096)
+    job = ("import sys; sys.path.insert(0, sys.argv[1]); import formats; "
+           "got = [n for n in range(int(sys.argv[2])) if open('/dev/vd' + formats.disk_letters(n), 'rb').read(1) == bytes([n])]; print('disks', len(got))")
+    subprocess.run(["sync"], check=True)
+    r = subprocess.run(["sh", str(tree / VM_RUN), *[x for d in disks for x in ("--disk", str(d))], "--", "sh", "-c",
+                        "mount -t devtmpfs dev /dev 2>/dev/null; exec python3 -c \"$0\" \"$1\" \"$2\"", job, str(tree / "tools/corpus/phase2"), str(DISK_COUNT)],
+                       capture_output=True, text=True, timeout=600)
+    check(f"disks {DISK_COUNT}" in r.stdout, f"{DISK_COUNT} disks in one VM, each under its name", r.stdout[-600:] + r.stderr[-600:])
 
 
 def tro_words(tree, top):
@@ -579,7 +606,7 @@ def tsb_bases(tree, top):
                       {"where": "host", "case": [c], "argv": ["debugfs", "-w", "-R", f"set_inode_field /cases/{c}/subject uid 77", "$IMG"]}]}))
     (cat / "cases.jsonl").write_text("".join(json.dumps({"id": c}) + "\n" for c in sorted(set(ids.values()))))
     (cat / "case-rules.tsv").write_text("id\trule\tnote\n" + "".join(f"{c}\ttsb:inode.uid=77\t\n" for c in sorted(set(ids.values()))))
-    env = dict(os.environ, CORPUS_VM_RUN=str(tree / VM_RUN), CORPUS_ENV="/opt/corpus/env.tsv", CORPUS_IMAGE_STORE=str(top / "store"), CORPUS_WORK_ROOT=str(top))
+    env = dict(os.environ, CORPUS_ENV="/opt/corpus/env.tsv", CORPUS_IMAGE_STORE=str(top / "store"), CORPUS_WORK_ROOT=str(top))
     run = lambda *a: subprocess.run([*a], cwd=tree, env=env, capture_output=True, text=True)  # noqa: E731
     load = lambda p: json.loads((tree / p).read_text())  # noqa: E731
     for slug in ids:
@@ -633,7 +660,7 @@ def trp_repairs(tree, top):
                       *({"where": "host", "case": ["TRP-A-001"], "argv": ["debugfs", "-w", "-R", x, "$IMG"]} for x in [*more, "set_inode_field <8> block[0] 0", "set_super_value jnl_backup_type 0"])]}))
     (cat / "cases.jsonl").write_text(json.dumps({"id": "TRP-A-001"}) + "\n")
     (cat / "case-rules.tsv").write_text("id\trule\tnote\nTRP-A-001\ttrp:sb.backup=0\t\n")
-    env = dict(os.environ, CORPUS_VM_RUN=str(tree / VM_RUN), CORPUS_ENV="/opt/corpus/env.tsv", CORPUS_IMAGE_STORE=str(top / "store"), CORPUS_WORK_ROOT=str(top))
+    env = dict(os.environ, CORPUS_ENV="/opt/corpus/env.tsv", CORPUS_IMAGE_STORE=str(top / "store"), CORPUS_WORK_ROOT=str(top))
     got, said = {}, {}
     for slug in edits:
         r = subprocess.run(["bash", "tools/corpus/phase2/build-design.sh", slug], cwd=tree, env=env, capture_output=True, text=True)
@@ -660,6 +687,8 @@ def main():
         tree = top / "repo"
         for part in ("tools/corpus", ".claude/skills", "schemas"):
             shutil.copytree(REPO / part, tree / part, ignore=shutil.ignore_patterns("__pycache__"))
+        if not only or "many" in only:
+            many_disks(tree, top)
         if not only or "tro" in only:
             tro_words(tree, top)
         if not only or "tba" in only:
@@ -686,7 +715,7 @@ def main():
             (cat / "designs" / f"{slug}.json").write_text(json.dumps(design))
             (cat / "cases.jsonl").write_text("".join(json.dumps({"id": c}) + "\n" for c in RULES[fs]))
             (cat / "case-rules.tsv").write_text("id\trule\tnote\n" + "".join(f"{c}\t{r}\t\n" for c, r in RULES[fs].items()))
-            env = dict(os.environ, CORPUS_VM_RUN=str(tree / VM_RUN), CORPUS_ENV=f"/opt/corpus/{env_file}", CORPUS_IMAGE_STORE=str(top / "store"),
+            env = dict(os.environ, CORPUS_ENV=f"/opt/corpus/{env_file}", CORPUS_IMAGE_STORE=str(top / "store"),
                        CORPUS_WORK_ROOT=str(top))
             env.pop("CORPUS_PLUGINS", None)
             run = lambda *a: subprocess.run([sys.executable, *a], cwd=tree, env=env, capture_output=True, text=True)  # noqa: E731
@@ -729,6 +758,10 @@ def main():
             check(len(log) == 2 and "Linux version" in log[0], f"{fs}: the kernel log says where the job starts")
             check(obs.get("volume") == ({k: volume[k] for k in ("bytes", "tsq:mount_options")} if fs == "tsq" else None) and ("volume" in obs) == (fs == "tsq"),
                   f"{fs}: the observation has the volume keys the format names, if any", obs.get("volume"))
+            if fs == "tmd":
+                check([e["role"] for e in man["images"]] == ["image", "log"] and man["missing_devices"] == [{"device": 2, "role": "spare"}]
+                      and "nodiscard" in man["views"][0]["mount"] and not list((top / "store" / fs).glob(f"{slug}-img2.*"))
+                      and "missing-devices" not in r_build.stdout, "tmd: a device left out is not stored, the manifest names it, and the view's options know it", man)
             if fs == "tsq":
                 check(words == {("reads-as-valid", None)} and "checker_run" not in obs, "tsq: a reader word and no checker word", words)
                 check([x["exit"] for x in obs["other_readers"]] == [0], "tsq: the other reader's run is kept")

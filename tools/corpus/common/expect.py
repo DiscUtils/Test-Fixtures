@@ -24,17 +24,22 @@ it wrongly; `right`, a list of corrections of the listing; `not_compared`, a lis
 contains the case).
 
 not-compared.tsv has the columns field, where (volume, object, a path such as / or a type: file, dir, symlink), why: the fields of the listing that say something about the running Linux
-and not about the disk, or that the format does not store there. The block names them as `not_compared`.
+and not about the disk, or that the format does not store there. The block names them as `not_compared`. A fourth column, `when`, limits a row to the disks
+whose volume record in the view has a value: `<key>=<value>|<value>`.
 
 Prints two lines: fixtures, entries, blocks changed, fields not derived; and the entries without one definitive answer. Exit 0; 1 with --check
 when a block differs; 2 when it could not run. Python 3.9+, standard library only (.zst files as seekzstd.py reads them)."""
 import argparse
 import collections
 import hashlib
+import importlib.util
 import itertools
 import json
 import re
+import struct
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -42,12 +47,13 @@ import fixturelib as fl  # noqa: E402
 
 RESULTS = ("reads-as-valid", "error-on-access", "refuses")
 UNPROVEN = ("no-reader", "judged", "gate", "nothing-differs", "no-sibling", "choice", "not-in-view", "empty-answer")
-KEYS = ("id", "paths", "volume", "holds", "edit", "form", "result", "lenient", "basis", "mistake", "proven", "unproven")   # in this order
+KEYS = ("id", "paths", "volume", "boot", "holds", "edit", "form", "result", "lenient", "basis", "mistake", "proven", "unproven")   # in this order
 BASES = ("written", "defined", "agreed", "single")   # what the answer rests on (conventions.md section 5, the order of truth)
 WHOLE = ("open", "right", "not_compared")   # keys of expect.tsv that go to the block and not to an entry
 OPERATIONS = ("lstat", "open", "read", "seek", "readdir", "readlink", "getxattr", "listxattr")   # an `errors` key counts by its name up to a `:`
 MANY = 10          # more failing objects than this are named by a folder that holds them all
 LONGEST_EDIT = 600
+HASHABLE = 1 << 32   # the longest file whose right content an adapter works out
 
 
 # ---- the listing ---------------------------------------------------------------------------------------------------------------
@@ -91,6 +97,7 @@ class Listing:
     def __init__(self, chunks):
         self.head, self.lines, self.more, self.fails, self.limited, self.unread = None, {}, collections.Counter(), set(), set(), set()
         self.unsure = {}   # {path: line} of the objects in the last three
+        self.boots = set()   # the numbers of the boot lines
         for raw in split_lines(chunks):
             line = json.loads(raw)
             if self.head is None:
@@ -98,6 +105,8 @@ class Listing:
                 continue
             path = line.get("path")
             if path is None:
+                if "boot" in line:
+                    self.boots.add(line["boot"])
                 continue
             if path in self.lines:
                 self.more[path] += 1
@@ -173,7 +182,7 @@ class Catalog:
         self.checklist = {r["id"]: r for r in table(self.folder / "checklist.tsv")}
         self.cases = records(self.folder / "cases.jsonl")
         self.breaks = records(self.folder / "invariants.jsonl")
-        self.not_compared = [skipped(r) for r in table(self.folder / "not-compared.tsv")]
+        self.not_compared = [(r.get("when") or "", skipped(r)) for r in table(self.folder / "not-compared.tsv")]
         self.hand = collections.defaultdict(list)
         for r in table(hand or self.folder / "expect.tsv"):
             self.hand[r["fixture"], r["case"]].append((r["key"], r["value"]))
@@ -181,6 +190,11 @@ class Catalog:
 
     def load(self):
         pass
+
+    def of_disk(self, slug, images, aimed, view):
+        """({(slug, case): [(key, value)]} as rows of expect.tsv that the format's own reading of the disk gives, [(case, field, why)] of what it
+        could not give). images: the manifest's. A row of expect.tsv stands above such a row."""
+        return {}, []
 
     def tsv(self, name, *keys):
         """{key columns: [rows]} of one of the catalog's tables."""
@@ -229,6 +243,12 @@ class Catalog:
     def strict(self, slug, case, shows):
         """Whether the mistake is that the reader refuses."""
         return bool(re.match(r"(refuses|rejects)\b", shows))
+
+
+def holds_when(when, head):
+    """Whether a row of not-compared.tsv is about this disk: `<volume key>=<value>|<value>`, or empty for every disk."""
+    key, _, values = when.partition("=")
+    return not when or str(head.get(key)) in values.split("|")
 
 
 def skipped(row):
@@ -397,7 +417,203 @@ class Xfs(Catalog):
         return "gate" if row.get("without it", "").startswith("gate: ") and "crash: " not in did and "zeros: " not in did else "judged"
 
 
-ADAPTERS = {"fat": Fat, "squashfs": Squashfs, "udf": Udf, "lvm": Lvm, "xfs": Xfs}
+class ByKinds(Catalog):
+    """A catalog whose wrong readers write proof-kinds.tsv with the columns image, case, mistake, kind, shows, for the broken images and the valid ones alike."""
+
+    def load(self):
+        self.kinds = self.tsv("proof-kinds", "image", "case")
+
+    def proof(self, slug, case, design, shows):
+        rows = self.kinds.get((slug, case))
+        return best([of_kind(r["kind"]) for r in rows]) if rows else "no-reader"
+
+    def strict(self, slug, case, shows):
+        rows = self.kinds.get((slug, case))
+        return bool(rows) and all(r["kind"] == "too strict" for r in rows)
+
+
+class Btrfs(ByKinds):
+    """Where linux-differs.tsv says that Linux is wrong, expect.tsv has the right answer."""
+    fs = "btrfs"
+
+
+class Iso9660(ByKinds):
+    """Where linux-differs.tsv says that Linux is wrong, expect.tsv has the right answer. A fault of the boot catalog is no fault of the listing:
+    a row of expect.tsv says it with the key `boot`."""
+    fs = "iso9660"
+
+
+class Exfat(ByKinds):
+    """Where linux-differs.tsv says that the catalog's right reader (corpus-exfat's exfatread.py) is right and Linux is not, the block gets what
+    that reader says: of the stored image, the manifest's, the values that the table's row is about."""
+    fs = "exfat"
+    FIELDS = {"size": "size", "data": "content", "kind": "type", "attributes": "exfat:attributes", "mtime": "mtime", "atime": "atime", "btime": "btime",
+              "fails": "errors", "other case": "exfat:other_case_opens"}
+    VOLUME = {"label": "label", "free": "exfat:statfs_bfree", "cluster_size": "exfat:statfs_bsize", "clusters": "exfat:statfs_blocks"}
+    ATTRS = ((1, "ro"), (2, "hidden"), (4, "sys"), (8, "volume"), (16, "dir"), (32, "arch"))   # the names of the view's key exfat:attributes
+
+    def load(self):
+        super().load()
+        self.differs = self.tsv("linux-differs", "image")
+
+    def reader(self):
+        """The module exfatread.py of the catalog's checkout; None where it has none."""
+        file = self.folder.resolve().parents[1] / ".claude" / "skills" / "corpus-exfat" / "scripts" / "exfatread.py"
+        if not file.is_file():
+            return None
+        spec = importlib.util.spec_from_file_location("exfatread", file)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def of_disk(self, slug, images, aimed, view):
+        said = [r["difference"] for r in self.differs.get(slug, []) if r.get("right") == "the reader"]
+        if not said or not aimed:
+            return {}, []
+        lacks = lambda why: ({}, [("-", "right", one_line(why))])  # noqa: E731
+        ex = self.reader()
+        if ex is None:
+            return lacks("linux-differs.tsv has the right reader right, and there is no exfatread.py")
+        if not images:
+            return lacks("the manifest names no image")
+        image = images[0]
+        stored = fl.image_dir(self.fs) / image["file"]
+        with tempfile.TemporaryDirectory(prefix="expect-") as work:
+            try:
+                if not fl.is_kept(stored) or fl.sha256_file(stored) != image["sha256"]:
+                    return lacks(f"the image store has no {image['file']} with the manifest's SHA-256")
+                raw = fl.unpack_image(stored, Path(work) / "raw")
+                vol = ex.Vol(str(raw))
+                try:
+                    return self.rows(slug, aimed, view, ex, ex.Reader(vol), said)
+                finally:
+                    del vol   # it holds the file open
+            except (OSError, LookupError, ValueError, struct.error, subprocess.CalledProcessError, fl.Fatal, ex.Fault) as e:
+                return lacks(f"the right reader did not read the image: {type(e).__name__}: {e}")
+
+    def rows(self, slug, aimed, view, ex, r, said):
+        rows, right, lacks = collections.defaultdict(list), [], []
+        every = lambda key, value: [rows[slug, case].append((key, value)) for case in aimed]  # noqa: E731
+        for text in said:
+            if text.startswith("mount: "):
+                if text.startswith("mount: Linux mounts") and r.why and view.opens:
+                    every("open", "refuses"), every("result", "refuses"), every("volume", "true")
+                elif text.startswith("mount: Linux refuses") and not r.why and not view.opens:
+                    every("open", "unlisted"), every("result", "reads-as-valid"), every("volume", "true")
+                    right += self.listing(ex, r)
+                else:
+                    lacks.append(("-", "right", one_line(f"linux-differs.tsv is behind the view or the reader: {text}")))
+                continue
+            found = self.about(ex, r, view, text) if not r.why else None
+            if found is None:
+                lacks.append(("-", "right", one_line(f"a difference that the adapter cannot turn into a correction: {text}")))
+            else:
+                right += found
+        by_case = collections.defaultdict(list)
+        for x in right:
+            case = next((c for c in aimed if covers(f"/cases/{c}", x["path"])), aimed[0])
+            if x not in by_case[case]:
+                by_case[case].append(x)
+        for case, found in by_case.items():
+            rows[slug, case].append(("right", json.dumps(found, ensure_ascii=False)))
+        return dict(rows), lacks
+
+    def about(self, ex, r, view, text):
+        """The corrections for one row's difference, as against-linux.py prints it; [] when it corrects nothing, None when it is not understood.
+        A `*` in the row stands for any text, as there: in the path it takes every object that matches, for a field every field of the line."""
+        if text.startswith("*: before the edits "):   # a remark on the reader against the unedited volume, not on Linux
+            return []
+        m = re.match(r"(free|label|cluster_size|clusters): ", text)
+        if m:
+            value = {"free": r.free, "label": None if isinstance(r.label, ex.Fault) else plain(r.label), "cluster_size": r.v.cluster,
+                     "clusters": r.v.boot.count}[m[1]]
+            return [{"path": "volume", "field": self.VOLUME[m[1]], "value": value}]
+        shows = re.match(r"(/.*): Linux shows (\d+), the reader (\d+)$", text)
+        field = not shows and (re.match(r"(/.*) (size|data|kind|attributes|mtime|atime|btime|fails|other case): ", text) or re.match(r"(/.*) (\*)$", text))
+        if not shows and not field:
+            return None
+        pattern = re.compile(".*".join(map(re.escape, (shows or field)[1].split("*"))))
+        mine = collections.defaultdict(list)
+        for p, s, fault in r.walk():
+            if pattern.fullmatch(plain(p)):
+                mine[plain(p)].append((s, fault))
+        out = []
+        if shows:
+            path, theirs, ours = shows[1], int(shows[2]), int(shows[3])
+            if not ours and "*" not in path and view.times(path) == theirs:
+                return [{"path": path, "absent": True, **({"nth": n} if theirs > 1 else {})} for n in range(1, theirs + 1)]
+            if theirs or not mine or any(len(found) != ours or view.times(p) for p, found in mine.items()):
+                return None
+            return [{"path": p, "line": self.line(ex, r, s, fault), **({"nth": n} if ours > 1 else {})}
+                    for p, found in mine.items() for n, (s, fault) in enumerate(found, 1)]
+        what = field[2]
+        fields = ("errors", "type", "size", "content", "exfat:attributes", "mtime", "atime", "btime") if what == "*" else \
+            ("errors", "size", "content") if what == "fails" else (self.FIELDS[what],)   # what an error took goes with it
+        if not mine or any(view.times(p) != len(found) for p, found in mine.items()):
+            return None
+        for path, found in mine.items():
+            for n, (s, fault) in enumerate(found, 1):
+                line = self.line(ex, r, s, fault)
+                if what == "other case":
+                    line["exfat:other_case_opens"] = turned(ex, r, s)
+                out += [{"path": path, "field": k, "value": line.get(k), **({"nth": n} if len(found) > 1 else {})} for k in fields]
+        return out
+
+    def line(self, ex, r, s, fault):
+        """A listing's line of one object as the right reader has it, without its path."""
+        line = {"type": "dir" if s.is_dir else "file", "size": r.size(s), "exfat:attributes": [n for b, n in self.ATTRS if s.attr & b]}
+        line.update({k: view_time(t) for k, t in r.times(s).items()})
+        try:
+            if fault:
+                raise fault
+            if not s.is_dir:
+                if line["size"] > HASHABLE:   # the zeros behind the valid length are hashed one by one
+                    raise ValueError(f"a file of {line['size']} bytes is too long to hash")
+                h = hashlib.sha256()
+                for off, length in r.pieces(s):
+                    for at in range(0, length, 1 << 20):
+                        n = min(1 << 20, length - at)
+                        h.update(bytes(n) if off is None else r.v.at(off + at, n))
+                line["content"] = {"sha256": h.hexdigest(), "holes": []}
+        except ex.Fault:
+            line["errors"] = {"read": "EIO"}
+        return line
+
+    def listing(self, ex, r):
+        """The corrections that are the whole listing, for a volume that Linux does not open."""
+        out = [{"path": "volume", "field": f, "value": v} for f, v in
+               (("label", None if isinstance(r.label, ex.Fault) else r.label and plain(r.label)), ("exfat:statfs_bsize", r.v.cluster),
+                ("exfat:statfs_blocks", r.v.boot.count), ("exfat:statfs_bfree", r.free)) if v is not None]
+        out.append({"path": "/", "line": {"type": "dir"}})
+        seen = collections.Counter()
+        for p, s, fault in r.walk():
+            path = plain(p)
+            seen[path] += 1
+            out.append({"path": path, "line": self.line(ex, r, s, fault), **({"nth": seen[path]} if seen[path] > 1 else {})})
+        return out
+
+
+def plain(s):
+    """A name of the right reader as a view's `path` shows it."""
+    return s and s.encode("utf-8", "replace").decode("utf-8")
+
+
+def view_time(ns):
+    sec, nsec = divmod(ns, 10 ** 9)
+    return fl.iso_time(sec, nsec)
+
+
+def turned(ex, r, s):
+    """What opens by the object's name with the case of its letters turned round, as the key exfat:other_case_opens says it."""
+    name = ex.text(s.listed)
+    other = "".join(c.swapcase() if len(c.swapcase()) == 1 and (ord(c) > 0xFFFF) == (ord(c.swapcase()) > 0xFFFF) else c for c in name)
+    if other == name:
+        return None
+    hit = r.lookup(s.folder, other)
+    return "ENOENT" if hit is None else "itself" if hit is s else "another"
+
+
+ADAPTERS = {"fat": Fat, "squashfs": Squashfs, "udf": Udf, "lvm": Lvm, "xfs": Xfs, "exfat": Exfat, "btrfs": Btrfs, "iso9660": Iso9660}
 
 
 def open_catalog(folder, hand=None):
@@ -440,10 +656,16 @@ def where(case, at, listing, broken, words=(), marker=False):
     return [own] if own else None, "reads-as-valid"
 
 
-def derive(slug, build, view, tally, catalog, design=None, readme=None):
-    """(block, [(case, field, why)] of what was not derived). view: the Listing."""
+def derive(slug, build, view, tally, catalog, design=None, readme=None, images=()):
+    """(block, [(case, field, why)] of what was not derived). view: the Listing. images: the manifest's."""
     design, missing, entries = design or {}, [], []
     aimed = sorted(fl.aimed_cases(build))
+    own, lacked = catalog.of_disk(slug, images, aimed, view)
+    missing += lacked
+    rows_of = collections.defaultdict(list)   # the format's own reading, then expect.tsv over it
+    for source in (own, catalog.hand):
+        for k, rows in source.items():
+            rows_of[k] += rows
     for case in aimed:
         lack = lambda field, why: missing.append((case, field, one_line(why)))  # noqa: E731
         broken = case in catalog.breaks or "-INV-" in case
@@ -482,7 +704,7 @@ def derive(slug, build, view, tally, catalog, design=None, readme=None):
             e["proven"] = proof is True
             if proof is not True:
                 e["unproven"] = proof
-        hand = [*catalog.hand.get(("*", case), []), *catalog.hand.get((slug, case), [])]
+        hand = [*own.get((slug, case), []), *catalog.hand.get(("*", case), []), *catalog.hand.get((slug, case), [])]
         if not broken and result != "reads-as-valid" and not catalog.checker(case) and not re.search(r"\bright\b[^.;]* is (a refusal|to refuse|an error)", shows) \
                 and not any(k in ("result", "lenient", "basis") for k, _ in hand):
             lack("result", f"a valid form, and Linux's answer is {result}: no source says whether that is right")
@@ -495,7 +717,7 @@ def derive(slug, build, view, tally, catalog, design=None, readme=None):
                 continue
             missing = [m for m in missing if m[:2] != (case, key)]
             override(e, key, value)
-        if e.get("proven") and "lenient" in e and catalog.strict(slug, case, shows):   # the mistake is a right answer
+        if e.get("proven") and "lenient" in e and "boot" not in e and catalog.strict(slug, case, shows):   # the mistake is a right answer; to refuse a volume for its boot catalog is none
             e.update(proven=False, unproven="choice")
         if e.get("proven") and "lenient" in e and seen_as != "reads-as-valid" and not any(k == "proven" for k, _ in hand):
             e.update(proven=False, unproven="choice")   # its wrong reader was compared with the error, and not with the lenient answer
@@ -505,7 +727,7 @@ def derive(slug, build, view, tally, catalog, design=None, readme=None):
     held = (tally or {}).get("cases") or {}   # what is not compared holds on every disk with the case; a correction by `*` only where the disk was made for it
     linux = "ok" if view.opens else "refuses"
     block = {"open": linux}
-    for (fixture, case), rows in sorted(catalog.hand.items()):
+    for (fixture, case), rows in sorted(rows_of.items()):
         for key, value in rows if fixture == slug or fixture == "*" and (case in aimed or case in held) else ():
             if fixture == "*" and key != "not_compared" and case not in aimed:
                 continue
@@ -523,8 +745,9 @@ def derive(slug, build, view, tally, catalog, design=None, readme=None):
     if block["open"] != linux:
         block["linux"] = linux
     changed = [x["path"] for x in block.get("right", [])] + [x["path"] for x in block.get("not_compared", []) if x["case"] not in aimed and "path" in x]
-    if catalog.not_compared or "not_compared" in block:
-        block["not_compared"] = [*catalog.not_compared, *block.get("not_compared", [])]
+    everywhere = [x for when, x in catalog.not_compared if holds_when(when, view.head)]
+    if everywhere or "not_compared" in block:
+        block["not_compared"] = [*everywhere, *block.get("not_compared", [])]
     for e in entries:   # its wrong reader was compared with Linux's listing, and not with what is right here
         at = e.get("paths", ["/"])
         if e.get("proven") and (wrong or any(q == "volume" or covers(p, q) or covers(q, p) for p in at for q in changed)) \
@@ -545,6 +768,9 @@ def override(entry, key, value):
     entry.pop(key, None)
     if value != "-":
         entry[key] = value
+        if key == "boot":   # it stands in the disk, at no path
+            entry.pop("paths", None)
+            entry["volume"] = True
     if key == "proven" and value is True:
         entry.pop("unproven", None)
     if key == "unproven" and value != "-":
@@ -599,6 +825,14 @@ def problems(block, aimed, view):
     for e in block["cases"]:
         if "basis" in e and e["basis"] not in BASES:
             add("expect-basis", f"{e['id']}: no such basis: {e['basis']}")
+        if "boot" in e:
+            if "volume" not in e or e["result"] != "error-on-access":
+                add("expect-boot", f"{e['id']}: `boot` goes with `volume` and the result error-on-access")
+            if e["boot"] is not True and not (isinstance(e["boot"], list) and e["boot"]):
+                add("expect-boot", f"{e['id']}: `boot` is true or a list of boot entries")
+            gone = sorted(set(e["boot"]) - view.boots) if isinstance(e["boot"], list) else []
+            if gone:
+                add("expect-boot", f"{e['id']}: the view has no boot entry {', '.join(map(str, gone))}")
     for x in block.get("not_compared", []):
         if isinstance(x, dict) and hides(x):
             add("expect-not-compared", f"{x.get('case')}: `not_compared`: {hides(x)}")
@@ -606,7 +840,7 @@ def problems(block, aimed, view):
             add("expect-not-compared", f"{x['case']}: `not_compared` names {x['path']}, which is not in the view")
         elif isinstance(x, dict) and "path" in x and x["field"] == "name" and x.get("below") and not any(p != x["path"] and covers(x["path"], p) for p in [*named, *view.lines]):
             add("expect-not-compared", f"{x.get('case')}: `not_compared` leaves out the names below {x['path']}, and nothing is there")
-    sound = {x["path"] for x in right if x.get("field") == "errors" and not fails({"errors": x["value"]})}   # fails for Linux alone
+    sound = {x["path"] for x in right if x.get("absent") and "nth" not in x or x.get("field") == "errors" and not fails({"errors": x["value"]})}   # fails, or is there, for Linux alone
     faulty = [p for e in block["cases"] if e["result"] == "error-on-access" for p in e.get("paths", [])]
     for e in (e for e in block["cases"] if "lenient" in e):
         for x in e["lenient"]:
@@ -619,7 +853,7 @@ def problems(block, aimed, view):
                 add("expect-lenient", f"{e['id']}: {x['path']} " + ("is in" if "line" in x else "is not in") + " the view")
         if e["result"] == "reads-as-valid":
             add("expect-lenient", f"{e['id']}: a lenient answer stands beside a strict one, which is a fault")
-        if e["result"] == "error-on-access" and "paths" not in e and all(any(covers(p, f) for p in faulty) for f in view.fails):
+        if e["result"] == "error-on-access" and "paths" not in e and "boot" not in e and all(any(covers(p, f) for p in faulty) for f in view.fails):
             add("expect-lenient", f"{e['id']}: no object is named that fails for a strict reader")
         for p in e.get("paths", []) if e["result"] == "error-on-access" else []:   # each is the one object that fails
             if p == "volume":
@@ -640,7 +874,7 @@ def problems(block, aimed, view):
         for p in e.get("paths", []) if view.opens else []:
             if p not in view.lines and p not in fixed and not (p == "volume" and "lenient" in e):
                 add("expect-path", f"{i}: {p} is not in the view")
-        if e["result"] == "error-on-access" and not ("lenient" in e and "paths" in e) and not any(covers(p, f) for p in at for f in fixed | view.fails | view.limited | view.unread):
+        if e["result"] == "error-on-access" and "boot" not in e and not ("lenient" in e and "paths" in e) and not any(covers(p, f) for p in at for f in fixed | view.fails | view.limited | view.unread):
             add("expect-result", f"{i}: error-on-access, and the view has no error there")
     return out
 
@@ -682,7 +916,7 @@ def without_values(block, entry, view):
     """The first object of an entry for which its lenient answer has no exact values, with what is missing; None when it has all. Of a volume that
     Linux does not open the lines are all in the block, so each needs its folder; whether an object is missing altogether nothing here can say."""
     whole = entry["result"] == "refuses"
-    if whole and view.opens:
+    if whole and view.opens or "boot" in entry:   # no object of the listing hangs on a fault of the boot catalog
         return None
     known = set(still_failing([entry])) | ({x["path"] for x in block.get("right", []) if errors_of(x)} if whole else set())
     seen = {} if whole else {p: x for p, x in view.unsure.items() if any(covers(q, p) for q in entry.get("paths", ["/"]))}
@@ -772,13 +1006,15 @@ def applied(here, want):
 
 def all_faults(block):
     """Whether every case that the disk was made for is a fault. Then a reader that reports one for more than the damaged part, a folder above or the
-    whole volume, hides nothing that has to be read."""
-    return bool(block["cases"]) and all(e["result"] != "reads-as-valid" for e in block["cases"])
+    whole volume, hides nothing that has to be read. A fault of the boot catalog leaves the listing to be read."""
+    return bool(block["cases"]) and all(e["result"] != "reads-as-valid" and "boot" not in e for e in block["cases"])
 
 
 def strict_faults(entry, lines, entries):
     """Where a strict reader reports the entry's fault: the objects at its paths that fail in the listing, without those that another entry is closer
-    to, and a path itself where nothing there does."""
+    to, and a path itself where nothing there does. A fault of the boot catalog is at no object."""
+    if "boot" in entry:
+        return set()
     near = lambda e, path: max((len(p) for p in e.get("paths", []) if covers(p, path)), default=0)  # noqa: E731
     rest = [e for e in entries if e is not entry and e["result"] == "error-on-access"]
     bad = [x["path"] for x in lines[1:] if fails(x) and near(entry, x["path"]) >= max((near(e, x["path"]) for e in rest), default=0)]
@@ -1005,7 +1241,7 @@ def differences(w, g, named=False, nulls=()):
         return
     if (fails(w) or named and (limited(w) or unread(w))) != fails(g) and (named or not unread(w)):
         yield "errors", "is an error; right is its data" if fails(g) else "no error; right is one"
-    for k in w.keys() & g.keys() - {"errors", "path", "nth"}:
+    for k in w.keys() & g.keys() - {"errors", "path", "nth", "content_prefix"}:   # how much comes before an error is a reader's own
         if k in nulls:
             if g[k] is not None:
                 yield k, f"{k} is {str(g[k])[:80]}, and the disk has none"
@@ -1082,7 +1318,7 @@ def of_fixture(path, catalog, sidecars=(), found=None):
     tally = {"cases": tallied_cases(tally[0])} if tally else None
     design = catalog.folder / "designs" / f"{slug}.json"
     block, missing = derive(slug, build, view, tally, catalog, fl.load_json(design) if design.is_file() else None,
-                            text_of(folder / f"{slug}.readme.md"))
+                            text_of(folder / f"{slug}.readme.md"), manifest.get("images") or ())
     if found is not None:
         found += answers(block, view)
     return {**manifest, "expect": block}, missing

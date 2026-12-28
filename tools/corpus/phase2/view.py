@@ -81,6 +81,7 @@ def view(slug, work, keep_log=None):
     wdir = undamaged.empty(Path(work) / slug)
     for k in ("a", "p"):
         (wdir / k).mkdir()
+    fmt.missing = fl.missing_devices(made)
     stored = [img, *el.sibling_disks(img)]
     listed = {e["file"]: e["sha256"] for e in manifest["images"]}
 
@@ -145,8 +146,8 @@ def view(slug, work, keep_log=None):
     else:
         ob.no_replay(res["dmesg"], "view")
     name = f"{slug}.view.jsonl"
-    fl.write_lines(folder / name, (json.dumps(x, ensure_ascii=False) + "\n"
-                                   for x in [{"fixture": slug, "volume": vol}] + [ob.ordered(x) for x in lines]))
+    rows = formats.view_rows(fmt, el, disk, {"fixture": slug, "volume": vol}, [ob.ordered(x) for x in lines])
+    fl.write_lines(folder / name, (json.dumps(x, ensure_ascii=False) + "\n" for x in rows))
     entry = fl.file_entry(folder / name, driver="linux", mount=list(options), **({"keys": keys.name} if keys_args else {}))
     write_json(manifest_path, manifest_with(manifest, entry))
     obs_path = el.REPO / ".corpus-work" / fs / "observe" / f"{slug}.observation.json"

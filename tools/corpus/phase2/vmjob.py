@@ -250,7 +250,7 @@ def by_writer(argv):
 
 def disk_name(n):
     """The VM's device of the fixture's disk <slug>-img<n>: /dev/vda, /dev/vdb, ..."""
-    return "/dev/vd" + chr(ord("a") + n)
+    return "/dev/vd" + formats.disk_letters(n)
 
 
 def mark_kernel_log(needed, mark=formats.KMSG_MARK):
@@ -287,7 +287,7 @@ def step_argv(argv, seed):
     """A step's argv with $MOUNT, $SEED, $DEV and $DEV<N> substituted and a leading word ($CONTENT, $FSOP, $OPS, one of the
     format's) expanded; ValueError when not allowed."""
     argv = formats.case_steps(FMT, argv, MTYPE)
-    argv = [re.sub(r"\$DEV([1-9])", lambda m: disk_name(int(m.group(1))), a) for a in argv]
+    argv = [re.sub(r"\$DEV([1-9][0-9]*)", lambda m: disk_name(int(m.group(1))), a) for a in argv]
     argv = [a.replace("$MOUNT", MNT).replace("$MNT", MNT).replace("$SEED", seed).replace("$DEV", DEV) for a in argv]
     if argv and argv[0].startswith("$"):
         if argv[0] in formats.WORDS:
@@ -789,6 +789,32 @@ def data_ranges(holes, size):
     return out
 
 
+def preallocated(fd, size):
+    """The [offset, length] ranges of [0, size) that FIEMAP calls unwritten; [] where the driver has no FIEMAP of the file or refuses it (the view's FIEMAP
+    value says that)."""
+    try:
+        extents = fiemap(fd)
+    except (OSError, TooManyExtents):
+        return []
+    return [[e["logical"], min(e["length"], size - e["logical"])] for e in extents if "unwritten" in e["flags"] and e["logical"] < size]
+
+
+def within(ranges, others):
+    """The parts of the [offset, length] `ranges` that lie in one of `others`, in offset order."""
+    return sorted([max(a, c), min(a + b, c + d) - max(a, c)] for a, b in ranges for c, d in others if max(a, c) < min(a + b, c + d))
+
+
+def pieces(size, holes, skip, unwritten):
+    """What is read of a file, as (offset, length, in a hole) in offset order: the data ranges, and the preallocated parts of the holes, at most
+    PREFIX_MAX bytes of those. SEEK_HOLE calls a preallocated range a hole without reading it, and the driver may refuse it, or give other than zeros."""
+    quiet, left = [], PREFIX_MAX
+    for off, ln in within(within(holes, unwritten), data_ranges(sorted(skip), size)):
+        if left > 0:
+            quiet.append((off, min(ln, left), True))
+            left -= ln
+    return sorted([*((off, ln, False) for off, ln in data_ranges(sorted([*holes, *skip]), size)), *quiet])
+
+
 CONTENTS = {}   # view --contents: {"files": {path: {"size", "ranges"} or null}}, what each file must hold, null: no such file (contents.py); empty: not asked
 CONTENT_PROBLEMS = []   # what the files hold instead
 
@@ -820,21 +846,60 @@ def ranges_of(path, real, size, holes=()):
 def content_of(path, size, skip=()):
     """{"sha256", "holes"} (fixture.md section 4): the holes by SEEK_DATA/SEEK_HOLE, and the SHA-256 of the bytes of the data
     ranges, in offset order. A hole is never read, so a 16 TiB sparse file hashes as fast as its data; a file without holes hashes
-    its whole content. `skip`: more ranges to leave out (undefined). OSError when the driver refuses any of it, or ends the file before its
-    size (without a number: EUNKNOWN): a hash never stands for bytes that were not read."""
+    its whole content. A preallocated range is read all the same (pieces): what is not zeros there is data and no hole. `skip`: more
+    ranges to leave out (undefined). OSError when the driver refuses any of it, or ends the file before its size (without a number:
+    EUNKNOWN): a hash never stands for bytes that were not read."""
     holes = holes_of(path, size)
-    h = hashlib.sha256()
+    h, written = hashlib.sha256(), []
     with open(path, "rb") as f:
-        for off, ln in data_ranges(sorted([*holes, *skip]), size):
+        for off, ln, hole in pieces(size, holes, skip, preallocated(f.fileno(), size)):
             f.seek(off)
             while ln > 0:
                 chunk = f.read(min(1 << 20, ln))
                 if not chunk:
                     raise OSError(f"{path}: the file ends {ln} bytes before the end of its data at {off + ln}")
-                h.update(chunk)
+                if not hole or chunk.count(0) != len(chunk):
+                    h.update(chunk)
+                    if hole:
+                        written.append([off, len(chunk)])
+                off += len(chunk)
                 ln -= len(chunk)
                 tick()
-    return {"sha256": h.hexdigest(), "holes": holes}
+    return {"sha256": h.hexdigest(), "holes": within(holes, data_ranges(sorted(written), size))}
+
+
+PREFIX_MAX = 1 << 28   # the most that prefix_of reads of one file: a break can give a file a size that reading alone would not end
+
+
+def prefix_of(path, size, holes=(), skip=()):
+    """(the `content_prefix` of a view line (fixture.md section 4), the OSError that ended the reading or None): the file's bytes from offset 0,
+    one call after the other, up to the first error, the first range of `skip` (undefined) or PREFIX_MAX. `holes`: those that SEEK_HOLE named,
+    none when the seek was refused; they are not read."""
+    end = min([size, PREFIX_MAX, *(off for off, ln in skip if ln)])
+    holes = [[off, min(ln, end - off)] for off, ln in holes if off < end]
+    h, at, error, written = hashlib.sha256(), 0, None, []
+    try:
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            for off, ln, hole in pieces(end, holes, (), preallocated(fd, end)):
+                at = off
+                while at < off + ln:
+                    chunk = os.pread(fd, min(1 << 20, off + ln - at), at)
+                    if not chunk:
+                        raise OSError(f"{path}: the file ends at {at}")
+                    if not hole or chunk.count(0) != len(chunk):
+                        h.update(chunk)
+                        if hole:
+                            written.append([at, len(chunk)])
+                    at += len(chunk)
+                    tick()
+            at = end
+        finally:
+            os.close(fd)
+    except OSError as e:
+        error = e
+    holes = within(holes, data_ranges(sorted(written), end))
+    return {"bytes": at, "sha256": h.hexdigest(), "holes": [[off, min(ln, at - off)] for off, ln in holes if off < at]}, error
 
 
 def errno_name(e):
@@ -932,7 +997,14 @@ def entry(rel, errors=None, looked=None, kind=0):
         if holes is not None:
             line["content"] = guard("read", lambda: content_of(p, st.st_size, undefined(line["path"], st.st_size)))
             if line["content"]:
-                line["content"].update(guard("read", lambda: ranges_of(line["path"], p, st.st_size, holes)) or {})
+                line["content"].update(guard("read", lambda: ranges_of(line["path"], p, st.st_size, line["content"]["holes"])) or {})
+        refused = {errors.get("seek"), errors.get("read")} - {None, "HANGS", "CRASHES"}   # not where the driver did not come back
+        if line["content"] is None and refused:   # read on: "a prefix, then an error" is another answer than "nothing"
+            got = guard("read", lambda: prefix_of(p, st.st_size, holes or (), undefined(line["path"], st.st_size)))
+            if got:
+                line["content_prefix"] = got[0]
+                if got[1] is not None and got[1].errno != errno.ENOKEY:
+                    errors.setdefault("read", errno_name(got[1]))
     line["category"] = "driver-created" if line["path"] in FMT.DRIVER_CREATED else "ordinary"
     pre, want = FMT.fs + ":", FMT.ENTRY_VALUES
     sc = {}
@@ -1049,12 +1121,16 @@ def volume_ioctl(fd, req, size):
 
 def volume():
     """The mounted volume's record: label and uuid (the generic ioctls; null where the driver has none), statfs, the mount options
-    the driver reports, then the format's volume_values (which may also give a label or uuid)."""
+    the driver reports, then the format's volume_values (which may also give a label or uuid). A label that the driver refuses to give
+    is null, with the errno name under `<fs>:label_error`."""
     step("access", "volume", "statfs")
     s = os.statvfs(MNT)
     fd = os.open(MNT, os.O_RDONLY)
     try:
-        b = volume_ioctl(fd, FS_IOC_GETFSLABEL, 256)
+        try:
+            b, label_error = volume_ioctl(fd, FS_IOC_GETFSLABEL, 256), None
+        except OSError as e:   # the driver's refusal of the label it found on the disk: an answer about the volume, not the end of its view
+            b, label_error = None, errno_name(e)
         label, label_raw = text_raw(b.split(b"\0")[0]) if b is not None else (None, None)
         u = volume_ioctl(fd, FS_IOC_GETFSUUID, 17)
         raw = u[1:1 + u[0]].hex() if u is not None else None
@@ -1063,6 +1139,8 @@ def volume():
         os.close(fd)
     pre = FMT.fs + ":"
     v = {"label": label or None, **({"label_raw": label_raw} if label_raw else {}), "uuid": uuid}
+    if label_error:
+        v[pre + "label_error"] = label_error
     v.update({pre + "statfs_" + k: x for k, x in (
         ("bsize", s.f_bsize), ("frsize", s.f_frsize), ("blocks", s.f_blocks), ("bfree", s.f_bfree), ("bavail", s.f_bavail),
         ("files", s.f_files), ("ffree", s.f_ffree), ("namemax", s.f_namemax), ("flags", names(s.f_flag, ST_FLAGS)))})
@@ -1190,6 +1268,7 @@ def arguments():
     ap.add_argument("--type")
     ap.add_argument("--writer", action="append", default=[], help="PACKAGE=VERSION: an older writer of a build")
     ap.add_argument("--opts", default="")
+    ap.add_argument("--missing", default="", help="Format.missing, comma-separated")
     ap.add_argument("--as-given", action="store_true", help="view: open with --opts as they are, not with the format's view_options of them")
     ap.add_argument("--seed", default="")
     ap.add_argument("--case", action="append", default=[])
@@ -1242,6 +1321,7 @@ def job(a):
         device_nodes()
         setup(a.fs, a.env, a.tools, a.type)
         WRITERS.update(w.split("=", 1) for w in a.writer)
+        FMT.missing = tuple(int(n) for n in a.missing.split(",") if n)
         triggers = REPO / "catalog" / a.fs / "triggers"   # case data
         mark_kernel_log(a.cmd in ("view", "read", "hook"))
         if a.cmd == "prepare":
@@ -1298,7 +1378,7 @@ def job(a):
             CONTEXT.update(a.context)
             try:
                 step("open")
-                writable, only, res["read_write"] = open_reader(opts + [o for o in FMT.READER_OPTIONS if o not in opts])
+                writable, only, res["read_write"] = open_reader(FMT.reader_options(opts))
             except Refused:
                 words = {c: "refuses" for c in a.case}
                 res["volume_word"] = "refuses"

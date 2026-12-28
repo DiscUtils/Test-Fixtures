@@ -67,6 +67,16 @@ def word_script(word, fs):
     return REPO / "tools" / "corpus" / "common" / {"$CONTENT": "content.py", "$FSOP": "fsop.py"}[word]
 
 
+def disk_letters(n):
+    """The letters of the Linux disk name of the VM's disk `n`, from 0: a to z, then aa, ab, ..."""
+    out = ""
+    n += 1
+    while n:
+        n, r = divmod(n - 1, 26)
+        out = chr(ord("a") + r) + out
+    return out
+
+
 class Format:
     # ---- names and the environment -------------------------------------------------------------------------------------------
     fs = None                   # the catalog's name; load() sets it
@@ -100,6 +110,11 @@ class Format:
     def devices(self, cfg):
         """The fixture's other disks, <slug>-img1, -img2, ... in order: [{"role", "size", "format": [tool, args...] or absent}]."""
         return cfg.get("devices") or []
+
+    # The <n> of the fixture's disks <slug>-img<n> that are built but not attached in the boots of this job or in the host's runs on its
+    # files (a design's `"missing": true` of a device; always the last ones): view_options, replayed_options, reader_options and the
+    # check, dump and view hooks read it. The host's and the VM's jobs set it; () at a build.
+    missing = ()
 
     def format_argv(self, tool, args):
         """The format command; `$IMG` is the image, `$IMG<N>` another disk, `$SRC` the source tree."""
@@ -210,6 +225,11 @@ class Format:
         """The options that open the volume as it lies, from the build's: read-only, log replay off, the other disks still named. They are
         the view's, unless replayed_options gives others."""
         return ["ro"]
+
+    def reader_options(self, mount):
+        """The options of the reader run, from the build's: with READER_OPTIONS. A format whose volume opens with a device left out
+        (self.missing) only with an option of its own adds it here and in view_options."""
+        return list(mount) + [o for o in self.READER_OPTIONS if o not in mount]
 
     RUN_VALUES = ()   # volume keys of the view of a replayed log that count the run that made it (ext4: the bytes written since the format)
 
@@ -323,6 +343,16 @@ class Format:
         size and kind of volume the format tool writes. The rule of a case an edit makes must hold on none of them."""
         return []
 
+    def boot_lines(self, el, img):
+        """The view lines of the boot entries that the disc's boot catalog holds (fixture.md section 4), in catalog order, read from
+        the image on the host. The engine writes them after the view's first line; `view` returns entries alone. None by default."""
+        return []
+
+    def disc_fields(self, el, img, options):
+        """The manifest's `tree`, `trees` and `session_start` (fixture.md section 3) of the view read with these mount options, for
+        an image that holds more than its view shows. None by default."""
+        return {}
+
     def other_readers(self, el, img, others):
         """Readers that are not graded, run on a copy, their results kept in the observation: [argv, ...]."""
         return []
@@ -330,6 +360,11 @@ class Format:
 
 TOOL_LIMIT = 600            # seconds for one run of a checker, a dump tool or another reader (a design's "tool_limit")
 TOOL_OUTPUT = 64 << 20      # bytes: a run that writes more does not end either
+
+
+def view_rows(fmt, el, img, head, entries):
+    """The lines of a view file in their order: the volume or disk record, the disc's boot entries, the entries."""
+    return [head, *fmt.boot_lines(el, img), *entries]
 
 
 def lines(text):

@@ -141,6 +141,11 @@ if os.name == "posix":
 check(el.resolved(["env", "A=1", "mktsq", "x"]) == ["env", "A=1", str(D / "sqtools" / "bin" / "mktsq"), "x"], "a tool behind env NAME=value")
 check("not found" in refused(el.run_tool, ["python3", "-V"]), "a dump or checker command of no row does not run")
 
+# ---- a repair that leaves a volume the driver refuses
+got = {(state, before): ob.lost_by_repair(state, before, True, True) for state in ("fixed", "report-only", "abort") for before in (True, False)}
+check(got == {(s, b): s == "fixed" or not b for s, b in got}, "refused before and after with another verdict than fixed keeps the verdict's word", got)
+check(not ob.lost_by_repair("fixed", False, True, False) and not ob.lost_by_repair("fixed", False, False, True), "nothing is lost without a write, or without a refusal")
+
 # ---- a volume with a log to replay
 el.use("tvg")
 row = lambda c, n: {"path": f"/cases/{c}/subject", "size": n}  # noqa: E731
@@ -833,18 +838,9 @@ check(all(re.search(pattern, t) for t in TIMES.values()) and not any(re.search(p
 if os.name == "posix":
     import vmbatch as vb  # noqa: E402
     ln = lambda t, text: f"[{t:12.6f}] {text}"  # noqa: E731
-    check(vb.stamp(ln(5, 'TSQ error 17 at 0x3f in "a"')) == (5.0, "TSQ error # at # in #") and vb.stamp("no time") == (0.0, "no time"), "batch: a kernel line without its numbers")
     end = ln(6, f"{vb.END_MARK}")
     check(vb.after_end([ln(5, "a"), end, ln(7, "b")]) == [ln(7, "b")] and vb.after_end([ln(5, "a"), end]) == [] and vb.after_end([ln(5, "a")]) == [ln(5, "a")],
           "batch: the lines after a job's end, all of them where the mark is gone")
-    own, before = [ln(100 + n / 10, f"TSQ error {n}") for n in range(4)], lambda n, t=99: [(t, "TSQ error #")] * n  # noqa: E731
-    check([vb.rate_limited(own, b) is None for b in (before(5), before(6), before(6, 94), [(99, "other #")] * 9)] == [True, False, True, True] and vb.rate_limited(own * 9, []) is None,
-          "batch: lines the kernel may have dropped because of an earlier image")
-    texts = ["00000000: 49 4e 81 a4 03 02 00 00 00 00 00 00 00 00 00 00  IN..............", " ? xfs_defer_finish_recovery+0x13/0x90", " dump_stack_lvl+0x4d/0x70",
-             "XFS (vda): 00000010: 49 4e 81 a4 03 02 00 00 00 00 00 00 00 00 00 00  IN", "md/raid1:mdX: active with 2 out of 2 mirrors", "virtio_blk virtio3: [vda] 8 512-byte"]
-    check(all(vb.UNLIMITED.search(ln(1, x)) for x in texts) and not any(vb.UNLIMITED.search(ln(1, x)) for x in ("md/raid1:mdX: vda: rescheduling sector 8", "XFS (vda): Metadata corruption detected at xfs_x+0x1/0x2")),
-          "batch: lines without a limit", [vb.UNLIMITED.search(ln(1, x)) for x in texts])
-    gone = [*own, ln(101, "tsq_error: 5 callbacks suppressed")]
     keep_job = vb.vmjob.job, vb.vmjob.arguments, vb.vmjob.mark_kernel_log
     vb.vmjob.job, vb.vmjob.mark_kernel_log = lambda a: {"argv": sys.argv[1:]}, lambda *a: None
     vb.vmjob.arguments = lambda: type("Any", (), {"parse_args": staticmethod(lambda a: a)})
@@ -855,7 +851,6 @@ if os.name == "posix":
     os.waitpid(pid, 0)
     vb.vmjob.job, vb.vmjob.arguments, vb.vmjob.mark_kernel_log = keep_job
     check(json.loads(out.read_text()) == {"argv": ["read", "--case", "TSQ-A-001"]}, "batch: a plug-in sees the job's own arguments", out.read_text())
-    check(vb.rate_limited(gone, before(1)) and vb.rate_limited(gone, before(1, 90)) is None and vb.rate_limited(gone, []) is None, "batch: suppressed lines")
     import vmjob as vj  # noqa: E402
     pulse = vj.Pulse(room=100)
     check([pulse.goes_on(*x) for x in ((5, 0), (5, 0), (5, 60), (5, 100), (5, 100), (5, 101), (5, 900), (6, 900), (6, 1000), (6, 1001))]
@@ -986,6 +981,7 @@ if os.name == "posix":
         def __enter__(self): return self
         def __exit__(self, *a): self.f.close()
         def seek(self, n): self.f.seek(n)
+        def fileno(self): return self.f.fileno()
         def read(self, n):
             out = self.f.read(min(n, self.left))
             self.left -= len(out)
@@ -997,6 +993,74 @@ if os.name == "posix":
     finally:
         del vj.open
     check(got == (None, {"read": "EUNKNOWN"}, [None]), "VM: a file that ends before its size has no hash of the rest", got)
+    # a refused file is read on: a prefix and then an error is told apart from nothing
+    sha = lambda b: __import__("hashlib").sha256(b).hexdigest()  # noqa: E731
+    subject.write_bytes(b"x" * 8192)
+    seek_error(errno.EIO)
+    try:
+        got = vj.entry(b"/cases/qfile001/subject")
+    finally:
+        os.lseek = lseek
+    check((got["content"], got["content_prefix"], got["errors"]) == (None, {"bytes": 8192, "sha256": sha(b"x" * 8192), "holes": []}, {"seek": "EIO"}),
+          "VM: a refused seek, and every byte reads", got)
+    pread = os.pread
+    for good, wanted in ((5000, 5000), (0, 0)):
+        def fn(fd, n, at, good=good):
+            if at >= good:
+                raise OSError(errno.EIO, "made up")
+            return pread(fd, min(n, good - at), at)
+        seek_error(errno.EIO)
+        os.pread = fn
+        try:
+            got = vj.entry(b"/cases/qfile001/subject")
+        finally:
+            os.lseek, os.pread = lseek, pread
+        check(got["content_prefix"] == {"bytes": wanted, "sha256": sha(b"x" * wanted), "holes": []} and got["errors"] == {"seek": "EIO", "read": "EIO"},
+              f"VM: {wanted} bytes and then an error", got)
+    with open(subject, "wb") as f:
+        f.truncate(12288)
+        f.write(b"x" * 4096)
+    got = vj.prefix_of(str(subject), 12288, [[4096, 8192]])
+    check(got == ({"bytes": 12288, "sha256": sha(b"x" * 4096), "holes": [[4096, 8192]]}, None), "VM: a named hole is not read", got)
+    check(vj.prefix_of(str(subject), 12288, skip=[[100, 4]])[0]["bytes"] == 100, "VM: the prefix ends before an undefined range")
+    got = vj.entry(b"/cases/qfile001/subject")
+    check(got["content"] and "content_prefix" not in got, "VM: a file that reads has no prefix", got)
+    # a preallocated range, which the seek calls a hole, is read all the same
+    MiB = 1 << 20
+    subject.write_bytes(b"x" * MiB + bytes(2 * MiB))
+    kept = vj.holes_of, vj.preallocated
+    vj.holes_of, vj.preallocated = lambda path, size: [[MiB, 2 * MiB]], lambda fd, size: [[MiB, 2 * MiB]]
+    try:
+        zeros = vj.content_of(str(subject), 3 * MiB)
+        with open(subject, "r+b") as f:
+            f.seek(2 * MiB)
+            f.write(b"stale")
+        stale = vj.content_of(str(subject), 3 * MiB)
+        vj.open = lambda *a, **k: Short(reads(*a, **k))
+        try:
+            vj.content_of(str(subject), 3 * MiB)
+            unread = None
+        except OSError as e:
+            unread = str(e)
+        finally:
+            del vj.open
+    finally:
+        vj.holes_of, vj.preallocated = kept
+    check(zeros == {"sha256": sha(b"x" * MiB), "holes": [[MiB, 2 * MiB]]}, "VM: a preallocated range of zeros stays a hole", zeros)
+    check(stale == {"sha256": sha(b"x" * MiB + b"stale" + bytes(MiB - 5)), "holes": [[MiB, MiB]]}, "VM: other bytes in a preallocated range are data", stale)
+    check("the file ends" in (unread or ""), "VM: a preallocated range that does not read refuses the file", unread)
+    # a label the driver refuses to give is no end of the view
+    ioctl, options = vj.volume_ioctl, vj.super_options
+    def refusing_label(fd, req, size):
+        if req == vj.FS_IOC_GETFSLABEL:
+            raise OSError(errno.EIO, "made up")
+        return None
+    vj.volume_ioctl, vj.super_options = refusing_label, lambda: [b"ro"]
+    try:
+        got = vj.volume()
+    finally:
+        vj.volume_ioctl, vj.super_options = ioctl, options
+    check((got["label"], got["tsq:label_error"]) == (None, "EIO"), "VM: a refused label is null with its error", got)
     subject.write_text("x")
     # a folder whose list does not end, by a made-up getdents64
     import itertools
@@ -1394,5 +1458,33 @@ check(not refused(replay.run, [("host", step)], 1, None, D, {}, None, 0), "repla
 check("host step 1 exit 3" in refused(replay.run, [("host", dict(step, argv=py(odd % 3)))], 1, None, D, {}, None, 0), "replay: a host step that fails with such output")
 ended = {"runs": [{"argv": ["fsck", "-n"], "exit": -9, "output": [], "ended": "no end within 600 s"}], "repaired": False}
 check("that is `abort`" in refused(ob.case_states, dict(ended, state="report-only"), []) and ob.case_states(dict(ended, state="abort"), []) == {}, "case_states: a run that did not end is abort")
+
+class Discs(formats.Format):
+    def boot_lines(self, el, img):
+        return [{"boot": 0, "image": img.name}]
+
+
+check(formats.view_rows(formats.Format(), el, D / "d.dd", "head", ["a"]) == ["head", "a"]
+      and formats.view_rows(Discs(), el, D / "d.dd", "head", ["a"]) == ["head", {"boot": 0, "image": "d.dd"}, "a"]
+      and formats.Format().disc_fields(el, D / "d.dd", ["ro"]) == {}, "a view: the boot entries between the first line and the entries")
+# ---- disks past vdz, and devices that are left out
+check([formats.disk_letters(n) for n in (0, 25, 26, 51, 52, 701, 702)] == ["a", "z", "aa", "az", "ba", "zz", "aaa"], "the VM's disk names")
+noted = {"log": [{"kind": "note", "text": "devices: t-a-b-img1.dd member, t-a-b-img2.dd member missing"}]}
+check(fl.device_roles(noted) == {1: "member", 2: "member"} and fl.missing_devices(noted) == (2,) and fl.missing_devices({"log": []}) == (),
+      "the devices note says which disks are left out")
+first_gone = {"configuration": {"devices": [{"role": "member", "size": "2M", "missing": True}, {"role": "member", "size": "2M"}]}}
+check("the last of the list" in refused(pp.prepare, "tsq-a-b", None, D / "work", fx=first_gone), "a device left out is one of the last")
+import stale  # noqa: E402
+many = pp.fill(["mk", "$IMG", "$IMG1", "$IMG12", "$IMG57"], D / "s-a-b-img0.dd", [D / f"s-a-b-img{n}.dd" for n in range(1, 58)], D / "source")
+check([Path(a).name for a in many[1:]] == [f"s-a-b-img{n}.dd" for n in (0, 1, 12, 57)], "format command: $IMG12 is not $IMG1 and a 2", many)
+said = stale.filled(["mk", "$IMG12", "$DEV57", "$DEV1"], {"slug": "s-a-b", "configuration": {}}, formats.Format())
+check(said == ["mk", "$WORK/s-a-b-img12.dd", "/dev/vdbf", "/dev/vdb"], "stale: the disks past vdz", said)
+check(formats.Format().reader_options(["a"]) == ["a"] and formats.Format().missing == (), "a plug-in without devices left out")
+if os.name == "posix":
+    import vmjob  # noqa: E402
+    keep, vmjob.FMT, vmjob.MTYPE = (vmjob.FMT, vmjob.MTYPE), formats.Format(), "x"
+    got = vmjob.step_argv(["mkdir", "$DEV", "$DEV1", "$DEV26", "$DEV57"], "s")
+    check(got == ["mkdir", "/dev/vda", "/dev/vdb", "/dev/vdaa", "/dev/vdbf"], "a step's disks past vdz", got)
+    vmjob.FMT, vmjob.MTYPE = keep
 print(f"{'FAILED' if failures else 'passed'}: {failures} failure(s)")
 sys.exit(1 if failures else 0)

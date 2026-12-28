@@ -41,7 +41,7 @@ section 0, "Running the queue").
 | 6. Interactions | one produce unit per shared resource | `interactions/<resource>/out.jsonl` | Sonnet |
 | 7. Map | script unit `unmapped-anchors.py`; one produce unit per list with unmapped keys | `map/<list>/out.tsv` | Haiku |
 | 8. Coverage | script units `coverage.py`, `triage-uncovered.py`; a skim per directory; one reading unit per flagged group | `coverage/...` | Haiku / Sonnet |
-| Review | every step that writes records or enumeration stubs: the unit's completeness check, then the re-review, whole in the first wave and sampled after (conventions section 0, "Review rounds") | `<step>/<unit>.re-review/`, `<step>/<unit>.review-<i>/` | Sonnet |
+| Review | every step that writes records or enumeration stubs, except where its `"output"` is `"none"` (variation): the unit's completeness check, then the re-review, whole in the first wave and sampled after (conventions section 0, "Review rounds") | `<step>/<unit>.re-review/`, `<step>/<unit>.review-<i>/` | Sonnet |
 | Waves | `wave.py` per wave of a step: merge, sibling scan, commit, sample, one status line; `set-open.py` for disputes and user questions | the catalog files, `PROGRESS.md` | script |
 
 Every unit is a worker that follows [../corpus-unit/SKILL.md](../corpus-unit/SKILL.md) (packets, few turns, citations, where it

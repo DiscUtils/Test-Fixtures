@@ -1,7 +1,7 @@
 # Kind: elaborate
 
 Implements corpus-discover step 4, "Elaborate against the traces". One produce unit per 10 to 15 stubs of one area: it fills the
-full case record for each stub, checking it against the traces while writing. Common rules: corpus-unit.
+full case record for each stub, checking it against the traces while writing. Common rules: corpus-unit. The gates fail without `results.tsv`, one line per stub given ("Output", below).
 
 **Brief supplies:** the stub IDs (or the chunk file), the area, and anything specific to the unit (a base another unit changed).
 

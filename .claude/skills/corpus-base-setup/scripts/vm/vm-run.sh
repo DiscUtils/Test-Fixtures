@@ -50,6 +50,20 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ $# -gt 0 ] || { echo "vm-run: no command"; exit 2; }
+# The machine's own PCI slots take 26 disks as -drive if=virtio makes them. More go eight to a slot, as functions, from slot 0x10 up: in the
+# order given, so the guest names them vda, ..., vdz, vdaa, ...
+if [ -z "$QMP" ] && [ "$NDISK" -gt 26 ]; then
+  [ "$NDISK" -le 128 ] || { echo "vm-run: 128 disks at most"; exit 2; }
+  n=0; ALL=""
+  for w in $DISKS; do
+    [ "$w" != -drive ] || continue
+    FN=$((n % 8)); MF=""; [ $FN != 0 ] || MF=",multifunction=on"
+    ALL="$ALL -drive ${w%,if=virtio,cache=*},if=none,id=d$n,cache=${w##*,cache=}"
+    ALL="$ALL -device virtio-blk-pci,drive=d$n,addr=$(printf %x.%d $((16 + n / 8)) $FN)$MF"
+    n=$((n + 1))
+  done
+  DISKS=$ALL
+fi
 KDIR=/opt/corpus/kernels/linux-$K
 [ -f "$KDIR/bzImage" ] || { echo "vm-run: no kernel $KDIR/bzImage"; exit 2; }
 # The root share's tag. v6 and later mount a 9p root by its tag (root=rootfs). An older kernel (an older-driver route,

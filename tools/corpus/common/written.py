@@ -21,6 +21,7 @@ this script does not know may have changed. Prints one line of counts. Exit 0; 1
 import argparse
 import base64
 import collections
+import copy
 import datetime
 import hashlib
 import json
@@ -47,7 +48,8 @@ HASHED = 64 << 20          # more bytes than this of one file are not generated 
 KINDS = {"c": "chardev", "u": "chardev", "b": "blockdev", "p": "fifo"}
 HARMLESS = {"sync", "mount", "umount", "vm-run.sh", "true", "sleep", "sh", "stat", "ls", "cat", "readdir", "read", "checkpoint", "freeze",
             "quotacheck", "quotaon", "quotaoff", "xfs_freeze", "hold-writeback", "measure-verity", "crypt-keys", "add-keys", "fallocate",
-            "chattr", "setquota", "set-quota", "xfs_quota", "swap-boot", "resize", "tune-sb", "crash", "xfs_growfs", "xfs_spaceman", "log-to-end"}   # they change no value that is compared
+            "chattr", "setquota", "set-quota", "xfs_quota", "swap-boot", "resize", "tune-sb", "crash", "xfs_growfs", "xfs_spaceman", "log-to-end",
+            "mkfs.btrfs", "mkfs.ext4", "btrfstune", "fsync", "verity", "relocate"}   # they change no value that is compared
 QUIET_IO = {"chattr", "fsync", "fdatasync", "syncfs", "sync", "chproj", "extsize", "cowextsize", "stat", "statfs", "bmap", "fiemap", "shutdown", "freeze", "thaw", "fsmap"}   # of xfs_io
 CRASH = re.compile(r"\b(crash|poweroff|gdbcut\.py|shutdown)\b")
 MAKERS = re.compile(r"^(truncate|mkfs\S*|mke2fs|mkudffs|mksquashfs|gensquashfs|sqfstar|genisoimage|vm-run\.sh|pvcreate|cp|qemu-img|fallocate)$")
@@ -57,7 +59,7 @@ class Node:
     """An object, with only what a command said of it."""
 
     def __init__(self, kind):
-        self.kind, self.said, self.xattrs, self.loose = kind, {}, {}, False
+        self.kind, self.said, self.xattrs, self.loose, self.volume = kind, {}, {}, False, False   # volume: a subvolume of Btrfs
 
 
 class Tree:
@@ -285,6 +287,55 @@ class Tree:
 
     do_lvreduce = do_lvresize = do_lvconvert = do_lvrename = do_lvextend
 
+    # ---- Btrfs
+    def do_btrfs(self, args, paths):
+        """Subvolumes; what the other commands change (devices, places, quotas) no listing shows."""
+        if args[0] == "subvolume" and args[1] == "snapshot":
+            self.twin(paths[0], self.into(*paths[:2]))
+        elif args[0] == "subvolume" and args[1] in ("create", "delete"):
+            for p in paths:
+                if args[1] == "delete":
+                    self.apply("remove", p)
+                else:
+                    self.make(p, "dir").volume = True
+        elif args[0] in ("receive", "restore"):
+            self.unclear |= set(paths)
+
+    def twin(self, source, to):
+        """What is below `source` once more at `to`, a subvolume in it as an empty folder; the bytes of its files are not followed."""
+        inner = [p for p in self.under(source) if p != source and self.nodes[p].volume]
+        nodes = copy.deepcopy({p: self.nodes[p] for p in self.under(source) if not any(p.startswith(q + "/") for q in inner)})
+        for p in inner:
+            if p in nodes:
+                nodes[p] = Node("dir")
+        self.make(to, "dir")
+        for p, n in nodes.items():
+            n.loose = n.kind == "file"
+            self.nodes[to + p[len(source):]] = n
+        self.nodes[to].volume = True
+
+    def do_resend(self, args, paths):
+        self.twin(paths[0], f"{paths[1].rstrip('/')}/{paths[0].rsplit('/', 1)[1]}")
+
+    def do_hold_unlinked(self, args, paths):   # files without a name
+        for p in paths:
+            self.touched(p + "/x")
+
+    def do_names(self, args, paths):
+        for x in args[1:]:
+            self.make(f"{paths[0].rstrip('/')}/{bytes.fromhex(x).decode('utf-8', 'surrogateescape')}", "file")
+
+    def do_symlink(self, args, paths):
+        self.make(paths[0], "symlink").said["target"] = bytes.fromhex(args[1]).decode("utf-8", "surrogateescape")
+
+    def do_setxattr(self, args, paths):
+        name, value = (b"" if x == "-" else bytes.fromhex(x) for x in args[1:3])
+        n = self.nodes[paths[0]]
+        if name.startswith(b"system."):
+            n.said.pop("mode", None)
+        else:
+            n.xattrs[name.decode("utf-8", "surrogateescape")] = value
+
     # ---- SquashFS: the helper's file makers, and what the writer changes on the way to the image
     def loose(self, path, kind="file"):
         """A file whose bytes this script does not work out: its name and what is said of it count, its size and bytes do not."""
@@ -385,9 +436,10 @@ def value_of(text):
 
 def time_of(text):
     """(seconds, nanoseconds) of a date in UTC that touch takes; None for another, and for one without a zone, which is the build machine's."""
-    m = re.fullmatch(r"@(-?\d+)(?:\.(\d{1,9}))?", text or "")
-    if m:
-        return int(m[1]), int((m[2] or "0").ljust(9, "0"))
+    m = re.fullmatch(r"@(-?)(\d+)(?:\.(\d{1,9}))?", text or "")
+    if m:   # the sign is the whole number's: @-0.5 is half a second before 1970, seconds -1
+        ns = int(m[2]) * 10 ** 9 + int((m[3] or "0").ljust(9, "0"))
+        return divmod(-ns if m[1] else ns, 10 ** 9)
     m = re.fullmatch(r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(?: ?(?:Z|UTC|\+00:?00))", text or "")
     if not m:
         return None
@@ -447,8 +499,11 @@ def compared(node, line, want, fs):
             step = {"fat": None if k == "atime" else 2, "squashfs": 1}.get(fs, 0)
             yield k, fl.iso_time(*said[k]), line[k], in_steps(said[k], seconds_of(line[k]), step)
     shown = line.get("xattrs") or {}
+    alike = collections.Counter(map(display, node.xattrs))
     for name, value in node.xattrs.items():
         name = display(name)
+        if alike[name] > 1:   # bytes that are no UTF-8: the view shows them all as one name
+            continue
         have = shown.get(name)
         if value is None:
             yield f"xattr {name}", "removed", "there" if have else "removed", have is None

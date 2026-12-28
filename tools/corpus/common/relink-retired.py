@@ -4,13 +4,13 @@
 Usage, from the repository root:
     python tools/corpus/common/relink-retired.py catalog/<fs>/cases.jsonl [catalog/<fs>/invariants.jsonl ...] [--ref FILE ...] [--dry-run]
 
-Links are the IDs in `interacts_with`, in `also_breaks` (top level, or in each element of `break`) and the `base` case of each `build` element (replaced only by a live case; otherwise left for lint to report). In every live record of the
+Links are the IDs in `interacts_with`, in `applies_to_cases`, in `also_breaks` (top level, or in each element of `break`) and the `base` case of each `build` and `break` element (replaced only by a live case; otherwise left for lint to report). In every live record of the
 files given, a link to a retired record is replaced by the end of that record's `moved_to` chain when it is live, of the same kind
 as the link field wants (an invariant ID has `-INV-`; `interacts_with` links records of one kind, `also_breaks` names invariants)
 and not the record itself; it is kept when the `moved_to` is of that kind but in none of the files (a later merge brings it); else
 it is removed. Duplicates are dropped. In every retired record, a `moved_to` naming another retired record is shortened to the
 end of the chain, and a `retired_reason` of `duplicate`, `moved-to-case` or `moved-to-invariant` is set by that end's kind.
---tsv files (variation rows: header with an `ids` column of comma-separated IDs) get the same replacement in that column, and a
+--tsv files (variation rows: header with an `ids` column of comma-separated IDs; map.tsv: its `cases` column) get the same replacement in that column, and a
 `kind` of case, invariant or out-of-limit follows its ids when they are all of one kind (a row of out-of-limit stays out-of-limit
 when they are invariants). --ref files are read for the retired records and their `moved_to`, never written (a unit's output relinked against the catalog; a
 record of a file given wins over a --ref record with its ID). Each file given is rewritten sorted by ID; then run
@@ -31,7 +31,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="*")
     ap.add_argument("--ref", nargs="*", default=[])
-    ap.add_argument("--tsv", nargs="*", default=[], help="TSV files with an `ids` column (variation rows) to relink")
+    ap.add_argument("--tsv", nargs="*", default=[], help="TSV files with an `ids` or `cases` column (variation rows, map.tsv) to relink")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     data, ref = {}, {}
@@ -96,6 +96,8 @@ def main():
                 continue
             if isinstance(r.get("interacts_with"), list):
                 r["interacts_with"] = relink(r["id"], r["interacts_with"], inv(r["id"]))
+            if isinstance(r.get("applies_to_cases"), list):
+                r["applies_to_cases"] = relink(r["id"], r["applies_to_cases"], False)
             if isinstance(r.get("also_breaks"), list):
                 r["also_breaks"] = relink(r["id"], r["also_breaks"], True)
             b = r.get("break")
@@ -103,7 +105,7 @@ def main():
                 if isinstance(el, dict) and isinstance(el.get("also_breaks"), list):
                     el["also_breaks"] = relink(r["id"], el["also_breaks"], True)
             bl = r.get("build")                      # a field edit's base: a case ID, pointed at the live case that replaced it
-            for el in (bl if isinstance(bl, list) else [bl] if isinstance(bl, dict) else []):
+            for el in [x for v in (bl, b) for x in (v if isinstance(v, list) else [v])]:
                 if isinstance(el, dict) and isinstance(el.get("base"), str) and el["base"] in rec:
                     t = end(el["base"])
                     if t and t != el["base"] and not t.startswith("?") and not inv(t) and t != r["id"]:
@@ -116,7 +118,7 @@ def main():
         p = Path(f)
         lines = p.read_text(encoding="utf-8").split("\n")
         head = lines[0].split("\t")
-        ix = head.index("ids")
+        ix = head.index("ids" if "ids" in head else "cases")
         kx = head.index("kind") if "kind" in head else None
         for k in range(1, len(lines)):
             c = lines[k].split("\t")

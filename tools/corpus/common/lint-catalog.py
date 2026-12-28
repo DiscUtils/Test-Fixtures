@@ -1214,7 +1214,7 @@ def main():
     ap.add_argument("--fix-symmetric", action="store_true")
     ap.add_argument("--catalog")
     ap.add_argument("--anchors")
-    ap.add_argument("--kind", choices=sorted(set(FILES.values())))
+    ap.add_argument("--kind", choices=sorted({*FILES.values(), "writer-recipes"}), type=lambda k: "recipes" if k == "writer-recipes" else k)
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--report")
     a = ap.parse_args()

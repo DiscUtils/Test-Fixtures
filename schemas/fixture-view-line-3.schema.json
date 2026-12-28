@@ -281,6 +281,17 @@
           "type": "string",
           "pattern": "^([0-9a-f]{2})+$"
         },
+        "content_prefix": {
+          "description": "Only on a file whose `content` is null because the driver refused its seek or a read: what was read from offset 0 before the reading ended. `bytes`: the offset reached; `sha256`: of the bytes below it outside `holes`, in offset order; `holes`: those that SEEK_HOLE named below it, none when the seek was refused. 0 bytes: nothing was read.",
+          "type": "object",
+          "required": ["bytes", "sha256", "holes"],
+          "properties": {
+            "bytes": {"type": "integer", "minimum": 0},
+            "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "holes": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0}}}
+          },
+          "additionalProperties": false
+        },
         "content": {
           "description": "{\"sha256\", \"holes\": [[offset, length]]}: the holes as the reader reports them (SEEK_DATA / SEEK_HOLE over [0, size), in offset order), and the SHA-256 of the bytes of the data ranges (the parts of [0, size) outside the holes), concatenated in offset order; the holes themselves are never read or hashed. A file without holes: the SHA-256 of its `size` bytes. Content made by the content generator (tools/corpus/common/content.py) is seeded by the slug of the fixture that made the image, so anyone can regenerate it and compare; `ranges` says which stream and identity. Undefined ranges are left out of the hash as holes are.",
           "type": [

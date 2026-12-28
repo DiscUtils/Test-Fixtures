@@ -559,7 +559,7 @@ class Work:
         for f in fixtures:
             design = self.catalog / "designs" / f"{f.slug}.json"
             out[f.slug] = expect.derive(f.slug, f.build, f.view, {"cases": f.tally}, catalog, fl.load_json(design) if design.is_file() else None,
-                                        expect.text_of(f.path.parent / f"{f.slug}.readme.md"))[0]
+                                        expect.text_of(f.path.parent / f"{f.slug}.readme.md"), f.manifest.get("images") or ())[0]
         return out
 
     def with_rows(self, rows):

@@ -40,7 +40,7 @@ def lint_fields():
     mod = importlib.util.module_from_spec(spec)
     sys.path.insert(0, str(here))
     spec.loader.exec_module(mod)
-    return {"case": mod.CASE_FIELDS, "invariant": mod.INV_FIELDS}
+    return {"case": mod.CASE_FIELDS, "invariant": mod.INV_FIELDS, "hedge": mod.hedge_free}
 
 
 def seeded(stub, kind):
@@ -114,6 +114,10 @@ def main():
     if bare:
         print(f"assemble-stubs: {len(bare)} stub(s) without a mistake: {bare[:10]}", file=sys.stderr)
         return 2
+    hedged = [f"{s['id']} ('{w}')" for s in stubs if s.get("kind", "case") != "recipe" and (w := FIELDS["hedge"](str(s.get("scenario") or "")))]
+    if hedged:   # the lint refuses the seeded record, and the run then stops with the merge half done
+        print(f"assemble-stubs: {len(hedged)} stub(s) with a hedging word in the scenario: {hedged[:10]}", file=sys.stderr)
+        return 2
     try:
         classes = read_classes(a.classes)
     except (OSError, ValueError) as e:
@@ -183,7 +187,7 @@ def main():
             if pruned:   # the numbering scripts read it, so that no ID is given out twice
                 old = load(out / "pruned.jsonl") if (out / "pruned.jsonl").is_file() else []
                 w(out / "pruned.jsonl", old + [s for s in pruned if s["id"] not in {o["id"] for o in old}])
-            add_pruned(cat / "pruned.tsv", [("whole rule", classes[s["id"]][0], s["scenario"], *classes[s["id"]][2:]) for s in pruned])
+            add_pruned(cat / "pruned.tsv", [(s["id"], classes[s["id"]][0], s["scenario"], *classes[s["id"]][2:]) for s in pruned])
     print(f"assemble-stubs: {', '.join(f'{k} {len(v)}' for k, v in sorted(by.items()))}; {len(chunks)} chunk(s)"
           + (f"; pruned {len(pruned)}" if pruned else "")
           + (" (dry run)" if a.dry_run else "") + (", seeded" if a.seed and not a.dry_run else ""))

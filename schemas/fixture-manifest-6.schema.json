@@ -79,6 +79,20 @@
         "additionalProperties": false
       }
     },
+    "missing_devices": {
+      "description": "A volume of several disks that the fixture holds in part: the devices that were made with the volume and are not among `images`. Nothing is attached or stored for them; the view and the reader words are of the volume opened without them.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["device", "role"],
+        "properties": {
+          "device": {"description": "The <n> that its file <owner>-img<n> would have.", "type": "integer", "minimum": 1},
+          "role": {"description": "As an image's role.", "type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
+        },
+        "additionalProperties": false
+      }
+    },
     "views": {
       "description": "The view of the fixture, <slug>.view.jsonl: what a correct reader shows of the volume, its log replayed when it has one to replay. A list of one, as `tally`.",
       "type": "array",
@@ -413,6 +427,23 @@
           "description": "In place of `paths`: the case is about the whole disk.",
           "const": true
         },
+        "boot": {
+          "description": "The fault is in the disc's boot catalog and not in the listing, which reads whole. `true`: a strict reader rejects the catalog. A list: it rejects these entries, by the `boot` of the view's boot lines. With `volume` and the result `error-on-access`; `lenient` as for any fault.",
+          "oneOf": [
+            {
+              "const": true
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          ]
+        },
         "holds": {
           "description": "The case's rule (catalog/<catalog>/case-rules.tsv) which the disk's facts meet.",
           "type": "string",
@@ -477,6 +508,23 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "required": [
+              "boot"
+            ]
+          },
+          "then": {
+            "required": [
+              "volume"
+            ],
+            "properties": {
+              "result": {
+                "const": "error-on-access"
+              }
+            }
+          }
+        },
         {
           "oneOf": [
             {

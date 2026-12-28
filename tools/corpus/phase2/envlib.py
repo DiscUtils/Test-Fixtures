@@ -41,7 +41,8 @@ def use(fs):
     TRIGGERS, PROOFS = CATALOG / "triggers", CATALOG / "proofs"
     ENV_TSV = Path(os.environ.get("CORPUS_ENV") or f"/opt/corpus/{FMT.ENV_FILE}")
     TOOLS = Path(os.environ.get("CORPUS_TOOLS") or ENV_TSV.parent)
-    VM_RUN = os.environ.get("CORPUS_VM_RUN", str(TOOLS / "vm" / "vm-run.sh"))
+    # this checkout's, which has the options this engine asks for; an installed copy may be older, and is never overwritten
+    VM_RUN = os.environ.get("CORPUS_VM_RUN", str(REPO / ".claude/skills/corpus-base-setup/scripts/vm/vm-run.sh"))
     WRITERS.clear()
     return FMT
 
@@ -490,7 +491,7 @@ def run_watched(argv, disks, limit, known=(), total=None):
     try:
         for quiet, stall in ((False, limit), (True, limit * 4)):
             job = Path(tempfile.mkdtemp(prefix="vm-job."))
-            again = [own_vm_run(argv[0]), *(["--quiet"] if quiet else []), "--job-dir", str(job), *argv[1:], "--watch", *(["--case-limit", str(int(stall))] if quiet and "read" in argv else [])]
+            again = [argv[0], *(["--quiet"] if quiet else []), "--job-dir", str(job), *argv[1:], "--watch", *(["--case-limit", str(int(stall))] if quiet and "read" in argv else [])]
             r = run_until(again, total and total * (4 if quiet else 1), job / "console.log", stall)
             if isinstance(r, subprocess.CompletedProcess):
                 if r.returncode == 0:   # else its console log is what says why
@@ -517,11 +518,6 @@ def run_watched(argv, disks, limit, known=(), total=None):
     finally:
         for _, copy in kept:
             copy.unlink(missing_ok=True)
-
-
-def own_vm_run(script):
-    """This checkout's vm-run.sh in the place of the installed copy, which may lack the options of this engine's watched boots (batch.py too)."""
-    return str(REPO / ".claude/skills/corpus-base-setup/scripts/vm/vm-run.sh") if Path(script) == Path(TOOLS) / "vm" / "vm-run.sh" else script
 
 
 def job_folder(pid):
@@ -654,6 +650,7 @@ def _vm_job(disk, job_args, record, case, work, label, crash, kernel_version, gd
     argv = [VM_RUN, "--kernel", kernel_version or kernel(), "--smp", "1", *mem, "--disk", str(disk)] \
         + [x for d in sibling_disks(disk) for x in ("--disk", str(d))] + (["--crash"] if crash else []) \
         + ["--", "python3", str(VMJOB), "--fs", FS] \
+        + (["--missing", ",".join(map(str, FMT.missing))] if getattr(FMT, "missing", ()) else []) \
         + [x for k, v in (("--env", "CORPUS_ENV"), ("--tools", "CORPUS_TOOLS"), ("--plugins", "CORPUS_PLUGINS")) if os.environ.get(v)
            for x in (k, os.environ[v])] \
         + [x for p, v in WRITERS.items() if p != "linux" for x in ("--writer", f"{p}={v}")] + [str(x) for x in job_args]

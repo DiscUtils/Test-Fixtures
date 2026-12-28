@@ -14,7 +14,7 @@ granularity, plus the trace sections the records cite or the area matches. `pack
 excerpts. Read both in the first turn. Locators, keys and cases: `rg` for the rows you need.
 
 ## Write one record per stub (record-format section 3)
-Keep the stub's `id`, `feature`, `area`, `anchors`, and its `pointers` with one exception: a pointer `check-citations.py --sites`
+Keep the stub's `id`, `area`, `anchors` (not its `feature`: the lint refuses that field in a rule), and its `pointers` with one exception: a pointer `check-citations.py --sites`
 reports moves to the check site (the line it names, or for a definition the `if` inside it). A pointer you add is in a form `check-citations.py` accepts
 (record-format section 2, `pointers`): never an invariant-list key copied as is (a key names a list row; cite the source line or the spec
 section it came from). Then:

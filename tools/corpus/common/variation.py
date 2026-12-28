@@ -68,11 +68,23 @@ def main():
                 print(f"error: {f}:{n}: {' / '.join(key)} given twice with different content", file=sys.stderr)
                 return 2
             rows[key] = cells
+    lost = not_given(out, rows)
+    if lost:   # edited in the catalog's table and not in a row file: said, and kept beside the work files
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "variation-lost.tsv").write_text("".join(x + "\n" for x in lost), encoding="utf-8", newline="\n")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\t".join(HEADER) + "\n" + "".join("\t".join(c) + "\n" for c in sorted(rows.values(), key=rank)),
                    encoding="utf-8", newline="\n")
-    print(f"{len(rows)} row(s) of {len({k[0] for k in rows})} object(s) from {len(files)} file(s) -> {out}", file=sys.stderr)
+    note = f"; {len(lost)} line(s) of the old table that no row file gives are dropped, kept in {work / 'variation-lost.tsv'}" if lost else ""
+    print(f"{len(rows)} row(s) of {len({k[0] for k in rows})} object(s) from {len(files)} file(s) -> {out}{note}", file=sys.stderr)
     return subprocess.run(lint).returncode
+
+
+def not_given(path, rows):
+    """the lines of the table as it is that the assembly of `rows` does not hold"""
+    old = path.read_text(encoding="utf-8").splitlines()[1:] if path.is_file() else []
+    new = {"\t".join(c) for c in rows.values()}
+    return [x for x in old if x.strip() and "\t".join(c.strip() for c in x.split("\t")) not in new]
 
 
 def rank(c):

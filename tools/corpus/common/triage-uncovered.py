@@ -52,7 +52,7 @@ def read_uncovered(path):
             out.append((c[0], c[1]))
     else:
         for line in lines:
-            m = re.match(r"^UNCOVERED\s+([^\s:]+):(\S+)", line)
+            m = re.match(r"^UNCOVERED\s+([^\s:]+):(.*\S)", line)
             if m:
                 out.append((m.group(1), m.group(2)))
     if not out:
@@ -128,7 +128,15 @@ def main():
     per = {"anchor": 0, "prose": 0, "library": 0, "bio": 0, "writer": 0, "sample": 0, "sample-dir": 0}
     rows = []
     for tree, path in files:
-        body = read(tree, path)
+        try:
+            body = read(tree, path)
+        except G.Fail as e:
+            if tree not in batches:   # no checkout at all
+                raise
+            batches.pop(tree)   # a partial clone's lazy fetch can end the process: the next file gets a new one
+            print(f"warning: {e}", file=sys.stderr)
+            rows.append((tree, path, "0", "0", "yes", "unreadable"))
+            continue
         binary = b"\0" in body[:8000]
         text = body.decode("utf-8", "replace")
         sig, score, names = set(), 0, []

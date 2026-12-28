@@ -50,9 +50,9 @@ def filled(argv, design, fmt):
     """A design's command with its placeholders as the log writes them; its first word stays."""
     slug, mtype = design["slug"], design["configuration"].get("mount_type")
     disk = lambda n: f"$WORK/{slug}-img{n}.dd"  # noqa: E731
-    names = [("$SEED", design.get("seed", slug)), *((f"$IMG{n}", disk(n)) for n in range(1, 10)), *((k, disk(n)) for k, n in fmt.IMG_ALIASES.items()),
+    names = [("$SEED", design.get("seed", slug)), *((f"$IMG{n}", disk(n)) for n in range(255, 0, -1)), *((k, disk(n)) for k, n in fmt.IMG_ALIASES.items()),
              ("$IMG", disk(0)), ("$OTHER", "$WORK/other-volume.dd"), ("$SRC", "$WORK/source"), ("$MNT", "$MOUNT"), ("/opt/corpus/", "$TOOLS/"),
-             *((f"$DEV{n}", "/dev/vd" + chr(97 + n)) for n in range(1, 10)), ("$DEV", "/dev/vda")]
+             *((f"$DEV{n}", "/dev/vd" + formats.disk_letters(n)) for n in range(255, 0, -1)), ("$DEV", "/dev/vda")]
     out = []
     for a in formats.case_steps(fmt, argv, mtype):
         for k, v in names:
@@ -104,6 +104,9 @@ def against_log(design, build, fmt):
         if d.get("format"):
             tool, *args = d["format"]
             wanted.append(fmt.device_format_argv(tool, args, f"$IMG{n}", str(d["size"])))
+    gone = tuple(n for n, d in enumerate(fmt.devices(cfg), 1) if d.get("missing"))
+    if gone != fl.missing_devices(build):
+        out.append(f"the missing devices: {gone}, built with {fl.missing_devices(build)}")
     used = set()
     for argv in wanted:
         argv = filled(argv, design, fmt)

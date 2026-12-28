@@ -731,6 +731,9 @@ def lint_cases():
     def content_gap(fx):
         fx.view_lines(lambda l: l[2].update(size=9) or l[2]["content"].update(ranges=[{"offset": 1, "length": 8, "kind": "zero"}]) and None)
 
+    def prefix_beside_content(fx):
+        fx.view_lines(lambda l: l[2].update(content_prefix={"bytes": 0, "sha256": "0" * 64, "holes": []}) and None)
+
     def view_mode(fx):
         fx.view_lines(lambda l: l[2].update(mode="-rw-r--r--") and None)
 
@@ -787,6 +790,7 @@ def lint_cases():
         ("boot lines not numbered from 0", boot_number, "view-sort"),
         ("a boot line with an unknown key", boot_field, "view-schema"),
         ("content with bytes", content_bytes, "view-schema"),
+        ("a prefix beside the content", prefix_beside_content, "content-prefix"),
         ("a view line with the symbolic mode", view_mode, "view-schema"),
         ("registry without a Source column", no_source_column, "registry-source"),
         ("registry source neither reader nor dump", bad_source, "registry-source"),

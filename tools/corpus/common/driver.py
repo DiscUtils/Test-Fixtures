@@ -118,6 +118,23 @@ def placeholders(path):
 REF = re.compile(r"ref:[A-Za-z0-9_-]+/(?:[^\"\\,;\]\)\t\n.]|\.(?![\s\"]|$))+")   # in prose it ends at `)` or a sentence-ending `.`
 
 
+def listed_and_bases(text, fix_ids):
+    """the lines of `text` (records) that a fix list names, and those of every base they start from"""
+    lines, recs = [l for l in text.splitlines() if l.strip()], {}
+    for line in lines:
+        r = json.loads(line)
+        recs[r.get("id")] = r
+    want, todo = set(), [i.lstrip("+") for i in fix_ids]
+    while todo:
+        i = todo.pop()
+        if i in want or i not in recs:
+            continue
+        want.add(i)
+        for v in (recs[i].get("build"), recs[i].get("break")):
+            todo += [e["base"] for e in (v if isinstance(v, list) else [v]) if isinstance(e, dict) and isinstance(e.get("base"), str)]
+    return "".join(l + "\n" for l in lines if json.loads(l).get("id") in want)
+
+
 class Refused(Exception):
     pass
 
@@ -273,8 +290,12 @@ class Driver:
         return u
 
     def given(self, u, before, fix_ids):
-        """copy the records a settle or fix unit is given, and its list, into its folder"""
-        shutil.copyfile(before, self.folder(u) / "given.jsonl")
+        """put the records a settle or fix unit is given, and its list, into its folder"""
+        if u["kind"] == "fix":   # no copy of a record that another unit may change meanwhile
+            text = listed_and_bases(Path(before).read_text(encoding="utf-8"), fix_ids)
+            (self.folder(u) / "given.jsonl").write_text(text, encoding="utf-8", newline="\n")
+        else:
+            shutil.copyfile(before, self.folder(u) / "given.jsonl")
         (self.folder(u) / "fix-list.txt").write_text("".join(f"{i}\n" for i in fix_ids), encoding="utf-8")
         u["before"], u["fix_list"] = str(self.folder(u) / "given.jsonl"), str(self.folder(u) / "fix-list.txt")
 
@@ -1038,6 +1059,9 @@ def main(argv=None):
     p.add_argument("--step", required=True)
     p.add_argument("--units", type=int)
     p.add_argument("--hours", type=float)
+    for p in sub.choices.values():   # --fs and --work stand before or after the command
+        for o in ("--fs", "--work"):
+            p.add_argument(o, default=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if not a.work and not a.fs:
         print("error: --fs or --work is required", file=sys.stderr)

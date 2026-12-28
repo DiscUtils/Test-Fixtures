@@ -78,9 +78,9 @@ def wrong_readings(block, mine):
 def run(name, block, listing, count=None):
     """Whether the guide's code and expect.judge take the right reading, and each wrong one is caught. With a lenient answer
     the strict reader passes always, and the lenient one where it is asked for. Where both have the same errors, a strict test cannot tell them."""
-    if any("lenient" in e for e in block["cases"]):
+    if any("lenient" in e and "boot" not in e for e in block["cases"]):   # a boot fault's answers have the same listing
         strict, mild = (expect.answer(block, listing, x) for x in (False, True))
-        split = [e for e in block["cases"] if "lenient" in e]
+        split = [e for e in block["cases"] if "lenient" in e and "boot" not in e]
         alike = strict is not None and all(set() < expect.strict_faults(e, listing, split) <= expect.still_failing([e]).keys() for e in split)
         for what, mine, only, ok in (("strict", strict, False, True), ("strict, strictly", strict, True, True), ("lenient", mild, False, True), ("lenient, strictly", mild, True, False)):
             page, judged = guide["check"](block, listing, mine, only), expect.judge(block, listing, mine, only)
@@ -124,6 +124,11 @@ def made_up():
     block = lambda *entries, word="ok": {"open": word, "cases": list(entries)}  # noqa: E731
     run("plain", block(entry()), listing)
     run("named", block(entry(paths=["/x", "/skipped"], result="error-on-access")), listing)
+    boot = lambda **more: {"id": "X-INV-B-001", "volume": True, "boot": True, "result": "error-on-access", "edit": "e", **more}  # noqa: E731
+    run("boot catalog", block(boot()), listing)
+    run("boot entry, with a lenient answer", block(boot(boot=[0], lenient=[])), listing)
+    with_boots = [listing[0], {"boot": 0}, {"boot": 1}, *listing[1:]]
+    check("boot lines are passed over, here and in expect.judge", guide["check"](block(boot()), with_boots, with_boots) == expect.judge(block(boot()), with_boots, with_boots) == [])
     run("refused", block(entry(result="refuses"), word="refuses"), [{"fixture": "x", "volume": {"state": "refused"}}])
 
     def said(what, want, mine, *entries, lines=listing):

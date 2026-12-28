@@ -24,7 +24,7 @@ the triggers and proofs that exist in `catalog/<fs>/triggers/` and `proofs/` are
 |---|---|---|
 | `corpus-<fs>` (`corpus-ext4`, `corpus-fat`, ...) | its own, on its branch | The plug-in the common tools load, the anchor and invariant extractors, keys and locators, the Phase 2 engine's plug-in (`phase2.py`), and the format's pitfalls |
 | `corpus-base-setup` | every Linux format | The base of the build machine (WSL packages, the v7.3 VM kernel, the build VM runtime in `scripts/vm/`, `/opt/corpus`) and ext4's tools (e2fsprogs 1.47.4 and older ones), rerunnable, with `smoke.sh` as the done check |
-| `corpus-host-setup` | FAT, SquashFS, UDF, XFS, LVM2 | The all-filesystem 7.3 kernel, the pinned tools in `/opt/corpus/tools`, `env-<fs>.tsv`, with a smoke test per format; on top of `corpus-base-setup` |
+| `corpus-host-setup` | FAT, SquashFS, UDF, XFS, LVM2, btrfs, exFAT, ISO 9660 | The all-filesystem 7.3 kernel (btrfs, exFAT: the 7.3-btrfs one), the pinned tools in `/opt/corpus/tools`, `env-<fs>.tsv`, with a smoke test per format; on top of `corpus-base-setup` |
 
 ## Branches
 

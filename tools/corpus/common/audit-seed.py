@@ -359,7 +359,9 @@ def main():
     rng.shuffle(records)
     if a.records_first:
         first = [x.strip() for x in Path(a.records_first).read_text(encoding="utf-8").split() if x.strip()]
-        unknown = [x for x in first if x not in set(records)]
+        led = cat / "ledger.jsonl"   # ledger lines are record views too: asked for by ID, never drawn at random
+        asked = [json.loads(ln) for ln in (led.read_text(encoding="utf-8").splitlines() if led.exists() else []) if ln.strip()]
+        unknown = [x for x in first if x not in set(records) | {r["id"] for r in asked if r.get("status") != "retired"}]
         if unknown:
             die(f"--records-first: not a live record: {' '.join(unknown[:5])}")
         records = list(dict.fromkeys(first)) + [x for x in records if x not in set(first)]

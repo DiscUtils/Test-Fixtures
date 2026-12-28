@@ -302,6 +302,14 @@ put(W2 / "units" / "i2" / "stubs.jsonl", jl([{"id": "I-res-2", "feature": "S2-DI
 p = run("number-stubs.py", "--fs", "s2", "--out", W2 / "dups" / "num2", W2 / "units" / "i2")
 check(p.returncode == 2 and "V-nope-9" in p.stderr, "number-stubs reports an interacts_with to an unknown provisional ID", p)
 
+put(W2 / "units" / "m1" / "out.jsonl", jl([{"id": "K-m1-1", "feature": "S2-MAP", "area": "dir", "scenario": "z", "mistake": "m"}]))
+p = run("number-stubs.py", "--fs", "s2", "--out", W2 / "dups" / "num-map", W2 / "units" / "m1")
+check(p.returncode == 0 and "K-m1-1\tS2-MAP-001" in (W2 / "dups" / "num-map" / "ids.tsv").read_text(),
+      "number-stubs takes the stubs of a map unit's out.jsonl", p)
+put(W2 / "dups" / "h1" / "merged.jsonl", jl([{"id": "S2-MAP-090", "feature": "S2-MAP", "area": "dir", "scenario": "the reader may stop", "mistake": "m"}]))
+p = run("assemble-stubs.py", "--fs", "s2", "--name", "h1", W2 / "dups" / "h1", "--seed")
+check(p.returncode == 2 and "hedging word" in p.stderr, "assemble-stubs refuses a hedged scenario before it writes", p)
+
 put(W2 / "units" / "i3" / "stubs.jsonl", jl([{"id": "I-res-3", "feature": "S2-DIR", "area": "dir", "scenario": "z"}]))
 p = run("number-stubs.py", "--fs", "s2", "--out", W2 / "dups" / "num3", W2 / "units" / "i3")
 check(p.returncode == 2 and "I-res-3 has no mistake" in p.stderr, "number-stubs refuses a stub without a mistake", p)
@@ -316,7 +324,7 @@ p = run("assemble-stubs.py", "--fs", "s2", "--name", "b3", W2 / "dups" / "d3", "
 ch = (W2 / "stubs" / "chunks-b3.tsv").read_text().splitlines()
 check(p.returncode == 0 and ch == ["dir-3\tdir\t7", "dir-4\tdir\t7", "inv-dir-3\tdir\t1"], "assemble-stubs fills chunks across an area's features", p)
 check("S2-INV-DIR-012" not in (S2 / "invariants.jsonl").read_text() and "S2-INV-DIR-013" in (S2 / "invariants.jsonl").read_text()
-      and (S2 / "pruned.tsv").read_text().splitlines()[1:] == ["whole rule\tno-effect\ttext S2-INV-DIR-012\twhy\tS2-INV-DIR-001"],
+      and (S2 / "pruned.tsv").read_text().splitlines()[1:] == ["S2-INV-DIR-012\tno-effect\ttext S2-INV-DIR-012\twhy\tS2-INV-DIR-001"],
       "a pruned rule goes to pruned.tsv only; a later classes file puts one back", p)
 put(W2 / "units" / "i4" / "stubs.jsonl", jl([{**stub("I-res-4", "S2-DIR", "invariant")}]))
 (S2 / "invariants.jsonl").write_text("".join(l + "\n" for l in (S2 / "invariants.jsonl").read_text().splitlines() if "S2-INV-DIR-013" not in l))
@@ -825,6 +833,14 @@ check(p.returncode == 0 and got["M-1"][0] == {"setting": "mkfs.ext4:-b", "values
       "worded values and a requires of another value stay prose", p)
 p = run("migrate-variants.py", MV, *maps, "--check")
 check(p.returncode == 0, "migrate-variants --map: a second run changes nothing", p)
+
+put(T / "rl.jsonl", jl([{"id": "T-OLD-001", "status": "retired", "moved_to": "T-NEW-001"}, {"id": "T-NEW-001"},
+                       {"id": "T-INV-001", "applies_to_cases": ["T-OLD-001"], "break": [{"base": "T-OLD-001"}]}]))
+put(T / "rl.tsv", "key\tcases\nk\tT-OLD-001\n")
+p = run("relink-retired.py", T / "rl.jsonl", "--tsv", T / "rl.tsv")
+got = json.loads((T / "rl.jsonl").read_text().splitlines()[0]) if p.returncode == 0 else {}   # sorted by ID
+check(got.get("applies_to_cases") == ["T-NEW-001"] and got.get("break") == [{"base": "T-NEW-001"}]
+      and "T-NEW-001" in (T / "rl.tsv").read_text(), "relink-retired follows applies_to_cases, a break's base and a cases column", p)
 
 shutil.rmtree(T, ignore_errors=True)
 print(f"tool tests: {failures} failure(s)")

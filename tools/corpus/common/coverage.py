@@ -33,7 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitrel  # noqa: E402
 
-READ_LINE = re.compile(r"^\W*READ\s+([^\s:]+):(\S+)")
+READ_LINE = re.compile(r"^\W*READ\s+([^\s:]+):(.+)")
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 Fail = gitrel.Fail
 
@@ -165,7 +165,9 @@ def main():
             if not m:
                 continue
             t = alias.get(m.group(1).lower())
-            path = m.group(2).split(":", 1)[0]
+            words = m.group(2).rstrip().split(" ")   # a path may hold spaces: the longest start of the line that is a file
+            paths = [" ".join(words[:n]).strip("`").split(":", 1)[0] for n in range(len(words), 0, -1)]
+            path = next((p for p in paths if t and p in t.files), paths[-1])
             if t and path in t.files:
                 read.add((t.name, path))
             else:

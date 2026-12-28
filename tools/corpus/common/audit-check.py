@@ -83,6 +83,10 @@ def check(a):
     roots = source_roots(cat, src_root)
     file_cache = {}
     checked, not_done = [], []
+    listed = {au["auditor"] for au in manifest["auditors"]}
+    for p in sorted(wave_dir.glob("*/findings.jsonl")):   # the noticed-lines unit writes into an auditor folder of its own
+        if p.parent.name not in listed and p.parent.name != "judge":
+            manifest["auditors"].append({"auditor": p.parent.name, "kind": "noticed", "lens": "noticed lines"})
     for au in manifest["auditors"]:
         d = wave_dir / au["auditor"]
         if not (d / "DONE").exists() and not (d.parent.parent / f"{d.parent.name}-{d.name}" / "DONE").exists():
@@ -197,6 +201,8 @@ def check(a):
             counts[k] = int(c)
     short = []
     for au in manifest["auditors"]:
+        if au["kind"] == "noticed":
+            continue
         items = au.get("slices") or au.get("records") or []
         ex = {}
         p = wave_dir / au["auditor"] / "examined.tsv"

@@ -827,15 +827,21 @@ def _formats():
     return formats
 
 
+def _devices(build):
+    """[(n, role, missing)] of prepare.py's `devices: <slug>-img1.dd ROLE, <slug>-img2.dd ROLE missing, ...` note."""
+    parts = (log_notes(build, "devices:") or [""])[-1].split(",")
+    found = [re.fullmatch(r"\S+-img([0-9]+)\.dd ([a-z][a-z0-9-]*)( missing)?", p.strip()) for p in parts]
+    return [(int(m.group(1)), m.group(2), bool(m.group(3))) for m in found if m]
+
+
 def device_roles(build):
-    """{n: role} of a fixture's disks <slug>-img<n>, n from 1, from prepare.py's `devices: <slug>-img1.dd ROLE, ...` note; {} for a
-    build without one."""
-    out = {}
-    for part in (log_notes(build, "devices:") or [""])[-1].split(","):
-        m = re.fullmatch(r"\S+-img([0-9]+)\.dd ([a-z][a-z0-9-]*)", part.strip())
-        if m:
-            out[int(m.group(1))] = m.group(2)
-    return out
+    """{n: role} of a fixture's disks <slug>-img<n>, n from 1; {} for a build without the note (_devices)."""
+    return {n: role for n, role, _ in _devices(build)}
+
+
+def missing_devices(build):
+    """The <n> of the disks that the build made and the fixture leaves out: not attached, not stored."""
+    return tuple(n for n, _, missing in _devices(build) if missing)
 
 
 def plain_flags(build, name):
@@ -1183,7 +1189,7 @@ def facts_number(o):
 
 # The mount option without which the driver replays the volume's log. A new format whose driver replays one (formats.py
 # replayed_options) is added here: lint, tally.py rematch and compare.py tell a view after a replay by it.
-NO_REPLAY = {"ext4": "noload", "xfs": "norecovery"}
+NO_REPLAY = {"ext4": "noload", "xfs": "norecovery", "btrfs": "rescue=nologreplay"}
 
 
 def replayed(fmt, mount):

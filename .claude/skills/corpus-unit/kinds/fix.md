@@ -5,7 +5,7 @@ fix, a lint fix, a migration fix). Never a redo (conventions section 0, "Review 
 corpus-unit, SKILL.md. Sonnet.
 
 ## Find your inputs
-The driver's JSON line in your prompt gives: `folder` (yours), `step`, `before` (= `given.jsonl`: the records as merged),
+The driver's JSON line in your prompt gives: `folder` (yours), `step`, `before` (= `given.jsonl`: the listed records as merged, and every base they start from),
 `fix_list` (= `fix-list.txt`: the IDs you may change; a `+<ID>` line allows a new record with that ID), `errors` (= `errors.tsv`,
 `ID<TAB>what the re-review found wrong`; a hand-added fix has the reason in its brief), `brief_was` (the brief of the step's root
 unit: its `kind:` line names the kind file of the method that wrote the records, and it gives the area), `brief` (a hand-added

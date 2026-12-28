@@ -58,7 +58,7 @@ def main():
         print(f"audit-chunks: {e}", file=sys.stderr)
         return 2
     rows, short, unfinished = [], [], []
-    for au in wave["auditors"]:
+    for au in (x for x in wave["auditors"] if x["kind"] != "noticed"):
         aid = au["auditor"]
         f = wd / aid / "chunks.tsv"
         lines = [l.split("\t") for l in f.read_text(encoding="utf-8-sig", errors="replace").splitlines() if l.strip()] if f.is_file() else []
@@ -95,6 +95,8 @@ def main():
         thin = n > 0 and closed / n > a.max_unopened
         bad = bool(missing) or longest > a.max_chunk or thin
         ufolder = work / a.unit_step / aid if a.unit_step else wd / aid
+        if not a.unit_step and not (ufolder / "run.json").is_file():
+            ufolder = work / "audit" / f"wave-{a.wave}" / aid   # where the driver's units of the skill's step are
         rows.append([aid, au["kind"], total, n, longest, len(missing), turns_of(ufolder), "unfinished" if not done else "thin" if thin and not missing else "short" if bad else "ok",
                      "; ".join(missing)[:1500] + (f" [{unread} unreadable line(s)]" if unread else "") + (f" [{closed} of {n} chunks with no opened record]" if closed else "") + ("" if done else " [no examined.tsv]")])
         if not done:

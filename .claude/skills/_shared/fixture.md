@@ -155,6 +155,11 @@ byte-identical manifest, tally and view.
   `images[].sha256` is the only record of an image's hash (the build log holds none); the disk inside is not hashed. Every view,
   dump and tally entry has the `bytes` and `sha256` of its file too, written when the file is (a process that rewrites the file
   updates them).
+- `missing_devices`, only for a volume of several disks held in part (a degraded RAID, a volume group short of a disk):
+  `[{"device": 2, "role": "member"}]`, the disks that were made with the volume and are not in `images`: `device` is the `<n>` its file
+  `<slug>-img<n>` would have. The view and every word are of the volume opened without them (`views[].mount` has the options that
+  takes, `degraded`). The build log makes them all and names them in its note: `devices: <slug>-img1.dd member, <slug>-img2.dd
+  member missing`.
 - `published`, optional on every image, view, dump and tally entry: `{"path": "ext4-2/ext4-4k-kitchen-img0.vhdx.zst", "bytes": ...,
   "sha256": ...}`, the place of the `.zst` asset below a download base (the first segment is the release, "Releases" in section 1)
   and the `.zst`'s own size and SHA-256. `publish.py` writes it; `keep_published` (fixturelib) keeps it while a rewritten file is
@@ -200,6 +205,9 @@ the loop and what it compares; that page has the rules of comparison and complet
   For ext4 an empty `/cases/<ID>` folder of a valid form is only its mark: the entry has the object that the tally names, or `volume`. A break of the whole
   volume whose `edit` names listed objects has those as `paths`.
 - One of `holds` (the case rule), `edit` (a break: the exact edit) and `form` (a case without a rule: the checklist's words).
+- **`boot`** is for a fault of a disc's boot catalog, which the listing does not show: `"volume": true, "boot": true, "result": "error-on-access"` is a catalog that a strict reader rejects,
+  `"boot": [1]` the boot entries (by the `boot` of the view's boot lines) that it rejects. The listing reads whole, so such a disk never lets a reader refuse the volume or a folder. It comes from a
+  row of `expect.tsv` with the key `boot` (`true` or the list; it sets `volume`) beside one with `result`, and `lenient` (`[]`) where a lenient reader takes the entries as recorded.
 - **One definitive answer.** `result` is it. The only split is over a fault: `result` is then the strict answer (`error-on-access` or `refuses`), and `lenient` the answer of a reader that
   reads on: a list of changes to the listing, each like one of `right` without its `case`, with every value that the listing does not have; `[]` is the listing as it stands. Of a volume
   that Linux refuses it has every line, folders too, and of a folder that Linux could not list a `line` for each object. With `lenient` each of the entry's `paths` is one object that a strict reader
@@ -233,7 +241,7 @@ the loop and what it compares; that page has the rules of comparison and complet
   `absent: true`, or `line`, the object that Linux leaves out. `open` has the right word and `linux` Linux's own, where they differ; a volume that has to open and that Linux
   refuses is `unlisted`, and only the lines in `right` are compared. A correction by a `*` row holds only on the disks made for the case, and two corrections of one field of an object
   have to agree. A value corrected to null has to be null or missing. `not_compared` has first the fields that say something about the running Linux and not about the disk, from
-  `catalog/<catalog>/not-compared.tsv` (`field`, `where`: volume, object, a path such as `/` or a type: file, dir, symlink, `why`), then the rows of the cases; they are skipped except where `right` or `lenient` gives them. An entry with a correction is not `proven` until a wrong reader has been compared with the corrected listing.
+  `catalog/<catalog>/not-compared.tsv` (`field`, `where`: volume, object, a path such as `/` or a type: file, dir, symlink, `why`; a fourth column `when`, `<volume key>=<value>|<value>`, limits a row to the disks whose view has that value), then the rows of the cases; they are skipped except where `right` or `lenient` gives them. An entry with a correction is not `proven` until a wrong reader has been compared with the corrected listing.
 - `mistake` is the design's `shows` line. `proven` follows corpus-build ("When a wrong reader proves an image"): other data or too strict. An entry whose `lenient`
   is what the wrong reader shows is not proven (`choice`): no test can tell it from a right one. So is one with `lenient` whose wrong reader was compared with an error only, until a
   `proven` row says that it was compared with the lenient answer too. Otherwise
@@ -272,8 +280,8 @@ the mounted driver reports (files, contents, statfs, sysfs, mount options, FIEMA
 tools read is in the tally's facts (section 8), so no value is in both. A key the observer never asked for is left out (not
 captured); a key it asked for and found nothing is `null` (absent). A key that does not apply to the entry's type is `null` too
 (`target` on a file, `content` on a directory), so every entry line of a view has the same keys; `lint-fixture.py` reports a key
-left out of some lines (`key-left-out`). Only `name_raw`, `target_raw` and `entry_type` are on some lines and not on others: the first two
-only for a name or a target that is not valid UTF-8, the last only where the folder's entry and the inode disagree. The
+left out of some lines (`key-left-out`). Only `name_raw`, `target_raw`, `entry_type` and `content_prefix` are on some lines and not on others: the first two
+only for a name or a target that is not valid UTF-8, the third only where the folder's entry and the inode disagree, the last only for a file that was refused. The
 view of a replayed log also leaves out, line by line, the times that the replay itself set (they are the clock of the run that made the view).
 
 **Text that is not valid UTF-8** is never lost. Its key holds display text (U+FFFD for what cannot be decoded), and the same key with
@@ -302,6 +310,7 @@ the dump tools show (section 8). The registry lists them all, and the raw dump f
 | `target` | the symlink target |
 | `target_raw` | the target's bytes in hex, only for a target that is not valid UTF-8 |
 | `content` | `{"sha256", "holes": [[offset, length]]}`: the holes as the reader reports them (`SEEK_DATA` / `SEEK_HOLE` over `[0, size)`, in offset order), and the SHA-256 of the data ranges' bytes (below); in a format with content stream 2 also `ranges`, what each byte is (below) |
+| `content_prefix` | `{"bytes", "sha256", "holes"}`, only on a file whose `content` is null because `seek` or `read` was refused: what was read from offset 0 before the reading ended (below) |
 | `category` | `ordinary`, `driver-created` (an object the format tool or the driver makes on its own: the root directory, `lost+found`), `system`, `orphan`, `deleted`: the closed world, so a parser declares the categories it exposes and is held to exactly those |
 | `errors` | `{"<operation>": "<errno name>"}`: every call the driver refused for this object while it was observed (`getxattr:<name>`, `listxattr`, `read`, `readlink`, `readdir`, an ioctl's name, ...: ENODATA, ERANGE, EINVAL, EIO), the values that call would have given null; null when it refused nothing. A folder whose list does not end has `readdir`: `OVER_<N>_ENTRIES` or `ENTRIES_REPEAT`, the observer's words, and none of its entries is in the view. `HANGS` and `CRASHES` are the observer's too: the kernel did not come back from that access, and the view was made without it. The observation goes on past a refusal, and a reader is held to the same refusal |
 
@@ -310,6 +319,14 @@ the dump tools show (section 8). The registry lists them all, and the raw dump f
 seconds). A file without holes is one data range, so its `sha256` is that of its `size` bytes. A reader computes the same value by
 hashing the bytes of each range it does not report as a hole; a reader that reports holes elsewhere disagrees on `holes` first.
 What counts as a hole is the driver's `SEEK_HOLE` answer (on ext4 an unwritten extent is a hole, a written block of zeros is not).
+A preallocated range (FIEMAP `unwritten`) is read all the same, at most 2^28 bytes of a file: a refusal there is the file's `read` error, and bytes other than zeros
+are data, so no hole.
+
+**What was read of a refused file.** A file whose seek or read the driver refuses has no `content`, and is read on: from offset 0, one call after the other,
+skipping the holes where `SEEK_HOLE` named them (none where the seek was refused) and ending at the first error, which `errors` has as `read`. `content_prefix.bytes`
+is the offset reached and `sha256` that of the bytes below it outside `content_prefix.holes`, so "a prefix, then an error" and "nothing" (0 bytes) differ.
+`bytes` equal to `size` says that every byte was read and only the seek was refused. The reading also ends before an undefined range and after 2^28 bytes. It
+is recorded and not compared: how much a reader hands out before its error is its own.
 
 **A time outside the years 1 to 9999** has no agreed ISO 8601 form (a UDF file entry with all-zero timestamps, a 64-bit time field
 with a wild value). It is written `@<seconds>.<nanoseconds>`: the signed count of seconds since 1970-01-01T00:00:00Z that the reader
@@ -376,7 +393,7 @@ key `named` or `number`; `lint-fixture.py` rejects a number, or a numeric string
 
 - The first line names the fixture (`fixture`, beside `volume` or `disk`). The volume record's common keys are `format` (the
   format of the bytes, not the catalog), `label`, `uuid`, `bytes` and `sector_size`, each where the driver reports it; the rest is
-  scoped. A volume value only the format's dump tool gives (ext4's filesystem state) is a fact of the tally, not a key of the view.
+  scoped. A label that the driver refuses to give is null (unless the format's own value stands there), with the errno name under `<catalog>:label_error`. A volume value only the format's dump tool gives (ext4's filesystem state) is a fact of the tally, not a key of the view.
   `sector_size` is there only where the format or its container has one; a raw filesystem image file has none.
 - **Boot entries.** Of a disc with a boot catalog, one line per entry follows the first line, in catalog order: `{"boot": 0, "platform": "x86", "bootable": true,
   "emulation": "none", "load_address": 31744, "offset": 55296, "bytes": 2048, "sha256": "..."}` (`boot` counts from 0; `offset` and `bytes` place the boot image on the disc).
@@ -536,7 +553,7 @@ as on any control. `reader` and `checker` are words of record-format section 7; 
   what, and what differs): the disks before the edits that end the log, opened by the same reader, else what the build's steps wrote. Something lacking or other is
   `fix-discards-data`, whether the edit or the repair lost it; nothing to compare with is `unobserved`. When the driver opened
   the volume and refused a part of what is compared (`errors` in the view), only that part is the undamaged volume's; what the view showed before the repair is
-  compared with that, so a value that the edit changed and the checker left is no loss. Refused before and after is a loss, unless the undamaged volume has it refused too, or nobody edited this one. A name that is new
+  compared with that, so a value that the edit changed and the checker left is no loss. Refused before and after is a loss, unless the undamaged volume has it refused too, or nobody edited this one. A volume that the driver refuses as a whole, before the repair and after it, is such a loss only under a verdict of fixed: `report-only` and `abort` stay the word, whatever the run wrote. A name that is new
   in a folder that the reader refused is a loss, for it may be the remains of a lost one, unless the dump of the damaged image lists it there (the plug-in's `dump_paths`).
   The volume record takes part too, label, UUID and the format's own values: one that differs is a loss of every case of the fixture, but for the counts and states that a repair may
   change by nature (free counts, and the plug-in's `VOLUME_RECOUNTED`). A value where the record had none (null) is no loss, unless the undamaged volume has another
@@ -713,7 +730,7 @@ placeholders followed by a relative path, and a program found on PATH by its bar
 | `$REPO` | the repository checkout the build runs from (a worktree included): `$REPO/tools/corpus/common/fsop.py` | `/mnt/<drive>/.../DiscUtils-Test-Fixtures` or a worktree of it | the same path, read over 9p | `N:\...\DiscUtils-Test-Fixtures` |
 | `$WORK` | the build's scratch folder for this fixture, where the image is made: `$WORK/ext4-1k-bigalloc-img0.dd` | `/root/corpus-build-<slug>/<slug>` | not used (the image is `/dev/vda`) | the build's folder for the fixture |
 | `$MOUNT` | where the volume under build is mounted: `$MOUNT/cases/EXT4-EXTENTS-003` | a FUSE or loop mount point | `/run/m` | the drive or folder the volume is mounted at |
-| `$TOOLS` | the pinned tools' install root: `$TOOLS/e2fsprogs-1.47.4/sbin/mkfs.ext4`, `$TOOLS/vm/vm-run.sh` | `/opt/corpus` | `/opt/corpus` (over 9p) | the folder the pinned tools are installed in |
+| `$TOOLS` | the pinned tools' install root: `$TOOLS/e2fsprogs-1.47.4/sbin/mkfs.ext4` | `/opt/corpus` | `/opt/corpus` (over 9p) | the folder the pinned tools are installed in |
 
 - The loggers write them: the build scripts give the real prefixes in `FIXTURE_LOG_REPO`, `FIXTURE_LOG_WORK`, `FIXTURE_LOG_MOUNT` and
   `FIXTURE_LOG_TOOLS`, and `fixture-log.py` and `fixture-log.ps1` substitute them in argv and note text. `replay.py` substitutes

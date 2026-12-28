@@ -95,7 +95,8 @@ import replay as rp  # noqa: E402
 import tally as tl  # noqa: E402
 
 KEY_ORDER = ["path", "name_raw", "type", "entry_type", "size", "mode_octal", "owner", "nlink", "object", "mtime", "atime", "ctime",
-             "btime", "xattrs", "target", "target_raw", "content", "category", "errors"]
+             "btime", "xattrs", "target", "target_raw", "content", "content_prefix",
+             "category", "errors"]
 
 # The registry text of the view's scoped keys the engine gives (rules.md section 8), by the key without its `<fs>:`:
 # (meaning, kind, encoding, source). A format's own keys, and other words for these, are in its REGISTRY.
@@ -113,6 +114,7 @@ REGISTRY = {
     "fsx_cowextsize": ("Entry: FS_IOC_FSGETXATTR fsx_cowextsize; file and dir only", "number", "bytes", "reader"),
     "fiemap": ("Entry: FS_IOC_FIEMAP of the data; file and dir only", "object", "list of {logical, physical, length} in bytes with flags (FIEMAP_EXTENT_* names, lowercase)", "reader"),
     "fiemap_xattr": ("Entry: FS_IOC_FIEMAP with FIEMAP_FLAG_XATTR (the xattr storage); file and dir only", "object", "as the key fiemap", "reader"),
+    "label_error": ("Volume: the error that ioctl FS_IOC_GETFSLABEL ends with, only when it does", "named", "errno name", "reader"),
     "statfs_bsize": ("Volume: statfs f_bsize", "number", "bytes", "reader"),
     "statfs_frsize": ("Volume: statfs f_frsize", "number", "bytes", "reader"),
     "statfs_blocks": ("Volume: statfs f_blocks", "number", "blocks", "reader"),
@@ -259,6 +261,13 @@ def checker_word(state, before, after, case, mtype=None, refused=False, lies=(),
             partial.setdefault("cases", {})[case] = {k: v for k, v in (("lacks", [] if same else some(lost or ["the view lines differ"])), ("added", some(new_values))) if v}
         return "fix-no-loss" if same else "fix-discards-data"
     return state   # report-only, abort
+
+
+def lost_by_repair(state, refused_before, refused_after, repaired):
+    """Whether all of a case is lost because the driver will not open what the repair left: the repair wrote, and either the reader had a
+    view before it, or the verdict is that it fixed the volume (the view before is then the undamaged volume's, record-format section 7).
+    A volume that was refused before and is left so with another verdict has that verdict's word."""
+    return refused_after and repaired and (state == "fixed" or not refused_before)
 
 
 SKIPS = 8     # accesses that the kernel does not come back from, of one view
@@ -535,7 +544,8 @@ def observe(slug, packing, work, validate=True):
     before = sha256_file(img)   # the store file, a VHDX: the manifest's hash
     # a multi-file fixture's other files (<owner>-img1.vhdx: ext4's external journal device), each with its role; every
     # copy folder gets them too, so each VM boot has them as /dev/vdb, ... (envlib.vm_job)
-    siblings = [(p, tl.sibling_role(fs, made, i)) for i, p in enumerate(el.sibling_disks(img), 1)]
+    gone = fmt.missing = fl.missing_devices(made)
+    siblings = [(p, tl.sibling_role(fs, made, i)) for i, p in enumerate(el.sibling_disks(img), 1) if i not in gone]
     if any(r is None for _, r in siblings):
         raise el.Fatal(f"{siblings[-1][0].name} has no role: configuration.devices, or tally_{fs}.SIBLING_ROLES")
     sib_hash = {p.name: sha256_file(p) for p, _ in siblings}
@@ -557,7 +567,7 @@ def observe(slug, packing, work, validate=True):
     folder_of = lambda c: fmt.case_folder(c, mtype or fmt.MOUNT_TYPE)  # noqa: E731
     logged = [str(a) for e in fl.log_runs(made) for a in e["argv"]]
     others_of = lambda k: [(copies[k].parent / fl.work_name(p.name), role) for p, role in siblings]  # noqa: E731
-    if refusal and siblings:
+    if refusal and (siblings or gone):
         raise el.Fatal('"refusal" is for a volume of one disk: the volume before the break is the second')
     before_break = undamaged.unbroken_disk(made, owner, undamaged.empty(wdir / "unbroken"), breaks) if refusal else None
     how += ["--refusal", refusal] if refusal else []
@@ -692,7 +702,8 @@ def observe(slug, packing, work, validate=True):
 
     def write_view(path, volume, lines):
         """Line by line: the view of a directory of millions of entries is gigabytes."""
-        fl.write_lines(path, (json.dumps(x, ensure_ascii=False) + "\n" for x in [{"fixture": slug, "volume": volume}] + [ordered(x) for x in lines]))
+        rows = formats.view_rows(fmt, el, copies["a"], {"fixture": slug, "volume": volume}, [ordered(x) for x in lines])
+        fl.write_lines(path, (json.dumps(x, ensure_ascii=False) + "\n" for x in rows))
     # the view of the volume as it lies first: the tally names a case by the path it shows (an encrypted name by its view name)
     write_view(wdir / view_name, vol, lines)
     tallied, tally_path, facts = tl.tally_fixture(fs, slug, images=[(img, "image")] + siblings, proofs=proofs,
@@ -811,7 +822,7 @@ def observe(slug, packing, work, validate=True):
         elif checked:
             obs_cases[c]["checker"] = checker_word(states[c], unrepaired, after, c, mtype, whole, () if replayed is None else lines, cases,
                                                    built_in(made, folder_of(c)), reference.get("word"), partial, volumes) \
-                if after_error is None or not checked["repaired"] else "fix-discards-data"
+                if not lost_by_repair(states[c], whole, after_error is not None, checked["repaired"]) else "fix-discards-data"
     if partial.get("cases"):
         reference = {"from": "the view before the repair", **{k: partial[k] for k in ("from", "passed_over", "cases") if partial.get(k)}}
     others = in_vm("other_readers", "o") if "other_readers" in fmt.IN_VM else \
@@ -865,13 +876,15 @@ def observe(slug, packing, work, validate=True):
                             "sha256": after_hash}]
                 + [{"file": p.name, "role": role, "container": fl.CONTAINER, "bytes": fl.kept_bytes(p), "sha256": sha256_file(p)}
                    for p, role in siblings],
+                **({"missing_devices": [{"device": n, "role": fl.device_roles(made)[n]} for n in gone]} if gone else {}),
                 "views": [fl.file_entry(folder / view_name, **{k: v for k, v in view_entry.items() if k != "file"})],
                 "dumps": [fl.file_entry(folder / dump_name, tool=fmt.PACKAGES[0])],
                 "tally": [fl.file_entry(tally_path)],
                 "dependencies": [
                     *({"name": p, "version": e[p][0], "pin": el.tag(p, e[p][0]), "role": "dump-tool"} for p in fmt.PACKAGES),
                     {"name": "linux", "version": uname, "pin": el.linux_pin(e["linux"]),
-                     "role": "driver"}]}
+                     "role": "driver"}],
+                **fmt.disc_fields(el, copies["a"], view_entry["mount"])}
     fl.keep_published(manifest, folder / f"{slug}.manifest.json")   # what was published stays while the files are the same
     fl.atomic_write_text(folder / f"{slug}.manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     for line in expect.fill(folder / f"{slug}.manifest.json", el.REPO / "catalog" / fs):

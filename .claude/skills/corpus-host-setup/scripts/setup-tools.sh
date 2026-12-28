@@ -16,7 +16,7 @@ while [ $# -gt 0 ]; do
     *) break ;;
   esac
 done
-ALL="dosfstools mtools squashfs-tools squashfs-tools-ng udftools xfsprogs vdo thin-provisioning-tools lvm2"
+ALL="dosfstools mtools squashfs-tools squashfs-tools-ng udftools xfsprogs vdo thin-provisioning-tools lvm2 btrfs-progs exfatprogs exfat libisoburn schilytools libarchive"
 [ $# -gt 0 ] || set -- $ALL
 M="nice -n 19 make -j4"
 
@@ -28,15 +28,15 @@ clone() {   # clone <name>: its git source in $SRCDIR/<name>-<version>, at the p
 
 fetch() {   # the source tree into $SRCDIR/<name>-<version>, then a clean copy of it in $B
   S=$SRCDIR/$N-$V
-  if [ "$N" = mtools ]; then
-    T=$DL/mtools-$V/mtools-$V.tar.gz
+  if [ -z "$COMMIT" ]; then
+    T=$DL/$N-$V/${URL##*/}
     if [ ! -f "$T" ]; then mkdir -p "${T%/*}"; curl -fsSL -o "$T.part" "$URL"; mv "$T.part" "$T"; fi
-    [ "$(sha256sum "$T" | cut -d' ' -f1)" = "$MTOOLS_SHA" ] || die "sha256 mismatch: $T"
+    [ "$(sha256sum "$T" | cut -d' ' -f1)" = "$(tar_sha "$N")" ] || die "sha256 mismatch: $T"
   else
     clone "$N"
   fi
   B=$SRCDIR/build-$N-$V; rm -rf "$B"
-  if [ "$N" = mtools ]; then mkdir -p "$B"; tar -xzf "$T" -C "$B" --strip-components=1; else cp -a "$S" "$B"; fi
+  if [ -z "$COMMIT" ]; then mkdir -p "$B"; tar -xzf "$T" -C "$B" --strip-components=1; else cp -a "$S" "$B"; fi
   cd "$B"
 }
 
@@ -58,6 +58,26 @@ build_xfsprogs() {
   ./configure --prefix="$P" --exec-prefix="$P" --sbindir="$P/sbin" --bindir="$P/bin" --libdir="$P/lib" --libexecdir="$P/libexec" \
     --datadir="$P/share" --sysconfdir="$P/etc" --localstatedir=/var LDFLAGS="-Wl,-rpath,$P/lib"
   $M; make install DIST_ROOT="$STAGE" DESTDIR="$STAGE"
+}
+build_exfatprogs() { ./autogen.sh; ./configure --prefix="$P" --sbindir="$P/sbin"; $M; make install DESTDIR="$STAGE"; }
+build_exfat() { autoreconf -i; ./configure --prefix="$P"; $M; make install DESTDIR="$STAGE"; }   # relan's tools and mount.exfat-fuse
+build_libisoburn() { ./configure --prefix="$P"; $M; make install DESTDIR="$STAGE"; }       # GNU xorriso: libburn, libisofs and libisoburn in one program
+build_schilytools() {   # mkisofs and isoinfo; the build system wants its own make and all libraries first, and knows no DESTDIR of ours
+  nice -n 19 make GMAKE_NOWARN=true
+  mkdir -p "$STAGE$P/bin"
+  for f in mkisofs isoinfo isodump isovfy devdump; do
+    x=$(find mkisofs -path "*/OBJ/*" -type f -name "$f" | head -1); [ -z "$x" ] || install -m 755 "$x" "$STAGE$P/bin/$f"
+  done
+  [ -x "$STAGE$P/bin/mkisofs" ]
+}
+build_libarchive() {   # bsdtar with its own library inside, so that Ubuntu's older one is not taken
+  build/autogen.sh; ./configure --prefix="$P" --disable-shared --without-xml2 --without-expat; $M; make install DESTDIR="$STAGE"
+}
+build_btrfs_progs() {   # btrfs-convert reads ext2/3/4 through Ubuntu's libext2fs
+  apt-get install -y -q libext2fs-dev >/dev/null
+  ./autogen.sh
+  ./configure --prefix="$P" --bindir="$P/bin" --libdir="$P/lib" --disable-documentation --disable-python --disable-libudev LDFLAGS="-Wl,-rpath,$P/lib"
+  $M; make install DESTDIR="$STAGE"
 }
 build_vdo() {
   $M -C utils MY_FLAGS=-Wno-error EXTRA_FLAGS=-Wno-error

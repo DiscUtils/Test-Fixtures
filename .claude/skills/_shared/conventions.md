@@ -681,6 +681,8 @@ recorded in `rules.md`.
    is its own run. A format's payload is opaque blocks: a VHDX holding NTFS, or an ext4 file that is itself a VHDX, is catalogued for
    its own structures only. A container is just a container: no case or invariant depends on what the payload holds (a filesystem,
    an image file, any bytes), and no record names another catalog's IDs. Catalogs never reference each other.
+   **Telling formats apart is out:** the caller chose the parser, so no record asks a reader to notice that the bytes are really another
+   format, or that another format was written over this one (SI-136).
    **A container's own layers are in:** structures a reader needs to find or assemble the data are the container's own, even where a
    lower layer has its own on-disk format. Data that only steers a writer's policy and never changes what a reader returns is
    out, like item 4.

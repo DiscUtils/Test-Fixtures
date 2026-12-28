@@ -40,6 +40,7 @@ contain other forms too: they are in the listing, and have no entry.
 |---|---|
 | `id` | the case. An `INV` in it: the disk is broken on purpose. Otherwise the form is valid |
 | `paths` or `volume` | the objects it is about (a folder stands for all below it), or `"volume": true` for the whole disk |
+| `boot` | only beside `volume` and `error-on-access`: the fault is in the disc's boot catalog (`true`) or in these of its entries (the `boot` numbers of the listing's boot lines). A strict reader reports it there; every object of the listing reads, and the volume opens. The code below does not check the report: your test does, if your reader reads boot catalogs |
 | `holds`, `edit` or `form` | what is on the disk: a rule over its fields (`&` and, `\|` or, `!` not; `catalog/<format>/facts.md` explains the names), the exact edit that broke it, or words |
 | `result` | `reads-as-valid`: as listed. `error-on-access`: the volume opens, these objects give an error where the listing has one, the rest is as listed. `refuses`: the volume does not open |
 | `lenient` | only beside a fault in `result`: what a reader gives that reads on there, below. Without it, `result` is the only right answer |
@@ -98,11 +99,13 @@ OPERATIONS = ("lstat", "open", "read", "seek", "readdir", "readlink", "getxattr"
 
 def check(expect, listing, mine, strict=False):
     """The wrong answers, as (case ids, path, what). Empty: the reader is right. strict: a lenient answer is wrong too."""
+    listing = [x for x in listing if "boot" not in x]           # boot entries are no objects, and are not compared
+    mine = mine and [x for x in mine if "boot" not in x]
     entries = expect["cases"]
     refused = [e for e in entries if e["result"] == "refuses"]
     opened = not strict and refused != [] and all("lenient" in e for e in refused)     # a lenient reader opens what has to be refused
     everyone = [e["id"] for e in entries]
-    only_faults = entries != [] and all(e["result"] != "reads-as-valid" for e in entries)
+    only_faults = entries != [] and all(e["result"] != "reads-as-valid" and "boot" not in e for e in entries)
     word = expect["open"]
     if word == "refuses" and mine is not None and not opened:
         return [(everyone, "volume", "opened, and has to be refused")]
@@ -166,6 +169,8 @@ def hangs_on(errors):
 
 def faults_of(entry, listing, entries):
     """Where a strict reader gives an error for an entry: what fails in the listing at its paths, without what another entry is closer to; else the path itself."""
+    if "boot" in entry:
+        return set()                                          # a fault of the boot catalog, at no object
     near = lambda e, path: max((len(p) for p in e.get("paths", []) if covers(p, path)), default=0)
     rest = [e for e in entries if e is not entry and e["result"] == "error-on-access"]
     bad = [line["path"] for line in listing[1:] if fails(line)]
@@ -399,7 +404,7 @@ def differences(entries, path, r, g, said):
     must, unread = has_to_fail(entries, path, r), may_fail(r)[1]
     if fails(g) != must and (must or not unread):
         yield "errors", "no error, and has to give one" if must else "an error, and has to be read"
-    for field in (r.keys() & g.keys()) - {"errors", "path", "nth"}:
+    for field in (r.keys() & g.keys()) - {"errors", "path", "nth", "content_prefix"}:
         if field in said and said[field] is None:
             if g[field] is not None:
                 yield field, f"{field} is {g[field]!r:.80}, and the disk has none"
@@ -445,6 +450,9 @@ of a folder that a lenient reader can list.
 order, and without `ranges` of the kind `undefined`. `content_sha256` above does it; put its result in your object as `"content": {"sha256": ...}`. For a file with
 neither, it is the hash of the file. Then look at the holes: your reader has to give zeros there, which the hash does not say. An extent that is allocated and was
 never written is a hole too. Give your own `holes` only when your reader reports them; an undefined range may hold anything.
+
+**`content_prefix`.** A file that Linux refused has no `content`; `content_prefix` says how many bytes (`bytes`) it read from the start before that, and their
+`sha256` (of the bytes outside its `holes`). It is information and is not compared.
 
 **When the listing has `errors`.** An object fails when an operation in `errors` failed: `lstat`, `open`, `read`, `seek`, `readdir`, `readlink`, `getxattr` or `listxattr`.
 Your reader then has to fail for that object, at whatever operation and with whatever error. The fields that the listing still has are compared; those it lost are

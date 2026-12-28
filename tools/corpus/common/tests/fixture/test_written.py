@@ -81,7 +81,15 @@ with tempfile.TemporaryDirectory(prefix="corpus-written-") as tmp:
     check("an unknown program at the root: nothing is known", r[0][2] == "unfollowed", r)
     r = rows(d, MAKE, [{**x, "content": {**x["content"], "ranges": [{"offset": 0, "length": 5000, "kind": "undefined"}], "sha256": sha(b"x")}} if x["path"] == C + "/f" else x for x in GOOD])
     check("the ranges of the view are not believed", r[0][2] == "differs", r)
+    V = [["btrfs", "subvolume", "create", M + "/v"], ["touch", M + "/v/a"], ["btrfs", "subvolume", "create", M + "/v/in"], ["touch", M + "/v/in/b"], ["btrfs", "subvolume", "snapshot", M + "/v", M + "/w"],
+         ["btrfs", "balance", "start", "$MOUNT"]]
+    seen = [line("/cases", "dir"), line(C, "dir"), *(line(C + x, "dir") for x in ("/v", "/v/in", "/w", "/w/in")), *(line(C + x) for x in ("/v/a", "/v/in/b", "/w/a"))]
+    r = rows(d, [*MAKE[:2], *V], seen)
+    check("a snapshot has the files of its subvolume, and none of a subvolume in that one", r[0][2] == "agrees", r)
+    r = rows(d, [*MAKE[:2], *V], [*seen, line(C + "/w/in/b")])
+    check("a file too many in a snapshot is found", r[0][2] == "differs", r)
 check("a time before 1970 and one without a zone", (written.time_of("1901-12-13T20:45:51Z"), written.time_of("2020-01-01 00:00:00")) == ((-2147483649, 0), None))
+check("a fraction of a second before 1970", [written.time_of(x) for x in ("@-0.5", "@-1.25", "@-3", "@1.5")] == [(-1, 500000000), (-2, 750000000), (-3, 0), (1, 500000000)])
 check("a value of setfattr", [written.value_of(x) for x in ("0x00ff", "0sYWI=", '"a\\"b"', "v\\0011")] == [b"\0\xff", b"ab", b'a"b', b"v\x011"])
 check("a format that counts in steps", [written.in_steps(*x) for x in (((5, 0), (4, 0), 2), ((5, 0), (6, 0), 2), ((5, 9), (5, 0), 1), ((5, 9), (5, 0), 0))] == [True, False, True, False])
 print(f"test_written: {checks} checks, {failures} failures")

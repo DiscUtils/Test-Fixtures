@@ -6,6 +6,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -268,6 +269,89 @@ else:
     equal("the template's view has the fields of a real one", entry_.keys(), base["views"][0].keys())
 
 # ---- a test's decision
+# ---- exFAT: where linux-differs.tsv gives the right reader right, the block has what that reader says of the stored image
+STUB = '''class Fault(Exception):
+    pass
+class Vol:
+    def __init__(self, path):
+        self.cluster = 4096
+        self.boot = type("B", (), {"count": 10})
+    def at(self, off, n):
+        return b"abc"
+def text(units):
+    return "".join(map(chr, units))
+class Entry:
+    is_dir, attr, listed = False, 0x21, (97,)
+class Reader:
+    why, label, free = None, "L", 7
+    def __init__(self, v):
+        self.v = v
+    def walk(self):
+        yield "/a", Entry(), None
+    def size(self, s):
+        return 3
+    def times(self, s):
+        return {"btime": 0, "mtime": 0, "atime": 0}
+    def pieces(self, s):
+        return [(0, 3)]
+'''
+DIFFERS = "image\tdifference\twhy\tright\n"
+
+
+def exfat(slug, view, *rows, stub=STUB):
+    r = Repo("exfat", slug, ["EXFAT-A-001"], view, rows={"linux-differs": DIFFERS + "".join(f"{slug}\t{x}\tw\tthe reader\n" for x in rows)})
+    store = r.root / "store" / "exfat"
+    store.mkdir(parents=True)
+    (store / f"{slug}-img0.vhdx").write_bytes(b"disk")
+    manifest = json.loads(r.path.read_text(encoding="utf-8"))
+    manifest["images"][0]["sha256"] = hashlib.sha256(b"disk").hexdigest()
+    r.path.write_text(json.dumps(manifest), encoding="utf-8")
+    if stub:
+        scripts = r.root / ".claude" / "skills" / "corpus-exfat" / "scripts"
+        scripts.mkdir(parents=True)
+        (scripts / "exfatread.py").write_text(stub, encoding="utf-8")
+    keep = os.environ.get(expect.fl.IMAGE_STORE_ENV), expect.fl.unpack_image
+    os.environ[expect.fl.IMAGE_STORE_ENV] = str(store.parent)
+    expect.fl.unpack_image = lambda stored, dest: dest
+    try:
+        return r.derive()
+    finally:
+        expect.fl.unpack_image = keep[1]
+        os.environ.pop(expect.fl.IMAGE_STORE_ENV)
+        if keep[0] is not None:
+            os.environ[expect.fl.IMAGE_STORE_ENV] = keep[0]
+
+
+SHOWN = [head(), entry("/a", **{"exfat:attributes": ["arch"]})]
+by, opens, missing, manifest = exfat("exfat-a", SHOWN, "/a attributes: Linux ['arch'], the reader ['ro', 'arch']", "free: Linux 1, the reader 7")
+equal("exfat: the reader's values are corrections", manifest["expect"]["right"],
+      [{"case": "EXFAT-A-001", "path": "/a", "field": "exfat:attributes", "value": ["ro", "arch"]},
+       {"case": "EXFAT-A-001", "path": "volume", "field": "exfat:statfs_bfree", "value": 7}])
+by, opens, missing, manifest = exfat("exfat-b", SHOWN, "mount: Linux mounts, the reader: boot: X", stub=STUB.replace("why, label, free = None", 'why, label, free = "boot: X"'))
+equal("exfat: a volume that has to be refused", (opens, manifest["expect"]["linux"], by["EXFAT-A-001"]["result"]), ("refuses", "ok", "refuses"))
+by, opens, missing, manifest = exfat("exfat-c", [head("refused")], "mount: Linux refuses, the reader: mounts")
+equal("exfat: a volume that has to open", (opens, manifest["expect"]["linux"], by["EXFAT-A-001"]["result"]), ("unlisted", "refuses", "reads-as-valid"))
+equal("exfat: its listing is in the corrections", [x["path"] for x in manifest["expect"]["right"]], ["volume"] * 4 + ["/", "/a"])
+by, opens, missing, manifest = exfat("exfat-d", SHOWN, "free: Linux 1, the reader 7", stub=None)
+check("exfat: without the reader nothing is corrected, and it is said", "right" not in manifest["expect"] and any(m[1] == "right" for m in missing))
+by, opens, missing, manifest = exfat("exfat-f", SHOWN, "/a *", "*: before the edits *")
+equal("exfat: `*` for every field of a line, and the remark on the unedited volume corrects nothing",
+      ([x["field"] for x in manifest["expect"]["right"]], [m for m in missing if m[1] == "right"]),
+      (["errors", "type", "size", "content", "exfat:attributes", "mtime", "atime", "btime"], []))
+by, opens, missing, manifest = exfat("exfat-g", [head()], "/a*: Linux shows 0, the reader 1")
+equal("exfat: `*` in a path", [x["path"] for x in manifest["expect"]["right"]], ["/a"])
+by, opens, missing, manifest = exfat("exfat-e", SHOWN, "/nowhere size: Linux 1, the reader 2")
+check("exfat: a difference that no correction can be made of is said", "right" not in manifest["expect"] and any(m[1] == "right" for m in missing))
+
+for fs in ("exfat", "btrfs"):
+    for kind, proven in (("other data", True), ("too strict", True), ("gate", "gate"), (None, "no-reader")):
+        slug, case = f"{fs}-h", f"{fs.upper()}-A-001"
+        lines = f"{slug}\t{case}\tm\t{kind}\ts\n" if kind else ""
+        r = Repo(fs, slug, [case], SHOWN, rows={"proof-kinds": "image\tcase\tmistake\tkind\tshows\n" + lines})
+        e = r.derive()[0][case]
+        equal(f"{fs}: proof kind {kind}", e.get("unproven", e["proven"]), proven)
+
+
 def decide(block, want, got):
     return [c for c, _ in expect.judge(block, want, got)]
 
@@ -458,6 +542,9 @@ r, _, _ = split(SOUND)
 (r.catalog / "not-compared.tsv").write_text("field\twhere\twhy\nmtime\t/\tno times\nsize\tdir\tstored as 0\nt:x\tvolume\ta count\n", encoding="utf-8")
 expect.fill(r.path, r.catalog)
 equal("the format's fields of one object and of one type", (json.loads(r.path.read_text(encoding="utf-8"))["expect"]["not_compared"], linted(r)), ([{"path": "/", "field": "mtime"}, {"field": "size", "type": "dir"}, "t:x"], set()))
+(r.catalog / "not-compared.tsv").write_text("field\twhere\twhy\twhen\nmtime\tobject\tno times\tlabel=K|L\nsize\tdir\tstored as 0\tlabel=M\nt:x\tvolume\ta count\t\n", encoding="utf-8")
+expect.fill(r.path, r.catalog)
+equal("the format's fields on the disks of one kind", (json.loads(r.path.read_text(encoding="utf-8"))["expect"]["not_compared"], linted(r)), (["mtime", "t:x"], set()))
 r, block, kinds = split(SOUND, ("not_compared", [{"path": "/a", "field": "size"}]))
 equal("a field that nothing defines leaves the comparison", (block["not_compared"], kinds, linted(r), expect.judge(block, SOUND, [SOUND[0], {**SOUND[1], "size": 9}, *SOUND[2:]])),
       ([{"case": "T-A-001", "path": "/a", "field": "size"}], [], set(), []))
@@ -474,6 +561,40 @@ equal("readme: nothing for a volume that opens", fl.readme_refused({"open": "ok"
 once = fl.readme_with_facts("# a\n\nWhy it is here.\n", "a", "**Facts** f.", said)
 equal("readme: written twice", fl.readme_with_facts(once, "a", "**Facts** f.", said), once)
 equal("readme: the paragraph goes when the volume opens", fl.readme_with_facts(once, "a", "**Facts** f."), "# a\n\n**Facts** f.\n\nWhy it is here.\n")
+
+# ---- an object that fails, and is there for Linux alone
+LOOP = [head(), entry("/a", type="dir"), entry("/a/b", errors={"readdir": "ELOOP"})]
+FOLDER = (("paths", ["/a"]), ("result", "error-on-access"), ("lenient", []))
+equal("lint: a failure below that is the folder's own", "expect-lenient" in linted(split(LOOP, *FOLDER)[0]), True)
+equal("lint: what fails below is not there for a right reader", linted(split(LOOP, *FOLDER, ("right", [{"path": "/a/b", "absent": True}]))[0]), set())
+
+# ---- a fault of the boot catalog, which the listing does not show
+BOOTS = [head(), {"boot": 0}, {"boot": 1}, entry("/a")]
+r, block, kinds = split(BOOTS, ("boot", "true"), ("result", "error-on-access"))
+case = block["cases"][0]
+equal("boot catalog: rejected, and the listing is whole", (case["boot"], case["volume"], "paths" in case, linted(r), kinds), (True, True, False, set(), []))
+equal("boot catalog: the listing is the answer, and refusing the volume is not", (expect.judge(block, BOOTS, BOOTS, True), expect.judge(block, BOOTS, None) != []), ([], True))
+r, block, kinds = split(BOOTS, ("boot", [1]), ("result", "error-on-access"), ("lenient", []))
+equal("boot entry: a strict and a lenient answer", (block["cases"][0]["boot"], linted(r), kinds), ([1], set(), []))
+equal("boot entry: both readers pass", [expect.judge(block, BOOTS, BOOTS, strict) for strict in (False, True)], [[], []])
+equal("lint: a boot entry that the view does not have", linted(split(BOOTS, ("boot", [2]), ("result", "error-on-access"))[0]), {"expect-boot"})
+equal("lint: a boot fault needs an error", "expect-boot" in linted(split(BOOTS, ("boot", "true"))[0]), True)
+equal("lint: `boot` that is neither true nor a list", "expect-boot" in linted(split(BOOTS, ("boot", "false"), ("result", "error-on-access"))[0]), True)
+# a disk whose other fault is in the listing
+both = {"open": "ok", "cases": [{"id": "T-A-001", "volume": True, "boot": True, "result": "error-on-access"}, {"id": "T-B-002", "paths": ["/a"], "result": "error-on-access"}]}
+equal("boot fault: the listing's errors are the other entry's", expect.strict_faults(both["cases"][0], [head(), entry("/a", errors={"read": "EIO"})], both["cases"]), set())
+# ---- the ISO 9660 table of proofs
+for name, rows, want in (("no table yet", {}, (False, "no-reader")), ("a proof", {"proof-kinds": "image\tcase\tmistake\tkind\tshows\nt-1k-s\tISO9660-A-001\tm\tother data\ts\n"}, (True, None))):
+    r = Repo("iso9660", "t-1k-s", ["ISO9660-A-001"], SOUND, {"ISO9660-A-001": {"at": "/a"}}, rows=rows)
+    e = r.derive()[0]["ISO9660-A-001"]
+    equal(f"iso9660: {name}", (e["proven"], e.get("unproven")), want)
+for name, extra, want in (("a refusal is one of the right answers", "", (False, "choice")), ("a refusal for a boot fault is wrong", "iso9660-b\tISO9660-A-001\tboot\ttrue\t\n", (True, None))):
+    r = Repo("iso9660", "iso9660-b", ["ISO9660-A-001"], BOOTS, {"ISO9660-A-001": {"at": "/a"}},
+             rows={"proof-kinds": "image\tcase\tmistake\tkind\tshows\niso9660-b\tISO9660-A-001\tm\ttoo strict\ts\n",
+                   "expect": ROWS + "iso9660-b\tISO9660-A-001\tresult\terror-on-access\t\niso9660-b\tISO9660-A-001\tlenient\t[]\t\n" + extra})
+    e = r.derive()[0]["ISO9660-A-001"]
+    equal(f"iso9660: {name}", (e["proven"], e.get("unproven")), want)
+equal("iso9660 has its adapter", type(expect.open_catalog(r.catalog)).__name__, "Iso9660")
 
 TMP.cleanup()
 print(f"test_expect: {checks} checks, {failures} failures")

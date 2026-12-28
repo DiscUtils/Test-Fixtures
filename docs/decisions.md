@@ -2714,3 +2714,24 @@ in full, and Fable signed them off. The user took the eight proposals on the ope
 
 Cases and rules count the records that are not `retired`. Each removed case is a row of `catalog/<fs>/reduced.tsv` (ID, reason, survivor, `-` where none is needed); its record and its designs are in git history. IDs were not
 renumbered (the disks are built), so a gap in a catalog is a removed case, and an ID in an entry of this file from before today may name one.
+
+### SI-135: answers to the open questions of btrfs, exFAT and ISO 9660 before their audits (decided; each `rules.md` follows)
+
+User, 2026-12-28: all eight proposals accepted.
+
+1. exFAT: an access time of 0 (FatFs writes it) and labels of 12 to 15 characters (relan's tools allow them) are damage; the specification decides (SI-132 item 1).
+2. exFAT: no rule for a `VolumeLength` beyond the end of the device.
+3. btrfs: a volume whose leaf and node sizes differ is a damage rule; Linux decides.
+4. btrfs: two cases from btrfs-convert are enough.
+5. ISO 9660: the 5 cases for valid path tables stay, beside the faults of SI-132 item 5.
+6. ISO 9660: all 9 zisofs cases stay, instead of the about 6 of SI-132 item 6.
+7. ISO 9660: the 32 El Torito cases stay; the audit looks for overlap among them.
+8. ISO 9660: forms that only old releases of a writer made are cases.
+
+The audits start with a search for excess cases (SI-131, SI-134) and have at most three waves.
+
+### SI-136: a format's reader does not ask whether the bytes are another format (decided; conventions section 7 item 3 follows)
+
+User, 2026-12-28. Which format a disk holds is decided before a parser is chosen, by the magic values of each format. Whoever runs the exFAT parser on some bytes has made
+that choice, and the parser takes them as they are. So no case and no rule asks a reader to notice that a volume is really another format, or was formatted over by one.
+First use: a FAT32 volume formatted over an exFAT one, whose exFAT backup boot region is still there, gets no exFAT record.

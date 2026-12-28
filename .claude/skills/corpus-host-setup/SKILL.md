@@ -1,9 +1,9 @@
 ---
 name: corpus-host-setup
-description: Set up the build machine of the disk format conformance corpus for FAT, SquashFS, UDF, XFS and LVM2, rerunnably, beside the ext4 one - one Linux 7.3 kernel with every driver built in (vm-run.sh --kernel 7.3-all), the pinned format tools built from upstream into /opt/corpus/tools, the older writer releases and kernels of the catalogs' older: routes, /opt/corpus/env-<fs>.tsv, and smoke tests. Use it on a new machine before FAT, SquashFS, UDF, XFS or LVM2 Phase 2 work, when one of these tools or the 7.3-all kernel is missing or broken, when smoke.sh fails, when an older: route needs a release, or when a driver or tool has to be added.
+description: Set up the build machine of the disk format conformance corpus for FAT, SquashFS, UDF, XFS, LVM2, btrfs, exFAT and ISO 9660, rerunnably, beside the ext4 one - one Linux 7.3 kernel with every driver built in (vm-run.sh --kernel 7.3-all), the pinned format tools built from upstream into /opt/corpus/tools, the older writer releases and kernels of the catalogs' older: routes, /opt/corpus/env-<fs>.tsv, and smoke tests. Use it on a new machine before FAT, SquashFS, UDF, XFS, LVM2, btrfs, exFAT or ISO 9660 Phase 2 work, when one of these tools or the 7.3-all kernel is missing or broken, when smoke.sh fails, when an older: route needs a release, or when a driver or tool has to be added.
 ---
 
-# Build machine setup for FAT, SquashFS, UDF, XFS and LVM2
+# Build machine setup for FAT, SquashFS, UDF, XFS, LVM2, btrfs, exFAT and ISO 9660
 
 This adds to the machine `corpus-base-setup` makes (WSL Ubuntu 24.04 with KVM, the VM runtime `/opt/corpus/vm/`, `/job`, e2fsprogs
 for the LVM smoke test): run that setup first. Nothing it installed is changed; `/opt/corpus/env.tsv` stays the ext4 one.
@@ -23,6 +23,13 @@ The tools and the kernel are the pins of each catalog's `sources.json`; when one
 | xfsprogs | 7.3.0 | `git.kernel.org/pub/scm/fs/xfs/xfsprogs-dev.git` |
 | lvm2 with device-mapper | 2.03.44 | `gitlab.com/lvmteam/lvm2` |
 | vdo | 8.3.2.1 | `github.com/dm-vdo/vdo` |
+| btrfs-progs (with btrfs-convert for ext2/3/4) | 7.3 | `git.kernel.org/pub/scm/linux/kernel/git/kdave/btrfs-progs.git` |
+| exfatprogs | 1.4.5 | `github.com/exfatprogs/exfatprogs` |
+| exfat (relan's tools and FUSE driver) | 1.4.0 | `github.com/relan/exfat` |
+| libisoburn: xorriso with its own libburn and libisofs | 1.5.8.pl02, GNU release tarball, SHA-256 in `lib.sh` | `https://ftp.gnu.org/gnu/xorriso/` |
+| schilytools: mkisofs, isoinfo | 2024-03-21 | `codeberg.org/schilytools/schilytools` |
+| libarchive: bsdtar | 3.8.12 | `github.com/libarchive/libarchive` |
+| genisoimage, makefs (ISO 9660) | Ubuntu 9:1.1.11-3.5 and 20190105-3 | Ubuntu packages |
 | thin-provisioning-tools | 1.3.5 | `github.com/jthornber/thin-provisioning-tools`; crates from crates.io at upstream's `Cargo.lock` |
 
 The upstream sources, the kernel tarball and Ubuntu packages fall under the standing approval for downloads (conventions,
@@ -48,7 +55,7 @@ one line per step; full output is in `/opt/corpus/logs/host-*.log`.
    thin-provisioning-tools (`cargo build --locked`, Ubuntu's rustc 1.91 and libclang, against a device-mapper built from the
    pinned lvm2 source) before lvm2, whose configure runs `thin_check`, `cache_check` and `vdoformat` to set its defaults.
    A tool installed from something else than the pin fails; `--rebuild` rebuilds.
-4. `scripts/write-env.sh`: `/opt/corpus/env-<fs>.tsv` for the five formats, in the format of `env.tsv`; the `linux` row holds the
+4. `scripts/write-env.sh [<fs>...]`: `/opt/corpus/env-<fs>.tsv` for the eight formats (none given: all), in the format of `env.tsv`; the `linux` row holds the
    kernel's config hash. A format's build scripts take theirs through `CORPUS_ENV`.
 5. `scripts/smoke.sh [<fs>...]`: the done check, one `PASS` or `FAIL` line per format. It refuses an env file that does not match
    the machine, and the guest jobs take the tools from that file and check each reports its version. The LVM2 test checks that
@@ -74,8 +81,20 @@ name them by full path under `/opt/corpus/tools/`.
 
 ## btrfs, exFAT and ISO 9660
 
-`vm-run.sh --kernel 7.3-btrfs` boots the kernel for these three (`corpus-base-setup` step 4, `--btrfs`); `7.3-all` has ISO 9660
-but neither btrfs nor exFAT.
+`vm-run.sh --kernel 7.3-btrfs` boots the kernel for these three (`corpus-base-setup` step 4, `--btrfs`; `lib.sh` `kernel_of`);
+`7.3-all` has ISO 9660 but neither btrfs nor exFAT. Steps 2 and 3 above are then: `corpus-base-setup` step 4, and
+`setup-tools.sh btrfs-progs`, `setup-tools.sh exfatprogs exfat` or `setup-tools.sh libisoburn schilytools libarchive`; then `write-env.sh <fs>` and `smoke.sh <fs>`.
+
+- **64 KiB sectors:** the x86 kernels refuse such a volume. `scripts/setup-arm64-btrfs-kernel.sh` (after `corpus-base-setup`
+  step 8) builds `linux-7.3-arm64-64k-btrfs`, row `linux@7.3-arm64-64k-btrfs`; it reads only. `scripts/arm64-read.sh IMAGE DIR`
+  mounts the image read-only on it (the image is not written), copies every regular file into `DIR` and prints the kernel's
+  btrfs lines. `vm-run.sh` does not boot it, so a design's step cannot name it.
+- **btrfs-convert** takes an ext volume: `env-btrfs.tsv` repeats `env.tsv`'s `e2fsprogs` row for its `mkfs.ext4`.
+  4.1 writes a file of more than a sector and less than a leaf as one inline extent, of which Linux 7.3 reads the first 4096
+  bytes, and `btrfs check` 7.3 reports errors on what it converts (data extents in metadata chunks).
+- **Old `mkfs.btrfs`** (4.14, 4.1) has no `--device-uuid`.
+- The 7.3-btrfs kernel has no FUSE, so relan's `mount.exfat-fuse` cannot write in the guest.
+- **ISO 9660:** Ubuntu's `mkisofs` is a link to genisoimage and its xorriso is too old: take each program by its row. The driver only reads.
 
 ## Older releases (`older:` routes)
 
@@ -86,7 +105,8 @@ Run setup-tools.sh first (the old lvm2 builds use the pinned tools), then:
 1. `scripts/setup-older-tools.sh [<name>-<version>...]`: into `/opt/corpus/tools/<name>-<version>/`. Old C is built with older
    language flags, the shim headers of `scripts/patches/compat/` and small source edits in the script; none changes what a tool
    writes. vdo releases give `vdoformat` alone, and 6.x also `libuds.a` with its headers.
-2. `scripts/setup-older-kernels.sh [<version>...]`: into `/opt/corpus/kernels/linux-<version>-all/`, built in a Debian jessie or
+2. `scripts/setup-older-kernels.sh [<version>...]`: into `/opt/corpus/kernels/linux-<version>-all/` (a version with a suffix, `5.10-btrfs`: `linux-<version>/`, with that
+   filesystem added to the options), built in a Debian jessie or
    buster chroot (copied from the ext4 ones, else debootstrap from `archive.debian.org`), from tags of kernel.org's git tree.
 3. `scripts/write-env.sh`: adds a `<name>@<version>` row per installed older release (`linux@<version>` for kernels) to its
    formats' env files. A release that is not installed has no row.
@@ -155,6 +175,9 @@ under 7.3. UDF volumes for these kernels take 2048-byte blocks unless the job mo
 | LVM2 | linux 4.8 | RAID-206 |
 | UDF | linux 5.0 | LVID-095, SPACE-095, UNIQUE-095, AD-035, AD-122, AD-128, AD-130 |
 | UDF | linux 5.17 | AD-129 |
+| btrfs | btrfs-progs 4.14 | CHUNK-005 (`mkfs.btrfs -m single -d single`) |
+| btrfs | btrfs-progs 4.1 | TREE-010 (`btrfs-convert -N 16384`) |
+| btrfs | linux 5.10-btrfs | LOG-020 |
 | FAT | dosfstools 3.0.17 | BPB-056, CHAIN-003 |
 | SquashFS | squashfs-tools 4.1 | COMP-006 |
 | UDF | udftools 1.0.0b1 | FSD-195 |
@@ -176,4 +199,4 @@ release writes all-ones).
 
 ## Not here
 
-NetBSD and cdrkit (`genisoimage`), FreeDOS, and the closed writers (DOS, Windows, macOS) are not set up by these scripts.
+FreeDOS, and the closed writers (DOS, Windows, macOS) are not set up by these scripts.

@@ -56,6 +56,12 @@ def edits_from(steps, tools):
     return n
 
 
+def drop_missing(build, image, wdir):
+    """Remove the rebuilt disks that the fixture leaves out: what is beside the image is attached."""
+    for n in fl.missing_devices(build):
+        (wdir / image.replace("-img0.", f"-img{n}.")).unlink(missing_ok=True)
+
+
 def base_disks(build, owner, wdir):
     """(the first disk of the volume before its edits, in the empty folder `wdir`, whether it is the kept original), or None when the log does not
     end with edits. el.Fatal when it cannot be made again."""
@@ -67,6 +73,7 @@ def base_disks(build, owner, wdir):
             return None
         done, _ = rp.base_steps(build, steps)
         if done == cut and kept_base(build, owner, wdir):
+            drop_missing(build, image, wdir)
             return wdir / image, True
         server = os.environ.pop("CORPUS_VM_SERVER", None)   # a build's boots are their own, and take as long as they need
         try:
@@ -76,6 +83,7 @@ def base_disks(build, owner, wdir):
                 os.environ["CORPUS_VM_SERVER"] = server
     except (rp.Fatal, OSError) as e:
         raise el.Fatal(f"the volume before its edits cannot be built again: {e}")
+    drop_missing(build, image, wdir)
     return wdir / image, False
 
 
@@ -93,6 +101,7 @@ def unbroken_disk(build, owner, wdir, count):
     finally:
         if server:
             os.environ["CORPUS_VM_SERVER"] = server
+    drop_missing(build, image, wdir)
     return wdir / image
 
 
