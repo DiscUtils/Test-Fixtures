@@ -1,0 +1,116 @@
+{
+ "slug": "exfat-inv-boot-014-b0",
+ "purpose": "VolumeLength is at least 2^20 / 2^BytesPerSectorShift sectors (1 MiB): broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "1M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-b",
+   "4096",
+   "-c",
+   "4096",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "main boot sector (sector 0 of the main boot region)",
+    "VolumeLength@72",
+    "u64le 2047",
+    "main boot sector (sector 0 of the main boot region)",
+    "ClusterCount@92",
+    "u32le 251",
+    "backup boot sector (sector 0 of the backup boot region)",
+    "VolumeLength@72",
+    "u64le 2047",
+    "backup boot sector (sector 0 of the backup boot region)",
+    "ClusterCount@92",
+    "u32le 251",
+    "--sums",
+    "main",
+    "--sums",
+    "backup"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-BOOT-014"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-BOOT-014": "Skips the lower bound of VolumeLength and opens a volume that must be refused. Right: refused; a boot-sector field with a forbidden value (rules.md section 7), in both regions, so neither copy serves. Linux only stores the field and fsck.exfat has no minimum: both read the volume as the unbroken base, with 251 clusters."
+ }
+}

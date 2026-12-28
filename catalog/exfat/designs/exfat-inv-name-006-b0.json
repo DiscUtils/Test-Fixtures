@@ -1,0 +1,159 @@
+{
+ "slug": "exfat-inv-name-006-b0",
+ "purpose": "No File set records the name '.' or '..': broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/keep.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/keep.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d/ee"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/ee/x.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/ee/x.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "File Name entry 1 of path /d/ee",
+    "FileName@2",
+    "2E 00 2E 00",
+    "Stream Extension entry of path /d/ee",
+    "NameHash@4",
+    "u16le 49180",
+    "--sums",
+    "set of path /d/ee"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-NAME-006"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-NAME-006": "Treats it as self or parent: a walk by path opens /d/.., gets the root, finds /d again and never ends, or extraction writes x.txt one level above its target. Right: as Linux reads: /d lists a further '..' entry beside the dots and keep.txt, the path /d/.. resolves to the root and never reaches the set, so /d/ee/x.txt cannot be opened; /d/keep.txt, /a.bin and /b.bin read (run 2026-12-28). A reader must not descend into it. fsck.exfat renames the directory to FILE0000000.CHK, x.txt inside it, and exits 1."
+ },
+ "content": {
+  "/d/ee/x.txt": null
+ },
+ "accepted": [
+  {
+   "text": "\"/d/..",
+   "reason": "the set named .. is no way to its folder: the path /d/.. is the root, so the driver never reaches the set nor the file below it"
+  },
+  {
+   "text": "reader word of EXFAT-INV-NAME-006: reads-as-valid",
+   "reason": "the driver leaves the object out without an error, so what it lists reads; the record's word is about opening the object by its name"
+  }
+ ]
+}

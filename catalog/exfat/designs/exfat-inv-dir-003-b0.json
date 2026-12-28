@@ -1,0 +1,131 @@
+{
+ "slug": "exfat-inv-dir-003-b0",
+ "purpose": "A directory's DataLength is a whole number of clusters and equals the size of its allocation (its FAT chain, or the NoFatChain run): broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "CORPUS",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "names",
+    "$MOUNT/d",
+    "1",
+    "42",
+    "f%02d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--size",
+    "1"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "names",
+    "$MOUNT/d",
+    "43",
+    "85",
+    "f%02d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/y",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/y",
+    "--size",
+    "1"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "names",
+    "$MOUNT/d",
+    "86",
+    "87",
+    "f%02d"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "Stream Extension entry of path /d",
+    "ValidDataLength@8",
+    "u64le 8292",
+    "Stream Extension entry of path /d",
+    "DataLength@24",
+    "u64le 8292",
+    "--sums",
+    "set of path /d"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-DIR-003"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-DIR-003": "Rounds the length down to whole clusters and misses the files in the last cluster, or refuses /d. Right: all of f01..f87 are listed."
+ }
+}

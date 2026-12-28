@@ -1,0 +1,120 @@
+{
+ "slug": "exfat-inv-chain-003-b0",
+ "purpose": "No FAT entry of a file's cluster chain points to a cluster already in that chain: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "FAT entry of cluster 6 in FAT 0",
+    "FatEntry[6]@0",
+    "u32le 6"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-CHAIN-003"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-CHAIN-003": "Follows the chain to its end mark with no bound and never ends (to count clusters or to build an extent list). Right: as Linux reads (rules.md section 7): /a.bin is 8192 bytes of A, cluster 6 twice, and /b.bin 4096 of B; the read is bounded by DataLength. A stricter reader may refuse /a.bin. fsck.exfat cuts before the repeat, leaving 4096 bytes, and exits 1. Linux stops a delete at the first bit already clear and fails to grow the file (trace)."
+ },
+ "content": {
+  "/a.bin": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/a.bin"
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/a.bin",
+    "at": 0
+   }
+  ]
+ }
+}

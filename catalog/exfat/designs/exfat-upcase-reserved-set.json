@@ -1,0 +1,117 @@
+{
+ "slug": "exfat-upcase-reserved-set",
+ "purpose": "the up-case entry's reserved bytes are not zero",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "UPC",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/\u00e9.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/\u00e9.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "up-case entry of the root",
+    "Reserved1@1",
+    "035a5a",
+    "up-case entry of the root",
+    "Reserved2@8",
+    "a5 x 12"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-UPCASE-009"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-UPCASE-009": "Reads the entry with a generic primary layout (byte 1 as SecondaryCount or flags) and skips following entries: files or the label vanish from the listing, or the entry is rejected and names are folded by a built-in table. exfat-spec Table 23 reserves both ranges; rules.md section 7 allows other bytes there."
+ }
+}

@@ -1,0 +1,105 @@
+{
+ "slug": "exfat-upcase-fatfs",
+ "purpose": "the up-case table: the table that FatFs writes",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "UPC",
+   "--upcase=$UPCASE/fatfs.bin",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ],
+   "case": [
+    "EXFAT-UPCASE-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/\u1ff3.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/\u1ff3.txt",
+    "--size",
+    "100"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-UPCASE-003": "Accepts only the recommended table (checksum E619D30Dh) or substitutes a built-in one, so look-ups follow other mappings than the volume's and a name is not found or the volume is refused. With the built-in table the hash of \u1ff3.txt differs from the stored one, so a reader that pre-checks NameHash does not find the file by either name. The only mappings in which the two tables differ are 1FF3h and 1FFCh. The FatFs image's boot region and root layout differ from mkfs.exfat's; the form (table) is the same."
+ }
+}

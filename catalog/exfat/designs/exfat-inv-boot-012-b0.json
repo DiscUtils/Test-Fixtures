@@ -1,0 +1,110 @@
+{
+ "slug": "exfat-inv-boot-012-b0",
+ "purpose": "JumpBoot (bytes 0..2 of the boot sector) is EB 76 90: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "main boot sector (sector 0 of the main boot region)",
+    "JumpBoot@0",
+    "000000",
+    "backup boot sector (sector 0 of the backup boot region)",
+    "JumpBoot@0",
+    "000000",
+    "--sums",
+    "main",
+    "--sums",
+    "backup"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-BOOT-012"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-BOOT-012": " Right: refused; the specification gives one valid value (3.1.1) and has a reader check every field (3.1). Linux and fsck.exfat never look; FatFs tests the bytes together with the name (ff.c:3380). Every traced writer writes EB 76 90. The one rule for boot-sector fields that say nothing about the files; DriveSelect and PercentInUse are not repeated (pruned.tsv)."
+ }
+}

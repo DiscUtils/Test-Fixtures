@@ -1,0 +1,83 @@
+{
+ "slug": "exfat-inv-dir-001-b0",
+ "purpose": "A non-root directory holds no critical primary entry in use other than File entries: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "CORPUS",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d",
+    "$MOUNT/e"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/first.txt"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "directory entry 3 of the directory of path /d",
+    "EntryType@0",
+    "u8 0x83",
+    "directory entry 3 of the directory of path /d",
+    "CharacterCount@1",
+    "u8 5",
+    "directory entry 3 of the directory of path /d",
+    "VolumeLabel@2",
+    "u\"WRONG\""
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-DIR-001"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-DIR-001": "Takes WRONG from the entry in /d as the volume label, or rejects /d, so first.txt is lost. Right: by rules.md section 7 as Linux reads: /d lists first.txt, the entry is skipped, and no label is taken from /d. The specification calls the hosting directory invalid (section 9, directory requirements), so a reader that rejects /d is stricter than Linux; one that takes WRONG as the volume label is wrong. fsck.exfat deletes the entry and reports the volume clean with exit 1. The entry stands behind the last set, so entry 4 stays 00h. An unknown critical primary (8Fh) there is skipped in the same way (run)."
+ }
+}

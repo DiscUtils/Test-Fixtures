@@ -1,0 +1,141 @@
+{
+ "slug": "exfat-root-unknown-entries",
+ "purpose": "unknown benign sets in the root, ahead of the bitmap and up-case entries and between the files",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "UNK",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x.tmp",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x.tmp",
+    "--size",
+    "16"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/x.tmp"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "directory entry 13 of the directory of path /",
+    "bitmap entry copy@0",
+    "810000000000000000000000000000000000000002000000c007000000000000",
+    "directory entry 14 of the directory of path /",
+    "up-case entry copy@0",
+    "820000000dd319e600000000000000000000000003000000cc16000000000000",
+    "directory entry 1 of the directory of path /",
+    "unknown set A, entry 0@0",
+    "a5026fa100000000000000000000000000000000000000000000000000000000",
+    "directory entry 2 of the directory of path /",
+    "unknown set A, entry 1@0",
+    "c001000600000000000000000000000000000000000000000000000000000000",
+    "directory entry 3 of the directory of path /",
+    "unknown set A, entry 2@0",
+    "c100470048004f00530054003100000000000000000000000000000000000000",
+    "directory entry 7 of the directory of path /",
+    "unknown set B, entry 0@0",
+    "a5026fc100000000000000000000000000000000000000000000000000000000",
+    "directory entry 8 of the directory of path /",
+    "unknown set B, entry 1@0",
+    "c001000600000000000000000000000000000000000000000000000000000000",
+    "directory entry 9 of the directory of path /",
+    "unknown set B, entry 2@0",
+    "c100470048004f00530054003200000000000000000000000000000000000000"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-ROOT-003"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-ROOT-003": "Stops at or rejects the unknown entry, or reads its secondaries as further objects, so system entries are not found or the root listing fails or holds an extra or garbled name. exfat-spec section 8.2: unrecognized benign primaries are not to be modified, which fsck.exfat does not honour. relan treats every unknown type as an error: the mount fails -EIO. Set A lies ahead of the bitmap and up-case entries, set B among the file sets."
+ }
+}

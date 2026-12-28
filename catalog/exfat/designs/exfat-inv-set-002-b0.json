@@ -1,0 +1,118 @@
+{
+ "slug": "exfat-inv-set-002-b0",
+ "purpose": "SecondaryCount of every File entry is at least 2: the set holds a Stream Extension and at least one File Name entry: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "File entry of path /a.bin",
+    "SecondaryCount@1",
+    "u8 1",
+    "--sums",
+    "set of path /a.bin"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-SET-002"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-SET-002": "Reads the following entries anyway and lists /a.bin with a borrowed name, or with an empty name ends the listing and hides every following file. Right: as Linux reads: /a.bin is not there, /b.bin reads 4096 bytes of B. Linux takes the empty name as end of directory for that getdents call only; the position is already past the set, and because the dots were returned by the same call the next call lists /b.bin. On this image /b.bin is listed: the first set is read in the call that emits \"..\", so the empty name ends only that call (observed with large and 48-byte buffers). A listing could stop early where such a set is not the first one read after the dots (not observed). fsck.exfat deletes the File entry and its leftovers, exit 1."
+ },
+ "content": {
+  "/a.bin": null
+ },
+ "accepted": [
+  {
+   "text": "reader word of EXFAT-INV-SET-002: reads-as-valid",
+   "reason": "the driver leaves the object out without an error, so what it lists reads; the record's word is about opening the object by its name"
+  },
+  {
+   "text": "checker word of EXFAT-INV-SET-002: fix-no-loss",
+   "reason": "the driver does not show the file before the repair either, so the view loses nothing; the record's word is about the entries that fsck.exfat deletes"
+  }
+ ]
+}

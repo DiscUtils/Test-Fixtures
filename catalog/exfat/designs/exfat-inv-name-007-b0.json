@@ -1,0 +1,117 @@
+{
+ "slug": "exfat-inv-name-007-b0",
+ "purpose": "No two File sets of one directory have names that are equal after up-casing with the volume's up-case table: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "File Name entry 1 of path /b.bin",
+    "FileName@2",
+    "u\"a\"",
+    "Stream Extension entry of path /b.bin",
+    "NameHash@4",
+    "u16le 44210",
+    "--sums",
+    "set of path /b.bin"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-NAME-007"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-NAME-007": "Keys entries by name, up-cased or not, and fails on the duplicate or silently loses one file. Right: as Linux reads: both sets are listed (8192 bytes of A and C, and 4096 of B); a lookup returns one of them (the first match from the directory's cursor), so a reader must list both and keep both. The specification forbids the duplicate (7.7). fsck.exfat renames the later exact duplicate to FILE0000000.CHK; a case-only difference it leaves."
+ },
+ "content": {
+  "/b.bin": null
+ },
+ "accepted": [
+  {
+   "text": "\"/a.bin~7\"",
+   "reason": "the view has both sets under the one name that they share; the tally marks the second by its entry"
+  }
+ ]
+}

@@ -1,0 +1,134 @@
+{
+ "slug": "exfat-bitmap-moved",
+ "purpose": "the allocation bitmap lies at cluster 100, and a file in cluster 2",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "CORPUS",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "allocation bitmap entry of the root",
+    "FirstCluster@20",
+    "u32le 100",
+    "FAT entry of cluster 100 in FAT 0",
+    "next@0",
+    "u32le 4294967295",
+    "FAT entry of cluster 2 in FAT 0",
+    "next@0",
+    "u32le 0",
+    "cluster 100",
+    "bitmap bits of clusters 2..9@0",
+    "0e",
+    "cluster 100",
+    "bitmap bytes 1..11@1",
+    "00 x 11",
+    "cluster 100",
+    "bitmap bits of clusters 98..105@12",
+    "04",
+    "cluster 100",
+    "bitmap bytes 13..@13",
+    "00 x 4083"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-BITMAP-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/first.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/first.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "8192:8192"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-BITMAP-006": "Assumes the bitmap at cluster 2 and shows a wrong free count. Spec 7.1.3 allows any cluster; Linux and fsck.exfat follow FirstCluster. mkfs.exfat (also with --pack-bitmap) puts it at cluster 2; defrag.exfat moves the root to cluster 2 and the bitmap behind it (cluster 3 on a fresh volume with a one-cluster root), read from the code, not run."
+ }
+}

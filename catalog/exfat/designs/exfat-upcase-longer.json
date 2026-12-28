@@ -1,0 +1,135 @@
+{
+ "slug": "exfat-upcase-longer",
+ "purpose": "words behind the one that completes the up-case table",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "UPC",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/\u00a2.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/\u00a2.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/\uff41.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/\uff41.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "up-case table",
+    "stored word for index 00A1h: 00A1h to 00A2h@322",
+    "a200",
+    "up-case table",
+    "two words past the completing word@5836",
+    "41004200",
+    "up-case entry of the root",
+    "DataLength@24",
+    "d016000000000000",
+    "--sums",
+    "up-case"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-UPCASE-004"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-UPCASE-004": "Stops checksumming where the 65536th mapping is reached (as Linux does) or indexes past 65536 entries, so the valid table is rejected or an out-of-range error is raised and names do not open by the volume's mappings. exfat-spec section 7.2.2: TableChecksum covers the table that DataLength describes. Right: the table loads and \u00a1.txt opens \u00a2.txt."
+ }
+}

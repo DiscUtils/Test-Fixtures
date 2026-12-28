@@ -1,0 +1,21 @@
+break	wrong	right
+INV-BOOT-006-b0	Trusts ClusterCount and shows a size and a free count larger than the volume, or reads clusters behind its end.	refused: a boot-sector field with a forbidden value, in both regions.
+INV-BOOT-006-b1	Tests the count in unsigned arithmetic, so VolumeLength - ClusterHeapOffset wraps to a huge room when the heap starts past the end, and lists the files.	refused: a boot-sector field with a forbidden value, in both regions.
+INV-BOOT-008-b0	Does not test FatOffset against the 24 sectors of the boot regions and lists the files through a FAT that lies in the backup boot region.	refused: the regions overlap (3.1.5).
+INV-BOOT-008-b1	Does not test the end of the FAT against the start of the cluster heap and lists the files of a volume whose regions overlap.	refused: the FAT ends inside the cluster heap (3.1.6, 3.1.8).
+INV-CHAIN-005-b0	Rejects 0, 1 and FFFFFFF7h and above only, follows the link past the last cluster and returns 4096 bytes of 5Ah from behind the volume as the second half of /a.bin.	a read of /a.bin that needs its second cluster fails with an error; /b.bin reads 4096 bytes of B.
+INV-CHAIN-005-b1	Takes the invalid link as the end of the root and lists x and f01..f40 with no error, dropping the files of the second cluster.	refused, as Linux reads; a program that lists the good part and reports the damage does not make the mistake.
+INV-DIR-003-b0	Rounds the length down to whole clusters and misses the files in the last cluster, or refuses /d.	all of f01..f87 are listed.
+INV-DIR-003-b1	Walks from FirstCluster to the 00h entry without looking at DataLength, or reads the first cluster before testing the length, and lists first.txt in /d; or computes the last cluster as count - 1 and fails.	/d and /e both list empty, with no error.
+INV-FILE-001-b0	Takes ValidDataLength as the readable length and returns 8192 bytes of /b.bin, 4096 B and then another file's 4096 C.	/a.bin is 4096 bytes of A then 4096 of C, /b.bin 4096 of B.
+INV-FILE-001-b1	Compares the two lengths as signed numbers, so the huge value passes as not above DataLength and is used as a length.	reading /a.bin fails with an error; /b.bin is 4096 bytes of B.
+INV-NAME-005-b0	Takes the slash in the name for a path separator, joins it into a path and reads or writes in a folder that does not exist, or outside the folder.	as Linux reads: the listing of the root ends with an error at that entry; /b.bin opens by its name.
+INV-NAME-005-b1	Takes the backslash for a path separator, or refuses the name for its character, and loses the file.	a\bin lists and opens as one name with its 8192 bytes.
+INV-REGION-001-b0	Skips the boot checksum, follows the changed root cluster and lists an empty root.	the files, by the geometry of the backup region: /a.bin is 4096 bytes of A then 4096 of C, /b.bin 4096 of B.
+INV-REGION-001-b1	Needs a readable main boot sector for the file system name and the sector size before it looks for the backup, or looks for the backup only at byte 6144 (12 sectors of 512 bytes), and says that there is no exFAT volume.	the files, by the backup region, which lies at sector 12 of 4096-byte sectors.
+INV-SET-003-b0	Skips SecondaryCount entries blindly and swallows /b.bin, while /c.bin stays.	/a.bin is left out, /b.bin reads 4096 bytes of B and /c.bin is listed.
+INV-SET-003-b1	Takes the set as a slice of the directory's bytes and runs past the buffer, so it crashes or fails the listing and loses the 41 sound files of /d.	sixteen-chars-02 is left out, the other 41 files of /d are listed, and /e lists g1, g2 and g3.
+INV-TIME-002-b0	Builds a strict date from 30 February, so that an exception fails the whole listing or the file's stat.	/a.bin lists and reads, created 2001-03-02 12:00:00 UTC as Linux shows it.
+INV-TIME-002-b1	Takes month 0 as an index into a table of months, or fails on it, and so loses every file that FatFs wrote.	/a.bin lists and reads, accessed 1979-11-30 00:00:00 UTC as Linux shows it.
+INV-BITMAP-004-b0	Treats the clear bit of a file's cluster as unallocated and returns zeros or an error in place of the second half of /a.bin.	/a.bin is 4096 bytes of A then 4096 of C, and /b.bin 4096 of B.
+INV-BITMAP-004-b1	Tests the bit of the root directory's cluster before it reads the directory, and refuses the volume or lists nothing.	The volume opens, /a.bin and /b.bin are listed and read.

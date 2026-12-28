@@ -1,0 +1,120 @@
+{
+ "slug": "exfat-inv-set-010-b0",
+ "purpose": "FirstCluster of a Vendor Allocation entry with a non-zero DataLength lies in the cluster heap (2 to ClusterCount + 1): broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "File entry of path /b.bin",
+    "SecondaryCount@1",
+    "u8 3",
+    "directory entry 10 of the directory of path /",
+    "EntryType@0",
+    "u8 0xE1",
+    "directory entry 10 of the directory of path /",
+    "GeneralSecondaryFlags@1",
+    "u8 0x03",
+    "directory entry 10 of the directory of path /",
+    "VendorGuid@2",
+    "112233445566778899aabbccddeeff10",
+    "directory entry 10 of the directory of path /",
+    "FirstCluster@20",
+    "u32le 100000",
+    "directory entry 10 of the directory of path /",
+    "DataLength@24",
+    "u64le 4096",
+    "--sums",
+    "set of path /b.bin"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-SET-010"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-SET-010": "Follows the vendor allocation while reading the set and fails the whole file, or takes its clusters as sound and reports a wrong used map. Right: as Linux reads: /a.bin and /b.bin whole; reading never looks at a vendor allocation. fsck.exfat sets FirstCluster and DataLength of the vendor entry to 0, clears NoFatChain and keeps the file, exit 1. Linux frees benign secondary clusters when the file is deleted (fs/exfat/dir.c exfat_free_benign_secondary_clusters); what that does with cluster 100000 is unobserved. The same rule holds for FirstCluster 0 with a DataLength."
+ }
+}

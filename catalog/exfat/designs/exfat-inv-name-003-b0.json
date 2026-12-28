@@ -1,0 +1,114 @@
+{
+ "slug": "exfat-inv-name-003-b0",
+ "purpose": "A File set holds at least NameLength / 15, rounded up, File Name entries directly after its Stream Extension: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "File Name entry 1 of path /a.bin",
+    "FileName@2",
+    "u\"abcdefghijk.bin\"",
+    "Stream Extension entry of path /a.bin",
+    "NameLength@3",
+    "u8 16",
+    "Stream Extension entry of path /a.bin",
+    "NameHash@4",
+    "u16le 55745",
+    "--sums",
+    "set of path /a.bin"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-NAME-003"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-NAME-003": "Reads NameLength characters into the following entries or past the set and returns garbage or fails. Right: as Linux reads: the listing shows abcdefghijk.bin (15 characters), opening it fails (the stored length differs), /b.bin reads as 4096 B. A careless reader returns 16 characters, the last taken from /b.bin's File entry. fsck.exfat sets NameLength to 15; the content is then 4096 A and 4096 C under the stored name. The checker word compares with a name the edit itself stored; Phase 2 to confirm."
+ },
+ "content": {
+  "/a.bin": null
+ }
+}

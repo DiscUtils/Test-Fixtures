@@ -1,0 +1,105 @@
+{
+ "slug": "exfat-inv-set-009-b0",
+ "purpose": "AllocationPossible (bit 0 of GeneralSecondaryFlags) is set in every Stream Extension: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "Stream Extension entry of path /a.bin",
+    "GeneralSecondaryFlags@1",
+    "u8 0x00",
+    "--sums",
+    "set of path /a.bin"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-SET-009"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-SET-009": " Right: as Linux reads: /a.bin whole, 4096 bytes of A then 4096 of C. The specification has one valid value for the bit in a Stream Extension (7.6.2.1). A reader that honours the clear bit returns an empty file. Linux never tests it and fsck.exfat reads bit 1 only. 02h would also break the rule that NoFatChain is 0 where AllocationPossible is 0, so it is not used."
+ }
+}

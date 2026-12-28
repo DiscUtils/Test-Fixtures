@@ -1,0 +1,88 @@
+{
+ "slug": "exfat-inv-chain-004-b0",
+ "purpose": "The FAT chain of a directory, the root included, never leads back to a cluster it has already passed: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "CORPUS",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--size",
+    "1"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "names",
+    "$MOUNT",
+    "1",
+    "60",
+    "f%02d"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "directory entry 127 of the directory of path /",
+    "EntryType@0",
+    "u8 0x05",
+    "FAT entry of cluster 5 in FAT 0",
+    "FatEntry[5]@0",
+    "u32le 5"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-CHAIN-004"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-CHAIN-004": "Walks a directory's chain until an end mark; the looping cluster has no 00h, so it lists x and f01..f40 again and again, hangs or runs out of memory. Right: as Linux reads (rules.md section 7), the mount is refused ('The cluster chain has a loop'). fsck.exfat cuts the root at cluster 5, so f42..f60 in cluster 7 are lost (f41 is already deleted by the break's own 05h). relan stops the root walk after ClusterCount clusters and fails (source, not run). A folder whose chain loops behind its DataLength lists whole in Linux, since the walk is bounded by DataLength and stops at the 00h entry (run)."
+ }
+}

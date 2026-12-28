@@ -1,0 +1,135 @@
+{
+ "slug": "exfat-cluster-32m",
+ "purpose": "the largest cluster size, and a folder of 256 MB",
+ "seed": "exfat",
+ "configuration": {
+  "size": "512M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "32M",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "names",
+    "$MOUNT/d",
+    "1",
+    "3",
+    "f%d"
+   ],
+   "case": [
+    "EXFAT-BOOT-002"
+   ]
+  },
+  {
+   "argv": [
+    "fallocate",
+    "-l",
+    "234881024",
+    "$MOUNT/hold"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/small.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small.bin",
+    "--size",
+    "1000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/two.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/two.bin",
+    "--ranges",
+    "0:4096,33554432:4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/hold"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "Stream Extension entry of path /d",
+    "ValidDataLength@8",
+    "u64le 268435456",
+    "Stream Extension entry of path /d",
+    "DataLength@24",
+    "u64le 268435456",
+    "allocation bitmap",
+    "bits of clusters 2 to 15@0",
+    "FF 3F",
+    "--sums",
+    "set of path /d"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-DIR-009"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-BOOT-002": "A reader caps the cluster size at a FAT habit such as 64 KiB, or overflows a narrow byte-offset type, and refuses the volume or returns wrong bytes. 25 is the largest BytesPerSectorShift + SectorsPerClusterShift; Linux, fsck.exfat and relan's libexfat accept it.",
+  "EXFAT-DIR-009": "Rejects a directory whose DataLength reaches 256 MB (>= instead of >, or a smaller built-in cap) and returns an error or an empty listing instead of the files. The specification (7.6.7, 9.5) allows exactly 256 MB. Linux does not refuse a directory by size at read time; its 8388608-entry check applies only to growth. fsck.exfat accepts a really allocated directory of this size (trace fsck.exfat-set, directory size). The NoFatChain run and its bitmap bits are also met in EXFAT-CHAIN-003."
+ }
+}

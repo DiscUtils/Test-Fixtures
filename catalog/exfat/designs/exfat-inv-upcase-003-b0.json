@@ -1,0 +1,108 @@
+{
+ "slug": "exfat-inv-upcase-003-b0",
+ "purpose": "No identity run of a compressed up-case table goes past character FFFFh: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "up-case table",
+    "count word of the last FFFFh run (index 2D26h)@5452",
+    "u16le 0xFFFF",
+    "up-case entry of the root",
+    "DataLength@24",
+    "u64le 5454",
+    "--sums",
+    "up-case"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-UPCASE-003"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-UPCASE-003": "Expands the run past its 65536-entry table and crashes or fails the open. Right: as Linux reads: the expansion stops at FFFFh and the files read: /a.bin is 4096 bytes of A then 4096 of C, /b.bin 4096 of B. DataLength is cut to the last word Linux consumes, since its checksum covers consumed bytes only; with 5836 it would take its built-in table (EXFAT-UPCASE-004). fsck.exfat lets a run past FFFFh end, exit 0. relan's run handling was not traced past the table end. The stub's other variant, a final FFFFh with no count, is not used: Linux takes the next word in the sector as the count, and at index FFFFh it is the literal mapping of EXFAT-UPCASE-002."
+ }
+}

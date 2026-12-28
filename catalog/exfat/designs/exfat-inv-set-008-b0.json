@@ -1,0 +1,133 @@
+{
+ "slug": "exfat-inv-set-008-b0",
+ "purpose": "No benign secondary entry stands before the Stream Extension or before or between the File Name entries of a set: benign secondaries follow the last File Name entry: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "File entry of path /b.bin",
+    "SecondaryCount@1",
+    "u8 3",
+    "directory entry 9 of the directory of path /",
+    "EntryType@0",
+    "u8 0xE0",
+    "directory entry 9 of the directory of path /",
+    "GeneralSecondaryFlags@1",
+    "u8 0x00",
+    "directory entry 9 of the directory of path /",
+    "VendorGuid@2",
+    "112233445566778899aabbccddeeff10",
+    "directory entry 9 of the directory of path /",
+    "VendorDefined@18",
+    "56 x 14",
+    "directory entry 10 of the directory of path /",
+    "File Name entry@0",
+    "c10062002e00620069006e000000000000000000000000000000000000000000",
+    "--sums",
+    "set of path /b.bin"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-SET-008"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-SET-008": "Takes entry 2 onward as name entries by position and returns a name made of vendor bytes, or cut at the gap. Right: as Linux reads: /b.bin is not there, /a.bin reads 4096 bytes of A then 4096 of C. fsck.exfat deletes entries 7..9 and then the leftover name entry, exit 1. A benign entry between two File Name entries of a long name breaks the same rule; there fsck.exfat cuts the name and keeps the file (trace). This break also breaks EXFAT-INV-NAME-003: a benign entry before the only File Name entry leaves no name entry directly after the Stream Extension."
+ },
+ "content": {
+  "/b.bin": null
+ },
+ "accepted": [
+  {
+   "text": "reader word of EXFAT-INV-SET-008: reads-as-valid",
+   "reason": "the driver leaves the object out without an error, so what it lists reads; the record's word is about opening the object by its name"
+  },
+  {
+   "text": "checker word of EXFAT-INV-SET-008: fix-no-loss",
+   "reason": "the driver does not show the file before the repair either, so the view loses nothing; the record's word is about the entries that fsck.exfat deletes"
+  }
+ ]
+}

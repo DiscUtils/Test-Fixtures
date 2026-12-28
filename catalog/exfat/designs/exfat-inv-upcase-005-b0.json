@@ -1,0 +1,111 @@
+{
+ "slug": "exfat-inv-upcase-005-b0",
+ "purpose": "DataLength of the Up-case Table entry is not zero: broken",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "up-case entry of the root",
+    "DataLength@24",
+    "u64le 0",
+    "--sums",
+    "up-case"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-INV-UPCASE-005"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-INV-UPCASE-005": "Divides by or allocates zero bytes and fails, or refuses the volume; or is left with no table to fold with and does not find /a.bin as A.BIN. Right: as Linux reads: it reports 'bad upcase table size', takes its built-in table, mounts read-only (default errors=remount-ro) and reads the files: /a.bin is 4096 bytes of A then 4096 of C, also opened as A.BIN (a to z are mandatory mappings, 7.2.5), and /b.bin 4096 of B (look-up run 2026-12-28). fsck.exfat finds the byte-exact table at cluster 3 and rewrites the entry, exit 1. relan refuses with -EIO. The empty table also maps no character (EXFAT-INV-UPCASE-002) and holds none of the mandatory first 128 mappings (EXFAT-INV-UPCASE-004); 0 is even, at most 131072 and within the chain, so EXFAT-INV-UPCASE-009 holds."
+ },
+ "accepted": [
+  {
+   "text": "reader word of EXFAT-INV-UPCASE-005: warn-continue",
+   "reason": "the view is mounted read-only, so the driver's change of a read-write mount to read-only does not show"
+  }
+ ]
+}
