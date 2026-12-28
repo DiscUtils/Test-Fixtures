@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-rock-xa",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-rock-xa-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "f5da71630d2195b0b5f0808e0d309f1587fc1f998b0a432b0317928e280ab3fc",
+      "published": {
+        "path": "iso9660-1/iso9660-rock-xa-img0.vhdx.zst",
+        "bytes": 1809,
+        "sha256": "80f31eea3591ff3e1a2aff69d56a5665b2d2f54f4d57789733cf3ebd64c93148"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-rock-xa.view.jsonl",
+      "bytes": 3165,
+      "sha256": "30e7aa1405ef3964a28d12aa2e0fa30cdc8766e89f310477648084d6fc6697e2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-rock-xa.view.jsonl.zst",
+        "bytes": 756,
+        "sha256": "67be170cd5822e36103bb149dfa2221e78468d8be5052769c5b1de8b33f6ab23"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-rock-xa.dump.txt",
+      "bytes": 2496,
+      "sha256": "eab3817939c0bd0ffc217d1513ff46c8068cbc3f8e576db5ec86664506589baf",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-rock-xa.dump.txt.zst",
+        "bytes": 873,
+        "sha256": "c3fce90c9915d6cc80c7a4ac41e1d24ac85d0aa42881bcb9f96949cc76ae7ae5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-rock-xa.tally.json",
+      "bytes": 7799,
+      "sha256": "72756d1bc822fa9c492837ed3fd7c7e3116f4e7fa3c1f35c788720cf86220d4e",
+      "published": {
+        "path": "iso9660-1/iso9660-rock-xa.tally.json.zst",
+        "bytes": 1281,
+        "sha256": "5d7c907f0bf163a51bd0414bf876697cb271e6a364f38c7b24171215a625f755"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-SUSP-002",
+        "volume": true,
+        "holds": "iso9660:susp.skip=14",
+        "result": "reads-as-valid",
+        "mistake": "Parses the XA bytes as entries and shows plain names and attributes. The stub said 'except the root's .', but the writer starts the root's '.' with the XA record too, so SP sits at offset 14 there (schilytools:mkisofs/rock.c gen_xa before SP); scenario corrected. Linux finds it by parsing the root's '.' a second time 14 bytes in. NetBSD retries at offset 15, libarchive and libisofs look at offset 0 only, so those readers show no Rock Ridge (traces/others.md). Second mistake: applies LEN_SKP to continuation areas too and cuts or garbles the name. The file's record holds the XA record, RR, the first NM piece (CONTINUE) and CE; its continuation area begins at its first byte with the second NM p",
+        "proven": true
+      }
+    ]
+  }
+}

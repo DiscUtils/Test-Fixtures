@@ -1,0 +1,132 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-dir-002",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-dir-002-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "f25adc37ec7714f3f455c70b4b54c123aac2b2638330c2bf5c660c46dc76a84b",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-002-img0.vhdx.zst",
+        "bytes": 1147,
+        "sha256": "dddb9fdcf6406b43dc9c009a93d5e80e446480ff8523656024c93e766b3c6107"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-dir-002.view.jsonl",
+      "bytes": 994,
+      "sha256": "c896cb1e37264a218abd55d92af6162bd1daa1309fbaa3be76128253ed8f93d4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-002.view.jsonl.zst",
+        "bytes": 485,
+        "sha256": "a1d120cb7f7d45f00b1d4dcd652c70292bccec0cb16bb4cb8520ad5b590e6a7e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-dir-002.dump.txt",
+      "bytes": 2690,
+      "sha256": "8162c23f1d68d318d1f83e435c6893cf6f33bb6b591831bc90a8a62881e2d7df",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-002.dump.txt.zst",
+        "bytes": 595,
+        "sha256": "b3ba96e548e35df2ae51103f991d7ab96cd34e282571da1539b5b5aa8c1235b5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-dir-002.tally.json",
+      "bytes": 1638,
+      "sha256": "ba9ff2dbd507e7436a16180c15db82939ffad7b9a5b8529b1cb2a14149e6ad3d",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-002.tally.json.zst",
+        "bytes": 652,
+        "sha256": "783db2f60bf966c4d36348e77917cb21586e4c96baf2a3ff5bb64d97cb425445"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-DIR-002",
+        "paths": [
+          "/"
+        ],
+        "edit": "put directory record of path /A.TXT in the plain tree 0 1 14",
+        "result": "error-on-access",
+        "mistake": "Advances by the short length and parses the middle of a record, or loops. The right answer is an error for this directory, because the next record cannot be located; the rest of the disc still reads. Linux: error-on-access ('Corrupted directory entry', EIO on readdir, not found on lookup). Linux's own bound is 33, not 34. libarchive fails with 'Invalid length of directory record'. LEN_FI 7 now exceeds LEN_DR - 33, hence the also_breaks entry.",
+        "proven": true
+      }
+    ]
+  }
+}

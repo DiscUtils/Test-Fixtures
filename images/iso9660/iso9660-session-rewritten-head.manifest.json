@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-session-rewritten-head",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-session-rewritten-head-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "c62bca5bc3fd7e59d68433ba219e89fe258251df367bc358338b5284e57c1bc5",
+      "published": {
+        "path": "iso9660-1/iso9660-session-rewritten-head-img0.vhdx.zst",
+        "bytes": 2177,
+        "sha256": "0f5ebfce4f473b4a80cd8fbc078ab1f59f7e6caf2ffc636415bccb355f1612f0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-session-rewritten-head.view.jsonl",
+      "bytes": 2981,
+      "sha256": "1aadfc1ae54a15a4c87763b713fe97f9ab130dd98ea249633f1732aa47236756",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-session-rewritten-head.view.jsonl.zst",
+        "bytes": 801,
+        "sha256": "effd984062ff1e3321e1046761536dd0fd70bd957daa8d15d0b69873d42986bc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-session-rewritten-head.dump.txt",
+      "bytes": 2562,
+      "sha256": "4b16d4e9147cf2a91e042e8790194a54bd29d2108b69d58498eb87728c6235df",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-session-rewritten-head.dump.txt.zst",
+        "bytes": 820,
+        "sha256": "e5110374d03c470b4240a72fedd091e4d9e3ddcf09b52c573c2690b61ddcc403"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-session-rewritten-head.tally.json",
+      "bytes": 6875,
+      "sha256": "97fb82d95760297844199a264160abdde118a6a9248626cfd0334fc9a8e29ba3",
+      "published": {
+        "path": "iso9660-1/iso9660-session-rewritten-head.tally.json.zst",
+        "bytes": 1161,
+        "sha256": "3082d0435a0c30205d0a0d9ecd62f937b134acb6ca57040cb24ae99d9c8ea027"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-SESSION-002",
+        "volume": true,
+        "holds": "iso9660:ses.count=1 & iso9660:ses.stale~32",
+        "result": "reads-as-valid",
+        "mistake": "Takes the older descriptor set found by scanning (sector 48), expects the root near the start, or adds a session start to the addresses of the head: gone.txt listed and same.txt 3000 bytes of A, or wrong bytes. The first session of a fresh native image starts at block 32 with a copy of its descriptors at 16 (traces/xorriso.md base: xorriso default, native variant). Linux reads sector 16 and shows the latest listing.",
+        "proven": true
+      }
+    ]
+  }
+}

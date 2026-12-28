@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-zisofs-002-b4",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-zisofs-002-b4-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "432cedfec4fd3ee5f6b8d557a1a89b07c14710cf4927d35acae5ffb9394f99bd",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-zisofs-002-b4-img0.vhdx.zst",
+        "bytes": 4489,
+        "sha256": "817614ce5f4f0b830d4b742f8aec92872bf985f64034bfc9a236c086ae47ae5b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-zisofs-002-b4.view.jsonl",
+      "bytes": 1531,
+      "sha256": "aa7599901e0bbc1aee822963bdbe5cb1333694d2002a9d8f38fae0b67b044498",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-zisofs-002-b4.view.jsonl.zst",
+        "bytes": 614,
+        "sha256": "4d4b0783b73db386f0c965e3d033b2e38ecab56fd80f30d6c4942b89a16aea35"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-zisofs-002-b4.dump.txt",
+      "bytes": 2347,
+      "sha256": "dbc556eb91c7fbb49ac5a20914bf295369d3318ef99b4cd6c30100d1a0f65a9e",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-zisofs-002-b4.dump.txt.zst",
+        "bytes": 792,
+        "sha256": "c39f428dafc628d9b7a20460a7d807d79bc8ea08c5d8ed79703885ec17e3820d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-zisofs-002-b4.tally.json",
+      "bytes": 4575,
+      "sha256": "bec149f8c90fb589712274fcd73c9e0d989f9a2047a7652c9637fe75d498a1ec",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-zisofs-002-b4.tally.json.zst",
+        "bytes": 1213,
+        "sha256": "e3e28d8115dcbaa4ef34aad6b6ff15a410324dde197f0264a81faf0cdbc9a72e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-INV-ZISOFS-002",
+        "path": "/big.txt",
+        "field": "content",
+        "value": null
+      },
+      {
+        "case": "ISO9660-INV-ZISOFS-002",
+        "path": "/big.txt",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-ZISOFS-002",
+        "paths": [
+          "/big.txt"
+        ],
+        "edit": "put system use entry ZF of path /big.txt 8 8 both32 50000",
+        "result": "error-on-access",
+        "mistake": "Decompresses by one of the two without a check and returns wrong bytes or a wrong size with no error: by the header, element 1 gives 50000 bytes and element 2 takes the pointers from offset 20, so the output starts with the second block; by ZF, element 4 gives 50000 bytes; by the big-endian half, element 5 gives 50000 bytes. The right answer: a strict reader reports the disagreement; a lenient one reads on with what the writer was given, big.txt of 100000 bytes, T(100000), in every element. In element 4 the damaged value is ZF's, the one the listing takes, so a lenient reader that trusts ZF shows the first 50000 bytes; no document says which wins. Linux differs: never reads the file header,",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-interleave-002",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-interleave-002-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a332719b1822338993a5787709d197bf12d06b20627a3138d7c725e19dee7b27",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-interleave-002-img0.vhdx.zst",
+        "bytes": 1388,
+        "sha256": "3f0eb722c2412efe4b01698309c26ee803389af55d9657f67ec2d80793bd3113"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-interleave-002.view.jsonl",
+      "bytes": 2827,
+      "sha256": "d4b18dbcaea29679a484c03df794a998a7cbde3eddb83dbace17eb4b2eb823bb",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-interleave-002.view.jsonl.zst",
+        "bytes": 738,
+        "sha256": "858caf5dbe0dc105c75cea987f912809886df100fbc57c82661754b5f168e7d8"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-interleave-002.dump.txt",
+      "bytes": 2718,
+      "sha256": "1c6ebd2ed8e3bc33e0d3874926cbd1644559119e8b3a4cea0096e3dc306eb1e5",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-interleave-002.dump.txt.zst",
+        "bytes": 596,
+        "sha256": "a741f7f3d2936dc0c667e2110e8a5c3dc3588b7a1be3956d60a918f0a22729fc"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-interleave-002.tally.json",
+      "bytes": 4375,
+      "sha256": "6fa040d1f324cd3c5f5aba1409aee9015ff76e3821bc416a2f6686256a483254",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-interleave-002.tally.json.zst",
+        "bytes": 882,
+        "sha256": "a962038fcd959f8e0d5c56a9a84da3660cc6818e6f05792579345b4d3c2ab1ff"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-INV-INTERLEAVE-002",
+        "path": "/A.DAT",
+        "field": "size",
+        "value": 4096
+      },
+      {
+        "case": "ISO9660-INV-INTERLEAVE-002",
+        "path": "/A.DAT",
+        "field": "content",
+        "value": null
+      },
+      {
+        "case": "ISO9660-INV-INTERLEAVE-002",
+        "path": "/A.DAT",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-INTERLEAVE-002",
+        "paths": [
+          "/A.DAT"
+        ],
+        "edit": "put directory record of path /A.DAT in the plain tree 26 1 01 + put directory record of path /A.DAT in the plain tree 27 1 c8 + put directory record of path /A.DAT in the plain tree 10 8 both32 4096",
+        "result": "error-on-access",
+        "mistake": "Bounds-checks location plus data length only, accepts the record, then reads past the volume or the image and returns zeros, short data or unrelated bytes. The second unit lies outside the volume, so reading A.DAT is an error for that file for a strict and a lenient reader alike (its first 2048 bytes are the recorded 'A'); B.DAT and C.DAT read whole. Linux differs: warn-continue; the nonzero gap size makes it log \"Interleaved files not (yet) supported\" and list A.DAT with size 0 (linux:fs/isofs/inode.c:1376). libarchive and NetBSD ignore both fields and return 4096 contiguous bytes, the second half from the padding; libisofs rejects any interleaved record as unsupported. Excepted: the valid",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

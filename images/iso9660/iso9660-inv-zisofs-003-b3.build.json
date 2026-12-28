@@ -1,0 +1,177 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "iso9660-inv-zisofs-003-b3",
+  "catalog": "iso9660",
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02 (git sha256:b1455)",
+      "role": "format-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21 (git e835e64f0d84)",
+      "role": "format-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12 (git 68acf70c1fb6)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T22:01:50.251Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$WORK/source"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T22:01:50.253Z"
+    },
+    {
+      "timestamp": "2026-12-28T22:01:50.321Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/source/big.txt",
+        "--seed",
+        "iso9660",
+        "--identity",
+        "/big.txt",
+        "--size",
+        "131072",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T22:01:50.361Z",
+      "cases_introduced": [
+        "ISO9660-INV-ZISOFS-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T22:01:50.438Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/source/next.txt",
+        "--seed",
+        "iso9660",
+        "--identity",
+        "/next.txt",
+        "--size",
+        "32768",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T22:01:50.474Z",
+      "cases_introduced": [
+        "ISO9660-INV-ZISOFS-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T22:01:50.545Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-iso9660/scripts/ops.py",
+        "times",
+        "$WORK/source",
+        "992606400",
+        "2000000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T22:01:50.616Z",
+      "cases_introduced": [
+        "ISO9660-INV-ZISOFS-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T22:01:50.714Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "xorriso",
+        "-no_rc",
+        "-outdev",
+        "stdio:$WORK/iso9660-inv-zisofs-003-b3-img0.dd",
+        "-rockridge",
+        "on",
+        "-zisofs",
+        "level=9:block_size=32k",
+        "-map",
+        "$WORK/source",
+        "/",
+        "-set_filter_r",
+        "--zisofs",
+        "/",
+        "--",
+        "-commit"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T22:01:50.824Z"
+    },
+    {
+      "timestamp": "2026-12-28T22:01:50.878Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T22:02:11.729Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: ed7c1167dc49b21ac1960531ae10e4164d05b3e4125e8b8a9c97cc33016d412c, content seed iso9660: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T22:02:11.829Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-iso9660/scripts/isoedit.py",
+        "$WORK/iso9660-inv-zisofs-003-b3-img0.dd",
+        "put",
+        "zisofs block pointers of path /big.txt",
+        "12",
+        "4",
+        "le32 (start of stored block 0 of /next.txt, from the start of the extent of path /big.txt)",
+        "+",
+        "put",
+        "zisofs block pointers of path /big.txt",
+        "16",
+        "4",
+        "le32 (end of stored block 0 of /next.txt, from the start of the extent of path /big.txt)"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T22:02:11.897Z",
+      "cases_introduced": [
+        "ISO9660-INV-ZISOFS-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T22:02:11.983Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-iso9660/scripts/isoedit.py $WORK/iso9660-inv-zisofs-003-b3-img0.dd put zisofs block pointers of path /big.txt 12 4 le32 (start of stored block 0 of /next.txt, from the start of the extent of path /big.txt) + put zisofs block pointers of path /big.txt 16 4 le32 (end of stored block 0 of /next.txt, from the start of the extent of path /big.txt)",
+      "cases_introduced": [
+        "ISO9660-INV-ZISOFS-003"
+      ]
+    }
+  ],
+  "design": "935e2b3c52c1bc4c6941b4edadc67177d2c8dd616794040ee77d12f2469476d3"
+}

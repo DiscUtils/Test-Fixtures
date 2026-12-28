@@ -1,0 +1,136 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-vd-008",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-vd-008-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "0c85f849822d07bab8796254911d3bb5854c0604f75bdac90a9e32c10f3049a5",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-008-img0.vhdx.zst",
+        "bytes": 1300,
+        "sha256": "73929a7fb94db8094bfbbd6358d390072154d8e4e386e86bdd3ac1e7f303f186"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-vd-008.view.jsonl",
+      "bytes": 2734,
+      "sha256": "e9c3b3c5dc8e87ccf84d77b03d474da0184cc91df3abd3b1beeff4361e201305",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-008.view.jsonl.zst",
+        "bytes": 709,
+        "sha256": "7b6dea48f10eb40da061548d66021a91cbb25ec7c06c9ea131be59d6f6a8bd3c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-vd-008.dump.txt",
+      "bytes": 2496,
+      "sha256": "9819cfbfefed7eaa038088043deefe2467735956c334ea20c2dd4e1fef76c340",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-008.dump.txt.zst",
+        "bytes": 865,
+        "sha256": "a334a09bb808a49efd5b1baa02531f9e22369f02e3f594d54c3c04762a41796f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-vd-008.tally.json",
+      "bytes": 4401,
+      "sha256": "312802b9bc121c1624ecab420f1d9a944bb04a24af054a528cfd9120571ec5a4",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-008.tally.json.zst",
+        "bytes": 965,
+        "sha256": "825fc4174848f93f69b8367cbd7327387c984509df0f967a9fddc9ee3a67cbaf"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-VD-008",
+        "paths": [
+          "/HELLO.TXT",
+          "/SUB",
+          "/SUB/A.TXT"
+        ],
+        "edit": "put primary descriptor 80 8 both32 24",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Cuts files off or drops them, returns short data or zeros as contents without error, or reads past the end of the image. ecma-119 9.4.9 (the number of blocks in which the volume space is recorded). A strict reader reports the extent or the size that does not fit; a lenient one reads every recorded byte present in the image and lists the root as the base: HELLO.TXT ('hello\\n'), SUB holding A.TXT ('a\\n'). A careless reader clips at the size and drops SUB or gives short files (element 0), or seeks to the claimed end (element 1). A real truncation also removes data: an extent past the end of the image is then an error for that object only; it is not a field edit and is not built here. Bytes afte",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

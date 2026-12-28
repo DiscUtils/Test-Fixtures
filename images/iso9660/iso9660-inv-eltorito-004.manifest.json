@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-eltorito-004",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-eltorito-004-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "86d2a2b53544360a52a80eb270cca98532b24be48060a7bfb1c6e6d1224cbfb8",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-004-img0.vhdx.zst",
+        "bytes": 1571,
+        "sha256": "a561da6accf99b2e0ad131b3a056986cdb054d084e51c84bb175d0e4c78ff066"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-eltorito-004.view.jsonl",
+      "bytes": 3237,
+      "sha256": "f6cf642489e8b66ae3f140db8637e2acbcac3caa647a90c57d3d9fd1f8da8e56",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-004.view.jsonl.zst",
+        "bytes": 937,
+        "sha256": "882abeaa36bda8a24c54e99c9bfcb9f68f60f72e9e83ab8de25666fcd394f44b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-eltorito-004.dump.txt",
+      "bytes": 3107,
+      "sha256": "8c69448709626ea0da9e8f04b4e99d0c5c2d5cb2892848fc26c4a97cd915313e",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-004.dump.txt.zst",
+        "bytes": 982,
+        "sha256": "5aa18fb9333f7679877f4f3fa8ceb0e064bcb8b5985158eac3b824208cc691af"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-eltorito-004.tally.json",
+      "bytes": 7470,
+      "sha256": "2386870fb4da9d39dd3ac9348c4aa2dd9cd82daaf36ed5121de79727976f83ec",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-004.tally.json.zst",
+        "bytes": 1340,
+        "sha256": "c8dae8ffc446c460298fd07637c3553c2f666e714648c57165cbbda5ff422ea9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-ELTORITO-004",
+        "volume": true,
+        "boot": [
+          0
+        ],
+        "edit": "put boot catalog default entry 6 2 le16 65535",
+        "result": "error-on-access",
+        "mistake": "Returns a short or zero-filled image as if whole, crashes or fails the whole open. el-torito 1.0 figure 3: Load RBA is the start address of the virtual disk; a disk that leaves the image is a place outside the image. The right answer is an error for that boot image; the other entries and the file tree still read (a file record of the same image keeps its own extent). libisofs takes a boot image's size from the next known block, not from the Sector Count (fs_image.c:3681), so it does not see an overlong count. Linux: not-detected (fs/isofs has no boot catalog code; the file tree reads as on the base).",
+        "proven": true
+      }
+    ]
+  }
+}

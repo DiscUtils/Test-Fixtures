@@ -1,0 +1,132 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-vd-009",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-vd-009-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "03e1e91fd5c2af2b73fe96f424729b4552c89cf4d6445f80a9f3495c5db25c4d",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-009-img0.vhdx.zst",
+        "bytes": 1213,
+        "sha256": "3a6539bf621917f70acba00ba42be30c54926895f6899847b466bb956bd8069c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-vd-009.view.jsonl",
+      "bytes": 2735,
+      "sha256": "a159c60fe4254bd46917f70e03c345343c3acb4082414c640dc3f344faf0a599",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-009.view.jsonl.zst",
+        "bytes": 710,
+        "sha256": "bc3bd7d2f54b129f799d31cae22939845c49d7e3a94ce493a1d0bf81af3e2fd2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-vd-009.dump.txt",
+      "bytes": 2643,
+      "sha256": "58e1ebaff04afc087c0781b1cb7391a62b68a581ea0f32864ad298d5867c84c1",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-009.dump.txt.zst",
+        "bytes": 900,
+        "sha256": "ee2df2e6ea932f5b01896bdb6e1eeeedf8f936fe06f6e1f8250a35b1c4025525"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-vd-009.tally.json",
+      "bytes": 4044,
+      "sha256": "3a4e64d5b64ca3cf90211d4993a2fbb349e2a937087f8b7979b3480323f6e12d",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-009.tally.json.zst",
+        "bytes": 906,
+        "sha256": "ba678806af230f50de253c2e80d0ef6fea0a88faa7e7111d6a844232211c346a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "refuses",
+    "linux": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-VD-009",
+        "volume": true,
+        "edit": "put volume descriptor 2 0 2048 copy: the 2048 bytes of sector 17 (the terminator) of the base + put volume descriptor 1 0 2048 copy: the 2048 bytes of sector 16 (the primary descriptor) of the base + put volume descriptor 1 158 8 both32 24",
+        "result": "refuses",
+        "lenient": [],
+        "mistake": "Takes one of the two silently, a later one overwriting an earlier one: another label, size or root listing with no error. ecma-119 7.7.2 a (one primary descriptor, recorded at least once). A strict reader reports the second, different one; a lenient one uses the first, as Linux, libarchive, NetBSD and libisofs do: the volume identifier of the base and the root listing HELLO.TXT ('hello\\n') and SUB holding A.TXT ('a\\n'). A reader where the last one wins shows OTHER (element 0) or a root holding only A.TXT (element 1). Linux differs: not-detected, it ignores later primaries. Identical copies are the case ISO9660-VD-005.",
+        "proven": true
+      }
+    ]
+  }
+}

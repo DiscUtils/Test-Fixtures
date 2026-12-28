@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-dir-017",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-dir-017-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "11dceb7e6971c2f8f5c5dfa547902751f29c59b55bfc5fe027f29a4241c72e16",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-017-img0.vhdx.zst",
+        "bytes": 1485,
+        "sha256": "4ddc82d3c1dcfd218a224cacdca70ee57bd3a74e0668b42665f9595bf13fce07"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-dir-017.view.jsonl",
+      "bytes": 3416,
+      "sha256": "478499ef2fbe8b1ff1db2911af71ab4388182a11fb4ab261ed49d439c2fb3760",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-017.view.jsonl.zst",
+        "bytes": 785,
+        "sha256": "1a79fd088f5a7980b6610dddcf1f68dbf7bf4d5548dd602355e778ecdb7837b2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-dir-017.dump.txt",
+      "bytes": 2690,
+      "sha256": "cbfb4be57dc2a1194e5eee637fe8da73e52fd8610c2a02ef69720a8aafa72ab1",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-017.dump.txt.zst",
+        "bytes": 597,
+        "sha256": "eebd5282447bf807ebea10b3ee7e873123d66ca4a4e50bf40654ba8a15511a1d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-dir-017.tally.json",
+      "bytes": 5154,
+      "sha256": "581b125a2b7c126e372f628d6df6594cae121b5e605b79b35db60e4ba86d5597",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-017.tally.json.zst",
+        "bytes": 995,
+        "sha256": "a48869675231816763f6e945bb3d80ad68109396364b954f226ebf68e546040d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-DIR-017",
+        "paths": [
+          "/HDIR"
+        ],
+        "edit": "put directory record of path /HDIR in the plain tree 27 1 01",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Treats the non-zero field as an unsupported mode and shows HDIR empty, so INNER.TXT is lost, or refuses the whole disc. Applying the interleave itself reads the same bytes on this image, because HDIR is one block, so it gives no wrong listing here. A strict reader reports the fault for HDIR; a lenient one reads the extent as one run and lists HDIR with INNER.TXT, and the rest of the disc as on the base. Linux differs: it reads a directory's inode from the directory's own '.' record (isofs_normalize_block_and_offset), so the edits of HDIR's record in the root (elements 0 and 1) are not-detected: HDIR lists INNER.TXT and nothing is logged. With the gap on the '.' record (element 2) it sets the",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

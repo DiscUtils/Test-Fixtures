@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-rrreloc-006",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-rrreloc-006-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "e13b377b4bf97d5673085b2a1476801864600bd9b3e913879793bcf9ea01a131",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrreloc-006-img0.vhdx.zst",
+        "bytes": 1732,
+        "sha256": "6e5a4a0376c5f79477fc41b9092d333a8a22b646e6c591457f89210e986272bc"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-rrreloc-006.view.jsonl",
+      "bytes": 5334,
+      "sha256": "5a2e4e5b64fa141d397bb81cfff981762d9796549c1b5806d069b449dfa291b1",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrreloc-006.view.jsonl.zst",
+        "bytes": 713,
+        "sha256": "89f13111ba6262a2a95292ad4ff6b657951927e9e7f7dda0dc3c4927b5c7b86e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-rrreloc-006.dump.txt",
+      "bytes": 2950,
+      "sha256": "9fb9058371cfd0003c124ff88cbf93377655a35031e38cc829d7e5603e204e23",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrreloc-006.dump.txt.zst",
+        "bytes": 832,
+        "sha256": "1956cd580c2e22f0ab1d8b719df5567f167a90727a505ef4910ef6a719c5adba"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-rrreloc-006.tally.json",
+      "bytes": 17903,
+      "sha256": "bc38579278c22705b273d9825feba691dfa8803f1b2a0f5c9a99cd8569c127a0",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrreloc-006.tally.json.zst",
+        "bytes": 1630,
+        "sha256": "39aa79cd4e1d393493f63111491d1ee73bfa9b1c83db88d0c749bce3869384a8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-RRRELOC-006",
+        "paths": [
+          "/d1/d2/d3/d4/d5/d6/d7/d8"
+        ],
+        "edit": "put system use entry TF (occurrence 1) of path /d1/d2/d3/d4/d5/d6/d7/d8 in the rock-ridge tree 0 4 434c0c01 + put system use entry TF (occurrence 1) of path /d1/d2/d3/d4/d5/d6/d7/d8 in the rock-ridge tree 4 8 copy: the 8 bytes at offset 2 of the directory record of path /RR_MOVED in the plain tree + put system use entry TF (occurrence 1) of path /d1/d2/d3/d4/d5/d6/d7/d8 in the rock-ridge tree 12 14 50440e0100000000000000000000",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "A reader takes the last (or first) of two CL entries and lists another directory without noticing. The documents do not say which of two entries wins: a lenient reader reports and uses one of them, preferably the one that agrees with the other links (the CL whose target's PL names d7; the PL naming d7), and lists /d1/d2/d3/d4/d5/d6/d7/d8 with FILE.TXT. A first-wins reader lists d8 with the content of rr_moved, without FILE.TXT (element 0), or takes d1 as the original parent of d8 (element 1). Linux differs: not-detected; the last CL wins (linux:fs/isofs/rock.c:522) and PL is not read.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-session-002",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-session-002-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "b68935168f7a2946820cebe331c200d208ce0ebfa1ce94e98dc37f5d8d5322d0",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-session-002-img0.vhdx.zst",
+        "bytes": 2176,
+        "sha256": "133555156912af819b3dbad0fd43de987f089e55ece55769bf50a7a98ce40cee"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-session-002.view.jsonl",
+      "bytes": 2974,
+      "sha256": "ee79778bc2b308adcc7133342ddaa05aa1d0e09ddbd431481685b17cbad6f870",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-session-002.view.jsonl.zst",
+        "bytes": 800,
+        "sha256": "58004e57993a080d1513c7dae2f7c70e0ca969e933e39bab259f76f05ef5424d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-session-002.dump.txt",
+      "bytes": 1347,
+      "sha256": "d154b289e85cbcf7fa38303ffb98bfeeb935c5e8a20c0a5e243a4593d20ccef9",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-session-002.dump.txt.zst",
+        "bytes": 393,
+        "sha256": "381e680a7b6ec2eb16b703ce3b8d67650ba81bba6d2d4338abf00e8a9a31ced4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-session-002.tally.json",
+      "bytes": 7071,
+      "sha256": "cca44cdc0babd5d959e3532ba154c0bcf197c40a1cdd385116ee92cd44cfb856",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-session-002.tally.json.zst",
+        "bytes": 1207,
+        "sha256": "ebbe3642b4956e33e7dbc706ed82bfcbfe07d824f1c95b45233915cf284f62b8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-SESSION-002",
+        "volume": true,
+        "edit": "put sector 48 80 8 both32 0",
+        "result": "reads-as-valid",
+        "mistake": "Steps by zero and reads the same session for ever: a hang. The chain starts at block 32; a session header with size 0 leaves the position at 32, a multiple of the 32-block alignment, while it stays below the image size, so the loop adds the same entry without end (libisoburn: xorriso -indev did not finish within 60 s). The right answer ends in bounded time: the walk stops there, and the disc is listed from the descriptors at sector 16, which are unchanged and name no part of the broken set: keep.txt 5000 bytes K, same.txt 4000 bytes B, new.txt 200 bytes N. The rule stands because a reader loops. Linux differs: not-detected, it does not step through sessions and lists sector 16; with -o sbsec",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

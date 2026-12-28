@@ -1,0 +1,139 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-time-001",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-time-001-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "7857bc1a61e035e05b8a9cb353c9b0590250d65afe8d147be47e8a433104a0e3",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-time-001-img0.vhdx.zst",
+        "bytes": 1086,
+        "sha256": "88648dee0770d2f7d6e6b9ccb109da1ac5ee2f76b4be48f8d181b7adb0d7049c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-time-001.view.jsonl",
+      "bytes": 1634,
+      "sha256": "7913f512dce1163b4f4bbdb29fd64c4a817da389fec2d75cbc333d004a9b5a1c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-time-001.view.jsonl.zst",
+        "bytes": 631,
+        "sha256": "7919300c43cdcd08786347df1638274b9988e451e561d0704179154e9a9a7c7c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-time-001.dump.txt",
+      "bytes": 2340,
+      "sha256": "da1b8bd7774b2f33137d88b5140aa61e6aec8756cdf6767865fd3b40a26cc683",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-time-001.dump.txt.zst",
+        "bytes": 790,
+        "sha256": "75e18fc060ada5aa8681b0c4044c2662a4671a83a898312889d0e0f9f9fdccbf"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-time-001.tally.json",
+      "bytes": 2306,
+      "sha256": "c891a1169b40965820cc66ffff123da94ac7a4bd30e82f0e753eab36c3f53aef",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-time-001.tally.json.zst",
+        "bytes": 778,
+        "sha256": "60bbed1e6991a6fc1b3ac2bddb93069b472caefc66aaaeb8a207eda7bcddbc9b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime",
+      {
+        "case": "ISO9660-INV-TIME-001",
+        "path": "/FILE.TXT",
+        "field": "mtime"
+      }
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-TIME-001",
+        "paths": [
+          "/FILE.TXT"
+        ],
+        "edit": "put recording date and time of path /FILE.TXT in the plain tree 6 1 40",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Reads the signed byte as unsigned and returns a time off by many hours, takes it for no offset at all (12:00:00 UTC here, as Linux does), applies it (2001-06-14 20:00:00 UTC), or throws and drops the entry. A strict reader reports the fault for FILE.TXT; a lenient one lists it with its content. 10.1.6 gives the offset no meaning outside its range and says nothing of the other fields then, so the time is not compared. Linux differs: not-detected; it ignores +64 and shows 12:00:00 UTC, and applies -52 (its bounds are -52 to +52). libarchive gives the entry no time. libisofs records GMT when the zone is out of range; mkisofs does not check, so a disc made in Pacific/Kiritimati (UTC+14) holds +5",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

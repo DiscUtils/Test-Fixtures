@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-boot-single",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-boot-single-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "8d2136af24557713cbfe79c8ff0a7af3da0747813e8d0e6ff851281ce3f95af9",
+      "published": {
+        "path": "iso9660-1/iso9660-boot-single-img0.vhdx.zst",
+        "bytes": 1440,
+        "sha256": "bfcafaf2bf2cefcb5060dd33cb1bc4775ed214401ae554efc7e633fda8c38515"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-boot-single.view.jsonl",
+      "bytes": 3227,
+      "sha256": "0d9ddbee85dad48e247029ca70d630dd21cd96f37414aae9fd6374210546d834",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-boot-single.view.jsonl.zst",
+        "bytes": 952,
+        "sha256": "0d63a05cdcf15aa37cf21ef2de8819c4fba50bcaf5a38333662bc13c4ddae266"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-boot-single.dump.txt",
+      "bytes": 3093,
+      "sha256": "78e6dd19c88859e52cafe127db1da95e96d2a0a8d8b0a3c5f60e440d8b56632a",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-boot-single.dump.txt.zst",
+        "bytes": 990,
+        "sha256": "b206c1053613690b720095df5fc3158d3ea83ec2912c59f7a387a6ece48995a7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-boot-single.tally.json",
+      "bytes": 4731,
+      "sha256": "11981eaab5e5327759a8c51fd3a33622563716b08ef528ffe24afee19bb1026a",
+      "published": {
+        "path": "iso9660-1/iso9660-boot-single.tally.json.zst",
+        "bytes": 1006,
+        "sha256": "9eb9a88621142d97e6d405b2a29626b5db521124d20bab756b23df382c6ab5e9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-ELTORITO-001",
+        "volume": true,
+        "holds": "iso9660:boot.entries=1 & iso9660:boot.platform=0 & iso9660:be.indicator=136 & iso9660:be.media=0 & !iso9660:be.unlisted",
+        "result": "reads-as-valid",
+        "mistake": "Ignores the boot record or takes the catalog pointer or Load RBA wrongly (no boot entry, or wrong offset and hash), or reads the zeros after the default entry as further entries. The boot record is at sector 17, the catalog is validation entry, default entry, then zeros; the byte pattern of boot.bin makes a wrong offset show.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-ELTORITO-005",
+        "volume": true,
+        "holds": "iso9660:be.media=0 & iso9660:be.partial & iso9660:be.count>4",
+        "result": "reads-as-valid",
+        "mistake": "Rounds the image to whole 2048-byte blocks and returns 4096 bytes and a wrong hash. makefs rounds the count itself up to whole blocks, so it cannot write this form.",
+        "proven": true
+      }
+    ]
+  }
+}

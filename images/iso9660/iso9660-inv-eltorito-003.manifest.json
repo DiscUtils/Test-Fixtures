@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-eltorito-003",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-eltorito-003-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "94cda27907dcb05468e73db69b0e6687db9eb855eba5b8b12ec98d9353a2bc43",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-003-img0.vhdx.zst",
+        "bytes": 1571,
+        "sha256": "0a0be4a3f8b8343cb36c0d6fad84a1d2d648e8e396197d2605a3eceb536fb0ab"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-eltorito-003.view.jsonl",
+      "bytes": 3030,
+      "sha256": "68da5672b504c735e15efa98cab3a8b08142aff2c331e910bb096af46ab9a642",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-003.view.jsonl.zst",
+        "bytes": 816,
+        "sha256": "94055da5d23f0901063713cdb87b0bba1ad5504825ec5dabe3c020e612c846ad"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-eltorito-003.dump.txt",
+      "bytes": 1978,
+      "sha256": "c1109e27e3bccc67782e54c5569e4508923bb07a4a9d5fea4e69e8a032649cd3",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-003.dump.txt.zst",
+        "bytes": 488,
+        "sha256": "2d85436e36e5b9e48e44bcf36ed68d81dd8b3a92d91da30d62e3cbcfffc3709c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-eltorito-003.tally.json",
+      "bytes": 6840,
+      "sha256": "255f93b1dd740264db924c206b4de4d12e65b00156d4a1f4153c9a846c6bbc19",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-003.tally.json.zst",
+        "bytes": 1201,
+        "sha256": "ace17d7692aeb0f7c6aa2e6e7e5bdbc9b25e7930a96d735e15f53b7ce76cadc9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-ELTORITO-003",
+        "volume": true,
+        "boot": true,
+        "edit": "put boot record descriptor 71 4 le32 4294967040 (ffffff00 hex)",
+        "result": "error-on-access",
+        "mistake": "Fails the whole open instead of the listing only, crashes, or reads unrelated data as a catalog. el-torito 1.0 figure 7: an absolute pointer to the first sector of the Boot Catalog; a place outside the image holds none. The right answer, strict or lenient, is an error for the boot catalog only; the file tree, boot.cat and boot.bin included, still reads. libisofs fails the whole open when the block cannot be read (fs_image.c:3128, not WRONG or UNSUPPORTED). Linux: not-detected (fs/isofs has no boot catalog code; the file tree reads as on the base).",
+        "proven": true
+      }
+    ]
+  }
+}

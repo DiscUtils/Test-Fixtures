@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-dir-018-b1",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-dir-018-b1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "d1db7e2c0187c12a04424ddc62014aae2c96314a20d795ed8c01777b7e378065",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-018-b1-img0.vhdx.zst",
+        "bytes": 1190,
+        "sha256": "07a0ff83864bb2e2e943821d2098039a2a7b3e64ea3fbb17b0844f819135e5b9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-dir-018-b1.view.jsonl",
+      "bytes": 33983,
+      "sha256": "bc3b0b31d46c8816e0302f11b485c625bd08c84211c1789e5ded057c8672db9c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-018-b1.view.jsonl.zst",
+        "bytes": 756,
+        "sha256": "94ff7368e7a39b8d4add7d14d4a3401d957564298eaed8614dfb403f67fca07e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-dir-018-b1.dump.txt",
+      "bytes": 6300,
+      "sha256": "305c057695679dabad8d934c73bd0ad1952b8a73dc3f40e8cafdd8a4d3534e0e",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-018-b1.dump.txt.zst",
+        "bytes": 922,
+        "sha256": "237082aee35889a019cc358a552e360b300c28137be1601aa45ea60270868d34"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-dir-018-b1.tally.json",
+      "bytes": 56327,
+      "sha256": "bde680159f93f57080aa36f63963f3e4e2131db7c7f4c6ec917422e513eca471",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-018-b1.tally.json.zst",
+        "bytes": 1140,
+        "sha256": "aa6e8550d401cae24ab92fcdcc609caca72da6a5ac15477122108f97af24899f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-DIR-018",
+        "paths": [
+          "/"
+        ],
+        "edit": "put root directory record of the primary descriptor 10 8 both32 2048",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Takes the shorter length and loses the names in the later block with no error. ecma-119 7.8.2.3: the first record describes the directory, and so does its record in the parent (for the root, the descriptor's root record). A strict reader reports the disagreement; a lenient one reports it and lists all 60 names the writer was given (rules.md section 3): in element 0 by the length in the record that leads there, in element 1 by the length in '.'. Programs, seen on both breaks: Linux, libisofs (xorriso) and libarchive take the root's length from its '.' record; NetBSD (by its code) does too, and isoinfo (by its code) takes the length from the record that leads there. Element 0: Linux differs: n",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

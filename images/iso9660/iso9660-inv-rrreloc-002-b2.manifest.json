@@ -1,0 +1,139 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-rrreloc-002-b2",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-rrreloc-002-b2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "1487f62ec831761cdfe35e02f466ce6752a9ab7fc21f1b126bdb11952b45bb25",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrreloc-002-b2-img0.vhdx.zst",
+        "bytes": 1724,
+        "sha256": "c0402abb251fa7b3bd2e4419417feb4a4a0a1bd7477dd137e5b078b3f27bec74"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-rrreloc-002-b2.view.jsonl",
+      "bytes": 4633,
+      "sha256": "2edc9838d32c0b271bc792a977fb2d65e2a689b485d455d8fdd52f119e2724ae",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrreloc-002-b2.view.jsonl.zst",
+        "bytes": 570,
+        "sha256": "85fb703c4b378594ccc632b3716c4727b384a6563fbe01847e2e0e2e7ceacf11"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-rrreloc-002-b2.dump.txt",
+      "bytes": 2130,
+      "sha256": "57702e5a930340d03424f16e0486b5dd85a6219b508b4d9d2081cb181bdf1b69",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrreloc-002-b2.dump.txt.zst",
+        "bytes": 495,
+        "sha256": "b00f9102a14c496dd3e03bf9d3f19d9ad4eb5df7234a5ccbb14e4cfcc03cb84e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-rrreloc-002-b2.tally.json",
+      "bytes": 17619,
+      "sha256": "befb43594a57243218e892c0faeaad0f9440786d35507c3854a03a3508068e3b",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrreloc-002-b2.tally.json.zst",
+        "bytes": 1617,
+        "sha256": "adfcca3345a124c3d2ae544607c79b75b05f5f0855da1dc295fbdebcca1b90f4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-INV-RRRELOC-002",
+        "path": "/d1/d2/d3/d4/d5/d6/d7/d8",
+        "field": "errors",
+        "value": {
+          "readdir": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-RRRELOC-002",
+        "paths": [
+          "/d1/d2/d3/d4/d5/d6/d7/d8"
+        ],
+        "edit": "put system use entry CL (occurrence 1) of path /d1/d2/d3/d4/d5/d6/d7/d8 in the rock-ridge tree 4 8 both32 0",
+        "result": "error-on-access",
+        "mistake": "Lists garbage or crashes instead of reporting an error. The right answer is an error for d8 while the rest of the disc reads. Element 2 (location 0) is a mistake of its own: a reader that keeps the location as a number and takes 0 as no CL shows d8 as an empty regular file (libarchive by its code, cl_offset tested as a flag), and one that follows it finds a record length of 0 and shows an empty directory; FILE.TXT is lost with no error in both. libisofs has a check of its own for 0 ('Invalid CL entry, no child location'). Linux differs: in elements 0 and 2 the access gives no error (not-detected, apart from any message). isofs_iget_reloc fails (element 0: the block cannot be read, 'ISOFS: un",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

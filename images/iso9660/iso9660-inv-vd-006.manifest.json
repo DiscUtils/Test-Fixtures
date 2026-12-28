@@ -1,0 +1,132 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-vd-006",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-vd-006-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "526bb7a9b9b82283e8fb9d0812952d3821f2f8c1bfc608743f8fa32c480a5768",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-006-img0.vhdx.zst",
+        "bytes": 1151,
+        "sha256": "d743dccb7ea90a9deffb0ee346726ef6e2ad380b4288c811533d6fa3367000d6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-vd-006.view.jsonl",
+      "bytes": 2735,
+      "sha256": "7f3d651c8a63afdfa2bb20a1a1cf4282807344ff6ecfbb482f9df37b749e4a13",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-006.view.jsonl.zst",
+        "bytes": 708,
+        "sha256": "cd35ff004c2667cd4d45fcc157cdea04034c247ba4770e7ff16caec0bff2f151"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-vd-006.dump.txt",
+      "bytes": 2669,
+      "sha256": "4f123c2529b1b7526d0e244769b4b8bf6a3a69f5b958072e45ede352d0cb6bfe",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-006.dump.txt.zst",
+        "bytes": 842,
+        "sha256": "fd71e5af9b001a1f40c77df42f49d4dc3245813c41aabad32147bf80fb0ec529"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-vd-006.tally.json",
+      "bytes": 4033,
+      "sha256": "4d2b1896271dbd474ead39e705f15796124037035619f3e91c3c317de41d4d7f",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-006.tally.json.zst",
+        "bytes": 899,
+        "sha256": "c97e9a3b6a89c992806a28c827046058719622d9e33ac7fb38bf07d71ec91b0d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "refuses",
+    "linux": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-VD-006",
+        "volume": true,
+        "edit": "put primary descriptor 130 2 be16 512 + put sector 4 1024 512 copy: the 512 bytes of sector 19 (the folder SUB) of the base",
+        "result": "refuses",
+        "lenient": [],
+        "mistake": "Silently picks a half: a wrong block size or volume size, so wrong or missing files with no error. ecma-119 8.2.4 and 8.3.4 record one number twice. No document prefers a half. A lenient reader takes the little-endian half, the unchanged value here, and lists the root as the base: HELLO.TXT ('hello\\n'), SUB holding A.TXT ('a\\n'). A reader of the big-endian half gets a volume that ends before the root (element 0) or wrong offsets (element 1). One rule for the primary descriptor; the enhanced one is ISO9660-INV-ENHANCED-002. Linux differs: not-detected, it reads the little-endian halves only. libarchive compares both halves of all these fields and rejects the image.",
+        "proven": true
+      }
+    ]
+  }
+}

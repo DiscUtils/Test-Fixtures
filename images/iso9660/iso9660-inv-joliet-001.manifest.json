@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-joliet-001",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-joliet-001-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "84e5cdb0f288e0a43af12cd0a9f1444de9c7ad1ce3a418c3bda9378c06a1f30a",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-joliet-001-img0.vhdx.zst",
+        "bytes": 1423,
+        "sha256": "aa4e7fa3f170147dbce53f4f2cacbf1696d9d688106c5d8f92dbcaed8c11ab8b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-joliet-001.view.jsonl",
+      "bytes": 2847,
+      "sha256": "24818889c5561a412817dd0f8e07d4eacf0d338b83ba264e4fca4e084190fc83",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-joliet-001.view.jsonl.zst",
+        "bytes": 684,
+        "sha256": "31521440c25c7681482463e6861659bcfba2f4485dabc58af00dec54d5fefaa2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-joliet-001.dump.txt",
+      "bytes": 2524,
+      "sha256": "084bd77ac0effe1cb71538e11e08d991ed5b021a7ca7b64ff757c97d3516f63f",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-joliet-001.dump.txt.zst",
+        "bytes": 828,
+        "sha256": "5445eb2551a60fd2b531e6706aba79d8216f23b43a952790c54ef81c527d8a8a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-joliet-001.tally.json",
+      "bytes": 7499,
+      "sha256": "032bdbc8fa331653e6b4071734290a419e9a30688de619ec78db39fb655b06c4",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-joliet-001.tally.json.zst",
+        "bytes": 1166,
+        "sha256": "5491a9706957e076b7f71a6477a16ad9eb66e68da26c1f969e9713682c2706dd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "joliet",
+  "trees": [
+    "plain",
+    "joliet"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "refuses",
+    "linux": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-JOLIET-001",
+        "volume": true,
+        "edit": "put first supplementary descriptor 7 1 01",
+        "result": "refuses",
+        "lenient": [],
+        "mistake": "Rejects the Joliet tree and shows the primary tree's names with no report. ecma-119 C.4.2: the nominal value is zero, the UCS-2 escape sequences counting as registered. A strict reader reports the fault; a lenient one reads on and lists the Joliet tree unchanged (the bit says nothing about the names). Linux differs: not-detected, it never reads the flags. NetBSD does not take the descriptor for Joliet when bit 0 is set and shows the primary names.",
+        "proven": true
+      }
+    ]
+  }
+}

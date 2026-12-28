@@ -1,0 +1,178 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-volume-dates",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-volume-dates-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "0396da517fe9c60ea8390c24b6d376984550996c61e9237149347a017d8b55d8",
+      "published": {
+        "path": "iso9660-1/iso9660-volume-dates-img0.vhdx.zst",
+        "bytes": 1467,
+        "sha256": "ec869a45e4be04794c2be73777f20d00481dce2a6469ec9b02d9beaac7c7b3fd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-volume-dates.view.jsonl",
+      "bytes": 2745,
+      "sha256": "aba2862bce925b2fccb1a6cddf0180bfeb9c50db978d6b78fadfecc18256093a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-volume-dates.view.jsonl.zst",
+        "bytes": 710,
+        "sha256": "10ae0578c85aeaa791eb8d810dfa827e1e63134e76c1d8bf3981eeabeda0c0f1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-volume-dates.dump.txt",
+      "bytes": 2503,
+      "sha256": "1d9f9402e01e8ebd411ff48365fdd34f052e962401e64828404ca897e79ba2b8",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-volume-dates.dump.txt.zst",
+        "bytes": 887,
+        "sha256": "2ef29f42119d289c7e6e3aa18b488b4dfca82de78c74238b91e2cc55b1243e0b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-volume-dates.tally.json",
+      "bytes": 4115,
+      "sha256": "d32868fc21d84c44d18eb28ffa52ff8c582c407afd05c512126441cae65fbb87",
+      "published": {
+        "path": "iso9660-1/iso9660-volume-dates.tally.json.zst",
+        "bytes": 878,
+        "sha256": "a81695a79081c0fe5b1ef3d0af210ff489761eada27713dc3090d6d2bb7180c1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-VD-007",
+        "path": "volume",
+        "field": "label",
+        "value": "My disc é"
+      },
+      {
+        "case": "ISO9660-VD-014",
+        "path": "volume",
+        "field": "iso9660:created",
+        "value": "2001-06-15T06:30:00.000000000Z"
+      },
+      {
+        "case": "ISO9660-VD-014",
+        "path": "volume",
+        "field": "iso9660:modified",
+        "value": "2001-06-16T21:00:00.000000000Z"
+      },
+      {
+        "case": "ISO9660-VD-015",
+        "path": "volume",
+        "field": "iso9660:expires",
+        "value": null
+      },
+      {
+        "case": "ISO9660-VD-015",
+        "path": "volume",
+        "field": "iso9660:effective",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VD-007",
+        "volume": true,
+        "holds": "iso9660:pvd.label_other",
+        "result": "reads-as-valid",
+        "mistake": "Upper-cases, strips inner spaces or mis-decodes the label, or rejects the descriptor. Breaks ECMA-119 9.4.7 (d-characters), but mkisofs writes it unchecked (only a length limit of 32), so it is a case. No character set is declared for the bytes; a reader that decodes them shows UTF-8 as given to the writer. xorriso converts the character set, so its bytes for non-ASCII input are not established; no xorriso route. Linux reads no volume identifier. Linux differs: reads-as-valid, but its default name mapping lists hello.txt.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VD-014",
+        "volume": true,
+        "holds": "iso9660:pvd.zones",
+        "result": "reads-as-valid",
+        "mistake": "Ignores or mis-signs the 15-minute offset (e0h read as +224): wrong volume time. The dates are written with separators: mkisofs takes a minus sign as a date separator in the compact form and refuses it (mkisofs.c:760). mkisofs writes the given digits (run with TZ=UTC) and the given offset. The effective date is the time of the run with the host's offset. Linux reads no volume dates. Linux differs: reads-as-valid, but its default name mapping lists hello.txt.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VD-015",
+        "volume": true,
+        "holds": "iso9660:pvd.dates_null",
+        "result": "reads-as-valid",
+        "mistake": "Parses the date as digits and fails to open the volume, or returns year 0 as a date. The document's 'not specified' is sixteen digits 0 and offset 00; 17 bytes 00 is what the old writer left, so the answer is what it was given: no date. The effective date is included because the ledger (ISO9660-V-008) says the old release left it the same way; the old release's source was not read here. Linux reads none of these dates. Linux differs: reads-as-valid, but its default name mapping lowers A to Z (hello.txt, sub, a.txt).",
+        "proven": true
+      }
+    ]
+  }
+}

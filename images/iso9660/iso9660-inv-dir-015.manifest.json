@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-dir-015",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-dir-015-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "ae3cf2bf90ba7d33274cdbb618e9292b71f3b46f175a9f3dcc2e5720a90a9b7e",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-015-img0.vhdx.zst",
+        "bytes": 1216,
+        "sha256": "6a89ba7914ba99752397649003cbd1f66448654bd0b5acef6f1ab3d824e7a7c8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-dir-015.view.jsonl",
+      "bytes": 33981,
+      "sha256": "83d6e9fdc9bfa917f5cf9cdb45a8402997abd1ed86340bfed9cc62a7ac1fe7bf",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-015.view.jsonl.zst",
+        "bytes": 758,
+        "sha256": "3b9c55cb180112eaf68a5e42becdfb5cc372fff55d2ad73cd1ca51cf0615c957"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-dir-015.dump.txt",
+      "bytes": 6492,
+      "sha256": "1e0ac966452d02ee04cc3948c8435c3337830b4ce23827ecd52b99db572628a1",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-015.dump.txt.zst",
+        "bytes": 954,
+        "sha256": "ea0d673b4db03546689ad7fb6fff74f8cae2cef49ac1b9b5ea99dc2d6bccaffa"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-dir-015.tally.json",
+      "bytes": 56404,
+      "sha256": "a596e3f6f4744150841931b6fbe445205966d44b7ac16c1ccebc7d6d2d571752",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-dir-015.tally.json.zst",
+        "bytes": 1142,
+        "sha256": "875773cab9a35911afdf0f1e97b46553c4b64a6e97e2ec33f9675236adfbc0d7"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-DIR-015",
+        "paths": [
+          "/"
+        ],
+        "edit": "the two sectors of the root are copied to blocks 1 and 3, block 2 between them stays zero, and every record of the root says block 1 and 6144 bytes",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Takes a zero at the start of a sector as the end of the directory and loses later entries (F47 to F59 here), or does not advance and hangs. A lenient reader steps over the empty sector and lists all 60 files. ECMA-119 7.8.1.4 counts only records and the unused bytes after the last record of a sector, so a sector without records cannot be part of the length. ECMA-119 7.3 also wants file sections in the data area; the system area is the only free space a field edit can name, so the edit breaks that sentence too. Linux: not-detected; wholly zero blocks are stepped over.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

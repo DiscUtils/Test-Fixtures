@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-volume-two-primaries",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-volume-two-primaries-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "9af1fc12cfc596b334ffe3300456b6e364d822767e6bd37dbbedb9f9435a03c2",
+      "published": {
+        "path": "iso9660-1/iso9660-volume-two-primaries-img0.vhdx.zst",
+        "bytes": 1314,
+        "sha256": "2c8b7d138420f679cb160be619ec11e6b43fadf5c0e09ef8829e1b2fd0ff1d02"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-volume-two-primaries.view.jsonl",
+      "bytes": 2753,
+      "sha256": "60a7fb14ecd995703de3306974cd26574d31ac56bf96257dba63566600dddb1d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-volume-two-primaries.view.jsonl.zst",
+        "bytes": 715,
+        "sha256": "7d0b143f6a93379fcc30c5e9cd22652cd0f4efe4f56ebf1242b64128a73dafdf"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-volume-two-primaries.dump.txt",
+      "bytes": 2683,
+      "sha256": "5db26bd75a79f1bc7ea23ec488a906f062e15d88a6ae40a7c52fd88bcd74596a",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-volume-two-primaries.dump.txt.zst",
+        "bytes": 893,
+        "sha256": "66ac83e266db18bd01ae97fbf385e4e39a5e7aff1f5ab4d64db82382be4b9c1a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-volume-two-primaries.tally.json",
+      "bytes": 3919,
+      "sha256": "a16ce95b9c4031787a28da8141f30f8146e3c0dad538a48a4ce4e0c4d049e880",
+      "published": {
+        "path": "iso9660-1/iso9660-volume-two-primaries.tally.json.zst",
+        "bytes": 852,
+        "sha256": "9754007be77fc7f1d2f64cca9f1e7b86008e3551d453a40aa28c3ccd93ec7769"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VD-005",
+        "volume": true,
+        "holds": "iso9660:pvd.copies=2",
+        "result": "reads-as-valid",
+        "mistake": "Reports a duplicate primary descriptor as an error, or lists the tree twice. ECMA-119 7.7.2 a: the primary descriptor is recorded at least once. No writer records it twice. Linux differs: reads-as-valid, but its default name mapping lists hello.txt.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VD-008",
+        "volume": true,
+        "holds": "iso9660:pvd.dates_zero=4",
+        "result": "reads-as-valid",
+        "mistake": "Returns year 0, month 0 as a date, throws on it and fails to open the volume, or treats a zero expiration date as expired. mkisofs and makefs write the expiration field so by default (mkisofs write.c:2157, makefs cd9660.c:730); no writer here leaves all four unspecified. Linux reads none of them. Linux differs: reads-as-valid, but its default name mapping lists hello.txt.",
+        "proven": true
+      }
+    ]
+  }
+}

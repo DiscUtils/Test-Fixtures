@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-session-three",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-session-three-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "43fd2f4a4d7bd3a52ce9e9ce0619631830e783a328329c35ce08d8a12808eb69",
+      "published": {
+        "path": "iso9660-1/iso9660-session-three-img0.vhdx.zst",
+        "bytes": 2600,
+        "sha256": "46be23da47e61dd57bfa53cd96c062437646680d154332047e417747f4bace79"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-session-three.view.jsonl",
+      "bytes": 3651,
+      "sha256": "f5778c800f514729ddf5a9af28cfca7e0abf2b95f32b9a6792960c8031b85a01",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8",
+        "sbsector=2000"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-session-three.view.jsonl.zst",
+        "bytes": 868,
+        "sha256": "2814d102e54b3dd5ddc9f40926562b69251e60c9960b9e30409341b11f2749ba"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-session-three.dump.txt",
+      "bytes": 2441,
+      "sha256": "5bc9f0804c0c8538b1729e44a23b05d09924159295d54aad34869f5bfc490fe4",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-session-three.dump.txt.zst",
+        "bytes": 857,
+        "sha256": "30952819e6d8d94d9ecf89ce4a3e598e605d61d80716c2e61102a5a191e1076a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-session-three.tally.json",
+      "bytes": 8642,
+      "sha256": "8e46e9f625eda012f4140434707cf517e1b8ae083d53501887e18c1b1e330c89",
+      "published": {
+        "path": "iso9660-1/iso9660-session-three.tally.json.zst",
+        "bytes": 1222,
+        "sha256": "8f8129be2cb55d6439b4d575b1c3bb3f7eea5569391147fbf7aae1540bdf457d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 2000,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-SESSION-003",
+        "volume": true,
+        "holds": "iso9660:ses.count>=3",
+        "result": "reads-as-valid",
+        "mistake": "Goes only one step from the first session, or stops at the second found: three.txt missing and chg.txt shown as 2000 bytes of B (or 1000 of A). Linux differs: on an image file there is no CD-ROM session table, so without sbsector=2000 it reads sector 16 and lists the first session (ISO9660-SESSION-001 behaviour, traces/linux.md read: sessions; reads-as-valid but old listing). With sbsector=2000, Linux differs also (warn-continue): the session's Volume Space Size counts only its own blocks, so the root's continuation area (ER) lies at or above it and is rejected ('rock: corrupted directory entry. extent=... out of volume', linux:fs/isofs/rock.c:104); the listing is unchanged as these names fi",
+        "proven": true
+      }
+    ]
+  }
+}

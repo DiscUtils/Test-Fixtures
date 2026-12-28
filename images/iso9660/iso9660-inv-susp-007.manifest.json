@@ -1,0 +1,146 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-susp-007",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-susp-007-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "ecf566bce9181b480454ab7c8b232a2982376772c3d2ee5fd730028c6ce9bebd",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-007-img0.vhdx.zst",
+        "bytes": 1366,
+        "sha256": "aa43c103aa30748c7e1af09dafcc9cae0390afb3aed2de1aa083f89cc2b2adc0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-susp-007.view.jsonl",
+      "bytes": 986,
+      "sha256": "74700524eeb4bb00a611e439bbe024118de3b257394274007972825a7ea1bb06",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-007.view.jsonl.zst",
+        "bytes": 504,
+        "sha256": "be2cacdf3bf51d82e8e907643eb698b81b8f51ed0b1fd12f7daf5e5bd3d256b6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-susp-007.dump.txt",
+      "bytes": 2121,
+      "sha256": "cc8aa2fd3b1b2d4678ac8d29fb394e5d22e0074bfc20f4ec7068a5517414d655",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-007.dump.txt.zst",
+        "bytes": 500,
+        "sha256": "814dfebd8871c122d86ae74203faafede9586a72096071cfdfde5e77cb5c6af0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-susp-007.tally.json",
+      "bytes": 4456,
+      "sha256": "266c97b624ad013fcb2eaee0c620babdd8d1b9388573728f3466703f5f30f5c3",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-007.tally.json.zst",
+        "bytes": 1131,
+        "sha256": "07c0037da8dfc6420747d2e389bb5084075e14c5ad61c4322626f33e6686956c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-INV-SUSP-007",
+        "path": "/XXXXXXXX",
+        "line": {
+          "type": "file",
+          "size": null,
+          "mtime": "2001-06-15T12:00:00.000000000Z",
+          "target": null,
+          "iso9660:rdev": null,
+          "content": null,
+          "errors": {
+            "read": "EIO"
+          }
+        }
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-SUSP-007",
+        "paths": [
+          "/XXXXXXXX"
+        ],
+        "edit": "the continuation area of the file named by 200 'x' begins with a copy of the CE that names it, so that the chain comes back to itself; the rest of the area is PD",
+        "result": "error-on-access",
+        "mistake": "Hangs on a looping chain. The right answer is an error for this file in bounded time; the rest of the disc reads. Linux differs: at the 32nd continuation area it gives up: readdir leaves the file out and a lookup fails with ENOENT. libisofs stops at its hop limit; libarchive fails the image (the area lies before the read position); NetBSD has no limit and never ends.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

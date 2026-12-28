@@ -1,0 +1,150 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-susp-009-b1",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-susp-009-b1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "27c87d3a51018e52eabd4e112fd0a7d572fec927ab47d489192437b2c5dbb0c6",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-009-b1-img0.vhdx.zst",
+        "bytes": 1367,
+        "sha256": "70ca129220b6088114b15604d43f2c3aba77800672c1f5a3346513b4dc890f49"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-susp-009-b1.view.jsonl",
+      "bytes": 1532,
+      "sha256": "4198ee4c5d5214959cfcca8e1147907bc942c135f63fe99bf8ed486bd4f29407",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-009-b1.view.jsonl.zst",
+        "bytes": 630,
+        "sha256": "5a901150a12af9ca08c675a2211f92b851689f0728a2d96cd51c5350c2a6e38f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-susp-009-b1.dump.txt",
+      "bytes": 2656,
+      "sha256": "32cd994d2d39eebb3df7e52237c98658381847d88d3cdff9f25d4f95165a8225",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-009-b1.dump.txt.zst",
+        "bytes": 852,
+        "sha256": "164d30101c393dab297c6afe4f58cf459624d7ed99761dfa5ca5d9d1b1dce37e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-susp-009-b1.tally.json",
+      "bytes": 3850,
+      "sha256": "cbfc723687815c0d0526555f2ccdb71eb8672ed2cf847856c807745c569290ff",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-009-b1.tally.json.zst",
+        "bytes": 1073,
+        "sha256": "05f80d11b3cb9f18de8038db9dcb1680e3c0b1355fccc579a20b7c46aeb0a128"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-INV-SUSP-009",
+        "path": "/LONG_MIX.TXT",
+        "line": {
+          "type": "file",
+          "size": null,
+          "mtime": "2001-06-15T12:00:00.000000000Z",
+          "target": null,
+          "iso9660:rdev": null,
+          "content": null,
+          "errors": {
+            "read": "EIO"
+          }
+        }
+      },
+      {
+        "case": "ISO9660-INV-SUSP-009",
+        "path": "/LONG_MIX.TXT;1",
+        "absent": true
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-SUSP-009",
+        "paths": [
+          "/LONG_MIX.TXT"
+        ],
+        "edit": "put system use entry TF (occurrence 1) of path /Long Mixed-Case Name.txt in the rock-ridge tree 2 1 03",
+        "result": "error-on-access",
+        "mistake": "Loops for ever on a zero length, or reports stray entries. SUSP 4.1: the length includes the 4 header bytes; section 4: fewer than 4 remaining bytes are ignored, otherwise ST is last. Elements 0 and 1: the walk cannot find the next entry; the right answer is an error for this file, the rest of the disc reads. Element 2: a lenient reader reports, stops the area there and lists 'Long Mixed-Case Name'. Linux differs: element 0 and element 2, the walk ends and the collected name is dropped, long_mix.txt with no report (element 2 where the right name is the NM bytes). Element 1, length 3 passes its test, it steps into the TF bytes and lists long_mix.txt. libisofs reports 'Damaged RR/SUSP informat",
+        "proven": true
+      }
+    ]
+  }
+}

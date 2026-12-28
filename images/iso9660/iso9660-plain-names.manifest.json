@@ -1,0 +1,212 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-plain-names",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-plain-names-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "6d56982fe9020f55aebf0420fe999c0814309adff6dd47c33e7d98c62a5958a2",
+      "published": {
+        "path": "iso9660-1/iso9660-plain-names-img0.vhdx.zst",
+        "bytes": 6357,
+        "sha256": "903221e0300cf77c98f46e32278b693ad9646cf05f94443d70090d1c6e7a88c1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-plain-names.view.jsonl",
+      "bytes": 117564,
+      "sha256": "8a104378f53e539e038c644892044dfcb262e3e9eff5461a570b768ee8318ed6",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-plain-names.view.jsonl.zst",
+        "bytes": 2178,
+        "sha256": "3843f9afb2ed29afd71e0e0a459cb496d7b6d6c6ff9e66c764e15279b3462b57"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-plain-names.dump.txt",
+      "bytes": 22858,
+      "sha256": "4920e298d7f48526169986978b4208509f44cef39d371e66083d33135e39a2b9",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-plain-names.dump.txt.zst",
+        "bytes": 1603,
+        "sha256": "d554ba9d54742e0ff666ecf052b316429bfa6f5c0006b77a3462d94c28072c8c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-plain-names.tally.json",
+      "bytes": 195186,
+      "sha256": "80706649e2f902d372c9e16b5037f59a6e2b7c4be8c4169bba84643ec9794531",
+      "published": {
+        "path": "iso9660-1/iso9660-plain-names.tally.json.zst",
+        "bytes": 3924,
+        "sha256": "c8eb4fb9c2fade196fb65c69ee9986b97b94df7f9b8e6433df851872587d6648"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-DIR-006",
+        "paths": [
+          "/DIR006/D1/D2/D3/D4/D5/D6/D7/D8"
+        ],
+        "holds": "iso9660:entry.level>8 & iso9660:entry.type=dir & !iso9660:entry.tree=joliet & !iso9660:dir.moved",
+        "result": "reads-as-valid",
+        "mistake": "Enforces the eight level limit and drops the subtree or errors. Linux has no depth limit. ECMA-119 7.8.2.2 allows more than eight levels only under an enhanced volume descriptor.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-DIR-007",
+        "paths": [
+          "/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB/CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC/DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD/EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE/FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF/GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG/HHHHHHHHHHHHHHHHHHHHHHHHHHH.TXT"
+        ],
+        "holds": "iso9660:rec.path>255 & !iso9660:entry.tree=joliet",
+        "result": "reads-as-valid",
+        "mistake": "Uses a 255 byte path buffer and returns a cut path or an error. Linux has no path length limit of its own. libisofs counts the path without the ;1 (255 here), so it would accept this even without the relaxation; by ECMA-119 it is over.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-NAME-004",
+        "paths": [
+          "/NAME004/NAME.EXT;2"
+        ],
+        "holds": "iso9660:name.version>1 & !iso9660:name.versions & iso9660:entry.tree=plain",
+        "result": "reads-as-valid",
+        "mistake": "Strips every version, so two entries collide, or returns a cut name. Linux differs: it shows name.ext.2, as it turns any ';' but a final ;1 into '.'. The standard allows 1 to 32767 (8.5.1) and does not say how a version is shown. xorriso records only version 1 (need_version_number, libisofs:libisofs/ecma119.c:456).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-NAME-007",
+        "paths": [
+          "/NAME007/ABCDEFGHIJKLMNOPQRSTUVWXYZ.ABCD"
+        ],
+        "holds": "iso9660:name.pair_chars>=30 & iso9660:name.pair_chars<=31 & iso9660:entry.tree=plain & !iso9660:name.relaxed",
+        "result": "reads-as-valid",
+        "mistake": "Cuts to 8.3 or a short buffer: a wrong name. The 30-character sum and the 31-byte directory limit are those of 8.5.1 and 8.6.3; level 2 itself only forbids files of several sections (11.3). Linux differs: it lowers A-Z.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-NAME-009",
+        "paths": [
+          "/NAME009/Read Me (1)+x!.Txt"
+        ],
+        "holds": "iso9660:name.punctuation & iso9660:entry.tree=plain",
+        "result": "reads-as-valid",
+        "mistake": "Rejects the entry, trims spaces or changes case. These characters are outside the d- and d1-characters of 8.5.1; writers make them. Linux differs: it lowers A-Z.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-NAME-010",
+        "paths": [
+          "/NAME010/A.TAR.GZ"
+        ],
+        "holds": "iso9660:name.dots>1 & iso9660:entry.type=file & iso9660:entry.tree=plain | iso9660:name.semicolon & iso9660:entry.tree=plain",
+        "result": "reads-as-valid",
+        "mistake": "Cuts at the first dot or ';' and returns a wrong name. Linux differs: it shows a.tar.gz and c.d.txt, a remaining ';' turned into '.'. The standard has one SEPARATOR 1 and one SEPARATOR 2 in a file identifier (8.5.1) and no rule that turns ';' into '.'.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-NAME-011",
+        "paths": [
+          "/NAME011/ABCDEFGHIJKLMNOPQRSTUVWXYZ0.ABC"
+        ],
+        "holds": "iso9660:name.dot & iso9660:entry.type=dir & iso9660:entry.tree=plain",
+        "result": "reads-as-valid",
+        "mistake": "Treats the period as an extension separator and drops or changes part of the directory name, so paths below it are not found. The standard allows no period in a directory identifier (8.6.1); Linux translates it like a file identifier and keeps it. Longer than 31 needs -max-iso9660-filenames (up to 37), which also drops the file versions. Linux differs: it lowers A-Z.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-NAME-012",
+        "paths": [
+          "/NAME012/README.TXT"
+        ],
+        "holds": "iso9660:name.case_twin & iso9660:entry.tree=plain",
+        "result": "reads-as-valid",
+        "mistake": "Matches without case and opens the other file, or merges the two entries. Linux differs: it folds A-Z, lists 'readme.txt' twice and opens the first in record order for that name: under Linux README.TXT is not found and readme.txt opens the file recorded README.TXT;1. The standard does not fold case, so the two identifiers README.TXT;1 and readme.txt;1 are two different names (lowercase is outside d-characters).",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "ISO9660-PATHTABLE-002",
+        "volume": true,
+        "holds": "iso9660:pt.crosses",
+        "result": "reads-as-valid",
+        "mistake": "Skips to the next block at the boundary as for directory records, or reads one block only: directories missing. Linux reads no path table. Linux differs: reads as valid, but the default name mapping lowers A to Z: it lists d0000000 to d0000199.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

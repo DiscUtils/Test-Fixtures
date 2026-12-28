@@ -1,0 +1,151 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-file-001",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-file-001-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "e8b043573d7b1ae6ff5f52852397d1427b56ac436513f42297f7c36084b66413",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-file-001-img0.vhdx.zst",
+        "bytes": 1378,
+        "sha256": "a6c279518dbdb24277ee0cf8c87a9655eab44f3a46d0506f8bb14f6b93167f6c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-file-001.view.jsonl",
+      "bytes": 2287,
+      "sha256": "98ca4540dbfec65d3bd8f69100c7ae3feffc01f5deb16ceb409d57c0bdaf3900",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-file-001.view.jsonl.zst",
+        "bytes": 673,
+        "sha256": "eff226477c1e5739c7ced0830e72fd52478fa44ae56a91ab615862c28ef1d7db"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-file-001.dump.txt",
+      "bytes": 2402,
+      "sha256": "30a89df8214bca9ea9a56fae3e8fc42f775ff1ae4f6fa634e77e6a77fc3d418d",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-file-001.dump.txt.zst",
+        "bytes": 793,
+        "sha256": "b09ed9783acd775652e01dfc5f375d51fcf4ce75fdbd0a5d8d3df9057132b5cd"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-file-001.tally.json",
+      "bytes": 4396,
+      "sha256": "4778b4d47f1aa93086eccceb5279f664723b611809b9dd3c9a619417c7291a34",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-file-001.tally.json.zst",
+        "bytes": 863,
+        "sha256": "65eaf1688dd5ac6e79acaee8a9eafc26d376d5c6d004bd1f52a2e10493945c9e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-INV-FILE-001",
+        "path": "/C.DAT",
+        "line": {
+          "type": "file",
+          "size": 2048,
+          "mtime": "2001-06-15T12:00:00.000000000Z",
+          "target": null,
+          "iso9660:rdev": null,
+          "content": {
+            "sha256": "4adc3cc34d7aa1403f7945786d5f37249519c59927b998b71c015baf5cf32266",
+            "holes": []
+          }
+        }
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-FILE-001",
+        "paths": [
+          "/C.DAT"
+        ],
+        "edit": "put directory record of path /C.DAT in the plain tree 25 1 80",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Reads past the directory's data length looking for the final record (garbage sections, hang or error), or drops the file silently. Right answer: a strict reader reports an error for C.DAT; a lenient one reads it with the sections that exist, 2048 bytes 'C'; A.DAT and B.DAT still read. Linux differs: C.DAT is missing from the listing; lookup by name succeeds and reads 2048 bytes 'C'. readdir never emits the name of a record with bit 7 set; loading its inode walks on into the blocks after the directory and takes non-zero bytes as records (or ends in EIO at an unreadable block), so on other data size and result depend on the data. libarchive lists the dangling chain as it is. No single edit iso",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

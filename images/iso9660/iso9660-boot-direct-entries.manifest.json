@@ -1,0 +1,139 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-boot-direct-entries",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-boot-direct-entries-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "7f6b3e23e0824da7c55e67c258ebb4bfd05c09a466fcbce272255cdb3fb44498",
+      "published": {
+        "path": "iso9660-1/iso9660-boot-direct-entries-img0.vhdx.zst",
+        "bytes": 1544,
+        "sha256": "2ecfd0a8adfcad2bda05840313e04c144cc0539b308af00aaf24feff3970e8a5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-boot-direct-entries.view.jsonl",
+      "bytes": 4096,
+      "sha256": "6457d5142529beb33b8d4aea30465afb52c9ffcee393012f7d9488871f1b2cc9",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-boot-direct-entries.view.jsonl.zst",
+        "bytes": 998,
+        "sha256": "94b124ff7e9b1180d44f182fbc39292974037a9aff4c0f299704e625d9538bd6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-boot-direct-entries.dump.txt",
+      "bytes": 3192,
+      "sha256": "2e63d5eb3e653cd16dcd13a117470d49d1a307eee62e6d6d100252e38a17aeed",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-boot-direct-entries.dump.txt.zst",
+        "bytes": 1003,
+        "sha256": "b03052a67aa5867fa4d22401939446ddf560640cdba24b5cf65d23382b496845"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-boot-direct-entries.tally.json",
+      "bytes": 5752,
+      "sha256": "54836f1cb7a2945c43e0ff46bac93aea34f894924d61930f9b53c54c9837be9e",
+      "published": {
+        "path": "iso9660-1/iso9660-boot-direct-entries.tally.json.zst",
+        "bytes": 1041,
+        "sha256": "898e3cd1b6aaac45ed7d605368b52d21ede5b4bf4e2e402a50c79f593be1e210"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-ELTORITO-003",
+        "volume": true,
+        "holds": "iso9660:be.kind=default & iso9660:be.indicator=0 & iso9660:be.platform=0",
+        "result": "reads-as-valid",
+        "mistake": "Drops the entry, so one is missing, or reports it as bootable. xorriso -as mkisofs counts -no-boot as an option but does not support it (FAILURE \"Unsupported option\"), so there is no xorriso route.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-ELTORITO-027",
+        "volume": true,
+        "holds": "iso9660:be.kind=direct",
+        "result": "reads-as-valid",
+        "mistake": "Stops after the default entry, or takes the entry for a header, and misses the second (UEFI) image. El Torito wants a section header before section entries (2.4); writers made this form, so the answer is what the writer was given (rules.md section 3): all entries. libisofs 1.5.8 reads entries after the default one only under a header (fs_image.c:2834), so it shows the default entry alone. cdrkit 1.1.11 as released is its latest release and writes this form for -eltorito-alt-boot (not run); mkisofs did at 2007-12-02 (commit f4b9c921466f, mkisofs/eltorito.c get_torito_desc) and writes headers in 2024-03-21. Uncounted junk after a final header is ISO9660-ELTORITO-015. xorriso 1.5.8 reports only",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

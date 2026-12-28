@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-session-first-empty",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-session-first-empty-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "a5e683966f17c625dcbe3f8a7f16161f75edc62ac7818752ef75d18ec8f000b9",
+      "published": {
+        "path": "iso9660-1/iso9660-session-first-empty-img0.vhdx.zst",
+        "bytes": 1793,
+        "sha256": "8547b901c6cec74e531b123c3f113c0b63cce5527b378cb08e1a17b5e58f3344"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-session-first-empty.view.jsonl",
+      "bytes": 1664,
+      "sha256": "f6b633be6da59f8dc27f8a85c38725410aab64059b4827097e45ffbb7c935e3e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8",
+        "sbsector=1000"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-session-first-empty.view.jsonl.zst",
+        "bytes": 675,
+        "sha256": "3535a6639dff38c75d6a07f25d600c834792da501a88f5603cd1c086b2c81b10"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-session-first-empty.dump.txt",
+      "bytes": 1542,
+      "sha256": "589925ced84f805ffbd914cb76911eaa7160cc02c5eb9bc6dda20f1ffd6a568e",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-session-first-empty.dump.txt.zst",
+        "bytes": 542,
+        "sha256": "f22d74fd9d64de968cb898196542ef6e3387eaf58f8f5771b24cff6f3a38b6f6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-session-first-empty.tally.json",
+      "bytes": 4086,
+      "sha256": "b3f3244996d5116900d3207d56ad55c12cc46e7cc384f0e28757dc93a9dd5065",
+      "published": {
+        "path": "iso9660-1/iso9660-session-first-empty.tally.json.zst",
+        "bytes": 1063,
+        "sha256": "0636bcb7600184c0341f5f881ce0e814f649e84e91949c1bb6d05bec72fac474"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 1000,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-SESSION-007",
+        "volume": true,
+        "holds": "iso9660:ses.no_first & iso9660:ses.start>0",
+        "result": "reads-as-valid",
+        "mistake": "Looks for CD001 at sector 16 of the image first, or reads a first session before using the session start, and refuses the disc. The audio of a CD Extra is out of scope; its data session is not. Linux differs: without sbsector=1000 it reads sector 16, finds no descriptor and refuses the mount; with sbsector=1000 (warn-continue) the root's continuation area (ER, block 1024) lies above the session-sized Volume Space Size and is rejected, as in ISO9660-SESSION-004.",
+        "proven": true
+      }
+    ]
+  }
+}

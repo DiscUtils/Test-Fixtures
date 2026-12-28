@@ -1,0 +1,130 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-tree-other-set",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-tree-other-set-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "84994d7f87133950f6a27200a341306a32d048fa28afeb120be42a2ac3a0eb62",
+      "published": {
+        "path": "iso9660-1/iso9660-tree-other-set-img0.vhdx.zst",
+        "bytes": 1618,
+        "sha256": "a5be51a8437474606826f95f0f487fe407c9f3592c81eb3530629429ad61607d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-tree-other-set.view.jsonl",
+      "bytes": 2773,
+      "sha256": "8ce6e7f5fc24e0c2aa907f3a14e0515e781329e711e93783c754b5043b27993a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-tree-other-set.view.jsonl.zst",
+        "bytes": 741,
+        "sha256": "6d257bc95ec9009b0847ff680654751d00240a18a69f64adf7cbddb7479beb52"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-tree-other-set.dump.txt",
+      "bytes": 2678,
+      "sha256": "0e119485ca216831f3eff9408b7a63771e4539ff2f7e2cb6185227e885c70f30",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-tree-other-set.dump.txt.zst",
+        "bytes": 917,
+        "sha256": "e2d96f8611625c477507c7d981b87ea96167819493e10b7f5e749e9a5c415d11"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-tree-other-set.tally.json",
+      "bytes": 3901,
+      "sha256": "5afe04651c3d55cd4c10706783becc039c52b19f03b94273a39d22acd1c908b5",
+      "published": {
+        "path": "iso9660-1/iso9660-tree-other-set.tally.json.zst",
+        "bytes": 859,
+        "sha256": "1d8c0ec73ddfa64fbb8bb9e081a9122bf590d34b69be82b9a370a9280471018d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-TREE-003",
+        "volume": true,
+        "holds": "iso9660:tree.other & !iso9660:tree.names~joliet",
+        "result": "reads-as-valid",
+        "mistake": "Takes any type 2 descriptor for Joliet or enhanced and shows 'lower_case_long_name.txt' and 'sub' (UCS-2 decoding of the supplementary tree), or garbled names, or takes it for the primary descriptor. The supplementary tree still holds UCS-2 identifiers, which no d1 reading gives a meaning; a right reader does not use it. Linux differs: reads-as-valid, plain names lowercased (lower_ca.txt, sub/inner.txt). Linux stops the descriptor scan at any escape starting %/ (the %/G form) without taking it as Joliet.",
+        "proven": true
+      }
+    ]
+  }
+}

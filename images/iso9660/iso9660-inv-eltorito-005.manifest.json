@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-eltorito-005",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-eltorito-005-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "483235589139c158bd69417c7cd0a8a691f41b161b4e959b931b9b8c28b1a827",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-005-img0.vhdx.zst",
+        "bytes": 1840,
+        "sha256": "3a4c1ddd5be444335cc32427068b83e133938d798fd167cfe994bce7ea57775f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-eltorito-005.view.jsonl",
+      "bytes": 1989564,
+      "sha256": "5d4bee43b3e447596d3ace4a12471300d925a5af7c121e8f38b40324cc3895e7",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-005.view.jsonl.zst",
+        "bytes": 23652,
+        "sha256": "73d1f826edc52aece60069b1314cc90d7d92a2201f329d57a23af92201a12a7f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-eltorito-005.dump.txt",
+      "bytes": 24953,
+      "sha256": "89eaf90dc69c4c8a17d99cfa1c33c38af0862aa88aee21278752457f519bcb7c",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-005.dump.txt.zst",
+        "bytes": 1363,
+        "sha256": "8dc2f010da762d8d721794b05f0aca5fe3baf76535d8468987ee594f284e140a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-eltorito-005.tally.json",
+      "bytes": 3570390,
+      "sha256": "dafab45f4e34814ff79e96c4535f8b404ddb0e8e672150318cd368a085889a6d",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-eltorito-005.tally.json.zst",
+        "bytes": 15137,
+        "sha256": "76776a90e913a55bf2da6af41518b271a826343bd8e856f03937a18218c78873"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-ELTORITO-005",
+        "volume": true,
+        "boot": true,
+        "edit": "put boot catalog section header of section 1 2 2 le16 65535",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Lists zero-filled or header records as entries, or reads out of bounds. el-torito 1.0 figure 4: 'Number of section entries following this header'. A strict reader reports it. A lenient one lists what the bytes give: element 0 an extra entry of zeros, element 1 the second header read as an entry and its section lost; for element 2 it stops with an error at the end of what it can read, keeping the entries before. libisofs loops the count without a bound on the 2048-byte buffer and stops only at 32 images ('List truncated'). Linux: not-detected (fs/isofs has no boot catalog code; the file tree reads as on the base).",
+        "proven": true
+      }
+    ]
+  }
+}

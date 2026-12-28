@@ -1,0 +1,158 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-susp-areas-edited",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-susp-areas-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "5a054798349d1cfe5aa8ae3002d39f18cbdd80df55b03270ff64379f19f61b9a",
+      "published": {
+        "path": "iso9660-1/iso9660-susp-areas-edited-img0.vhdx.zst",
+        "bytes": 1917,
+        "sha256": "d6439a1eee7024703e7a84ab445b33214aa8dadd4787837d1f7022c637cb67cf"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-susp-areas-edited.view.jsonl",
+      "bytes": 5793,
+      "sha256": "57f68059e8bf1a3a3f1f49ea160556d959e655199d13f4a71597a3145e532106",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-susp-areas-edited.view.jsonl.zst",
+        "bytes": 833,
+        "sha256": "cd818584fed3bacdc2ecb2ebfdf3d09cd88f8cd0e0da313d0aee3b3b7feb3cc6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-susp-areas-edited.dump.txt",
+      "bytes": 3602,
+      "sha256": "c2b147d1468e9f5dfb831192ec8c2f786c53ed6197b81a47cafa60975b5375a2",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-susp-areas-edited.dump.txt.zst",
+        "bytes": 882,
+        "sha256": "83603dece73fd417ff2e91410775731d82455271074a314580931f9184b160f5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-susp-areas-edited.tally.json",
+      "bytes": 15745,
+      "sha256": "80497891602f38b022d432e56e9dce0671207a1fa3ea1f53362d9e76f0de3a8c",
+      "published": {
+        "path": "iso9660-1/iso9660-susp-areas-edited.tally.json.zst",
+        "bytes": 1421,
+        "sha256": "9cc505d90d26c44eba2ff61e0cd849158cc77ef034d9cced08144631a4758bb7"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-SUSP-011",
+        "paths": [
+          "/SUSP011/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnxyznnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+        ],
+        "holds": "iso9660:sue.after_ce",
+        "result": "reads-as-valid",
+        "mistake": "Jumps to the continuation at once and loses the entries after CE, or appends them after the continuation's and builds the split name in the wrong order. No writer traced leaves a meaningful entry after CE (mkisofs, xorriso and bsdtar write CE last; makefs may put ST after it only with a system use tail). Linux, libarchive and xorriso all build the name in this order. SUSP 5.1: a continuation area is processed after the current area.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-SUSP-012",
+        "paths": [
+          "/SUSP012/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnntail"
+        ],
+        "holds": "iso9660:sue.areas>=31",
+        "result": "reads-as-valid",
+        "mistake": "Stops at a smaller hop limit and returns a cut name or link target. SUSP 5.1 sets no limit on the chain. Linux follows 31 and fails the 32nd; NetBSD has no limit, libisofs allows 100000; libarchive follows only areas lying forward on the disc, so it refuses this layout (traces/others.md; see ISO9660-SUSP-013).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-SUSP-013",
+        "paths": [
+          "/SUSP013/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnntail"
+        ],
+        "holds": "iso9660:sue.before_dir",
+        "result": "reads-as-valid",
+        "mistake": "A forward-only reader fails the whole image. Linux, NetBSD and libisofs read any block inside the volume; libarchive fails with 'Invalid parameter in SUSP CE extension' (traces/others.md: they disagree). No writer traced places an area before its directory.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-SUSP-014",
+        "paths": [
+          "/SUSP014/l"
+        ],
+        "holds": "iso9660:sue.ends_block",
+        "result": "reads-as-valid",
+        "mistake": "Tests offset plus length with >= instead of > and drops or fails the record's continued entries: a name cut short or missing, attributes lost. libisofs can also leave this form by itself: an appended CE ends at byte 2048 when an area stands at 2020 as the next entry comes, which needs name lengths computed to the byte; no such route is given. mkisofs moves an area that would reach the block end. The edit offsets are from the start of the area, which is offset 0 of its block on the base; the builder checks that.",
+        "proven": true
+      }
+    ]
+  }
+}

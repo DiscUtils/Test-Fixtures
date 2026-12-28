@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-rock-prefix-no-xa",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-rock-prefix-no-xa-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "3c354d8eea40cbd649d496932b8209917cdf826c960aa9e33b43c4801aa40a6f",
+      "published": {
+        "path": "iso9660-1/iso9660-rock-prefix-no-xa-img0.vhdx.zst",
+        "bytes": 1616,
+        "sha256": "c30383d67b2ecb1975d53e8aa2aae6622fe2d74b6f9167d67ffae9b722a6977f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-rock-prefix-no-xa.view.jsonl",
+      "bytes": 1685,
+      "sha256": "46bf7a1f937e3915f2576e610abd99da9b35ade5db3055a12ca23838cc5dcffd",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-rock-prefix-no-xa.view.jsonl.zst",
+        "bytes": 683,
+        "sha256": "eee196f6f199e8dbf34ebbcd1596e08c208ba1ee552757b32eee2527bd3bdd61"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-rock-prefix-no-xa.dump.txt",
+      "bytes": 2407,
+      "sha256": "60ea44abf8f83e018e834c51dabb06d52e538269facafa9d4191a5b2ee59134a",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-rock-prefix-no-xa.dump.txt.zst",
+        "bytes": 863,
+        "sha256": "e8baa16adf38ff7e1bbad8d227c42284e704450d11f365ba81c75b1ef815fc94"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-rock-prefix-no-xa.tally.json",
+      "bytes": 4160,
+      "sha256": "5422bbd953019b07d0e227dbd6a7fa9998a10c34f34442ec95d6d11656748d28",
+      "published": {
+        "path": "iso9660-1/iso9660-rock-prefix-no-xa.tally.json.zst",
+        "bytes": 1080,
+        "sha256": "ea1e066fa43c06b54da83b0700ba91cb4ea2d31bee4421d75e0e2b46e5060195"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-SUSP-002",
+        "volume": true,
+        "holds": "iso9660:susp.skip=14",
+        "result": "reads-as-valid",
+        "mistake": "Parses the XA bytes as entries and shows plain names and attributes. The stub said 'except the root's .', but the writer starts the root's '.' with the XA record too, so SP sits at offset 14 there (schilytools:mkisofs/rock.c gen_xa before SP); scenario corrected. Linux finds it by parsing the root's '.' a second time 14 bytes in. NetBSD retries at offset 15, libarchive and libisofs look at offset 0 only, so those readers show no Rock Ridge (traces/others.md). Second mistake: applies LEN_SKP to continuation areas too and cuts or garbles the name. The file's record holds the XA record, RR, the first NM piece (CONTINUE) and CE; its continuation area begins at its first byte with the second NM p",
+        "proven": true
+      }
+    ]
+  }
+}

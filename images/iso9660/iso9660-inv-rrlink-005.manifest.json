@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-rrlink-005",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-rrlink-005-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "00db9ca96b0aee6c895ea9524d12b3ee98420f30a1419ae9bf270c3c48623371",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrlink-005-img0.vhdx.zst",
+        "bytes": 1359,
+        "sha256": "2035b474955acd04ba1cf427dbcd05e9fea5765359bdb82796bf52893624a59a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-rrlink-005.view.jsonl",
+      "bytes": 1738,
+      "sha256": "23c2bdfd38b45c4111e643c62e6c867d83988d70767e54a91c9a1c1e05991288",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrlink-005.view.jsonl.zst",
+        "bytes": 559,
+        "sha256": "05cb2e8808b766b7a2f7e3424207cbecbc9808f9e036b8a0287f813ab1c4fa79"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-rrlink-005.dump.txt",
+      "bytes": 2782,
+      "sha256": "bd5e651d2dccb3d3daa85106fea20ace8c8a5acbba0cedcfb23bb75ac804867d",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrlink-005.dump.txt.zst",
+        "bytes": 850,
+        "sha256": "c031a8b0a959430afbf846e079b9fc72eb50579747e3a0c53f69e66c03b2783a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-rrlink-005.tally.json",
+      "bytes": 4631,
+      "sha256": "8c253923edc35065f08c73891bd9abb76f4f483b0171b0d85e75e24624c7b295",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrlink-005.tally.json.zst",
+        "bytes": 1138,
+        "sha256": "821376dc4dec29454e2eacf389f81b6b2a358bec89fad6087e29164ec43b8d20"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-INV-RRLINK-005",
+        "path": "/link",
+        "field": "target",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-RRLINK-005",
+        "paths": [
+          "/link"
+        ],
+        "edit": "put system use entry SL (occurrence 1) of path /link in the rock-ridge tree 4 1 00",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Glues the second SL to the target with or without a separator, or keeps only the last SL. RRIP 4.1.3: entries are concatenated until CONTINUE zero, so the target ends with the first SL: 100 'a', '/', 100 'b' (size 201), which a lenient reader returns. Linux: not-detected; returns 100 'a', '/', 100 'b' followed directly by 100 'c' (size 301). libisofs ignores the second entry with a warning; libarchive by its code keeps only the second.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-susp-001",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-susp-001-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "446c805fd1020d7620e2c921cd6ee3a5f9580701f56eea1483e1cd6c4be04318",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-001-img0.vhdx.zst",
+        "bytes": 1365,
+        "sha256": "f643b1bbb8bc7981bd2146c118e0452f60f764d820b00f33ae92749d10dca9f9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-susp-001.view.jsonl",
+      "bytes": 1534,
+      "sha256": "7d8424c77fea5065c8c93f58de26faec328b946d7abad6ccf2d761e126aee2eb",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-001.view.jsonl.zst",
+        "bytes": 618,
+        "sha256": "31c30ba708fd9fa302cbb804f47e8df963bccfd1f6a7232fe40c3e8718785e41"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-susp-001.dump.txt",
+      "bytes": 2344,
+      "sha256": "7d2f2e29e58bd5650f8c729e1fa3cc024efc673f003e77a990aac48677167dc4",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-001.dump.txt.zst",
+        "bytes": 791,
+        "sha256": "ff8beb021b0cbb4ec3ec467510196cb14f49feeca0ab6228a7ff83d22039dba5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-susp-001.tally.json",
+      "bytes": 2570,
+      "sha256": "62f9281b32b1c799971dbf77ec84e666830ad200306d576fbc5a2eaecae607cf",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-001.tally.json.zst",
+        "bytes": 834,
+        "sha256": "29aa6d68f77cba7dfbf0e7aabe6219c1140c42ccd89da650ee1ce9a710fc22ec"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-INV-SUSP-001",
+        "path": "/LONG_MIX.TXT",
+        "line": {
+          "type": "file",
+          "size": 8,
+          "mtime": "2001-06-15T12:00:00.000000000Z",
+          "target": null,
+          "iso9660:rdev": null,
+          "content": {
+            "sha256": "7e071fd9b023ed8f18458a73613a0834f6220bd5cc50357ba3493c6040a9ea8c",
+            "holes": []
+          }
+        }
+      },
+      {
+        "case": "ISO9660-INV-SUSP-001",
+        "path": "/Long Mixed-Case Name.txt",
+        "absent": true
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-SUSP-001",
+        "paths": [
+          "/"
+        ],
+        "edit": "put system use entry SP (occurrence 1) of path /. in the rock-ridge tree 0 2 5858",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Applies the entries though the mark is missing, and shows 'Long Mixed-Case Name.txt'. SUSP 5.3 makes SP mandatory at BP 1 (BP 15 on XA), and rules.md section 7 names SP and ER as the Rock Ridge marks: with no SP (element 1), or with SP not first (element 0), the disc carries no Rock Ridge. A strict reader reports it; a lenient one reports it and lists the plain tree (LONG_MIX.TXT), as libarchive (SP at offset 0 only), libisofs (first entry must be SP) and NetBSD do. Linux differs: not-detected; SP is taken at any position and the entries are parsed without it, so it applies them and shows 'Long Mixed-Case Name.txt'.",
+        "proven": true
+      }
+    ]
+  }
+}

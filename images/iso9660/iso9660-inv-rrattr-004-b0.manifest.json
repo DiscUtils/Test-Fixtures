@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-rrattr-004-b0",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-rrattr-004-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "1bf06e72a9ff444fa591a5683d55a499da60d22d3530af2a4c7157ee8db6730c",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrattr-004-b0-img0.vhdx.zst",
+        "bytes": 1349,
+        "sha256": "46c24f2ee795d8101d617b2e1fffa9624029f946018577cd73661f1a64590fa6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-rrattr-004-b0.view.jsonl",
+      "bytes": 1638,
+      "sha256": "286f5999679f70c25778663c89eafc5759b24d75f79c424a0ba60358d14d9f29",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrattr-004-b0.view.jsonl.zst",
+        "bytes": 660,
+        "sha256": "ec794d97718a4306f3070eca5e5690089ceb1341922526e44ece15315a243975"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-rrattr-004-b0.dump.txt",
+      "bytes": 2351,
+      "sha256": "28398be7adb0d8b8c6d17e023d8386b815af6925b622dedf4a588b39d9418db8",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrattr-004-b0.dump.txt.zst",
+        "bytes": 784,
+        "sha256": "f635fbc672c1e091e310a18a6a173e8ce8262e9c0d7e083c3ac6a8a5561f319a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-rrattr-004-b0.tally.json",
+      "bytes": 3820,
+      "sha256": "5f36fea5b0b60380dcbb92ed946bd4dd83c644fab695a93c457e15b733dccb2f",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrattr-004-b0.tally.json.zst",
+        "bytes": 1048,
+        "sha256": "977f81a96437c08d3e4f65ed5837248662337ff88e2ec86c749c28aabec33bbb"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      {
+        "case": "ISO9660-INV-RRATTR-004",
+        "path": "/a.txt",
+        "field": "mode_octal"
+      },
+      {
+        "case": "ISO9660-INV-RRATTR-004",
+        "path": "/a.txt",
+        "field": "owner"
+      },
+      {
+        "case": "ISO9660-INV-RRATTR-004",
+        "path": "/a.txt",
+        "field": "nlink"
+      }
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-RRATTR-004",
+        "paths": [
+          "/a.txt"
+        ],
+        "edit": "put system use entry PX (occurrence 1) of path /a.txt in the rock-ridge tree 0 2 5858",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Shows mode 0 or fails the whole directory instead of using default attributes. A lenient reader shows the entry with its NM name and data, the type from the directory flag and default permissions, owner 0. Linux: not-detected; mode r-x for all, uid and gid 0, 1 link. NetBSD prints 'RRIP without PX field?' and uses the same kind of default; libarchive 0700 or 0400 (and fails on a record with no system use entry at all); libisofs gives the entry mode 0 and says nothing. Element 1: a record with no system use entry at all. A strict reader gives an error for that file; a lenient one reports it and lists ZEBRA_LA.TXT (no NM: the identifier without ;1), a regular file with default permissions, the",
+        "proven": true
+      }
+    ]
+  }
+}

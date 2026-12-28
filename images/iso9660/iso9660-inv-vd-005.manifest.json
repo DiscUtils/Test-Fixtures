@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-vd-005",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-vd-005-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "c6029dba8d4e9a82b901e18bccec89b590258fd8e64f3eae7f4d1ad78ba5e97c",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-005-img0.vhdx.zst",
+        "bytes": 1457,
+        "sha256": "d30c228c570f0dee53cd85b3794aa07158afc314b3536ea906c445c9f78c662d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-vd-005.view.jsonl",
+      "bytes": 2783,
+      "sha256": "d8d85f2fccabc0f7f0af76f2691961280ddf7f48ae53ae9dd85951baf44f14cb",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-005.view.jsonl.zst",
+        "bytes": 652,
+        "sha256": "8a530ac00156f5f86304484cb05bab8e5177ebc1574a561ea1065eb49d35cf74"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-vd-005.dump.txt",
+      "bytes": 2648,
+      "sha256": "65ad06078e97f5338305a0707e010aef60cbd6f6d7dfb0f02d590a44dd11cad9",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-005.dump.txt.zst",
+        "bytes": 903,
+        "sha256": "b2bab3232eb56d07e8f55ba064da275fc70aefd72226abc86ede30ce5d87f322"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-vd-005.tally.json",
+      "bytes": 7162,
+      "sha256": "a73f8aa5be875a25683d92ab7429dcee481cda61cf7e9190a64a7cfb02b18633",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-vd-005.tally.json.zst",
+        "bytes": 1086,
+        "sha256": "f514d0cd4bde0c900f0ef387d8ddf1172cad261b4fc54d118b3efddc687f3058"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "joliet",
+  "trees": [
+    "plain",
+    "joliet"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "refuses",
+    "linux": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-VD-005",
+        "volume": true,
+        "edit": "put volume descriptor 3 0 2048 copy: the 2048 bytes of sector 18 (the terminator) of the base + put volume descriptor 2 0 2048 copy: the 2048 bytes of sector 17 (the Joliet descriptor) of the base + put volume descriptor 1 0 2048 04434430303101, then 00 fill",
+        "result": "refuses",
+        "lenient": [],
+        "mistake": "Takes it for a descriptor it knows, or stops the scan there and misses the descriptors after it. ecma-119 9.1.2 (4 to 254 reserved for future standardization). A strict reader reports it; a lenient one passes over it and lists the Joliet tree with its contents as the base. A reader that stops at the unknown type lists the plain names. Linux differs: not-detected, it skips the type and takes the Joliet tree. libarchive rejects the image; libisofs ignores the descriptor with a message; NetBSD ignores it.",
+        "proven": true
+      }
+    ]
+  }
+}

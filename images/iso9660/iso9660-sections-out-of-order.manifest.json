@@ -1,0 +1,132 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-sections-out-of-order",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-sections-out-of-order-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "c8f1f553eb02209fcc90e383c1594ceb5f538d6684caa66472adc67d2da48570",
+      "published": {
+        "path": "iso9660-1/iso9660-sections-out-of-order-img0.vhdx.zst",
+        "bytes": 1374,
+        "sha256": "e55cc795eb1bea3dfdaad073e97cb3fd31c30cdc147f6e4353e667b5d6b0a666"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-sections-out-of-order.view.jsonl",
+      "bytes": 2410,
+      "sha256": "efda4ef6e0e7ad9e0b1809fddcb323dadfb3ecf553fdf1863448f14144d0bd44",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-sections-out-of-order.view.jsonl.zst",
+        "bytes": 711,
+        "sha256": "3b9afe76131d6fcb664c832e60e403671d442759481f91e9f5fac50437376b3a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-sections-out-of-order.dump.txt",
+      "bytes": 2432,
+      "sha256": "0bd4a4cd1eb68bbf1c4503d7a6b680b2d7de12134da0ce8ebd3877e9bc17462d",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-sections-out-of-order.dump.txt.zst",
+        "bytes": 802,
+        "sha256": "61f65169568b2a9ada2734d01ceb90096565c784d01647acc43208d6b3873a78"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-sections-out-of-order.tally.json",
+      "bytes": 3310,
+      "sha256": "617e2e524010809bee001b2ab952977fbb45de7b42dc9f199bcec67aefff3b39",
+      "published": {
+        "path": "iso9660-1/iso9660-sections-out-of-order.tally.json.zst",
+        "bytes": 830,
+        "sha256": "d536c904a0e6e4c1971bb2878c74d601216ba293dfa22887dd9016ff1e4a1c9d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-FILE-010",
+        "paths": [
+          "/A.DAT"
+        ],
+        "holds": "iso9660:file.apart & iso9660:file.sum_past | iso9660:file.backward & iso9660:file.sum_past",
+        "result": "reads-as-valid",
+        "mistake": "Takes the first location and the total size as one run of blocks and returns other data after the first section, or orders the sections by location; or checks the first location plus the whole file's size against the volume size and refuses a valid file (libarchive; bsdtar 3.7.2 says 'File is beyond end-of-media'). The base is built with -no-pad so that the padding does not hide that sum. ECMA-119 7.5.1: the order of the records gives the order of the sections. Linux follows the records.",
+        "proven": true
+      }
+    ]
+  }
+}

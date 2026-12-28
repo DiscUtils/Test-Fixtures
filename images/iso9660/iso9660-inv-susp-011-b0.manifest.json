@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-susp-011-b0",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-susp-011-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a869848d2996ba4a610e69e2f287920e400a63bb3455b7eb121897d2aa593de7",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-011-b0-img0.vhdx.zst",
+        "bytes": 1343,
+        "sha256": "b48609b679052b1c0ef32134b5aa1e530c2c11e8e87fe4a62400f5458f0fa71f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-susp-011-b0.view.jsonl",
+      "bytes": 1643,
+      "sha256": "ffe269d77f75bb570c5aa77468a92bfe8eb4237a8f6323f7e6289f33cfc52fe4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-011-b0.view.jsonl.zst",
+        "bytes": 666,
+        "sha256": "b71daadfddc4866b4149d38dd4589da00bdf4f5bbcf7fe4d982563027f998ca4"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-susp-011-b0.dump.txt",
+      "bytes": 2649,
+      "sha256": "abb96e23a0fc72b0067362480bcbb3c8496c9b891bc151787c987010fc44d76d",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-011-b0.dump.txt.zst",
+        "bytes": 842,
+        "sha256": "97de16bc53fd61dfc86d00116a2c07219b71bf5b9ee5ddb8eb191307f6579bd8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-susp-011-b0.tally.json",
+      "bytes": 3953,
+      "sha256": "6551c8fb56f368749322e32073a2c24a86ac215eeeb03cdc9caee90e4b7656c4",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-susp-011-b0.tally.json.zst",
+        "bytes": 1069,
+        "sha256": "315d92047e33738a81a5b7cd1e25a88dfeb0c5d829c2ee6299a7bcf979094681"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      {
+        "case": "ISO9660-INV-SUSP-011",
+        "path": "/a.txt",
+        "field": "owner"
+      }
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-SUSP-011",
+        "paths": [
+          "/a.txt"
+        ],
+        "edit": "put system use entry PX (occurrence 1) of path /a.txt in the rock-ridge tree 2 1 14 + put system use entry PX (occurrence 1) of path /a.txt in the rock-ridge tree 20 16 50441001000000000000000000000000",
+        "result": "error-on-access",
+        "lenient": [],
+        "mistake": "Reads fields past the entry; Linux returns an I/O error for the record. Element 0: a lenient reader reports and takes the two fields the entry holds, mode 0640 and 1 link, with no owner recorded (a reader that reads on shows uid 0x01104450 and gid 0 from the PD). Element 1: the area's length is not recorded, an error for this file. Linux differs: the I/O error comes only when too few bytes remain in the area, not from the entry's own length. Element 0, not-detected, uid 17843280. Element 1, the PD bytes are read as the area length (0x01084450), 'corrupted directory entry', and the file is left out of readdir. libarchive ignores a CE whose length is not 28. Element 2: the mistake is to take l",
+        "proven": true
+      }
+    ]
+  }
+}

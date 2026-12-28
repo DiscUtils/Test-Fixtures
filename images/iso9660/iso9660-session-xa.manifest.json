@@ -1,0 +1,157 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-session-xa",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-session-xa-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "16db61144aee134f660c297dfb7ee5447c96c992ec4a1be07d9be292812e7831",
+      "published": {
+        "path": "iso9660-1/iso9660-session-xa-img0.vhdx.zst",
+        "bytes": 2068,
+        "sha256": "e144958dc543faa1385033d34aacfe387df08fc40abe5880a8450c06b5ebe738"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-session-xa.view.jsonl",
+      "bytes": 2226,
+      "sha256": "9b61c325be88c3ef16e9198a59701b768df7b3bfb9a6deec0f610354ab62a778",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8",
+        "sbsector=1000"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-session-xa.view.jsonl.zst",
+        "bytes": 766,
+        "sha256": "2d34c1bcde7f2ec6682d1d7f229727b110f3d04854b18f5eb0b64e89686df43f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-session-xa.dump.txt",
+      "bytes": 2372,
+      "sha256": "9693875ad24468891304318336678c11022899b074e227de012c2bcd5d88a8f4",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-session-xa.dump.txt.zst",
+        "bytes": 852,
+        "sha256": "011b6d37c1678690c41c61ef501b1a09ea76fdd4ff79945f67e17ddcc6195478"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-session-xa.tally.json",
+      "bytes": 6025,
+      "sha256": "92dcc37fe2cfd9203856438511a765208bb70cc2db131089fcfb6969ef565536",
+      "published": {
+        "path": "iso9660-1/iso9660-session-xa.tally.json.zst",
+        "bytes": 1168,
+        "sha256": "136f8a7228f34968a613e9107f02d627730600b185df43fc9a55bf526e7e0935"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 1000,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-SUSP-019",
+        "path": "/OLD_LONG.TXT;1",
+        "absent": true
+      },
+      {
+        "case": "ISO9660-SUSP-019",
+        "path": "/Old Long Name.txt",
+        "line": {
+          "type": "file",
+          "size": 700,
+          "mtime": "2001-06-15T12:00:00.000000000Z",
+          "target": null,
+          "iso9660:rdev": null,
+          "content": {
+            "sha256": "2c9a52162b3904ac57c57c883cc5747746b5ec6e7b1f95e86f75f128bd4f5867",
+            "holes": []
+          },
+          "mode_octal": "100640",
+          "owner": {
+            "uid": 0,
+            "gid": 0
+          },
+          "nlink": 1,
+          "atime": "2033-05-18T03:33:20.000000000Z",
+          "ctime": "2026-12-28T20:39:27.000000000Z"
+        }
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-SUSP-019",
+        "volume": true,
+        "holds": "iso9660:sue.skip_differs",
+        "result": "reads-as-valid",
+        "mistake": "Goes by the session's LEN_SKP alone and finds no entries in the old file's record: it shows OLD_LONG.TXT without its name or mode, or fails the disc. mkisofs copies the old session's system use bytes unchanged and writes its own SP; SUSP 5.3 does not allow a record to contradict LEN_SKP, but a writer makes the form, so the expected names are those the writer was given (rules.md section 3). mkisofs's own reader looks for the XA signature record by record. SP missing altogether before XA-prefixed entries is not claimed: no writer was found. The disc where prefix and LEN_SKP agree on every record is ISO9660-SUSP-002. Linux differs: in builds 1 and 2 it lists old_long.txt with default mode (seen",
+        "proven": true
+      }
+    ]
+  }
+}

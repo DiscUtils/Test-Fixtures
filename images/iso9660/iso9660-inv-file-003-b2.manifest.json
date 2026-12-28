@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-file-003-b2",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-file-003-b2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "025ed23c60a4be4e27b4943da45fc431a8468dd6ca4aa7cb38c42cac42189dde",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-file-003-b2-img0.vhdx.zst",
+        "bytes": 1377,
+        "sha256": "d842d48636af0ecddd5b481ab99a989a600047d32b6f409fa519c449961e0fc6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-file-003-b2.view.jsonl",
+      "bytes": 2874,
+      "sha256": "6b7fa455e633fce78969db5a5af5303428bc5bfc51e678b27f501371cfdff79b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-file-003-b2.view.jsonl.zst",
+        "bytes": 761,
+        "sha256": "f69ef5522ed51951a79a499a96593a5c9d55e4c8bce587d3faa63ed01a36af26"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-file-003-b2.dump.txt",
+      "bytes": 2479,
+      "sha256": "f7aa41c8e1910b73c66730389ef835b3b2436a1f45cf84e310fb1b2ea1dc7c3b",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-file-003-b2.dump.txt.zst",
+        "bytes": 799,
+        "sha256": "a63c32aa5901bb4f89de5b922449a82a269d042dd86fd394c07ab89ab7601cd5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-file-003-b2.tally.json",
+      "bytes": 4536,
+      "sha256": "9c6040bdc4a9ade36f9229930099bfd979b92cdc6b01984b3c08dd543a018b9d",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-file-003-b2.tally.json.zst",
+        "bytes": 908,
+        "sha256": "e7495f6a35617e8e76b3345a9e64e8955cd2ce4d2a5071e3ba44649cd10497ab"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-FILE-003",
+        "paths": [
+          "/A.DAT"
+        ],
+        "edit": "put directory record of path /A.DAT in the plain tree 1 1 ff",
+        "result": "error-on-access",
+        "mistake": "Returns zeros or a silently short file as if whole, overreads, or rejects the whole directory. Right answer: an error when the file is read (A.DAT; C.DAT in elements 1 and 3); the other two and the listing still read. Linux: the listing is complete; every element gives EIO on the read of the file (seen on the discs of elements 1, 2 and 3; on 1 and 3 the size is shown as 16777216, and the read fails at the end of the image). The volume space size is not checked. libarchive rejects the whole image for the first two breaks (bsdtar then shows an empty archive with exit 0); it ignores the attribute record length, so for the third it returns the 2048 'A' (not-detected). Excepted: the valid disc of",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

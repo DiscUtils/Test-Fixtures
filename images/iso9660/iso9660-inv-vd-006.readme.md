@@ -1,0 +1,7 @@
+# iso9660-inv-vd-006
+
+**Facts** (generated from the build log and the tally): an image.
+
+**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. ISO9660-INV-VD-006: put primary descriptor 130 2 be16 512 + put sector 4 1024 512 copy: the 512 bytes of sector 19 (the folder SUB) of the base. The mistake it shows: Silently picks a half: a wrong block size or volume size, so wrong or missing files with no error. ecma-119 8.2.4 and 8.3.4 record one number twice. No document prefers a half. A lenient reader takes the little-endian half, the unchanged value here, and lists the root as the base: HELLO.TXT ('hello\n'), SUB holding A.TXT ('a\n'). A reader of the big-endian half gets a volume that ends before the root (element 0) or wrong offsets (element 1). One rule for the primary descriptor; the enhanced one is ISO9660-INV-ENHANCED-002. Linux differs: not-detected, it reads the little-endian halves only. libarchive compares both halves of all these fields and rejects the image. That is the strict answer. A lenient reader opens it, and gives exactly what the manifest says for one.
+
+This does not hold here: Each field of the primary volume descriptor that is recorded in both byte orders (volume space size, volume set size, volume sequence number, logical block size, path table size) holds the same number in both halves.

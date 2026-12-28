@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-dirs-65536",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-dirs-65536-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 147849216,
+      "sha256": "dd4bb93c222842212ec990b7b40524ac69db532570c5f1d1c0f7034d53ceaab2",
+      "published": {
+        "path": "iso9660-1/iso9660-dirs-65536-img0.vhdx.zst",
+        "bytes": 920168,
+        "sha256": "0f4846b664f9b2b0aa49e46d6b9d66aaf11cab92ca08877198db4526e2b6b448"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-dirs-65536.view.jsonl",
+      "bytes": 29558636,
+      "sha256": "ee3196c0d7d314361c7cba7c7132cb72712f9c94d1c5aaa9b386b0e95d5598b4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-dirs-65536.view.jsonl.zst",
+        "bytes": 89087,
+        "sha256": "a4819fd13420e6470d5f4f23cfa9b83b8ae18f85d00887e2fb64f56b2765a7ed"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-dirs-65536.dump.txt",
+      "bytes": 4458868,
+      "sha256": "248e621fabaf0cf85d3f3178fcfa35d0f99853ba202d5db2ade9a5f04551b6fa",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-dirs-65536.dump.txt.zst",
+        "bytes": 55124,
+        "sha256": "b77ac2debfb710dc32b11bc7870c99de753f9e05bb4dc3e4e2b89b4088b828c3"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-dirs-65536.tally.json",
+      "bytes": 50916275,
+      "sha256": "6223f4f9fd63f27d3bfb24780470f22368bab270eeaf8549cdb69f4afdb6c368",
+      "published": {
+        "path": "iso9660-1/iso9660-dirs-65536.tally.json.zst",
+        "bytes": 286020,
+        "sha256": "252776366f2473e55a21e3b24e82c838054f56a01cfad85780b08e92a3251294"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-PATHTABLE-003",
+        "volume": true,
+        "holds": "iso9660:pt.truncated",
+        "result": "reads-as-valid",
+        "mistake": "A reader that lists from the path table puts SUB in the root (under the wrong parent); the directory records give the right tree. The two writers differ in kind: libisofs stores the low 16 bits (65537 gives 1), mkisofs stores 1 (the root) for any parent above 65535; this layout gives the same bytes from both. Linux reads no path table. The table size is 1048598 bytes (10 + 65536*16 + 12). Linux differs: reads as valid, but the default name mapping lowers A to Z: it lists d0000000 to d0065535, and sub inside d0065535.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-PATHTABLE-006",
+        "volume": true,
+        "holds": "iso9660:pt.parent_high",
+        "result": "reads-as-valid",
+        "mistake": "Reads the parent number as a signed 16-bit value (-32768), so SUB is lost or misplaced, or the reader throws. Only a reader that lists from the path table is affected. Linux reads no path table. Linux differs: reads as valid, but the default name mapping lowers A to Z: it lists d0000000 to d0032766, and sub inside d0032766.",
+        "proven": true
+      }
+    ]
+  }
+}

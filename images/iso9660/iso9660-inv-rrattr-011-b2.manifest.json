@@ -1,0 +1,151 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "iso9660-inv-rrattr-011-b2",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-inv-rrattr-011-b2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "4bd705139252f9e2ad441ca60100f6290d806e04c60a00254fcc92a25a09e5bb",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrattr-011-b2-img0.vhdx.zst",
+        "bytes": 1389,
+        "sha256": "be1f828203243731d1b78875ce92c3b20373e33c1dad668ee794effb5cb011f8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-inv-rrattr-011-b2.view.jsonl",
+      "bytes": 1533,
+      "sha256": "ffb212a850adb4805ad99e4c09764b54ae91462a64fc42743ef36490e79d34b2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrattr-011-b2.view.jsonl.zst",
+        "bytes": 611,
+        "sha256": "334e6df5edd793a99372a783aca704c75eebfc834ca4085aae66b1dcc2e2d0bc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-inv-rrattr-011-b2.dump.txt",
+      "bytes": 2039,
+      "sha256": "9f0f41a850f3ddf14aa5146f75d443d850e2809255a3826f8aa3c631febf51dc",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrattr-011-b2.dump.txt.zst",
+        "bytes": 471,
+        "sha256": "92f4788795a3378f59352716ddd9354a6c49244582fcb5ab81d883c2c744edb8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-inv-rrattr-011-b2.tally.json",
+      "bytes": 4232,
+      "sha256": "4f7cf4e52ff047641ea8f0cd36dbd3353b4aad1958d7ccb148ca32e1ccf2f21f",
+      "published": {
+        "path": "iso9660-1/iso9660-inv-rrattr-011-b2.tally.json.zst",
+        "bytes": 1108,
+        "sha256": "8961fd63646ad4f00fe7198c7c4112c1eff163e1f2bb1cdd8cc4cb47d0350b34"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-INV-RRATTR-011",
+        "path": "/sparse.bin",
+        "field": "size",
+        "value": 1024
+      },
+      {
+        "case": "ISO9660-INV-RRATTR-011",
+        "path": "/sparse.bin",
+        "field": "content",
+        "value": null
+      },
+      {
+        "case": "ISO9660-INV-RRATTR-011",
+        "path": "/sparse.bin",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-INV-RRATTR-011",
+        "paths": [
+          "/sparse.bin"
+        ],
+        "edit": "put extent of path /sparse.bin in the rock-ridge tree 2048 8 both32 1073741825",
+        "result": "error-on-access",
+        "mistake": "A reader follows a table entry past the file section and returns bytes of another file. Reading past the file section is an overread, so reading sparse.bin is an error for that file for a strict and a lenient reader alike; the rest of the disc reads. A careless reader returns 256 'A', 512 zero bytes and 256 'Z' (element 0), or the 1024 bytes of the unbroken file without a report (element 1). Linux differs: not-detected; it ignores SF and shows the raw bytes of the Data Length (4608, or 2048 in element 1). libisofs does not support SF. Element 2: RRIP 4.1.7.1 Table 7 forbids TABLE in an index block of depth 1; the file errors and the rest of the disc reads. A reader that descends whenever TAB",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}
