@@ -54,7 +54,7 @@ for c in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name
 sh("git", "add", "-A")
 sh("git", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "base")
 W.mkdir(parents=True)
-(W / "run-plan.json").write_text(json.dumps({"steps": {"s": {"gates": [], "review": "sample"}}}), encoding="utf-8")
+(W / "run-plan.json").write_text(json.dumps({"trailer": "Co-Authored-By: A <a@b>", "steps": {"s": {"gates": [], "review": "sample"}}}), encoding="utf-8")
 drv("init")
 
 produce("a1", "a", ["T-A-001", "T-A-002"])
@@ -68,6 +68,7 @@ p = wave("--message", "first wave")
 check(p.returncode == 0 and len(p.stdout.strip().splitlines()) == 1, f"one line printed: {p.stdout.strip()} {p.stderr[-300:]}")
 check("s wave 1: merged 2 unit(s), 3 record(s), commit " in p.stdout and "sampled 2" in p.stdout and "next: s done=" in p.stdout,
       "the line has units, records, commit, sibling hits, sampled and the status line")
+check(sh("git", "log", "-1", "--format=%(trailers)").stdout.strip() == "Co-Authored-By: A <a@b>", "the commit ends with the run plan's trailer")
 check(sh("git", "log", "-1", "--format=%s").stdout.strip() == "t s wave 1: first wave"
       and len(json.loads((R / "catalog/t/cases.jsonl").read_text().splitlines()[0])) > 0, "the wave committed the catalog with its message")
 w = json.loads((W / "s" / "waves.json").read_text())

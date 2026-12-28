@@ -16,7 +16,7 @@ rules: corpus-unit, SKILL.md.
    implementation) maps to the same invariant.
 3. No record fits and the test is on stored bytes: write the row with `cases` `K-<unit>-<n>` and add a stub to `out.jsonl`:
    `{"id": "K-<unit>-<n>", "feature": "<FS>-<AREA>", "area": "<area>", "kind": "invariant", "scenario": "<the rule, one line>",
-   "anchors": ["<the key>"], "pointers": ["<source>:<path>:<line> <symbol>"]}`. `K-<unit>-<n>` is provisional: the orchestrator
+   "anchors": ["<the key>"], "pointers": ["<source>:<path>:<line> <symbol>"], "mistake": "..."}` (`mistake`: kind `enumerate`; none to name: `not-relevant: no mistake`). `K-<unit>-<n>` is provisional: the orchestrator
    numbers the stubs with `number-stubs.py` (final `<FS>-INV-<AREA>-<NNN>`) and replaces the keys in `out.tsv` from its `ids.tsv`;
    corpus-invariants step 3 elaborates them. One stub per rule, shared by the keys that test it.
 4. The key cannot be on disk or cannot change what a reader sees (in-memory state, an allocation or I/O failure, a cache, a caller

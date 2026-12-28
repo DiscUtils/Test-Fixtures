@@ -24,7 +24,7 @@ Read by heading: corpus-version-survey "Collect the change points" and step 4; r
   in `notes.md`.
 - A feature that is merely new is not a change point: do not write a case for it being absent.
 - Run the anchor extractors at this tag (`--at-tag <tag>`, output into `tmp/`) and diff each against today's list in
-  `.corpus-work/<fs>/lists/` by `key`. An item that differs and has no case becomes a stub in `stubs.jsonl` (`{"id": "S-<unit>-<n>", "feature", "area", "kind": "case", "scenario": "... (past form: <tag>)", "anchors", "pointers"}`; `S-<unit>-<n>`
+  `.corpus-work/<fs>/lists/` by `key`. An item that differs and has no case becomes a stub in `stubs.jsonl` (`{"id": "S-<unit>-<n>", "feature", "area", "kind": "case", "scenario": "... (past form: <tag>)", "anchors", "pointers", "mistake"}`; `S-<unit>-<n>`
   is provisional: the orchestrator numbers the stubs with `number-stubs.py`). An extractor that fails on an input that exists in
   another form at the tag is reported, never read as "absent"; "not present at <tag>" rows are not failures.
 - A source that was not fetched or is not at the tag: name it in the summary.

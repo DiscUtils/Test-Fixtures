@@ -573,6 +573,9 @@ def add_key(k, v):
     return f
 
 
+BOOT = {"boot": 0, "platform": "x86", "bootable": True, "emulation": "none", "load_address": 31744, "offset": 55296, "bytes": 2048, "sha256": "0" * 64}
+
+
 def lint_cases():
     """(name, mutation of the Fx, expected code)"""
     def bad_build(fx):
@@ -643,6 +646,12 @@ def lint_cases():
 
     def view_first(fx):
         fx.view_lines(lambda l: [l[1], l[0], l[2], l[3]])
+    def boot_late(fx):
+        fx.view_lines(lambda l: l + [BOOT])
+    def boot_number(fx):
+        fx.view_lines(lambda l: [l[0], {**BOOT, "boot": 1}, *l[1:]])
+    def boot_field(fx):
+        fx.view_lines(lambda l: [l[0], {**BOOT, "media": 0}, *l[1:]])
 
     def view_bad_line(fx):
         fx.view_lines(lambda l: l[:3] + [{"path": "/b", "type": 0}])
@@ -774,6 +783,9 @@ def lint_cases():
         ("variant value not a string", bad_variant, "tally-schema"),
         ("a key left out of one entry line", left_out, "key-left-out"),
         ("content ranges with a gap", content_gap, "content-ranges"),
+        ("a boot line after the entries", boot_late, "view-sort"),
+        ("boot lines not numbered from 0", boot_number, "view-sort"),
+        ("a boot line with an unknown key", boot_field, "view-schema"),
         ("content with bytes", content_bytes, "view-schema"),
         ("a view line with the symbolic mode", view_mode, "view-schema"),
         ("registry without a Source column", no_source_column, "registry-source"),
@@ -854,6 +866,12 @@ def test_lint():
         fx.json(SLUG + ".build.json", {"$schema": fl.schema_ref("build"), "log": []})
         code, out, err = fx.lint()
         check("lint: a partial record is reported", code == 1 and "build-schema" in codes(out), out)
+    with tempfile.TemporaryDirectory() as disc:
+        bx = Fx(disc)
+        bx.view_lines(lambda l: [l[0], BOOT, {**BOOT, "boot": 1, "platform": "efi", "bytes": None, "sha256": None}, *l[1:]])
+        bx.edit(SLUG + ".manifest.json", lambda o: o.update(tree="rock-ridge", trees=["plain", "rock-ridge"], session_start=150))
+        bcode, bout, berr = bx.lint()
+        check("lint: boot lines, and tree, trees and session_start in the manifest", bcode == 0, bout + berr)
     for name, mutate, want in lint_cases():
         with tempfile.TemporaryDirectory() as tmp:
             fx = Fx(tmp)

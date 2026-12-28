@@ -760,6 +760,8 @@ def applied(here, want):
         first = {**first, key: {**first[key], **put["volume", None]}} if key else {**first, **put["volume", None]}
     out, seen = [], collections.Counter()
     for line in rest:
+        if "boot" in line:   # a boot entry is no part of the listing
+            continue
         path = line["path"]
         seen[path] = line.get("nth", seen[path] + 1)
         if not gone & {(path, None), (path, seen[path])}:
@@ -981,6 +983,8 @@ def grouped(lines):
     """{path: its lines}: a path has several when a broken folder has a name twice. The first line's record is under `volume`."""
     out = {}
     for n, line in enumerate(lines):
+        if "boot" in line:   # a boot entry is no part of the listing
+            continue
         first = n == 0 and "path" not in line
         out.setdefault("volume" if first else line["path"], []).append(record(line) if first else line)
     return out
@@ -1084,9 +1088,7 @@ def of_fixture(path, catalog, sidecars=(), found=None):
     return {**manifest, "expect": block}, missing
 
 
-def dumped(manifest):
-    """The manifest's text. Half of a UTF-16 pair in a path (a name on a FAT disk) has no UTF-8 form, and stays a \\u escape as in the view."""
-    return re.sub("[\ud800-\udfff]", lambda m: f"\\u{ord(m[0]):04x}", json.dumps(manifest, indent=2, ensure_ascii=False)) + "\n"
+dumped = fl.manifest_text
 
 
 def fill(path, catalog_folder):

@@ -7,12 +7,12 @@ each form once and recall can be counted. Common rules: corpus-unit.
 **Brief supplies:** the area or features it owns, the union folder, the pair file, and whether it covers one pass or two (after the
 pilot, one pass: there are no only-pass-2 stubs, and only text matches inside the area are decided).
 
-**Read (by heading or line range; the driver builds no packet for this unit):** `rules.md` section 0 (features) and 6 (granularity: one stub per on-disk form class that changes how a reader interprets
+**Read (by heading or line range; the driver builds no packet for this unit):** record-format section 8 (placement); `rules.md` section 0 (features), 1 (what decides validity) and 6 (granularity: one stub per on-disk form class that changes how a reader interprets
 the structure).
 
 ## Inputs (all under `.corpus-work/<fs>/union/` unless the brief says otherwise)
 
-- `<area>.jsonl`: stubs with final IDs (`id feature area scenario anchors pointers kind`).
+- `<area>.jsonl`: stubs with final IDs (`id feature area scenario anchors pointers kind mistake`).
 - `<area>.tsv`: `status p1 p2 id feature scenario`, status `matched`, `only-pass-1` or `only-pass-2`.
 - `dups.tsv`: candidate pairs (`id_a id_b signals text_ratio shared_pointers text_a text_b`).
 - Your stubs are those of the features this unit names. Filter by script; read only them. A pair across two areas is decided by the
@@ -25,9 +25,11 @@ the structure).
 2. Then, by meaning, every `only-pass-2` stub of yours against your `only-pass-1` stubs. Sort by feature and anchor first (script),
    then judge.
 3. Two stubs are the same form when a fixture holding one holds the other. A stub naming a different writer of the same on-disk
-   form is the same form: keep one, name both writers in its scenario. Never merge a case with an invariant.
-4. The survivor (the pass-1 stub where a pair spans both passes) keeps its ID and gets the union of both stubs' anchors and
-   pointers and, where useful, a scenario covering both wordings. The merged-away stub's ID stays unused until `renumber.py`.
+   form is the same form: keep one, name both writers in its scenario.
+   A case and a rule are one state when the case's image is the rule's broken image. Record-format section 8 says which of the two it is;
+   that one survives, whichever pass it is from, with its own ID, kind and `mistake`, and the other is `merged into` it.
+4. The survivor (the pass-1 stub where a pair of one kind spans both passes) keeps its ID and gets the union of both stubs' anchors and
+   pointers, a `mistake` and, where useful, a scenario covering both wordings. The merged-away stub's ID stays unused until `renumber.py`.
 
 ## Output (your folder)
 

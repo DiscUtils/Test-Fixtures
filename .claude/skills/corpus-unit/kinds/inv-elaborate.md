@@ -40,7 +40,8 @@ section it came from). Then:
   area's rule not yet numbered.
 
 ## Check while writing
-Edit offsets against the base layout (stream or table position at the stated options); every derived value the edit leaves stale
+What a careless reader returns on this very image (the stub's `mistake`, kept as the first sentence of `notes`, "Mistake: ..."), and that it differs from the
+right answer (kind `elaborate`, first check). Edit offsets against the base layout (stream or table position at the stated options); every derived value the edit leaves stale
 named; every number recomputed and the worked values in `log.md`; `expected` per branch, with the `if` each trace test sits in;
 - the rule against each variant its cases cover (older and newer format versions, each feature set or clear, one block and several,
   a continued structure): a variant a writer makes that breaks the rule narrows the rule or becomes its named exception;
@@ -51,10 +52,10 @@ named; every number recomputed and the worked values in `log.md`; `expected` per
 no template placeholder; bytes and characters counted one by one.
 
 ## Output
-`out.jsonl` (records, sorted by ID), `results.tsv` (`ID<TAB>ok|fixed|retired: <why>`), `log.md`.
+`out.jsonl` (records, sorted by ID), `results.tsv` (`ID<TAB>ok|fixed|unbuildable|retired: <why>`, one line per stub given), `log.md`.
 
 ## Gates
-The step's: normally `lint-catalog.py <out> --kind invariants --catalog <catalog>` and `check-citations.py <out> --sources
+The step's: normally `results-check.py <out>`, `lint-catalog.py <out> --kind invariants --catalog <catalog>` and `check-citations.py <out> --sources
 <sources.json> --sites` (each code pointer names the check site on one line: the `if` or the error call, never a definition,
 brace, comment or the middle of another statement). Fix what they report. Also read the lessons file for this kind (corpus-unit, SKILL.md): it lists what
 re-reviews found most often.
