@@ -16,7 +16,8 @@ Read each file in full (by line range, a few hundred lines at a time), looking f
 does not hold: a structure, field, flag, value or interpretation; a check the reader or checker makes; a form a writer produces.
 
 - **A missing form:** one stub line in `stubs.jsonl`: `{"id": "R-<unit>-<n>", "feature", "area", "scenario": "<form or rule>",
-  "anchors": [...], "pointers": ["<source>:<path>:<line> <symbol>"], "kind": "case|invariant|recipe"}`. `R-<unit>-<n>` is
+  "anchors": [...], "pointers": ["<source>:<path>:<line> <symbol>"], "kind": "case|invariant|recipe",
+  "mistake": "..."}` (`mistake`: kind `enumerate`; none to name, no stub: a line in `held.md`). `R-<unit>-<n>` is
   provisional: the orchestrator numbers the stubs of all coverage units with `number-stubs.py` (corpus-discover step 5).
 - **A missing object or class** for the variation step: a line in `leads.md` (`object<TAB>dimension<TAB>class`).
 - **A test-suite file** is covered when its damage maps to an invariant (the checker-tests invariant list and `map.tsv`); say so in the

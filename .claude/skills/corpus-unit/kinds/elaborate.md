@@ -11,7 +11,8 @@ files in your first turn.
 
 ## Write one record per stub
 
-Keep the stub's `id`, `feature`, `area` and the form its `scenario` names. Fill the fields of record-format section 2:
+Keep the stub's `id`, `feature`, `area` and the form its `scenario` names. The record has no field for the stub's `mistake`: write it as the first
+sentence of `notes`, "Mistake: ...", corrected where the traces show another. Fill the fields of record-format section 2:
 `scenario`, `status`, `confidence` (`sourced` or `hypothesis`; a scenario with no source is still recorded), `build`, `requires` /
 `excludes`, `variants`, `files`, `device`, `reader_parameters`, `lookup`, `expected`, `applies_to`, `interacts_with` (IDs in your
 packet or in the catalog only; see "References between areas" below), `supersedes` / `superseded_by`, `pointers`, `notes`. You add no IDs. Most important:
@@ -35,7 +36,8 @@ packet or in the catalog only; see "References between areas" below), `supersede
   folder: `{"case": "<ID>", "what": "<what changed, and when>", "pointers": [...]}`.
 - **A stub that is not a live case:** same form as another stub of yours: write it with `"status": "retired"`, `"retired_reason":
   "duplicate"`, `"moved_to": "<survivor>"`. Not an on-disk form: `out-of-scope`, note "recipe: <what>". Wrong: `wrong` and why.
-  A case stub that is a rule, not a form: leave it out of `out.jsonl` and list it in `invariant-leads.md`; it is retired later by a fix unit.
+  A case stub that is a rule, not a form: leave it out of `out.jsonl` and list it in `invariant-leads.md`
+  (`<case ID><TAB><rule><TAB><mistake>`); `case-to-rule.py` retires it.
   Stubs of `kind: invariant` (`<FS>-INV-...` IDs) are not in your chunk: they are seeded into `invariants.jsonl` and elaborated by
   corpus-invariants (inv-elaborate).
 - A scenario you find with no stub is a lead in your summary, not a new ID.
@@ -47,6 +49,11 @@ packet or in the catalog only; see "References between areas" below), `supersede
 
 ## Check while writing (before `DONE`, per record, against the trace sections)
 
+- the mistake on this very image: work out what the careless reader of `Mistake:` returns from the bytes this build leaves, and what a right one
+  returns. The same: change the build (other content, size, order or neighbour) until they differ, or say in `results.tsv` why it cannot. Ask the same of the
+  base disk: zeros where stale bytes should be, a second copy that agrees, a default equal to the edited value or a single file can hide it;
+- every device of the image is in `device`, with its size and role, and the volume's size is stated, or called free when any will do. A claim of where something lies (which group,
+  chunk, device or block) is worked out from the allocator's trace, or is a setting the build checks;
 - every step of every route, parent and base creation steps and prose steps too: each guard, default and parameter rule holds for
   this record's options, `requires`, `variants` and the defaults they pull in; the result is the named form, not a neighbour;
 - field edit: the layout after the edits, starting from the base layout, against every layout rule of the format (overlap,
@@ -71,8 +78,8 @@ set); a placeholder left in the text. The run's `lessons/elaborate.md` lists the
 
 ## Output and gates
 
-`out.jsonl` (records sorted by ID), `results.tsv` (`ID<TAB>ok|fixed|unbuildable: <why>`), `log.md`, `ledger-candidates.jsonl`,
-`invariant-leads.md`. **Gates:** `python tools/corpus/common/lint-catalog.py <out> --kind cases --catalog catalog/<fs>` and
+`out.jsonl` (records sorted by ID), `results.tsv` (`ID<TAB>ok|fixed|unbuildable|retired|rule: <why>`, one line per stub given; `rule`: left out, in `invariant-leads.md`), `log.md`, `ledger-candidates.jsonl`,
+`invariant-leads.md`. **Gates:** `python tools/corpus/common/results-check.py <out>`, `python tools/corpus/common/lint-catalog.py <out> --kind cases --catalog catalog/<fs>` and
 `python tools/corpus/common/check-citations.py <out> --sources catalog/<fs>/sources.json`. A lint report of a link to a stub ID not
 yet in the catalog is expected: list it, do not remove the link. **Summary counts:** records by status and confidence, retired,
 leads.

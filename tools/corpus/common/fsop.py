@@ -42,10 +42,10 @@ Usage (as root, on a mounted Linux filesystem):
         unmounted while they are held, so a design that uses it ends with a crash step.
         --fsync: fsync each file after it is created and again, through the open descriptor, after its unlink (a fast commit of an
         inode whose link count is 0, EXT4-FC-027). --release I (repeatable): once all are unlinked the holder closes the I-th
-        file (from 0), which is evicted and leaves the orphan list (its orphan file slot zeroed between live ones, EXT4-ORPHAN-029)
+        file (from 0), which is evicted and leaves the orphan list (its orphan file slot zeroed between live ones)
     fsop.py set-quota MNT --id N [--type user|group|project] [--values BHARD BSOFT CURSPACE IHARD ISOFT CURINODES BTIME ITIME]
         quotactl Q_SETQUOTA for id N with every if_dqblk field valid (limits, usage, grace times; all 0 by default): setquota
-        sets limits only (EXT4-QUOTA-026: id 0 with every field zero, written with dqb_itime 1 while its dquot is held)
+        sets limits only (id 0 with every field zero, written with dqb_itime 1 while its dquot is held)
     fsop.py create-raw DIR --name-hex HEX [--fsync]
         create an empty regular file in DIR whose name is the bytes HEX (a name that is not valid UTF-8, which no argv of a
         design can carry), and fsync it with --fsync

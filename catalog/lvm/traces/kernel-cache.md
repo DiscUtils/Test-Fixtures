@@ -57,7 +57,7 @@ Offsets as in lvm2-cache.md `## kernel: format`. All integers little-endian. Fir
 
 ## cache: clean stop, sequence
 
-- postsuspend: stop background work, drain, then in CM_WRITE `sync_metadata`: dirty bitset, discard bitset, save_stats, write_hints, commit(clean): target.c:2779-2833. No writeback of dirty blocks happens at suspend: a cleanly stopped writeback cache can hold dirty blocks (LVM-CACHE-088). Reading such a volume must use the cache.
+- postsuspend: stop background work, drain, then in CM_WRITE `sync_metadata`: dirty bitset, discard bitset, save_stats, write_hints, commit(clean): target.c:2779-2833. No writeback of dirty blocks happens at suspend: a cleanly stopped writeback cache can hold dirty blocks. Reading such a volume must use the cache.
 - Periodic commit: `do_waker` every `COMMIT_PERIOD` (HZ, 1 s) schedules a commit; it writes only if `changed`: target.c:238, :1905-1913. REQ_PREFLUSH and REQ_FUA bios complete after the next commit: :1760-1766, :1815-1823.
 
 ## cache: failure states (needs_check)
@@ -123,7 +123,7 @@ Superblock: magic (0,4) 0x23489321, version (4,4) 1, block_size (8,4), n_blocks 
 
 - Discard frees every entry in the range not under writeback, then commits the metadata; the superblock seq_count is not incremented: linux:drivers/md/dm-writecache.c:882-915. SSD: run by the flush thread, then forwarded to the origin (:1285-1315).
 - Messages: `flush` (commit, then write back everything; EBUSY if suspended, EIO on error), `flush_on_suspend`, `cleaner` (sets flush_on_suspend and both watermarks to n_blocks, so everything is written back; new writes to uncached blocks go to the origin), `clear_stats`: :1113-1210. None stores a flag on disk.
-- After a complete flush or cleaner: every entry seq_count all ones (original_sector keeps the old value), superblock seq_count > 0 (LVM-WCACHE-011).
+- After a complete flush or cleaner: every entry seq_count all ones (original_sector keeps the old value), superblock seq_count > 0.
 
 ## writecache: clean stop (suspend)
 
@@ -140,4 +140,4 @@ Superblock: magic (0,4) 0x23489321, version (4,4) 1, block_size (8,4), n_blocks 
 - lvm2-cache.md `## kernel: commit and clean shutdown`: the clear of CLEAN_SHUTDOWN happens at metadata open (meta.c:787-792), not when a write transaction starts; the `commit(false)` paths are resolved above.
 - lvm2-cache.md `## --cachemetadataformat`: the table/disk version mismatch is resolved: the disk value wins (meta.c:588-615 runs after meta.c:775-792).
 - lvm2-writecache.md `## kernel: commit and flush`: the seq_count of a new entry, writeback and freeing are resolved above.
-- Catalog, not a trace: LVM-CACHE-108 says that from v4.6 `mq` is an alias that records smq; at v4.7 the alias has no `real` and records "mq" (agrees with LVM-CACHE-116).
+- Catalog, not a trace: a removed case says that from v4.6 `mq` is an alias that records smq; at v4.7 the alias has no `real` and records "mq" (agrees with a removed case).

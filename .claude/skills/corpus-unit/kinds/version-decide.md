@@ -32,7 +32,7 @@ the latest writer can write or read the past form is Phase 2's observation, not 
 
 If the answer changes a case (a live form gets an older-writer route; a past form is not past after all), write the whole changed
 case record to `cases-changed.jsonl` and say why in the row's `notes`. Add a mixed, migrated or interrupted-migration case only
-when question 5 says it applies, as a stub in `stubs.jsonl` (`{"id": "S-<unit>-<n>", "feature", "area", "kind": "case", "scenario", "anchors", "pointers"}`; `S-<unit>-<n>`
+when question 5 says it applies, as a stub in `stubs.jsonl` (`{"id": "S-<unit>-<n>", "feature", "area", "kind": "case", "scenario", "anchors", "pointers", "mistake"}`; `S-<unit>-<n>`
 is provisional, numbered by the orchestrator with `number-stubs.py`).
 
 ## Output

@@ -160,9 +160,9 @@ def kernel():
 
 def layers():
     """Which check a case's word comes from."""
-    want = {"RAID-050": None, "INTEG-001": None, "WCACHE-006": None, "MIRROR-015": None, "SNAP-014": None, "RAID-001": "lvm2", "WCACHE-026": "lvm2",
-            "THIN-002": "thin-pool", "THIN-059": "lvm2", "CACHE-009": "cache", "CACHE-051": "lvm2", "CACHE-016": "cache", "VDO-036": "vdo-pool",
-            "MDA-012": "lvm2", "LABEL-002": "lvm2"}
+    want = {"RAID-006": None, "INTEG-004": None, "WCACHE-006": None, "MIRROR-020": None, "SNAP-014": None, "RAID-001": "lvm2", "WCACHE-015": "lvm2",
+            "THIN-002": "thin-pool", "THIN-059": "lvm2", "CACHE-009": "cache", "CACHE-051": "lvm2", "CACHE-043": "cache", "VDO-036": "vdo-pool",
+            "MDA-014": "lvm2", "LABEL-001": "lvm2"}
     got = {c: el.FMT.case_layer(f"LVM-{c}") for c in want}
     wrong = {c: (want[c], got[c]) for c in want if want[c] != got[c]}
     print(f"{'ok  ' if not wrong else 'FAIL'} the check of {len(want)} cases, as predicted" + (f" but {wrong} (predicted, seen)" if wrong else ""))
@@ -250,7 +250,7 @@ def reader():
     edit(disks, ["thin:main/thin-023.empty_tmeta:magic=le64:0"])   # a pool without a thin volume
     bad = 0
     for case, word, lines, why in (("LVM-THIN-023", "refuses", True, "dm-thin-metadata.c:279, no thin volume in the pool"),
-                                   ("LVM-THIN-009", "reads-as-valid", False, "the kernel tests bit 0 of the flags only (dm-thin-metadata.c:2123)")):
+                                   ("LVM-THIN-008", "reads-as-valid", False, "needs_check stops no reading (its reader: dm-thin-metadata.c:2123)")):
         copy = WORK / case
         copy.mkdir()
         for d in disks:

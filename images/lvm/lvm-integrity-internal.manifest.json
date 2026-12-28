@@ -48,12 +48,12 @@
   "tally": [
     {
       "file": "lvm-integrity-internal.tally.json",
-      "bytes": 28648,
-      "sha256": "2a76d676aaec014ca22012503f763ca7935831a6af7f2564bb197f0909f1db15",
+      "bytes": 25842,
+      "sha256": "5a46e86481b631ba9adf2d43ba98b1d1da9003adf0324f8e1865b11f596eab33",
       "published": {
         "path": "lvm-1/lvm-integrity-internal.tally.json.zst",
-        "bytes": 3414,
-        "sha256": "0049e9d32095e6b65d9bb8921c160fdc1529f340f22a72e006c0ac4734c951ea"
+        "bytes": 3263,
+        "sha256": "18b40047d26c3e75f6ddfd4b101b05bab1f511b7b789c1d555a28dc2d70d4c3c"
       }
     }
   ],
@@ -95,24 +95,8 @@
         }
       },
       {
-        "case": "LVM-INTEG-006",
-        "path": "/main/integ-006",
-        "field": "errors",
-        "value": {
-          "read": "EIO"
-        }
-      },
-      {
         "case": "LVM-INTEG-011",
         "path": "/main/integ-011",
-        "field": "errors",
-        "value": {
-          "read": "EIO"
-        }
-      },
-      {
-        "case": "LVM-INTEG-012",
-        "path": "/main/integ-003",
         "field": "errors",
         "value": {
           "read": "EIO"
@@ -129,6 +113,22 @@
       {
         "case": "LVM-INTEG-062",
         "path": "/main/integ-062",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INTEG-003",
+        "path": "/main/integ-003",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-INTEG-058",
+        "path": "/main/integ-006",
         "field": "errors",
         "value": {
           "read": "EIO"
@@ -174,33 +174,6 @@
         "unproven": "choice"
       },
       {
-        "id": "LVM-INTEG-006",
-        "paths": [
-          "/main/integ-006"
-        ],
-        "holds": "lvm:isb.version=4 & lvm:isb.flag_fixed_padding",
-        "result": "error-on-access",
-        "lenient": [
-          {
-            "path": "/main/integ-006",
-            "field": "errors",
-            "value": null
-          },
-          {
-            "path": "/main/integ-006",
-            "field": "content",
-            "value": {
-              "sha256": "75b3d8ca4cbeca820c3eb36561c889d9618dc7dfa5f7f4811d77c9b3363a28f3",
-              "holes": []
-            }
-          }
-        ],
-        "basis": "defined",
-        "mistake": "Returns the raw bytes of integ-006_iorig (superblock, journal, tags) as the content, or refuses the whole volume group because of this one LV. Failing only this LV is right, as lvm2 does. Ignoring the padding flag is not visible here: the tag run is 131072 bytes with the flag and without it. LVM-INTEG-011 (interleave_sectors 8) shows that mistake.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
         "id": "LVM-INTEG-011",
         "paths": [
           "/main/integ-011"
@@ -224,33 +197,6 @@
         ],
         "basis": "written",
         "mistake": "A reader that takes the data as contiguous gets a 4 KiB tag run after every 8 data sectors in place of data.",
-        "proven": false,
-        "unproven": "choice"
-      },
-      {
-        "id": "LVM-INTEG-012",
-        "paths": [
-          "/main/integ-003"
-        ],
-        "holds": "lvm:isb.log2_interleave_sectors=15",
-        "result": "error-on-access",
-        "lenient": [
-          {
-            "path": "/main/integ-003",
-            "field": "errors",
-            "value": null
-          },
-          {
-            "path": "/main/integ-003",
-            "field": "content",
-            "value": {
-              "sha256": "10a7121caa1ea039c8242a1a259c8eb5c8730753f4b9fbfde477d94993b61647",
-              "holes": []
-            }
-          }
-        ],
-        "basis": "defined",
-        "mistake": "A reader that takes the data as contiguous from the superblock on returns journal and tag bytes without an error. The data starts after the 8 superblock sectors, the journal and the first tag run, which is 256 sectors for an interleave of 32768 sectors and a tag size of 4.",
         "proven": false,
         "unproven": "choice"
       },
@@ -307,6 +253,33 @@
         "mistake": "A reader that requires meta_dev in the text refuses the whole volume, though only this LV may fail. One that reads the origin from sector 0 returns the superblock, journal and tags instead of the data, without an error.",
         "proven": false,
         "unproven": "choice"
+      },
+      {
+        "id": "LVM-INTEG-128",
+        "paths": [
+          "/main/integ-006"
+        ],
+        "holds": "lvm:seg.type=integrity & !lvm:lv.used_as.area",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/main/integ-006",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/main/integ-006",
+            "field": "content",
+            "value": {
+              "sha256": "75b3d8ca4cbeca820c3eb36561c889d9618dc7dfa5f7f4811d77c9b3363a28f3",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Returns the raw bytes of integ-006_iorig (superblock, journal, tags) as the content, or refuses the whole volume group because of this one LV. Failing only this LV is right, as lvm2 does. Ignoring the padding flag is not visible here: the tag run is 131072 bytes with the flag and without it. LVM-INTEG-011 (interleave_sectors 8) shows that mistake.",
+        "proven": false,
+        "unproven": "no-reader"
       }
     ]
   }

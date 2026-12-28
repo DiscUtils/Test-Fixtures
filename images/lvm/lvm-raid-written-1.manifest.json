@@ -96,12 +96,12 @@
   "tally": [
     {
       "file": "lvm-raid-written-1.tally.json",
-      "bytes": 212603,
-      "sha256": "c9d7b4e9124c05bcc759e0325c28c7deedd5ee83a6869d9d4d0c0d3faf9c0e38",
+      "bytes": 209034,
+      "sha256": "092600e49484df2453d2a25d96be7e8f7df219ada55b9aa728b8ea50be49baa7",
       "published": {
         "path": "lvm-3/lvm-raid-written-1.tally.json.zst",
-        "bytes": 10315,
-        "sha256": "5f18adc3d431dcf63ecbdd7832ec073a1c4bcaeb873e7bfd24d42e717abd58a9"
+        "bytes": 10069,
+        "sha256": "fa7355d59bd630a2a3bf1488919771a2b481bff3536e6e879edaae2630f56917"
       }
     }
   ],
@@ -145,17 +145,6 @@
     ],
     "cases": [
       {
-        "id": "LVM-RAID-003",
-        "paths": [
-          "/main/raid-003"
-        ],
-        "holds": "lvm:seg.type=raid1 & lvm:seg.writebehind & lvm:seg.area_writemostly",
-        "result": "reads-as-valid",
-        "mistake": "Reads the write-mostly leg as the only one, or refuses the status. The legs are the same, so nothing else can differ.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
         "id": "LVM-RAID-007",
         "paths": [
           "/main/raid-007"
@@ -184,17 +173,6 @@
         "result": "reads-as-valid",
         "mistake": "Takes the layout for its neighbour: parity blocks appear as data, or the stripes of a row in the wrong order. Every stripe holds other bytes.",
         "proven": true
-      },
-      {
-        "id": "LVM-RAID-027",
-        "paths": [
-          "/main/raid-027"
-        ],
-        "holds": "lvm:raid.level & lvm:seg.region_size=8192",
-        "result": "reads-as-valid",
-        "mistake": "Assumes the default 2 MiB region size.",
-        "proven": false,
-        "unproven": "no-reader"
       },
       {
         "id": "LVM-RAID-028",
@@ -228,36 +206,6 @@
         "proven": true
       },
       {
-        "id": "LVM-RAID-032",
-        "paths": [
-          "/main/raid-007"
-        ],
-        "holds": "lvm:raid.level=5 & !lvm:seg.reshape_count | lvm:raid.level=6 & !lvm:seg.reshape_count",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "nothing-differs"
-      },
-      {
-        "id": "LVM-RAID-033",
-        "volume": true,
-        "holds": "lvm:set.seg.raid0.raid0_lvs & lvm:set.seg.raid0.stripe_count & lvm:set.seg.raid1.raids & lvm:set.seg.raid1.device_count & lvm:set.seg.raid4.raids & lvm:set.seg.raid10.raids & lvm:set.seg.raid0_meta.raids & lvm:set.seg.raid0_meta.stripe_count",
-        "result": "reads-as-valid",
-        "mistake": "Reads only the device_count and raids keys and refuses a raid0 written with stripe_count and raid0_lvs.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-RAID-034",
-        "paths": [
-          "/main/raid-003_rmeta_0"
-        ],
-        "holds": "lvm:lv.hidden & lvm:lv.used_as.rmeta",
-        "result": "reads-as-valid",
-        "mistake": "Looks for status words to tell images from metadata and lists them as public or swaps them.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
         "id": "LVM-RAID-035",
         "paths": [
           "/main/raid-003"
@@ -267,16 +215,6 @@
         "mistake": "Reads the write-mostly leg as the only one, or refuses the status. The legs are the same, so nothing else can differ.",
         "proven": false,
         "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-RAID-050",
-        "paths": [
-          "/main/raid-003"
-        ],
-        "holds": "lvm:seg.type=raid1 & lvm:rsb.present & lvm:rsb.supports_v190 & lvm:rsb.num_devices=2 & lvm:rsb.level=1",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "nothing-differs"
       },
       {
         "id": "LVM-RAID-051",
@@ -290,66 +228,15 @@
         "unproven": "no-reader"
       },
       {
-        "id": "LVM-RAID-057",
-        "paths": [
-          "/main/raid-007"
-        ],
-        "holds": "lvm:raid.level=5 & lvm:rsb.stripe_sectors=128",
-        "result": "reads-as-valid",
-        "mistake": "Takes stripe_sectors in another unit than sectors of 512 bytes, or for the size of a whole stripe: chunks in the wrong order.",
-        "proven": true
-      },
-      {
-        "id": "LVM-RAID-060",
-        "paths": [
-          "/main/raid-003"
-        ],
-        "holds": "lvm:rsb.present & lvm:rsb.incompat_features=0",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "nothing-differs"
-      },
-      {
         "id": "LVM-RAID-067",
         "paths": [
           "/main/raid-003"
         ],
         "holds": "lvm:rbm.present & lvm:rbm.version=4",
         "result": "reads-as-valid",
+        "mistake": "Refuses the volume over the write-intent bitmap in the rmeta image, or takes the bitmap's superblock for a damaged one: the volume is missing.",
         "proven": false,
-        "unproven": "nothing-differs"
-      },
-      {
-        "id": "LVM-RAID-076",
-        "paths": [
-          "/main/raid-033.0m"
-        ],
-        "holds": "lvm:seg.type=raid0_meta & lvm:raid.superblocks>=2 & lvm:raid.bitmaps=0",
-        "result": "reads-as-valid",
-        "mistake": "Refuses an array without a superblock or bitmap. Nothing else can differ.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-RAID-079",
-        "paths": [
-          "/main/raid-003"
-        ],
-        "holds": "lvm:rbm.present & lvm:raid.sectors_is=equal",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "nothing-differs"
-      },
-      {
-        "id": "LVM-RAID-153",
-        "paths": [
-          "/main/raid-003"
-        ],
-        "holds": "lvm:raid.level & lvm:raid.sectors_is=equal",
-        "result": "reads-as-valid",
-        "mistake": "Takes the extent count of the images for the volume size on raid5/6, or multiplies it on raid1; sizes differ.",
-        "proven": false,
-        "unproven": "no-reader"
+        "unproven": "judged"
       }
     ]
   }

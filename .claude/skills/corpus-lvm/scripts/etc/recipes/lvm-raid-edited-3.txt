@@ -1,7 +1,6 @@
 purpose: RAID volumes after a crash or a lost leg: a failed leg that parity must replace, a leg part way through its recovery or marked for a rebuild, dirty bitmap regions, and the volumes that an interrupted conversion leaves beside the array.
 accept: reader word of LVM-RAID-052: warn-continue => the kernel says that the array starts without that leg, and reads as the record says (linux:drivers/md/raid1.c raid1_run, raid5.c raid5_run)
 accept: reader word of LVM-RAID-054: warn-continue => the kernel says that the array starts without that leg, and reads as the record says (linux:drivers/md/raid1.c raid1_run, raid5.c raid5_run)
-accept: reader word of LVM-RAID-159: warn-continue => the kernel says that the array starts without that leg, and reads as the record says (linux:drivers/md/raid1.c raid1_run, raid5.c raid5_run)
 accept: raid level 5 active with 2 out of 3 devices => the failed leg of RAID-053 (linux:drivers/md/raid5.c raid5_run)
 accept: active with 1 out of 2 mirrors => the legs of RAID-052, RAID-054 and RAID-036 that wait for their recovery (linux:drivers/md/raid1.c raid1_run)
 accept: content of /main/raid-285_rmeta_2_extracted => the superblock of the leg that was taken out
@@ -9,7 +8,7 @@ accept: "path": "/main/raid-053", "fact": "content" => lvmdisk.py does not calcu
 disks: 3*200M
 size: raid5 needs three PVs
 group main 0-2 -s 64k
-@ RAID-053 RAID-159
+@ RAID-053
 raid -L 1M --type raid5 -i 2 -I 64k
 edit rsb:^_rmeta_0:events=le64:1 ;; rsb:^_rmeta_1:failed_devices=le64:1 ;; rsb:^_rmeta_2:failed_devices=le64:1 ;; lv:^_rimage_0:+0=old:262144*$SEED*/old/raid-053 ;; lv:^_rmeta_0:+4352=hex:01 ;; lv:^_rmeta_1:+4352=hex:01 ;; lv:^_rmeta_2:+4352=hex:01 ;; lv:^_rmeta_0:+4128=le64:1 ;; lv:^_rmeta_1:+4128=le64:1 ;; lv:^_rmeta_2:+4128=le64:1
 @ RAID-052
@@ -21,7 +20,7 @@ edit rsb:^_rmeta_0:disk_recovery_offset=le64:1024 ;; lv:^_rimage_0:+983040=old:6
 @ RAID-036
 raid -L 1M --type raid1 -m 1
 edit text:main/logical_volumes/%_rimage_0: status = ["READ", "WRITE"] => status = ["READ", "WRITE", "REBUILD"] ;; lv:^_rimage_0:+0=old:262144*$SEED*/old/raid-036
-@ RAID-073
+@ -RAID-073
 raid -L 1M --type raid1 -m 1 --regionsize 64k
 edit lv:^_rmeta_0:+4352=le32:5 ;; lv:^_rmeta_1:+4352=le32:5
 @ RAID-284
@@ -30,7 +29,7 @@ mk %.a -l 1 -an -Zn main $DEV
 mk %.b -l 1 -an -Zn main $DEV1
 mk %.c -L 512K -an -Zn main $DEV1
 edit text:main/logical_volumes: %.a { => %_rmeta_0 { ;; text:main/logical_volumes: %.b { => %_rmeta_1 { ;; text:main/logical_volumes: %.c { => %_rimage_1 { ;; text:main/logical_volumes/%_rmeta_0: "VISIBLE"] => "VISIBLE", "REBUILD"] ;; text:main/logical_volumes/%_rmeta_1: "VISIBLE"] => "VISIBLE", "REBUILD"] ;; text:main/logical_volumes/%_rimage_1: "VISIBLE"] => "VISIBLE", "REBUILD"]
-@ RAID-285
+@ -RAID-285
 raid -L 1M --type raid1 -m 2
 edit text:main/logical_volumes/%/segment1: device_count = 3 => device_count = 2 ;; text:main/logical_volumes/%/segment1: "%_rmeta_1", "%_rimage_1", => "%_rmeta_1", "%_rimage_1" ;; text:main/logical_volumes/%/segment1: "%_rmeta_2", "%_rimage_2" => \t ;; text:main/logical_volumes: %_rimage_2 { => %_rimage_2_extracted { ;; text:main/logical_volumes: %_rmeta_2 { => %_rmeta_2_extracted { ;; text:main/logical_volumes/%_rimage_2_extracted: ["READ", "WRITE"] => ["READ", "WRITE", "VISIBLE"] ;; text:main/logical_volumes/%_rmeta_2_extracted: ["READ", "WRITE"] => ["READ", "WRITE", "VISIBLE"]
 holds %_rimage_2_extracted 0+256K=% 960K+64K=%

@@ -6,6 +6,7 @@ below, by its area, scope and route, and by its tags in etc/plan-tags.tsv:
     fixture NAME   not in a fixture with cases of another NAME (lvm-<area>-NAME)
     writer VER     written by this installed lvm2: the record's era names another release of the same range
     skip           left out; the row says why
+    home SLUG      of several designs that tag it, the one that is its fixture here (default: the first by name)
 A tag row holds the start of the case's scenario; a row whose case is gone or says something else now stops the plan.
 Usage: python plan.py [--catalog DIR] [--dry]    --catalog: the folder with cases.jsonl (default catalog/lvm here; the designs and the
 written plan are always here); --dry writes nothing. Prints one line. Exit 1 when a case has no place or a tag is stale."""
@@ -22,7 +23,6 @@ CAT = REPO / "catalog" / "lvm"
 # what no image of ours can hold or show. The key is a phrase of the scenario, so a renumbering does not break it.
 SKIP = [
     (r"s390 DASD", "the DASD format is a property of the device, not of the image"),
-    (r"4096-byte logical-sector device", "the engine's VM disks have 512-byte logical blocks; needs an engine option"),
     (r"pmem mode", "needs persistent memory; the disk form is the same as in SSD mode"),
     (r"Table option start_sector|type name persistent is likewise|Table chunk size 0|merge failed|status values lvm2 reports|"
      r"thread_count_config values", "a table option or a state of the running kernel; nothing on the disk differs"),
@@ -73,8 +73,8 @@ def version(era):
 
 
 def tags(cases):
-    """({case: (group disks or None, fixture name or None)}, {case: why it is left out}, problems, {case: lvm2 version})."""
-    by, out, skip, bad, writer = {r["id"]: r for r in cases}, {}, {}, [], {}
+    """({case: (group disks or None, fixture name or None)}, {case: why it is left out}, problems, {case: lvm2 version}, {case: its design})."""
+    by, out, skip, bad, writer, home = {r["id"]: r for r in cases}, {}, {}, [], {}, {}
     for line in TAGS.read_text(encoding="utf-8").splitlines()[1:]:
         case, tag, value, start, why = line.split("\t")
         if case not in by or not by[case]["scenario"].startswith(start):
@@ -83,10 +83,12 @@ def tags(cases):
             skip[case] = why
         elif tag == "writer":
             writer[case] = value
+        elif tag == "home":
+            home[case] = value
         else:
             group, fixture = out.get(case, (None, None))
             out[case] = (int(value), fixture) if tag == "group" else (group, value)
-    return out, skip, bad, writer
+    return out, skip, bad, writer, home
 
 
 def chunks_of(rows, size, weight, rest):
@@ -110,7 +112,7 @@ def main():
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
     cases = [r for r in map(json.loads, (a.catalog / "cases.jsonl").read_text(encoding="utf-8").splitlines()) if r["status"] != "retired"]
-    tagged, left, stale, writer = tags(cases)
+    tagged, left, stale, writer, home = tags(cases)
     shown = set()     # what an unchanged VDO volume shows needs no volume of its own
     tally = REPO / "images" / "lvm" / "lvm-vdo-base.tally.json"
     if tally.is_file():
@@ -123,7 +125,8 @@ def main():
         fixtures[d["slug"]] = {"purpose": d["purpose"], "settings": f"designed: {1 + len(d['configuration'].get('devices', []))} disk(s) of "
                                f"{d['configuration']['size']}", "scope": "design"}
         for c in ids:
-            placed.setdefault(c, d["slug"])
+            if home.get(c, d["slug"]) == d["slug"]:
+                placed.setdefault(c, d["slug"])
             how[c] = "design"
     designed = set(fixtures)
     buckets = collections.defaultdict(list)

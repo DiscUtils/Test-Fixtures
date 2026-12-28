@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # fetch-sources.sh - fetch the pinned source trees listed in catalog/<fs>/sources.json into a cache.
 #
-# Run:   tools/corpus/common/fetch-sources.sh --fs FS [--sources FILE] [--tag TAG [--source NAME]]
+# Run:   tools/corpus/common/fetch-sources.sh --fs FS [--sources FILE] [--source NAME] [--tag TAG]
 # Needs: bash (Git Bash on Windows is fine), git >= 2.30, python3 (or python) for JSON, network for first fetch.
 # Cache: ${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>, shared by every catalog: a tree that two catalogs read (same name and
 #   tag) is one checkout, and its sparse set is the union of the paths of every catalog that fetched it.
@@ -10,7 +10,9 @@
 # Default: for every git source, clone (blobless, sparse) at its tag, or - if the target exists - verify
 #   the tag and add this catalog's paths to the sparse set (existing paths stay); fail if any listed path is missing at the tag; write the resolved
 #   `commit` and `history_from` back into the sources file (no other field is touched).
-# --tag TAG: fetch TAG of a source (--source NAME, default: every git source) into the cache for the
+# --source NAME: only that source, in either mode; several may run at once, one per source (writing the sources file is locked).
+# Every network step is tried three times, with a pause between.
+# --tag TAG: fetch TAG of a source (default: every git source) into the cache for the
 #   version survey, with the same paths; sources.json is not changed. A new tree gets that one commit only, no history
 #   (Linux: 250 MB instead of 3.5 GB per release), and only the listed paths as files: a full checkout of some Linux releases fails on
 #   Windows (aux.c). A listed path that the release does not have is reported, not an error. The default mode adds the history when a catalog pins that tag.
@@ -57,8 +59,25 @@ for s in (d.get("sources", []) if isinstance(d, dict) else d):
         print("P\t%s" % p)
 PY
 ) || die "cannot read $sources"
+if [ -n "$only_source" ] && ! grep -qF "S"$'\t'"$only_source"$'\t' <<< "$list"; then   # a document or an archive is fetched by hand
+  "$py" -I - "$(pypath "$sources")" "$only_source" <<'PY' || die "no source named $only_source in $sources"
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+sys.exit(not any(s.get("name") == sys.argv[2] for s in (d.get("sources", []) if isinstance(d, dict) else d)))
+PY
+  echo "fetch-sources: $only_source is not a git source: nothing to fetch"; exit 0
+fi
 if [ -z "$list" ]; then echo "fetch-sources: no git sources in $sources: nothing to fetch"; exit 0; fi
 
+# try CMD...: up to three times (FETCH_PAUSE seconds, then twice that, between); a failed clone removes what it made itself
+try() {
+  local n pause=${FETCH_PAUSE:-20}
+  for n in 1 2 3; do
+    "$@" && return 0
+    [ $n -eq 3 ] || { echo "[retry] attempt $n failed: ${*:1:4} ..." >&2; sleep $((pause * n)); }
+  done
+  return 1
+}
 held=""   # the checkout lock this process holds
 release_lock() { [ -z "$held" ] || rmdir "$held" 2>/dev/null || true; held=""; }
 take_lock() { # dir: one fetcher per checkout (two catalog sessions may fetch the same tag)
@@ -84,19 +103,27 @@ process() { # name repo tag paths-file
     [ "$(git -C "$dir" rev-parse HEAD)" = "$have" ] || die "$dir is not checked out at $tag"
     if [ -z "$only_tag" ] && [ "$(git -C "$dir" rev-parse --is-shallow-repository)" = true ]; then
       echo "[$name] adding the history to $dir"
-      git -C "$dir" config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
-      git -C "$dir" fetch --unshallow --tags --filter=blob:none origin >&2 || die "fetching the history failed: $name $tag"
+      git -C "$dir" config remote.origin.fetch "+refs/tags/$tag:refs/tags/$tag"
+      try git -C "$dir" fetch --unshallow --tags --filter=blob:none origin >&2 || die "fetching the history failed: $name $tag"
     fi
   else
     echo "[$name] cloning $repo at $tag"
     local how=(--filter=blob:none --sparse); [ -z "$only_tag" ] || how=(--depth 1 --no-checkout)
-    git clone "${how[@]}" --branch "$tag" "$repo" "$dir" >&2 || die "clone failed: $name $tag"
+    # one branch or tag: other branches may differ only in case, which Windows cannot store as refs
+    try git clone --single-branch "${how[@]}" --branch "$tag" "$repo" "$dir" >&2 || die "clone failed: $name $tag"
+    [ -n "$only_tag" ] || git -C "$dir" config corpus.tagsPending true
+  fi
+  # the other tags, for `@tag` pointers; also after a run that stopped between the clone and this
+  if [ "$(git -C "$dir" config --bool corpus.tagsPending 2>/dev/null || true)" = true ]; then
+    try git -C "$dir" fetch --filter=blob:none origin "+refs/tags/*:refs/tags/*" >&2 || die "fetching the tags failed: $name $tag"
+    git -C "$dir" config --unset corpus.tagsPending
   fi
   # sparse set (patterns: /dir/ and /file); a non-sparse clone already has everything
   if [ "$(git -C "$dir" config --bool core.sparseCheckout 2>/dev/null || echo false)" = "true" ]; then
     # union with the patterns already set: another catalog may share this checkout
-    { git -C "$dir" sparse-checkout list 2>/dev/null || true; sed 's#^#/#' "$pf"; } | awk 'NF && !seen[$0]++' \
-      | git -C "$dir" sparse-checkout set --no-cone --stdin >&2 || die "sparse-checkout failed: $name"
+    { git -C "$dir" sparse-checkout list 2>/dev/null || true; sed 's#^#/#' "$pf"; } | awk 'NF && !seen[$0]++' > "$tmp/sparse"
+    set_sparse() { git -C "$dir" sparse-checkout set --no-cone --stdin < "$tmp/sparse" >&2; }
+    try set_sparse || die "sparse-checkout failed: $name"
   else
     # a tree without a checkout: export the listed paths it lacks (those missing at the tag are reported below);
     # without --worktree-attributes git loads the whole tree first and stops at aux.c
@@ -138,8 +165,8 @@ cur=""; found=0; results="$tmp/results.tsv"; : > "$results"
 flush() {
   [ -n "$cur" ] || return 0
   IFS=$'\t' read -r name repo tag <<< "$cur"
+  if [ -n "$only_source" ] && [ "$only_source" != "$name" ]; then return 0; fi
   if [ -n "$only_tag" ]; then
-    if [ -n "$only_source" ] && [ "$only_source" != "$name" ]; then return 0; fi
     tag=$only_tag
   fi
   found=1
@@ -154,6 +181,7 @@ flush
 [ $found -eq 1 ] || die "no matching git source"
 
 if [ -z "$only_tag" ]; then
+  take_lock "$sources"
   "$py" -I - "$(pypath "$sources")" "$(pypath "$results")" <<'PY'
 import json, sys
 path, res = sys.argv[1], sys.argv[2]
@@ -246,5 +274,6 @@ for line in open(res, encoding="utf-8"):
         text = text[:vs] + new + text[ve:]
 open(path, "w", encoding="utf-8", newline="").write(text)
 PY
+  release_lock
 fi
 echo "fetch-sources: done"

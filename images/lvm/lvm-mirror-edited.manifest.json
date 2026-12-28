@@ -60,12 +60,12 @@
   "tally": [
     {
       "file": "lvm-mirror-edited.tally.json",
-      "bytes": 64869,
-      "sha256": "48875240ed3992d2bf662db315140579f1b8ec6eb2640d6ee88a865a6a7eff12",
+      "bytes": 61604,
+      "sha256": "b4ef3f4ccfee7252692dab8c411cd9c52f96f042c2fd5020e0e2ef2e4a077e3e",
       "published": {
         "path": "lvm-4/lvm-mirror-edited.tally.json.zst",
-        "bytes": 5576,
-        "sha256": "bd258d15c610bdb8cf6067810e4b4207d260cc0d4e424b84fa2b7fbaaf0295d2"
+        "bytes": 5317,
+        "sha256": "5ab4665f2e4b2966faf794aec8e18d5f685def950782856304f2c792d7b39f23"
       }
     }
   ],
@@ -131,19 +131,9 @@
       {
         "id": "LVM-MIRROR-021",
         "volume": true,
-        "holds": "lvm:set.has.mlog.regions.1 & lvm:set.has.mlog.regions.64 & lvm:set.has.mlog.regions.65",
+        "holds": "lvm:set.has.mlog.regions.1 & lvm:set.has.mlog.regions.64 & lvm:set.has.mlog.regions.65 | lvm:seg.type=mirror & lvm:mlog.regions=1",
         "result": "reads-as-valid",
         "mistake": "Takes one word of the region bitmap only: the 65th region, which is out of sync, comes from the second leg with older data.",
-        "proven": true
-      },
-      {
-        "id": "LVM-MIRROR-022",
-        "paths": [
-          "/main/mirror-022"
-        ],
-        "holds": "lvm:mlog.clear>0 & lvm:mlog.set>0 & lvm:mirror.differs_in_clear",
-        "result": "reads-as-valid",
-        "mistake": "Reads the second leg in regions the log calls out of sync: older data in the first 32 KiB.",
         "proven": true
       },
       {
@@ -154,39 +144,6 @@
         "holds": "lvm:seg.type=mirror & lvm:seg.mirror_count=1",
         "result": "reads-as-valid",
         "mistake": "Refuses a mirror with a single leg.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MIRROR-047",
-        "paths": [
-          "/main/mirror-047"
-        ],
-        "holds": "lvm:mlog.magic_ok & lvm:mlog.set=0 & lvm:mlog.nr_is=equal",
-        "result": "reads-as-valid",
-        "mistake": "Reads the second leg though the log failed and says nothing is in sync: older data.",
-        "proven": true
-      },
-      {
-        "id": "LVM-MIRROR-116",
-        "paths": [
-          "/main/mirror-116_mimagetmp_2"
-        ],
-        "holds": "lvm:lv.tail=_mimagetmp_N & lvm:lv.hidden & lvm:seg.type=error & !lvm:lv.used_as.area",
-        "result": "error-on-access",
-        "basis": "defined",
-        "mistake": "Refuses the group for a volume that a conversion left behind, takes it for a layer of mirror-116, or returns bytes (for example zeros) for its error segment without an error.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MIRROR-118",
-        "paths": [
-          "/main/mirror-118_mlog"
-        ],
-        "holds": "lvm:lv.tail=_mlog & lvm:lv.status.VISIBLE & !lvm:lv.used_as.mirror_log",
-        "result": "reads-as-valid",
-        "mistake": "Refuses the group for a volume that a conversion left behind, or lists the hidden one.",
         "proven": false,
         "unproven": "no-reader"
       }

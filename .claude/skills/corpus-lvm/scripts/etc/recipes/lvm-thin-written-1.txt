@@ -1,22 +1,21 @@
 purpose: Thin pools the kernel and lvm2 write: a new pool, trees of one and more levels, shared blocks, a metadata snapshot, a grown metadata LV.
-also: THIN-040
 disks: 200M
 size: a mapping tree of 768 entries and a pool of its own for each case
 group main 0
-@ THIN-017
-+ THIN-013 THIN-020 THIN-025 THIN-028 THIN-045 THIN-051 THIN-067 THIN-082
+@ -THIN-017
++ THIN-045
 mk % --type thin-pool -L 4M --poolmetadatasize 2M main
 @ THIN-035
-+ THIN-027 THIN-030 THIN-032 THIN-078
++ THIN-032
 old 12M
 mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
 mk % -V 8M --thinpool %_pool main
 has ^_pool_tdata 0 65536
-@ THIN-006
+@ -THIN-006
 + THIN-039
 mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
 lv % -V 4M --thinpool %_pool main
-@ THIN-033
+@ -THIN-033
 mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
 lv % -V 4M --thinpool %_pool main
 lvcreate -s -n %.snap -kn ^
@@ -26,7 +25,6 @@ lv % -V 4M --thinpool %_pool main
 lvcreate -s -n %.snap -kn ^
 w % 0:65536 1048576:65536
 @ THIN-031
-+ THIN-026
 mk %_pool --type thin-pool -L 64M --poolmetadatasize 2M -c 64k main
 mk % -V 48M --thinpool %_pool main
 map % 48M
@@ -40,3 +38,7 @@ mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
 lv % -V 4M --thinpool %_pool main
 lvextend --poolmetadatasize +4M ^_pool
 w % 0:65536 1048576:65536
+@ THIN-067
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+edit text:main/logical_volumes/%_pool/segment1: transaction_id = 1 => transaction_id = 4294967297 ;; thin:^_pool_tmeta:trans_id=le64:4294967297

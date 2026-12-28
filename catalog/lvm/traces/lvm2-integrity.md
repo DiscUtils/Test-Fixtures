@@ -74,7 +74,7 @@ IM:245-352. Refuses unsupported raid levels "LV %s segment is unsupported raid f
 
 ## dm-integrity activation checks (superblock present)
 `dm_integrity_ctr` order (DI:5205-5395): (1) magic (above); (2) version 0 or > 7 "Unknown version" (5223-5226); (3) INLINE bit vs mode I "Inline flag mismatch" (5228-5231); (4) `integrity_tag_size` vs table "Tag size doesn't match the information in superblock" (5233-5236); (5) `log2_sectors_per_block != __ffs(table block size)` "Block size doesn't match the information in superblock" (5238-5241; a stored value above 3 never matches); (6) `journal_sections` 0 in non I mode "Corrupted superblock, journal_sections is 0", non 0 in mode I "... is not 0" (5243-5254); (7) without meta_dev `log2_interleave_sectors` outside 3..31, with meta_dev non zero: "Invalid interleave_sectors in the superblock" (5257-5268); (8) DISCARD_KEYED set without keyed discard in the table "Keyed discard cannot be disabled once enabled" (5271-5274); (9) HAVE_JOURNAL_MAC vs journal_mac "Journal mac mismatch" (5276-5279); (10) `fix_hmac` check (5281-5293); (11) `get_provided_data_sectors` zero or `calculate_device_limits` failing (initial sectors + 8 >= device, or tag area beyond the meta device, DI:4212-4252) -> "The device is too small", with meta_dev retried with `log2_buffer_sectors` reduced to 3 first (5296-5313); (12) table length > provided_data_sectors (5340); (13) RECALCULATING without internal hash "Recalculate can only be specified with internal_hash" (5380-5386). Table-time checks: "Too big tag size" (5032), "Discard can be only used with internal hash" (5097).
-- The ctr recomputes `provided_data_sectors` from the device (DI:5296) and does not read the stored value; with a meta_dev the stored value is compared at resume (`old_provided_data_sectors`) and rewritten (DI:3948-3965). An edited `provided_data_sectors` therefore gives no refusal in the lvm2 layout; the "device is too small" outcomes come from journal_sections / device size (LVM-INV-INTEG-011, LVM-INTEG-127 and LVM-INTEG-023). Whether a stored value mattering in the no-meta_dev case: `unobserved`.
+- The ctr recomputes `provided_data_sectors` from the device (DI:5296) and does not read the stored value; with a meta_dev the stored value is compared at resume (`old_provided_data_sectors`) and rewritten (DI:3948-3965). An edited `provided_data_sectors` therefore gives no refusal in the lvm2 layout; the "device is too small" outcomes come from journal_sections / device size (LVM-INV-INTEG-011 and LVM-INTEG-023). Whether a stored value mattering in the no-meta_dev case: `unobserved`.
 - Mode R: uninitialised superblock tolerated and `replay_journal` returns at once (DI:3630-3631, 5205-5219); not an lvm2 mode.
 
 ## dm-integrity resume and journal replay
@@ -83,13 +83,13 @@ IM:245-352. Refuses unsupported raid levels "LV %s segment is unsupported raid f
 - Dirty journal fixture shape: sections up to a point carry sequence k and the rest k-1 (or a wrap), used entries (sector, data words, tag).
 
 ## Differences from the stubs and gaps
-- LVM-INTEG-011, LVM-INTEG-012, LVM-INTEG-013 and LVM-INV-INTEG-005 (interleave 3, 15, 31 / invalid) apply only without meta_dev; lvm2 never builds that (LVM-INV-INTEG-007 is the lvm2 case).
-- LVM-INTEG-028: FIXED_PADDING is not set in the meta_dev layout (DI:4308) although `fix_padding` is on the table line.
-- LVM-INV-INTEG-015, LVM-INTEG-029, LVM-INTEG-031, LVM-INTEG-055, LVM-INTEG-110 and LVM-INTEG-117: lvm2 never passes journal_mac, journal_crypt, fix_hmac or keyed discard: those states need a hand written table (`dmsetup`/integritysetup), not an lvm2 build.
-- LVM-INTEG-056: journal default = `min(131072, data_sectors >> 7)` sectors reduced to whole sections; lvm2 text `journal_sectors` only from `--integritysettings journal_sectors=`.
-- LVM-INTEG-066, LVM-INTEG-067 and LVM-INTEG-071: no command writes `interleave_sectors`, `buffer_sectors`, `sectors_per_bit`; only import/hand edit.
-- LVM-INTEG-072: `allow_discards = 0` is exported but not emitted on the table.
+- LVM-INTEG-011, LVM-INTEG-013 and LVM-INV-INTEG-005 (interleave 3, 15, 31 / invalid) apply only without meta_dev; lvm2 never builds that (LVM-INV-INTEG-007 is the lvm2 case).
+- a removed case: FIXED_PADDING is not set in the meta_dev layout (DI:4308) although `fix_padding` is on the table line.
+- LVM-INV-INTEG-015, LVM-INTEG-029: lvm2 never passes journal_mac, journal_crypt, fix_hmac or keyed discard: those states need a hand written table (`dmsetup`/integritysetup), not an lvm2 build.
+- a removed case: journal default = `min(131072, data_sectors >> 7)` sectors reduced to whole sections; lvm2 text `journal_sectors` only from `--integritysettings journal_sectors=`.
+- a removed case: no command writes `interleave_sectors`, `buffer_sectors`, `sectors_per_bit`; only import/hand edit.
+- a removed case: `allow_discards = 0` is exported but not emitted on the table.
 - LVM-INV-INTEG-047: 7-character mode accepted, 8 refused (IC:75).
 - LVM-INV-INTEG-061: `data_sectors` 0 refused only at activation (IC:302-305); smaller than the origin imports and gives a shorter table.
-- LVM-INTEG-087: the block size override rules above (lvcreate overrides to 4096 on lbs 4k or pbs-only 4k).
+- a removed case: the block size override rules above (lvcreate overrides to 4096 on lbs 4k or pbs-only 4k).
 - `unobserved`: libblkid BLOCK_SIZE per file system; read-path tag verification (`dm_integrity_map_continue`, `integrity_metadata`, DI:2193 region) for LVM-INV-INTEG-037; `dm_integrity_status` fields (DI:4066-4115 partly read); lvm2 `lvchange --syncaction`/`--rebuild`/`lvconvert --repair` with integrity (not named by stubs); matching rules of command-lines.in for companion options without `--raidintegrity y`.

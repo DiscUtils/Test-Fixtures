@@ -2,30 +2,29 @@ purpose: Mirrors with a disk, a core and a mirrored log, in sync and never synce
 disks: 4*200M
 size: three images and a log on a PV of its own need four PVs, and a disk takes 8 MiB in the store before its data
 group main 0-3 -s 64k
-@ MIRROR-002
-+ MIRROR-005 MIRROR-006 MIRROR-007 MIRROR-031
+@ -MIRROR-002
 raid -l 4 --type mirror -m 2 --mirrorlog disk
 @ MIRROR-004
 raid -l 4 --type mirror -m 1 --mirrorlog mirrored --config global/support_mirrored_mirror_log=1 --alloc anywhere
-@ MIRROR-040
+@ -MIRROR-040
 lv mirror-008 -l 4 --type mirror -m 1 --mirrorlog disk --nosync
-@ MIRROR-013 MIRROR-015
+@ MIRROR-013
 raid -L 4M --type mirror -m 1 --mirrorlog disk --regionsize 2M
 raid %.small -l 8 --type mirror -m 1 --mirrorlog disk --regionsize 4k
 raid %.large -L 8M --type mirror -m 1 --mirrorlog disk --regionsize 4M
-@ MIRROR-014
+@ -MIRROR-014 MIRROR-021
 raid -L 4M --type mirror -m 1 --mirrorlog disk --regionsize 4M
-@ MIRROR-025
+@ -MIRROR-025
 mk -l 2 --type mirror -m 1 --mirrorlog core main $DEV:1000-1001 $DEV1:1000-1001
 sync %
 lvextend -l +2 ^ $DEV:1020-1021 $DEV1:1020-1021
 sync %
 fill % 256K
-@ MIRROR-049
+@ -MIRROR-049
 lv -l 4 --type mirror -m 1 --mirrorlog core --nosync
-@ MIRROR-053
+@ -MIRROR-053
 raid -l 8 --type mirror -m 1 -i 2 --mirrorlog core
-@ MIRROR-062
+@ -MIRROR-062
 raid -l 4 --type mirror -m 1 --mirrorlog core
 lvcreate -s -L 256K -c 4k -n %.snap ^
 w % 0:4096

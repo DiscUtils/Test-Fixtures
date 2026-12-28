@@ -20,15 +20,17 @@ Header `object<TAB>dimension<TAB>class<TAB>kind<TAB>basis<TAB>ids` (columns as r
 3. Each class names the case or invariant IDs that hold it (`ids`, comma-separated), an `out-of-limit` invariant, or a new stub.
 
 ```
-volume	block count	typical: 16 to 4096 blocks	typical	valid range	EX-VOL-003,EX-VOL-004
-volume	block count	exactly 4097	boundary	first value of the next layout	V-volume-2
+volume	block count	typical: 16 to 4096 blocks	case	valid range	EX-VOL-003,EX-VOL-004
+volume	block count	exactly 4097	case	first value of the next layout	V-volume-2
 ```
+
+`kind` is `case`, `invariant`, `out-of-limit` or `n/a`: what holds the class, never `typical` or `boundary`.
 
 ## A class with no ID
 
 Search the catalog for the form under other wording first: a stub for a form that has an ID is a duplicate. Otherwise write a stub
 to `stubs.jsonl` in your folder: `{"id": "V-<object>-<n>", "feature", "area", "scenario", "anchors", "pointers", "kind":
-"case|invariant|recipe"}` and put `V-<object>-<n>` in the row's `ids`. The orchestrator numbers the stubs (`number-stubs.py`) and
+"case|invariant|recipe", "mistake"}` (`mistake`: kind `enumerate`; a class for which you can name none points at the record of the nearest class) and put `V-<object>-<n>` in the row's `ids`. The orchestrator numbers the stubs (`number-stubs.py`) and
 rewrites the rows; the stubs are elaborated like step 4's.
 
 ## Before you finish
@@ -37,5 +39,5 @@ Completeness check, per dimension: "could a real image fall outside every class 
 `n/a` lacks a reason.
 
 **Output:** `rows.tsv`, `stubs.jsonl` (empty when none), `log.md` with `READ` lines and `RECORDS <n>` = lines of `stubs.jsonl`.
-**Gates:** none (`variation.py` assembles and reports gaps afterwards). **Summary counts:** rows by dimension, classes, classes with
+**Gates:** none, and no re-review: `variation.py` reports gaps afterwards, and the stubs are reviewed when they are elaborated. **Summary counts:** rows by dimension, classes, classes with
 new stubs, `n/a` dimensions.

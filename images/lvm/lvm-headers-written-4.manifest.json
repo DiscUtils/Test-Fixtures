@@ -108,12 +108,12 @@
   "tally": [
     {
       "file": "lvm-headers-written-4.tally.json",
-      "bytes": 22817,
-      "sha256": "637f1638b36c3d755381c60bc641d58d37d97a45ee3ffadd7c56893e4246905b",
+      "bytes": 20259,
+      "sha256": "a26cba23d1a55f04b9b6d4a43990687c9de8bc188f38add4428d374668968e15",
       "published": {
         "path": "lvm-1/lvm-headers-written-4.tally.json.zst",
-        "bytes": 2626,
-        "sha256": "082b38b19b5fda1baca9fae5f75feb1d8838b5d23c1868fcd96d23948e7e4ffc"
+        "bytes": 2461,
+        "sha256": "93a2524993fd0809cbe9dba58d4d1bf8dae3899e21a78a03ede8ce91eaf7d049"
       }
     }
   ],
@@ -147,7 +147,7 @@
     "open": "ok",
     "right": [
       {
-        "case": "LVM-PVHDR-113",
+        "case": "LVM-MDA-018",
         "path": "/@pv5",
         "field": "lvm:pv_uuid",
         "value": "#bcdefghijklmnopqrstuvwxyzABCDE!"
@@ -164,39 +164,6 @@
       "lvm:vdo_operating_mode"
     ],
     "cases": [
-      {
-        "id": "LVM-MDA-002",
-        "paths": [
-          "/@pv2"
-        ],
-        "holds": "lvm:mda1.slot0_offset=512 & lvm:mda1.offset=4096 & lvm:mda1.size=1044480 & lvm:mda1.slot1_offset=0 & lvm:mda1.text_crc_ok",
-        "result": "reads-as-valid",
-        "mistake": "Reads the second, precommit slot, finds it empty, and lists the PVs as belonging to no group.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MDA-016",
-        "paths": [
-          "/@pv0"
-        ],
-        "holds": "lvm:mda1.tail_zero & lvm:mda1.checksum_ok",
-        "result": "reads-as-valid",
-        "mistake": "Checksums only the used header fields, not the rest of the 512-byte sector, refuses the header, and the group is missing.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MDA-017",
-        "paths": [
-          "/@pv2"
-        ],
-        "holds": "lvm:mda1.slot0_offset=512 & lvm:mda1.wrapped=0",
-        "result": "reads-as-valid",
-        "mistake": "Takes the text offset from the start of the device instead of the metadata area, finds no text, and the group is missing.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
       {
         "id": "LVM-MDA-018",
         "paths": [
@@ -232,28 +199,6 @@
         "unproven": "no-reader"
       },
       {
-        "id": "LVM-MDA-041",
-        "paths": [
-          "/@pv1"
-        ],
-        "holds": "lvm:mda1.text_nul & lvm:mda1.aligned | lvm:mda2.text_nul & lvm:mda2.aligned",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "Takes the size field without the terminating NUL and refuses the text for a wrong checksum.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MDA-052",
-        "paths": [
-          "/@pv0"
-        ],
-        "holds": "lvm:mda1.magic_ok",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "nothing-differs"
-      },
-      {
         "id": "LVM-MDA-053",
         "paths": [
           "/@pv0"
@@ -276,72 +221,6 @@
         "unproven": "no-reader"
       },
       {
-        "id": "LVM-MDA-065",
-        "paths": [
-          "/@pv3"
-        ],
-        "holds": "lvm:mda1.old_wrapped & lvm:mda1.wrapped=0",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "Looks for the text from the start of the area and takes the end of the older, wrapped one that is left there; slot 0 names the current text.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MDA-068",
-        "paths": [
-          "/@pv1"
-        ],
-        "holds": "lvm:mda1.text_crc_ok | lvm:mda2.text_crc_ok",
-        "result": "reads-as-valid",
-        "mistake": "Checks the text with the standard CRC-32 instead of lvm's, refuses the text, and the group is missing.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MDA-074",
-        "paths": [
-          "/mda-074"
-        ],
-        "holds": "lvm:vg.mdas_ignored>0",
-        "result": "reads-as-valid",
-        "mistake": "Reads the ignored area as if it were current, or gives up: the group is in the other PV's area.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MDA-075",
-        "paths": [
-          "/mda-074"
-        ],
-        "holds": "lvm:vg.metadata_copies>0 & lvm:vg.mdas_ignored>0",
-        "result": "reads-as-valid",
-        "mistake": "Reads the ignored area as if it were current, or gives up: the group is in the other PV's area.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MDA-082",
-        "paths": [
-          "/@pv4"
-        ],
-        "holds": "lvm:mda1.junk | lvm:mda2.junk",
-        "result": "reads-as-valid",
-        "mistake": "Scans the area for text and does not look at the slots: a removed or foreign text appears.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-MDA-084",
-        "paths": [
-          "/@pv0"
-        ],
-        "holds": "lvm:mda1.version=1",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "nothing-differs"
-      },
-      {
         "id": "LVM-PVHDR-001",
         "paths": [
           "/@pv0"
@@ -349,17 +228,6 @@
         "holds": "lvm:pvh.uuid",
         "result": "reads-as-valid",
         "mistake": "Shows the PV id as the 32 stored characters without the 6-4-4-4-4-4-6 dashes.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-PVHDR-002",
-        "paths": [
-          "/@pv0"
-        ],
-        "holds": "lvm:pvh.size_is=equal",
-        "result": "reads-as-valid",
-        "mistake": "Takes the device size as sectors, not bytes, so a PV without a group is shown 512 times too large.",
         "proven": false,
         "unproven": "no-reader"
       },
@@ -375,27 +243,6 @@
         "unproven": "no-reader"
       },
       {
-        "id": "LVM-PVHDR-009",
-        "paths": [
-          "/@pv0"
-        ],
-        "holds": "lvm:pvh.mda_count=1 & lvm:mda1.offset=4096",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "nothing-differs"
-      },
-      {
-        "id": "LVM-PVHDR-016",
-        "paths": [
-          "/@pv0"
-        ],
-        "holds": "lvm:pvh.ext_version=2",
-        "result": "reads-as-valid",
-        "mistake": "Ignores the header extension and shows no or a wrong PV extension version.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
         "id": "LVM-PVHDR-018",
         "paths": [
           "/@pv1"
@@ -407,37 +254,6 @@
         "unproven": "no-reader"
       },
       {
-        "id": "LVM-PVHDR-019",
-        "paths": [
-          "/@pv0"
-        ],
-        "holds": "lvm:pvh.ext_version>=2 & lvm:pvh.ext_flags=0 & !lvm:pv.name",
-        "result": "reads-as-valid",
-        "mistake": "Invents a group for a PV that has none, or fails.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-PVHDR-021",
-        "paths": [
-          "/@pv0"
-        ],
-        "holds": "lvm:pvh.ext_version>=1 & lvm:pvh.ba_count=0",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "nothing-differs"
-      },
-      {
-        "id": "LVM-PVHDR-025",
-        "paths": [
-          "/@pv0"
-        ],
-        "holds": "lvm:pvh.da_offset=2048 & lvm:mda1.offset=4096 & lvm:pvh.mda_count=1",
-        "result": "reads-as-valid",
-        "proven": false,
-        "unproven": "nothing-differs"
-      },
-      {
         "id": "LVM-PVHDR-033",
         "paths": [
           "/@pv0"
@@ -445,18 +261,6 @@
         "holds": "lvm:pvh.uuid & !lvm:pv.name & lvm:mda1.empty & !lvm:pvh.ext_used",
         "result": "reads-as-valid",
         "mistake": "Invents a group for a PV that has none, or fails.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-PVHDR-113",
-        "paths": [
-          "/@pv5"
-        ],
-        "holds": "lvm:pvh.uuid=#bcdef-ghij-klmn-opqr-stuv-wxyz-ABCDE!",
-        "result": "reads-as-valid",
-        "basis": "written",
-        "mistake": "Refuses a uuid with '#' and '!' and drops the PV; there is no data.",
         "proven": false,
         "unproven": "no-reader"
       }

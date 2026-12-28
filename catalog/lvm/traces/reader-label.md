@@ -2,7 +2,7 @@
 
 Pointers are `lvm2:<path>:<line> <symbol>` at tag v2_03_44. A `~` marks an approximate line (read by range); functions are exact. Linux, thin-provisioning-tools and vdo are not used by this area.
 
-## check: label scan window (LVM-LABEL-001, LVM-LABEL-002, LVM-LABEL-003, LVM-LABEL-004, LVM-LABEL-008, LVM-INV-LABEL-001)
+## check: label scan window (LVM-LABEL-001, LVM-LABEL-004, LVM-LABEL-008, LVM-INV-LABEL-001)
 - `_find_lvm_header` loops `sector` from start_sector while `sector < start_sector + LABEL_SCAN_SECTORS` (4), step one 512-byte sector: lvm2:lib/label/label.c:285 _find_lvm_header; sizes lvm2:lib/label/label.h:27 LABEL_SIZE (512), LABEL_SCAN_SIZE 2048, LABEL_SCAN_SECTORS 4.
 - Sectors 0, 1, 2, 3 are scanned. A label at sector 4 is never looked at: not found, the device is not a PV, no error: lvm2:lib/label/label.c:285 loop bound.
 - Guard: `if (sector*512 >= headers_buf_size) break` ends the loop early on a short buffer: lvm2:lib/label/label.c:288 headers_buf_size break. The scan buffer size for an image shorter than 2048 bytes is `unobserved`.
@@ -27,19 +27,19 @@ Per scanned sector, in order: lvm2:lib/label/label.c:293-335 _find_lvm_header.
 - The found sector is returned in `*label_sector`: lvm2:lib/label/label.c:~333.
 - No label found: `is_lvm_device=0`, cached pvid cleared, no error: lvm2:lib/label/label.c:393-414 _process_block. Found: `_text_read` is called: lvm2:lib/label/label.c:429.
 
-## check: label_read_pvid fast path (LVM-LABEL-023)
+## check: label_read_pvid fast path
 - Reads the first 4096 bytes and looks only at `buf + SECTOR_SIZE`, sector 1: lvm2:lib/label/label.c:1500 label_read_pvid.
 - id != LABELONE, or type != "LVM2 001" (wipefs -a clears only the type): "Not an lvm device", `has_pvid` 0, returns 1 (not an error): lvm2:lib/label/label.c:1527 label_read_pvid.
 - A label in sector 0, 2 or 3 gives no pvid here; the full scan still finds it. The code after the type check is `unobserved`.
 
-## check: pv_header layout, label_check_pv_layout (LVM-INV-LABEL-008, LVM-INV-LABEL-009, LVM-LABEL-005, LVM-LABEL-006)
+## check: pv_header layout, label_check_pv_layout (LVM-INV-LABEL-008, LVM-INV-LABEL-009)
 - `pv_offset = offset_xl`; `pv_offset > LABEL_SIZE - sizeof(pv_header)` (512-40 = 472): error "Invalid pv_header offset %u on %s.", return 0: lvm2:lib/format_text/text_label.c:449-463 label_check_pv_layout. 472 passes, 473 fails.
 - No lower bound: offset_xl 0..31 passes and lvm2 reads the pv_header at that offset (overlapping the label header). pvck reports "label_header.offset expected 32": lvm2:tools/pvck.c:690 _check_label_header.
 - Data-area list: disk_locn entries (16 bytes) until a zero offset or the sector end; past label_end: error "Disk areas overflow label on %s.", return 0. Metadata-area list likewise: "Metadata areas overflow label on %s.": lvm2:lib/format_text/text_label.c:~470-489 label_check_pv_layout.
 - The extension pointer is set only if `sizeof(pv_header_extension)` fits before label_end: lvm2:lib/format_text/text_label.c:~491 label_check_pv_layout.
 - Failure fails `_text_read`; the PV is then not cached with metadata (reader-mda trace, "check: label scan finds the PV label").
 
-## check: _text_read, PV UUID, areas, extension (LVM-LABEL-005, LVM-LABEL-006, LVM-LABEL-012)
+## check: _text_read, PV UUID, areas, extension
 - pv_uuid (32 bytes) tested with `id_valid`; invalid: error "Invalid PV UUID on %s.", return 0: lvm2:lib/format_text/text_label.c:~520 _text_read. The accepted alphabet is `unobserved` (lvm2:lib/uuid/uuid.c not read).
 - The device is added to lvmcache as an orphan (vgid FMT_TEXT_ORPHAN_VG_NAME) by `lvmcache_add`. If another device already holds the same PVID, this device goes into the duplicates list, `is_duplicate` is set, `lvmcache_add` returns NULL and `_text_read` fails; at the end of label_scan the duplicates are compared and `_text_read` is called again for the preferred one: lvm2:lib/format_text/text_label.c:~528-545 _text_read (comment). The preference rules are `unobserved` (lvmcache.c duplicates code not read).
 - `device_size_xl` goes to `lvmcache_set_device_size`; old das, mdas and bas are deleted; data areas added until a zero offset; metadata areas added until a zero offset, the first two numbered mda 1 and 2: lvm2:lib/format_text/text_label.c:~548-580 _text_read.

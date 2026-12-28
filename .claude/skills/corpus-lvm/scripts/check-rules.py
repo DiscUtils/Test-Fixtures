@@ -14,7 +14,8 @@ Problems (exit 1):
   elsewhere      a case with a volume or group named after it whose rule holds on other objects only (tally.py elsewhere knows the
                  /cases/<ID>/subject files of a file system only); a line `elsewhere<TAB>LVM-...<TAB>reason` of catalog/lvm/rule-ok.tsv accepts it
   shared         a case without a volume, group or PV of its own in a fixture whose design says `refuses`: its reader word would be that of
-                 every volume there
+                 every volume there; a line `shared<TAB>LVM-...<TAB>reason`
+                 of rule-ok.tsv accepts it
 Listed, not a problem: cases of the reader word `unobserved` that a writer makes and an image not aiming at them holds.
 Python 3.9+, standard library.
 """
@@ -66,7 +67,7 @@ for p in sorted((REPO / "images" / "lvm").glob("*.tally.json")):
         where = tally.evaluate_all(tally.parse(rules[cid][0]), facts, prefixes) if rules[cid][0] != "-" else None
         if own and isinstance(where, list) and not own & set(where) and ("elsewhere", cid) not in accepted:
             bad.append(f"elsewhere: {t['fixture']} makes {cid} on {', '.join(where[:3])}, not on its own volume")
-        if refuses and not own:
+        if refuses and not own and ("shared", cid) not in accepted:
             bad.append(f"shared: {t['fixture']} has no volume or group named after {cid}")
     held = {i for i, (rule, _) in rules.items() if rule != "-" and tally.evaluate_all(tally.parse(rule), facts, prefixes)}
     for cid in sorted(held & set(cases)):

@@ -91,7 +91,7 @@ Every integer is written in decimal: `%u` or FMTu64 for unsigned, `%d` for `majo
   - A name written in the wrong list does not match (`kind & mask`). In the `status` list it is refused as unknown. In the `flags` list it is ignored.
   - "PARTIAL" is accepted for a VG, for old backups.
   - CACHE_VOL is accepted in either list.
-- "Could not find status flags." (import_vsn1.c:136, stub pointer) is the refusal for a missing `status` list. Whether an absent `flags` list is accepted is `unobserved` here (stub LVM-TEXT-012).
+- "Could not find status flags." (import_vsn1.c:136, stub pointer) is the refusal for a missing `status` list. Whether an absent `flags` list is accepted is `unobserved` here (stub a removed case).
 
 ## seqno
 - `vg->seqno++` happens in `vg_write` before the text is written to the mdas (metadata.c:3008), so each commit raises seqno by exactly 1. Before that, `vg_write` archives the previous committed version (`archive(vg->vg_committed)`, near metadata.c:2998). `seqno = %u` is written at E:441.
@@ -134,7 +134,7 @@ Every integer is written in decimal: `%u` or FMTu64 for unsigned, `%d` for `majo
 `text_read_metadata_file` (lib/format_text/import.c:209, stub pointer) reads a backup or archive file, which is the header-first form. Its checks are `unobserved`.
 
 ## reader items named by the stubs (see the reader-text trace)
-These are LVM-TEXT-004, LVM-TEXT-007, LVM-TEXT-008, LVM-TEXT-009, LVM-TEXT-015, LVM-TEXT-021, LVM-TEXT-023, LVM-TEXT-024, LVM-TEXT-025, LVM-TEXT-026, LVM-TEXT-027 and LVM-TEXT-029, and LVM-INV-TEXT-001 to LVM-INV-TEXT-008. All are `unobserved` in this unit; the pointers are the stubs' own:
+These are LVM-TEXT-008, LVM-TEXT-015, LVM-TEXT-026, and LVM-INV-TEXT-001 to LVM-INV-TEXT-008. All are `unobserved` in this unit; the pointers are the stubs' own:
 - grammar: libdm/libdm-config.c
 - MAX_SECTION_DEPTH 128 (:44)
 - duplicate key warning (:591)
@@ -143,4 +143,4 @@ These are LVM-TEXT-004, LVM-TEXT-007, LVM-TEXT-008, LVM-TEXT-009, LVM-TEXT-015, 
 - "Couldn't find volume group in file" (:1079)
 - contents and version refusals (:70-90)
 
-LVM-PV-032 and LVM-TEXT-011 (format names, the 2-mda limit) are `unobserved` here (format-text.h, layout.h not read).
+a removed case (format names, the 2-mda limit) are `unobserved` here (format-text.h, layout.h not read).

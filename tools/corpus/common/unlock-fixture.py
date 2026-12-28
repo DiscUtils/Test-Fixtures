@@ -43,7 +43,7 @@ def encrypted_dirs(view_lines, objects):
             continue
         size = ((objects.get(p) or {}).get("ext4:inode.xattrs") or {}).get("c", {}).get("bytes")
         if size is None:
-            continue   # the encrypt flag without a context (a damaged object, EXT4-CRYPT-039): no key unlocks it
+            continue   # the encrypt flag without a context (a damaged object, EXT4-INV-CRYPT-014): no key unlocks it
         if size not in CONTEXT_VERSION:
             raise fl.Fatal(f"{p}: no encryption context of a known size in the owner's tally facts ({size})")
         out[p] = CONTEXT_VERSION[size]

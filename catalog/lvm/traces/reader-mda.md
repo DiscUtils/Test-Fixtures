@@ -42,7 +42,7 @@ Pointers are `lvm2:<path>:<line> <symbol>` at tag v2_03_44. `lvmcache.c` is NOT 
 
 ## check: raw_locn selection (committed and precommitted)
 - `_read_metadata_location_vg`: slot 0 is committed; slot 1 is used only if the caller asked for precommitted AND slot1.size != 0 AND slot1.offset != slot0.offset; else `*precommitted = 0` and slot 0: lvm2:lib/format_text/format-text.c:340-345. The chosen slot with offset 0 AND size 0 returns NULL (no VG here): :347-349. Offset 0 with a non-zero size is not NULL here; the bounds test then applies.
-- Scan path differs: only slot 0, and tests `!rlocn->offset` (size ignored): `zero_offset = 1`, returns 0, and `_read_mda_header_and_metadata` returns 1 for zero_offset: lvm2:lib/format_text/format-text.c:1519-1530; lvm2:lib/format_text/text_label.c:385-388. So slot 0 empty with slot 1 set (LVM-MDA-006) gives no VG in scan and in a normal vg_read; no bad-mda entry.
+- Scan path differs: only slot 0, and tests `!rlocn->offset` (size ignored): `zero_offset = 1`, returns 0, and `_read_mda_header_and_metadata` returns 1 for zero_offset: lvm2:lib/format_text/format-text.c:1519-1530; lvm2:lib/format_text/text_label.c:385-388. So slot 0 empty with slot 1 set gives no VG in scan and in a normal vg_read; no bad-mda entry.
 - Precommit read: `_vg_read_precommit_raw` calls `_vg_read_raw_area` with precommitted=1; the VG is flagged PRECOMMITTED: lvm2:lib/format_text/format-text.c:540,496-497.
 
 ## check: ring bounds, wrap and text read
@@ -55,24 +55,24 @@ Pointers are `lvm2:<path>:<line> <symbol>` at tag v2_03_44. `lvmcache.c` is NOT 
 - Parse: lvm2:lib/config/config.c:604-616; version functions: lvm2:lib/format_text/import.c:180-193. Failure -> NULL vg.
 - vg_read area failure (`!vg && !use_previous_vg`): warn "Failed to read metadata text", return NULL: lvm2:lib/format_text/format-text.c:478-487. `_vg_read_raw` then warns "Reading %s mda%d failed", saves the mda as bad (BAD_MDA_TEXT) with `lvmcache_del_save_bad_mda` and removes it from the fid: lvm2:lib/format_text/format-text.c:513-535.
 - Scan-time summary: `text_read_metadata_summary`, with `checksum_only` when the vgname is already known from a mda with the same checksum and size: lvm2:lib/format_text/format-text.c:1602-1619; lvm2:lib/format_text/import.c:39-80. Invalid VG name in the summary: warn, return 0: lvm2:lib/format_text/format-text.c:1626-1632.
-- Text of another VG than the PV header's (LVM-MDA-040): `_vg_read_raw_area` does not compare names (lvm2:lib/format_text/format-text.c:427-501); the effect is decided in lvmcache: `unobserved`.
+- Text of another VG than the PV header's: `_vg_read_raw_area` does not compare names (lvm2:lib/format_text/format-text.c:427-501); the effect is decided in lvmcache: `unobserved`.
 
 ## check: multiple copies, seqno choice and inconsistency
 - Scan: each good mda calls `lvmcache_update_vgname_and_id`; failure with `vgsummary.mismatch` -> BAD_MDA_MISMATCH, mda removed and saved bad; otherwise BAD_MDA_INTERNAL: lvm2:lib/format_text/text_label.c:656-672,707-722. What makes a mismatch is decided in lvmcache: `unobserved`.
 - vg_read loops over `metadata_areas_in_use`, reads each (`vg_read` or `vg_read_precommit`), skips a failed one with a warning: lvm2:lib/metadata/metadata.c:4788-4824. Choice: the first good copy is kept; equal seqno -> the later copy is released (text and checksum NOT compared); higher seqno replaces, lower is ignored, each with "Ignoring metadata seqno" and `found_old_metadata`: lvm2:lib/metadata/metadata.c:4826-4857.
-- Equal seqno with different text (LVM-MDA-038): vg_read keeps the first read (:4839-4840); scan-time effect `unobserved`.
+- Equal seqno with different text: vg_read keeps the first read (:4839-4840); scan-time effect `unobserved`.
 - After the loop, old metadata found and the command is not `vgck --updatemetadata`: "Inconsistent metadata found", "See vgck --updatemetadata": lvm2:lib/metadata/metadata.c:4860-4863. Nothing is repaired in the read. The next vg_write bumps seqno and writes all used mdas: lvm2:lib/metadata/metadata.c:3008,3062-3068. `vgck --updatemetadata` itself: `unobserved` (not read).
 - No VG from any mda: `_vg_read` returns NULL, "Volume group not found": lvm2:lib/metadata/metadata.c:4872-4874,5021-5027.
 - PV of the VG absent: "VG is missing PV": lvm2:lib/metadata/metadata.c:5062-5078; what write commands do with it after :5080 is `unobserved`.
 - Commit and revert touch only mdas of PVs in the VG: lvm2:lib/format_text/format-text.c:1070-1078.
 
 ## check: writer states a reader meets
-- Order: vg_write writes text into the ring and keeps rlocn in memory; vg_precommit writes slot 1; vg_commit writes slot 0 and zeroes slot 1; revert (size 0) zeroes slot 1: lvm2:lib/format_text/format-text.c:1119-1150 _vg_commit_raw_rlocn. Crash after vg_write: both slots old (LVM-MDA-028). Crash between precommit and commit: slot 0 old, slot 1 new (LVM-MDA-027). A normal reader reads slot 0.
+- Order: vg_write writes text into the ring and keeps rlocn in memory; vg_precommit writes slot 1; vg_commit writes slot 0 and zeroes slot 1; revert (size 0) zeroes slot 1: lvm2:lib/format_text/format-text.c:1119-1150 _vg_commit_raw_rlocn. Crash after vg_write: both slots old. Crash between precommit and commit: slot 0 old, slot 1 new (LVM-MDA-027). A normal reader reads slot 0.
 - Ring offset: first write at 512; later at the next 512-aligned offset after the old end; restart at 512 if `mdah->size - old_last < 512` or `new_start > mdah->size - 512`: lvm2:lib/format_text/format-text.c:381-424 _next_rlocn_offset.
 - Writer refuses text larger than ((mdah->size-512)/2)-512: lvm2:lib/format_text/format-text.c:726-734. Overlap rules (both wrap = overlap; four disjoint shapes): :851-885.
 - vgremove: header read failing only warns; slot 0 offset/size/checksum zeroed with the ignored flag kept; slot 1 zeroed; header rewritten; old text stays in the ring: lvm2:lib/format_text/format-text.c:1252-1273 _vg_remove_raw.
 - pvcreate area: minimum mda size 8 pages (:2327), first area at LABEL_SCAN_SIZE aligned up to a page when room (:2388-2398), too small `--metadatasize` refused (:2532-2535), all lvm2:lib/format_text/format-text.c. `_text_pv_resize` (:2590, LVM-INV-MDA-002): `unobserved` beyond its existence.
-- The writer's size accounting (trailing NUL in raw_locn.size, LVM-MDA-041): `unobserved` (vg_write_raw body not read).
+- The writer's size accounting (trailing NUL in raw_locn.size): `unobserved` (vg_write_raw body not read).
 
 ## pvck: entry points and exit codes
 - `pvck()` returns `_pvck_mf`: ECMD_PROCESSED on success, ECMD_FAILED on failure: lvm2:tools/pvck.c:3270-3277.

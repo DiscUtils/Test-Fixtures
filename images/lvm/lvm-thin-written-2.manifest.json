@@ -60,12 +60,12 @@
   "tally": [
     {
       "file": "lvm-thin-written-2.tally.json",
-      "bytes": 117007,
-      "sha256": "24dea2d0936a4d64a2df9503926e0b9850e7ec4b4acd62ff0b06671c85a208a4",
+      "bytes": 112536,
+      "sha256": "271702a72a07a43e408eebf6d7f392a5e66dec0a37742d2f34564d9ac992d475",
       "published": {
         "path": "lvm-4/lvm-thin-written-2.tally.json.zst",
-        "bytes": 8136,
-        "sha256": "c05d93360fbc3623909b503d245c833cb004758bd8d0bdec112980bfb12e25a6"
+        "bytes": 7870,
+        "sha256": "70e68424a8f2659d869318e4d9e75eaf06069fe69d02bfcaebb3d63daaee8ac2"
       }
     }
   ],
@@ -108,47 +108,6 @@
       "lvm:vdo_operating_mode"
     ],
     "cases": [
-      {
-        "id": "LVM-THIN-041",
-        "paths": [
-          "/main/thin-041.snap"
-        ],
-        "holds": "lvm:seg.type=thin & lvm:seg.origin & lvm:tdev.device",
-        "result": "reads-as-valid",
-        "mistake": "Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.",
-        "proven": true
-      },
-      {
-        "id": "LVM-THIN-046",
-        "paths": [
-          "/main/thin-046_pool"
-        ],
-        "holds": "lvm:tsb.formatted & lvm:msm.bitmaps>=2",
-        "result": "reads-as-valid",
-        "basis": "written",
-        "proven": false,
-        "unproven": "not-in-view"
-      },
-      {
-        "id": "LVM-THIN-047",
-        "volume": true,
-        "holds": "lvm:set.has.dsm.none_free_middle & lvm:set.has.dsm.full_bitmaps",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "Takes the space map index entries for data addressing, or covers only the first bitmap (16320 data blocks): the later blocks of /main/thin-048 (16640 blocks) fail or come out as zeros; the last 64 KiB hold data.",
-        "proven": true
-      },
-      {
-        "id": "LVM-THIN-048",
-        "paths": [
-          "/main/thin-048_pool"
-        ],
-        "holds": "lvm:dsm.bitmaps>=2",
-        "result": "reads-as-valid",
-        "basis": "defined",
-        "mistake": "Counts the data space map from its first bitmap block only: at most 16320 of the 19200 chunks are then seen as used, so data_percent comes out as 85.00 or less instead of 86.67. Or it refuses the pool because the map has more than one bitmap block.",
-        "proven": true
-      },
       {
         "id": "LVM-THIN-049",
         "paths": [
@@ -202,39 +161,6 @@
         "unproven": "no-reader"
       },
       {
-        "id": "LVM-THIN-061",
-        "paths": [
-          "/main/thin-061_pool"
-        ],
-        "holds": "lvm:seg.type=thin-pool & lvm:seg.discards=passdown",
-        "result": "reads-as-valid",
-        "mistake": "Refuses the pool for the key, or applies a pending message (the volume would be gone). Nothing else can differ.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-THIN-062",
-        "paths": [
-          "/main/thin-062_pool"
-        ],
-        "holds": "lvm:seg.type=thin-pool & lvm:seg.discards=nopassdown",
-        "result": "reads-as-valid",
-        "mistake": "Refuses the pool for the key, or applies a pending message (the volume would be gone). Nothing else can differ.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-THIN-063",
-        "paths": [
-          "/main/thin-063_pool"
-        ],
-        "holds": "lvm:seg.type=thin-pool & lvm:seg.discards=ignore",
-        "result": "reads-as-valid",
-        "mistake": "Refuses the pool for the key, or applies a pending message (the volume would be gone). Nothing else can differ.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
         "id": "LVM-THIN-071",
         "paths": [
           "/main/thin-071_pool"
@@ -244,20 +170,6 @@
         "basis": "written",
         "mistake": "Maps the start of a chunk through the striped data volume and reads the whole 256 KiB chunk from that one place on one disk. Only the first 65536 bytes of each chunk are then right. Bytes 65536 to 131071 come from the same chunk's third 64 KiB piece, and from byte 131072 on they come from the chunks that follow.",
         "proven": true
-      },
-      {
-        "id": "LVM-THIN-079",
-        "paths": [
-          "/main/thin-079_pool",
-          "/main/thin-079.first",
-          "/main/thin-079.third"
-        ],
-        "holds": "lvm:seg.type=thin-pool & lvm:tbt.devices=0 | lvm:tbt.gaps",
-        "result": "reads-as-valid",
-        "basis": "written",
-        "mistake": "Finds the volume by its place among the devices and not by its id: the third would read as the second, which is gone.",
-        "proven": false,
-        "unproven": "no-reader"
       }
     ]
   }

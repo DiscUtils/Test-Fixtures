@@ -54,7 +54,7 @@ large as their cases need, the smallest that holds them, at any apparent size, a
 filesystem that keeps holes (WSL's ext4; XFS for a disk above its 16 TiB file limit), sparse copies, no full-size writes, and in the
 store a dynamic VHDX whose unwritten blocks take no room (fixture.md section 1; the manifest hashes the VHDX file, never the disk
 inside). A fixture that would put more than about 1 GiB of real data on disk is stopped and reported, unless the user has accepted
-more for that fixture by name (ext4: `ext4-4k-largedir-huge`, `ext4-4k-verity-deep-tree` and the VERITY-021 and VERITY-022
+more for that fixture by name (ext4: `ext4-4k-largedir-huge`, `ext4-4k-verity-deep-tree` and the VERITY-021
 fixtures).
 
 **The image must expose a wrong reader.** Before a design is final, name the most likely mistake of a reader for the case (it ignores

@@ -20,7 +20,7 @@ A recipe is one line per step; `#` starts a comment. The head:
     size: TEXT             why the image stays above about 20 MB
     accept: TEXT => REASON       a line of the observation that is right, with its source
     also: CASES            cases the image holds as a whole: tagged on the first group's steps
-The body (CASES: `SEG-001 SEG-002`):
+The body (CASES: `SEG-001 SEG-002`; `-SEG-003`: the name of a case that is gone from the catalog, for a volume that keeps its name on the disk):
     group NAME DISKS [ARGS]      pvcreate of the disks (`0-4`, `0,2`) with fixed UUIDs, then vgcreate -s 1m ARGS
     within NAME EXTENT           the group that plain pvcreate and vgcreate lines made, for the steps that follow
     own CASES [N] [pv: ARGS] [vg: ARGS]     a group of its own named after the first case, on the next N disks (1);
@@ -175,7 +175,7 @@ LVM = re.compile(r"(pv|vg|lv)[a-z]+$")
 
 
 class Recipe:
-    META = "8M"      # the least lvconvert takes
+    META = "8M"      # the least lvconvert takes, up to about 100000 cache blocks
 
     def __init__(self, slug, cases, text=None):
         self.slug, self.records = slug, cases
@@ -205,7 +205,7 @@ class Recipe:
                 raise Fatal(f"{slug}.txt:{n}: {line}: {type(e).__name__}: {e}") from e
 
     def ids(self, words):
-        out = [f"LVM-{w}" for w in words]
+        out = [f"LVM-{w}" for w in words if not w.startswith("-")]
         for c in out:
             if c not in self.records:
                 raise Fatal(f"{c} is not in the catalog")
@@ -255,7 +255,7 @@ class Recipe:
         if word in ("@", "+"):
             if word == "@":
                 self.tags = self.ids(a)
-                self.name = ld.disk_name(self.tags[0])
+                self.name = ld.disk_name(f"LVM-{a[0].lstrip('-')}")
             else:
                 self.tags += [c for c in self.ids(a) if c not in self.tags]
             return
@@ -271,7 +271,7 @@ class Recipe:
             head, opts = a[:cut[0]], {a[i]: a[i + 1:j] for i, j in zip(cut, cut[1:])}
             count = int(head.pop()) if head[-1].isdigit() else 1
             self.tags = self.ids(head)
-            self.name = ld.disk_name(self.tags[0])
+            self.name = ld.disk_name(f"LVM-{head[0].lstrip('-')}")
             self.make_group(self.name, range(self.used, self.used + count), opts.get("pv:", []), opts.get("vg:", []),
                             {int(k[2]): v for k, v in opts.items() if re.fullmatch(r"pv\d:", k)})
             return
@@ -317,7 +317,7 @@ class Recipe:
             chunk = size_of(chunk)
             fast, meta, lv = f"{name}_fast", f"{name}_meta", f"/{self.group}/{name}"
             self.add(["lvcreate", "-L", f"{size >> 10}K", "-Wn", "-n", fast, self.group])
-            self.add(["lvcreate", "-L", self.META, "-Wn", "-n", meta, self.group])
+            self.add(["lvcreate", "-L", self.META if size // chunk <= 100000 else "12M", "-Wn", "-n", meta, self.group])
             spans = [(o, n, lv) for (p, v), rs in self.written.items() if (p, v) == (lv, 1) for o, n in rs]
             for m in maps:
                 cb, ob = (int(x) for x in m.rstrip("cos").split("="))
@@ -395,7 +395,7 @@ class Recipe:
         for s in reversed(self.steps):
             if s["argv"][0] == "vgcreate" and self.group in s["argv"]:
                 d = s["argv"][s["argv"].index(self.group) + 1]
-                return int(d[4:] or 0)
+                return int(d.removeprefix("/dev/loop").removeprefix("$DEV") or 0)
         return 0
 
     def design(self):
@@ -636,7 +636,7 @@ def adopt(facts_file, slug, cases, rules):
             if w[0] == "group":
                 group = w[1]
             else:
-                name = ld.disk_name(f"LVM-{w[1]}")
+                name = ld.disk_name(f"LVM-{w[1].lstrip('-')}")
                 group = name if w[0] == "own" else group
             ends[-1][1:] = [group, name if w[0] != "group" else ""]
     add = {}

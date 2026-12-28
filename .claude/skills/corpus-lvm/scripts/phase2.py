@@ -2,8 +2,8 @@
 groups and physical volumes with the content hash of each LV, and the checkers of rules.md section 3 run in the VM.
 
 View paths: an LV is /<vg>/<lv> (hidden sub-LVs too, their content null), a volume group /<vg>, the disk $IMG<N> is /@pv<N> ('@' is
-no character of an LVM name). A case's own volumes are named after it, in small letters without `LVM-`: LV or VG `thin-012`, or
-`thin-012.<more>` where it needs several (names_case). A case without a volume of its own is a state of the group or the PV: every LV
+no character of an LVM name). A case's own volumes are named after it, in small letters without `LVM-`: LV or VG `snap-014`, or
+`snap-014.<more>` where it needs several (names_case). A case without a volume of its own is a state of the group or the PV: every LV
 of the disks answers for it.
 """
 import errno
@@ -233,7 +233,7 @@ def tail(case):
 
 
 def names_case(name, case):
-    """Whether an LV or VG name is `case`'s own: `thin-012`, or it with a suffix after `.` or `_`."""
+    """Whether an LV or VG name is `case`'s own: `snap-014`, or it with a suffix after `.` or `_`."""
     t = tail(case)
     return name == t or name.startswith((t + ".", t + "_"))
 

@@ -20,6 +20,7 @@
                                     with one device of MAPPED blocks from data block 0: thin_restore's
     ops.py cache-meta VG/LV BLOCKS SECTORS FORMAT CB=OB[c]...   the metadata of a cache of BLOCKS blocks of SECTORS sectors, format 1 or 2, that
                                      holds origin block OB in cache block CB, dirty (`c`: clean): cache_restore's, after a clean shutdown
+    ops.py attach /dev/loopN DEV SECTOR   DEV behind a loop device whose logical sectors have SECTOR bytes; `detach /dev/loopN` takes it away
     ops.py thin-ids POOLDEV create|delete A-B     a create_thin or delete message per device id, to the pool's dm name
     ops.py yes PROGRAM ARG...        an lvm2 command that asks although it was given -y: the answer is y (not with -qq, which answers n)
     ops.py fails CODE lvm2-VERSION PROGRAM ARG...
@@ -40,6 +41,7 @@ sys.path.insert(0, str(next(p for p in Path(__file__).resolve().parents if (p / 
 import content  # noqa: E402
 
 BLKDISCARD, BLKGETSIZE64 = 0x1277, 0x80081272
+LOOP_SET_FD, LOOP_CLR_FD, LOOP_SET_BLOCK_SIZE = 0x4C00, 0x4C01, 0x4C09      # linux:include/uapi/linux/loop.h
 
 
 def node(name):
@@ -162,7 +164,26 @@ def crash_copy(lv, part):
     return 0
 
 
+def attach(loop, dev, sector):
+    with open(loop, "r+b", buffering=0) as f, open(node(dev), "r+b", buffering=0) as d:
+        fcntl.ioctl(f, LOOP_SET_FD, d.fileno())
+        fcntl.ioctl(f, LOOP_SET_BLOCK_SIZE, int(sector))
+    return 0
+
+
+def detach(loop):
+    os.sync()
+    with open(loop, "r+b", buffering=0) as f:
+        fcntl.ioctl(f, LOOP_CLR_FD)
+    os.sync()
+    return 0
+
+
 def main():
+    if sys.argv[1:2] == ["attach"]:
+        return attach(*sys.argv[2:])
+    if sys.argv[1:2] == ["detach"]:
+        return detach(*sys.argv[2:])
     if sys.argv[1:2] == ["copy"]:
         return copy(*sys.argv[2:])
     if sys.argv[1:2] == ["edit"]:

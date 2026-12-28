@@ -120,12 +120,12 @@
   "tally": [
     {
       "file": "lvm-refused-groups.tally.json",
-      "bytes": 41987,
-      "sha256": "8a8aac1afa3de97054b763fa8fe309b2896204b0364d8e54348532a17a9cfc01",
+      "bytes": 39898,
+      "sha256": "6d468175d02aaf7e88fe2277762b3164fa2466cfbc8eb153361b9355a82cf956",
       "published": {
         "path": "lvm-3/lvm-refused-groups.tally.json.zst",
-        "bytes": 3433,
-        "sha256": "1292f181f8cf75dd8f86a582f564822ab964991239bb99f383eba833e3eab104"
+        "bytes": 3319,
+        "sha256": "e97e2fd1d23c39e51c2b218e34720af359580d7d6e70d4c5bd96f10b64ee13db"
       }
     }
   ],
@@ -158,44 +158,6 @@
   "expect": {
     "open": "ok",
     "right": [
-      {
-        "case": "LVM-LV-058",
-        "path": "/lv-058",
-        "line": {
-          "type": "dir",
-          "size": 103809024,
-          "lvm:lv_count": 1
-        }
-      },
-      {
-        "case": "LVM-LV-058",
-        "path": "/lv-058/lv-058",
-        "line": {
-          "type": "blockdev",
-          "size": 4503599626321920
-        }
-      },
-      {
-        "case": "LVM-LV-058",
-        "path": "/@pv5",
-        "line": {
-          "type": "blockdev",
-          "size": 104857600,
-          "lvm:dev_size": 104857600
-        }
-      },
-      {
-        "case": "LVM-PV-014",
-        "path": "/pv-014/pv-014",
-        "line": {
-          "size": 1048576,
-          "type": "blockdev",
-          "content": {
-            "sha256": "a6d0b19938b4c4e1a7d6f712d3b5b45d6014c406777c0ace04209e6425a001dc",
-            "holes": []
-          }
-        }
-      },
       {
         "case": "LVM-PV-015",
         "path": "/pv-015/pv-015",
@@ -346,6 +308,44 @@
             "holes": []
           }
         }
+      },
+      {
+        "case": "LVM-PV-015",
+        "path": "/lv-058",
+        "line": {
+          "type": "dir",
+          "size": 103809024,
+          "lvm:lv_count": 1
+        }
+      },
+      {
+        "case": "LVM-PV-015",
+        "path": "/lv-058/lv-058",
+        "line": {
+          "type": "blockdev",
+          "size": 4503599626321920
+        }
+      },
+      {
+        "case": "LVM-PV-015",
+        "path": "/@pv5",
+        "line": {
+          "type": "blockdev",
+          "size": 104857600,
+          "lvm:dev_size": 104857600
+        }
+      },
+      {
+        "case": "LVM-VG-032",
+        "path": "/pv-014/pv-014",
+        "line": {
+          "size": 1048576,
+          "type": "blockdev",
+          "content": {
+            "sha256": "a6d0b19938b4c4e1a7d6f712d3b5b45d6014c406777c0ace04209e6425a001dc",
+            "holes": []
+          }
+        }
       }
     ],
     "not_compared": [
@@ -359,39 +359,6 @@
       "lvm:vdo_operating_mode"
     ],
     "cases": [
-      {
-        "id": "LVM-LV-058",
-        "paths": [
-          "/lv-058"
-        ],
-        "holds": "lvm:seg.extent_count=4294967295",
-        "result": "error-on-access",
-        "lenient": [
-          {
-            "path": "/lv-058/lv-058",
-            "field": "errors",
-            "value": {
-              "read": "EIO"
-            }
-          }
-        ],
-        "basis": "defined",
-        "mistake": "Computes the size in 32 bits (4293918720 bytes, or 4294965248 sectors), cuts the volume to the PV without saying so, returns bytes past the PV's end without an error, or fails the other groups too.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
-      {
-        "id": "LVM-PV-014",
-        "paths": [
-          "/pv-014/pv-014"
-        ],
-        "holds": "lvm:pv.status.EXPORTED",
-        "result": "reads-as-valid",
-        "basis": "written",
-        "mistake": "Refuses the whole image, drops the group /pv-014 because its PV is EXPORTED, or returns wrong bytes for its volume without an error.",
-        "proven": false,
-        "unproven": "no-reader"
-      },
       {
         "id": "LVM-PV-015",
         "paths": [
@@ -431,6 +398,27 @@
         "lenient": [],
         "basis": "defined",
         "mistake": "Refuses the whole volume or loses the other groups because of the md magic on one device, or lists the marked PV, its group or its LV with wrong values.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VG-004",
+        "paths": [
+          "/lv-058"
+        ],
+        "holds": "lvm:vg.extent_pow2 & lvm:vg.extent_size!=8192",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/lv-058/lv-058",
+            "field": "errors",
+            "value": {
+              "read": "EIO"
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Computes the size in 32 bits (4293918720 bytes, or 4294965248 sectors), cuts the volume to the PV without saying so, returns bytes past the PV's end without an error, or fails the other groups too.",
         "proven": false,
         "unproven": "no-reader"
       },

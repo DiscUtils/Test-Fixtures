@@ -62,8 +62,8 @@ The extractors follow corpus-discover step 2.
 
 ## Which rules stay: the reader test
 
-The corpus tests readers, so a rule is worth a record only when a reader can get it wrong. Every stub takes this test after the union and
-before it is elaborated (its one line and its structure are enough for most), and the ones that fail it are pruned there, before
+The corpus tests readers, so a rule is worth a record only when a reader can get it wrong. Every stub, from discover's steps and from this skill's, takes this test (kind `rule-classes`) after the union and
+before `assemble-stubs.py --classes` puts it into the catalog (its one line and its structure are enough for most), and the ones that fail it are pruned there, before
 anyone writes, reviews or audits them. What only the traces can show (`same-mistake`, breaks within a rule) is tested again after
 elaboration, before the first audit wave. Ask what happens to a reader that only reads and does not notice the break:
 
@@ -82,7 +82,7 @@ elaboration, before the first audit wave. Ask what happens to a reader that only
   reference reader reacts in another way: zero, too large and overlapping differ; five invalid values of one field do not.
 - In doubt the rule stays.
 - One rule is one mistake of a reader, not one field, bit or value. Fields that a reader checks in one place, for one reason, are one rule.
-- A pruned record is retired as `out-of-scope` (or `duplicate` with `moved_to`), and `catalog/<fs>/pruned.tsv` gets a line `ID, class,
+- A pruned stub never enters the catalog; a rule pruned after elaboration is retired as `out-of-scope` (or `duplicate` with `moved_to`). Either way `catalog/<fs>/pruned.tsv` gets a line `ID, class,
   rule in one line, reason, kept instead`. The list outlives renumbering; audits and list mapping take it as the reason that a rule has no
   record.
 ## Workers
@@ -92,22 +92,20 @@ elaboration, before the first audit wave. Ask what happens to a reader that only
 | 1. Lists | one script unit per source list above that the format has | its extractor (in `<unit>/scripts/`, installed by the orchestrator into `.claude/skills/corpus-<fs>/scripts/invariants/`), its TSV in `.corpus-work/<fs>/lists/invariant/` | Sonnet |
 | 2. Enumerate | two produce units per area: by list item and by structure | `enumerate-<pass>/<area>/out.jsonl` (stubs, provisional keys) | Sonnet |
 | 2. Union | script unit: `union.py --existing catalog/<fs>/invariants.jsonl`, then `find-dups.py --all-areas --decisions` over the union output and `catalog/<fs>/invariants.jsonl` (discover's seeded INV stubs: same-area duplicates are proposed too); one produce unit per area decides the pairs and merges the stubs | IDs, `dups-decided.tsv`, `dups/<unit>/merged.jsonl` | Haiku / Sonnet |
-| 2b. Reader test | one produce unit per area, on the merged stubs and before `assemble-stubs.py` seeds them or cuts chunks: the class of each stub ("Which rules stay"), so that a pruned stub gets no chunk; a second unit reads the pruned ones and puts back what a reader can get wrong | `prune/<area>/keep.jsonl`, lines for `pruned.tsv` | Sonnet |
+| 2b. Reader test | one `rule-classes` unit per area, on the merged stubs: the class of each ("Which rules stay"); a second one reads the pruned ones and puts back what a reader can get wrong. Then `assemble-stubs.py --classes ... --seed` | `rule-classes/<area>/classes.tsv`; `pruned.tsv` by the script | Sonnet |
 | 3. Elaborate | one produce unit per 10-15 stubs (the chunks `assemble-stubs.py` cuts per area, `stubs/elab-inv-<area>-<n>.jsonl` listed in `stubs/chunks-<batch>.tsv` for `driver.py add --records`: the stubs of this step's own passes and the invariant stubs of discover's enumeration), after the reader traces (corpus-discover step 3b): `expected.reader` and `expected.checker` from `traces/reader-*.md`, the break from the base layouts, each record checked against them in the unit as in corpus-discover step 4b | `elaborate/<unit>/out.jsonl` | Sonnet |
 | 4. Map | script unit `unmapped-anchors.py --fs <fs> --lists-dir .corpus-work/<fs>/lists/invariant`; one produce unit per list with unmapped keys | `map-<list>/out.tsv` | Haiku |
 | Review | step 3: `"review": "sample"` with the trace sections in the packet (conventions section 0, "Review rounds"). Steps 2 and 4: the same, with the completeness question as the unit's check. The first dispatch of a step queues a small first wave (a few units per area), re-reviewed whole; the rest is queued once its correction rate is below 10% (else the brief or lessons are fixed first), and `--step-loop` runs it | `<step>/<unit>.re-review/`, `<step>/<unit>.review-<i>/` | Sonnet |
 | Merge | script unit `merge.py`; `set-open.py` for disputes and user questions | `invariants.jsonl`, `map.tsv` | Haiku |
 
-Enumeration works as in corpus-discover step 3: a stub is a provisional key, the rule in one line, its list keys and one pointer;
+Enumeration works as in corpus-discover step 3: a stub is a provisional key, the rule in one line, its list keys, one pointer and its `mistake`;
 `union.py` matches the two passes and allocates the IDs (`kind: invariant` in every stub, `feature` `<FS>-<AREA>`); the recall measure
 is the per-area count after the duplicate units' decisions (corpus-discover step 3), and `assemble-stubs.py --seed` seeds the merged
 stubs into `invariants.jsonl` as there. The invariant stubs of discover's enumeration are in `invariants.jsonl` and in that stub file
 already, with `<FS>-INV-...` IDs; this step's `union.py` numbers after them (`--existing`), and its passes read the leads of the
-section above for what discover did not make a stub. The pass by list item writes `lead-map.tsv` in its own unit folder,
-`.corpus-work/<fs>/invariants/enumerate-P1/<area>/lead-map.tsv` (`lead<TAB>case ID<TAB>invariant key`: the stub's provisional key `P1-<n>`),
-for the leads that came from a case stub of discover's `invariant-leads.md`; the fix unit that retires those case stubs as
-`moved-to-invariant` (corpus-discover step 4) reads all of them (`enumerate-P1/*/lead-map.tsv`) and takes each `moved_to` from the
-union report (`p1` to `id`, then the dups decision if the stub was merged). Use the same areas as discover.
+section above for what discover did not make a stub. Case stubs that are rules are
+numbered and retired before this step by `case-to-rule.py` (corpus-discover step 4), so their rules are in `invariants.jsonl` too. After the union's stubs are seeded, one fix unit
+reads the duplicate units' `case-leads.tsv` (`case ID<TAB>rule ID`) and retires those cases as `moved-to-invariant`. Use the same areas as discover.
 
 **Briefs** are references to the worker method (`../corpus-unit/SKILL.md`; the method of each unit is its kind file):
 
@@ -116,11 +114,12 @@ union report (`p1` to `id`, then the dups decision if the stub was merged). Use 
 | 1. Lists | `inv-lists` | the list and its source, tags, host tools |
 | 2. Enumerate | `inv-enumerate` | area and features, pass, list files and source files of the pass, the leads file |
 | 2. Union | `inv-dups` | area, union folder |
+| 2b. Reader test | `rule-classes` | area, the folders with the merged stubs |
 | 3. Elaborate | `inv-elaborate` | area, stub chunk; run lessons go in `lessons/inv-elaborate.md` |
 | 4. Map | `inv-map` | the list, `keys.txt` |
 | Review, settle, fix, xref | none (driver-made units use `review`, `re-review`, `settle`, `fix`, `xref`) | step 2 and 4: the plan's `briefs` entry names the completeness question as the unit's check |
 
-The pass by list item also writes `lead-map.tsv` (above); say so in its brief. Its gate, in the run plan, is `inv-rows-check.py --dir {folder} <its list files>`: every list row ends in a stub's `anchors` or a `rows.tsv` line, so a unit that walks only part of its rows fails rather than passing as done.
+The gate of the enumeration is `apply-pass-review.py --check {out}`; the pass by list item also has `inv-rows-check.py --dir {folder} <its list files>`: every list row ends in a stub's `anchors` or a `rows.tsv` line, so a unit that walks only part of its rows fails rather than passing as done.
 
 Every step that writes invariant records (elaborate, and their fix, settle and lint-fix units) runs its citation gate with
 `--sites`: `check-citations.py {out} --sources catalog/<fs>/sources.json --sites`. An invariant's pointer names the check site, the

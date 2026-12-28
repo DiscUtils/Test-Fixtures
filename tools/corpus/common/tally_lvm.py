@@ -1292,7 +1292,7 @@ WRONG_CHECKSUMS = ("lvm:label.bad_crc>0", "lvm:mda1.checksum_ok=false", "lvm:mda
                    "lvm:mda2.text_crc_ok=false", "lvm:mda1.slot1_crc_ok=false", "lvm:mda2.slot1_crc_ok=false", "lvm:tsb.csum_ok=false & !lvm:tsb.zero",
                    "lvm:tbt.csum_bad>0", "lvm:csb.csum_ok=false & !lvm:csb.zero", "lvm:cmap.csum_bad>0", "lvm:geo.crc_ok=false & !lvm:geo.zero",
                    "lvm:vsb.crc_ok=false")
-CHECKSUM_CASES = {"LVM-THIN-143", "LVM-THIN-297", "LVM-MDA-146"}
+CHECKSUM_CASES = set()
 
 
 def drop_unsound(o):

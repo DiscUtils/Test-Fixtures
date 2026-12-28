@@ -21,6 +21,7 @@ The shared skills say what to do for any format; this one holds what is LVM2's o
 | `scripts/make-kernel-log.py`, `make-report-fields.py` | Write `etc/kernel-log.tsv` and `etc/report-fields.tsv` from the pinned sources |
 | `scripts/plan.py` | Writes `catalog/lvm/fixture-plan.md` and `.tsv`; the tags per case (own group, own fixture, left out) are in `scripts/etc/plan-tags.tsv` |
 | `scripts/make-designs.py` | Writes the designs from the recipes in `scripts/etc/recipes/` (its header has the syntax). `--check` lists the cases whose record or rule changed since; `--adopt FACTS SLUG` adds planned cases that a dry run already holds |
+| `scripts/sector-4k.py` | Gives a stored VHDX logical sectors of 4096 bytes, which qemu-img cannot write. For `lvm-label-4k-sectors`: after the build, then the hash and size in the manifest again |
 | `scripts/try-design.py` | Dry run of designs on scratch disks, no build: each case's rule must hold after its steps, on its own volume, and not before its edit |
 | `scripts/etc/recipes/leave.tsv` | Cases that no recipe takes yet, with the reason (their record is expected to change) |
 | `scripts/etc/old/lvm.conf` | The configuration of older lvm2 releases (`writers`) |
@@ -42,8 +43,8 @@ The shared skills say what to do for any format; this one holds what is LVM2's o
   to an `unsettled` image; after its first run a tag in `etc/plan-tags.tsv` moves it.
 - **Disks.** The first PV is the image; each other PV is an entry of `configuration.devices` with role `pv`. Steps name them `$DEV`,
   `$DEV1`, ... in the VM and `$IMG`, `$IMG1`, ... on the host. The first steps are the `pvcreate` and `vgcreate`.
-- **Names.** Name an LV or a VG after its case, in small letters without `LVM-`: `thin-012`. A case that needs several volumes adds a
-  suffix after a dot (`thin-012.origin`). The reader's word and the checker's word of a case are taken from the volumes so named. A
+- **Names.** Name an LV or a VG after its case, in small letters without `LVM-`: `snap-014`. A case that needs several volumes adds a
+  suffix after a dot (`snap-014.origin`). The reader's word and the checker's word of a case are taken from the volumes so named. A
   case with no volume of its own gets the reader's word of every LV of the disks and the checker's of the object its tally rule holds on:
   give each case its own wherever one volume is damaged (`check-rules.py` asks for it when the design says `refuses`). A form that stops a
   whole group from reading therefore needs a VG, or a fixture, of its own.
