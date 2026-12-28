@@ -1,6 +1,6 @@
 #!/bin/sh
 # Smoke checks of the older kernels: each boots, reports its version, mounts and writes one small volume, and the volume shows
-# the old form of the named record. Images are made on the WSL host by the writers of older.tsv (and the pinned ones), written
+# the old form named in the line. Images are made on the WSL host by the writers of older.tsv (and the pinned ones), written
 # in one VM at a time (2.6: old-vm.sh; later: /opt/corpus/vm/vm-run.sh) and read back on the host. Run as root in WSL.
 # Usage: kernels.sh <version>...     Prints one PASS or FAIL line per kernel.
 set -u
@@ -43,13 +43,13 @@ for V in "$@"; do
   [ -f "/opt/corpus/kernels/linux-$V-all/bzImage" ] || { REC=-; fail "not built"; continue; }
   case "$V" in
     2.6.12)
-      REC=UDF-FE-072
+      REC="UDF file entry checkpoint 0"
       img a.img 8M; "$MKUDF" --blocksize=2048 --udfrev=0x0150 "$W/a.img" >/dev/null
       old 'mount @D1 /m udf -' 'create /m/f1' 'umount /m'; rc=$?
       l=$(udf "$W/a.img" 2048 | grep ' filetype 5 ' | head -1)
       if [ $rc = 0 ] && booted && echo "$l" | grep -q ' checkpoint 0 '; then pass "file entry written with checkpoint 0"; else fail "rc $rc '$l' $(why)"; fi ;;
     2.6.20)
-      REC=UDF-FE-120
+      REC="UDF link count of an emptied directory"
       img a.img 8M; "$MKUDF" --blocksize=2048 --media-type=hd --udfrev=0x0150 "$W/a.img" >/dev/null
       old 'mount @D1 /m udf -' 'mkdir /m/d' 'mkdir /m/d/s1' 'mkdir /m/d/s2' 'rmdir /m/d/s1' 'rmdir /m/d/s2' 'umount /m'; rc=$?
       if [ $rc = 0 ] && booted && udf "$W/a.img" 2048 | grep ' filetype 4 ' | grep -q ' links 3 '; then
@@ -62,7 +62,7 @@ for V in "$@"; do
       l=$(udf "$W/a.img" 2048 | grep -m1 ' tag 263 ')
       if [ $rc = 0 ] && booted && echo "$l" | grep -q ' version 0 '; then pass "unallocated space entry with tag version 0"; else fail "rc $rc '$l' $(why)"; fi ;;
     3.10)
-      REC="XFS-QUOTA-079, LVM-THIN-152"
+      REC="XFS project quota in sb_gquotino, LVM-THIN-152"
       img a.img 300M; "$T/xfsprogs-3.1.11-g906b762f/sbin/mkfs.xfs" -q -m crc=1 "$W/a.img"
       img meta.img 8M; img data.img 32M
       new "mount -t xfs -o pquota /dev/vda /tmp/m; echo x >/tmp/m/f; umount /tmp/m; mount -t devtmpfs dev /dev
@@ -74,7 +74,7 @@ for V in "$@"; do
         pass "project quota inode in sb_gquotino ($s); thin superblock version 1"
       else fail "rc $rc $s thin version ${tv:-none} $(why)"; fi ;;
     4.1)
-      REC=XFS-ATTR-094
+      REC=XFS-ATTR-036
       img a.img 300M; "$T/xfsprogs-3.2.4/sbin/mkfs.xfs" -q -m crc=1 "$W/a.img"
       new 'mount -t xfs /dev/vda /tmp/m; echo x >/tmp/m/f; setfattr -n user.big -v "$(head -c 6000 /dev/zero | tr "\0" a)" /tmp/m/f; umount /tmp/m' a.img
       rc=$?
@@ -93,7 +93,7 @@ print(d[o+48:o+56].hex() if o>=0 else "no remote block")' "$W/a.img")
       if [ $rc = 0 ] && booted && udf "$W/a.img" 2048 | grep -q ' fid 1000613f'; then pass "identifier 10 00 61 3f: a lone '?' byte"
       else fail "rc $rc $(udf "$W/a.img" 2048 | grep -o 'fid .*' | tail -1) $(why)"; fi ;;
     4.8)
-      REC="LVM-CACHE-115"
+      REC="dm-cache superblock version 1"
       img a.img 200M
       new "$LVMCONF
         L=$LVM; \$L/pvcreate -qq /dev/vda; \$L/vgcreate -qq vg /dev/vda
@@ -110,14 +110,14 @@ name=d[s+44:s+60].split(b"\0")[0].decode()
 print("version %d policy %s %d.%d.%d" % ((struct.unpack_from("<I",d,s+40)[0],name)+struct.unpack_from("<III",d,s+272)) if o>=0 else "no superblock")' "$W/a.img")
       if [ $rc = 0 ] && booted && [ "$sb" = "version 1 policy smq 1.5.0" ]; then pass "cache superblock: $sb"; else fail "rc $rc $sb $(why)"; fi ;;
     5.0)
-      REC=UDF-PERM-095
+      REC=UDF-PERM-001
       img a.img 8M; "$MKUDF" --blocksize=2048 --media-type=hd --udfrev=0x0201 "$W/a.img" >/dev/null
       new 'mount -t udf /dev/vda /tmp/m; umask 022; touch /tmp/m/f; umount /tmp/m' a.img
       rc=$?
       l=$(udf "$W/a.img" 2048 | grep ' filetype 5 ' | head -1)
       if [ $rc = 0 ] && booted && echo "$l" | grep -q 'perms 0x00001884 '; then pass "file permissions 0x00001884 (no DELETE or CHATTR)"; else fail "rc $rc '$l' $(why)"; fi ;;
     5.17)
-      REC=UDF-LVID-120
+      REC="UDF LVID numFiles with a hard link"
       img a.img 8M; "$MKUDF" --blocksize=2048 "$W/a.img" >/dev/null
       new 'mount -t udf /dev/vda /tmp/m; echo x >/tmp/m/a; ln /tmp/m/a /tmp/m/b; umount /tmp/m' a.img
       rc=$?

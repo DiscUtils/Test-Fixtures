@@ -153,7 +153,7 @@ namei.c:296-301, :242-251; directory.c:373-405 udf_copy_fi_to_bufs; inode.c:1943
 - AED added when the next AD would leave no room for two (`offset + 2*adsize > bs`); long_ad impUse written zero; in strict mode previousAllocExtLocation is 0, and with revision < 0x0201 the AED CRC covers only its 24-byte header (CRC length 8), else header + descriptors. inode.c:1996-2060, :2112-2118, :2144-2155, :2183-2188, :2195-2199
 
 ## who relies on what (catalog builds with the linux writer)
-- FID cases (UDF-FID-*): mkdir/create placement, padding, straddle, reuse, delete (strict vs `nostrict`), parent FID, hard link. UDF-FID-049 reuse needs equal padded length, above. UDF-FID-044/050 thresholds as the tables; UDF-FID-006 with `nostrict` keeps the icb.
+- FID cases (UDF-FID-*): mkdir/create placement, padding, straddle, reuse, delete (strict vs `nostrict`), parent FID, hard link. UDF-FID-006 reuse needs equal padded length, above. UDF-FID-015/050 thresholds as the tables; UDF-FID-006 with `nostrict` keeps the icb.
 - NAME cases: encoding and length rules. SYMLINK cases: components and capacity. FTYPE-007/008/010/011/013/018, EA-012..017, EA-024..026, EA-066: device EA, types, directory in-ICB.
 - AD-*, FE-*, PERM-*, UNIQUE-*, VDS/SPACE builds: FE rewrite, permissions, unique IDs, data-write section; space-table/bitmap, volume, partition and VAT writes are in the space, volume and partition traces and not repeated.
 - Edit bases that depend on FE contents after a Linux rewrite (flags zeroed, extendedAttrICB dropped, streamDirectoryICB.extLength) must apply their edits after the last Linux write.

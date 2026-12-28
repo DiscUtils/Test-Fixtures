@@ -63,6 +63,27 @@ def replace_refs(value, table):
     return value
 
 
+def note_held(rec, held):
+    """the record with each held placeholder (driver.py: its area has no IDs yet) taken out of its lists and named in `notes`"""
+    found = []
+
+    def strip(v):
+        if isinstance(v, list):
+            out = []
+            for x in v:   # an element is the placeholder, or an object that links to it ({"case": "ref:..."})
+                hit = [y for y in (x.values() if isinstance(x, dict) else [x]) if isinstance(y, str) and y in held]
+                found.extend(hit)
+                out += [] if hit else [strip(x)]
+            return out
+        return {k: strip(x) for k, x in v.items()} if isinstance(v, dict) else v
+
+    new = strip(rec) if held else rec
+    if not found:
+        return rec
+    notes = [str(new.get("notes") or "").strip()] + [f"(cross-area {r[4:].split('/', 1)[0]}: {r.split('/', 1)[1]})" for r in dict.fromkeys(found)]
+    return {**new, "notes": " ".join(n for n in notes if n)}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fs", required=True)
@@ -118,7 +139,9 @@ def main():
                 ref, _, rid = line.partition("\t")
                 if ref.startswith("ref:") and rid.strip():
                     table[ref.strip()] = rid.strip()
-        recs = {k: replace_refs(v, table) for k, v in recs.items()}
+        held_file = work / "xref-held.tsv"
+        held = {l.split("\t")[0] for l in held_file.read_text(encoding="utf-8").splitlines() if l.strip()} - set(table) if held_file.is_file() else set()
+        recs = {k: note_held(replace_refs(v, table), held) for k, v in recs.items()}
         tmp = into.with_name(into.name + ".tmp")
         tmp.write_text("".join(json.dumps(recs[k], ensure_ascii=False) + "\n" for k in sorted(recs)), encoding="utf-8", newline="\n")
         for i in range(50):

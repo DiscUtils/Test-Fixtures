@@ -17,31 +17,36 @@ Linux v7.3, udftools 2.3, the NetBSD netbsd-10 branch at 867ccd5d, cdrkit 1.1.11
 OSTA UDF 2.60 (with 1.02 to 2.50 read for what differs), run of 2026-12-22. Accepted after five audit waves and the check of the
 standards. Windows and macOS are in from documentation only.
 
-The IDs are permanent, gaps included: images hold them as folder names, so this catalog is never renumbered.
+The IDs are permanent, gaps included: images hold them as folder names, so this catalog is never renumbered. The IDs in `reduced.tsv` are
+never given again.
 
 ## State
 
 `rules.md` version 1.2 is in force.
 
-- **Cases:** 716 records, 656 live: `hypothesis` 382, `reader-only` 274 (no writer creates the form by itself).
-  Confidence: `sourced` 493, `hypothesis` 163. Retired 60: duplicate 43, out-of-scope 7, wrong 6, moved-to-invariant 4.
-  - Reader: reads-as-valid 489, read-only-only 104, refuses 23, error-on-access 22, warn-continue 9, hangs 4, uses-redundant-copy 4,
-    unobserved 1. Checker: no-change 592, report-only 46, abort 13, unobserved 5.
-- **Build routes of live cases** (before the 19 of the blind review's minor gaps, nearly all field edits): 848: field edit 454, mkudffs 220, linux 110, makefs udf 28, newfs_udf 18, genisoimage 8,
-  wrudf 5, netbsd 4, cdrwtool 1. 298 cases have no writer route.
-- **Invariants:** 655 records, 235 live, one break per failure a reader can tell apart (273 breaks). Confidence: `sourced` 186,
-  `hypothesis` 49. Retired 420: moved-to-case 186, out-of-scope 134, duplicate 100. On the user's decision 136 rules and 76 breaks that
+- **Reduction (2026-12-27):** 316 cases on which no reader goes wrong alone, or that another case shows as well, were taken out, with the 88 disks
+  that held nothing else. `reduced.tsv` names each with its reason and the record that holds the behaviour; git history has the records.
+  Six are now variants of another case and two are rules. Folders on the disks and entries of stored tallies can still have an old ID, so
+  `case-rules.tsv` keeps the rules of the old IDs that a tally names.
+- **Cases:** 400 records, 340 live: `hypothesis` 192, `reader-only` 148 (no writer creates the form by itself).
+  Confidence: `sourced` 266, `hypothesis` 74. Retired 60: duplicate 43, out-of-scope 7, wrong 6, moved-to-invariant 4.
+  - Reader: reads-as-valid 254, read-only-only 52, refuses 11, error-on-access 9, warn-continue 8, hangs 3, uses-redundant-copy 3.
+    Checker: no-change 298, report-only 32, abort 8, unobserved 2.
+- **Build routes of live cases:** 458: field edit 261, mkudffs 98, linux 70, makefs udf 15, genisoimage 5, newfs_udf 4, wrudf 3, netbsd 2.
+  176 cases have no writer route.
+- **Invariants:** 657 records, 237 live, one break per failure a reader can tell apart (275 breaks). Confidence: `sourced` 187,
+  `hypothesis` 50. Retired 420: moved-to-case 172, out-of-scope 148, duplicate 100. On the user's decision 136 rules and 76 breaks that
   tested the same failure twice, or none a reader sees, were taken out; `pruned.tsv` names each with its reason, and
   the four rules retired after Phase 2: no image could show them, or another record holds the state.
-  - By `area`: partition 69, volume 51, file 38, ea 35, directory 24, space 15, tag 2, spec 1.
-  - Reader actions (entries): not-detected 156, refuses 63, error-on-access 48, uses-redundant-copy 21, warn-continue 10,
+  - By `area`: partition 71, volume 51, file 38, ea 35, directory 24, space 15, tag 2, spec 1.
+  - Reader actions (entries): not-detected 156, refuses 64, error-on-access 49, uses-redundant-copy 21, warn-continue 10,
     read-only-only 8, hangs 5, crashes 1.
-  - Checker actions (`udfinfo`): not-detected 158, report-only 90, abort 5. It reads the volume structures and no file entry.
+  - Checker actions (`udfinfo`): not-detected 159, report-only 91, abort 5. It reads the volume structures and no file entry.
 - **Variation:** 780 rows over 14 objects.
 - **Map:** 6757 anchor keys (2883 on-disk, 3874 from checks and rules), each mapped to a record or not relevant with a reason.
 - **Ledger:** 88 change points: 55 need an older writer, 17 an option of today's tools, 1 today's driver, 15 leave the bytes alike.
 - **Built and run in Phase 1** (Linux 7.3, udfinfo 2.3; `tools/corpus/udf/buildcheck/`): of the 740 routes tried, 729 were made and
-  11 cannot be made on the build machine. Not tried: every route that needs a NetBSD writer, routes added later, and the 35 live cases
+  11 cannot be made on the build machine; the files keep those of the cases that stayed. Not tried: every route that needs a NetBSD writer, routes added later, and the live cases
   with no row in `results.tsv` (most of them `new` in `phase2-changes.tsv`).
   - Reading the results: `cases-results.tsv` has the word one route's run gave; the record has the word for the form. They differ
     where a log line is a routine notice (`No VRS found` at the smaller block sizes) or where one route's medium, not the form, lets
@@ -69,11 +74,9 @@ The IDs are permanent, gaps included: images hold them as folder names, so this 
     the first one (`udf_try_read_meta`), and lists other names without an error.
   - The 62 minor ones are settled: 58 built, most on disks the set had, with 19 new records, and 4 closed with a reason in `not-covered.md`.
     The set grew from 521 to 528 images.
-- **Disks that show their case (2026-12-25):** three disks are built again (UDF-LVID-009, UDF-META-009, UDF-INV-VDS-019) and eight are new, one each for UDF-FSD-013, UDF-AD-003,
+- **Disks that show their case (2026-12-25):** three disks are built again (two of them for UDF-META-009 and UDF-INV-VDS-019) and eight are new, one each for UDF-FSD-013, UDF-AD-003,
   UDF-ICB-002, UDF-META-007 and UDF-META-009, and three for UDF-SPARING-002, since the old ones held a form on which a wrong reader gives the
-  right answer. The set has 537 images. No Windows-written sparable volume is among them: UDF-SPARING-019 stands on one of mkudffs.
-  - UDF-FID-120 is built again, since its slot had no implementation use that the driver could trip over, and `udf-2k-past-linux-5-0-streams` is new for UDF-STREAM-095, since
-    no object of the old disk ever had a stream directory (2026-12-26).
+  right answer. No Windows-written sparable volume is in the set. The set had 537 images then; it has 449 since the reduction.
   - Each case has one right answer (SI-127). Linux differs from it, and is wrong, on a sparing table with a marker or a larger original before the
     wanted entry, two sparing tables with different numbers, a table tag of zeros at 1.50, and metadata that reads but does not fit its CRC
     (`linux-differs.tsv`).
@@ -86,11 +89,10 @@ The IDs are permanent, gaps included: images hold them as folder names, so this 
 
 ## Known gaps
 
-- **Not observed:** what a file reader does with UDF-VAT-008, and what `udfinfo` says of UDF-AD-072, UDF-AD-130,
-  UDF-LVID-124, UDF-VAT-008 and UDF-VDS-057.
+- **Not observed:** what `udfinfo` says of UDF-AD-130 and UDF-LVID-124.
 - **Unclear when run:** the breaks of UDF-INV-EA-031, -042, -079, UDF-INV-META-009 and UDF-INV-SPACE-014; each record says why.
-- **Needs a system the build machine lacks:** NetBSD for every `makefs udf`, `newfs_udf` and `netbsd` route (50), and as the base of
-  routes of UDF-PERM-006, UDF-VAT-008, UDF-VAT-037 and UDF-VAT-039; a CD packet device for wrudf and cdrwtool (UDF-FE-221); a
+- **Needs a system the build machine lacks:** NetBSD for every `makefs udf`, `newfs_udf` and `netbsd` route (21), and as the base of
+  routes of UDF-VAT-037 and UDF-VAT-039; a
   big-endian host (UDF-VAT-295); Linux v3.18 (UDF-AD-123). Windows and macOS forms are field edits from the standards and
   documentation; no volume written by either was read.
 - **Race-dependent:** a route of UDF-AD-039 needs a stop between two writes and cannot be repeated at will.
@@ -109,25 +111,26 @@ The IDs are permanent, gaps included: images hold them as folder names, so this 
 
 ## For the next phase
 
-- **Writers** are in `sources.json`. mkudffs and Linux make most forms. 26 live cases have NetBSD writers (`newfs_udf`,
+- **Writers** are in `sources.json`. mkudffs and Linux make most forms. 12 live cases have NetBSD writers (`newfs_udf`,
   `makefs udf`, the kernel) and no Linux one, most of them metadata partitions; each also has a field-edit
-  route. UDF-FID-051, UDF-NAME-225, UDF-PMAP-014 and UDF-VDS-060 have genisoimage as their only route.
+  route. UDF-NAME-225 and UDF-VDS-060 have genisoimage as their only route.
 - **Cut-off:** Linux v2.6.12 and udftools 1.0.0b1 (the user, 2026-12-19). `fs/udf` is there from the first tag, and UDF 1.02 is the
   first revision a reader meets.
 - **Checkpoints read:** Linux v2.6.12, v5.0, v5.17 and v7.2; udftools 1.0.0b1, 1.0.0b3, 1.3, 2.0 and 2.2; the NetBSD 10 branch. The
   change points each covers are in `sources.json`, `survey.releases`.
 - **Older writers to build:** udftools 1.0.0b1, 1.0.0b3, 1.3, 2.0 and 2.2; Linux v2.6.12, v2.6.20, v2.6.37, v3.1, v3.10, v3.16, v3.18,
-  v4.4, v5.0, v5.2 and v5.17. 58 live cases have only such routes. No change migrates a volume on mount, so no image must be
+  v4.4, v5.0, v5.2 and v5.17. 25 live cases have only such routes. No change migrates a volume on mount, so no image must be
   kept from before one.
 - **Read-write mounts:** a route that writes through Linux needs a block size of at most 4096 and media that Linux mounts writable.
   A VAT volume mounts read-only.
-- **Hangs and crashes:** on UDF-FID-272, UDF-FID-275, UDF-NAME-096, UDF-NAME-225 and UDF-INV-FID-001 to -005 Linux 7.3 lists the
+- **Hangs and crashes:** on UDF-FID-272, UDF-FID-275, UDF-NAME-225 and UDF-INV-FID-001 to -005 Linux 7.3 lists the
   folder without end (UDF-FID-275 and UDF-NAME-225 are from reading the source, not yet run), and it oopses on UDF-INV-FTYPE-015.
   udfinfo 2.3 dies of a signal on the second break of UDF-INV-SPARING-002. Give those runs a time limit and a VM of their own.
 - **Options and state:** 51 live invariants have a reader entry whose `depends_on` says what it needs: a mount option (`anchor=`,
-  `novrs`, `session=`, `lastblock=`, `unhide`), a read-only or read-write mount, or the operation that meets the break. 12 live cases
+  `novrs`, `session=`, `lastblock=`, `unhide`), a read-only or read-write mount, or the operation that meets the break. 8 live cases
   have `reader_parameters`, the options the reader needs to open them (`session`, `bs`, `undelete` and others).
-- **Recipes:** `tools/corpus/udf/buildcheck/recipes/` made the routes as they were on 2026-12-22. `phase2-changes.tsv` marks the
+- **Recipes:** `tools/corpus/udf/buildcheck/recipes/` made the routes as they were on 2026-12-22. A recipe there whose case is in
+  `reduced.tsv` stays because breaks use its volume as their base. `phase2-changes.tsv` marks the
   records whose build changed after that with `rebuild`: the record is right and the recipe old.
 
 ## Features

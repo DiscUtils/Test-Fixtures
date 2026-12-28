@@ -4,16 +4,10 @@ Every live case and invariant without an image of its own, with the reason. A pe
 
 ## Cases
 
-- UDF-AD-072: needs two kernels one after the other, which a design cannot name.
-- UDF-FE-010: Linux shows a named entry of tag 263 with the type and times that its memory held before, so no view can be recorded. The form without a name is the table of every `udf-2k-unalloctable` volume.
-- UDF-FID-270: needs wrudf 1.3, which asks on a terminal; the build has no step for it.
-- UDF-MISC-195: needs cdrwtool and a drive that answers packet commands.
-- UDF-VAT-009: only NetBSD's makefs puts files on such a volume; the table of mkudffs has two entries, in order.
-- UDF-VAT-012: a disk image does not hold which block a drive calls its last recorded one; without that it is the common form.
+Every live case has a fixture.
+
 
 Held in part:
-- UDF-FID-270, -MISC-195, -VAT-009 above have no image of their own, but the form stands in others (`checklist.tsv`); what is missing is the named writer.
-- UDF-FE-005: the file of 2^63 bytes is left out.
 - The routes of the NetBSD writers are not taken; where a record has another route, that one is.
 
 ## Invariants

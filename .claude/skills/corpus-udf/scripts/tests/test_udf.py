@@ -246,12 +246,13 @@ check(volume(va)["udf:map.order"] == "type1,virtual", "a virtual map and a parti
 # -- forms that only their own volume has
 longer = tmp / "longer.img"
 subprocess.run(["mkudffs", "--new-file", str(longer), "400"], check=True, capture_output=True)
-check("UDF-BLOCK-011" not in cases(longer), "a disk as long as its volume does not hold UDF-BLOCK-011")
+after = "udf:vol.blocks_after_end_anchor"
+check(not volume(longer).get(after), "a disk as long as its volume has no blocks after its end anchor", volume(longer))
 with open(longer, "ab") as fh:
     fh.write(bytes(3 * 512))
-check("UDF-BLOCK-011" in cases(longer) and "UDF-BLOCK-011" not in cases(va), "a longer disk holds it, a VAT volume does not", volume(longer))
-bdr = make("bdr", "--media-type=bdr", "--udfrev=0x0250", "--blocksize=2048", "--minblocks=2048")
-check("UDF-REV-005" in cases(bdr) and "UDF-REV-005" not in cases(hd), "mkudffs' 2.50 volume holds UDF-REV-005")
+check((volume(longer).get(after) or 0) > 0 and not volume(va).get(after), "a longer disk has them, a VAT volume does not", volume(longer))
+vat260 = make("vat260", "--media-type=bdr", "--udfrev=0x0260", "--blocksize=2048", "--minblocks=2048")
+check("UDF-REV-006" in cases(vat260) and "UDF-REV-006" not in cases(hd), "mkudffs' 2.60 volume holds UDF-REV-006")
 
 # -- the sparing tables
 sp = make("sparable", "--blocksize=2048", "--media-type=cdrw", "--udfrev=0x0201", mib=12)

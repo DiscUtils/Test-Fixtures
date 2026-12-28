@@ -98,6 +98,7 @@ class Work:
     def __init__(self, a):
         self.a = a
         self.live, self.cases = mp.load(a.catalog)
+        self.invariants = {r["id"] for r in map(json.loads, (CAT / "invariants.jsonl").read_text(encoding="utf-8").splitlines()) if r.get("status") != "retired"}
         self.rules = tally.load_rules("udf")
         _, _, _, self.rows, self.fixtures, _ = mp.plan(a.catalog)
         self.store = json.loads(STORE.read_text(encoding="utf-8")) if STORE.is_file() else {}
@@ -152,7 +153,7 @@ class Work:
     def changed(self, cid):
         """The parts of the record that changed since the case's steps were written"""
         if cid not in self.cases:
-            return ["retired"]
+            return [] if cid in self.invariants else ["retired"]
         now, then = self.of(cid), self.store.get(cid, {}).get("of") or {}
         return [k for k in now if now[k] != then.get(k)]
 

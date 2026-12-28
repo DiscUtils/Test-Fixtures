@@ -1,12 +1,12 @@
 CASE = 'UDF-VDS-039'; ROUTE = 0
-# base: fresh image, 1024 blocks; main LVD only; serial 0
+# base: fresh image, 1024 blocks; main LVD only; natural + 8
 # natural descCRCLength is 430; HOST stops if not
 HOST = r'''
 $MKUDFFS --new-file img.img 1024
 test "$(od -An -tu2 -j $((97*512+10)) -N2 img.img | tr -d ' ')" = 430
 '''
 EDITS = [
-    {'structure': 'tag', 'field': 'tag.tagSerialNum', 'offset': 6, 'size': 2, 'value': 0x0, 'at': 'main:lvd'},
+    {'structure': 'tag', 'field': 'tag.descCRCLength', 'offset': 10, 'size': 2, 'value': 0x1B6, 'at': 'main:lvd'},
 ]
 CHECKSUM = 'recompute'
 
@@ -27,8 +27,9 @@ def sums(loc):
 CHECKS = [
     ('avdp', 20, 4, 96),
     ('seq:1', 0, 2, 6),
-    ('lvd', 6, 2, 0),
-    ('rvds:6', 6, 2, 1),
-    ('lvd', 8, 2, lambda i: num(i.get('rvds:6')[8:10])),
+    ('lvd', 10, 2, 438),
+    ('rvds:6', 10, 2, 430),
+    ('lvd', 446, 8, bytes(8)),
+    ('lvd', 10, 2, lambda i: 438 if 16 + 438 <= i.bs else 0),
 ]
 CHECKS += sums('lvd')

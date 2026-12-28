@@ -21,7 +21,7 @@ tags, then diff their output against today's lists. Common rules: corpus-unit, S
 - Rerun each extractor at each checkpoint tag (`--at-tag`) into `tmp/`, and diff by `key` against today's lists. Each item that
   differs (present then and gone now, or a different value) and has no case in `cases.jsonl` and no stub in the checkpoint units'
   `stubs.jsonl` becomes a stub in `stubs.jsonl`: `{"id": "S-<unit>-<n>", "feature", "area", "kind": "case", "scenario": "... (past form: <tag>)",
-  "anchors", "pointers"}` (`S-<unit>-<n>` is provisional: the orchestrator numbers the stubs with `number-stubs.py`); pointers as `<source>:<path>:<line>@<tag> <symbol>` that `check-citations.py` accepts (read its header).
+  "anchors", "pointers", "mistake"}` (`S-<unit>-<n>` is provisional: the orchestrator numbers the stubs with `number-stubs.py`); pointers as `<source>:<path>:<line>@<tag> <symbol>` that `check-citations.py` accepts (read its header).
 - Script rules: corpus-unit, SKILL.md, "Script what repeats".
 
 ## Output

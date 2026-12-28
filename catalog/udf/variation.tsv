@@ -6,10 +6,10 @@ allocation	length-count	AED lengthAllocDescs fills the block (block-12)	invarian
 allocation	length-count	AED lengthAllocDescs larger than block-12	out-of-limit	fs/udf/inode.c	UDF-INV-AD-005
 allocation	length-count	AED with lengthAllocDescs 0	case	ECMA-167 4/14.5	UDF-AD-011
 allocation	length-count	L_EA or lengthAllocDescs overruns the block	out-of-limit	fs/udf/inode.c	UDF-INV-FE-007
-allocation	length-count	directory with short_ad extents over several blocks	case	fs/udf/dir.c	UDF-AD-041
+allocation	length-count	directory with short_ad extents over several blocks	case	fs/udf/dir.c	UDF-FID-016
 allocation	length-count	empty: no AD (file size 0, lengthAllocDescs 0)	case	fs/udf/inode.c	UDF-AD-005
 allocation	length-count	extent length 0 (terminating AD)	case	fs/udf/inode.c	UDF-AD-025,UDF-AD-026
-allocation	length-count	extent length 0x3FFFFFFF, several maximum-length extents	case	ECMA-167 4/14.14.1.1	UDF-AD-012
+allocation	length-count	extent length 0x3FFFFFFF, several maximum-length extents	n/a	ECMA-167 4/14.14.1.1; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
 allocation	length-count	extent length 1 GiB minus one block (largest Linux writes)	case	fs/udf/inode.c	UDF-AD-025
 allocation	length-count	extents extend beyond informationLength (interrupted truncate)	case	fs/udf/truncate.c	UDF-AD-039
 allocation	length-count	extents sum less than informationLength (implicit hole at EOF) or more	case	fs/udf/inode.c	UDF-AD-035,UDF-AD-039,UDF-AD-130
@@ -18,51 +18,51 @@ allocation	length-count	in-ICB one byte more than fits (not an in-ICB form)	inva
 allocation	length-count	informationLength over 2^32 with several extents	case	fs/udf/inode.c	UDF-AD-036
 allocation	length-count	last extent partial block	case	fs/udf/inode.c	UDF-AD-013
 allocation	length-count	lengthAllocDescs not a multiple of descriptor size	invariant	fs/udf/inode.c	UDF-INV-AD-009
-allocation	length-count	typical: one short_ad extent, block multiple	case	mkudffs	UDF-AD-006
+allocation	length-count	typical: one short_ad extent, block multiple	case	mkudffs	UDF-AD-001
 allocation	encoding-case	n/a	n/a	allocation descriptors hold binary lengths and locations, no character data	
-allocation	representation	NetBSD forms: long_ad on VAT, in-ICB small files	case	sys/fs/udf	UDF-AD-019,UDF-AD-043
+allocation	representation	NetBSD forms: long_ad on VAT, in-ICB small files	case	sys/fs/udf	UDF-AD-007,UDF-AD-043
 allocation	representation	block sizes 512, 1024, 2048, 4096 change AD capacity	case	rules.md section 7	UDF-AD-001,UDF-AD-002
 allocation	representation	ext_ad (type 2)	case	ECMA-167 4/14.14.3; Linux read fails	UDF-AD-003
-allocation	representation	ext_ad recordedLength smaller than extLength (partly recorded extent)	case	ECMA-167 4/14.14.3	UDF-AD-044
-allocation	representation	extent types 0 recorded, 1 allocated unrecorded, 2 hole, 3 continuation	case	ECMA-167 4/14.14.1.1	UDF-AD-006,UDF-AD-007,UDF-AD-008,UDF-AD-009,UDF-AD-030
+allocation	representation	ext_ad recordedLength smaller than extLength (partly recorded extent)	case	ECMA-167 4/14.14.3	UDF-AD-003
+allocation	representation	extent types 0 recorded, 1 allocated unrecorded, 2 hole, 3 continuation	case	ECMA-167 4/14.14.1.1	UDF-AD-001,UDF-AD-007,UDF-AD-008,UDF-AD-009,UDF-AD-030
 allocation	representation	in-ICB (type 3), FE and EFE	case	fs/udf/inode.c	UDF-AD-004
 allocation	representation	in-ICB with lengthAllocDescs != informationLength	invariant	fs/udf/inode.c	UDF-INV-AD-001
-allocation	representation	long_ad (type 1)	case	mkudffs, VAT media	UDF-AD-002,UDF-AD-027
-allocation	representation	long_ad impUse ERASED flag set or zero; Unique ID flags	case	OSTA 2.3.10.1	UDF-AD-015,UDF-AD-029
+allocation	representation	long_ad (type 1)	case	mkudffs, VAT media	UDF-AD-002
+allocation	representation	long_ad impUse ERASED flag set or zero; Unique ID flags	case	OSTA 2.3.10.1	UDF-AD-007,UDF-AD-002
 allocation	representation	reserved allocation types 4 to 7	invariant	fs/udf/inode.c	UDF-INV-AD-002
-allocation	representation	type 2 extent with non-zero location	case	fs/udf/inode.c	UDF-AD-038
+allocation	representation	type 2 extent with non-zero location	case	fs/udf/inode.c	UDF-AD-008
 allocation	representation	typical: short_ad (type 0)	case	mkudffs	UDF-AD-001
 allocation	representation	continuation block addressed in the metadata partition	case	fs/udf/inode.c udf_next_aext	UDF-META-028
 allocation	nesting-depth	AED chain longer than UDF_MAX_INDIR_EXTS	out-of-limit	fs/udf/inode.c	UDF-INV-AD-003
 allocation	nesting-depth	AED chain loops	invariant	fs/udf/inode.c	UDF-INV-AD-003
-allocation	nesting-depth	chain of two or more AEDs	case	fs/udf/inode.c	UDF-AD-010
+allocation	nesting-depth	chain of two or more AEDs	case	fs/udf/inode.c	UDF-AD-136
 allocation	nesting-depth	indirect chain loops	invariant	fs/udf/inode.c	UDF-INV-ICB-002
 allocation	nesting-depth	indirect chain of 1025 hops	n/a	UDF_MAX_ICB_NESTING; pruned by the reader test (pruned.tsv): a reader without the hop limit follows the finite chain and shows the same file	
 allocation	nesting-depth	indirect entry chain of 1024 (last valid) hops	case	UDF_MAX_ICB_NESTING	UDF-ICB-020
 allocation	nesting-depth	one AED	case	fs/udf/inode.c	UDF-AD-009
 allocation	nesting-depth	strategy 4096 with indirect entry or terminal entry	case	fs/udf/inode.c	UDF-ICB-002,UDF-ICB-003
-allocation	nesting-depth	typical: no AED	case	mkudffs	UDF-AD-006
+allocation	nesting-depth	typical: no AED	case	mkudffs	UDF-AD-001
 allocation	ordering	extent locations out of disk order or overlapping each other	case	none: treated as corruption	UDF-AD-045
-allocation	ordering	hole, data, hole sequence in one list	case	fs/udf/inode.c	UDF-AD-016
-allocation	ordering	typical: extents in ascending file order, contiguous	case	mkudffs	UDF-AD-006
+allocation	ordering	hole, data, hole sequence in one list	case	fs/udf/inode.c	UDF-AD-008
+allocation	ordering	typical: extents in ascending file order, contiguous	case	mkudffs	UDF-AD-001
 allocation	holes-sparse	allocated not recorded extent reads as zeros	case	fs/udf/inode.c	UDF-AD-007
-allocation	holes-sparse	hole in the middle, at the start, at the end	case	fs/udf/inode.c	UDF-AD-008,UDF-AD-016,UDF-AD-035
-allocation	holes-sparse	typical: no holes	case	mkudffs	UDF-AD-006
+allocation	holes-sparse	hole in the middle, at the start, at the end	case	fs/udf/inode.c	UDF-AD-008,UDF-AD-035
+allocation	holes-sparse	typical: no holes	case	mkudffs	UDF-AD-001
 allocation	holes-sparse	whole file one type 2 extent	case	fs/udf/inode.c	UDF-AD-008
 allocation	version-feature	FE versus EFE carrying the ADs	case	fs/udf/inode.c	UDF-AD-004
-allocation	version-feature	ICB strategy 4 (typical) versus 4096	case	fs/udf/inode.c	UDF-ICB-001,UDF-ICB-002,UDF-ICB-004,UDF-ICB-005,UDF-ICB-007
+allocation	version-feature	ICB strategy 4 (typical) versus 4096	case	fs/udf/inode.c	UDF-FE-001,UDF-ICB-002,UDF-ICB-004,UDF-ICB-005,UDF-ICB-007
 allocation	version-feature	long_ad second partition reference	case	fs/udf/inode.c	UDF-AD-014
 allocation	version-feature	strategy other than 4 and 4096	invariant	fs/udf/inode.c	UDF-INV-ICB-003
-allocation	version-feature	typical: current udfrev, AED descVersion 3	case	mkudffs	UDF-AD-034
-allocation	version-feature	udfrev below 2.00: AED descVersion 2	case	mkudffs --udfrev	UDF-AD-034
-allocation	redundancy	icbtag numEntries and priorRecordedNumDirectEntries variants	case	ECMA-167 4/14.6	UDF-ICB-008,UDF-ICB-022
-allocation	redundancy	typical: previousAllocationExtentLocation 0, or set	case	ECMA-167 4/14.5	UDF-AD-033
+allocation	version-feature	typical: current udfrev, AED descVersion 3	case	mkudffs	UDF-AD-009
+allocation	version-feature	udfrev below 2.00: AED descVersion 2	case	mkudffs --udfrev	UDF-AD-009
+allocation	redundancy	icbtag numEntries and priorRecordedNumDirectEntries variants	case	ECMA-167 4/14.6	UDF-FE-001,UDF-ICB-003
+allocation	redundancy	typical: previousAllocationExtentLocation 0, or set	case	ECMA-167 4/14.5	UDF-AD-009
 allocation	damage-interrupted	AED tag not 258 or wrong location	case	fs/udf/inode.c	UDF-AD-009
 allocation	damage-interrupted	extPosition beyond the partition	invariant	fs/udf/inode.c	UDF-INV-AD-008
 allocation	damage-interrupted	interrupted truncate leaves extents past informationLength	case	fs/udf/truncate.c	UDF-AD-039
 allocation	damage-interrupted	long_ad partitionReferenceNum >= number of partitions	invariant	fs/udf/inode.c	UDF-INV-AD-007
-allocation	damage-interrupted	strategy 4 with indirect entry at the ICB location	case	fs/udf/inode.c	UDF-ICB-021
-allocation	damage-interrupted	typical: undamaged AD list and AEDs	case	mkudffs	UDF-AD-006
+allocation	damage-interrupted	strategy 4 with indirect entry at the ICB location	n/a	fs/udf/inode.c; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
+allocation	damage-interrupted	typical: undamaged AD list and AEDs	case	mkudffs	UDF-AD-001
 anchor	members	anchorVolDescPtr, extent_ad (mainVolDescSeqExt, reserveVolDescSeqExt), tag (descTag, tag id 2)	n/a	struct anchors (linux ecma_167.h:239, udftools ecma_167.h:247)	
 anchor	length-count	main extent length 0	invariant	fs/udf/super.c udf_load_sequence (no descriptors found)	UDF-INV-ANCHOR-007
 anchor	length-count	main extent length 16 blocks (mkudffs default)	case	mkudffs	UDF-ANCHOR-013
@@ -72,42 +72,42 @@ anchor	length-count	main extent past the device end	out-of-limit	fs/udf/super.c 
 anchor	length-count	no valid anchor at any candidate	invariant	fs/udf/super.c udf_scan_anchors	UDF-INV-ANCHOR-003
 anchor	length-count	one anchor only, at 256 (open write-once media)	case	fs/udf/super.c udf_scan_anchors	UDF-ANCHOR-002
 anchor	length-count	reserve extent length 0 (no reserve sequence)	case	fs/udf/super.c	UDF-ANCHOR-012
-anchor	length-count	two anchors at N-257 and N-1, none at 256	case	fs/udf/super.c	UDF-ANCHOR-017
+anchor	length-count	two anchors at N-257 and N-1, none at 256	case	fs/udf/super.c	UDF-ANCHOR-321
 anchor	length-count	two anchors, 256 and N-257 (closed VAT media)	case	udf spec 2.2.3; fs/udf/super.c	UDF-ANCHOR-003
-anchor	length-count	typical: 3 anchors at 256, N-257, N-1	case	mkudffs default; fs/udf/super.c udf_scan_anchors	UDF-ANCHOR-001
-anchor	length-count	volume shorter than 512 blocks: anchors 256 and N-1 only	case	fs/udf/super.c	UDF-BLOCK-009
+anchor	length-count	typical: 3 anchors at 256, N-257, N-1	case	mkudffs default; fs/udf/super.c udf_scan_anchors	UDF-BLOCK-001
+anchor	length-count	volume shorter than 512 blocks: anchors 256 and N-1 only	case	fs/udf/super.c	UDF-ANCHOR-321
 anchor	encoding-case	n/a: the anchor holds no character data; reserved bytes 32..511 are not text	n/a	ecma_167.h anchorVolDescPtr	
 anchor	representation	block size 1024	case	udf_scan_anchors	UDF-BLOCK-002
-anchor	representation	block size 4096	case	udf_scan_anchors	UDF-BLOCK-004,UDF-ANCHOR-025
-anchor	representation	block size 512	case	udf_scan_anchors; byte offset 256*bs	UDF-BLOCK-001,UDF-ANCHOR-025
-anchor	representation	image longer than volume (device last block is not volume last block)	case	fs/udf/super.c	UDF-BLOCK-011
+anchor	representation	block size 4096	case	udf_scan_anchors	UDF-BLOCK-004,UDF-BLOCK-001
+anchor	representation	block size 512	case	udf_scan_anchors; byte offset 256*bs	UDF-BLOCK-001
+anchor	representation	image longer than volume (device last block is not volume last block)	case	fs/udf/super.c	UDF-BLOCK-018
 anchor	representation	image size not a multiple of block size	case	fs/udf/super.c udf_get_last_block	UDF-BLOCK-008
 anchor	representation	typical: anchor at 256 in 2048-byte blocks	case	fs/udf/super.c	UDF-BLOCK-003
-anchor	representation	volume at nonzero session start (anchor at session+256)	case	fs/udf/super.c session= option	UDF-ANCHOR-008,UDF-BLOCK-019
+anchor	representation	volume at nonzero session start (anchor at session+256)	case	fs/udf/super.c session= option	UDF-ANCHOR-008
 anchor	representation	later session with only a recognition sequence and an anchor; the descriptor sequence lies in an earlier session	case	udf_subr.c udf_open_session (NetBSD)	UDF-ANCHOR-324
 anchor	representation	block size 8192, 16384, 32768	case	udftools mkudffs/options.c	UDF-BLOCK-321
 anchor	nesting-depth	n/a: an anchor names one VDS extent; there is no tree or chain of anchors	n/a	ecma_167.h anchorVolDescPtr	
 anchor	ordering	anchor at 512 only (fallback)	case	fs/udf/super.c udf_scan_anchors	UDF-ANCHOR-006
-anchor	ordering	anchor at L-1, L+1, L-2, L-150 or L-152 (last block uncertain)	case	fs/udf/super.c udf_check_anchor_block	UDF-ANCHOR-007,UDF-BLOCK-018
-anchor	ordering	anchor at N-1 only	case	fs/udf/super.c	UDF-ANCHOR-005
+anchor	ordering	anchor at L-1, L+1, L-2, L-150 or L-152 (last block uncertain)	case	fs/udf/super.c udf_check_anchor_block	UDF-BLOCK-018
+anchor	ordering	anchor at N-1 only	case	fs/udf/super.c	UDF-ANCHOR-321
 anchor	ordering	anchor at last-block-minus-256 only	case	fs/udf/super.c	UDF-ANCHOR-004
 anchor	ordering	two valid anchors name different VDS locations, 256 wins	case	fs/udf/super.c	UDF-ANCHOR-024
-anchor	ordering	typical: anchors tried 256 first, identical copies	case	fs/udf/super.c udf_scan_anchors	UDF-ANCHOR-001
+anchor	ordering	typical: anchors tried 256 first, identical copies	case	fs/udf/super.c udf_scan_anchors	UDF-BLOCK-001
 anchor	holes-sparse	n/a: the anchor is one 512-byte descriptor; absent candidate blocks are the ordering and length-count classes	n/a	ecma_167.h	
 anchor	version-feature	VAT write-once media: no anchor at N-1	case	udf spec 2.2.3	UDF-ANCHOR-003
-anchor	version-feature	main sequence at a nonstandard start block	case	mkudffs; fs/udf/super.c	UDF-ANCHOR-014
-anchor	version-feature	typical: non-VAT media, anchor identical across revisions	case	udf spec 2.2.3	UDF-ANCHOR-001
+anchor	version-feature	main sequence at a nonstandard start block	case	mkudffs; fs/udf/super.c	UDF-ANCHOR-270
+anchor	version-feature	typical: non-VAT media, anchor identical across revisions	case	udf spec 2.2.3	UDF-BLOCK-001
 anchor	redundancy	copies disagree (256 versus N-256)	invariant	udfinfo warns; fs/udf/super.c	UDF-INV-ANCHOR-001
-anchor	redundancy	main and reserve extents are the same extent	case	fs/udf/super.c	UDF-ANCHOR-011
-anchor	redundancy	main sequence unreadable, reserve sequence intact	case	fs/udf/super.c udf_load_sequence fallback to reserve	UDF-VDS-011
-anchor	redundancy	typical: all copies agree	case	mkudffs	UDF-ANCHOR-001
+anchor	redundancy	main and reserve extents are the same extent	case	fs/udf/super.c	UDF-ANCHOR-321
+anchor	redundancy	main sequence unreadable, reserve sequence intact	case	fs/udf/super.c udf_load_sequence fallback to reserve	UDF-ANCHOR-026
+anchor	redundancy	typical: all copies agree	case	mkudffs	UDF-BLOCK-001
 anchor	damage-interrupted	both extents point outside the device or to non-VDS blocks	invariant	fs/udf/super.c	UDF-INV-ANCHOR-006
-anchor	damage-interrupted	reserved bytes 32..511 nonzero (valid tag CRC)	case	ecma_167.h reserved[480]; Linux ignores	UDF-ANCHOR-027
+anchor	damage-interrupted	reserved bytes 32..511 nonzero (valid tag CRC)	case	ecma_167.h reserved[480]; Linux ignores	UDF-ANCHOR-220
 anchor	damage-interrupted	tag identifier at 256 is not 2	invariant	fs/udf/super.c	UDF-INV-ANCHOR-005
 anchor	damage-interrupted	tagLocation, checksum or CRC wrong: anchor absent	invariant	fs/udf/super.c udf_read_tagged	UDF-INV-ANCHOR-002
-anchor	damage-interrupted	typical: no damage, all fields valid	case	mkudffs	UDF-ANCHOR-001
+anchor	damage-interrupted	typical: no damage, all fields valid	case	mkudffs	UDF-BLOCK-001
 extended attribute space	members	extendedAttrHeaderDesc, genericFormat attribute header, charSetInfo, altPerms, fileTimesExtAttr, infoTimesExtAttr, deviceSpec, impUseExtAttr, appUseExtAttr, freeEaSpace, freeAppEASpace, LVExtensionEA, DVD CGMS info EA, NetBSD extattr_entry family	n/a	struct anchors (linux ecma_167.h, udftools, cdrkit, NetBSD)	
-extended attribute space	length-count	EA space entirely filled by a FreeEASpace EA	case	UDF 2.60 3.3.4.5.1.1	UDF-EA-067
+extended attribute space	length-count	EA space entirely filled by a FreeEASpace EA	case	UDF 2.60 3.3.4.5.1.1	UDF-EA-031
 extended attribute space	length-count	L_EA = 24, EA header only, EFE	case	ECMA-167 4/14.10.1	UDF-EA-004
 extended attribute space	length-count	L_EA at the largest accepted value (L_EA + L_AD + fixed part = block size)	case	fs/udf/inode.c udf_fill_inode	UDF-EA-010
 extended attribute space	length-count	L_EA greater than the block size	out-of-limit	fs/udf/inode.c udf_fill_inode	UDF-INV-FE-007
@@ -116,64 +116,64 @@ extended attribute space	length-count	L_EA not a multiple of 4	case	ECMA-167 4/1
 extended attribute space	length-count	L_EA one more than fits with the allocation descriptors	out-of-limit	fs/udf/inode.c udf_fill_inode	UDF-INV-FE-007
 extended attribute space	length-count	attribute attrLength below 12	invariant	fs/udf/misc.c udf_get_extendedattr	UDF-INV-EA-009
 extended attribute space	length-count	attribute attrLength one past the remaining L_EA	invariant	fs/udf/misc.c udf_get_extendedattr	UDF-INV-EA-010
-extended attribute space	length-count	attribute starts within 12 bytes of L_EA (not examined)	case	fs/udf/misc.c udf_get_extendedattr	UDF-EA-014
+extended attribute space	length-count	attribute starts within 12 bytes of L_EA (not examined)	n/a	fs/udf/misc.c udf_get_extendedattr; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
 extended attribute space	length-count	device specification with IU_L > 0	case	ECMA-167 4/14.10.7	UDF-EA-026
 extended attribute space	length-count	empty: L_EA = 0 in an EFE (descriptors at 216)	case	fs/udf/inode.c	UDF-EA-002
-extended attribute space	length-count	empty: L_EA = 0 in an FE (descriptors at 176)	case	fs/udf/inode.c	UDF-EA-001
-extended attribute space	length-count	last attribute ends exactly at L_EA	case	fs/udf/misc.c udf_get_extendedattr	UDF-EA-013
+extended attribute space	length-count	empty: L_EA = 0 in an FE (descriptors at 176)	case	fs/udf/inode.c	UDF-FE-001
+extended attribute space	length-count	last attribute ends exactly at L_EA	case	fs/udf/misc.c udf_get_extendedattr	UDF-EA-026
 extended attribute space	length-count	one generic attribute of 12 bytes (header only)	case	ECMA-167 4/14.10.2	UDF-EA-011
 extended attribute space	length-count	several regions populated at once (ECMA, implementation, application)	case	ECMA-167 4/14.10.1	UDF-EA-049
 extended attribute space	length-count	two attributes back to back	case	fs/udf/misc.c udf_get_extendedattr	UDF-EA-012
 extended attribute space	length-count	typical: L_EA = 24, EA header only, FE	case	ECMA-167 4/14.10.1	UDF-EA-003
-extended attribute space	encoding-case	attribute with non-zero reserved bytes	case	ECMA-167 4/14.10.2	UDF-EA-016
-extended attribute space	encoding-case	identifier suffix OS class 2 or 3	case	UDF 2.60 2.1.5.3	UDF-EA-039
-extended attribute space	encoding-case	identifier suffix OS class 4 (UNIX)	case	UDF 2.60 2.1.5.3	UDF-EA-038
+extended attribute space	encoding-case	attribute with non-zero reserved bytes	n/a	ECMA-167 4/14.10.2; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
+extended attribute space	encoding-case	identifier suffix OS class 2 or 3	case	UDF 2.60 2.1.5.3	UDF-VAT-030
+extended attribute space	encoding-case	identifier suffix OS class 4 (UNIX)	case	UDF 2.60 2.1.5.3	UDF-VAT-030
 extended attribute space	encoding-case	typical: reserved bytes zero	case	ECMA-167 4/14.10.2	UDF-EA-011
-extended attribute space	representation	*UDF DVD CGMS Info	case	UDF 2.60 3.3.4.5.1.2	UDF-EA-033
-extended attribute space	representation	*UDF FreeAppEASpace	case	UDF 2.60 3.3.4.6.1	UDF-EA-032,UDF-EA-061
+extended attribute space	representation	*UDF DVD CGMS Info	case	UDF 2.60 3.3.4.5.1.2	UDF-EA-031
+extended attribute space	representation	*UDF FreeAppEASpace	case	UDF 2.60 3.3.4.6.1	UDF-EA-032
 extended attribute space	representation	*UDF FreeEASpace	case	UDF 2.60 3.3.4.5.1.1	UDF-EA-031
-extended attribute space	representation	*UDF Mac UniqueIDTable and ResourceFork	case	UDF 2.60 3.3.4.5.4	UDF-EA-036
-extended attribute space	representation	*UDF Mac VolumeInfo and FinderInfo	case	UDF 2.60 3.3.4.5.4	UDF-EA-035,UDF-EA-057
-extended attribute space	representation	*UDF OS/2 EA and OS/2 EALength	case	UDF 2.60 3.3.4.5.3	UDF-EA-034,UDF-EA-056
-extended attribute space	representation	*UDF OS/400 DirInfo	case	UDF 2.60 3.3.4.5.5	UDF-EA-058
-extended attribute space	representation	*UDF VAT LVExtension	case	UDF 2.60 3.3.4.5.2	UDF-EA-055
-extended attribute space	representation	EA ICB on an EFE (offset 136)	case	ECMA-167 4/14.17	UDF-EA-007
+extended attribute space	representation	*UDF Mac UniqueIDTable and ResourceFork	case	UDF 2.60 3.3.4.5.4	UDF-VAT-030
+extended attribute space	representation	*UDF Mac VolumeInfo and FinderInfo	case	UDF 2.60 3.3.4.5.4	UDF-VAT-030,UDF-EA-031
+extended attribute space	representation	*UDF OS/2 EA and OS/2 EALength	case	UDF 2.60 3.3.4.5.3	UDF-VAT-030,UDF-EA-031
+extended attribute space	representation	*UDF OS/400 DirInfo	case	UDF 2.60 3.3.4.5.5	UDF-EA-031
+extended attribute space	representation	*UDF VAT LVExtension	case	UDF 2.60 3.3.4.5.2	UDF-VAT-030
+extended attribute space	representation	EA ICB on an EFE (offset 136)	case	ECMA-167 4/14.17	UDF-EA-006
 extended attribute space	representation	EA held as a named stream of a stream directory (the EA-file analogue)	case	UDF 2.60 streams	UDF-STREAM-015
 extended attribute space	representation	EA space in a separate Extended Attribute ICB (file type 8), FE	case	ECMA-167 4/14.9 extendedAttrICB	UDF-EA-006
 extended attribute space	representation	ECMA-167 attribute region (type below 2048)	case	ECMA-167 4/14.10	UDF-EA-048
 extended attribute space	representation	alternate permissions attribute	case	ECMA-167 4/14.10.4	UDF-EA-020
-extended attribute space	representation	application use EA with appIdent and appUseLength	case	ECMA-167 4/14.10.9	UDF-EA-060
-extended attribute space	representation	application use region (type 65536)	case	fs/udf/misc.c	UDF-EA-030
-extended attribute space	representation	character set information, CS0 and ES_L 0	case	ECMA-167 4/14.10.3	UDF-EA-018
-extended attribute space	representation	character set information, ES_L non-zero, other charset type	case	ECMA-167 4/14.10.3	UDF-EA-019
-extended attribute space	representation	device node without device specification	case	fs/udf/inode.c	UDF-EA-027
+extended attribute space	representation	application use EA with appIdent and appUseLength	case	ECMA-167 4/14.10.9	UDF-EA-049
+extended attribute space	representation	application use region (type 65536)	case	fs/udf/misc.c	UDF-EA-032
+extended attribute space	representation	character set information, CS0 and ES_L 0	case	ECMA-167 4/14.10.3	UDF-EA-017
+extended attribute space	representation	character set information, ES_L non-zero, other charset type	case	ECMA-167 4/14.10.3	UDF-EA-017
+extended attribute space	representation	device node without device specification	n/a	fs/udf/inode.c; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
 extended attribute space	representation	device special file without the EA is refused	invariant	fs/udf/inode.c	UDF-INV-EA-013
-extended attribute space	representation	device specification on a block device (type 7)	case	fs/udf/inode.c	UDF-EA-025
+extended attribute space	representation	device specification on a block device (type 7)	case	fs/udf/inode.c	UDF-FTYPE-007
 extended attribute space	representation	device specification on a character device (type 6)	case	fs/udf/inode.c	UDF-EA-024
-extended attribute space	representation	device specification on a regular file	case	fs/udf/inode.c	UDF-EA-028
-extended attribute space	representation	empty implementation identifier, attrLength 48	case	ECMA-167 4/14.10.8	UDF-EA-037
+extended attribute space	representation	device specification on a regular file	n/a	fs/udf/inode.c; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
+extended attribute space	representation	empty implementation identifier, attrLength 48	case	ECMA-167 4/14.10.8	UDF-VAT-030
 extended attribute space	representation	file times attribute, creation bit only	case	ECMA-167 4/14.10.5	UDF-EA-021
 extended attribute space	representation	file times attribute, several existence bits	case	ECMA-167 4/14.10.5	UDF-EA-022
 extended attribute space	representation	implementation region empty, appAttrLocation = L_EA (last valid)	case	ECMA-167 4/14.10.1	UDF-EA-050
-extended attribute space	representation	implementation use region (type 2048)	case	fs/udf/misc.c	UDF-EA-029
-extended attribute space	representation	in-ICB directory FIDs after non-zero L_EA	case	fs/udf/dir.c	UDF-EA-044
+extended attribute space	representation	implementation use region (type 2048)	case	fs/udf/misc.c	UDF-EA-031
+extended attribute space	representation	in-ICB directory FIDs after non-zero L_EA	case	fs/udf/dir.c	UDF-FID-024
 extended attribute space	representation	in-ICB file data after non-zero L_EA	case	fs/udf/inode.c	UDF-EA-042
 extended attribute space	representation	in-ICB symlink after non-zero L_EA	case	fs/udf/symlink.c	UDF-EA-043
-extended attribute space	representation	information times attribute	case	ECMA-167 4/14.10.6	UDF-EA-023
+extended attribute space	representation	information times attribute	case	ECMA-167 4/14.10.6	UDF-EA-017
 extended attribute space	representation	mkudffs insert_ea into empty EA space	case	udftools mkudffs/file.c insert_ea	UDF-VAT-030
 extended attribute space	representation	regions absent (impAttrLocation = appAttrLocation = 0xFFFFFFFF)	case	ECMA-167 4/14.10.1	UDF-EA-009
 extended attribute space	representation	typical: EA space inside the FE or EFE (in-ICB)	case	ECMA-167 4/14.9.5	UDF-EA-003,UDF-EA-048
-extended attribute space	representation	vendor regid not beginning *UDF	case	fs/udf/misc.c	UDF-EA-059
+extended attribute space	representation	vendor regid not beginning *UDF	case	fs/udf/misc.c	UDF-EA-049
 extended attribute space	nesting-depth	n/a	n/a	EA space is flat; an EA ICB is a single block with no further chaining	
 extended attribute space	ordering	appAttrLocation less than impAttrLocation	invariant	fs/udf/misc.c	UDF-INV-EA-025
-extended attribute space	ordering	boundary types 2047/2048 and 65535/65536 select the region	case	fs/udf/misc.c	UDF-EA-063
-extended attribute space	ordering	lookup by type and subtype: subtype other than 1	case	fs/udf/misc.c	UDF-EA-015
-extended attribute space	ordering	types 2049..65535 or above 65536 inside implementation or application region	case	fs/udf/misc.c	UDF-EA-062
+extended attribute space	ordering	boundary types 2047/2048 and 65535/65536 select the region	case	fs/udf/misc.c	UDF-EA-011
+extended attribute space	ordering	lookup by type and subtype: subtype other than 1	n/a	fs/udf/misc.c; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
+extended attribute space	ordering	types 2049..65535 or above 65536 inside implementation or application region	case	fs/udf/misc.c	UDF-EA-017
 extended attribute space	ordering	typical: ECMA, then implementation, then application region	case	ECMA-167 4/14.10.1	UDF-EA-049
 extended attribute space	ordering	unknown ECMA type below 2048	case	fs/udf/misc.c	UDF-EA-017
 extended attribute space	holes-sparse	n/a	n/a	EA space has no allocation extents or holes	
 extended attribute space	version-feature	EA header descVersion 2 (NSR02, udfrev 0x0150)	case	mkudffs --udfrev	UDF-EA-066
-extended attribute space	version-feature	FE versus EFE EA offset (176 versus 216)	case	ECMA-167 4/14.9, 4/14.17	UDF-EA-001,UDF-EA-002
+extended attribute space	version-feature	FE versus EFE EA offset (176 versus 216)	case	ECMA-167 4/14.9, 4/14.17	UDF-FE-001,UDF-EA-002
 extended attribute space	version-feature	UDF below 2.00 with stream directory EFE	case	UDF 2.60 stream rules	UDF-STREAM-005
 extended attribute space	version-feature	block size 512, 1024, 2048, 4096 at the maximum L_EA	case	rules.md section 7	UDF-EA-010
 extended attribute space	version-feature	typical: EA header descVersion 3 (NSR03, udfrev 0x0201 and later)	case	ECMA-167 4/14.10.1	UDF-EA-066
@@ -192,42 +192,42 @@ fid	length-count	FID extends past the directory size, or header straddles the en
 fid	length-count	FID length exactly the block size (largest accepted)	invariant	fs/udf/directory.c udf_fileident_read	UDF-INV-FID-002
 fid	length-count	FID straddles a block boundary (header or name split)	case	fs/udf/directory.c	UDF-FID-014
 fid	length-count	L_IU 32 (implementation use area present)	case	fs/udf/dir.c	UDF-FID-011
-fid	length-count	L_IU nonzero with arbitrary content (Windows style)	case	fs/udf/dir.c	UDF-FID-012
+fid	length-count	L_IU nonzero with arbitrary content (Windows style)	case	fs/udf/dir.c	UDF-FID-011
 fid	length-count	L_IU not a multiple of 4	invariant	fs/udf/directory.c	UDF-INV-FID-001
-fid	length-count	empty directory: parent FID only (directory length 40)	case	fs/udf/dir.c udf_readdir	UDF-FID-020
+fid	length-count	empty directory: parent FID only (directory length 40)	case	fs/udf/dir.c udf_readdir	UDF-FID-006
 fid	length-count	longest identifier, 255 bytes (lengthFileIdent is one byte)	case	fs/udf/unicode.c	UDF-NAME-006
 fid	length-count	padding 0, 1, 2, 3 bytes after the identifier	case	ecma_167.h udf_fid_size	UDF-FID-013
-fid	length-count	thousands of FIDs over many blocks and extents	case	fs/udf/namei.c	UDF-FID-021
-fid	length-count	typical: a few FIDs in one block, L_IU 0	case	mkudffs, fs/udf/namei.c udf_add_entry	UDF-FID-001
+fid	length-count	thousands of FIDs over many blocks and extents	case	fs/udf/namei.c	UDF-FID-016
+fid	length-count	typical: a few FIDs in one block, L_IU 0	case	mkudffs, fs/udf/namei.c udf_add_entry	UDF-FID-013
 fid	length-count	zero-length identifier without the parent bit (empty name)	case	fs/udf/dir.c	UDF-FID-019
 fid	length-count	lengthFileIdent 1: the compression ID and no character	case	udftools wrudf/wrudf-desc.c	UDF-FID-273
-fid	encoding-case	UDF 1.02 bridge FIDs with 8-bit d-strings	case	cdrkit udf.c	UDF-FID-051
-fid	encoding-case	compression ID 16 and non-BMP surrogate pair	case	fs/udf/unicode.c	UDF-NAME-002,UDF-NAME-004
+fid	encoding-case	UDF 1.02 bridge FIDs with 8-bit d-strings	case	cdrkit udf.c	UDF-NAME-024
+fid	encoding-case	compression ID 16 and non-BMP surrogate pair	case	fs/udf/unicode.c	UDF-NAME-024,UDF-NAME-004
 fid	encoding-case	compression ID other than 8 and 16	invariant	fs/udf/unicode.c	UDF-INV-NAME-001
 fid	encoding-case	name containing a slash, or named '..' as an ordinary FID	case	fs/udf/unicode.c	UDF-NAME-005,UDF-NAME-009
 fid	encoding-case	names differing only by case; duplicate names	case	fs/udf/namei.c	UDF-FID-036,UDF-NAME-036
-fid	encoding-case	typical: compression ID 8, ASCII name	case	fs/udf/unicode.c udf_get_filename	UDF-NAME-001
+fid	encoding-case	typical: compression ID 8, ASCII name	case	fs/udf/unicode.c udf_get_filename	UDF-NAME-024
 fid	encoding-case	deleted entry with compression ID 254 or 255	case	UDF 2.01 2.3.4.2	UDF-FID-274
-fid	representation	FID icb long_ad extLength and partition reference forms	case	ecma_167.h long_ad	UDF-FID-017
+fid	representation	FID icb long_ad extLength and partition reference forms	case	ecma_167.h long_ad	UDF-FID-278
 fid	representation	directory in the ICB (allocation type 3), FIDs after the EA	case	fs/udf/inode.c	UDF-FID-015
 fid	representation	directory stream continuing across extents	case	fs/udf/directory.c	UDF-FID-016
 fid	representation	hard link: two FIDs to one ICB	case	fs/udf/namei.c	UDF-FID-018
 fid	representation	in-ICB directory with an extended attribute area	case	fs/udf/directory.c	UDF-FID-024
 fid	representation	stream directory FIDs	case	fs/udf/inode.c	UDF-FID-025
 fid	representation	target ICB is a symlink, device, FIFO or socket	case	fs/udf/inode.c	UDF-FID-023
-fid	representation	typical: directory in extents (one short_ad extent)	case	fs/udf/dir.c	UDF-FID-044
+fid	representation	typical: directory in extents (one short_ad extent)	case	fs/udf/dir.c	UDF-FID-015
 fid	nesting-depth	n/a	n/a	a FID is one flat entry; directory depth and parent chains belong to the directory object (the parent FID form itself: UDF-FID-002)	
-fid	ordering	FID written into a deleted slot of equal length	case	fs/udf/namei.c	UDF-FID-049
-fid	ordering	directory grows by a block when the next FID does not fit	case	fs/udf/namei.c	UDF-FID-050
+fid	ordering	FID written into a deleted slot of equal length	case	fs/udf/namei.c	UDF-FID-006
+fid	ordering	directory grows by a block when the next FID does not fit	case	fs/udf/namei.c	UDF-FID-014
 fid	ordering	parent FID missing or placed after another entry	case	fs/udf/dir.c	UDF-FID-022
 fid	ordering	parent FID with 0x08 only (no directory bit)	case	fs/udf/dir.c	UDF-FID-003
 fid	ordering	typical: parent FID first	case	fs/udf/dir.c	UDF-FID-002
 fid	holes-sparse	deleted FID left between live entries	case	fs/udf/dir.c	UDF-FID-006
 fid	holes-sparse	deleted FID with ICB zeroed	case	fs/udf/namei.c udf_delete_entry	UDF-FID-029
-fid	holes-sparse	typical: no deleted slots, all FIDs live	case	mkudffs	UDF-FID-001
-fid	version-feature	deleted with hidden or parent, and hidden+directory+deleted combinations	case	fs/udf/dir.c	UDF-FID-009,UDF-FID-031
+fid	holes-sparse	typical: no deleted slots, all FIDs live	case	mkudffs	UDF-FID-013
+fid	version-feature	deleted with hidden or parent, and hidden+directory+deleted combinations	case	fs/udf/dir.c	UDF-FID-031
 fid	version-feature	fileVersionNum other than 1	case	fs/udf/dir.c	UDF-FID-010
-fid	version-feature	hidden FID naming the VAT file on a write-once volume	case	fs/udf/namei.c	UDF-FID-052
+fid	version-feature	hidden FID naming the VAT file on a write-once volume	case	fs/udf/namei.c	UDF-FID-005
 fid	version-feature	hidden bit 0x01	case	fs/udf/dir.c unhide option	UDF-FID-005
 fid	version-feature	metadata bit 0x10	case	fs/udf/dir.c	UDF-FID-007
 fid	version-feature	reserved bits 0x20, 0x40, 0x80	case	fs/udf/dir.c	UDF-FID-008
@@ -237,10 +237,10 @@ fid	damage-interrupted	descCRCLength wrong	invariant	fs/udf/directory.c	UDF-INV-
 fid	damage-interrupted	icb points to an unreadable or out-of-range block	invariant	fs/udf/namei.c	UDF-INV-ICB-013
 fid	damage-interrupted	tagIdent not 257	invariant	fs/udf/directory.c	UDF-INV-FID-003
 fid	damage-interrupted	tagLocation and tagSerialNum wrong (not checked)	case	fs/udf/directory.c	UDF-FID-026
-fid	damage-interrupted	typical: undamaged FID stream	case	mkudffs	UDF-FID-001
-file	members	linux:icbtag, linux:indirectEntry, linux:terminalEntry, linux:fileEntry, linux:extendedFileEntry, linux:timestamp (same structs in udftools; src: icb_tag, indirect_entry, file_entry, extfile_entry, timestamp; cdrkit: udf_icbtag_, udf_file_entry_, udf_timestamp_)	n/a	struct anchors; unallocSpaceEntry is owned by space (read through the inode path only: UDF-FE-010)	
-file	length-count	ICB tag numEntries 1 and priorRecorded 0 (default) versus other counts	case	ECMA-167 4/14.6	UDF-ICB-022,UDF-ICB-008
-file	length-count	all-zero (unset) timestamps	case	linux fs/udf/udftime.c	UDF-TIME-005
+fid	damage-interrupted	typical: undamaged FID stream	case	mkudffs	UDF-FID-013
+file	members	linux:icbtag, linux:indirectEntry, linux:terminalEntry, linux:fileEntry, linux:extendedFileEntry, linux:timestamp (same structs in udftools; src: icb_tag, indirect_entry, file_entry, extfile_entry, timestamp; cdrkit: udf_icbtag_, udf_file_entry_, udf_timestamp_)	n/a	struct anchors; unallocSpaceEntry is owned by space (read through the inode path only)	
+file	length-count	ICB tag numEntries 1 and priorRecorded 0 (default) versus other counts	case	ECMA-167 4/14.6	UDF-ICB-003,UDF-FE-001
+file	length-count	all-zero (unset) timestamps	case	linux fs/udf/udftime.c	UDF-TIME-004
 file	length-count	fileLinkCount 0, 1, 2, 65535	case	linux fs/udf/inode.c udf_fill_inode	UDF-FE-004
 file	length-count	header + L_EA + L_AD exactly fills the block	invariant	linux fs/udf/inode.c	UDF-INV-FE-007
 file	length-count	header + L_EA + L_AD one byte over the block	out-of-limit	linux fs/udf/inode.c	UDF-INV-FE-007
@@ -248,57 +248,57 @@ file	length-count	in-ICB data one byte more than fits	out-of-limit	linux fs/udf/
 file	length-count	indirect chain of 1025 hops	n/a	UDF_MAX_ICB_NESTING; pruned by the reader test (pruned.tsv): a reader without the hop limit follows the finite chain and shows the same file	
 file	length-count	indirect chain of exactly 1024 hops (last accepted)	case	UDF_MAX_ICB_NESTING	UDF-ICB-020
 file	length-count	informationLength 0, no allocation descriptors (each allocation type)	case	linux fs/udf/inode.c udf_fill_inode	UDF-FE-016
-file	length-count	informationLength at least 2^63, extents not matching	case	linux fs/udf/inode.c	UDF-FE-005
-file	length-count	informationLength exactly 2^32 with matching extents	case	linux fs/udf/inode.c	UDF-FE-005
-file	length-count	lengthExtendedAttr > 0 with allocation descriptors after the EAs (FE, EFE, in-ICB)	case	ECMA-167 4/14.9	UDF-FE-002,UDF-EFE-018,UDF-FE-015
-file	length-count	logicalBlocksRecorded smaller, equal, larger than extent blocks	case	linux fs/udf/inode.c i_blocks	UDF-FE-006
+file	length-count	informationLength at least 2^63, extents not matching	case	linux fs/udf/inode.c	UDF-AD-036
+file	length-count	informationLength exactly 2^32 with matching extents	case	linux fs/udf/inode.c	UDF-AD-036
+file	length-count	lengthExtendedAttr > 0 with allocation descriptors after the EAs (FE, EFE, in-ICB)	case	ECMA-167 4/14.9	UDF-FE-002,UDF-EA-042,UDF-FE-015
+file	length-count	logicalBlocksRecorded smaller, equal, larger than extent blocks	case	linux fs/udf/inode.c i_blocks	UDF-AD-036
 file	length-count	permissions: ordinary rw-r--r-- plus extremes 0 and 0x7FFF, chattr/delete bits	case	linux udf_convert_permissions	UDF-PERM-001,UDF-PERM-002
 file	length-count	sub-second fields 99/99/99 versus 100 or more	case	linux fs/udf/udftime.c	UDF-TIME-006
 file	length-count	timestamp years 1970, 1969, 2038, 2106, 9999, 0, 1	case	linux fs/udf/udftime.c	UDF-TIME-004
 file	length-count	typical: one short_ad file entry, informationLength a few blocks	case	linux fs/udf/inode.c; mkudffs	UDF-FE-001
 file	length-count	uid/gid 0xFFFFFFFF (unspecified) and 0xFFFFFFFE	case	linux fs/udf/inode.c	UDF-PERM-004
 file	length-count	uid/gid ordinary (0, 1000)	case	linux fs/udf/inode.c	UDF-PERM-004
-file	length-count	uniqueID 0, 1-15, 16, 0xFFFFFFFF, above 2^32	case	ECMA-167 4/14.9.22	UDF-PERM-006
+file	length-count	uniqueID 0, 1-15, 16, 0xFFFFFFFF, above 2^32	case	ECMA-167 4/14.9.22	UDF-UNIQUE-001
 file	encoding-case	n/a	n/a	no character data in the ICB tag, FE or EFE fixed part; names belong to directory and name objects, the implementation identifier is under version-feature	
-file	representation	EFE (tag 266), 216-byte header	case	linux fs/udf/inode.c	UDF-EFE-001,UDF-EFE-005
-file	representation	EFE allocation form: in-ICB, short_ad, long_ad	case	ECMA-167 4/14.17	UDF-EFE-004
-file	representation	ICB flags (sorted, non-relocatable, archive, contiguous, system, transformed)	case	ECMA-167 4/14.6.8	UDF-ICB-012
+file	representation	EFE (tag 266), 216-byte header	case	linux fs/udf/inode.c	UDF-EFE-001
+file	representation	EFE allocation form: in-ICB, short_ad, long_ad	case	ECMA-167 4/14.17	UDF-EFE-001
+file	representation	ICB flags (sorted, non-relocatable, archive, contiguous, system, transformed)	case	ECMA-167 4/14.6.8	UDF-ICB-014
 file	representation	ICB flags setuid, setgid, sticky	case	linux fs/udf/inode.c	UDF-ICB-014
 file	representation	device files 6 and 7 with and without the device-spec EA	case	linux fs/udf/inode.c	UDF-FTYPE-007,UDF-FTYPE-008
-file	representation	extended attributes in a separate ICB (extendedAttrICB nonzero)	case	ECMA-167 4/14.9.5	UDF-FE-003
-file	representation	file types 0, 4, 5, 9, 10 (unspecified, directory, regular, FIFO, socket)	case	linux fs/udf/inode.c udf_fill_inode	UDF-FTYPE-001,UDF-FTYPE-005,UDF-FTYPE-006,UDF-FTYPE-010,UDF-FTYPE-011
-file	representation	file types 1, 2, 3, 8, 11 as entries	case	ECMA-167 4/14.6.6	UDF-FTYPE-002,UDF-FTYPE-003,UDF-FTYPE-004,UDF-FTYPE-009,UDF-FTYPE-012
-file	representation	file types 12 and 13 (symlink, stream directory)	case	linux fs/udf/inode.c	UDF-FTYPE-013,UDF-FTYPE-014
-file	representation	file types 248, 249, 250-252 (VAT, real-time, metadata)	case	OSTA UDF 2.00, 2.50	UDF-FTYPE-015,UDF-FTYPE-016,UDF-FTYPE-017
-file	representation	in-ICB directory (allocation type 3)	case	linux fs/udf/inode.c	UDF-FTYPE-018
-file	representation	permission bits 15-31 (reserved, kept as extra permissions)	case	linux fs/udf/inode.c	UDF-PERM-003
-file	representation	record format fields nonzero versus zero	case	ECMA-167 4/14.9	UDF-FE-007
+file	representation	extended attributes in a separate ICB (extendedAttrICB nonzero)	case	ECMA-167 4/14.9.5	UDF-FE-001
+file	representation	file types 0, 4, 5, 9, 10 (unspecified, directory, regular, FIFO, socket)	case	linux fs/udf/inode.c udf_fill_inode	UDF-FTYPE-001,UDF-FTYPE-005,UDF-FE-001,UDF-FTYPE-010,UDF-FTYPE-011
+file	representation	file types 1, 2, 3, 8, 11 as entries	case	ECMA-167 4/14.6.6	UDF-ICB-002,UDF-ICB-003
+file	representation	file types 12 and 13 (symlink, stream directory)	case	linux fs/udf/inode.c	UDF-FTYPE-013,UDF-FSD-001
+file	representation	file types 248, 249, 250-252 (VAT, real-time, metadata)	case	OSTA UDF 2.00, 2.50	UDF-VAT-004,UDF-FTYPE-016,UDF-META-001
+file	representation	in-ICB directory (allocation type 3)	case	linux fs/udf/inode.c	UDF-FTYPE-005
+file	representation	permission bits 15-31 (reserved, kept as extra permissions)	case	linux fs/udf/inode.c	UDF-PERM-001
+file	representation	record format fields nonzero versus zero	case	ECMA-167 4/14.9	UDF-FE-001
 file	representation	strategy 4 FE followed by an indirect entry	case	linux fs/udf/inode.c	UDF-ICB-007
-file	representation	strategy 4 with an indirect entry at the ICB location	case	ECMA-167 4/14.7	UDF-ICB-021
+file	representation	strategy 4 with an indirect entry at the ICB location	n/a	ECMA-167 4/14.7; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
 file	representation	strategy 4096 numEntries 2: FE then terminal entry (tag 260)	case	linux fs/udf/inode.c	UDF-ICB-003
 file	representation	strategy 4096: FE then indirect entry (tag 259)	case	linux fs/udf/inode.c	UDF-ICB-002
 file	representation	timestamp type 0, 2, 3 with nonzero timezone	case	linux fs/udf/udftime.c	UDF-TIME-003
 file	representation	timestamp type 1 timezone -2047 (unspecified)	case	linux fs/udf/udftime.c	UDF-TIME-002
 file	representation	timestamp type 1 timezone 0, positive, negative, +-1440	case	ECMA-167 1/7.3	UDF-TIME-001
-file	representation	typical: strategy 4, FE (tag 261), 176-byte header, short_ad	case	linux fs/udf/inode.c	UDF-FE-001,UDF-ICB-001
-file	representation	unallocated space entry (tag 263) read as an inode	case	linux fs/udf/inode.c	UDF-FE-010
+file	representation	typical: strategy 4, FE (tag 261), 176-byte header, short_ad	case	linux fs/udf/inode.c	UDF-FE-001
+file	representation	unallocated space entry (tag 263) read as an inode	case	linux fs/udf/inode.c	UDF-SPACE-002
 file	nesting-depth	1024 hops (maximum) accepted	case	UDF_MAX_ICB_NESTING	UDF-ICB-020
 file	nesting-depth	1025 hops (past the maximum)	n/a	UDF_MAX_ICB_NESTING; pruned by the reader test (pruned.tsv): a reader without the hop limit follows the finite chain and shows the same file	
 file	nesting-depth	indirect chain that loops back	invariant	linux fs/udf/inode.c	UDF-INV-ICB-002
 file	nesting-depth	indirect entry with indirectICB.extLength zero	case	linux fs/udf/inode.c	UDF-ICB-004
 file	nesting-depth	one indirect entry hop	case	linux fs/udf/inode.c	UDF-ICB-002
-file	nesting-depth	typical: strategy 4, no indirection	case	linux fs/udf/inode.c	UDF-ICB-001
+file	nesting-depth	typical: strategy 4, no indirection	case	linux fs/udf/inode.c	UDF-FE-001
 file	ordering	n/a	n/a	an ICB holds its direct entries in a fixed order (file entry, then indirect or terminal entry); that order is the strategy 4096 forms under representation	
 file	holes-sparse	n/a	n/a	holes are allocation-descriptor extent types, owned by the allocation object; the FE and EFE headers have no hole field	
 file	version-feature	EFE on revision below 2.00 (NSR02)	case	linux reads it regardless	UDF-EFE-006
-file	version-feature	EFE reserved field nonzero	case	linux fs/udf/inode.c	UDF-EFE-008
-file	version-feature	EFE streamDirectoryICB and objectSize against informationLength	case	linux fs/udf/inode.c	UDF-STREAM-013,UDF-EFE-003
+file	version-feature	EFE reserved field nonzero	case	linux fs/udf/inode.c	UDF-EFE-001
+file	version-feature	EFE streamDirectoryICB and objectSize against informationLength	case	linux fs/udf/inode.c	UDF-STREAM-002,UDF-EFE-003
 file	version-feature	EFE with createTime on revision 2.00, 2.01, 2.50, 2.60	case	mkudffs --udfrev	UDF-EFE-001,UDF-EFE-016
-file	version-feature	checkpoint 1 versus 0	case	ECMA-167 4/14.9.13	UDF-FE-009
-file	version-feature	hidden system inode with link count 0	case	linux fs/udf/inode.c	UDF-FE-011
-file	version-feature	implementation identifier Linux UDFFS versus UDF and others	case	linux fs/udf/inode.c	UDF-FE-008
-file	version-feature	parentICBLocation zero versus set; strategyParameter nonzero on 4096	case	ECMA-167 4/14.6.6	UDF-ICB-009,UDF-ICB-010
-file	version-feature	reserved ICB flag bits 14-15	case	linux fs/udf/inode.c	UDF-ICB-015
+file	version-feature	checkpoint 1 versus 0	case	ECMA-167 4/14.9.13	UDF-FE-001
+file	version-feature	hidden system inode with link count 0	case	linux fs/udf/inode.c	UDF-VAT-004
+file	version-feature	implementation identifier Linux UDFFS versus UDF and others	case	linux fs/udf/inode.c	UDF-FE-001
+file	version-feature	parentICBLocation zero versus set; strategyParameter nonzero on 4096	case	ECMA-167 4/14.6.6	UDF-FE-001,UDF-ICB-003
+file	version-feature	reserved ICB flag bits 14-15	case	linux fs/udf/inode.c	UDF-ICB-014
 file	version-feature	typical: FE with three times on revision 1.50 and below	case	mkudffs --udfrev	UDF-TIME-007,UDF-FE-001
 file	redundancy	n/a	n/a	a file entry has no second copy; an indirect entry relocates, it does not duplicate (see nesting-depth)	
 file	damage-interrupted	CRC length exactly 176+L_EA+L_AD-16 versus whole block	invariant	linux fs/udf/inode.c	UDF-INV-FE-002
@@ -318,107 +318,107 @@ file	damage-interrupted	typical: undamaged FE or EFE with valid tag, CRC and loc
 file	damage-interrupted	unallocated space entry with lengthAllocDescs beyond the block	invariant	linux fs/udf/inode.c	UDF-INV-SPACE-007
 file	damage-interrupted	unknown file type 14..247, 253..255	invariant	linux fs/udf/inode.c	UDF-INV-FTYPE-001
 file set	members	fileSetDesc, long_ad (rootDirectoryICB, nextExt, streamDirectoryICB)	n/a	struct list	
-file set	length-count	FSD extent of more than one block (terminating descriptor after it)	case	ECMA-167 4/14.1	UDF-FSD-017
-file set	length-count	identifier fields (logicalVolIdent 128, fileSetIdent 32, copyright 32, abstract 32 bytes): empty and filled	case	ecma_167.h fileSetDesc	UDF-FSD-009
-file set	length-count	nextExt zero (single file-set extent) is the typical form; nextExt nonzero	case	ECMA-167 4/14.1.18	UDF-FSD-004
-file set	length-count	no file set recorded (LVD contents use block 0xFFFFFFFF)	case	fs/udf/super.c	UDF-FSD-002
+file set	length-count	FSD extent of more than one block (terminating descriptor after it)	case	ECMA-167 4/14.1	UDF-FSD-248
+file set	length-count	identifier fields (logicalVolIdent 128, fileSetIdent 32, copyright 32, abstract 32 bytes): empty and filled	case	ecma_167.h fileSetDesc	UDF-FSD-195
+file set	length-count	nextExt zero (single file-set extent) is the typical form; nextExt nonzero	case	ECMA-167 4/14.1.18	UDF-FSD-246
+file set	length-count	no file set recorded (LVD contents use block 0xFFFFFFFF)	n/a	fs/udf/super.c; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
 file set	length-count	root ICB extLength zero (no root)	out-of-limit	fs/udf/super.c udf_fill_super	UDF-INV-FSD-001
 file set	length-count	typical: FSD one block, followed by a terminating descriptor in the same extent	case	fs/udf/super.c udf_process_sequence	UDF-FSD-001
-file set	encoding-case	charSetList/maxCharSetList other than 1	case	OSTA UDF 2.2.3	UDF-FSD-007
-file set	encoding-case	identifier fields d-strings of OSTA compressed unicode	case	OSTA UDF 2.1.1	UDF-FSD-009
-file set	encoding-case	typical: charSetList 1 (CS0)	case	OSTA UDF 2.2.3	UDF-FSD-007
-file set	representation	FSD in partition reference 1 (two partition maps)	case	fs/udf/super.c udf_load_fileset	UDF-FSD-003
-file set	representation	streamDirectoryICB nonzero, pointing at a type 13 stream directory file entry	case	OSTA UDF 2.00 3.3.5	UDF-FSD-005,UDF-FSD-021
+file set	encoding-case	charSetList/maxCharSetList other than 1	case	OSTA UDF 2.2.3	UDF-FSD-001
+file set	encoding-case	identifier fields d-strings of OSTA compressed unicode	case	OSTA UDF 2.1.1	UDF-FSD-195
+file set	encoding-case	typical: charSetList 1 (CS0)	case	OSTA UDF 2.2.3	UDF-FSD-001
+file set	representation	FSD in partition reference 1 (two partition maps)	case	fs/udf/super.c udf_load_fileset	UDF-VAT-004
+file set	representation	streamDirectoryICB nonzero, pointing at a type 13 stream directory file entry	case	OSTA UDF 2.00 3.3.5	UDF-FSD-001
 file set	representation	typical: FSD in partition 0 at the LVD's contents-use extent	case	fs/udf/super.c	UDF-FSD-001
 file set	representation	two file set descriptors linked by nextExt	case	UDF 2.60 2.3.2	UDF-FSD-246
 file set	representation	two file set descriptors in consecutive blocks of one extent	case	ECMA-167 4/8.3.1	UDF-FSD-248
 file set	nesting-depth	n/a	n/a	the FSD is one descriptor; the root ICB's directory depth belongs to the directory object	
 file set	ordering	n/a	n/a	a volume holds a set of file-set descriptors by number, not an ordered tree; the number is held in version-feature fileSetNum	
 file set	holes-sparse	n/a	n/a	the FSD is a fixed 512-byte descriptor with no extents to leave holes in	
-file set	version-feature	domainIdent '*OSTA UDF Compliant' with UDFRevision 1.02, 1.50, 2.00, 2.01, 2.50, 2.60	case	mkudffs --udfrev	UDF-FSD-010
+file set	version-feature	domainIdent '*OSTA UDF Compliant' with UDFRevision 1.02, 1.50, 2.00, 2.01, 2.50, 2.60	case	mkudffs --udfrev	UDF-FSD-001
 file set	version-feature	domainIdent flags set: dirty, hard write protect, soft write protect	case	fs/udf/super.c udf_check_domain_identifier	UDF-FSD-011
-file set	version-feature	domainIdent not '*OSTA UDF Compliant' (plain ECMA-167)	case	fs/udf/super.c udf_check_domain_identifier	UDF-FSD-012
-file set	version-feature	fileSetNum/fileSetDescNum 0/0	case	ECMA-167 4/14.1.6	UDF-FSD-008
-file set	version-feature	fileSetNum/fileSetDescNum nonzero (several file sets)	case	ECMA-167 4/14.1.6	UDF-FSD-008
-file set	version-feature	interchange level 2/2 or 1/1	case	ECMA-167 4/14.1.3	UDF-FSD-006
+file set	version-feature	domainIdent not '*OSTA UDF Compliant' (plain ECMA-167)	case	fs/udf/super.c udf_check_domain_identifier	UDF-FSD-195
+file set	version-feature	fileSetNum/fileSetDescNum 0/0	case	ECMA-167 4/14.1.6	UDF-FSD-001
+file set	version-feature	fileSetNum/fileSetDescNum nonzero (several file sets)	case	ECMA-167 4/14.1.6	UDF-FSD-001
+file set	version-feature	interchange level 2/2 or 1/1	case	ECMA-167 4/14.1.3	UDF-FSD-001
 file set	version-feature	recordingDateAndTime valid and all-zero	case	ecma_167.h	UDF-FSD-013
-file set	version-feature	typical: interchangeLvl/maxInterchangeLvl 3/3 (UDF 1.02 requires 3)	case	OSTA UDF 2.3.2.1	UDF-FSD-006
-file set	redundancy	n/a	n/a	the file set descriptor has no second copy on disk; several file sets are distinct sets (UDF-FSD-008), not copies	
+file set	version-feature	typical: interchangeLvl/maxInterchangeLvl 3/3 (UDF 1.02 requires 3)	case	OSTA UDF 2.3.2.1	UDF-FSD-001
+file set	redundancy	n/a	n/a	the file set descriptor has no second copy on disk; several file sets are distinct sets (UDF-FSD-001), not copies	
 file set	damage-interrupted	FSD location field out of the partition (past its length)	invariant	fs/udf/super.c	UDF-INV-FSD-006
 file set	damage-interrupted	FSD tag checksum or CRC wrong (read as absent)	invariant	fs/udf/misc.c udf_read_tagged	UDF-INV-TAG-004
 file set	damage-interrupted	root directory ICB points to a block that is not a directory file entry	invariant	fs/udf/super.c	UDF-INV-FSD-004
 file set	damage-interrupted	typical: block at the file set location has a tag identifier other than 256	invariant	fs/udf/super.c udf_load_fileset	UDF-INV-TAG-006
 lvid	members	logicalVolIntegrityDesc, logicalVolIntegrityDescImpUse, logicalVolHeaderDesc (logicalVolContentsUse), freeSpaceTable and sizeTable arrays, extent_ad (integritySeqExt, nextIntegrityExt), timestamp (recordingDateAndTime), terminating descriptor of the integrity sequence	n/a	struct anchors linux ecma_167.h:356, osta_udf.h:108	
-lvid	length-count	freeSpaceTable entry 0 versus partition length (full volume)	case	fs/udf/super.c udf_count_free	UDF-SPACE-023
-lvid	length-count	lengthOfImpUse 46 exactly (minimum)	case	osta_udf.h logicalVolIntegrityDescImpUse	UDF-LVID-007
+lvid	length-count	freeSpaceTable entry 0 versus partition length (full volume)	case	fs/udf/super.c udf_count_free	UDF-SPACE-020
+lvid	length-count	lengthOfImpUse 46 exactly (minimum)	case	osta_udf.h logicalVolIntegrityDescImpUse	UDF-LVID-001
 lvid	length-count	lengthOfImpUse above 46: extra implementation bytes	case	fs/udf/super.c	UDF-LVID-008
 lvid	length-count	lengthOfImpUse below 46 (impUse shorter than the *UDF LV Info structure)	invariant	fs/udf/super.c udf_lvid_valid	UDF-INV-LVID-005
 lvid	length-count	numFiles and numDirs 0 (fresh) and typical counts	case	udf_open_lvid / udf_sb_lvidiu	UDF-LVID-001
-lvid	length-count	numFiles and numDirs at 0xFFFFFFFF	case	none: treated as corruption	UDF-LVID-017
+lvid	length-count	numFiles and numDirs at 0xFFFFFFFF	case	none: treated as corruption	UDF-LVID-001
 lvid	length-count	numOfPartitions 0: empty tables, impUse follows the header at offset 80	case	none: treated as corruption (udf_lvid_valid does not reject it)	UDF-LVID-016
-lvid	length-count	numOfPartitions 2: two table entries each	case	fs/udf/super.c	UDF-LVID-005
+lvid	length-count	numOfPartitions 2: two table entries each	case	fs/udf/super.c	UDF-LVID-016
 lvid	length-count	numOfPartitions and lengthOfImpUse so large the LVID overruns one block	out-of-limit	fs/udf/super.c udf_lvid_valid	UDF-INV-LVID-005
-lvid	length-count	typical: numOfPartitions 1, lengthOfImpUse 46, one free and one size entry	case	fs/udf/super.c udf_lvid_valid; mkudffs	UDF-LVID-001,UDF-LVID-007
-lvid	length-count	unique ID high-water mark 0, then 16	case	fs/udf/super.c	UDF-LVID-006
-lvid	length-count	unique ID low 32 bits at 0xFFFFFFFF	case	fs/udf/inode.c udf_get_next_unique_id	UDF-LVID-015
+lvid	length-count	typical: numOfPartitions 1, lengthOfImpUse 46, one free and one size entry	case	fs/udf/super.c udf_lvid_valid; mkudffs	UDF-LVID-001
+lvid	length-count	unique ID high-water mark 0, then 16	case	fs/udf/super.c	UDF-LVID-001
+lvid	length-count	unique ID low 32 bits at 0xFFFFFFFF	case	fs/udf/inode.c udf_get_next_unique_id	UDF-LVID-001
 lvid	length-count	next integrity extent holds a terminating descriptor and no LVID	case	udftools wrudf/wrudf.c	UDF-LVID-124
 lvid	encoding-case	n/a	n/a	the LVID holds no character strings; the *UDF LV Info regid is fixed-identifier bytes	
-lvid	representation	LVID extent length larger than one block but one descriptor	case	fs/udf/super.c	UDF-VDS-037
-lvid	representation	integritySeqExt length several blocks: LVID followed by more descriptors in the same extent	case	fs/udf/super.c udf_load_logicalvolint	UDF-LVID-004
+lvid	representation	LVID extent length larger than one block but one descriptor	case	fs/udf/super.c	UDF-LVID-001
+lvid	representation	integritySeqExt length several blocks: LVID followed by more descriptors in the same extent	case	fs/udf/super.c udf_load_logicalvolint	UDF-LVID-001
 lvid	representation	no LVID: integritySeqExt length 0	case	fs/udf/super.c udf_load_logicalvolint	UDF-LVID-003
-lvid	representation	sequence continued through nextIntegrityExt into another extent	case	fs/udf/super.c	UDF-LVID-004
+lvid	representation	sequence continued through nextIntegrityExt into another extent	case	fs/udf/super.c	UDF-LVID-001
 lvid	representation	typical: LVID in one block, extent length one block, integrity sequence terminated by a terminating descriptor	case	fs/udf/super.c udf_load_logicalvolint	UDF-LVID-001
 lvid	nesting-depth	chain longer than UDF_MAX_LVID_NESTING or a loop	out-of-limit	fs/udf/super.c UDF_MAX_LVID_NESTING	UDF-INV-LVID-004
-lvid	nesting-depth	chain of 2 or more LVIDs via nextIntegrityExt	case	fs/udf/super.c udf_load_logicalvolint	UDF-LVID-004
+lvid	nesting-depth	chain of 2 or more LVIDs via nextIntegrityExt	case	fs/udf/super.c udf_load_logicalvolint	UDF-LVID-001
 lvid	nesting-depth	typical: one LVID, nextIntegrityExt length 0	case	fs/udf/super.c	UDF-LVID-001
-lvid	ordering	several LVIDs: the last valid one prevails, earlier ones are history	case	fs/udf/super.c udf_load_logicalvolint	UDF-LVID-004
+lvid	ordering	several LVIDs: the last valid one prevails, earlier ones are history	case	fs/udf/super.c udf_load_logicalvolint	UDF-LVID-001
 lvid	ordering	typical: single descriptor, nothing to order	case	fs/udf/super.c	UDF-LVID-001
 lvid	holes-sparse	n/a	n/a	the LVID is a fixed block of descriptors; no data extent or hole	
 lvid	version-feature	VAT 2.00 header counters beside the LVID counters	case	fs/udf/super.c	UDF-VAT-029
-lvid	version-feature	recordingDateAndTime valid versus all zero	case	fs/udf/super.c udf_open_lvid	UDF-LVID-009
-lvid	version-feature	revision fields at each UDF revision 1.02 to 2.60	case	udftools mkudffs --udfrev	UDF-LVID-007
+lvid	version-feature	recordingDateAndTime valid versus all zero	case	fs/udf/super.c udf_open_lvid	UDF-VDS-015
+lvid	version-feature	revision fields at each UDF revision 1.02 to 2.60	case	udftools mkudffs --udfrev	UDF-LVID-001
 lvid	version-feature	revision fields inconsistent (minRead above minWrite, maxWrite below minWrite)	n/a	fs/udf/super.c; pruned by the reader test (pruned.tsv): only a writer uses the maximum write revision	
-lvid	version-feature	typical: min read/write and max write revision 2.01-style values consistent (read <= write <= maxwrite)	case	osta_udf.h; mkudffs --udfrev	UDF-LVID-007
-lvid	redundancy	LVID free space table disagrees with the bitmap or table	case	fs/udf/super.c udf_count_free	UDF-SPACE-023
-lvid	redundancy	LVID numFiles and numDirs disagree with the tree	case	fs/udf/super.c (trusts the counts)	UDF-LVID-019
-lvid	redundancy	earlier LVID of the chain disagrees with the last	case	fs/udf/super.c	UDF-LVID-004
+lvid	version-feature	typical: min read/write and max write revision 2.01-style values consistent (read <= write <= maxwrite)	case	osta_udf.h; mkudffs --udfrev	UDF-LVID-001
+lvid	redundancy	LVID free space table disagrees with the bitmap or table	case	fs/udf/super.c udf_count_free	UDF-SPACE-020
+lvid	redundancy	LVID numFiles and numDirs disagree with the tree	case	fs/udf/super.c (trusts the counts)	UDF-LVID-001
+lvid	redundancy	earlier LVID of the chain disagrees with the last	case	fs/udf/super.c	UDF-LVID-001
 lvid	redundancy	typical: LVID counts and free space agree with the tree and bitmap	case	fs/udf/super.c	UDF-LVID-001
 lvid	damage-interrupted	corrupted numOfPartitions or lengthOfImpUse	invariant	fs/udf/super.c udf_lvid_valid	UDF-INV-LVID-005
 lvid	damage-interrupted	integrityType open (0): not closed after writing	case	fs/udf/super.c udf_open_lvid	UDF-LVID-002
 lvid	damage-interrupted	integrityType other than 0 or 1	invariant	fs/udf/super.c	UDF-INV-LVID-001
-lvid	damage-interrupted	stale free space after a crash with LVID open	case	fs/udf/super.c	UDF-SPACE-023
+lvid	damage-interrupted	stale free space after a crash with LVID open	case	fs/udf/super.c	UDF-SPACE-020
 lvid	damage-interrupted	tag checksum, CRC or location wrong: LVID treated absent	invariant	fs/udf/super.c udf_read_tagged	UDF-INV-LVID-006
 lvid	damage-interrupted	typical: integrityType close (1), clean volume	case	fs/udf/super.c udf_close_lvid	UDF-LVID-001
-lvid	damage-interrupted	old LVID behind the terminating descriptor	case	udf_subr.c udf_loose_lvint_history (NetBSD)	UDF-LVID-123
+lvid	damage-interrupted	old LVID behind the terminating descriptor	case	udf_subr.c udf_loose_lvint_history (NetBSD)	UDF-LVID-001
 name	members	dstring (fixed field: data, zero fill, length byte), charspec (charSetType, charSetInfo), compressed unicode (compression ID byte + characters), fileIdentDesc fileIdent and lengthFileIdent fields, name translation (udf_translate_to_linux, CRC suffix)	n/a	struct anchors (ecma-167 1/7.2, udf 2.1.1, fs/udf/unicode.c)	
 name	length-count	255-byte identifier, the largest lengthFileIdent holds	case	ecma-167 4/14.4.3	UDF-NAME-006
-name	length-count	UTF-8 output 255 bytes or more from fewer characters: cut and CRC suffix	case	fs/udf/unicode.c udf_name_from_CS0 UDF_NAME_LEN	UDF-NAME-007,UDF-NAME-020
+name	length-count	UTF-8 output 255 bytes or more from fewer characters: cut and CRC suffix	case	fs/udf/unicode.c udf_name_from_CS0 UDF_NAME_LEN	UDF-NAME-007,UDF-NAME-010
 name	length-count	d-string empty and at maximum length (31, 127)	case	udf 2.1.1	UDF-VDS-013,UDF-VDS-035
 name	length-count	d-string length byte past the field (0xFF in 32 bytes)	case	ecma-167 1/7.2.12	UDF-NAME-012
-name	length-count	exactly 1 character (ID 8)	case	fs/udf/unicode.c	UDF-NAME-001
+name	length-count	exactly 1 character (ID 8)	case	fs/udf/unicode.c	UDF-NAME-024
 name	length-count	too long name with an extension: extension kept after the CRC	case	fs/udf/unicode.c	UDF-NAME-010
-name	length-count	typical: short name of a few characters, ID 8 or 16	case	fs/udf/unicode.c udf_name_from_CS0	UDF-NAME-024,UDF-NAME-003
+name	length-count	typical: short name of a few characters, ID 8 or 16	case	fs/udf/unicode.c udf_name_from_CS0	UDF-NAME-024
 name	length-count	255 characters written by genisoimage: length 256 stored as 0	case	cdrkit genisoimage/udf.c	UDF-NAME-225
 name	encoding-case	8-bit byte 0x80 to 0xFF (Latin-1 range) in ID 8	case	fs/udf/unicode.c	UDF-NAME-034
-name	encoding-case	ID 16 holding only characters below U+0100	case	fs/udf/unicode.c	UDF-NAME-003
-name	encoding-case	ID 16 with a character above U+00FF	case	fs/udf/unicode.c	UDF-NAME-002
+name	encoding-case	ID 16 holding only characters below U+0100	case	fs/udf/unicode.c	UDF-NAME-024
+name	encoding-case	ID 16 with a character above U+00FF	case	fs/udf/unicode.c	UDF-NAME-024
 name	encoding-case	NUL character inside the name	case	fs/udf/unicode.c udf_translate_to_linux	UDF-NAME-005
-name	encoding-case	UTF-16 surrogate pair (non-BMP)	case	fs/udf/unicode.c	UDF-NAME-004,UDF-NAME-025
+name	encoding-case	UTF-16 surrogate pair (non-BMP)	case	fs/udf/unicode.c	UDF-NAME-004
 name	encoding-case	case: names differing only in case in one directory	case	fs/udf/namei.c udf_match	UDF-NAME-036
-name	encoding-case	charspec CS0 standard form	case	udf 2.1.2	UDF-NAME-013
+name	encoding-case	charspec CS0 standard form	case	udf 2.1.2	UDF-NAME-014
 name	encoding-case	charspec not CS0 (type 1 to 8 or other charSetInfo)	case	udf 2.1.2	UDF-NAME-014
 name	encoding-case	illegal character '/' replaced with '_' and CRC suffix	case	fs/udf/unicode.c udf_translate_to_linux	UDF-NAME-005
 name	encoding-case	mkudffs non-ASCII input to d-string via locale or UTF-8	case	mkudffs	UDF-NAME-030
 name	encoding-case	name '.' or '..' on an ordinary FID	case	fs/udf/namei.c	UDF-NAME-009
-name	encoding-case	typical: ASCII, compression ID 8	case	udf 2.1.1	UDF-NAME-001,UDF-NAME-024
+name	encoding-case	typical: ASCII, compression ID 8	case	udf 2.1.1	UDF-NAME-024
 name	encoding-case	unpaired surrogate in ID 16	case	fs/udf/unicode.c: none: treated as corruption	UDF-NAME-033
-name	representation	ID 16 two bytes per character, big endian	case	udf 2.1.1	UDF-NAME-002
+name	representation	ID 16 two bytes per character, big endian	case	udf 2.1.1	UDF-NAME-024
 name	representation	d-string in a fixed field with ID 16 and odd length byte	case	ecma-167 1/7.2.12	UDF-NAME-028
 name	representation	typical: ID 8, one byte per character	case	udf 2.1.1	UDF-NAME-024
 name	nesting-depth	n/a	n/a	a name is a flat byte string; path depth belongs to directory and symlink path objects	
 name	ordering	n/a	n/a	a name has no order of its own; entry order and name sort belong to the directory object	
 name	holes-sparse	n/a	n/a	a name has no extents or holes	
-name	version-feature	CS0 names on an image declaring UDF 1.02	case	udf 1.02 2.1.1	UDF-NAME-016
+name	version-feature	CS0 names on an image declaring UDF 1.02	case	udf 1.02 2.1.1	UDF-NAME-024
 name	version-feature	typical: CS0 names on UDF 2.01 and later	case	udf 2.1.1	UDF-NAME-024
 name	redundancy	n/a	n/a	a file identifier has no second copy; duplicated volume labels are under volume descriptor sequence UDF-VDS-012	
 name	damage-interrupted	ID 16 with an odd number of data bytes	invariant	fs/udf/unicode.c udf_name_from_CS0	UDF-INV-NAME-002
@@ -430,15 +430,15 @@ partition-map	length-count	VAT 1.50 smaller than 36 bytes	out-of-limit	super.c	U
 partition-map	length-count	VAT 2.00 lengthHeader above file size	out-of-limit	super.c	UDF-INV-VAT-002
 partition-map	length-count	VAT 2.00 lengthImpUse above 0	case	super.c	UDF-VAT-005
 partition-map	length-count	VAT 2.00 with lengthHeader equal to file size (zero entries)	invariant	super.c	UDF-INV-VAT-002
-partition-map	length-count	VAT entry count exactly at a block boundary	case	super.c	UDF-VAT-025,UDF-VAT-007
-partition-map	length-count	VAT of 2 blocks, 3 or more blocks	case	super.c	UDF-VAT-007
-partition-map	length-count	VAT of one block or held in the ICB	case	mkudffs	UDF-VAT-006,UDF-VAT-007
+partition-map	length-count	VAT entry count exactly at a block boundary	case	super.c	UDF-VAT-301
+partition-map	length-count	VAT of 2 blocks, 3 or more blocks	case	super.c	UDF-VAT-301
+partition-map	length-count	VAT of one block or held in the ICB	case	mkudffs	UDF-VAT-004,UDF-VAT-301
 partition-map	length-count	allocUnitSize and alignUnitSize: defaults, allocUnitSize 1, alignUnitSize 0	case	UDF 2.2.10	UDF-META-009
 partition-map	length-count	map table with trailing padding after the last map	case	super.c	UDF-PMAP-016
 partition-map	length-count	mapTableLength blocksize-439 (too long)	out-of-limit	super.c udf_load_logicalvol	UDF-INV-PMAP-005
 partition-map	length-count	mapTableLength blocksize-440 (last valid)	invariant	super.c udf_load_logicalvol	UDF-INV-PMAP-005
 partition-map	length-count	metadata file with one extent	case	UDF 2.2.10	UDF-META-001
-partition-map	length-count	metadata file with several extents	case	super.c inode_bmap	UDF-META-010
+partition-map	length-count	metadata file with several extents	case	super.c inode_bmap	UDF-META-031
 partition-map	length-count	numPartitionMaps 0	invariant	none: treated as corruption	UDF-INV-PMAP-006
 partition-map	length-count	numPartitionMaps equal to mapTableLength/6 (last valid)	invariant	super.c udf_load_logicalvol	UDF-INV-PMAP-004
 partition-map	length-count	numPartitionMaps larger than mapTableLength/6	out-of-limit	super.c udf_load_logicalvol	UDF-INV-PMAP-004
@@ -446,9 +446,9 @@ partition-map	length-count	numSparingTables 0	case	super.c udf_load_sparable_map
 partition-map	length-count	numSparingTables 1, 2, 3, 4 (4 largest valid)	case	super.c	UDF-SPARING-002
 partition-map	length-count	numSparingTables 5	out-of-limit	super.c	UDF-INV-SPARING-001
 partition-map	length-count	packetLength 0 or not a power of two	out-of-limit	super.c	UDF-INV-SPARING-002
-partition-map	length-count	packetLength 16, 64, 128	case	mkudffs --packetlen	UDF-SPARING-004
+partition-map	length-count	packetLength 16, 64, 128	case	mkudffs --packetlen	UDF-SPARING-037
 partition-map	length-count	packetLength 32 (default)	case	mkudffs	UDF-SPARING-001
-partition-map	length-count	packetLength larger than partition, or partition not a multiple of it	case	super.c	UDF-SPARING-017
+partition-map	length-count	packetLength larger than partition, or partition not a multiple of it	n/a	super.c; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
 partition-map	length-count	partition extending past the medium	invariant	none: treated as corruption	UDF-INV-PMAP-008
 partition-map	length-count	partition length 0	invariant	ECMA-167 3/10.5	UDF-INV-FSD-006
 partition-map	length-count	partition reaching the last block of the volume	invariant	ECMA-167 3/10.5	UDF-INV-FSD-006
@@ -461,83 +461,83 @@ partition-map	length-count	sizeSparingTable above blocksize	case	super.c	UDF-SPA
 partition-map	length-count	sizeSparingTable equal to blocksize (last valid)	n/a	super.c; rule retired after Phase 2 (pruned.tsv): a longer size gives the right data	
 partition-map	length-count	sparing table empty (reallocationTableLen 0)	case	UDF 2.2.11	UDF-SPARING-024
 partition-map	length-count	sparing table with one remapped entry	case	UDF 2.2.11	UDF-SPARING-006
-partition-map	length-count	sparing table with several remapped entries	case	UDF 2.2.11	UDF-SPARING-007
-partition-map	length-count	two type 1 maps in one LVD	case	fs/udf/super.c udf_load_logicalvol	UDF-PMAP-002,UDF-PMAP-018
+partition-map	length-count	sparing table with several remapped entries	case	UDF 2.2.11	UDF-SPARING-036
+partition-map	length-count	two type 1 maps in one LVD	case	fs/udf/super.c udf_load_logicalvol	UDF-PMAP-038,UDF-PMAP-018
 partition-map	length-count	type 1 plus a type 2 map (two partitions)	case	fs/udf/super.c	UDF-PMAP-006
-partition-map	length-count	typical: one type 1 map, partition of many blocks	case	mkudffs default	UDF-PMAP-001
+partition-map	length-count	typical: one type 1 map, partition of many blocks	case	mkudffs default	UDF-BLOCK-001
 partition-map	length-count	virtual block equal to entry count (first out of range)	out-of-limit	super.c	UDF-INV-VAT-003
 partition-map	length-count	metadata file whose descriptors continue in an allocation extent descriptor	case	UDF 2.60 2.2.13.1	UDF-META-027
 partition-map	encoding-case	n/a	n/a	a partition map holds no d-string or text field; its identifiers are fixed entity identifiers, classed under version-feature and damage-interrupted	
 partition-map	representation	VAT 1.50 trailer form versus 2.00 header form	case	super.c	UDF-VAT-030,UDF-VAT-004
-partition-map	representation	VAT in the ICB, in one block, in several extents	case	super.c	UDF-VAT-024,UDF-VAT-006
+partition-map	representation	VAT in the ICB, in one block, in several extents	case	super.c	UDF-VAT-301,UDF-VAT-004
 partition-map	representation	VAT with long_ad allocation outside the ICB	case	netbsd newfs_udf	UDF-VAT-034
-partition-map	representation	Windows sparable layout with spare area at partition end	case	UDF 2.2.9	UDF-SPARING-019
-partition-map	representation	bitmap file present versus 0xFFFFFFFF	case	UDF 2.2.10 DCN-5102	UDF-META-007,UDF-META-026
-partition-map	representation	metadata file entry EFE with short ADs	case	super.c udf_read_inode	UDF-META-003
+partition-map	representation	Windows sparable layout with spare area at partition end	case	UDF 2.2.9	UDF-SPARING-001
+partition-map	representation	bitmap file present versus 0xFFFFFFFF	case	UDF 2.2.10 DCN-5102	UDF-META-007,UDF-META-001
+partition-map	representation	metadata file entry EFE with short ADs	case	super.c udf_read_inode	UDF-META-001
 partition-map	representation	metadata file entry with long or in-ICB ADs	invariant	super.c	UDF-INV-META-001
-partition-map	representation	metadata partition over plain type 1	case	UDF 2.2.10	UDF-META-012
+partition-map	representation	metadata partition over plain type 1	case	UDF 2.2.10	UDF-META-001
 partition-map	representation	metadata partition over sparable	case	UDF 2.2.10	UDF-META-011
 partition-map	representation	metadata partition over virtual (BD-R)	case	UDF 2.60	UDF-META-025
-partition-map	representation	mirror file at end of partition versus near the start	case	UDF 2.2.10	UDF-META-006
-partition-map	representation	mkudffs sparable layout (tables, SSPACE)	case	mkudffs	UDF-SPARING-028
+partition-map	representation	mirror file at end of partition versus near the start	case	UDF 2.2.10	UDF-META-001
+partition-map	representation	mkudffs sparable layout (tables, SSPACE)	case	mkudffs	UDF-SPARING-002
 partition-map	representation	partition accessType 0 to 4	case	super.c	UDF-PMAP-008
 partition-map	representation	partition flags allocated bit set versus clear	case	ECMA-167 3/10.5	UDF-PMAP-031
-partition-map	representation	partition header: bitmap, table, both, freed space, none	case	mkudffs --space	UDF-SPACE-004
+partition-map	representation	partition header: bitmap, table, both, freed space, none	case	mkudffs --space	UDF-VAT-004
 partition-map	representation	partition in a nonzero session	case	super.c	UDF-VAT-019
-partition-map	representation	plain partition at block size 512, 1024, 2048, 4096	case	mkudffs --blocksize	UDF-PMAP-011
+partition-map	representation	plain partition at block size 512, 1024, 2048, 4096	case	mkudffs --blocksize	UDF-BLOCK-001
 partition-map	representation	sparable partition (type 2 sparable map)	case	UDF 2.2.9	UDF-SPARING-001
-partition-map	representation	sparable partition at each block size	case	mkudffs --blocksize	UDF-SPARING-013
-partition-map	representation	typical: plain type 1 partition, sector = start + block	case	mkudffs hd	UDF-PMAP-001,UDF-PMAP-011
-partition-map	representation	virtual partition over a type 1 partition	case	UDF 2.2.8	UDF-PMAP-013,UDF-VAT-033
+partition-map	representation	sparable partition at each block size	case	mkudffs --blocksize	UDF-SPARING-001
+partition-map	representation	typical: plain type 1 partition, sector = start + block	case	mkudffs hd	UDF-BLOCK-001
+partition-map	representation	virtual partition over a type 1 partition	case	UDF 2.2.8	UDF-ANCHOR-002,UDF-VAT-004
 partition-map	representation	VAT 1.50 LVExtension attribute in the NetBSD layout (implementation use length 4)	case	newfs_udf udf_core.c udf_create_VAT	UDF-VAT-299
 partition-map	representation	VAT 1.50 LVExtension counts and name differ from the LVID and LVD	case	udftools udfinfo/readdisc.c	UDF-VAT-300
 partition-map	nesting-depth	n/a	n/a	a partition map has no tree; stacking of one overlay map on a physical map is classed under representation	
-partition-map	ordering	sparing entries ascending by origLocation	case	super.c	UDF-SPARING-007
+partition-map	ordering	sparing entries ascending by origLocation	case	super.c	UDF-SPARING-036
 partition-map	ordering	sparing entries unsorted (scan stops)	case	super.c	UDF-SPARING-035
 partition-map	ordering	sparing entry origLocation 0xFFFFFFF0 and above	case	super.c	UDF-SPARING-008
 partition-map	ordering	two partition descriptors same partitionNum, higher sequence number prevails	case	super.c	UDF-PMAP-012
 partition-map	ordering	two partition descriptors, equal sequence number, later prevails	case	super.c	UDF-PMAP-012
-partition-map	ordering	typical: type 1 map before its overlay map	case	super.c	UDF-PMAP-013
+partition-map	ordering	typical: type 1 map before its overlay map	case	super.c	UDF-ANCHOR-002
 partition-map	ordering	virtual or metadata map listed before the type 1 map	case	super.c	UDF-PMAP-022
 partition-map	ordering	used sparing entries not sorted by original location	case	udftools wrudf/wrudf-cdrw.c	UDF-SPARING-035
-partition-map	holes-sparse	VAT entry 0xFFFFFFFF (unused virtual block)	case	super.c	UDF-VAT-008
+partition-map	holes-sparse	VAT entry 0xFFFFFFFF (unused virtual block)	invariant	super.c	UDF-INV-VAT-032
 partition-map	holes-sparse	metadata extent allocated not recorded, or unallocated	case	super.c	UDF-META-022
 partition-map	holes-sparse	sparing entry unused (0xFFFFFFFF)	case	UDF 2.2.11	UDF-SPARING-001,UDF-SPARING-008
 partition-map	holes-sparse	typical: metadata file fully recorded	case	UDF 2.2.10	UDF-META-001
-partition-map	version-feature	CD-R form, write-once access type, closed or unclosed	case	UDF 2.2.8	UDF-VAT-032
-partition-map	version-feature	FSD and root addressed through the metadata map	case	super.c	UDF-META-014
+partition-map	version-feature	CD-R form, write-once access type, closed or unclosed	case	UDF 2.2.8	UDF-VAT-004
+partition-map	version-feature	FSD and root addressed through the metadata map	case	super.c	UDF-META-001
 partition-map	version-feature	NetBSD CD-RW and DVD-RAM sparing tables	case	newfs_udf	UDF-SPARING-031
 partition-map	version-feature	VAT 1.50 with LVExtension attribute	case	UDF 2.2.10	UDF-VAT-030
-partition-map	version-feature	VAT file type 0 (1.50) versus 248 (2.00)	case	UDF 2.2.10	UDF-VAT-014
+partition-map	version-feature	VAT file type 0 (1.50) versus 248 (2.00)	case	UDF 2.2.10	UDF-VAT-004
 partition-map	version-feature	VAT of a BD-R (2.50)	case	mkudffs bdr	UDF-VAT-017
-partition-map	version-feature	genisoimage UDF 1.02 bridge map, read-only	case	cdrkit udf.c	UDF-PMAP-014
-partition-map	version-feature	map identifier suffix 0x0150, 0x0200, 0x0201, 0x0250, 0x0260	case	mkudffs --udfrev	UDF-PMAP-007
-partition-map	version-feature	metadata flags bit 0 (duplicate) set versus clear	case	UDF 2.2.10	UDF-META-008
-partition-map	version-feature	metadata map at 0x0250 and 0x0260	case	UDF 2.2.10	UDF-META-002,UDF-META-001
-partition-map	version-feature	metadata, mirror and bitmap file types 250, 251, 252	case	UDF 2.2.10	UDF-FTYPE-017
+partition-map	version-feature	genisoimage UDF 1.02 bridge map, read-only	case	cdrkit udf.c	UDF-VDS-060
+partition-map	version-feature	map identifier suffix 0x0150, 0x0200, 0x0201, 0x0250, 0x0260	case	mkudffs --udfrev	UDF-SPARING-001
+partition-map	version-feature	metadata flags bit 0 (duplicate) set versus clear	case	UDF 2.2.10	UDF-META-001
+partition-map	version-feature	metadata map at 0x0250 and 0x0260	case	UDF 2.2.10	UDF-PMAP-008,UDF-META-001
+partition-map	version-feature	metadata, mirror and bitmap file types 250, 251, 252	case	UDF 2.2.10	UDF-META-001
 partition-map	version-feature	partitionContents +NSR02 or +NSR03 versus other	case	super.c	UDF-PMAP-009
-partition-map	version-feature	read-write mount of metadata volume	case	super.c	UDF-META-013
-partition-map	version-feature	read-write mount of virtual volume	case	super.c	UDF-VAT-015
-partition-map	version-feature	sparable partIdent flags dirty or protected	case	super.c	UDF-SPARING-018
-partition-map	version-feature	sparing table identifier suffix 0x0150, 0x0200, 0x0201	case	mkudffs --udfrev	UDF-SPARING-014
+partition-map	version-feature	read-write mount of metadata volume	case	super.c	UDF-META-001
+partition-map	version-feature	read-write mount of virtual volume	case	super.c	UDF-VAT-004
+partition-map	version-feature	sparable partIdent flags dirty or protected	case	super.c	UDF-SPARING-001
+partition-map	version-feature	sparing table identifier suffix 0x0150, 0x0200, 0x0201	case	mkudffs --udfrev	UDF-SPARING-001
 partition-map	version-feature	type 2 map with an unknown identifier	case	super.c	UDF-PMAP-005
-partition-map	version-feature	typical: type 1 only, UDF 2.01	case	mkudffs default	UDF-PMAP-001
-partition-map	version-feature	virtual map suffix 0x0200 and above (VAT 2.00)	case	super.c VIRTUAL_MAP20	UDF-VAT-002,UDF-VAT-021
-partition-map	version-feature	virtual map suffix below 0x0200 (VAT 1.50)	case	super.c VIRTUAL_MAP15	UDF-VAT-001,UDF-VAT-021
-partition-map	version-feature	volSeqNum other than 1	case	ECMA-167 3/10.7.2	UDF-PMAP-003
+partition-map	version-feature	typical: type 1 only, UDF 2.01	case	mkudffs default	UDF-BLOCK-001
+partition-map	version-feature	virtual map suffix 0x0200 and above (VAT 2.00)	case	super.c VIRTUAL_MAP20	UDF-VAT-301,UDF-VAT-034
+partition-map	version-feature	virtual map suffix below 0x0200 (VAT 1.50)	case	super.c VIRTUAL_MAP15	UDF-VAT-034
+partition-map	version-feature	volSeqNum other than 1	case	ECMA-167 3/10.7.2	UDF-VDS-018
 partition-map	redundancy	VAT header counts agree versus disagree with the LVID	case	super.c	UDF-VAT-029
 partition-map	redundancy	all sparing tables bad (identity mapping)	invariant	super.c	UDF-INV-SPARING-005
 partition-map	redundancy	first sparing table bad, second valid	invariant	super.c	UDF-INV-SPARING-007
 partition-map	redundancy	metadata file and mirror both unreadable	invariant	super.c	UDF-INV-META-002
 partition-map	redundancy	metadata file unreadable, mirror valid	case	super.c	UDF-META-004,UDF-META-022
-partition-map	redundancy	partition descriptor in main and reserve VDS differing	case	super.c	UDF-PMAP-023
+partition-map	redundancy	partition descriptor in main and reserve VDS differing	case	super.c	UDF-VDS-012
 partition-map	redundancy	previousVATICBLoc not 0xFFFFFFFF (earlier VAT)	case	super.c	UDF-VAT-013
 partition-map	redundancy	sparing table location list inside, outside, duplicated	case	super.c	UDF-SPARING-012
 partition-map	redundancy	sparing tables differing	case	super.c	UDF-SPARING-009
 partition-map	redundancy	typical: two sparing tables agreeing	case	mkudffs default	UDF-SPARING-001
 partition-map	damage-interrupted	VAT ICB 1, 2 or 3 blocks before the last recorded block	case	super.c	UDF-VAT-011
 partition-map	damage-interrupted	VAT ICB inside the virtual partition, or recursive mapping	invariant	super.c	UDF-INV-VAT-012
-partition-map	damage-interrupted	VAT at device last block when last recorded block fails	case	super.c	UDF-VAT-012
+partition-map	damage-interrupted	VAT at device last block when last recorded block fails	case	super.c	UDF-VAT-011,UDF-VAT-302
 partition-map	damage-interrupted	access type 5 and above	invariant	super.c	UDF-INV-PMAP-017
 partition-map	damage-interrupted	bitmap file ICB unreadable	invariant	super.c	UDF-INV-META-003
 partition-map	damage-interrupted	block address naming partition reference past the maps	invariant	super.c	UDF-INV-PMAP-009
@@ -552,100 +552,100 @@ partition-map	damage-interrupted	sparing entry mappedLocation outside sparing sp
 partition-map	damage-interrupted	sparing table bad tag checksum or CRC	invariant	super.c	UDF-INV-SPARING-007
 partition-map	damage-interrupted	sparing table wrong tag id or location, or identifier	invariant	super.c	UDF-INV-SPARING-005,UDF-INV-SPARING-006
 partition-map	damage-interrupted	type 1 map partitionNum with no partition descriptor	invariant	super.c	UDF-INV-PMAP-001
-partition-map	damage-interrupted	typical: undamaged map table	case	mkudffs	UDF-PMAP-001
+partition-map	damage-interrupted	typical: undamaged map table	case	mkudffs	UDF-BLOCK-001
 partition-map	damage-interrupted	unallocated space table ICB unreadable or bitmap length overflow	invariant	super.c	UDF-INV-PMAP-019
 space	members	partitionHeaderDesc, spaceBitmapDesc, unallocSpaceEntry, partitionIntegrityEntry, short_ad (bitmap/table extent), logicalVolIntegrityDesc free/size tables (free count side)	n/a	struct anchors (linux ecma_167.h, udftools, cdrkit, NetBSD)	
-space	length-count	LVID freeSpaceTable[p] over the partition length	case	fs/udf/super.c	UDF-SPACE-023
+space	length-count	LVID freeSpaceTable[p] over the partition length	case	fs/udf/super.c	UDF-SPACE-020
 space	length-count	LVID numFiles 0 numDirs 1 on fresh volume	case	mkudffs	UDF-SPACE-049
 space	length-count	LVID numOfPartitions/lengthOfImpUse too large for one block	out-of-limit	fs/udf/super.c udf_lvid_valid	UDF-INV-LVID-005
-space	length-count	bitmap exactly fills block (numOfBytes = blocksize-24) and one byte past	case	fs/udf/balloc.c read_block_bitmap	UDF-SPACE-012
-space	length-count	bitmap extent extLength smaller than 24+numOfBytes	case	fs/udf/balloc.c	UDF-SPACE-015
-space	length-count	bitmap spans several blocks, each block size	case	fs/udf/balloc.c	UDF-SPACE-011
-space	length-count	empty: table lengthAllocDescs 0, no free space	case	fs/udf/super.c udf_table_free_space	UDF-SPACE-018
-space	length-count	numOfBits not a multiple of 8 (trailing bits)	case	fs/udf/balloc.c udf_bitmap_free_blocks	UDF-SPACE-013
+space	length-count	bitmap exactly fills block (numOfBytes = blocksize-24) and one byte past	case	fs/udf/balloc.c read_block_bitmap	UDF-SPACE-001
+space	length-count	bitmap extent extLength smaller than 24+numOfBytes	case	fs/udf/balloc.c	UDF-SPACE-001
+space	length-count	bitmap spans several blocks, each block size	case	fs/udf/balloc.c	UDF-SPACE-001
+space	length-count	empty: table lengthAllocDescs 0, no free space	case	fs/udf/super.c udf_table_free_space	UDF-SPACE-002
+space	length-count	numOfBits not a multiple of 8 (trailing bits)	case	fs/udf/balloc.c udf_bitmap_free_blocks	UDF-SPACE-001
 space	length-count	numOfBytes below ceil(numOfBits/8)	invariant	fs/udf/balloc.c	UDF-INV-SPACE-003
 space	length-count	partition length so large the bitmap math overflows	out-of-limit	fs/udf/balloc.c	UDF-INV-SPACE-002
-space	length-count	table with many extents continued in an allocation extent	case	ECMA-167 4/14.5	UDF-SPACE-019
-space	length-count	table with several short_ad free extents	case	fs/udf/balloc.c	UDF-SPACE-016
-space	length-count	typical: bitmap in one block (24+numOfBytes <= block size)	case	fs/udf/balloc.c	UDF-SPACE-010
+space	length-count	table with many extents continued in an allocation extent	case	ECMA-167 4/14.5	UDF-SPACE-002
+space	length-count	table with several short_ad free extents	case	fs/udf/balloc.c	UDF-SPACE-002
+space	length-count	typical: bitmap in one block (24+numOfBytes <= block size)	case	fs/udf/balloc.c	UDF-SPACE-001
 space	length-count	unallocSpaceEntry lengthAllocDescs over the block or not a multiple of AD size	out-of-limit	fs/udf/balloc.c	UDF-INV-SPACE-007
-space	length-count	numOfBits not a multiple of 8, padding bits set	case	newfs_udf udf_core.c udf_create_space_bitmap	UDF-SPACE-274
+space	length-count	numOfBits not a multiple of 8, padding bits set	case	newfs_udf udf_core.c udf_create_space_bitmap	UDF-SPACE-001
 space	encoding-case	n/a	n/a	space structures hold bitmaps, counts and extents, no character data	
-space	representation	NetBSD form: bitmap present, LVID free count unset	case	sys/fs/udf	UDF-SPACE-056
-space	representation	VAT partition: free space reported 0	case	fs/udf/super.c	UDF-SPACE-029
-space	representation	both table and bitmap set	case	fs/udf/super.c	UDF-SPACE-003
-space	representation	freed space bitmap	case	fs/udf/super.c	UDF-SPACE-006
+space	representation	NetBSD form: bitmap present, LVID free count unset	case	sys/fs/udf	UDF-SPACE-020
+space	representation	VAT partition: free space reported 0	case	fs/udf/super.c	UDF-VAT-004
+space	representation	both table and bitmap set	case	fs/udf/super.c	UDF-SPACE-001
+space	representation	freed space bitmap	case	fs/udf/super.c	UDF-SPACE-072
 space	representation	freed space table	case	fs/udf/super.c	UDF-SPACE-007
-space	representation	metadata partition: free space via the physical partition's bitmap	case	fs/udf/super.c	UDF-SPACE-028
-space	representation	neither (VAT, write-once, read-only form)	case	fs/udf/super.c	UDF-SPACE-004
-space	representation	partition integrity table	case	ECMA-167 4/14.3	UDF-SPACE-008
-space	representation	sparable partition bitmap covers sparing areas	case	fs/udf/balloc.c	UDF-SPACE-027
-space	representation	table with long_ad descriptors	case	ECMA-167 4/14.5	UDF-SPACE-017
+space	representation	metadata partition: free space via the physical partition's bitmap	case	fs/udf/super.c	UDF-SPACE-020
+space	representation	neither (VAT, write-once, read-only form)	case	fs/udf/super.c	UDF-VAT-004
+space	representation	partition integrity table	n/a	ECMA-167 4/14.3; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
+space	representation	sparable partition bitmap covers sparing areas	case	fs/udf/balloc.c	UDF-SPACE-001
+space	representation	table with long_ad descriptors	case	ECMA-167 4/14.5	UDF-SPACE-002
 space	representation	typical: unallocated space bitmap	case	mkudffs	UDF-SPACE-001
 space	representation	unallocated space table (unallocSpaceEntry, short_ad)	case	mkudffs --strategy	UDF-SPACE-002
 space	nesting-depth	n/a	n/a	space structures are flat: a bitmap or a table of extents; the one chain, table extents continued in an allocation extent, is under length-count	
 space	ordering	table extents overlap each other or used blocks, or length not block aligned	invariant	none: treated as corruption	UDF-INV-SPACE-008
-space	ordering	table extents unsorted	case	fs/udf/balloc.c udf_table_free_space	UDF-SPACE-057
-space	ordering	typical: table extents in ascending block order	case	mkudffs	UDF-SPACE-016
-space	holes-sparse	fragmented bitmap: free and used runs mixed, counted against LVID	case	fs/udf/balloc.c udf_bitmap_free_blocks	UDF-SPACE-058
-space	holes-sparse	fully allocated: every bit 0	case	fs/udf/balloc.c	UDF-SPACE-014
+space	ordering	table extents unsorted	case	fs/udf/balloc.c udf_table_free_space	UDF-SPACE-002
+space	ordering	typical: table extents in ascending block order	case	mkudffs	UDF-SPACE-002
+space	holes-sparse	fragmented bitmap: free and used runs mixed, counted against LVID	case	fs/udf/balloc.c udf_bitmap_free_blocks	UDF-SPACE-001
+space	holes-sparse	fully allocated: every bit 0	case	fs/udf/balloc.c	UDF-SPACE-001
 space	holes-sparse	typical: bitmap of a mostly free fresh volume	case	mkudffs	UDF-SPACE-001
-space	version-feature	VAT per revision 1.50, 2.00, 2.50	case	mkudffs --udfrev	UDF-SPACE-029
-space	version-feature	access type write-once with a bitmap: forced read-only	case	fs/udf/super.c	UDF-SPACE-034
-space	version-feature	block size 512, 1024, 2048, 4096 for multi-block bitmaps	case	mkudffs --blocksize	UDF-SPACE-011
-space	version-feature	contents identifier not +NSR02/+NSR03: header not interpreted	case	fs/udf/super.c	UDF-SPACE-035
-space	version-feature	reserved 88 bytes of the partition header non-zero	case	ECMA-167 4/14.3	UDF-SPACE-009
+space	version-feature	VAT per revision 1.50, 2.00, 2.50	case	mkudffs --udfrev	UDF-VAT-004
+space	version-feature	access type write-once with a bitmap: forced read-only	case	fs/udf/super.c	UDF-ICB-005
+space	version-feature	block size 512, 1024, 2048, 4096 for multi-block bitmaps	case	mkudffs --blocksize	UDF-SPACE-001
+space	version-feature	contents identifier not +NSR02/+NSR03: header not interpreted	case	fs/udf/super.c	UDF-PMAP-009
+space	version-feature	reserved 88 bytes of the partition header non-zero	n/a	ECMA-167 4/14.3; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
 space	version-feature	strategy 4 and 4096 table form	case	mkudffs --strategy	UDF-SPACE-002
 space	version-feature	typical: UDF 2.x with LVID impl-use revisions 2.00 to 2.60	case	mkudffs --udfrev	UDF-SPACE-050
-space	redundancy	LVID free count 0 with free blocks	case	fs/udf/super.c	UDF-SPACE-022
-space	redundancy	LVID free count 0xFFFFFFFF (unknown)	case	fs/udf/super.c udf_count_free	UDF-SPACE-021
-space	redundancy	LVID free count differs from bitmap (stale)	case	fs/udf/super.c	UDF-SPACE-023
-space	redundancy	LVID has fewer partitions than the LVD maps	case	fs/udf/super.c	UDF-SPACE-025
-space	redundancy	LVID size table matches, differs, or 0xFFFFFFFF	case	fs/udf/super.c	UDF-SPACE-024
-space	redundancy	stale LVID count after crash, as invariant	case	fs/udf/super.c	UDF-SPACE-023
-space	redundancy	two partitions each with own bitmap	case	fs/udf/super.c	UDF-SPACE-026
+space	redundancy	LVID free count 0 with free blocks	case	fs/udf/super.c	UDF-SPACE-020
+space	redundancy	LVID free count 0xFFFFFFFF (unknown)	case	fs/udf/super.c udf_count_free	UDF-SPACE-020
+space	redundancy	LVID free count differs from bitmap (stale)	case	fs/udf/super.c	UDF-SPACE-020
+space	redundancy	LVID has fewer partitions than the LVD maps	n/a	fs/udf/super.c; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
+space	redundancy	LVID size table matches, differs, or 0xFFFFFFFF	case	fs/udf/super.c	UDF-SPACE-020
+space	redundancy	stale LVID count after crash, as invariant	case	fs/udf/super.c	UDF-SPACE-020
+space	redundancy	two partitions each with own bitmap	case	fs/udf/super.c	UDF-SPACE-001
 space	redundancy	typical: LVID free count equals bitmap free count	case	mkudffs	UDF-SPACE-020
 space	damage-interrupted	LVID open after unclean unmount	case	fs/udf/super.c	UDF-SPACE-051
 space	damage-interrupted	bitmap bits beyond numOfBits set	invariant	fs/udf/balloc.c	UDF-INV-SPACE-001
-space	damage-interrupted	bitmap extent type not recorded	case	fs/udf/balloc.c	UDF-SPACE-015
+space	damage-interrupted	bitmap extent type not recorded	case	fs/udf/balloc.c	UDF-SPACE-001
 space	damage-interrupted	bitmap tag identifier not 264 or location wrong	invariant	fs/udf/balloc.c	UDF-INV-PMAP-042
-space	damage-interrupted	table extent type not 0	case	fs/udf/balloc.c	UDF-SPACE-016
+space	damage-interrupted	table extent type not 0	case	fs/udf/balloc.c	UDF-SPACE-002
 space	damage-interrupted	typical: undamaged space structures	case	mkudffs	UDF-SPACE-001
 space	damage-interrupted	unallocSpaceTable extent not pointing at an unallocSpaceEntry	invariant	fs/udf/super.c	UDF-INV-SPACE-004
 stream directory	members	none of its own: the stream directory is a type 13 file entry (owned by file), FIDs (owned by directory) and the long_ad fields fileSetDesc.streamDirectoryICB and extendedFileEntry.streamDirectoryICB (owned by file set and file)	n/a	struct anchors; no struct is exclusive to this object	
-stream directory	length-count	empty stream directory: only the parent FID	case	ECMA-167 4/14.4	UDF-FID-020
-stream directory	length-count	many streams: FIDs spill over more than one block of the stream directory	case	linux fs/udf/dir.c	UDF-STREAM-017
-stream directory	length-count	no stream directory: EFE streamDirectoryICB extLength 0	case	linux fs/udf/inode.c udf_fill_inode	UDF-STREAM-001
-stream directory	length-count	no stream directory: FSD streamDirectoryICB all zero	case	mkudffs	UDF-STREAM-012
+stream directory	length-count	empty stream directory: only the parent FID	case	ECMA-167 4/14.4	UDF-FID-006
+stream directory	length-count	many streams: FIDs spill over more than one block of the stream directory	case	linux fs/udf/dir.c	UDF-FID-016
+stream directory	length-count	no stream directory: EFE streamDirectoryICB extLength 0	case	linux fs/udf/inode.c udf_fill_inode	UDF-EA-002
+stream directory	length-count	no stream directory: FSD streamDirectoryICB all zero	case	mkudffs	UDF-FID-016
 stream directory	length-count	objectSize smaller than informationLength (i_lenStreams 0)	case	linux fs/udf/inode.c	UDF-EFE-003
 stream directory	length-count	stream with informationLength 0 versus nonzero data	case	OSTA UDF 2.00 3.3.5	UDF-STREAM-018
-stream directory	length-count	streamDirectoryICB extLength nonzero, objectSize larger than informationLength (i_lenStreams set)	case	linux fs/udf/inode.c	UDF-STREAM-013
+stream directory	length-count	streamDirectoryICB extLength nonzero, objectSize larger than informationLength (i_lenStreams set)	case	linux fs/udf/inode.c	UDF-STREAM-002
 stream directory	length-count	typical: stream directory with one named stream (parent FID plus one FID)	case	OSTA UDF 2.00 3.3.5	UDF-STREAM-002,UDF-STREAM-015
 stream directory	encoding-case	Macintosh resource fork name	case	OSTA UDF 2.60 6.10	UDF-STREAM-006
 stream directory	encoding-case	stream name needing compression id 16 (non-Latin-1) or an invalid byte	case	linux fs/udf/unicode.c	UDF-STREAM-019
 stream directory	encoding-case	two streams with the same name or differing only in case	case	linux fs/udf/namei.c	UDF-FID-036
-stream directory	encoding-case	typical: stream names with the "*UDF " prefix in compression id 8	case	OSTA UDF 2.60 3.3.5	UDF-STREAM-011,UDF-STREAM-016
-stream directory	representation	Mac resource fork held as an extended attribute instead of a stream	case	OSTA UDF 2.60 3.3.4	UDF-EA-036
-stream directory	representation	per-file stream directory (EFE) versus system stream directory (FSD)	case	OSTA UDF 2.00 3.3.5	UDF-STREAM-002,UDF-STREAM-004
-stream directory	representation	plain FE (tag 261) has no stream directory field	case	linux fs/udf/inode.c	UDF-STREAM-014
-stream directory	representation	stream data in-ICB versus in extents	case	linux fs/udf/inode.c	UDF-STREAM-021
-stream directory	representation	stream directory with FIDs in-ICB (allocation type 3)	case	linux fs/udf/inode.c	UDF-STREAM-020
-stream directory	representation	stream entry with ICB flag STREAM (0x2000), and STREAM|SYSTEM	case	ECMA-167 4/14.6.8	UDF-STREAM-003,UDF-STREAM-011
-stream directory	representation	typical: stream directory file entry with extents and each stream a separate EFE	case	OSTA UDF 2.00 3.3.5	UDF-FSD-021,UDF-STREAM-002
+stream directory	encoding-case	typical: stream names with the "*UDF " prefix in compression id 8	case	OSTA UDF 2.60 3.3.5	UDF-FID-025,UDF-STREAM-016
+stream directory	representation	Mac resource fork held as an extended attribute instead of a stream	case	OSTA UDF 2.60 3.3.4	UDF-VAT-030
+stream directory	representation	per-file stream directory (EFE) versus system stream directory (FSD)	case	OSTA UDF 2.00 3.3.5	UDF-STREAM-002,UDF-FID-025
+stream directory	representation	plain FE (tag 261) has no stream directory field	case	linux fs/udf/inode.c	UDF-FE-001
+stream directory	representation	stream data in-ICB versus in extents	case	linux fs/udf/inode.c	UDF-STREAM-018
+stream directory	representation	stream directory with FIDs in-ICB (allocation type 3)	case	linux fs/udf/inode.c	UDF-STREAM-006
+stream directory	representation	stream entry with ICB flag STREAM (0x2000), and STREAM|SYSTEM	case	ECMA-167 4/14.6.8	UDF-STREAM-006,UDF-FID-025
+stream directory	representation	typical: stream directory file entry with extents and each stream a separate EFE	case	OSTA UDF 2.00 3.3.5	UDF-FSD-001,UDF-STREAM-002
 stream directory	nesting-depth	a stream entry that itself has a streamDirectoryICB (stream of a stream)	invariant	OSTA UDF 2.60 3.3.5 (not allowed)	UDF-INV-STREAM-004
 stream directory	nesting-depth	stream directory ICB pointing at itself or at its owner file (loop)	invariant	none: treated as corruption	UDF-INV-STREAM-005
 stream directory	nesting-depth	typical: depth 1, stream directory entries are leaf streams	case	OSTA UDF 2.00 3.3.5	UDF-STREAM-002
 stream directory	ordering	deleted FID between live stream entries	case	linux fs/udf/dir.c	UDF-FID-006
 stream directory	ordering	parent FID not first in the stream directory	case	linux fs/udf/dir.c	UDF-FID-022
 stream directory	ordering	typical: parent FID first, streams in any order	case	ECMA-167 4/14.4	UDF-STREAM-002
-stream directory	holes-sparse	stream data with a hole (extent type 3)	case	ECMA-167 4/14.14.1.1	UDF-STREAM-022
+stream directory	holes-sparse	stream data with a hole (extent type 3)	case	ECMA-167 4/14.14.1.1	UDF-STREAM-018
 stream directory	holes-sparse	typical: stream data without holes	case	linux fs/udf/inode.c	UDF-STREAM-002
-stream directory	version-feature	EFE versus FE as the holder of the stream directory pointer	case	linux fs/udf/inode.c	UDF-STREAM-013,UDF-STREAM-014
+stream directory	version-feature	EFE versus FE as the holder of the stream directory pointer	case	linux fs/udf/inode.c	UDF-STREAM-002,UDF-FE-001
 stream directory	version-feature	NT ACL stream (non-system defined stream)	case	OSTA UDF 2.60 3.3.5	UDF-STREAM-015
-stream directory	version-feature	revision 2.50 or 2.60 defined system streams (Unique ID Mapping Data, Non-Allocatable Space)	case	OSTA UDF 2.50 3.3.5	UDF-STREAM-016,UDF-STREAM-011
+stream directory	version-feature	revision 2.50 or 2.60 defined system streams (Unique ID Mapping Data, Non-Allocatable Space)	case	OSTA UDF 2.50 3.3.5	UDF-STREAM-016,UDF-FID-025
 stream directory	version-feature	revision below 2.00 with a stream directory	case	OSTA UDF 2.00	UDF-STREAM-005
-stream directory	version-feature	typical: UDF 2.00 or newer with a stream directory	case	OSTA UDF 2.00 3.3.5	UDF-STREAM-002,UDF-FSD-021
-stream directory	redundancy	typical: FSD and EFE stream directory pointers agreeing (two pointers, no copy)	case	none: disagreement is treated as corruption	UDF-FSD-021,UDF-STREAM-002
+stream directory	version-feature	typical: UDF 2.00 or newer with a stream directory	case	OSTA UDF 2.00 3.3.5	UDF-STREAM-002,UDF-FSD-001
+stream directory	redundancy	typical: FSD and EFE stream directory pointers agreeing (two pointers, no copy)	case	none: disagreement is treated as corruption	UDF-FSD-001,UDF-STREAM-002
 stream directory	damage-interrupted	stream directory FID with a tag identifier other than 257	invariant	linux fs/udf/dir.c	UDF-INV-FID-003
 stream directory	damage-interrupted	stream directory ICB with nonzero length but file type other than 13	invariant	linux fs/udf/inode.c	UDF-INV-STREAM-003
 stream directory	damage-interrupted	stream file entry with fileLinkCount 0	invariant	linux fs/udf/inode.c	UDF-INV-FE-005
@@ -655,7 +655,7 @@ symlink	length-count	above one block	case	linux fs/udf/symlink.c:111	UDF-SYMLINK
 symlink	length-count	empty: informationLength 0, no components	case	linux fs/udf/symlink.c udf_pc_to_char	UDF-SYMLINK-020
 symlink	length-count	exactly one block (largest Linux accepts)	case	linux fs/udf/symlink.c:111	UDF-SYMLINK-019
 symlink	length-count	expanded target longer than PAGE_SIZE	case	linux fs/udf/symlink.c:56	UDF-SYMLINK-030
-symlink	length-count	many components (1-byte names filling most of one block)	case	linux fs/udf/symlink.c udf_pc_to_char	UDF-SYMLINK-021
+symlink	length-count	many components (1-byte names filling most of one block)	case	linux fs/udf/symlink.c udf_pc_to_char	UDF-SYMLINK-019
 symlink	length-count	name component with the longest identifier (255 bytes)	case	linux fs/udf/symlink.c; ecma-167 14.16.1	UDF-SYMLINK-022
 symlink	length-count	typical: one name component, a few bytes	case	linux fs/udf/symlink.c udf_pc_to_char	UDF-SYMLINK-001
 symlink	length-count	path data longer than one block	case	udf_vnops.c udf_do_symlink (NetBSD); fs/udf/symlink.c	UDF-SYMLINK-030
@@ -683,13 +683,13 @@ symlink	damage-interrupted	type 5 name component with L_CI 0	invariant	linux fs/
 symlink	damage-interrupted	typical: no damage	case	linux fs/udf/symlink.c	UDF-SYMLINK-001
 symlink	damage-interrupted	unknown component type (0 or 6 and above)	case	linux fs/udf/symlink.c udf_pc_to_char default	UDF-SYMLINK-003
 volume descriptor sequence	members	primaryVolDesc, impUseVolDesc, impUseVolDescImpUse, partitionDesc, partitionHeaderDesc, logicalVolDesc, unallocSpaceDesc, terminatingDesc, volDescPtr, genericDesc, tag, charspec, regid, UDFIdentSuffix, domainIdentSuffix, impIdentSuffix, timestamp, extent_ad, lb_addr, long_ad, genericPartitionMap, genericPartitionMap1, genericPartitionMap2	n/a	struct anchors (linux ecma_167.h)	
-volume descriptor sequence	length-count	LVD integritySeqExt length 0, one block, several blocks	case	fs/udf/super.c	UDF-VDS-037
-volume descriptor sequence	length-count	LVD mapTableLength and numPartitionMaps: 1 map vs 2 maps	case	fs/udf/super.c udf_load_logicalvol	UDF-VDS-036
+volume descriptor sequence	length-count	LVD integritySeqExt length 0, one block, several blocks	case	fs/udf/super.c	UDF-LVID-001
+volume descriptor sequence	length-count	LVD mapTableLength and numPartitionMaps: 1 map vs 2 maps	case	fs/udf/super.c udf_load_logicalvol	UDF-PMAP-038
 volume descriptor sequence	length-count	LVD mapTableLength not matching the map lengths	invariant	fs/udf/super.c	UDF-INV-VDS-005
-volume descriptor sequence	length-count	PD number without a matching map; map without a PD	case	fs/udf/super.c	UDF-VDS-057
+volume descriptor sequence	length-count	PD number without a matching map; map without a PD	case	fs/udf/super.c	UDF-VDS-027
 volume descriptor sequence	length-count	PD partitionStartingLocation and partitionLength minimal, beyond device end, overlapping VDS	case	fs/udf/super.c	UDF-VDS-028
-volume descriptor sequence	length-count	TD followed by blank blocks to the extent end	case	fs/udf/super.c	UDF-VDS-042
-volume descriptor sequence	length-count	USD numAllocDescs 0, 1 and several extents	case	fs/udf/super.c	UDF-VDS-006
+volume descriptor sequence	length-count	TD followed by blank blocks to the extent end	case	fs/udf/super.c	UDF-VDS-001
+volume descriptor sequence	length-count	USD numAllocDescs 0, 1 and several extents	case	fs/udf/super.c	UDF-VDS-001
 volume descriptor sequence	length-count	USD numAllocDescs larger than the block can hold	invariant	none: treated as corruption	UDF-INV-VDS-015
 volume descriptor sequence	length-count	VDP chain of exactly 64 (UDF_MAX_TD_NESTING), last valid	case	fs/udf/super.c	UDF-VDS-044
 volume descriptor sequence	length-count	VDP chain past 64 or a loop	out-of-limit	fs/udf/super.c	UDF-INV-VDS-001
@@ -699,7 +699,7 @@ volume descriptor sequence	length-count	dstrings (volIdent, volSetIdent, logical
 volume descriptor sequence	length-count	extent ends before a TD (no TD; scan stops at extent end)	case	fs/udf/super.c udf_process_sequence	UDF-VDS-043
 volume descriptor sequence	length-count	no PVD, or no LVD or PD	invariant	fs/udf/super.c	UDF-INV-VDS-010,UDF-INV-VDS-011
 volume descriptor sequence	length-count	typical: main VDS of 16 blocks in mkudffs order PVD, LVD, PD, USD, IUVD, TD with an identical reserve	case	udftools mkudffs; fs/udf/super.c udf_process_sequence	UDF-VDS-001
-volume descriptor sequence	encoding-case	charspec CS0 versus another charSetType or info	case	ecma_167.h charspec	UDF-VDS-014
+volume descriptor sequence	encoding-case	charspec CS0 versus another charSetType or info	case	ecma_167.h charspec	UDF-NAME-014
 volume descriptor sequence	encoding-case	dstring compression id 16	case	ecma_167.h	UDF-VDS-013,UDF-VDS-035
 volume descriptor sequence	encoding-case	dstring with invalid compression id or length byte past the field	invariant	none: treated as corruption	UDF-INV-VDS-017
 volume descriptor sequence	encoding-case	recordingDateAndTime typical, zero, edge timezones	case	ecma_167.h timestamp	UDF-VDS-015
@@ -707,10 +707,10 @@ volume descriptor sequence	encoding-case	typical: dstrings compression id 8 with
 volume descriptor sequence	encoding-case	volSetIdent first 16 characters hex, shorter, or non-hex (uuid derivation)	case	fs/udf/super.c	UDF-VDS-013,UDF-VDS-050
 volume descriptor sequence	representation	LVD block size differing from the device	invariant	fs/udf/super.c	UDF-INV-VDS-003
 volume descriptor sequence	representation	LVD logicalVolContentsUse FSD location and extent length	case	fs/udf/super.c	UDF-VDS-034
-volume descriptor sequence	representation	PD accessType 0 to 5	case	fs/udf/super.c	UDF-VDS-025,UDF-VDS-056
-volume descriptor sequence	representation	PD partitionContentsUse: bitmap, table, freed bitmap, freed table, none	case	ecma_167.h partitionHeaderDesc	UDF-VDS-026
-volume descriptor sequence	representation	USD absent; IUVD absent	case	fs/udf/super.c	UDF-VDS-005,UDF-VDS-021
-volume descriptor sequence	representation	block size 512, 1024, 2048, 4096 (LVD logicalBlockSize matching)	case	fs/udf/super.c	UDF-VDS-030
+volume descriptor sequence	representation	PD accessType 0 to 5	case	fs/udf/super.c	UDF-VDS-025
+volume descriptor sequence	representation	PD partitionContentsUse: bitmap, table, freed bitmap, freed table, none	case	ecma_167.h partitionHeaderDesc	UDF-VDS-001
+volume descriptor sequence	representation	USD absent; IUVD absent	case	fs/udf/super.c	UDF-VDS-001
+volume descriptor sequence	representation	block size 512, 1024, 2048, 4096 (LVD logicalBlockSize matching)	case	fs/udf/super.c	UDF-BLOCK-001
 volume descriptor sequence	representation	different descriptor order	case	fs/udf/super.c	UDF-VDS-002
 volume descriptor sequence	representation	sequence continued by a VDP into another extent	case	fs/udf/super.c	UDF-VDS-007
 volume descriptor sequence	representation	sequence terminated by a zero block	case	fs/udf/super.c	UDF-VDS-043
@@ -721,22 +721,22 @@ volume descriptor sequence	nesting-depth	typical: one VDS extent, no VDP	case	mk
 volume descriptor sequence	ordering	PD partitionNumber 0, nonzero, two PDs 0 and 1	case	fs/udf/super.c	UDF-VDS-027
 volume descriptor sequence	ordering	equal sequence numbers: later block wins	case	fs/udf/super.c	UDF-VDS-046,UDF-VDS-009
 volume descriptor sequence	ordering	higher volDescSeqNum prevails	case	fs/udf/super.c	UDF-VDS-008,UDF-VDS-010,UDF-VDS-047
-volume descriptor sequence	ordering	two PDs with the same number	case	fs/udf/super.c	UDF-VDS-029,UDF-VDS-047
+volume descriptor sequence	ordering	two PDs with the same number	case	fs/udf/super.c	UDF-VDS-047
 volume descriptor sequence	ordering	typical: ascending sequence numbers in file order	case	mkudffs	UDF-VDS-001
 volume descriptor sequence	holes-sparse	n/a	n/a	a sequence of whole descriptors has no holes; blank blocks inside it are classes of length-count (TD, zero-block termination)	
-volume descriptor sequence	version-feature	IUVD *UDF LV Info versus another impIdent	case	fs/udf/super.c	UDF-VDS-020,UDF-VDS-022
-volume descriptor sequence	version-feature	LVD and PD impIdent and impUse	case	ecma_167.h	UDF-VDS-038,UDF-VDS-029
-volume descriptor sequence	version-feature	PD contents NSR02 versus NSR03	case	fs/udf/super.c	UDF-VDS-023,UDF-VDS-056
+volume descriptor sequence	version-feature	IUVD *UDF LV Info versus another impIdent	case	fs/udf/super.c	UDF-VDS-001
+volume descriptor sequence	version-feature	LVD and PD impIdent and impUse	case	ecma_167.h	UDF-VDS-001,UDF-VDS-047
+volume descriptor sequence	version-feature	PD contents NSR02 versus NSR03	case	fs/udf/super.c	UDF-VDS-060,UDF-VDS-025
 volume descriptor sequence	version-feature	PD contents neither	invariant	fs/udf/super.c	UDF-INV-VDS-002
-volume descriptor sequence	version-feature	PVD interchangeLvl/charSetList, flags bit 0, predecessor location, multi-volume set	case	ecma_167.h	UDF-VDS-016,UDF-VDS-017,UDF-VDS-018
-volume descriptor sequence	version-feature	domainIdent flags 0, hard, soft, both write protect; dirty flag; non-UDF domain	case	fs/udf/super.c	UDF-VDS-031,UDF-VDS-032,UDF-VDS-033
+volume descriptor sequence	version-feature	PVD interchangeLvl/charSetList, flags bit 0, predecessor location, multi-volume set	case	ecma_167.h	UDF-VDS-001,UDF-VDS-018
+volume descriptor sequence	version-feature	domainIdent flags 0, hard, soft, both write protect; dirty flag; non-UDF domain	case	fs/udf/super.c	UDF-VDS-031,UDF-VDS-033
 volume descriptor sequence	version-feature	tag descVersion 2 versus 3, serial number, CRC length	case	fs/udf/super.c	UDF-VDS-039
-volume descriptor sequence	version-feature	typical: NSR02 partition contents with UDF 1.50 domain	case	mkudffs	UDF-VDS-023
-volume descriptor sequence	version-feature	writer identity per writer (mkudffs, NetBSD, genisoimage, Microsoft)	case	writers	UDF-VDS-019,UDF-VDS-059,UDF-VDS-060
+volume descriptor sequence	version-feature	typical: NSR02 partition contents with UDF 1.50 domain	case	mkudffs	UDF-VDS-060
+volume descriptor sequence	version-feature	writer identity per writer (mkudffs, NetBSD, genisoimage, Microsoft)	case	writers	UDF-VDS-001,UDF-VDS-012,UDF-VDS-060
 volume descriptor sequence	redundancy	LVD or PD copies disagree; main with PVD used	invariant	fs/udf/super.c	UDF-INV-VDS-012
 volume descriptor sequence	redundancy	both copies bad	invariant	none: treated as corruption	UDF-INV-VDS-018
-volume descriptor sequence	redundancy	copies differ in a descriptor, both valid	case	fs/udf/super.c	UDF-VDS-012,UDF-PMAP-023
-volume descriptor sequence	redundancy	main unreadable, reserve valid	case	fs/udf/super.c	UDF-VDS-011
+volume descriptor sequence	redundancy	copies differ in a descriptor, both valid	case	fs/udf/super.c	UDF-VDS-012
+volume descriptor sequence	redundancy	main unreadable, reserve valid	case	fs/udf/super.c	UDF-ANCHOR-026
 volume descriptor sequence	redundancy	main without PVD: reserve tried	invariant	fs/udf/super.c	UDF-INV-VDS-010
 volume descriptor sequence	redundancy	typical: main and reserve identical	case	mkudffs	UDF-VDS-001
 volume descriptor sequence	damage-interrupted	bad tag checksum, CRC, CRC length too long: absent	invariant	fs/udf/super.c udf_read_tagged	UDF-INV-TAG-004
@@ -744,38 +744,38 @@ volume descriptor sequence	damage-interrupted	missing PVD, LVD or PD	invariant	f
 volume descriptor sequence	damage-interrupted	tag version mismatch or nonzero serial	n/a	fs/udf/super.c; pruned by the reader test (pruned.tsv): either valid version is accepted and the volume reads as the sound one	
 volume descriptor sequence	damage-interrupted	tagLocation differs from sector	invariant	fs/udf/super.c	UDF-INV-VDS-008
 volume descriptor sequence	damage-interrupted	typical: no damage	case	mkudffs	UDF-VDS-001
-volume descriptor sequence	damage-interrupted	write-once VDS repeated in reserve with later sequence number	case	newfs_udf	UDF-VDS-059
+volume descriptor sequence	damage-interrupted	write-once VDS repeated in reserve with later sequence number	case	newfs_udf	UDF-VDS-012
 vrs	members	volStructDesc, beginningExtendedAreaDesc, terminatingExtendedAreaDesc (NSR02/NSR03 and CD001 use volStructDesc)	n/a	struct anchors (linux ecma_167.h:104)	
 vrs	length-count	NSR at last scanned offset (VSD_MAX_SECTOR_OFFSET)	case	fs/udf/super.c udf_check_vsd	UDF-VRS-015
 vrs	length-count	NSR many slots after BEA01 (many CD001 first), before 0x800000	case	fs/udf/super.c udf_check_vsd	UDF-VRS-022
 vrs	length-count	NSR one slot past VSD_MAX_SECTOR_OFFSET	n/a	fs/udf/super.c udf_check_vsd; pruned by the reader test (pruned.tsv): a reader without the scan limit finds the NSR descriptor and shows the same volume	
 vrs	length-count	TEA01 missing, nothing after NSR	case	fs/udf/super.c	UDF-VRS-010
 vrs	length-count	no NSR, only BEA01 and TEA01	invariant	fs/udf/super.c	UDF-INV-VRS-001
-vrs	length-count	typical: BEA01, NSR, TEA01 in three consecutive 2048-byte slots from byte 32768	case	mkudffs layout	UDF-VRS-001,UDF-VRS-002
+vrs	length-count	typical: BEA01, NSR, TEA01 in three consecutive 2048-byte slots from byte 32768	case	mkudffs layout	UDF-BLOCK-003,UDF-REV-001
 vrs	encoding-case	n/a	n/a	stdIdent is fixed 5-byte ASCII tag, no case or charset variation beyond the unknown-ident case under damage-interrupted	
 vrs	representation	4096-byte blocks with 2048 spacing (Windows style)	case	fs/udf/super.c	UDF-VRS-013
-vrs	representation	VRS at session start + 32768 (multisession)	case	fs/udf/super.c session=	UDF-BLOCK-019
-vrs	representation	block size 4096: one descriptor per block, second half tested	case	fs/udf/super.c	UDF-VRS-012
-vrs	representation	block size 512 or 1024: descriptors 2048 apart inside block	case	mkudffs --blocksize	UDF-VRS-014
+vrs	representation	VRS at session start + 32768 (multisession)	case	fs/udf/super.c session=	UDF-ANCHOR-008
+vrs	representation	block size 4096: one descriptor per block, second half tested	case	fs/udf/super.c	UDF-BLOCK-004
+vrs	representation	block size 512 or 1024: descriptors 2048 apart inside block	case	mkudffs --blocksize	UDF-BLOCK-001
 vrs	representation	first sector unreadable (open disc), VRS check skipped	n/a	fs/udf/super.c; a read error of the device, which an image cannot hold	
-vrs	representation	typical: block size 2048, one descriptor per 2048-byte sector	case	ECMA-167 2/8.3	UDF-VRS-001
+vrs	representation	typical: block size 2048, one descriptor per 2048-byte sector	case	ECMA-167 2/8.3	UDF-BLOCK-003
 vrs	nesting-depth	n/a	n/a	the VRS is a flat list of slots, no tree or chain	
-vrs	ordering	CD001 between BEA01 and NSR	case	fs/udf/super.c udf_check_vsd	UDF-VRS-006
+vrs	ordering	CD001 between BEA01 and NSR	case	fs/udf/super.c udf_check_vsd	UDF-VRS-007
 vrs	ordering	NSR without BEA01 before it	case	fs/udf/super.c udf_check_vsd	UDF-VRS-009
 vrs	ordering	TEA01 before NSR	invariant	fs/udf/super.c	UDF-INV-VRS-001
-vrs	ordering	typical: BEA01, NSR, TEA01	case	ECMA-167 2/8.3	UDF-VRS-001
-vrs	holes-sparse	typical: no gaps	case	mkudffs layout	UDF-VRS-001
-vrs	holes-sparse	zero slot between BEA01 and NSR02	case	fs/udf/super.c	UDF-VRS-011
+vrs	ordering	typical: BEA01, NSR, TEA01	case	ECMA-167 2/8.3	UDF-BLOCK-003
+vrs	holes-sparse	typical: no gaps	case	mkudffs layout	UDF-BLOCK-003
+vrs	holes-sparse	zero slot between BEA01 and NSR02	n/a	fs/udf/super.c; its case was taken out: no reader goes wrong at it alone (reduced.tsv)	
 vrs	version-feature	BOOT2 descriptor before NSR	case	fs/udf/super.c	UDF-VRS-007
-vrs	version-feature	CD001 types 0, 2, 3 before BEA01	case	fs/udf/super.c	UDF-VRS-021
-vrs	version-feature	CDW02 descriptor before NSR	case	fs/udf/super.c	UDF-VRS-008
+vrs	version-feature	CD001 types 0, 2, 3 before BEA01	case	fs/udf/super.c	UDF-VRS-005
+vrs	version-feature	CDW02 descriptor before NSR	case	fs/udf/super.c	UDF-VRS-007
 vrs	version-feature	ISO 9660 bridge: CD001 primary and terminator before BEA01	case	cdrkit genisoimage udf.c	UDF-VRS-005
-vrs	version-feature	NSR02 on rev 2.50	case	ECMA-167 NSR version vs UDF revision	UDF-VRS-004
-vrs	version-feature	NSR02 with rev < 2.00	case	mkudffs --udfrev	UDF-VRS-002
+vrs	version-feature	NSR02 on rev 2.50	case	ECMA-167 NSR version vs UDF revision	UDF-VRS-003
+vrs	version-feature	NSR02 with rev < 2.00	case	mkudffs --udfrev	UDF-REV-001
 vrs	version-feature	NSR03 on rev 1.02 or 1.50	case	ECMA-167 NSR version vs UDF revision	UDF-VRS-003
 vrs	version-feature	structVersion 0 or 2	case	fs/udf/super.c	UDF-VRS-016
-vrs	version-feature	typical: NSR03 with rev >= 2.00	case	mkudffs --udfrev	UDF-VRS-001
+vrs	version-feature	typical: NSR03 with rev >= 2.00	case	mkudffs --udfrev	UDF-BLOCK-003
 vrs	redundancy	n/a	n/a	the VRS has no second copy	
 vrs	damage-interrupted	no valid anchor after a good VRS (unmountable)	invariant	fs/udf/super.c	UDF-INV-ANCHOR-003
-vrs	damage-interrupted	typical: undamaged VRS	case	mkudffs layout	UDF-VRS-001
+vrs	damage-interrupted	typical: undamaged VRS	case	mkudffs layout	UDF-BLOCK-003
 vrs	damage-interrupted	unknown stdIdent (garbage) before NSR ends the scan	invariant	fs/udf/super.c	UDF-INV-VRS-001

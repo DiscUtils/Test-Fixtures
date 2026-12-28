@@ -62,6 +62,7 @@ plan = {"concurrency": 4, "steps": {"research": {"units": 7, "gates": [gate], "r
 (W / "catalog" / "t" / "sources.json").write_text('{"sources": []}', encoding="utf-8")
 check("no run plan" in drv("init", ok=False).stderr, "init refuses without <work>/run-plan.json")
 (W / "run-plan.json").write_text(json.dumps(plan), encoding="utf-8")
+(W / "catalog" / "t" / "cases.jsonl").write_text('{"id": "T-DIR-001", "area": "dir"}\n', encoding="utf-8")   # `dir` has IDs, `xattr` none
 drv("init")
 check("has no `gates`" in drv("add", "--kind", "produce", "--step", "other", "--area", "a", "--unit", "a", ok=False).stderr,
       "a produce unit of a step without gates in the run plan is refused")
@@ -73,12 +74,14 @@ check([u["id"] for u in nxt()] == ["research/alloc", "research/dir"], "next hand
 drv("start", "research/alloc")
 check("folder has a writer" in drv("start", "research/alloc", ok=False).stderr, "a second writer is refused by the folder lock")
 drv("start", "research/dir")
-write("research/alloc", [{"id": "T-ALLOC-001", "scenario": "a", "interacts_with": ["ref:dir/htree leaf block"]},
+write("research/alloc", [{"id": "T-ALLOC-001", "scenario": "a", "interacts_with": ["ref:dir/htree leaf block", "ref:xattr/big value, inline"]},
                          {"id": "T-ALLOC-002", "scenario": "b"}])
 drv("done", "research/alloc")
 check(not (W / "research/alloc/LOCK").exists(), "done releases the lock")
 x = [u for u in units().values() if u["kind"] == "xref"]
 check(len(x) == 1 and x[0]["area"] == "dir" and x[0]["ref"] == "ref:dir/htree leaf block", "a ref: placeholder became an xref unit")
+check((W / "xref-held.tsv").read_text() == "ref:xattr/big value, inline\txattr\tresearch/alloc\n" and "held references: 1 (xattr 1)" in drv("status").stdout,
+      "a reference into an area without records is held, not a unit")
 check("not merge-ready" in drv("merge-ready", ok=False).stderr, "merge-ready refuses while the xref unit is open")
 
 # --- per-step gate and review batches; pipelined settle

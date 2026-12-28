@@ -10,7 +10,7 @@ feature (`<FEATURE>-<NNN>`, or `<FS>-INV-<FEATURE without FS>-<NNN>` for kind in
 catalog/<fs>/cases.jsonl and invariants.jsonl, in the order the unit folders are given. Provisional IDs are replaced in the stubs'
 `interacts_with` and in every `rows.tsv` and `out.tsv` (a map unit's key-to-IDs file) given (rewritten in place), by one map over all the units given (a stub may link to a stub
 of another unit); DIR/merged.jsonl gets all numbered stubs (the input of `assemble-stubs.py`), DIR/ids.tsv the map
-`provisional<TAB>final<TAB>unit`. A provisional ID used twice (in one unit or two), a stub without feature, area or id, a provisional
+`provisional<TAB>final<TAB>unit`. A provisional ID used twice (in one unit or two), a stub without feature, area or id, a case or rule without `mistake`, a provisional
 ID in `interacts_with` or in rows.tsv with no stub, or an existing DIR/ids.tsv (the stubs are numbered already: a rerun would number
 them again and the rows no longer name provisional IDs) stops the run (exit 2). Prints one line. Python 3.9+,
 stdlib only.
@@ -35,9 +35,9 @@ def main():
     a = ap.parse_args()
     cat = Path(f"catalog/{a.fs}")
     top = {}
-    for f in ("cases.jsonl", "invariants.jsonl"):
-        if (cat / f).is_file():
-            for r in load(cat / f):
+    for f in (cat / "cases.jsonl", cat / "invariants.jsonl", Path(f".corpus-work/{a.fs}/stubs/pruned.jsonl")):   # a pruned stub's ID stays taken
+        if f.is_file():
+            for r in load(f):
                 m = re.match(r"(.+)-(\d+)$", r["id"])
                 if m:
                     top[m.group(1)] = max(top.get(m.group(1), 0), int(m.group(2)))
@@ -61,6 +61,9 @@ def main():
             pid = s.get("id")
             if not pid or not s.get("feature") or not s.get("area") or pid in local:
                 bad.append(f"{u.name}: {pid}")
+                continue
+            if s.get("kind", "case") != "recipe" and not str(s.get("mistake") or "").strip():
+                bad.append(f"{u.name}: {pid} has no mistake")
                 continue
             feat = s["feature"]
             pre = feat.replace("-", "-INV-", 1) if s.get("kind") == "invariant" and "-INV-" not in feat else feat   # a feature already named <FS>-INV-<X> is not prefixed again

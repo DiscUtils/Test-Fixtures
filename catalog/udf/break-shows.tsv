@@ -12,6 +12,7 @@ AD-021-b0	reads the descriptors behind the pointer to the next list too		own-lis
 AD-022-b0	refuses the file as the next list's length is no whole block		list-length-strict	choice; the record's notes name this as another sound reader's answer; too-strict
 AD-023-b0	looks for the next list in the partition of the file's entry, not in the one that its address names	reader word of UDF-INV-AD-023: read-only-only => the driver opens the unbroken volume with a metadata partition for reading only too	list-in-own-partition	
 AD-024-b0	refuses the file as the list names a previous one		previous-list-strict	too-strict
+AD-028-b0	refuses /a, as the block that its next list should be in is no allocation extent descriptor; the driver takes the block's bytes for the list and returns the other file's 1024 bytes as the end of /a, without an error	content of /cases/UDF-INV-AD-028/a => the driver reads the list from the plain block, and the file ends in the other file's blocks: what the break is for	aed-tag-strict	choice; the record's notes name this as another sound reader's answer
 ANCHOR-001-b0	starts with the anchor before the last block and shows the volume `Other` with the file `other`		anchor-before-last	choice; the record's notes name this as another sound reader's answer
 ANCHOR-002-b0	follows the anchor at 256 although its tag names block 257, and shows the volume `Other` with the file `other`		no-tag-check	
 ANCHOR-002-b1	follows the anchor at 256 although its CRC does not fit, and shows the volume `Other` with the file `other`	reader word of UDF-INV-ANCHOR-002: reads-as-valid => the driver takes the other anchor without a line: a descriptor CRC that does not fit is only a debug message	anchor-crc-unchecked	
@@ -147,6 +148,8 @@ PMAP-034-b0	reads a partition from block 0 on, as no descriptor says where it st
 PMAP-041-b0	refuses the volume, as the bitmap is longer than its extent		bitmap-extent-strict	too-strict; by luck: the driver reads the bitmap on behind its extent, where it lies whole here
 PMAP-041-b1	refuses the volume for a bitmap outside the partition		bitmap-inside	too-strict; by luck: the driver reads a bitmap outside the partition, where one lies here
 PMAP-042-b0	counts the free blocks from a block that is no bitmap, or refuses the volume		bitmap-ident-unchecked	
+PMAP-054-b0	gives 8192 bytes of /cut with success, 4096 of the file and then zeros, as the extent lies in the partition and the image just ends; the driver reads the first half and fails at the second		zeros-past-the-end,sequences-inside,partition-inside	
+PMAP-055-b0	leaves the unknown map out of the count: number 1 becomes the next map, and the root opens where the driver refuses it			
 REV-001-b0	mounts a volume that says a newer reader is needed		revision-ignored	
 REV-006-b0	refuses the volume as its revision knows no such map		revision-of-map	too-strict
 SPACE-001-b0	counts the bitmap's own blocks as free, and gives them to a new file		free-by-bitmap	
@@ -229,6 +232,7 @@ VAT-025-b0	follows the previous table to this one, for ever		all-vats
 VAT-025-b1	refuses the volume, as there is no table where this one names the previous		all-vats	
 VAT-029-b0	takes the block of the same number below the table for one that the newest table gives up, and shows an older volume		map-or-plain	
 VAT-029-b1	takes the table for one of the older form, as its file type says so		vat-form-by-type	choice; the record's notes name this as another sound reader's answer
+VAT-032-b0	takes 0xFFFFFFFF for a block number and reads outside the volume			
 VDS-001-b0	follows a pointer that leads back to the sequence's start, for ever		pointers-for-ever	
 VDS-002-b0	opens the volume for writing		writes-any-contents	
 VDS-003-b0	reads with the block size that the descriptor names and finds nothing		block-size-of-lvd	choice; the record's notes name this as another sound reader's answer
@@ -259,5 +263,3 @@ VDS-072-b0	refuses the volume for free space of a broken length		free-length-str
 VRS-001-b0	mounts a disk whose recognition sequence names no version of the standard		recognition-ignored	
 VRS-005-b0	does not find the recognition sequence, as its first structure has another type		recognition-strict	choice; the record's notes name this as another sound reader's answer; too-strict
 VRS-006-b0	does not find the recognition sequence, as a structure has version 0		recognition-strict	choice; the record's notes name this as another sound reader's answer; too-strict
-AD-028-b0	refuses /a, as the block that its next list should be in is no allocation extent descriptor; the driver takes the block's bytes for the list and returns the other file's 1024 bytes as the end of /a, without an error	content of /cases/UDF-INV-AD-028/a => the driver reads the list from the plain block, and the file ends in the other file's blocks: what the break is for	aed-tag-strict	choice; the record's notes name this as another sound reader's answer
-PMAP-054-b0	gives 8192 bytes of /cut with success, 4096 of the file and then zeros, as the extent lies in the partition and the image just ends; the driver reads the first half and fails at the second		zeros-past-the-end,sequences-inside,partition-inside	

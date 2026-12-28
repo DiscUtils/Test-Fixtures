@@ -120,16 +120,16 @@ Offsets in the LVID block, N = `numOfPartitions`: `recordingDateAndTime` 16 (12 
 Facts for v7.3 only; the builds named below often specify older kernels, which were not traced. Cases were not changed or judged.
 
 - UDF-SPACE-072/073: v7.3 refuses rw on a freed bitmap or freed table (guard above); the text says allocation uses the freed bitmap (build era v2.6.12).
-- UDF-LVID-120: v7.3 increments `numFiles` for `ln` (`namei.c:751`); the text (era v5.17) says counters change only at inode allocation and freeing.
-- UDF-FE-121: v7.3 writes link count 0 for a removed directory, not 0xFFFF (era v3.16).
-- UDF-AD-072: v7.3 zeroes a new AED block and sets `previousAllocExtLocation` only with `nostrict` (era v4.4).
+- UDF-LVID-001: v7.3 increments `numFiles` for `ln` (`namei.c:751`); the text (era v5.17) says counters change only at inode allocation and freeing.
+- a removed case: v7.3 writes link count 0 for a removed directory, not 0xFFFF (era v3.16).
+- UDF-SPACE-002: v7.3 zeroes a new AED block and sets `previousAllocExtLocation` only with `nostrict` (era v4.4).
 - UDF-UNIQUE-095: v7.3 refuses rw on a volume with no LVID (era v5.0).
 - UDF-AD-039: no code-ordered on-disk cut point between new size and extent trim (above).
 
 ## users of the trace
 
 - LVID open/close, sync, cut points: UDF-LVID-002, -095, UDF-SPACE-051 -> "LVID", "sync, clean umount, forced stop".
-- Counters and unique IDs: UDF-LVID-120, UDF-UNIQUE-001, -005, -095 -> "counters", "unique IDs".
-- Space table and bitmaps: UDF-SPACE-070..073, -095, -271, UDF-AD-072 -> "space", "alloc", "free".
-- Allocation, preallocation, hole and AED forms built by writing and closing (UDF-AD-001..041, -120..129, UDF-FE-070): "alloc: inode, data, directory and AED blocks", "delete, truncate"; the AD forms themselves are in `linux-file.md`.
+- Counters and unique IDs: UDF-LVID-001, UDF-UNIQUE-001, -005, -095 -> "counters", "unique IDs".
+- Space table and bitmaps: UDF-SPACE-071..073, -095, -271, UDF-SPACE-002 -> "space", "alloc", "free".
+- Allocation, preallocation, hole and AED forms built by writing and closing (UDF-AD-001..041, -120..129, UDF-AD-036): "alloc: inode, data, directory and AED blocks", "delete, truncate"; the AD forms themselves are in `linux-file.md`.
 - Inode placement, directory growth (UDF-FID-004..070) and all other `writer: linux` cases depend only on allocation near the parent and on the open/close LVID writes.

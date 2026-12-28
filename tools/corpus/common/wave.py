@@ -3,7 +3,7 @@
 
 Usage, from the repository root:
     python tools/corpus/common/wave.py --fs <fs> --step S --into catalog/<fs>/<file>.jsonl --message TEXT
-           [--work .corpus-work/<fs>] [--every 4] [--whole] [--no-commit]
+           [--work .corpus-work/<fs>] [--every 4] [--whole] [--no-commit] [--trailer LINE]
 
   1. `driver.py merge-ready --step S`; refused -> `wave S: not ready: <reason>`, exit 1.
   2. merge.py over the step's done produce/fix/settle units (dispute units included) that have no MERGED file and whose gates did
@@ -11,7 +11,8 @@ Usage, from the repository root:
      invariants.jsonl with `--tsv catalog/<fs>/variation.tsv` (merge.py relinks only the file it merged).
   3. sibling-scan.py catalog/<fs> --since <commit of the step's previous wave, else HEAD before the merge>; hits are written to
      <work>/<S>/wave-<n>.siblings.txt.
-  4. unless --no-commit: git add catalog/<fs>; git commit "<fs> S wave <n>: <message>" (nothing staged: no commit).
+  4. unless --no-commit: git add catalog/<fs>; git commit "<fs> S wave <n>: <message>" (nothing staged: no commit), ending in the
+     run plan's `trailer` (or --trailer) when there is one, such as a Co-Authored-By line.
   5. `driver.py sample --step S --every N` when the step's plan has "review": "sample"; `--whole` instead on the step's
      first wave, or when --whole is given (the measured correction rate is 10% or more).
   6. one line appended to <work>/PROGRESS.md and printed:
@@ -56,6 +57,7 @@ def main(argv=None):
     ap.add_argument("--every", type=int, default=4)
     ap.add_argument("--whole", action="store_true")
     ap.add_argument("--no-commit", action="store_true")
+    ap.add_argument("--trailer")
     a = ap.parse_args(argv)
     work, S = Path(a.work or f".corpus-work/{a.fs}"), a.step
     drv = [sys.executable, str(HERE / "driver.py"), "--fs", a.fs, "--work", str(work)]
@@ -101,9 +103,10 @@ def main(argv=None):
     hits = sum(1 for l in sc.stdout.splitlines() if l.startswith("removed from"))
     commit = None
     if not a.no_commit:
+        trailer = a.trailer or json.loads((work / "run-plan.json").read_text(encoding="utf-8")).get("trailer")
         run(["git", "add", f"catalog/{a.fs}"], log)
         if run(["git", "diff", "--cached", "--quiet", "--", f"catalog/{a.fs}"], log).returncode:
-            p = run(["git", "commit", "-m", f"{a.fs} {S} wave {n}: {a.message}", "--", f"catalog/{a.fs}"], log)
+            p = run(["git", "commit", "-m", f"{a.fs} {S} wave {n}: {a.message}", *(["-m", trailer] if trailer else []), "--", f"catalog/{a.fs}"], log)
             if p.returncode:
                 print(f"wave {S}: commit failed (exit {p.returncode}): {one_line(p.stderr or p.stdout)}; see {log}")
                 return 1

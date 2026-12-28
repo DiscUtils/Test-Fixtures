@@ -156,11 +156,13 @@ def apply(fs, L):
                 s["retired_reason"] = "out-of-scope"
                 follow, more = follow + 1, True
     (cat / "cases.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in cases), encoding="utf-8", newline="\n")
+    kept = [r[:5] for r in load(cat / "pruned.tsv") if r[0] == "whole rule"] if (cat / "pruned.tsv").is_file() else []   # stubs that never had a record (assemble-stubs.py)
+    out = kept + out
     (cat / "pruned.tsv").write_text("ID\tclass\trule in one line (or the edit of a dropped break)\treason\tkept instead\n" + "".join("\t".join(x) + "\n" for x in out),
                                     encoding="utf-8", newline="\n")
     (D / "elements.tsv").write_text("".join(f"{i}\t{o}\t{n}\n" for i, m in sorted(idx.items()) for o, n in m.items()), encoding="utf-8", newline="\n")
     (cat / "invariants.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in all_), encoding="utf-8", newline="\n")
-    print(f"retired {len(rules)} rules, dropped {len(out) - len(rules)} breaks of {len(idx)} rules that stay, {follow} earlier retirements follow; {sum(r.get('status') != 'retired' for r in all_)} live rules, "
+    print(f"retired {len(rules)} rules, dropped {len(out) - len(kept) - len(rules)} breaks of {len(idx)} rules that stay, {follow} earlier retirements follow; {sum(r.get('status') != 'retired' for r in all_)} live rules, "
           f"{sum(len(aslist(r.get('break'))) for r in all_ if r.get('status') != 'retired')} breaks")
     return 0
 

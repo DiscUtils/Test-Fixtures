@@ -15,7 +15,8 @@ the brief adds format-specific questions), each answer a few lines or a small ta
 where the sources are silent; never guess. The usual set:
 
 1. **Checker:** the non-interactive repair command line that repairs everything it can; its exit codes and what each means;
-   whether they separate fixed, left and clean; what aborts it; a proposed verdict mapping (clean, fixed, problem left, aborted).
+   whether they separate fixed, left and clean; the exit code of that very command on a
+   sound volume (a `run` unit confirms it on a fresh one once the tools are installed); what aborts it; a proposed verdict mapping (clean, fixed, problem left, aborted).
 2. **The log or state flags** that take a journal's place: who sets and clears them, what the reference reader does on a dirty volume.
 3. **Reader open and read:** the mount or open path Phase 2 would observe, and which options change how existing forms are read.
 4. **Reference kinds:** the allocator-placed structures a field edit must reach, each with how to locate it from fixed fields
@@ -29,8 +30,9 @@ where the sources are silent; never guess. The usual set:
 
 ## Track `keys-locators`: scripts that write `keys.tsv` and `locators.tsv`
 
-Write `scripts/make-keys.py` and `scripts/make-locators.py` in your folder (installed later under `.claude/skills/corpus-<fs>/scripts/`;
-they take `--lists` and `--out`), and their outputs `keys.tsv` and `locators.tsv` (copied into `catalog/<fs>/`). Model them on the
+Write `scripts/make-keys.py` and `scripts/make-locators.py` in your folder and run them into it: `keys.tsv` and `locators.tsv` stay in your folder
+too. The orchestrator installs the scripts under `.claude/skills/corpus-<fs>/scripts/` and copies the two files into `catalog/<fs>/`; you write in neither. The scripts take
+`--lists` and `--out`. Model them on the
 ext4 scripts: columns `key tool kind pointer` and `structure size locator kind pointer`.
 
 - `keys.tsv`: `<tool>:<option>` (kind `option`) for every option of every writer and tool in `lists/recipe/`; `<tool>:env` for
