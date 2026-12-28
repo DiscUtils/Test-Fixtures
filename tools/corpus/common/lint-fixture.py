@@ -310,7 +310,7 @@ class Lint:
         scoped_seen = {}  # key -> [first line, count]
         bad_kind = {}  # key -> [first bad line, its value, count] for named, number and object keys
         key_sets = {}  # frozenset of an entry line's keys -> [first line, count]
-        prev_path, prev_off = None, None
+        prev_path, prev_off, boots = None, None, 0
         idx = -1
         try:
             f = open(folder / name, "rb")
@@ -355,6 +355,10 @@ class Lint:
                     add("fixture-mismatch", f"{name}:{n}: the first line says fixture {obj.get('fixture')!r}, the file name says {slug!r}")
                 if idx > 0 and head:
                     add("view-first", f"{name}:{n}: a volume or disk record after the first line")
+                if "boot" in obj:
+                    if obj["boot"] != boots or prev_path is not None:
+                        add("view-sort", f"{name}:{n}: boot entry {obj['boot']!r}: boot lines follow the first line, numbered from 0")
+                    boots += 1
                 if isinstance(obj.get("path"), str):
                     ks = key_sets.setdefault(frozenset(set(obj) - OPTIONAL_VIEW_KEYS), [n, 0])
                     ks[1] += 1

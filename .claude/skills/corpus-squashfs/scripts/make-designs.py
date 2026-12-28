@@ -48,10 +48,9 @@ from recipesteps import B  # noqa: E402
 BIG = Path("/root/corpus-big-squashfs")                          # surveyed images of over 1 GiB
 CATALOG, WORK = ROOT / "catalog" / "squashfs", ROOT / ".corpus-work" / "squashfs" / "survey"
 JOBS = int(os.environ.get("SQFS_JOBS", "1"))                  # processes; few, for the host has other work
-LEFT_OUT = {("SQUASHFS-DIR-029", 0): "a listing that ends where its metadata block does: SQUASHFS-NAME-012 is that image"}
-OTHER_KERNEL = {"SQUASHFS-XATTR-090": "the case is what a kernel without CONFIG_SQUASHFS_XATTR does"}
-SKIP = {("SQUASHFS-XATTR-090", 0): "a kernel without CONFIG_SQUASHFS_XATTR; the image is that of SQUASHFS-SB-035", ("SQUASHFS-FILE-012", 0): "4 GiB of real data before the file: route 1 has a gap in its place", ("SQUASHFS-FILE-013", 0): "4 GiB of real data before the file: route 1 has a gap in its place",
-        ("SQUASHFS-FILE-032", 0): "4 GiB of real data before the file: route 1 has a gap in its place"}                                                      # {(case, route): why}: routes a design is not made from
+LEFT_OUT = {}                                                  # {(case, unit): why}: images that another case has already
+OTHER_KERNEL = {}                                              # {case: why}: cases about a kernel built otherwise
+SKIP = {("SQUASHFS-FILE-012", 0): "4 GiB of real data before the file: route 1 has a gap in its place", ("SQUASHFS-FILE-013", 0): "4 GiB of real data before the file: route 1 has a gap in its place"}   # {(case, route): why}: routes a design is not made from
 
 
 def execute(design, work):
@@ -175,11 +174,6 @@ def convert(key, folder=None, names=None):
 ACCEPTED = {  # {design: [(text, reason)]}: what the build saw and what was judged to be right; `content` puts it into the design
     "squashfs-dir-040": [('"path": "/a/f1", "fact": "entry"', "unsquashfs stops at a folder that is in itself, so the dump ends there")],
     "squashfs-xattr-006": [('"fact": "xattrs", "view": []', "Linux leaves an attribute of an unknown type out of the list; the dump has all that is stored")],
-    "squashfs-xattr-091": [("reader word of SQUASHFS-XATTR-091: error-on-access", "a name with a 0 byte in it cannot be asked for through the VFS")],
-    "squashfs-xattr-092": [("reader word of SQUASHFS-XATTR-092: error-on-access", "the VFS gives user. attributes only of files, folders and sockets; the list has the name")],
-    "squashfs-xattr-094": [("reader word of SQUASHFS-XATTR-094: error-on-access", "the VFS takes a list of at most 65536 bytes")],
-    "squashfs-xattr-008": [("reader word of SQUASHFS-XATTR-008: error-on-access", "the list gives the bare prefix, and the VFS above the driver refuses to be asked for it")],
-    "squashfs-xattr-010": [("reader word of SQUASHFS-XATTR-010: error-on-access", "the list gives the long name, and the VFS above the driver refuses to be asked for it")],
     "squashfs-name-006": [('"path": "/.', "the stored . and .. are given beside those that the driver makes up; a walk goes into neither")],
     "squashfs-name-007": [('"path": "/a', "the view has the name up to its 0 byte, as the C library does; the dump has all of its bytes")],
     "squashfs-name-010": [("content of /aa at 0", "two entries have this name, and a lookup gives the first")],
@@ -452,32 +446,6 @@ def distinct(u, moves):
     return v if n else None
 
 
-def marked_value(source, img):
-    """The attributes' file with a value of 20 bytes, its size before it, in the first block where the shared value's offset leads a reader that
-    leaves the block out of the reference"""
-    import sqfs
-    i = sqfs.Image(img)
-    off = next(e.val.ref & 0xFFFF for x in i.inodes for e in (i.xattr_list(x) if getattr(x, "xattr", wrongreaders.NONE32) != wrongreaders.NONE32 else []) if e.ool and e.val.ref >> 16)
-    first = i.xattr_table.blocks[0]
-    raw = wrongreaders.Right(img)
-    raw.mount()
-    data = raw.meta(raw.kv_at)[0]
-    mark = (20).to_bytes(4, "little") + b"the wrong metablock!"
-    out = []
-    for s in source:
-        s = list(s)
-        for k, a in enumerate(s):
-            m = re.fullmatch(r"(user\.\w+=0x)([0-9a-f]+)", str(a))
-            if m:
-                v = bytes.fromhex(m[2])
-                at = data.find(v[:64])
-                if len(v) > 100 and 0 <= at <= off and off + len(mark) <= min(len(data), at + len(v)):
-                    v = v[:off - at] + mark + v[off - at + len(mark):]
-                    s[k] = m[1] + v.hex()
-        out.append(s)
-    return out if out != [list(s) for s in source] else None
-
-
 TIMES = ["$OPS", "times", "$SRC", "1000000000"]
 MK = ["mksquashfs", "$SRC", "$IMG", "-mkfs-time", "1700000000", "-noappend"]
 def scaled(steps):
@@ -507,22 +475,6 @@ def one_more(stream, size):
     return source
 
 
-def without_setfattr(steps, _):
-    return [x for x in steps if x[0] != "setfattr"]
-
-
-def given_by_writer(form, steps):
-    """The attributes as pseudo definitions: a folder of the host takes about 4000 bytes of them for one file (ext4), the writer any. In base64
-    where they are not text: mksquashfs 4.7.5 breaks down on a value in hex"""
-    import base64
-    out = []
-    for x in steps:
-        if x[0] == "setfattr":
-            data = bytes.fromhex(x[x.index("-v") + 1][2:])
-            out += ["-p", f"{x[-1].removeprefix('$SRC/')} x {x[x.index('-n') + 1]}=" + (data.decode() if data.isascii() else "0s" + base64.b64encode(data).decode())]
-    return [*form, *out]
-
-
 def smaller(steps, _):
     """The tree for small_blocks: what a case about stored blocks holds of random bytes, in blocks of 4096"""
     return [["10000" if y == "100000" else y for y in x] for x in scaled(steps)]
@@ -531,31 +483,19 @@ def smaller(steps, _):
 STRONGER = {  # {(case, unit): the tree and options in place of the recipe's, or a function of (source, image)}: where a careless reader shows more
     ("SQUASHFS-DIR-030", 5): ([["mkdir", "$SRC/d"], ["$OPS", "named", "$SRC/d", "20+3", "n{00000000000000000000000..00000000000000000000253}"],
                                ["$OPS", "named", "$SRC/d", "31", "o" + "o" * 43], TIMES], MK, "a compressed block, and behind it the root's listing in one that is stored"),
-    ("SQUASHFS-EXPORT-009", 1): ([["$OPS", "named", "$SRC", "20+3", "f{0000..1023}"], TIMES], [*MK, "-exports"], "1025 entries: a compressed block and a stored one, with no flag that says so"),
-    ("SQUASHFS-DIRIDX-001", 0): ([["mkdir", "$SRC/a", "$SRC/big"], ["$OPS", "named", "$SRC/a", "20+3", "x{0..8}"],
-                                  ["$OPS", "named", "$SRC/big", "20+3", "f{00000000000000000000000000000..00000000000000000000000000256}"], TIMES], MK,
-                                 "a folder before it, so that the listing does not begin where its metadata block does"),
     **{(f"SQUASHFS-DUP-{n}", 0): (one_more("2" if n == "008" else "1", size), None, "another file's blocks lie behind the duplicate's")
-       for n, size in (("001", 12288), ("003", 12288), ("005", 12288), ("006", 24576), ("007", 12288), ("008", 12288), ("009", 8192), ("021", 12288))},
+       for n, size in (("001", 12288),)},
     **{(f"SQUASHFS-DUP-{n}", 0): (one_more("1", size), small_blocks, "another file's blocks lie behind the duplicate's")
-       for n, size in (("012", 4096), ("013", 4096), ("016", 8192), ("018", 8192), ("020", 4096))},
+       for n, size in (("016", 8192),)},
     **{(f"SQUASHFS-SPARSE-{n}", 0): (one_more("1", 8192), small_blocks, "another file's blocks lie where a hole that takes room leads")
-       for n in ("007", "009")},
+       for n in ("009",)},
     **{(f"SQUASHFS-{n}", k): (smaller, small_blocks, "small blocks: the case needs blocks that do not shrink, not large ones")
-       for n, units in (("COMP-020", 1), ("COMP-021", 1), ("COMP-030", 5), ("COMP-031", 1), ("FILE-024", 1), ("META-011", 1), ("SB-061", 1), ("SPARSE-004", 1), ("SPARSE-021", 1)) for k in range(units)},
-    ("SQUASHFS-XATTR-018", 0): (without_setfattr,
-                                lambda form, _: [*(y for y in form if y != "-xattrs"), "-xattrs-add", "user.big=" + "".join(f"value at {n:05d}\n" for n in range(0, 40000, 15))[:40000]],
-                                "text that says its place, given by the writer: a folder of the host takes no value of 40000 bytes"),
-    **{(f"SQUASHFS-XATTR-{n}", 0): (without_setfattr, given_by_writer, "attributes given by the writer: a folder of the host does not take them") for n in ("037", "080")},
-    ("SQUASHFS-XATTR-027", 0): ([["mkdir", "-p", "$SRC/d"], ["$OPS", "files", "$SRC/d", "", "f{0001..5000}"],
-                                 ["$OPS", "series", "$SRC/list", "0001", "5000", "f{n} x user.id=v{n}"], TIMES],
-                                [MK[0], "$SRC/d", *MK[2:], "-noX", "-pf", "$SRC/list"], "attributes from one list, not from 5000 steps"),
+       for n, units in (("COMP-031", 1), ("FILE-024", 1), ("SPARSE-004", 1),) for k in range(units)},
     ("SQUASHFS-INODE-033", 0): ([["mkdir", "-p", "$SRC/dirA", "$SRC/dirB/d"], ["$OPS", "files", "$SRC/dirA", b"dirA/a line".hex(), "a"],
                                  ["$OPS", "files", "$SRC/dirA", b"dirA/b line".hex(), "b"], ["$OPS", "files", "$SRC/dirB", b"dirB/c line".hex(), "c"],
                                  ["ln", "$SRC/dirB/c", "$SRC/dirB/d/e"], TIMES], None,
                                 "a folder is appended, and the file in it has its inode already: the folder's has the highest number"),
     ("SQUASHFS-SYMLINK-002", 0): ([["ln", "-s", "-n", "/share/lib/target", "$SRC/link"], TIMES], None, "a target that is no path of the machine that built it"),
-    ("SQUASHFS-XATTR-016", 0): (marked_value, None, "another value lies in the first block, where the offset alone leads"),
 }
 
 
@@ -1308,8 +1248,9 @@ def lack():
 
 def plan():
     """fixture-plan.tsv (id, home, method, note) and fixture-plan.md"""
+    import breaks
     got, cases = surveyed(), records()
-    designs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((CATALOG / "designs").glob("squashfs-*.json")) if "-inv-" not in p.name]
+    designs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((CATALOG / "designs").glob("squashfs-*.json")) if "-inv-" not in p.name and p.stem not in breaks.OLD_NAMES.values()]
     homes, how = {}, {}
     for d in designs:
         for c in d["shows"]:

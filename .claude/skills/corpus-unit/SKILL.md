@@ -38,8 +38,8 @@ that started you decides.
 
 | Kind | File |
 |---|---|
-| fetch, anchors, writers, preflight, enumerate, dups, trace, elaborate, check, variation, interactions, map, coverage-skim, coverage-read, readme, lint-fix | `kinds/<kind>.md` (corpus-discover) |
-| inv-enumerate, inv-lists, inv-dups, inv-elaborate, inv-map | `kinds/<kind>.md` (corpus-invariants) |
+| fetch, anchors, writers, preflight, enumerate, dups, trace, elaborate, run, check, variation, interactions, map, coverage-skim, coverage-read, readme, lint-fix | `kinds/<kind>.md` (corpus-discover) |
+| inv-enumerate, inv-lists, inv-dups, rule-classes, inv-elaborate, inv-map | `kinds/<kind>.md` (corpus-invariants) |
 | version-extractors, version-read, version-decide | `kinds/<kind>.md` (corpus-version-survey) |
 | review, re-review, settle, fix, xref, repair | `kinds/<kind>.md` (review pipeline, conventions section 0) |
 | auditor | `.claude/skills/corpus-audit/auditor-brief.md` |
@@ -89,8 +89,9 @@ lists them). Read those, at the tags named there. Point at what you used: `[sour
 ## This machine is not a source
 
 Do not run, query or read the output of the operating system's or vendor's programs on the machine you run on (format, repair or
-disk tools, cmdlets and their help, registry, installed SDK headers); the one exception is the pre-flight unit that dumps a closed
-writer's default bases on the standard build host (record-format section 12). Do not install packages; if something you need is
+disk tools, cmdlets and their help, registry, installed SDK headers); the exceptions are the pre-flight unit that dumps a closed
+writer's default bases on the standard build host (record-format section 12), a `run` unit, which runs the pinned builds run-facts names, never the machine's own, and the script
+unit that builds those (corpus-discover 2c): from the pinned source, in the folder its brief names, with the compilers that are there. Do not install packages; if something you need is
 missing, say so in your summary. Never run anything that triggers a prompt, an elevation or an interactive answer. Shells and
 tool paths for this machine are in run-facts.
 

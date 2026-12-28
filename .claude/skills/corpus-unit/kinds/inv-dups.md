@@ -7,7 +7,7 @@ no anchor key. Common rules: corpus-unit, SKILL.md.
 ## The brief supplies
 - the area (its feature, `<FS>-INV-<AREA>` or the one the union uses)
 - the union folder: `union.jsonl` (stubs with final IDs `<FS>-INV-<AREA>-<NNN>`; fields `id feature area scenario anchors
-  pointers kind`), `union.tsv` (`status p1 p2 id feature scenario`: `matched`, `only-pass-1`, `only-pass-2`), and `dups.tsv`
+  pointers kind mistake`), `union.tsv` (`status p1 p2 id feature scenario`: `matched`, `only-pass-1`, `only-pass-2`), and `dups.tsv`
   (candidate pairs: `id_a id_b signals text_ratio shared_pointers text_a text_b`)
 Read only your area's lines (filter by script or `rg`). Read sources only when two rules cannot be told apart from their text and
 pointers.
@@ -21,7 +21,8 @@ pointers.
    rule is the conjunction of two others is kept apart from them. Different sides of a threshold, or different structure
    variants, are different rules. A stub naming a different writer or reader of the same rule is the same rule (keep one, mention
    both in its scenario).
-4. Never merge a case with an invariant. A rule of another area is not yours: name it in `out.md`.
+4. A rule whose broken image a live case of `cases.jsonl` already is, is one state with it: record-format section 8 says which it is. The case:
+   `merged into <case ID>`, and the rule is left out. The rule: it stays, and `case-leads.tsv` gets `case ID<TAB>rule ID` (a fix unit retires the case). A rule of another area is not yours: name it in `out.md`.
 
 ## Output (your folder)
 - `decisions.tsv`: header `a<TAB>b<TAB>decision`, one row per candidate pair and per extra pair you found; decision is

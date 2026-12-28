@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run one command on an image mounted read-write by fuse2fs (e2fsprogs' FUSE driver), the mount point's path in place of `@MNT`
 in its arguments, then unmount and wait for fuse2fs to finish writing (its op_destroy writes the superblock: state, error record).
-A build step for what only fuse2fs writes: its form of the error record (EXT4-STATE-008: the libext2fs error code in the block
+A build step for what only fuse2fs writes: its form of the error record (the libext2fs error code in the block
 field, the source file name in the function field). The mount point is a fresh temporary folder, so it is not in the logged
 command; the image is.
 

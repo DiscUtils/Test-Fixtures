@@ -42,7 +42,7 @@ inferred from. One JSON object per line in `cases.jsonl`, sorted by ID:
 
 ```json
 {
-  "id": "EXT4-SYMLINK-004",
+  "id": "EXT4-SYMLINK-007",
   "area": "links",
   "feature": "EXT4-SYMLINK",
   "scenario": "Fast symlink that also owns an external xattr block",
@@ -176,7 +176,7 @@ evaluation order, a state the text permits.
 
 **The rule describes valid images.** Every form a writer produces stays inside the rule, even when the
 checker flags it (that reaction goes in the case's `expected`). An exception or qualifier stays in the rule only when it names the
-writer-made case that would otherwise fall outside it (EXT4-INV-JOURNAL-013 keeps its mke2fs exception, naming EXT4-JOURNAL-011);
+writer-made case that would otherwise fall outside it (EXT4-INV-JOURNAL-013 keeps its mke2fs exception, naming EXT4-JOURNAL-009);
 a qualifier no program needs is dropped ("on a volume marked valid"); a program that refuses more than the rule says is noted in
 `expected` prose, not written into the rule. So no state is both a case and an invariant.
 
@@ -388,7 +388,7 @@ left, 8 aborted. A format with no checker leaves `expected.checker` out, as the 
 - **The verdict decides, not the writes.** A repair run that replays a log and ends clean is `no-change`, the replay named in
   `logical_effect` (*example:* JOURNAL-042 `"checker": "no-change"`, effect "e2fsck replays tid 2 to its home blocks and ends with
   exit 0"). A message on a clean run is not `report-only`: an optimise offer or an informational line with a clean verdict is
-  `no-change`, quoted in `logical_effect` (EXTENTS-010). An image comparison cannot decide the word: a checker such as e2fsck rewrites the superblock at the end of every repair
+  `no-change`, quoted in `logical_effect`. An image comparison cannot decide the word: a checker such as e2fsck rewrites the superblock at the end of every repair
   run.
 - **"A reader exposes" means "the view records"**: content, names, sizes, timestamps, ownership, xattrs, and of the volume its label, UUID or volume ID and mount options.
   Recomputing derived values (usage counts, epoch bits, a link count set to the number of names that exist, none of them lost, the type in a folder's entry set to the inode's) or clearing state that holds nothing (an empty orphan file, a clean log) is
@@ -432,8 +432,18 @@ left, 8 aborted. A format with no checker leaves `expected.checker` out, as the 
 | Wrong, a duplicate, outside scope, or an operation | retired, with `retired_reason` and `moved_to` |
 
 Retire a form only when no reader could meet it. "No writer produces it" is never a reason: decide by the table. A form only a
-debugging tool makes counts as "no writer produces it" (section 9). A form the text forbids (a MUST or MUST NOT), with no writer, is
+debugging tool makes counts as "no writer produces it" (section 9). Where the programs decide what is valid, a form the text forbids (a MUST or MUST NOT), with no writer, is
 placed by what the reference reader or checker does, as the table says; the rule it breaks goes in `notes`.
+
+**A specification that decides.** `rules.md` section 1 says whether the format's defining specification, with its extension documents, decides what is valid.
+Where it does, its words take the place of the reader and the checker in the fourth and fifth rows, whether or not the format has a checker:
+
+- What it forbids and no writer makes is an invariant, also when the reference reader or the checker accepts it.
+- What it allows or leaves open is a case, `reader-only` and built by a field edit, also when one of them refuses it.
+- What the programs do is still recorded, in `expected` and `notes`; "When the programs disagree" below does not apply.
+- A rule that no document states is a record only when two programs of independent origin agree on it, or when the break makes a reader hang, crash or read
+  outside the structure. What only one program does is its habit, not a rule.
+- A form a writer in scope makes stays a case (first three rows), and `notes` name the sentence it breaks.
 
 **Refuses or repairs, for the checker**: its repair run ends with any verdict other than clean, in whatever
 pass. A line it prints or a change it makes while still ending clean (an optimise offer, an informational message, a replay) is
@@ -456,7 +466,7 @@ open step or the read.
   reading a value the reference reader accepts on disk is not the reader refusing the form.
 - **Reserved field groups follow the same split.** One record per field group, never per bit or value: a case where reader and
   checker ignore non-zero bytes, an invariant where either refuses or repairs them.
-- **Spec-only formats.** The spec's words stand in for the programs: "must be ignored" on read is tolerated (a case); "must be" with
+- **Spec-only formats** (no reference reader to observe). The spec's words stand in for the programs: "must be ignored" on read is tolerated (a case); "must be" with
   no read rule, and no writer that produces anything else, is an invariant.
 - Stay strict: these readings place a form already in the catalog. They are not a reason to enumerate new forms.
 
@@ -549,11 +559,11 @@ that differs from Phase 1's is decided on an isolated scratch fixture before it 
 | directory | members | ext4_dir_entry_2, ext4_dir_entry, dx_root, dx_node, dx_entry | n/a | struct anchors | |
 | directory | length-count | empty: `.` and `..` only | case | ext4 driver | EXT4-DIR-001 |
 | directory | length-count | typical: entries fit one block | case | ext4 driver | EXT4-DIR-002 |
-| directory | length-count | inline, entries spill into the system.data xattr | case | fs/ext4/inline.c | EXT4-DIR-011 |
+| directory | length-count | inline, entries spill into the system.data xattr | case | fs/ext4/inline.c | EXT4-DIR-023 |
 | directory | nesting-depth | typical: no index level | case | ext4 driver | EXT4-DIR-002 |
-| directory | nesting-depth | htree, three levels (largedir) | case | mke2fs -O largedir | EXT4-DIR-022 |
+| directory | nesting-depth | htree, three levels (largedir) | case | mke2fs -O largedir | EXT4-HTREE-005 |
 | directory | nesting-depth | indirect_levels past the maximum for the feature set | out-of-limit | fs/ext4/namei.c dx_probe | EXT4-INV-DIR-011 |
-| directory | version-feature | hash legacy, half_md4 or tea, signed or unsigned (`variants`) | case | fs/ext4/hash.c ext4fs_dirhash | EXT4-DIR-024 |
+| directory | version-feature | hash legacy, half_md4 or tea, signed or unsigned (`variants`) | case | fs/ext4/hash.c ext4fs_dirhash | EXT4-HTREE-025 |
 | directory | redundancy | n/a | n/a | a directory has no second copy | |
 | directory | damage-interrupted | rec_len past the block end | invariant | fs/ext4/dir.c __ext4_check_dir_entry | EXT4-INV-DIR-007 |
 
@@ -562,7 +572,7 @@ that differs from Phase 1's is decided on an isolated scratch fixture before it 
 Before the pilot (corpus-discover step 2c), the orchestrator answers each question for the new format from the sources, or puts it
 to the user with the scope questions, and writes the answer into the `rules.md` section named:
 
-1. **The checker.** Is there one? Its repair command line, and the mapping of its verdicts (exit codes or results) to clean, fixed,
+1. **The checker.** Is there one? Its repair command line, the exit code of that command on a sound volume, and the mapping of its verdicts (exit codes or results) to clean, fixed,
    problem left and aborted, with known edges (sections 7 and 10; `rules.md` section 3).
 2. **The log.** Is there a journal or log? What does a replay by the reader and by the checker count as (section 7; `rules.md` section 3)?
 3. **The writers.** Which tools are reference writers, common writers, foreign creators, debugging tools (never writers), and the
@@ -581,7 +591,7 @@ to the user with the scope questions, and writes the answer into the `rules.md` 
 7. **Objects and granularity.** The objects of the variation table and what one case is (section 11; `rules.md` section 6).
 8. **Compressed structures.** Which structures are stored compressed, and can the writer store each uncompressed (section 5;
    `rules.md` section 5). A format with none skips it.
-9. **Authority and reader.** When the authority (a vendor specification) and the reference reader (the Linux driver) disagree, the order of truth decides (conventions.md
+9. **Authority and reader.** Does a specification decide what is valid (section 8; `rules.md` section 1)? When the authority (a vendor specification) and the reference reader (the Linux driver) disagree, the order of truth decides (conventions.md
    section 5): the authority's answer is right, `expected` records what the reference reader does, `notes` name the difference and `expect.tsv` corrects the listing.
 
 ## 13. Format-specific: what the catalog's `rules.md` fills in

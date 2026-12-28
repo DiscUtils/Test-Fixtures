@@ -62,7 +62,7 @@ class Tables(unittest.TestCase):
     def test_the_break_tables_have_the_breaks(self):
         for name, before in (("break-shows.tsv", ""), ("break-plan.tsv", "SQUASHFS-INV-")):
             lines = (CATALOG / name).read_text(encoding="utf-8").split("\n")[1:-1]
-            self.assertEqual({x.split("\t")[0] for x in lines}, {f"{before}{r}-b{n}" for r, n in breaks.BREAKS})
+            self.assertEqual({x.split("\t")[0] for x in lines}, {f"{before}{r}-b{n}" for r, n in [*breaks.BREAKS, *breaks.OLD_NAMES]})
 
     def test_no_text_is_taken_for_a_placeholder(self):
         for f in (CATALOG / "designs").glob("squashfs-*.json"):

@@ -58,7 +58,7 @@ env_row quota "$(dpkg-query -W -f '${Version}' quota)" /usr/sbin
 # The same e2fsprogs built without _FORTIFY_SOURCE and the stack protector, into $ROOT/e2fsprogs-$E2V-nofortify: an older-writer
 # row (`e2fsprogs@$E2V-nofortify`; a design names it with "writers": {"e2fsprogs": "1.47.4-nofortify"}) for the one overrun the
 # corpus records as written: ext2fs_add_journal_device adds a 49th journal-device user, writes s_nr_users 49 and copies the UUID
-# past its 1 KiB superblock buffer (EXT4-JOURNAL-097); the pinned build aborts there ("buffer overflow detected").
+# past its 1 KiB superblock buffer; the pinned build aborts there ("buffer overflow detected").
 NF="$ROOT/e2fsprogs-$E2V-nofortify"
 if [ -z "$REBUILD" ] && [ -x "$NF/sbin/mke2fs" ]; then
   step "e2fsprogs $E2V-nofortify: already installed in $NF"
@@ -122,8 +122,8 @@ fi
 env_row "e2fsprogs@$E2V-gdtspill" "$E2V-gdtspill" "$GS"
 # fuse2fs: the pinned build has none (--disable-fuse2fs); the same source with fuse2fs (libfuse3-dev, above) goes into its own
 # prefix $ROOT/e2fsprogs-$E2V-fuse2fs, so the pinned tools stay as they are. Build designs use only its bin/fuse2fs, through a host
-# step `$FUSE2FS -- TOOL ...` (tools/corpus/common/fusemount.py: /dev/fuse and fusermount3 in WSL): fuse2fs's own error record
-# (EXT4-STATE-008). env.tsv row `fuse2fs`.
+# step `$FUSE2FS -- TOOL ...` (tools/corpus/common/fusemount.py: /dev/fuse and fusermount3 in WSL): fuse2fs's own error record.
+# env.tsv row `fuse2fs`.
 FZ="$ROOT/e2fsprogs-$E2V-fuse2fs"
 if [ -z "$REBUILD" ] && [ -x "$FZ/bin/fuse2fs" ]; then
   step "fuse2fs $E2V: already installed in $FZ"

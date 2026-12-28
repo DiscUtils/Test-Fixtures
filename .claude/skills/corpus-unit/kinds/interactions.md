@@ -21,7 +21,8 @@ constrains the other's; a writer resolves an overlap one way)?
 - It does not: `no-interaction` with the reason.
 
 Stub, in `stubs.jsonl`: `{"id": "I-<resource>-<n>", "feature", "area", "scenario": "<the combined form>", "anchors": [...],
-"pointers": [...], "kind": "case|invariant", "interacts_with": ["<IDs of the single-feature records>"]}`. The orchestrator numbers
+"pointers": [...], "kind": "case|invariant", "mistake": "...", "interacts_with": ["<IDs of the single-feature records>"]}`. `mistake` (kind `enumerate`) is what a reader
+that gets each part right alone still gets wrong in the pair; without one it is `no-interaction`. The orchestrator numbers
 the stubs and elaborates them like step 4's. Name any other shared resource you find in your summary.
 
 `interactions.tsv`: header `resource<TAB>features<TAB>ids<TAB>verdict`, one line per combination judged; verdict `held`,

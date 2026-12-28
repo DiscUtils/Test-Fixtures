@@ -853,7 +853,7 @@ def primary(ctx):
 
 
 # cases about the block size whose recipe has small files only: a file of two blocks and a third shows a user the block size
-BIGGER = {"SQUASHFS-SB-003", "SQUASHFS-SB-004", "SQUASHFS-SB-005", "SQUASHFS-SB-006", "SQUASHFS-FRAG-016"}
+BIGGER = {"SQUASHFS-SB-005"}
 
 
 def play(cls, key, names, folder=None, limit=240, steps=True, **more):

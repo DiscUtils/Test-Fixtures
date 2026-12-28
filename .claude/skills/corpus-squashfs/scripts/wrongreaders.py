@@ -930,8 +930,7 @@ OWN = {"DIR": {"dir"}, "NAME": {"dir"}, "DIRIDX": {"dir", "inode"}, "XATTR": {"x
        "DUP": {"fragment", "data"}, "FILE": {"data", "inode", "fragment"}, "SPARSE": {"data", "inode"}, "DATA": {"data", "inode", "fragment"},
        "ID": {"id", "inode"}, "OWNER": {"id", "inode"}, "TIME": {"inode"}, "INODE": {"inode"}, "SYMLINK": {"inode"}, "DEV": {"inode"}, "IPC": {"inode"}}
 
-OWN_OF = {"DIR-026": {"dir", "export"},                         # an empty folder at the end of the listings: a header read there is in the next table
-          "EXPORT-009": {"export", "inode", "dir", "fragment", "id"}}   # an entry misread leads anywhere
+OWN_OF = {}                                                    # {feature-number: tables}: a case whose first error may lie elsewhere
 
 
 def elsewhere(case, right, wrong):
@@ -1054,8 +1053,8 @@ SHOWS_IN = {"EXPORT": {"handles"}, "XATTR": {"xattrs"}, "TIME": {"mtime"}, "OWNE
             "SYMLINK": {"target", "size"}, "FRAG": DATA, "DUP": DATA, "SPARSE": DATA, "FILE": DATA, "DATA": DATA, "COMP": DATA, "DIRIDX": {"lookup", "number"},
             "DIR": {"names", "lookup", "type", "number", "entry", "size", "nlink"}, "NAME": {"names", "lookup", "type", "number", "entry", "size"}}
 
-SHOWS_IN_CASE = {**{f"SQUASHFS-{c}": {"nlink"} for c in ("DEV-008", "FILE-014", "FILE-037", "SYMLINK-009", "SYMLINK-014")}, "SQUASHFS-SYMLINK-010": {"xattrs"},
-                 "SQUASHFS-SYMLINK-017": {"lookup"}, "SQUASHFS-SYMLINK-018": {"lookup"}, "SQUASHFS-XATTR-030": {"blocks"}, "SQUASHFS-XATTR-089": {"blocks"}}
+SHOWS_IN_CASE = {**{f"SQUASHFS-{c}": {"nlink"} for c in ("DEV-008", "SYMLINK-009", "SYMLINK-014")}, "SQUASHFS-SYMLINK-010": {"xattrs"}, "SQUASHFS-SYMLINK-018": {"lookup"},
+                 "SQUASHFS-DUP-016": {"content", "entry", "type", "names", "lookup"}}
 
 
 def left_out(k, right, wrong):
@@ -1147,8 +1146,7 @@ def proofs(img, cases, slug="", base=None):
     return out
 
 
-NOBODY = {"squashfs-sb-041": "bit 8 set alone and no table: a reader that goes by the flags finds none either; the case's other image shows it",
-          "squashfs-diridx-006-v1": "a name of 256 bytes in the listing too: who stops at 255 does so there, not in the index"}
+NOBODY = {}
 
 
 def same(img, cases, slug="", base=None):
@@ -1323,6 +1321,10 @@ MISTAKES = {
     "BlocksWithoutXattrs": mistake("st_blocks counts the data only", xattr_blocks=lambda self, n: 0),
     "SparseIgnored": mistake("st_blocks is the size, holes or not", size_blocks=lambda self, size, sparse: (size + 511) >> 9),
     # ids
+    "OwnerFilesFolders": mistake("only files and folders have an owner", inode_read=lambda self, ref: (lambda i: i if i["type"] in ("dir", "file") else {**i, "uid": 0, "gid": 0})(
+        Right.inode_read(self, ref))),
+    "FragmentNoneUsed": mistake("0xFFFFFFFF is a fragment like any other", inode_read=lambda self, ref: (lambda i: _bad(i["type"] == "file" and i["frag"] is None) or i)(
+        Right.inode_read(self, ref))),
     "IdsDirect": mistake("the inode holds the uid itself", owner=lambda self, i: i),
     "IdsFromOne": mistake("the first id has the index 1", owner=lambda self, i: _bad(i == 0) or Right.owner(self, i - 1)),
     "Ids16": mistake("an id has 16 bits", owner=lambda self, i: Right.owner(self, i) & 0xFFFF),

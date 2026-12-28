@@ -17,7 +17,8 @@ sections 3 and 8; rules.md sections 0, 6, 7. No packet: filter lists and records
 ## What a stub is
 One JSON line: `{"id": "<P1|P2>-<n>", "feature": "<FS>-<AREA>", "area": "<area>", "scenario": "<the rule, as valid images obey it,
 and its break, one line>", "anchors": ["<list key item|group|value>", ...], "pointers": ["<source>:<path>:<line> <symbol>"],
-"kind": "invariant"}`. Nothing else. IDs are provisional (`P1-1`, `P1-2`, ...); `union.py` allocates the real ones.
+"kind": "invariant", "mistake": "<what a reader does wrong and returns, kind `enumerate`>"}`. Nothing else; a rule without a nameable mistake is no stub:
+its rows go to `rows.tsv` as `not-relevant: no mistake`. IDs are provisional (`P1-1`, `P1-2`, ...); `union.py` allocates the real ones.
 
 ## Method
 - **One rule, one stub.** Count rules, not check sites: two sites testing the same rule are one stub with both keys. A
@@ -39,8 +40,7 @@ and its break, one line>", "anchors": ["<list key item|group|value>", ...], "poi
 
 ## Output
 In your unit folder (`.corpus-work/<fs>/invariants/enumerate-<pass>/<area>/`): `out.jsonl` (new stubs, sorted by id); pass 1 also
-`lead-map.tsv` (`lead<TAB>case ID<TAB>invariant key`, the key being the stub's provisional `P1-<n>`) for each lead that came from a
-case stub of discover's `invariant-leads.md`, and `rows.tsv` (`key<TAB>what`) for every list row no stub names in `anchors`: the
+`rows.tsv` (`key<TAB>what`) for every list row no stub names in `anchors`: the
 existing invariant ID that states its rule, `other-area:<area>`, `memory`, or `not-relevant: <reason>`; `log.md` with a `READ`
 line per list, record file and source file.
 
@@ -48,8 +48,8 @@ line per list, record file and source file.
 - Completeness: is every list row of your files either in a stub's `anchors` or a memory/I-O/thread failure? Add what is missing.
 - For each object of the area (rules.md section 6): could a damaged image break a rule no stub or existing invariant names? Each
   yes is a new stub.
-- Gates: pass 1, `inv-rows-check.py --dir <your folder> <your list files>` (every row in a stub's `anchors` or `rows.tsv`); run it
-  yourself before finishing. Pass 2: none unless the brief names them.
+- Gates: `apply-pass-review.py --check <out>`; pass 1 also `inv-rows-check.py --dir <your folder> <your list files>` (every row in a stub's `anchors` or `rows.tsv`); run it
+  yourself before finishing. Pass 2: only the first.
 
 ## Summary-line counts
 stubs by feature; existing invariants named; (pass 1) list keys covered and not relevant; rules skipped as another area's; cases

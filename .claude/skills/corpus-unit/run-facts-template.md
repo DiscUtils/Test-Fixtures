@@ -14,6 +14,7 @@ lines, no history.
   `reference-reader`, `foreign-creator`), spelled as there.
 - **Host and shells** (step 1): which tool works (for example "Bash tool broken: use PowerShell"), the command for Git Bash, for WSL
   (Linux tools), the Python with its flags and path, where the source cache is.
+- **Tools** (pre-flight): the format's pinned tools for `run` units: where each build is, how to call it, and the scratch folder.
 - **Vocabulary** (pre-flight): terms of this format a unit would misread (names of reference kinds, track names, abbreviations).
 - **Gates:** the step gates' command lines, if a unit runs them (otherwise the brief names them).
 - **Standing decisions:** rulings that bind every unit (each one line, dated, who decided).

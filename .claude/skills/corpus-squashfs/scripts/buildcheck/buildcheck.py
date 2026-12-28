@@ -525,7 +525,7 @@ RECORDS, LIVE, PINS, LOAD_ERRORS, _loaded = {}, {}, {}, {}, {}
 
 
 def feature_file(case):
-    """SQUASHFS-DIRIDX-001 -> diridx."""
+    """SQUASHFS-DIRIDX-006 -> diridx."""
     return case.split('-')[1].lower()
 
 

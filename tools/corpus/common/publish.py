@@ -223,7 +223,7 @@ def main():
                 e.pop("published", None)
     changed = 0
     for slug, (p, m) in mans.items():
-        text = json.dumps(m, indent=2, ensure_ascii=False) + "\n"
+        text = fl.manifest_text(m)
         if text != p.read_text(encoding="utf-8"):
             p.write_text(text, encoding="utf-8", newline="\n")
             changed += 1

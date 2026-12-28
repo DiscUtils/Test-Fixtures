@@ -1,584 +1,167 @@
 case	shows	reader	stale	no-reader
 COMP-001	takes the streams for deflate without the zlib header: the mount fails	raw-deflate		
 COMP-002	numbers the compressors without a gap for lzma: 3 is xz, and the mount fails	other-ids		
-COMP-003	numbers the compressors without a gap for lzma: 4 is lz4, and the mount fails	other-ids		
+COMP-003	numbers the compressors without a gap for lzma: 4 is lz4, and the mount fails; or, at a block size of 4096, takes 128 KiB for it: finds one word where the file has several, and the read fails	other-ids,block-128k		
 COMP-004	numbers the compressors without a gap for lzma: 5 is zstd, and the mount fails	other-ids		
 COMP-005	numbers the compressors without a gap for lzma: 6 is unknown, and the mount fails	other-ids		
 COMP-006	a compressor that Linux does not have: Linux refuses; no reader is named			Linux refuses
-COMP-007	reads options at byte 96 all the same: takes the first data for them and refuses	options-always		
-COMP-008	expects data or a table right behind the superblock: refuses the options block	options-refused		
-COMP-009	knows options for xz and lz4 only: refuses the volume	options-unexpected		
-COMP-010	takes the dictionary from its own default; no reader is named: the block size is that default, so nothing differs			plain form
 COMP-011	takes only powers of two for a dictionary size: refuses the volume	dictionary-power		
-COMP-012	takes the block size for the only dictionary size: refuses the volume	dictionary-is-block		
-COMP-013	takes no notice of the options; no reader is named: they say what every lz4 volume is, so nothing differs			plain form
 COMP-014	takes the HC flag for a form it cannot read: refuses the volume	option-flags-zero		
 COMP-015	knows options for xz and lz4 only: refuses the volume	options-unexpected		
-COMP-016	wants an xz options block of 8 bytes: refuses the longer one	options-eight		
 COMP-017	knows options for xz and lz4 only: refuses the volume	options-unexpected		
 COMP-018	knows options for xz and lz4 only: refuses the volume	options-unexpected		
-COMP-019	gives the stored bytes for the content, or fails: takes no block for compressed	data-always-raw		
-COMP-020	decompresses a block that is stored as it is: the read fails	data-never-raw		
-COMP-021	decompresses a block that is stored as it is: the read fails	data-never-raw		
-COMP-022	takes 128 KiB for the block size: finds one word where the file has several, and the read fails	block-128k		
-COMP-023	looks for an lz4 frame in a block that is a bare one: every read fails	data-always-raw		
-COMP-024	a dictionary size that Linux refuses and the writer writes; no reader is named			Linux refuses
-COMP-025	refuses an option flag it does not know, which the driver never reads	option-flags-known		
-COMP-026	refuses an option flag it does not know, which the driver never reads	option-flags-known		
-COMP-027	takes the block size for the only dictionary size: refuses the volume	dictionary-is-block		
-COMP-028	expects data or a table right behind the superblock: refuses the options block	options-refused		
-COMP-029	checks the options against the compressor's own form: refuses the volume	dictionary-is-block		
-COMP-030	goes by the superblock's flags, which say compressed: the raw blocks fail	data-raw-by-flag,meta-raw-by-flag		
 COMP-031	refuses a compressed block that is no smaller than what it holds: the file fails	expanded-refused		
-COMP-032	streams that ask for a larger dictionary than the options say: Linux refuses; no reader is named			Linux refuses
-DEV-001	takes the word for major << 20 | minor: 0:2048 for 8:0	kernel-dev		
-DEV-002	takes the word for major << 20 | minor: 0:259 for 1:3	kernel-dev		
 DEV-003	takes device 0:0 for damage: the node fails	zero-dev-refused		
 DEV-004	reads 8 bits of the minor number: 8:44 for 8:300	old-dev		
 DEV-005	reads 8 bits of the major number: 44:5 for 300:5	old-dev		
 DEV-006	reads 8 bits of each number: 255:255 for 4095:1048575	old-dev		
-DEV-007	takes the word for major << 20 | minor: 0:65535 for 255:255	kernel-dev		
 DEV-008	gives a device one link, whatever is stored	nlink-fixed		
 DEV-009	knows the basic types only: the device fails, or loses its attribute	extended-refused		
 DEV-010	knows the basic types only: the device fails, or loses its attribute	extended-refused		
-DEV-011	takes the word for major << 20 | minor: 0:1088 for 4:64	kernel-dev		
-DEV-012	takes the word for major << 20 | minor: 0:511 for 1:255	kernel-dev		
-DEV-013	reads 8 bits of each number: 255:255 for 4095:1048575	old-dev		
-DEV-014	takes the word for major << 20 | minor: 0:261 for 1:5	kernel-dev		
-DEV-015	reads 8 bits of the minor number: 8:44 for 8:300	old-dev		
-DEV-016	reads 8 bits of each number: 44:188 for 300:700	old-dev		
-DEV-017	takes the kind of node from the mode, which holds permissions only: the node fails; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-DEV-018	takes the word for major << 20 | minor: 0:2048 for 8:0	kernel-dev		
 DIR-001	reads a header from an empty folder too: another folder's names	header-at-least		
-DIR-002	takes the count field 0 for no entries: the folder is empty	count-as-is		
-DIR-003	reads from the start of the metadata block: another folder's entries	dir-offset-ignored		
 DIR-004	reads from the first metadata block of the table: another folder's entries	dir-start-ignored		
 DIR-005	reads the first header's entries only: 256 names of the folder's thousands	one-header		
-DIR-006	makes the root its own parent: another number for its ..; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-DIR-007	gives every folder two links, whatever is stored	nlink-fixed		
-DIR-008	an extended folder without an index is an ordinary form; no reader is named: one that insists on an index is not plausible, and every other lists the folder and finds its names			implausible reader
 DIR-009	reads the first header's entries only: names are missing	one-header		
 DIR-010	takes the count field for the number of entries: 255 names, and garbage behind them	count-as-is		
 DIR-011	reads the first header's entries only: the last name is missing	one-header		
 DIR-012	looks for the inodes of all entries in the table's first metadata block: other files, or errors	entry-block-ignored		
-DIR-013	reads the difference as unsigned: inode numbers 65536 too high; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-DIR-014	reads the difference as unsigned: inode numbers 65536 too high; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-DIR-015	keeps 12 bits of an inode's offset: other inodes for those in the block's second half	inode-offset-12		
-DIR-016	reads an entry from one metadata block only: the listing breaks off at the block's end	entry-in-one-block		
-DIR-017	reads the first header's entries only: names are missing	one-header		
 DIR-018	knows folders, files and links in a listing: it breaks off at the first device	file-and-folder-types		
-DIR-019	knows the basic types only: the objects behind the entries fail	extended-refused		
-DIR-020	lists an entry of a type that does not exist	any-type		
 DIR-021	takes type 0 for damage: the listing breaks off there	type-zero-refused		
-DIR-022	takes the count field for the number of entries: the last name of each folder is missing	count-as-is		
-DIR-023	reads the first header's entries only: names are missing	one-header		
-DIR-024	reads on behind the file_size: shows the names of a header that the folder does not have; no reader is named: a folder ends at its file_size everywhere, and here too; a reader that goes on behind it reads no ordinary folder			implausible reader
-DIR-025	stops at file_size inside the header's entries, and says nothing of the count that is wrong; no reader is named: Linux shows the same to a user: the names are the same, and Linux only logs the count			right data
-DIR-026	reads a header from an empty folder too: an error, or names that are not there	header-at-least		
-DIR-027	gives a file one link, though two names lead to it	nlink-fixed,extended-refused		
-DIR-028	reads from the start of the metadata block: another folder's entries at each depth	dir-offset-ignored		
 DIR-029	reads an entry from one metadata block only, or stays in a block that is used up: the listing breaks off at the block's end	entry-in-one-block,no-crossing,stays-at-end		
 DIR-030	takes every block of the listings for stored: the names are lost	dir-always-raw		
-DIR-031	knows the basic types only: the large folder fails, the small one reads	extended-refused		
-DIR-032	knows the basic types only: the folder of 257 names fails	extended-refused		
-DIR-033	knows the basic types only: the longer folder fails	extended-refused		
-DIR-034	gives all entries the header's inode number; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
 DIR-035	reads from the first metadata block of the table: another folder's entries	dir-start-ignored		
-DIR-036	reads a header from an empty folder too: another folder's names, or an error	header-at-least		
-DIR-037	takes the count field 0 for no entries: the root is empty	count-as-is		
-DIR-038	reads the first header's entries only: names are missing	one-header		
-DIR-039	gives the entries the header's number and those behind it, in order: each number is wrong; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-DIR-040	walks into the folder above for ever; no reader is named: the walk is the user's; one folder read once is the same in every reader			plain form
-DIR-041	reads the first metadata block, or its start, in place of the one that is not there: another folder's entries	dir-offset-ignored		
-DIR-042	gives the names it could read and reports nothing; no reader is named: Linux shows the same to a user: the names are the same, and Linux only logs the end			right data
-DIR-043	gives every folder two links, whatever is stored	nlink-fixed		
 DIR-044	takes the entry's word for the object: a folder is shown as a file, or fails	type-from-entry		
 DIR-045	takes the inode's number from its entry, which is 0 or gone past 32 bits	number-from-entry		
-DIR-046	reads the first header's entries only: 256 names of 1024	one-header		
 DIR-047	takes the count 0xFFFFFFFF for damage: the folder's file is missing	wrap-refused		
 DIR-048	does not walk an inode it has walked, as a guard against a tree that goes round: one of the two folders is empty	folder-once		
 DIR-049	takes a file_size below 3 for damage: the folder fails	small-folder-size		
-DIR-050	checks the parent against the inode count and refuses the folder; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-DIRIDX-001	starts at the index entry above the wanted name, or leaves the listing's own place out: names are not found	index-too-far,index-offset-ignored		
-DIRIDX-002	a long listing whose folder has no index; no reader is named: one that insists on an index is not plausible, and every other goes through the listing			implausible reader
-DIRIDX-003	starts at the index entry above the wanted name: names below it are not found	index-too-far		
-DIRIDX-004	starts at the index entry above the wanted name: names below it are not found	index-too-far		
-DIRIDX-005	looks for the index entry's header in the listing's first block: names of later blocks are not found	index-block-ignored		
-DIRIDX-006	takes the size field of a name in the index for its length: reads the index out of step, and lookups fail; where the last entry has the name of 256 bytes, nobody goes wrong in the index alone	index-name-size-as-is		
+DIRIDX-006	takes the size field of a name in the index for its length: reads the index out of step, and lookups fail	index-name-size-as-is		
 DIRIDX-007	reads an inode from one metadata block only: the index is not read to its end	no-crossing		
 DIRIDX-008	starts at the index entry above the wanted name: names below it are not found	index-too-far		
-DIRIDX-009	starts at the index entry above the wanted name: names below it are not found	index-too-far		
-DIRIDX-010	starts at the index entry above the wanted name: names below it are not found	index-too-far		
 DIRIDX-011	leaves the listing's own offset out: starts in the middle of an entry, and lookups fail	index-offset-ignored		
-DIRIDX-012	an extended folder whose index has no entries; no reader is named: one that insists on an index is not plausible, and every other goes through the listing			implausible reader
-DIRIDX-013	takes an index that breaks off for an error: each lookup fails	index-strict		
-DIRIDX-014	no reader is named: Linux goes by the broken index and does not find some names; who reads the listing without the index finds them all, which is the right data			right data
 DIRIDX-015	takes the index entry's size for an error of the folder: each lookup fails	index-strict		
-DIRIDX-016	no reader is named: Linux goes by the broken index and does not find some names; who reads the listing without the index finds them all, which is the right data			right data
-DIRIDX-017	starts at the index entry above the wanted name: names below it are not found	index-too-far		
 DUP-001	looks for each file's blocks behind those of the file before: the second copy reads other bytes	start-ignored		
-DUP-002	looks for each tail behind the tail before: the second copy reads other bytes	tails-in-order		
-DUP-003	looks for each file's blocks behind those of the file before: other bytes	start-ignored		
-DUP-004	takes one block size for all volumes: the file reads short or fails	block-128k		
-DUP-005	looks for each file's blocks behind those of the file before: the second copy reads other bytes	start-ignored		
-DUP-006	looks for each file's blocks behind those of the file before: the later copies read other bytes	start-ignored		
-DUP-007	knows the basic types only: one of the two files fails	extended-refused,start-ignored		
-DUP-008	gives a hole a place among the stored blocks: the data behind it is wrong	hole-takes-room,start-ignored		
-DUP-009	looks for each file's blocks behind those of the file before: other bytes	start-ignored		
-DUP-010	goes by the superblock's flag, which says compressed: the raw copy fails	data-raw-by-flag		
-DUP-011	reads a word for the tail of an empty file: bytes of the next inode	one-word-more		
-DUP-012	looks for each file's blocks behind those of the file before: the second copy reads other bytes	start-ignored		
-DUP-013	looks for each file's blocks behind those of the file before: the second file's block is wrong	start-ignored		
-DUP-014	takes a block of no bytes for an error: both files fail	hole-refused		
-DUP-015	decompresses a block that is stored as it is: the read fails	data-never-raw		
-DUP-016	looks for each file's blocks behind those of the file before: the second copy reads other bytes	start-ignored		
-DUP-017	decompresses a block that is stored as it is: the read fails	data-never-raw		
-DUP-018	looks for each file's blocks behind those of the file before: other bytes	start-ignored		
-DUP-019	looks for each tail behind the tail before: other bytes	tails-in-order		
-DUP-020	looks for each file's blocks behind those of the file before: other bytes	start-ignored		
-DUP-021	gives a hole a place among the stored blocks: the data behind it is wrong	hole-takes-room,start-ignored		
-DUP-022	looks for each file's blocks behind those of the file before: other bytes	tail-dropped		
-EXPORT-001	counts the entries from 0: each handle opens the next inode	export-from-zero		
-EXPORT-002	wants an export table: refuses the volume	export-wanted		
-EXPORT-003	counts the entries from 0: the only handle fails	export-from-zero		
-EXPORT-004	counts the entries from 0: each handle opens the next inode	export-from-zero		
-EXPORT-005	looks for all entries in the first metadata block: handle 1025 fails	export-one-block		
-EXPORT-006	looks for all entries in the first metadata block: handles from 1025 on fail	export-one-block		
-EXPORT-007	counts the entries from 0: each handle opens the next inode	export-from-zero		
-EXPORT-008	looks for the inode of an entry in the table's first metadata block: other objects	export-block-ignored		
-EXPORT-009	takes every block of the table for compressed or for stored: the handles open nothing or other files	export-always-raw,export-never-raw		
-EXPORT-010	wants the id table to end the volume, attributes or not: refuses it	tables-to-end		
-EXPORT-011	counts the entries from 0: each handle opens the next inode	export-from-zero		
-EXPORT-012	counts the entries from 0: each handle opens the next inode	export-from-zero		
-EXPORT-013	goes by the flag: looks for a table that is not there and refuses the volume	export-by-flag		
-EXPORT-014	goes by the flag: gives no handles though the table is there	export-by-flag		
-EXPORT-015	counts the entries from 0: each handle opens the next inode	export-from-zero		
-EXPORT-016	a file with two names and one entry in the table; no reader is named: the entry leads to the inode, whichever name one came by			right data
-EXPORT-017	takes the number of the handle for the inode's: does not see that the entry leads to another inode	export-asked		
-EXPORT-018	holds the inode's number against the count: the file fails	number-bound		
+DUP-016	reads a table at start -1, or uses the fragment offset although there is no fragment, and refuses the volume or the files	fragment-none-used		
 FILE-001	reads a word for the tail of an empty file: bytes of the next inode	one-word-more		
-FILE-002	does not read the tail: a 0 byte, or an empty file	tail-dropped		
 FILE-003	takes 64 KiB for the block size: finds two blocks where there is one, and the read fails	block-64k,one-word-more		
-FILE-004	does not read the tail: the last byte is 0	tail-dropped		
-FILE-005	does not read the tail: the file is zeros	tail-dropped		
-FILE-006	reads a word for a tail there is not: bytes of the next inode	one-word-more		
 FILE-007	expects each tail in a fragment: the end of the file is missing	tail-block-lost		
 FILE-008	takes the size for a signed number: the file fails	file-size-signed		
 FILE-009	keeps 32 bits of the size: the file is empty	file-size-32		
-FILE-010	knows the basic types only: the file fails	extended-refused		
-FILE-011	keeps 32 bits of the size: the file is short by 4 GiB	file-size-32		
 FILE-012	keeps 32 bits of the place: another file's data	start-32		
 FILE-013	takes the place for a signed number: the file fails	start-signed		
-FILE-014	gives a file one link, whatever is stored	nlink-fixed,extended-refused		
-FILE-015	takes 0xFFFFFFFF for an index: the file fails	xattr-none-is-index		
-FILE-016	does not read the tail: the file ends in zeros	tail-dropped		
-FILE-017	takes the fragment block's first bytes: another file's tail	tail-at-zero		
-FILE-018	takes the fragment block's first bytes: another file's tail	tail-at-zero		
-FILE-019	does not read the tail: the file ends in zeros	tail-dropped		
-FILE-020	decompresses a block that is stored as it is: the read fails	data-never-raw		
-FILE-021	expects each tail in a fragment: the end of the file is missing	tail-block-lost		
 FILE-022	keeps 20 bits of the stored size: 0 for 1 MiB, and the read fails	size-20-bits		
-FILE-023	takes no block for compressed: gives the stored bytes, one too few	data-always-raw		
 FILE-024	goes by the superblock's flag: the raw blocks among the compressed ones fail	data-raw-by-flag		
 FILE-025	takes 128 KiB for the block size: the file fails	block-128k		
-FILE-026	takes 64 KiB for the block size: the file fails	block-64k		
-FILE-027	takes 128 KiB for the block size: the file fails	block-128k		
-FILE-028	takes 128 KiB for the block size: the file fails	block-128k		
-FILE-029	does not read the tail: the file is zeros	tail-dropped		
-FILE-030	keeps 32 bits of the size: the file is short by 4 GiB	file-size-32		
-FILE-031	knows the basic types only: the file fails	extended-refused		
-FILE-032	keeps 32 bits of the place: another file's data	start-32		
-FILE-033	reads a structure from one metadata block only: the block list breaks off	no-crossing		
-FILE-034	does not read the tail: the file ends in zeros	tail-dropped		
-FILE-035	takes 128 KiB for the block size: the file fails	block-128k		
-FILE-036	does not read the tail: the file ends in zeros	tail-dropped		
-FILE-037	gives a file one link, though two names lead to it	nlink-fixed		
-FILE-038	takes an offset without a fragment for damage: the file fails	offset-without-fragment		
-FILE-039	does not read the tail: the file is zeros	tail-dropped		
 FILE-040	reads a structure from one metadata block only: the block list breaks off	no-crossing		
-FILE-041	reads a structure from one metadata block only: the block list breaks off	no-crossing		
 FILE-042	refuses a compressed block that is no smaller than what it holds: the file fails	expanded-refused		
-FILE-043	takes no block for compressed: gives the stored bytes, or fails	data-always-raw		
-FILE-044	looks for each file's blocks behind those of the file before: reads the padding between them	start-ignored		
-FILE-045	takes a last block that is too long for damage: the file fails	longer-refused		
 FILE-046	adds up the places of the blocks in 32 bits: from the second block on other bytes	places-32		
-FRAG-001	reads a fragment table all the same: refuses the volume, or takes other bytes for it	tail-block-lost		
-FRAG-002	reads a fragment table though the count is 0: refuses the volume	fragment-table-wanted		
-FRAG-003	does not read the tail: the file is zeros	tail-dropped		
 FRAG-004	goes by nothing but the block's own bytes: gives stored bytes, or fails	data-always-raw		
 FRAG-005	decompresses a fragment block that is stored as it is: the read fails	data-never-raw		
 FRAG-006	does not read the tail: the files are zeros	tail-dropped		
 FRAG-007	looks for all entries in the first metadata block: the files of fragment 512 fail	fragments-one-block		
-FRAG-008	looks for all entries in the first metadata block: the files from fragment 512 on fail	fragments-one-block		
 FRAG-009	takes the unused word for damage: the files of that fragment fail	fragment-unused-checked		
-FRAG-010	takes every block of the fragment table for compressed: no tail can be read	fragment-never-raw		
-FRAG-011	does not read the tail: the file ends in zeros	tail-dropped		
 FRAG-012	takes the fragment block's first bytes: another file's tail	tail-at-zero		
 FRAG-013	takes the fragment block's first bytes: another file's tail	tail-at-zero		
-FRAG-014	expects a word for a tail that is not there: the inode behind this one is read from the wrong place	one-word-more		
-FRAG-015	looks for each tail behind the tail before: the second file ends in other bytes	tails-in-order		
-FRAG-016	takes 128 KiB for the block size: the files fail	block-128k		
-FRAG-017	does not read the tail: the file ends in zeros	tail-dropped		
-FRAG-018	takes 0xFFFFFFFF for an attribute index: the file fails	xattr-none-is-index		
-FRAG-019	makes of the flag that files share nothing, or everything: reads the wrong copy; no reader is named: the flag says how the writer worked and changes nothing that is stored			right data
-FRAG-020	looks for all entries in the first metadata block: the files from fragment 512 on fail	fragments-one-block		
-FRAG-021	looks for all entries in the first metadata block: the files of fragment 512 fail	fragments-one-block,tail-dropped		
-FRAG-022	takes the fragment block's first bytes: another file's tail	tail-at-zero		
-FRAG-023	does not read the tail: the file is zeros	tail-dropped		
 FRAG-024	does not read the tail: zeros in its place	tail-dropped		
-FRAG-025	knows the basic types only: the file fails	extended-refused		
-FRAG-026	takes the fragment block's first bytes: another file's tail	tail-at-zero		
-FRAG-027	looks for each file's blocks behind those of the file before: reads a fragment block for data	start-ignored,tail-dropped		
 FRAG-028	keeps 32 bits of the fragment block's place: other bytes	fragment-32		
-FRAG-029	does not read the tail: the file is zeros	tail-dropped		
-FRAG-030	takes a block of no bytes for an error: the file's end cannot be read	hole-refused		
-FRAG-031	does not read the tail: the file ends in zeros	tail-dropped		
 FRAG-032	takes a block of no bytes for an error: the file fails	hole-refused		
-FRAG-033	takes no block for compressed: the tail is stored bytes, or fails	data-always-raw		
-FRAG-034	takes no block for compressed: the tail is stored bytes, or fails	data-always-raw		
-FRAG-035	takes no block for compressed: the tail is stored bytes, or fails	data-always-raw		
-FRAG-036	takes no block for compressed: the tail is stored bytes, or fails	data-always-raw		
-FRAG-037	takes no block for compressed: the tail is stored bytes, or fails	data-always-raw		
-FRAG-038	takes a fragment block of no bytes for zeros where Linux gives an error; no reader is named: there is no data that a wrong one could give			Linux refuses
-FRAG-039	takes a block of no bytes for an error: the file's end cannot be read	hole-refused		
-FRAG-040	expects every tail in one place, all in fragments or all in blocks: one of the two files is wrong	tail-dropped,tail-block-lost		
-FRAG-041	wants the fragment blocks in the order of their entries: refuses the volume	fragments-ascend		
 FRAG-042	expects each tail in a fragment, as the flag says: the end of the file is missing	tail-block-lost		
 FRAG-043	a file of zeros whose fragment block was left out: Linux gives an error; no reader is named			Linux refuses
-ID-001	counts the ids from 1: the root fails, and the mount with it; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-ID-002	takes the index for the id: owner 1 or 2 for 1000 or 2000	ids-direct		
 ID-003	takes the index for the id: small numbers for all owners	ids-direct		
 ID-004	looks for all ids in the first metadata block: the owner of index 2048 fails	ids-one-block		
 ID-005	takes the count for a signed number: refuses the volume	counts-signed		
-ID-006	takes every block of the id table for stored: other owners	id-always-raw		
-ID-007	goes by the flag for the inode table: the owners fail	meta-raw-by-flag		
-ID-008	takes the index for the id: wrong owners; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-ID-009	looks for all ids in the first metadata block: owners from index 2048 on fail	ids-one-block		
-ID-010	takes an id for a signed number: the file of 4294967295 fails	ids-signed		
-ID-011	counts the ids from 1: the root fails, and the mount with it; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
 ID-012	takes the owner's id for the group's too	gid-is-uid,ids-direct		
-ID-013	takes the index for the id: small numbers for all owners	ids-direct		
-ID-014	takes the index for the id: a small number for the root's owner	ids-direct		
-ID-015	wants the id table to end the volume: refuses it	tables-to-end		
-ID-016	looks for all ids in the first metadata block: owners from index 2048 on fail	ids-one-block		
 ID-017	takes every block of the id table for compressed or for stored: other owners, or an error	id-never-raw,id-always-raw		
-ID-018	takes every block of the id table for compressed: no owner can be read	id-never-raw		
-ID-019	takes the index for the id: 2 and 3 for the root's owner and group	ids-direct		
 INODE-001	reads the size where the driver knows one link: a wrong end	tail-dropped		
 INODE-002	knows the basic types only: the file fails	extended-refused		
 INODE-003	gives a file one link, though more names lead to it	nlink-fixed		
 INODE-004	gives a file one link where 0 is stored	nlink-at-least-one		
 INODE-005	gives every folder two links, whatever is stored	nlink-fixed		
-INODE-006	knows the basic types only: the folder fails	extended-refused		
-INODE-007	gives every folder two links, whatever is stored	nlink-fixed		
 INODE-008	takes the link count for a signed number: the folder fails	nlink-signed		
-INODE-009	makes the root its own parent: another number for its ..; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-INODE-010	gives all entries the header's inode number; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-INODE-011	gives all entries the header's inode number; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-INODE-012	holds the inode's number against the count: the object fails	number-bound		
 INODE-013	keeps an inode by the number that it says itself: /b is a second name of /a and gives its data, where the driver goes by the number in the entry	one-number-one-inode		
 INODE-014	holds the inode's number against the count: the object fails	number-bound		
-INODE-015	takes the inode's number from its entry	number-from-entry		
-INODE-016	takes the entry's word for the object: a file is shown as a folder, or fails	type-from-entry		
-INODE-017	knows files, folders and links only: the other nodes fail	special-refused		
-INODE-018	knows the basic types only: every node fails	extended-refused		
-INODE-019	knows the basic types only: one node of each kind fails	extended-refused		
-INODE-020	reads an inode from one metadata block only: the one over the end fails	no-crossing		
-INODE-021	reads an inode from one metadata block only: the one over the end fails	no-crossing		
-INODE-022	looks for every inode in the table's first metadata block: other objects	inode-block-ignored,inode-offset-12		
-INODE-023	gives a file one link, though more names lead to it	nlink-fixed		
-INODE-024	knows the basic types only: the linked file fails	extended-refused		
-INODE-025	gives every folder two links, whatever is stored	nlink-fixed		
-INODE-026	leaves out the target's last byte	link-ends-with-nul		
-INODE-027	wants the type bits in the mode: every inode fails; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
 INODE-028	takes mode 0 for none given: rwxr-xr-x	mode-zero-default		
 INODE-029	keeps nine bits of the mode: setuid, setgid and sticky are gone	mode-nine-bits		
 INODE-030	keeps nine bits of the mode: setuid, setgid or sticky is gone	mode-nine-bits		
-INODE-031	wants the type bits in the mode: every inode fails; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-INODE-032	wants the type bits in the mode: every inode fails; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
 INODE-033	takes the inode of the highest number for the root: another folder	root-is-last		
-INODE-034	makes the root its own parent: another number for its ..; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-INODE-035	takes the link count for a signed number: the node fails	nlink-signed		
-INODE-036	knows files, folders and links only: the other nodes fail	special-refused		
 INODE-037	reads an inode from one metadata block only: the one over the end fails	no-crossing		
-INODE-038	takes 0xFFFFFFFF for an attribute index: the file fails	xattr-none-is-index		
-INODE-039	takes the last attribute index for one too many: the node fails	xattr-last-refused		
-INODE-040	lets the mode's type bits pass: goes on where the mount must fail	mode-type-allowed		
-IPC-001	knows files, folders and links only: the fifo fails	special-refused		
-IPC-002	knows files, folders and links only: the socket fails	special-refused		
 IPC-003	gives a fifo one link, whatever is stored	nlink-fixed,special-refused		
 IPC-004	knows the basic types only: the fifo fails, or loses its attribute	extended-refused		
 IPC-005	knows the basic types only: the socket fails, or loses its attribute	extended-refused		
-IPC-006	takes the kind of node from the mode, which holds permissions only: the node fails; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-IPC-007	gives a node one link where 0 is stored	nlink-at-least-one		
-META-001	takes every metadata block for raw: refuses the volume	meta-always-raw		
 META-002	takes every metadata block for compressed: refuses the volume, or the objects in the raw block fail	meta-never-raw		
 META-003	takes a stored size of 8192 for too much: what lies in the block fails	meta-below-8192		
 META-004	takes a block of one byte for damage: what lies in it fails	meta-above-one		
-META-005	takes every metadata block for compressed: refuses the volume	meta-never-raw		
-META-006	goes by the flag, which says compressed: what lies in the raw blocks fails	meta-raw-by-flag		
-META-007	decompresses blocks that are stored as they are: the reads fail	data-never-raw		
-META-008	takes every metadata block for compressed: refuses the volume	meta-never-raw,data-never-raw		
-META-009	reads a structure from one metadata block only: the one over the end fails	no-crossing		
-META-010	reads a block's two header bytes from one disk block only: what lies in it fails	header-in-one-block		
-META-011	goes by the superblock's flag, or takes all blocks alike: the reads fail	data-raw-by-flag,data-always-raw		
-META-012	keeps 20 bits of the stored size: 1 MiB is 0, a hole	size-20-bits		
-META-013	takes 8192 bytes for one too many: the full block fails	meta-below-8192		
-META-014	stays in the metadata block that is read to its end: the next structure is not found; no reader is named: a reader that does not go to the next block fails on every larger volume			plain form
 META-015	keeps 12 bits of an offset: other inodes	inode-offset-12,no-crossing		
-META-016	takes every metadata block for compressed: refuses the volume	meta-never-raw		
-META-017	takes one flag for both tables: one of them fails	meta-raw-by-flag		
-META-018	looks for all entries in the first metadata block: the later ones fail	export-one-block,fragments-one-block		
-META-019	looks for the table's next block right behind the one before: reads the gap	fragments-in-a-row		
-META-020	looks for every inode in the table's first metadata block: other objects	inode-block-ignored		
-META-021	numbers the compressors without a gap for lzma: the mount fails	other-ids		
-META-022	expects data or a table right behind the superblock: refuses the options block	options-refused		
-META-023	takes the sentinel for a place: refuses the volume	xattr-table-always,export-wanted,fragment-table-wanted		
-META-024	looks for every inode in the table's first metadata block: another root, or none	inode-block-ignored		
 META-025	looks for every value out of line in the first metadata block: other bytes	xattr-value-block-ignored		
-META-026	takes the next metadata block to be 8194 bytes on: the inode over the end fails; no reader is named: each inode is found by its reference, so the lengths of the blocks before it do not count			right data
 META-027	goes by the flag, which says raw: gives stored bytes, or fails	data-raw-by-flag		
 META-028	refuses a compressed block that is no smaller than what it holds: what lies in it fails	expanded-refused		
 NAME-001	takes the size field for the length: an empty name for one of 1 byte	name-size-as-is		
-NAME-002	takes the size field for the length: names without their last byte	name-size-as-is		
 NAME-003	takes the size for a signed byte: the listing breaks off at the name	name-127		
 NAME-004	takes 255 bytes for the most: the listing breaks off at the name	name-255		
 NAME-005	orders names by signed bytes: a lookup ends before it gets to them	signed-bytes		
 NAME-006	leaves the stored . and .. out of the listing	dots-left-out		
 NAME-007	ends the name at its 0 byte: another name	name-to-nul		
 NAME-008	compares the first bytes of a name only: one file for two names	eight-bytes		
-NAME-009	orders names by signed bytes: a lookup ends before it gets to them	signed-bytes		
 NAME-010	gives the last of two entries of one name, where the driver gives the first	last-match		
-NAME-011	takes the size for a signed byte: the listing breaks off at a long name	name-127		
-NAME-012	stays in the metadata block that is read to its end: the next entry is not found; no reader is named: a reader that does not go to the next block fails on every larger volume			plain form
 NAME-013	takes upper and lower case for alike: one file for two names	case-blind		
-NAME-014	takes the size field for the length: names without their last byte	name-size-as-is		
-NAME-015	takes 255 bytes for the most: the folder is empty	name-255		
 NAME-016	lets a name have any length: shows one that no path can hold	any-name-length		
 NAME-017	takes the backslash for a separator: gives the data of the file in the folder	backslash-splits		
 NAME-018	leaves out every name that begins with a dot	dot-names-left-out		
 NAME-019	trims names: the line feed is lost, and the file does not open	names-trimmed		
-OWNER-001	counts the ids from 1: the root fails, and the mount with it; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-OWNER-002	takes the index for the id: owner 0 for 1000	ids-direct		
-OWNER-003	takes the owner's id for the group's too	gid-is-uid		
-OWNER-004	keeps 16 bits of an id: 4464 for 70000	ids-16		
-OWNER-005	looks for all ids in the first metadata block: the owner of index 2048 fails	ids-one-block		
 OWNER-006	65536 ids, whose count is 0 in the superblock: Linux refuses; no reader is named			Linux refuses
-OWNER-007	counts the ids from 1: the root fails, and the mount with it; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-OWNER-008	takes the index for the id: small numbers for all owners	ids-direct		
+OWNER-008	reads the owner of files and folders only, or at another place for the other inode types, and shows 0 or a wrong owner for symlinks, devices, pipes and sockets	owner-files-folders		
 OWNER-009	keeps 16 bits of an id, or takes it for signed: another owner	ids-16,ids-signed		
-OWNER-010	takes the index for the id: small numbers for all owners	ids-direct		
-OWNER-011	takes the index for the id: small numbers for all owners	ids-direct		
-OWNER-012	takes the index for the id: 1 and 2 for owner and group	ids-direct		
-SB-001	takes the magic for a big-endian word: refuses the volume; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-SB-002	reads s_minor before s_major: version 0.4, and refuses the volume; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-SB-003	takes 64 KiB for the block size: the files fail	block-64k		
-SB-004	takes 128 KiB for the block size: the files fail	block-128k		
 SB-005	takes 128 KiB for the block size: the files fail	block-128k		
-SB-006	takes 128 KiB for the block size: the files fail	block-128k		
-SB-007	takes every metadata block for compressed: refuses the volume	meta-never-raw		
-SB-008	decompresses blocks that are stored as they are: the reads fail	data-never-raw		
-SB-009	decompresses a fragment block that is stored as it is: the reads fail	data-never-raw		
-SB-010	expects each tail in a fragment: the end of the file is missing	tail-block-lost		
-SB-011	looks for each file's blocks behind those of the file before: the copies read other bytes; no reader is named: the flag says how the writer worked and changes nothing that is stored			right data
-SB-012	counts the entries from 0: each handle opens the next inode	export-from-zero		
-SB-013	goes by the flag for the inode table: the attributes fail	meta-raw-by-flag		
-SB-014	takes the sentinel for a place: refuses the volume	xattr-table-always		
-SB-015	expects data or a table right behind the superblock: refuses the options block	options-refused		
-SB-016	goes by the flag for the inode table: the owners fail	meta-raw-by-flag		
-SB-017	takes a flag that is not used for damage: refuses the volume	flags-known		
 SB-018	takes a flag that is not defined for damage: refuses the volume	flags-known		
-SB-019	takes flags of 0 for a volume without tables: the ends of the files, which are in fragments, are lost	tail-dropped		
 SB-020	goes by the flags: the tails or the handles are missing, or refuses the volume	fragments-by-flag,export-by-flag		
 SB-021	reads a header from an empty root too: an error for a volume that holds nothing	header-at-least		
-SB-022	looks for every inode in the table's first metadata block: other objects	inode-block-ignored		
 SB-023	takes the count for a signed number: refuses the volume	counts-signed		
-SB-024	takes time 0 for none given; no reader is named: Linux shows the volume's time nowhere			not visible
-SB-025	takes the time for a signed number: 1969 for 2106; no reader is named: Linux shows the volume's time nowhere			not visible
 SB-026	wants the disk to be longer than bytes_used, or reads it by pages of 4096 bytes: refuses the volume	used-below-size,whole-pages		
-SB-027	wants the disk to end at bytes_used: refuses the volume	no-padding		
-SB-028	takes the inode of the highest number, or the last of the table, for the root: another folder; no reader is named: the root is the only inode, so every way to find it is right			plain form
 SB-029	looks for the root in the table's first metadata block: another object, or none	root-in-first-block		
-SB-030	wants the id table to end the volume: refuses it	tables-to-end		
-SB-031	reads options at byte 96 all the same: takes the inode table for them and refuses; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-SB-032	expects data or a table right behind the superblock: refuses the options block	options-refused		
-SB-033	takes the sentinel for a place: refuses the volume	fragment-table-wanted		
-SB-034	takes the sentinel for a place: refuses the volume	xattr-table-always		
-SB-035	wants the id table to end the volume: refuses it	tables-to-end		
-SB-036	does not read the tails: the files end in zeros	tail-dropped		
-SB-037	wants an export table: refuses the volume	export-wanted		
-SB-038	wants an export table: refuses the volume	export-wanted		
 SB-039	wants the disk to end at bytes_used: refuses the volume	no-padding		
-SB-040	a streamed image, whose superblock lies behind the tables: Linux refuses; no reader is named			Linux refuses
-SB-041	goes by the flags: the attributes are missing; where bit 8 is set alone and there is no table, nobody goes wrong	xattrs-by-flag		
-SB-042	counts the entries from 0: each handle opens the next inode	export-from-zero,export-one-block		
 SB-043	takes the count for 16 bits, or the root's block for 0: refuses the volume	inode-block-ignored,inodes-16		
-SB-044	wants the id table to end the volume: refuses it	tables-to-end		
-SB-045	makes the root its own parent: another number for its ..; no reader is named: only the number that readdir gives beside a name changes, which stat does not repeat			not visible
-SB-046	keeps 32 bits of bytes_used: every table lies behind it, and the mount fails	used-32		
-SB-047	counts the ids from 1: wrong owners, or the mount fails; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
-SB-048	wants the id table to end the volume: refuses it	tables-to-end		
-SB-049	knows some of the compressors by another number: the mount fails	raw-deflate,other-ids		
-SB-050	takes the count for a signed number: refuses the volume	counts-signed		
-SB-051	takes the time for a signed number: 1969 for 2106; no reader is named: Linux shows the volume's time nowhere			not visible
-SB-052	takes the bytes at 96 for data, as the flag says, and looks for each table behind them; no reader is named: the data is found by its own positions, whatever lies at 96			right data
-SB-053	takes the sentinel for a place: refuses the volume	export-from-zero		
-SB-054	wants the id table to end the volume: refuses it	tables-to-end		
 SB-055	wants the next table right behind the fragment table: refuses the volume	no-gap		
-SB-056	wants the id table to end the volume: refuses it	tables-to-end		
-SB-057	takes 0 for the only minor version: refuses a volume that the driver takes	minor-zero		
 SB-058	counts all bits of the root's reference: refuses the volume	root-high-bits		
-SB-059	a streamed image, whose superblock lies behind the tables: Linux refuses; no reader is named			Linux refuses
-SB-060	looks for the superblock at byte 0 of the disk: refuses the volume	starts-at-zero		
-SB-061	takes the empty superblock for an empty volume: goes on where the mount must fail; no reader is named: there is no superblock of the volume to find			Linux refuses
-SPARSE-001	knows the basic types only: the file fails	extended-refused		
-SPARSE-002	leaves the sparse bytes out of the size: the file is short	sparse-taken		
-SPARSE-003	counts the holes in st_blocks	sparse-ignored		
 SPARSE-004	leaves the sparse bytes out of the size: the file is empty	sparse-taken		
-SPARSE-005	knows holes in extended files only: the file fails	hole-in-basic-refused		
 SPARSE-006	takes a block of no bytes for an error: the file fails	hole-refused		
-SPARSE-007	gives a hole a place among the stored blocks: the data behind it is wrong	hole-takes-room		
-SPARSE-008	takes a block of no bytes for an error: the file fails	hole-refused		
 SPARSE-009	gives a hole a place among the stored blocks: the data behind it is wrong	hole-takes-room		
 SPARSE-010	takes a block of no bytes for an error: the file's end cannot be read	hole-refused		
-SPARSE-011	reads a structure from one metadata block only: the block list breaks off	no-crossing		
 SPARSE-012	keeps 32 bits of the size: the file is short by 4 GiB	file-size-32		
-SPARSE-013	takes the fragment block for one that is stored as it is: other bytes than zeros	data-always-raw		
-SPARSE-014	takes the block for one that is stored as it is: other bytes than zeros	data-always-raw		
-SPARSE-015	takes a block of no bytes for an error: the file fails	hole-refused		
-SPARSE-016	takes a block of no bytes for an error: the file fails	hole-refused		
-SPARSE-017	expects each tail in a fragment: the end of the file is missing	tail-block-lost		
-SPARSE-018	leaves the sparse bytes out of the size: the file is short	sparse-taken		
-SPARSE-019	keeps 32 bits of the size: the file is short by 4 GiB	file-size-32		
-SPARSE-020	gives a hole a place among the stored blocks: the data behind it is wrong	hole-takes-room		
-SPARSE-021	takes no block for compressed, or all: a part of the file is wrong	data-always-raw,hole-takes-room		
-SPARSE-022	knows holes in extended files only: the file fails	hole-in-basic-refused		
-SPARSE-023	takes sparse 0 for no holes: the file fails	sparse-wanted		
-SPARSE-024	does not read the tail: nothing of the file's data is left	tail-dropped		
-SPARSE-025	expects each tail in a fragment: the file has no block at all	hole-refused		
-SYMLINK-001	leaves out the target's last byte	link-ends-with-nul		
 SYMLINK-002	leaves out the target's last byte	link-ends-with-nul		
-SYMLINK-003	leaves out the target's last byte: an empty target	link-ends-with-nul		
 SYMLINK-004	takes an empty target for damage: the link fails	empty-link-refused		
-SYMLINK-005	takes 1024 bytes for the most: the link fails	link-1024		
 SYMLINK-006	takes 4095 bytes for the most: the link fails	link-below-page		
 SYMLINK-007	leaves out the target's last byte	link-ends-with-nul		
 SYMLINK-008	leaves out the target's last byte: no valid UTF-8	link-ends-with-nul		
 SYMLINK-009	gives a link one name, whatever is stored	nlink-fixed		
 SYMLINK-010	gives an extended link no attributes: the word behind the target is not read	no-xattrs-behind-target		
-SYMLINK-011	reads the word behind the target from one metadata block only: the link fails	no-crossing		
 SYMLINK-012	reads a target from one metadata block only: the link fails	no-crossing		
-SYMLINK-013	leaves out the last byte of what symlink_size says	link-ends-with-nul		
 SYMLINK-014	gives a link one name where 0 is stored	nlink-at-least-one		
-SYMLINK-015	leaves out the target's last byte	link-ends-with-nul		
 SYMLINK-016	gives the bytes behind the 0 byte too, which the driver does not	link-whole		
-SYMLINK-017	a target longer than a memory page of the host: Linux gives an error; no reader is named	link-any-length		
 SYMLINK-018	a target longer than a memory page of the host: Linux gives an error; no reader is named	link-any-length		
 SYMLINK-019	decodes the target as UTF-8: other bytes	target-as-utf-8		
 TIME-001	takes time 0 for none given	zero-time-unset		
 TIME-002	gives each object the volume's time	time-of-volume		
-TIME-003	gives each object the volume's time	time-of-volume		
-TIME-004	takes the time for a signed number: 1901 for 2038	signed-time		
 TIME-005	takes the time for a signed number: 1969 for 2106	signed-time		
-TIME-006	gives each object the volume's time	time-of-volume		
-TIME-007	gives each object the volume's time	time-of-volume		
-TIME-008	gives each object the volume's time	time-of-volume		
-TIME-009	gives each object the volume's time	time-of-volume		
-TIME-010	gives each object the volume's time	time-of-volume		
-TIME-011	gives each object the volume's time; no reader is named: the volume's own time is 1 too			plain form
-XATTR-001	takes the name to be stored whole: loses the prefix	xattr-no-prefix		
-XATTR-002	takes every attribute for a user one	xattr-all-user		
-XATTR-003	takes every attribute for a user one	xattr-all-user		
 XATTR-004	takes an unknown prefix for an error, or for the end of the list: the file's other attributes are lost too	xattr-unknown-error,xattr-unknown-ends		
 XATTR-005	takes an unknown prefix for an error: the file's other attributes are lost too	xattr-unknown-error		
 XATTR-006	looks at the prefix alone: lists an attribute that the driver leaves out	xattr-type-masked		
-XATTR-007	takes every attribute for a user one	xattr-all-user		
-XATTR-008	no reader is named, and one that refuses it or leaves it out does what Linux does			right data
 XATTR-009	takes the name's size for a signed byte: the list fails	xattr-name-127		
-XATTR-010	no reader is named, and one that refuses it or leaves it out does what Linux does			right data
 XATTR-011	leaves out an attribute without a value	xattr-empty-dropped		
-XATTR-012	takes the name to be stored whole: loses the prefix	xattr-no-prefix		
-XATTR-013	takes the name to be stored whole: loses the prefix	xattr-no-prefix		
-XATTR-014	takes the reference for the value: 8 bytes for 129	xattr-ool-ignored		
-XATTR-015	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
-XATTR-016	looks for every value out of line in the first metadata block: other bytes	xattr-value-block-ignored		
-XATTR-017	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
-XATTR-018	reads a value from one metadata block only: it fails	no-crossing		
 XATTR-019	keeps 16 bits of the value's size: an empty value	xattr-value-16		
 XATTR-020	ends the value at its first 0 byte	xattr-value-text		
 XATTR-021	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
-XATTR-022	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
-XATTR-023	takes the name to be stored whole: loses the prefix	xattr-no-prefix		
-XATTR-024	counts the lists from 1: the file fails	xattr-ids-from-one		
 XATTR-025	takes the last index for one too many: the last file fails	xattr-last-refused		
 XATTR-026	looks for all lists in the first metadata block of the table: the last file fails	xattr-ids-one-block		
-XATTR-027	looks for all lists in the first metadata block of the table: the files from index 512 on fail	xattr-ids-one-block		
-XATTR-028	counts the lists from 1: the file fails	xattr-ids-from-one		
 XATTR-029	looks for every list in the first metadata block: another file's attributes	xattr-block-ignored		
-XATTR-030	leaves the attributes out of st_blocks	blocks-without-xattrs		
 XATTR-031	takes an empty list for damage: the file fails	xattr-count-wanted		
-XATTR-032	counts the lists from 1: the files fail	xattr-ids-from-one		
 XATTR-033	takes the unused word for damage: refuses the volume	xattr-unused-checked		
-XATTR-034	wants the id table to end the volume: refuses it	tables-to-end		
 XATTR-035	takes every block of the attributes for stored: other bytes, or an error	xattr-always-raw		
 XATTR-036	goes by the flag for the inode table: the attributes fail	xattr-raw-by-inodes		
-XATTR-037	goes by the flag for the inode table: some of the attributes fail	xattr-raw-by-inodes		
-XATTR-038	takes the clear flag for a table; no reader is named: mksquashfs leaves it clear on every volume without attributes, so nobody can			plain form
-XATTR-039	gives no attributes	xattr-none		
 XATTR-040	goes by the flag: gives no attributes	xattrs-by-flag		
-XATTR-041	wants the id table to end the volume: refuses it	tables-to-end		
-XATTR-042	counts the lists from 1: the folder fails	xattr-ids-from-one		
-XATTR-043	takes the last index for one too many: the folder fails	xattr-last-refused		
-XATTR-044	takes 0xFFFFFFFF for an index: the folder fails	xattr-none-is-index		
-XATTR-045	counts the lists from 1: the file fails	xattr-ids-from-one		
-XATTR-046	takes the last index for one too many: the file fails	xattr-last-refused		
-XATTR-047	takes 0xFFFFFFFF for an index: the file fails	xattr-none-is-index		
-XATTR-048	takes the last index for one too many: the link fails	xattr-last-refused		
-XATTR-049	takes 0xFFFFFFFF for an index: the link fails	xattr-none-is-index		
-XATTR-050	counts the lists from 1: the device fails	xattr-ids-from-one		
-XATTR-051	takes the last index for one too many: the device fails	xattr-last-refused		
-XATTR-052	takes 0xFFFFFFFF for an index: the device fails	xattr-none-is-index		
-XATTR-053	counts the lists from 1: the node fails	xattr-ids-from-one		
-XATTR-054	takes the last index for one too many: the node fails	xattr-last-refused		
-XATTR-055	takes 0xFFFFFFFF for an index: the node fails	xattr-none-is-index		
-XATTR-056	takes 0xFFFFFFFF for an index: the files without attributes fail	xattr-none-is-index		
-XATTR-057	gives no attributes to any object, or those of a neighbour to a basic one; no reader is named: every volume has it, so a reader that is wrong here reads none			plain form
 XATTR-058	wants a table for an index: the file fails	xattr-table-wanted		
-XATTR-059	gives no attributes	xattr-none		
-XATTR-060	reads an entry from one metadata block only: the list fails	no-crossing		
-XATTR-061	looks for every list in the first metadata block: another file's attributes, or none	xattr-ids-one-block,xattrs-in-one-block		
-XATTR-062	takes every block of the table of lists for compressed: no attributes, or an error	xattr-never-raw		
-XATTR-063	counts the lists from 1: the files fail	xattr-ids-from-one		
-XATTR-064	gives no attributes	xattr-none		
-XATTR-065	counts the lists from 1: another file's attributes	xattr-ids-from-one		
-XATTR-066	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
 XATTR-067	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
-XATTR-068	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
 XATTR-069	takes the name for UTF-8: other characters for its bytes	xattr-name-utf-8		
-XATTR-070	takes the reference for the value, or loses the prefix	xattr-no-prefix		
-XATTR-071	takes the reference for the value: 8 bytes for 9	xattr-ool-ignored		
-XATTR-072	reads a value from one metadata block only: it fails	no-crossing		
-XATTR-073	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
-XATTR-074	reads a value from one metadata block only: it fails	no-crossing		
-XATTR-075	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
 XATTR-076	wants the size 8 in front of a reference: the value fails	xattr-reference-size		
 XATTR-077	gives the last of two values of one name, where the driver gives the first	xattr-last-wins		
 XATTR-078	finds an attribute by the beginning of its name: one value for two names	xattr-prefix-match		
 XATTR-079	takes every attribute for a user one: one name for three	xattr-all-user		
-XATTR-080	reads an entry from one metadata block only: the list fails	no-crossing		
-XATTR-081	gives no attributes to the file beside it	xattr-none		
-XATTR-082	gives an attribute that the volume does not hold; no reader is named: the image holds nothing of the attribute that was left out			plain form
-XATTR-083	takes every block of the attributes for stored: other bytes, or an error	xattr-always-raw		
-XATTR-084	takes the value's size for a signed 16-bit number: the value fails	xattr-value-signed		
-XATTR-085	takes the name to be stored whole: loses the prefix	xattr-no-prefix		
-XATTR-086	gives no attributes to a folder with an index	xattr-none		
-XATTR-087	looks for all lists in the first metadata block of the table: the file of index 512 fails	xattr-ids-one-block		
-XATTR-088	looks for every list in the first metadata block: another file's attributes	xattr-block-ignored		
-XATTR-089	leaves the attributes out of st_blocks, where the driver's count wraps	blocks-without-xattrs		
-XATTR-091	no reader is named, and one that refuses it or leaves it out does what Linux does			right data
-XATTR-092	no reader is named, and one that refuses it or leaves it out does what Linux does			right data
-XATTR-093	takes the reference for the value: 8 other bytes	xattr-ool-ignored		
-XATTR-094	no reader is named, and one that refuses it or leaves it out does what Linux does			right data
-XATTR-095	takes the name that is there and gives it out as an attribute, where the list must fail; no reader is named: the list fails in Linux; what a reader gives before it fails is its own choice			Linux refuses
-XATTR-096	gives the list that no object has to the root	xattr-none-is-index		
-XATTR-097	follows the reference a second time: goes round, or gives other bytes; no reader is named: a reader that follows a reference twice fails on every value out of line			implausible reader

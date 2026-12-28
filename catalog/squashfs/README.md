@@ -13,30 +13,33 @@ with the edit that breaks it and what the kernel does then. SquashFS has no chec
 
 linux `v7.3` (c03c1a14507d), squashfs-tools `4.7.5` (708c59ae8085) and squashfs-tools-ng `v1.3.2` (667faf69cc35), as
 `sources.json` pins them, with the cut-off at format 4.0 (linux v2.6.29, squashfs-tools 4.4, squashfs-tools-ng v0.1). The audit
-stopped after seven waves, not because a wave came back clean (below); a blind gap review followed on 2026-12-24; the catalog last changed 2026-12-24. The IDs were
+stopped after seven waves, not because a wave came back clean (below); a blind gap review followed on 2026-12-24; the catalog was reduced on 2026-12-27 (below). The IDs were
 compacted on 2026-12-22, after the retirements of Phase 1, and are permanent from here on. `renumbered.tsv` maps every earlier ID to its record
-of today, or to the one that took over from it; IDs from before the first compaction (2026-12-19, commit `cae8d9aa`) are not in it. The
-44 retired records are in git at commit `41fbcd93`.
+of today, or to the one that took over from it; IDs from before the first compaction (2026-12-19, commit `cae8d9aa`) are not in it. It is kept as it
+was: some of the records it leads to are gone since, and `reduced.tsv` says which. The 44 retired records are in git at commit `41fbcd93`.
 
 ## State
 
 `rules.md` version 3 in force (record format 5).
 
-- **Cases:** 584 live (520 `hypothesis`, 64 `reader-only`); confidence `sourced` 409, `hypothesis` 175; no past forms
-  (the cut-off is the first 4.0 release). Build routes: 1046 by a writer, 129 by a field edit. No case has an open question.
-- **Invariants:** 91 live, 17 retired: PACKING 16, VOLUME 24, DIRECTORY 16, XATTR 16, INODE 10, DATA 9; 117 breaks. What the
-  kernel does, one entry per rule and path: error-on-access 51, refuses 38, not-detected 34, warn-continue 6. `break-order.tsv` says, for the 21 rules
+- **Cases:** 166 live (139 `hypothesis`, 27 `reader-only`); confidence `sourced` 119, `hypothesis` 47; no past forms
+  (the cut-off is the first 4.0 release). Build routes: 273 by a writer, 55 by a field edit. No case has an open question.
+- **Reduced** (2026-12-27): 418 of the then 584 cases went, with 372 of the 641 images, because each showed no reader mistake of its own on a
+  disk a reader meets. `reduced.tsv` gives the reason for each and the record that tests the same mistake, if one does; the records are in git
+  before that date. One of them, a folder that holds a folder above it, became SQUASHFS-INV-DIRECTORY-018 and kept its image, squashfs-dir-040.
+- **Invariants:** 92 live, 17 retired: PACKING 16, VOLUME 24, DIRECTORY 17, XATTR 16, INODE 10, DATA 9; 118 breaks. What the
+  kernel does, one entry per rule and path: error-on-access 52, refuses 38, not-detected 35, warn-continue 6. `break-order.tsv` says, for the 21 rules
   with several breaks, which to build first and which others really fail differently.
 - **Pruned:** 37 whole rules and 8 single breaks of rules that stay, 51 breaks in all, because each tested no reader mistake of its own;
   `pruned.tsv` gives the reason for each of the 45, and the text of each rule. 17 of the rules and 4 of the single breaks (24 breaks)
   went after Phase 2 had built the images; their records stay, retired.
 - **Corrected from the built images** (2026-12-23, Linux 7.3): the reader words of 9 records, stale texts, and in the notes, as
   "Another right reading", what other readers may do where the format lets them; the word expected is always Linux's.
-- **Ledger:** 2 rows: latest-tools-option 1 (LZMA, compression id 2, written by squashfs-tools-ng), none 1 (the xattr table start
-  before squashfs-tools 4.1).
-- **Variation:** 594 rows over 10 objects (xattr 99, inode 87, file data 81, superblock 67, fragment 64, directory 61, id table 37,
-  compression options 33, metadata block 33, export table 32).
-- **Map:** on-disk lists (2): 766 keys, 647 to records, 119 not-relevant. Invariant lists (2): 485 keys, 223 to records, 262
+- **Ledger:** 3 rows: latest-tools-option 1 (LZMA, compression id 2, written by squashfs-tools-ng), older-driver 1 (the unused
+  field of the xattr id table, mksquashfs 4.4), none 1 (the xattr table start before squashfs-tools 4.1).
+- **Variation:** 552 rows over 10 objects (xattr 88, inode 85, file data 80, fragment 62, superblock 61, directory 55, id table 35,
+  metadata block 31, compression options 29, export table 26).
+- **Map:** on-disk lists (2): 766 keys, 612 to records, 154 not-relevant. Invariant lists (2): 485 keys, 227 to records, 258
   not-relevant. Recipe lists are not mapped.
 - **Audit:** seven waves (`rules.md` section 0; the limit was raised from 4 on request). Waves 1 to 6 attacked every one of the 343 source slices
   at least once, 340 of them at least twice.
@@ -69,17 +72,17 @@ of today, or to the one that took over from it; IDs from before the first compac
   were mounted the same evening, and all six did what the record says.
   After the ID compaction every route was built again: 1163 of the 1170 made their form, and the other 7 need a special tool build or
   an image of several gigabytes. Nothing was mounted in that run.
-- **Decisions:** 549 duplicate pairs decided (`dups-decided.tsv`); 86 source files set aside (`sources-skipped.tsv`).
+- **Decisions:** 89 duplicate pairs decided (`dups-decided.tsv`); 86 source files set aside (`sources-skipped.tsv`).
 
-- **Phase 2:** 641 images. 114 cases about single files and folders stand on 16 shared disks, each in `/cases/<ID>/` (`merged.tsv`;
-  on 2026-12-24 these took the place of 106 images); the others have an image for each case or variant, and each break has its own. A case whose form
-  is the whole volume, or whose wrong reader also errs on other cases' files, keeps its own. `designs/` also has two that are not observed; `checklist.tsv` and `coverage.md` say what they
+- **Phase 2:** 269 images. 40 cases about single files and folders stand on 11 shared disks, each in `/cases/<ID>/` (`merged.tsv`; the
+  folders of cases that were removed later are still on them); the others have an image for each case or variant, and each break has its own. A case whose form
+  is the whole volume, or whose wrong reader also errs on other cases' files, keeps its own. `checklist.tsv` and `coverage.md` say what they
   hold, `not-covered.md` what they do not. Each case and break names a reader with one mistake (`case-shows.tsv`, `break-shows.tsv`), or says why
   nobody can visibly go wrong. `reader-siblings.tsv` names, for each such reader, a volume with the same structure and without the case's value on
   which it is right; without one (`NO SIBLING`) the image shows that the reader is wrong, not that it is the case that makes it so.
   `linux-differs.tsv` lists where the sound reader of the proofs and Linux differ, and who is right; `word-differs.tsv` the observed words that
   the records do not state (none; `word-differs.py` checks it). A few breaks are `judged`: the mistake is plausible, and no reader proves it.
-  `check-citations.py` names 17 tables of this folder as problems: they have no column for a source pointer, and need none.
+  `check-citations.py` names 22 tables of this folder as problems: they have no column for a source pointer, and need none.
 
 ## Known gaps
 
@@ -95,13 +98,13 @@ of today, or to the one that took over from it; IDs from before the first compac
   its fixes only wave 7 looked again. Expect Phase 2 to find more missing forms and wrong claims, and treat a route's stated
   flags and layout as a hypothesis until a fixture's tally confirms it.
 - **Two needs of the blind review have no image of their own.** An all-zero block that is stored and has data behind it: whether a block is a
-  hole follows from its size word, and no plausible reader looks at the content instead (SQUASHFS-SPARSE-014 has the block without the data).
+  hole follows from its size word, and no plausible reader looks at the content instead.
   An xattr id table that starts in the padding after `bytes_used`: the padding is zeros, so the table has zero ids, which SQUASHFS-INV-XATTR-001 breaks.
 - **Forms left out on purpose**, because another case tests the same reader mistake or no writer makes them: a 65537-byte entry
-  name written with a wrapped length (as SQUASHFS-XATTR-095), duplicate names of 256 bytes (SQUASHFS-NAME-010 has the shorter ones), the link count of a
-  directory filtered by a glob (SQUASHFS-INODE-025), bits 48 to 63 of the xattr references (SQUASHFS-SB-058), an lz4 fragment stored
-  longer than its content (SQUASHFS-COMP-031), inode number 0xFFFFFFFF (no case: no writer makes it), and a directory index count that wraps to 0
-  (SQUASHFS-DIRIDX-017).
+  name written with a wrapped length, duplicate names of 256 bytes (SQUASHFS-NAME-010 has the shorter ones), the link count of a
+  directory filtered by a glob (SQUASHFS-INODE-008 has a stored count that is not the counted one), bits 48 to 63 of the xattr references
+  (SQUASHFS-SB-058), an lz4 fragment stored longer than its content (SQUASHFS-COMP-031), inode number 0xFFFFFFFF (no writer makes it), and
+  a directory index count of 65,535 or one that wraps (images with it take Linux more than 30 minutes to walk). `reduced.tsv` has the others.
 - **Compression.** By the scope ruling, only one sample per compressor id (gzip, lzma, lzo, xz, lz4, zstd; data and metadata), the
   options-block framing and the option fields the kernel reads are cases; encoder settings and stream internals are out.
 - **Readers that are not graded.** Where squashfs-tools-ng readers or unsquashfs differ from the kernel, records say so in
@@ -115,8 +118,7 @@ of today, or to the one that took over from it; IDs from before the first compac
   decompressor mode; squashfs-tools 4.7.5 (gzip, lzo, lz4, xz, zstd) and squashfs-tools-ng v1.3.2 (with lzma) built into
   `/opt/corpus`. A case whose `reader_parameters` names `kconfig:<SYMBOL>` (for example `kconfig:SQUASHFS_XATTR` off) needs a second
   kernel of the same tag.
-- **Older writers:** gensquashfs 0.6.1 (SQUASHFS-INODE-040), mksquashfs 4.0 (a route of SQUASHFS-SB-034) and mksquashfs 4.4
-  (SQUASHFS-XATTR-033), built as the routes say; lzma images come from squashfs-tools-ng (ledger SQUASHFS-V-001), and the v7.3 kernel refuses them.
+- **Older writers:** mksquashfs 4.4 (SQUASHFS-XATTR-033), built as the routes say; lzma images come from squashfs-tools-ng (ledger SQUASHFS-V-001), and the v7.3 kernel refuses them.
 - **Recipes:** the writer traces in `traces/` (`mksquashfs.md`, `gensquashfs.md`, `squashfs-driver.md`) hold the rules each route
   relies on; build-time defaults matter (squashfs-tools is built with `XATTR_DEFAULT=1`). Option keys are rows of `keys.tsv` (made
   by `.claude/skills/corpus-squashfs/scripts/make_keys.py`); lint checks latest-era routes against it.
@@ -130,7 +132,6 @@ Cases:
 
 - `SQUASHFS-SB` (volume): superblock fields, flags, version, sizes, table start fields and their order.
 - `SQUASHFS-ID` (volume): the uid/gid id table.
-- `SQUASHFS-EXPORT` (volume): the export (inode lookup) table.
 - `SQUASHFS-INODE` (inode): the common inode header, inode numbers, basic and extended types, nlink.
 - `SQUASHFS-TIME` (inode): inode and superblock times.
 - `SQUASHFS-OWNER` (inode): uid and gid through the id table index.

@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitrel as G  # noqa: E402
 
 HEAD = re.compile(r"^\s*(\d+(?:\.\d+)*)\.?\s+[A-Za-z(\[]")
+MD_HEAD = re.compile(r"^#{1,6}\s+(\d+(?:\.\d+)*)\.?\s+\S")   # a Markdown document: only its # headings, never a numbered list item
 
 
 def excerpts(rec, texts, ctx):
@@ -62,9 +63,10 @@ def excerpts(rec, texts, ctx):
             body = []
             for path in G.source_paths(src[0]):
                 lines = texts.lines(src[0], path) or []
-                at = next((i for i, l in enumerate(lines) if HEAD.match(l) and HEAD.match(l).group(1) == word[1].rstrip(".")), None)
+                head = MD_HEAD if path.lower().endswith(".md") else HEAD
+                at = next((i for i, l in enumerate(lines) if head.match(l) and head.match(l).group(1) == word[1].rstrip(".")), None)
                 if at is not None:
-                    end = next((i for i in range(at + 1, len(lines)) if HEAD.match(lines[i])), len(lines))
+                    end = next((i for i in range(at + 1, len(lines)) if head.match(lines[i])), len(lines))
                     body = [f"{path}:{i + 1}: {lines[i]}" for i in range(at, min(end, at + 120))]
                     break
             out[f"{src[0]['name']} {word[1]}" if body else f"MISSING {p}"] = body

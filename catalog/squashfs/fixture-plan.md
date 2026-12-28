@@ -7,13 +7,11 @@ Cases about single files and folders, made with the same options, stand together
 
 ## Totals
 
-- **530 fixtures** of valid forms; 489 hold a single case.
-- **582 cases placed**, **2 without an image**, 584 in all.
-- Methods: field-edit 86, writer 496.
+- **155 fixtures** of valid forms; 148 hold a single case.
+- **166 cases placed**, **0 without an image**, 166 in all.
+- Methods: field-edit 36, writer 130.
 
 ## Without an image
 
 | Case | Why |
 |---|---|
-| SQUASHFS-INODE-040 | route 0: special tool build: gensquashfs 0.6.1 is not installed; only squashfs-tools-ng 1.3.2 is, and 0.6.1 would have to be built |
-| SQUASHFS-XATTR-090 | not surveyed |

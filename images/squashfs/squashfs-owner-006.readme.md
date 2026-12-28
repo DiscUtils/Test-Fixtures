@@ -1,6 +1,6 @@
 # squashfs-owner-006
 
-**Facts** (generated from the build log and the tally): an image; SquashFS 4.0, xz, 131072-byte blocks, 65537 inodes, 10 fragment blocks.
+**Facts** (generated from the build log and the tally): an image; SquashFS 4.0, gzip, 131072-byte blocks, 65537 inodes, 10 fragment blocks.
 
 **Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. SQUASHFS-OWNER-006: squashfs:sb.no_ids=0. The mistake it shows: 65536 ids, whose count is 0 in the superblock: opens the volume without its files, or with an owner of 0. One that takes 0 for 65536 gives the true files; its 65537 lines are too many for a manifest, so there is no lenient answer for it.
 

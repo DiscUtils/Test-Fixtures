@@ -28,8 +28,7 @@ REMOVED = Path(os.environ.get("CORPUS_REMOVED", "/mnt/d/DiscUtils-Test-Fixtures/
 ALIKE_OPTIONS = {"-xattrs"}                                    # what the writer does anyway
 GIVEN = "the bytes that the writer was given"                  # make-designs.py told
 # plain forms that take their files to a disk whose options hold the form too: the steps that would undo it are left out, and the options may differ
-PLAIN = {"SQUASHFS-ID-001": ["chown"], "SQUASHFS-ID-008": [], "SQUASHFS-XATTR-057": ["setfattr"],
-         "SQUASHFS-INODE-011": [], "SQUASHFS-INODE-031": []}
+PLAIN = {}
 
 
 def rows():

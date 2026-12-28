@@ -562,6 +562,11 @@ def keep_published(manifest, old_path):
     return manifest
 
 
+def manifest_text(manifest):
+    """The manifest's text. Half of a UTF-16 pair in a path (a name on a FAT disk) has no UTF-8 form, and stays a \\u escape as in the view."""
+    return re.sub("[\ud800-\udfff]", lambda m: f"\\u{ord(m[0]):04x}", json.dumps(manifest, indent=2, ensure_ascii=False)) + "\n"
+
+
 def refresh_manifest_hashes(manifest_path):
     """After a process rewrote a view, dump or tally beside the manifest (tally.py fixture and rematch): bring the size and SHA-256
     of the manifest's entries for those files up to date, and drop the `published` of an entry whose file changed. Does nothing
@@ -579,7 +584,7 @@ def refresh_manifest_hashes(manifest_path):
                 e.pop("published", None)
                 changed = True
     if changed:
-        atomic_write_text(mp, json.dumps(m, indent=2, ensure_ascii=False) + "\n")
+        atomic_write_text(mp, manifest_text(m))
     return changed
 
 

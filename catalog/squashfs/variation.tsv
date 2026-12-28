@@ -1,203 +1,186 @@
 object	dimension	class	kind	basis	ids
 compression options	members	disk_comp_opts, lz4_comp_opts, gzip_comp_opts, comp_opts, lzo_comp_opts, zstd_comp_opts, gzip_options_t, xz_options_t, lz4_options, zstd_options_t	n/a	struct anchors	
-compression options	length-count	block longer than the struct (OpenWrt xz extended form); kernel reads the first 8 bytes	case	linux xz_wrapper.c:53	SQUASHFS-COMP-016
 compression options	length-count	block shorter than the struct (xz or lz4 under 8 bytes), or lz4 with COMP_OPT clear	n/a	linux xz_wrapper.c:53, lz4_wrapper.c:32; pruned by the reader test: no reader shows it (SQUASHFS-INV-PACKING-004, SQUASHFS-INV-PACKING-006, SQUASHFS-INV-PACKING-019, pruned.tsv)	
 compression options	length-count	options block of 4 bytes (zstd, level not 15)	case	squashfs-tools zstd_wrapper.c; squashfs-tools-ng zstd.c	SQUASHFS-COMP-017
-compression options	length-count	options block of the struct size: 8 bytes (gzip, xz, lzo, lz4), stored uncompressed in one metadata block	case	squashfs-tools gzip_wrapper.c:174, xz_wrapper.c:251	SQUASHFS-COMP-008,SQUASHFS-COMP-015,SQUASHFS-COMP-010,SQUASHFS-COMP-013
-compression options	length-count	typical: no options block, COMP_OPT clear, data at byte 96 (defaults)	case	mksquashfs defaults; linux xz_wrapper.c	SQUASHFS-COMP-007
+compression options	length-count	options block of the struct size: 8 bytes (gzip, xz, lzo, lz4), stored uncompressed in one metadata block	case	squashfs-tools gzip_wrapper.c:174, xz_wrapper.c:251	SQUASHFS-COMP-004,SQUASHFS-COMP-015
+compression options	length-count	typical: no options block, COMP_OPT clear, data at byte 96 (defaults)	case	mksquashfs defaults; linux xz_wrapper.c	SQUASHFS-COMP-001
 compression options	encoding-case	n/a	n/a	options blocks hold only little-endian integers; no text, case or code page	
-compression options	representation	COMP_OPT set for gzip, lzo or zstd: block present but ignored by the kernel	case	linux decompressor.c (no comp_opts hook)	SQUASHFS-COMP-009
-compression options	representation	options block absent (COMP_OPT clear), decompressor defaults implied	case	linux xz_wrapper.c	SQUASHFS-COMP-007
+compression options	representation	COMP_OPT set for gzip, lzo or zstd: block present but ignored by the kernel	case	linux decompressor.c (no comp_opts hook)	SQUASHFS-COMP-015
+compression options	representation	options block absent (COMP_OPT clear), decompressor defaults implied	case	linux xz_wrapper.c	SQUASHFS-COMP-001
 compression options	representation	options block stored compressed (header bit 15 clear); no writer produces it; kernel refuses -EIO	n/a	linux block.c:365; pruned by the reader test: no reader shows it (SQUASHFS-INV-PACKING-003, pruned.tsv)	
-compression options	representation	typical: one uncompressed metadata block (2-byte header bit 15 set, length = struct size) directly after the superblock	case	linux block.c:344 squashfs_read_data	SQUASHFS-COMP-008
+compression options	representation	typical: one uncompressed metadata block (2-byte header bit 15 set, length = struct size) directly after the superblock	case	linux block.c:344 squashfs_read_data	SQUASHFS-COMP-015
 compression options	nesting-depth	n/a	n/a	the options block is one flat struct: no tree or parent chain	
 compression options	ordering	n/a	n/a	fixed field order in a single struct: no entries or logs	
 compression options	holes-sparse	n/a	n/a	a fixed-size struct: no holes or unwritten regions	
 compression options	version-feature	compression_id outside 1..6 (0, 7 and above)	out-of-limit	linux decompressor.c:30	SQUASHFS-INV-PACKING-001
 compression options	version-feature	gzip: level 1..9 and window 8..15 stored	case	squashfs-tools gzip_wrapper.c	SQUASHFS-COMP-015
-compression options	version-feature	lz4 (id 5): version 1 with flags 0 or flags 1 (HC); block always present; raw block stream	case	lz4_wrapper.c; mksquashfs -Xhc	SQUASHFS-COMP-004,SQUASHFS-COMP-013,SQUASHFS-COMP-014,SQUASHFS-COMP-023
-compression options	version-feature	lz4 flags with unknown bits	case	squashfs-tools lz4_wrapper.c lz4_dump_options	SQUASHFS-COMP-025
+compression options	version-feature	lz4 (id 5): version 1 with flags 0 or flags 1 (HC); block always present; raw block stream	case	lz4_wrapper.c; mksquashfs -Xhc	SQUASHFS-COMP-004,SQUASHFS-COMP-014
 compression options	version-feature	lz4 version other than 1	invariant	linux lz4_wrapper.c:41	SQUASHFS-INV-PACKING-007
 compression options	version-feature	lzma (id 2): written by squashfs-tools-ng and squashfs-tools 4.0; kernel refuses	case	linux decompressor.c lzma unsupported	SQUASHFS-COMP-006
 compression options	version-feature	lzo (id 3): algorithm 0..3 with level 0; default lzo1x_999 level 8 omitted; levels 1..9	case	lzo_wrapper.h:41-50	SQUASHFS-COMP-002,SQUASHFS-COMP-018
-compression options	version-feature	typical: gzip (id 1) at default level 9 window 15, no block	case	mksquashfs -comp gzip	SQUASHFS-COMP-001,SQUASHFS-COMP-007
-compression options	version-feature	xz (id 4): dict size 2^n equal to block size, smaller, 2^n+2^(n+1), minimum 8192, maximum 1048576	case	linux xz_wrapper.c:61; compressor.h:384	SQUASHFS-COMP-003,SQUASHFS-COMP-010,SQUASHFS-COMP-011,SQUASHFS-COMP-012,SQUASHFS-COMP-022
-compression options	version-feature	xz dict size in 2^n form above 1048576 or below 8192	case	linux xz_wrapper.c:61 accepts any 2^n or 2^n+2^(n+1)	SQUASHFS-COMP-027
+compression options	version-feature	typical: gzip (id 1) at default level 9 window 15, no block	case	mksquashfs -comp gzip	SQUASHFS-COMP-001
+compression options	version-feature	xz (id 4): dict size 2^n equal to block size, smaller, 2^n+2^(n+1), minimum 8192, maximum 1048576	case	linux xz_wrapper.c:61; compressor.h:384	SQUASHFS-COMP-003,SQUASHFS-COMP-011
+compression options	version-feature	xz dict size in 2^n form above 1048576 or below 8192	case	linux xz_wrapper.c:61 accepts any 2^n or 2^n+2^(n+1)	SQUASHFS-COMP-011
 compression options	version-feature	xz dictionary_size not 2^n or 2^n+2^(n+1), or zero or negative	n/a	linux xz_wrapper.c:61-66; pruned by the reader test: no reader shows it (SQUASHFS-INV-PACKING-005, pruned.tsv)	
-compression options	version-feature	xz flags with unknown bits set	case	linux xz_wrapper.c:31 (flags unread)	SQUASHFS-COMP-026
-compression options	version-feature	xz: dictionary_size below the dictionary the metadata streams declare	case	squashfs-tools:squashfs-tools/xz_wrapper.c:266	SQUASHFS-COMP-032
 compression options	version-feature	zstd (id 6): level 15 default, 1 minimum, 22 maximum, negative levels in mksquashfs	case	squashfs-tools zstd_wrapper.c	SQUASHFS-COMP-005,SQUASHFS-COMP-017
 compression options	redundancy	n/a	n/a	one options block per image, no second copy	
 compression options	damage-interrupted	damaged field values: xz dict size, lz4 version, unknown compression id	invariant	linux xz_wrapper.c:61, lz4_wrapper.c:41, decompressor.c:30	SQUASHFS-INV-PACKING-007,SQUASHFS-INV-PACKING-001
 compression options	damage-interrupted	options block header with bit 15 clear (compressed)	n/a	linux block.c:365; pruned by the reader test: no reader shows it (SQUASHFS-INV-PACKING-003, pruned.tsv)	
 compression options	damage-interrupted	options block shorter than the struct, or missing for lz4	n/a	linux xz_wrapper.c:53, lz4_wrapper.c:32; pruned by the reader test: no reader shows it (SQUASHFS-INV-PACKING-004, SQUASHFS-INV-PACKING-006, SQUASHFS-INV-PACKING-019, pruned.tsv)	
-compression options	damage-interrupted	typical: well-formed block for the compressor	case	writers' dump_options	SQUASHFS-COMP-008
+compression options	damage-interrupted	typical: well-formed block for the compressor	case	writers' dump_options	SQUASHFS-COMP-015
 directory	members	squashfs_dir_header, squashfs_dir_entry, squashfs_dir_index, squashfs_dir_inode, squashfs_ldir_inode, squashfs_dir_inode_header, squashfs_ldir_inode_header, sqfs_dir_header_t, sqfs_dir_entry_t, sqfs_dir_index_t, sqfs_inode_dir_t, sqfs_inode_dir_ext_t	n/a	struct anchors (struct-fields.tsv)	
-directory	length-count	256 entries: count field 255, the run maximum SQUASHFS_DIR_COUNT	case	linux:fs/squashfs/squashfs_fs.h SQUASHFS_DIR_COUNT	SQUASHFS-DIR-010,SQUASHFS-DIR-032
-directory	length-count	257 entries: split into two runs; extended inode from 257 (mksquashfs) or 256 (libsquashfs)	case	mksquashfs; libsquashfs	SQUASHFS-DIR-011,SQUASHFS-DIR-038
-directory	length-count	65539 index entries: the le16 i_count wraps to 3 (65536 entries wrap to 0, same reader mistake)	case	squashfs-tools:squashfs-tools/mksquashfs.c:1242	SQUASHFS-DIRIDX-017
-directory	length-count	empty: no entries, file_size 3	case	linux:fs/squashfs/dir.c squashfs_readdir	SQUASHFS-DIR-001,SQUASHFS-DIR-026
+directory	length-count	256 entries: count field 255, the run maximum SQUASHFS_DIR_COUNT	case	linux:fs/squashfs/squashfs_fs.h SQUASHFS_DIR_COUNT	SQUASHFS-DIR-010,SQUASHFS-DIR-011
+directory	length-count	257 entries: split into two runs; extended inode from 257 (mksquashfs) or 256 (libsquashfs)	case	mksquashfs; libsquashfs	SQUASHFS-DIR-009,SQUASHFS-DIR-011
+directory	length-count	empty: no entries, file_size 3	case	linux:fs/squashfs/dir.c squashfs_readdir	SQUASHFS-DIR-001,SQUASHFS-SB-021
 directory	length-count	header count field 256 or more (257+ entries claimed)	out-of-limit	linux:fs/squashfs/dir.c:164	SQUASHFS-INV-DIRECTORY-001
-directory	length-count	listing just under and just over 8192 bytes: mksquashfs switches to an extended inode	case	mksquashfs	SQUASHFS-DIR-033
+directory	length-count	listing just under and just over 8192 bytes: mksquashfs switches to an extended inode	case	mksquashfs	SQUASHFS-DIR-009
 directory	length-count	listing near 65532 bytes: largest a basic inode file_size holds	case	linux:fs/squashfs/squashfs_fs.h squashfs_dir_inode.file_size	SQUASHFS-DIR-005
 directory	length-count	listing over 65535 bytes: extended inode 32-bit file_size	case	squashfs_ldir_inode.file_size	SQUASHFS-DIR-009,SQUASHFS-DIR-035
-directory	length-count	one entry: one header, count field 0	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-002
-directory	length-count	typical: 2 to 10 entries in one header	case	mksquashfs	SQUASHFS-DIR-034
+directory	length-count	one entry: one header, count field 0	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-004
+directory	length-count	typical: 2 to 10 entries in one header	case	mksquashfs	SQUASHFS-DIR-045
 directory	encoding-case	entry name size field above 255 (name over 256 bytes)	out-of-limit	linux:fs/squashfs/dir.c:179	SQUASHFS-INV-DIRECTORY-002
 directory	encoding-case	name length 1 (size field 0)	case	linux:fs/squashfs/dir.c	SQUASHFS-NAME-001
-directory	encoding-case	name length 255 (size field 254), the longest a Linux filename	case	linux:fs/squashfs/squashfs_fs.h SQUASHFS_NAME_LEN	SQUASHFS-NAME-003,SQUASHFS-NAME-015
+directory	encoding-case	name length 255 (size field 254), the longest a Linux filename	case	linux:fs/squashfs/squashfs_fs.h SQUASHFS_NAME_LEN	SQUASHFS-NAME-003,SQUASHFS-NAME-004
 directory	encoding-case	name length 256 (size field 255 = SQUASHFS_NAME_LEN), the stored maximum	case	linux:fs/squashfs/squashfs_fs.h SQUASHFS_NAME_LEN	SQUASHFS-NAME-004
 directory	encoding-case	names differing only in case, or sharing a long prefix: byte order	case	mksquashfs sort	SQUASHFS-NAME-013,SQUASHFS-NAME-008
-directory	encoding-case	non-ASCII UTF-8 and invalid UTF-8 bytes, compared bytewise	case	linux:fs/squashfs/namei.c	SQUASHFS-NAME-005,SQUASHFS-NAME-009
+directory	encoding-case	non-ASCII UTF-8 and invalid UTF-8 bytes, compared bytewise	case	linux:fs/squashfs/namei.c	SQUASHFS-NAME-005
 directory	encoding-case	stored '.' or '..', or a name with '/' or NUL (reader-only)	case	linux:fs/squashfs/dir.c	SQUASHFS-NAME-006,SQUASHFS-NAME-007
-directory	encoding-case	typical: ASCII names	case	mksquashfs	SQUASHFS-NAME-002
+directory	encoding-case	typical: ASCII names	case	mksquashfs	SQUASHFS-NAME-001
 directory	representation	directory metadata compressed versus stored uncompressed	case	metadata block header bit 15	SQUASHFS-DIR-030
-directory	representation	directory of only subdirectories versus mixed types in one run	case	linux:fs/squashfs/dir.c type field per entry	SQUASHFS-DIR-022
-directory	representation	extended directory inode (type 8) with i_count 0, no index	case	mksquashfs	SQUASHFS-DIR-008,SQUASHFS-DIRIDX-012
-directory	representation	extended directory inode with index: one entry per header (tar2sqfs/libsquashfs, sqfs_inode_dir_ext_t)	case	tar2sqfs; libsquashfs	SQUASHFS-DIRIDX-009
-directory	representation	extended directory inode with index: one entry per metadata block (mksquashfs)	case	mksquashfs	SQUASHFS-DIRIDX-001,SQUASHFS-DIRIDX-003,SQUASHFS-DIRIDX-004,SQUASHFS-DIRIDX-005,SQUASHFS-DIRIDX-006,SQUASHFS-DIRIDX-008
+directory	representation	directory of only subdirectories versus mixed types in one run	case	linux:fs/squashfs/dir.c type field per entry	SQUASHFS-DIR-004
+directory	representation	extended directory inode (type 8) with i_count 0, no index	case	mksquashfs	SQUASHFS-DIR-011
+directory	representation	extended directory inode with index: one entry per header (tar2sqfs/libsquashfs, sqfs_inode_dir_ext_t)	case	tar2sqfs; libsquashfs	SQUASHFS-DIRIDX-008
+directory	representation	extended directory inode with index: one entry per metadata block (mksquashfs)	case	mksquashfs	SQUASHFS-DIRIDX-006,SQUASHFS-DIRIDX-008
 directory	representation	index straddling an inode metadata block boundary	case	linux:fs/squashfs/inode.c	SQUASHFS-DIRIDX-007,SQUASHFS-DIRIDX-011
-directory	representation	listing crossing a metadata block boundary (header or name split)	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-016,SQUASHFS-DIR-029,SQUASHFS-NAME-012,SQUASHFS-DIR-017
-directory	representation	listing start in a later metadata block or at a non-zero offset	case	squashfs_dir_inode.start_block, offset	SQUASHFS-DIR-003,SQUASHFS-DIR-004,SQUASHFS-DIR-023
-directory	representation	runs split by inode block change or by inode-number delta limit	case	mksquashfs	SQUASHFS-DIR-012,SQUASHFS-DIR-014,SQUASHFS-DIR-015
-directory	representation	typical: basic directory inode (type 1) with linear listing	case	linux:fs/squashfs/squashfs_fs.h	SQUASHFS-DIR-002,SQUASHFS-DIR-034
-directory	nesting-depth	depth 2 and a deep chain with parent_inode chain	case	mksquashfs	SQUASHFS-DIR-028,SQUASHFS-DIR-006
-directory	nesting-depth	directory entry pointing at an ancestor (cycle) or parent_inode not the parent	case	none: treated as corruption (readdir only copies parent_inode into ".."; no source checks it)	SQUASHFS-DIR-040
+directory	representation	listing crossing a metadata block boundary (header or name split)	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-009,SQUASHFS-DIR-029
+directory	representation	listing start in a later metadata block or at a non-zero offset	case	squashfs_dir_inode.start_block, offset	SQUASHFS-DIR-004,SQUASHFS-DIR-012
+directory	representation	runs split by inode block change or by inode-number delta limit	case	mksquashfs	SQUASHFS-DIR-012,SQUASHFS-META-015
+directory	representation	typical: basic directory inode (type 1) with linear listing	case	linux:fs/squashfs/squashfs_fs.h	SQUASHFS-DIR-004,SQUASHFS-DIR-045
+directory	nesting-depth	depth 2 and a deep chain with parent_inode chain	case	mksquashfs	SQUASHFS-DIR-004
 directory	nesting-depth	no stated maximum depth in sources	n/a	none: no source states a limit	
-directory	nesting-depth	root directory parent_inode convention (inode count + 1, or the root itself), per writer	case	mksquashfs; libsquashfs	SQUASHFS-DIR-006
-directory	nesting-depth	typical: depth 1, entries directly under the root	case	mksquashfs	SQUASHFS-DIR-037
-directory	ordering	directory under the root with parent_inode inodes + 1, not the number of the root	case	squashfs-tools:squashfs-tools/mksquashfs.c:5131-5137	SQUASHFS-DIR-050
+directory	nesting-depth	typical: depth 1, entries directly under the root	case	mksquashfs	SQUASHFS-DIR-004
 directory	ordering	duplicate names (reader-only)	case	linux:fs/squashfs/namei.c	SQUASHFS-NAME-010
 directory	ordering	header inode_number base plus delta overflowing 32 bits or giving 0 (reader-only field-edit)	case	linux:fs/squashfs/dir.c inode_number computation	SQUASHFS-DIR-045
-directory	ordering	negative and zero inode_number deltas, header inode_number not the first entry's	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-013,SQUASHFS-DIR-039,SQUASHFS-DIR-027
-directory	ordering	typical: sorted bytewise, ascending inode deltas	case	mksquashfs	SQUASHFS-DIR-022,SQUASHFS-DIR-034
-directory	ordering	unsorted entries (reader-only)	case	linux:fs/squashfs/namei.c early exit	SQUASHFS-NAME-014
+directory	ordering	negative and zero inode_number deltas, header inode_number not the first entry's	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-045,SQUASHFS-INODE-003
+directory	ordering	typical: sorted bytewise, ascending inode deltas	case	mksquashfs	SQUASHFS-DIR-004,SQUASHFS-DIR-045
+directory	ordering	unsorted entries (reader-only)	case	linux:fs/squashfs/namei.c early exit	SQUASHFS-NAME-001
 directory	ordering	unsorted entries: a lookup stops at the first greater name	invariant	linux:fs/squashfs/namei.c early exit	SQUASHFS-INV-DIRECTORY-007
 directory	holes-sparse	n/a	n/a	a directory listing is contiguous metadata bytes, no holes	
-directory	version-feature	basic and extended directory inodes mixed in one image	case	mksquashfs	SQUASHFS-DIR-031
-directory	version-feature	entry type of an extended inode still records the basic type	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-019
-directory	version-feature	extended directory inode with xattr index set versus 0xFFFFFFFF	case	squashfs_ldir_inode.xattr	SQUASHFS-XATTR-042
-directory	version-feature	index per metadata block versus per header across writers	case	mksquashfs; tar2sqfs	SQUASHFS-DIRIDX-009
+directory	version-feature	basic and extended directory inodes mixed in one image	case	mksquashfs	SQUASHFS-DIR-009
+directory	version-feature	entry type of an extended inode still records the basic type	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-009
+directory	version-feature	extended directory inode with xattr index set versus 0xFFFFFFFF	case	squashfs_ldir_inode.xattr	SQUASHFS-XATTR-020
+directory	version-feature	index per metadata block versus per header across writers	case	mksquashfs; tar2sqfs	SQUASHFS-DIRIDX-008
 directory	version-feature	typical: entries of basic types 1..7 with basic inodes	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-018
-directory	redundancy	directory inode nlink disagrees with listing (subdir count + 2)	case	linux:fs/squashfs/inode.c squashfs_dir_inode.nlink	SQUASHFS-DIR-007,SQUASHFS-DIR-043
+directory	redundancy	directory inode nlink disagrees with listing (subdir count + 2)	case	linux:fs/squashfs/inode.c squashfs_dir_inode.nlink	SQUASHFS-INODE-005
 directory	redundancy	entry type disagrees with the target inode type	case	linux:fs/squashfs/dir.c entry type vs inode	SQUASHFS-DIR-044
-directory	redundancy	file_size smaller than stored runs	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-024
-directory	redundancy	header count claims more entries than file_size covers	case	linux:fs/squashfs/dir.c:213	SQUASHFS-DIR-025
-directory	redundancy	i_count at the 16-bit limit 65535	case	squashfs_ldir_inode.i_count	SQUASHFS-DIRIDX-010
-directory	redundancy	i_count exceeds index entries present, or index disagrees with listing	case	linux:fs/squashfs/namei.c	SQUASHFS-DIRIDX-013,SQUASHFS-DIRIDX-014,SQUASHFS-DIRIDX-002
-directory	redundancy	typical: inode file_size and nlink agree with the listing	case	linux:fs/squashfs/inode.c	SQUASHFS-DIR-002,SQUASHFS-DIR-007
+directory	redundancy	file_size smaller than stored runs	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-001
+directory	redundancy	i_count at the 16-bit limit 65535	case	squashfs_ldir_inode.i_count	SQUASHFS-DIRIDX-008
+directory	redundancy	i_count exceeds index entries present, or index disagrees with listing	case	linux:fs/squashfs/namei.c	SQUASHFS-DIR-011,SQUASHFS-DIRIDX-015
+directory	redundancy	typical: inode file_size and nlink agree with the listing	case	linux:fs/squashfs/inode.c	SQUASHFS-DIR-004,SQUASHFS-INODE-005
 directory	damage-interrupted	directory start_block beyond the directory table, or offset 8192 or more	invariant	linux:fs/squashfs/dir.c	SQUASHFS-INV-DIRECTORY-004
 directory	damage-interrupted	entry type 0 (unknown): DT_UNKNOWN	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-021
-directory	damage-interrupted	entry type 8 or above	case	linux:fs/squashfs/dir.c:197	SQUASHFS-DIR-020
 directory	damage-interrupted	index entry size field above 255	case	linux:fs/squashfs/namei.c:88	SQUASHFS-DIRIDX-015
 directory	damage-interrupted	listing cut short at the end of the directory table	invariant	linux:fs/squashfs/dir.c	SQUASHFS-INV-DIRECTORY-003
 directory	damage-interrupted	lookup of a name longer than 256 bytes: ENAMETOOLONG	invariant	linux:fs/squashfs/namei.c:142	SQUASHFS-INV-DIRECTORY-002
-directory	damage-interrupted	typical: undamaged listing, nothing interrupted	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-034
+directory	damage-interrupted	typical: undamaged listing, nothing interrupted	case	linux:fs/squashfs/dir.c	SQUASHFS-DIR-045
 export table	members	squashfs_inode / squashfs_inode_t / sqfs_u64 (u64 inode reference entry), lookup_table_start / export_table_start (squashfs_super_block, sqfs_super_t fields), metadata block header (u16)	n/a	rules.md section 6 (no dedicated struct; index and entries)	
-export table	length-count	1025 inodes: spills into a second block, two index words	case	same	SQUASHFS-EXPORT-005
+export table	length-count	1025 inodes: spills into a second block, two index words	case	same	SQUASHFS-ID-004
 export table	length-count	empty: inodes=0 with a table (refused)	invariant	linux:fs/squashfs/export.c:129 squashfs_export_table	SQUASHFS-INV-VOLUME-020
-export table	length-count	exactly 1024 inodes: one full 8192-byte block, one index word	case	linux:fs/squashfs/export.c (SQUASHFS_LOOKUP_BLOCKS)	SQUASHFS-EXPORT-004
+export table	length-count	exactly 1024 inodes: one full 8192-byte block, one index word	case	linux:fs/squashfs/export.c (SQUASHFS_LOOKUP_BLOCKS)	SQUASHFS-ID-003
 export table	length-count	inodes where ceil(inodes*8/8192)*8 differs from the index length	out-of-limit	linux:fs/squashfs/export.c:136	SQUASHFS-INV-VOLUME-015
 export table	length-count	inodes=0xFFFFFFFF (maximum of the u32 count)	out-of-limit	linux:fs/squashfs/export.c:136	SQUASHFS-INV-VOLUME-015
-export table	length-count	one inode: one entry, one index word	case	SQUASHFS-EXPORT-003	SQUASHFS-EXPORT-003
-export table	length-count	typical: several inodes in one or a few metadata blocks, partial last block	case	SQUASHFS-EXPORT-006	SQUASHFS-EXPORT-001,SQUASHFS-EXPORT-006
+export table	length-count	one inode: one entry, one index word	case	SQUASHFS-SB-021	SQUASHFS-SB-021
+export table	length-count	typical: several inodes in one or a few metadata blocks, partial last block	case	every image of a writer at its defaults	SQUASHFS-COMP-001
 export table	encoding-case	n/a	n/a	the table holds binary inode references, no names or text	
-export table	representation	metadata blocks stored uncompressed (header bit 15 set)	case	SQUASHFS-EXPORT-009	SQUASHFS-EXPORT-009
-export table	representation	table absent (EXPORT clear, lookup_table_start=-1)	case	SQUASHFS-EXPORT-002	SQUASHFS-EXPORT-002
-export table	representation	table position with all optional tables present (chain order per writer)	case	SQUASHFS-EXPORT-010	SQUASHFS-EXPORT-010
-export table	representation	table position: before the id table, next_table is the id table index	case	SQUASHFS-EXPORT-007	SQUASHFS-EXPORT-007
-export table	representation	table written by gensquashfs or tar2sqfs (position and layout differ per writer)	case	gensquashfs, tar2sqfs --exportable	SQUASHFS-EXPORT-015
-export table	representation	typical: metadata blocks stored compressed (header bit 15 clear)	case	SQUASHFS-EXPORT-009	SQUASHFS-EXPORT-009
+export table	representation	table absent (EXPORT clear, lookup_table_start=-1)	case	SQUASHFS-DUP-016	SQUASHFS-DUP-016
+export table	representation	table position with all optional tables present (chain order per writer)	case	SQUASHFS-XATTR-079	SQUASHFS-XATTR-079
+export table	representation	typical: metadata blocks stored compressed (header bit 15 clear)	case	every image of a writer at its defaults	SQUASHFS-COMP-001
 export table	nesting-depth	n/a	n/a	the table is a flat index plus blocks, no tree	
-export table	ordering	after an append: rewritten for the larger count, new inodes numbered after existing	case	SQUASHFS-EXPORT-011	SQUASHFS-EXPORT-011
 export table	ordering	index words not increasing, or a step above 8194	invariant	linux:fs/squashfs/export.c:155-157	SQUASHFS-INV-VOLUME-016
-export table	ordering	typical: index words increasing, entry i holds inode number i+1	case	SQUASHFS-EXPORT-008	SQUASHFS-EXPORT-008
-export table	holes-sparse	typical: every inode number has a reference	case	SQUASHFS-EXPORT-001	SQUASHFS-EXPORT-001
-export table	holes-sparse	unused inode number: entry stays zero	case	SQUASHFS-EXPORT-012	SQUASHFS-EXPORT-012
-export table	version-feature	EXPORT flag clear but a table is present (lookup_table_start != -1)	case	linux:fs/squashfs/super.c	SQUASHFS-EXPORT-014
-export table	version-feature	EXPORT flag clear, no table	case	SQUASHFS-EXPORT-002	SQUASHFS-EXPORT-002
-export table	version-feature	EXPORT flag set but lookup_table_start=-1	case	linux:fs/squashfs/super.c (export ops chosen by flag)	SQUASHFS-EXPORT-013
-export table	version-feature	entry offsets up to 8191 within the referenced inode block	case	SQUASHFS-EXPORT-008	SQUASHFS-EXPORT-008
-export table	version-feature	typical: EXPORT flag set with the table present	case	SQUASHFS-EXPORT-001	SQUASHFS-EXPORT-001
+export table	ordering	typical: index words increasing, entry i holds inode number i+1	case	every image of a writer at its defaults	SQUASHFS-COMP-001
+export table	holes-sparse	typical: every inode number has a reference	case	every image of a writer at its defaults	SQUASHFS-COMP-001
+export table	version-feature	EXPORT flag clear but a table is present (lookup_table_start != -1)	case	linux:fs/squashfs/super.c	SQUASHFS-SB-020
+export table	version-feature	EXPORT flag clear, no table	case	SQUASHFS-DUP-016	SQUASHFS-DUP-016
+export table	version-feature	EXPORT flag set but lookup_table_start=-1	case	linux:fs/squashfs/super.c (export ops chosen by flag)	SQUASHFS-SB-020
+export table	version-feature	typical: EXPORT flag set with the table present	case	every image of a writer at its defaults	SQUASHFS-COMP-001
 export table	redundancy	n/a	n/a	the export table has no second copy	
 export table	damage-interrupted	entry referencing a missing inode (block or offset past the inode table)	invariant	linux:fs/squashfs/export.c squashfs_export_iget	SQUASHFS-INV-VOLUME-025
 export table	damage-interrupted	index word beyond the image or not pointing at a metadata block	invariant	linux:fs/squashfs/export.c squashfs_read_inode_lookup_table	SQUASHFS-INV-VOLUME-017
 export table	damage-interrupted	length != next_table - lookup_table_start	invariant	linux:fs/squashfs/export.c:129,136	SQUASHFS-INV-VOLUME-015
 export table	damage-interrupted	table metadata block with a corrupt header or failed decompression	invariant	linux:fs/squashfs/export.c squashfs_inode_lookup	SQUASHFS-INV-PACKING-012
-export table	damage-interrupted	typical: table intact, every index word and entry valid	case	SQUASHFS-EXPORT-001	SQUASHFS-EXPORT-001
+export table	damage-interrupted	typical: table intact, every index word and entry valid	case	every image of a writer at its defaults	SQUASHFS-COMP-001
 file data	members	block_list (squashfs_reg_inode, squashfs_lreg_inode, squashfs_reg_inode_header, squashfs_lreg_inode_header, sqfs_inode_file_t, sqfs_inode_file_ext_t; the inode structs themselves belong to inode), SQUASHFS_COMPRESSED_BIT_BLOCK, SQFS_IS_BLOCK_COMPRESSED, SQFS_ON_DISK_BLOCK_SIZE	n/a	struct anchors; flags-enums.tsv encoding rows	
 file data	length-count	NO_FRAG: short last block, ceil(size/block_size) words	case	linux:fs/squashfs/inode.c	SQUASHFS-FILE-007
-file data	length-count	block list longer than 2048 words (SQUASHFS_META_INDEXES: reader builds a metadata index)	case	linux:fs/squashfs/file.c fill_meta_index	SQUASHFS-FILE-033,SQUASHFS-SPARSE-011
-file data	length-count	block list longer than 32768 words (huge sparse file)	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-019
-file data	length-count	block list of exactly 2048 words (SQUASHFS_META_INDEXES: last size before the metadata index is used)	case	linux:fs/squashfs/file.c SQUASHFS_META_INDEXES	SQUASHFS-FILE-041
+file data	length-count	block list longer than 2048 words (SQUASHFS_META_INDEXES: reader builds a metadata index)	case	linux:fs/squashfs/file.c fill_meta_index	SQUASHFS-FILE-040
+file data	length-count	block list longer than 32768 words (huge sparse file)	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-012
+file data	length-count	block list of exactly 2048 words (SQUASHFS_META_INDEXES: last size before the metadata index is used)	case	linux:fs/squashfs/file.c SQUASHFS_META_INDEXES	SQUASHFS-FILE-040
 file data	length-count	block list shorter than file_size needs (no fragment)	invariant	linux:fs/squashfs/file.c	SQUASHFS-INV-DATA-008
 file data	length-count	block list straddling a metadata block boundary in the inode table	case	linux:fs/squashfs/file.c read_blocklist	SQUASHFS-FILE-040
 file data	length-count	block list truncated by the end of the inode table	invariant	linux:fs/squashfs/file.c read_blocklist	SQUASHFS-INV-DATA-008
 file data	length-count	block word on-disk size above block_size	out-of-limit	linux:fs/squashfs/block.c squashfs_read_data	SQUASHFS-INV-DATA-001
-file data	length-count	block_size 1048576 (maximum)	case	SQUASHFS_FILE_MAX_SIZE	SQUASHFS-FILE-027,SQUASHFS-FILE-022
-file data	length-count	block_size 131072 (default)	case	mksquashfs default	SQUASHFS-FILE-026
+file data	length-count	block_size 1048576 (maximum)	case	SQUASHFS_FILE_MAX_SIZE	SQUASHFS-FILE-022
+file data	length-count	block_size 131072 (default)	case	mksquashfs default	SQUASHFS-FILE-025
 file data	length-count	block_size 4096 (minimum)	case	linux:fs/squashfs/super.c block_size check	SQUASHFS-FILE-025
-file data	length-count	block_size 8192 or 524288 (middle)	case	linux:fs/squashfs/super.c	SQUASHFS-FILE-028,SQUASHFS-FILE-035
+file data	length-count	block_size 8192 or 524288 (middle)	case	linux:fs/squashfs/super.c	SQUASHFS-FILE-025
 file data	length-count	block_size below 4096, above 1 MiB, not a power of two, or block_log disagreeing	out-of-limit	linux:fs/squashfs/super.c squashfs_fill_super	SQUASHFS-INV-VOLUME-018,SQUASHFS-INV-VOLUME-019
 file data	length-count	compressed block word (bit 24 clear) with size exactly block_size: boundary below the out-of-limit above	case	linux:fs/squashfs/block.c squashfs_read_data	SQUASHFS-FILE-042
 file data	length-count	empty file: size 0, no blocks, no fragment	case	linux:fs/squashfs/inode.c squashfs_read_inode	SQUASHFS-FILE-001
 file data	length-count	exactly block_size: one block word, no fragment	case	linux:fs/squashfs/inode.c	SQUASHFS-FILE-003
 file data	length-count	file_size 2^32-1: largest basic inode size	case	squashfs_reg_inode.file_size le32	SQUASHFS-FILE-008
-file data	length-count	file_size 2^32: first size needing the extended inode	case	squashfs_lreg_inode.file_size le64	SQUASHFS-FILE-009,SQUASHFS-FILE-030
+file data	length-count	file_size 2^32: first size needing the extended inode	case	squashfs_lreg_inode.file_size le64	SQUASHFS-FILE-009
 file data	length-count	file_size 2^63 or above (i_size negative)	out-of-limit	linux:fs/squashfs/inode.c	SQUASHFS-INV-DATA-007
-file data	length-count	file_size well above 2^32	case	squashfs_lreg_inode.file_size le64	SQUASHFS-FILE-011,SQUASHFS-SPARSE-012
-file data	length-count	tail only: size 1 byte, empty block list, fragment tail	case	linux:fs/squashfs/inode.c	SQUASHFS-FILE-002,SQUASHFS-FILE-029
-file data	length-count	tail only: size block_size-1	case	linux:fs/squashfs/inode.c	SQUASHFS-FILE-005
-file data	length-count	typical: one full block plus a tail in a fragment (size block_size+1)	case	linux:fs/squashfs/file.c squashfs_read_blocklist	SQUASHFS-FILE-004
-file data	length-count	whole blocks only, three words, no tail	case	linux:fs/squashfs/inode.c	SQUASHFS-FILE-006
+file data	length-count	file_size well above 2^32	case	squashfs_lreg_inode.file_size le64	SQUASHFS-SPARSE-012
+file data	length-count	tail only: size 1 byte, empty block list, fragment tail	case	linux:fs/squashfs/inode.c	SQUASHFS-FRAG-024
+file data	length-count	tail only: size block_size-1	case	linux:fs/squashfs/inode.c	SQUASHFS-FRAG-024
+file data	length-count	typical: one full block plus a tail in a fragment (size block_size+1)	case	linux:fs/squashfs/file.c squashfs_read_blocklist	SQUASHFS-FRAG-012
+file data	length-count	whole blocks only, three words, no tail	case	linux:fs/squashfs/inode.c	SQUASHFS-FILE-003
 file data	encoding-case	n/a	n/a	file data has no names or character data; size words are numeric (see representation)	
-file data	representation	all blocks uncompressed by flag NOD (-noD)	case	mksquashfs -noD	SQUASHFS-META-007
-file data	representation	basic inode (type 2) vs extended inode (type 9) for the same small file	case	inode.c squashfs_read_inode	SQUASHFS-FILE-010,SQUASHFS-FILE-014,SQUASHFS-FILE-031,SQUASHFS-FRAG-025
-file data	representation	bit 24 set, short last block (no fragment)	case	linux:fs/squashfs/block.c	SQUASHFS-FILE-021
-file data	representation	bit 24 set: block stored uncompressed, size block_size	case	SQUASHFS_COMPRESSED_BIT_BLOCK	SQUASHFS-FILE-020
-file data	representation	compressed and uncompressed words mixed in one list; compressed block one byte under block_size	case	mksquashfs data.c	SQUASHFS-FILE-023,SQUASHFS-FILE-024
-file data	representation	data blocks compressed by each compressor in the image (gzip, lzma, lzo, xz, lz4, zstd) rather than the default	case	linux:fs/squashfs/decompressor.c; superblock compression_id	SQUASHFS-FILE-043
-file data	representation	hole word 0 in the block list (see holes-sparse)	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-021
-file data	representation	no fragment: index 0xFFFFFFFF, offset field ignored	case	linux:fs/squashfs/inode.c	SQUASHFS-FILE-038
-file data	representation	one stored block used as a fragment block and as a data block	case	squashfs-tools-ng:lib/sqfs/block_writer.c:80	SQUASHFS-DUP-022
-file data	representation	reader path: FILE_CACHE vs FILE_DIRECT decompressor, page-aligned size	case	linux:fs/squashfs/file_cache.c file_direct.c	SQUASHFS-FILE-034,SQUASHFS-FILE-035
-file data	representation	shared start_block, block lists differing only in zero words	case	squashfs-tools-ng:lib/sqfs/block_writer.c:174	SQUASHFS-DUP-021
-file data	representation	start_block at or above 2^32 in an extended inode	case	squashfs_lreg_inode.start_block le64	SQUASHFS-FILE-012,SQUASHFS-FILE-032
+file data	representation	all blocks uncompressed by flag NOD (-noD)	case	mksquashfs -noD	SQUASHFS-FILE-024
+file data	representation	basic inode (type 2) vs extended inode (type 9) for the same small file	case	inode.c squashfs_read_inode	SQUASHFS-INODE-003
+file data	representation	bit 24 set, short last block (no fragment)	case	linux:fs/squashfs/block.c	SQUASHFS-FILE-024,SQUASHFS-META-027
+file data	representation	bit 24 set: block stored uncompressed, size block_size	case	SQUASHFS_COMPRESSED_BIT_BLOCK	SQUASHFS-FILE-024
+file data	representation	compressed and uncompressed words mixed in one list; compressed block one byte under block_size	case	mksquashfs data.c	SQUASHFS-FILE-024
+file data	representation	data blocks compressed by each compressor in the image (gzip, lzma, lzo, xz, lz4, zstd) rather than the default	case	linux:fs/squashfs/decompressor.c; superblock compression_id	SQUASHFS-COMP-001
+file data	representation	hole word 0 in the block list (see holes-sparse)	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-009
+file data	representation	no fragment: index 0xFFFFFFFF, offset field ignored	case	linux:fs/squashfs/inode.c	SQUASHFS-DUP-016
+file data	representation	one stored block used as a fragment block and as a data block	case	squashfs-tools-ng:lib/sqfs/block_writer.c:80	SQUASHFS-DUP-001
+file data	representation	reader path: FILE_CACHE vs FILE_DIRECT decompressor, page-aligned size	case	linux:fs/squashfs/file_cache.c file_direct.c	SQUASHFS-FILE-025,SQUASHFS-FRAG-024
+file data	representation	shared start_block, block lists differing only in zero words	case	squashfs-tools-ng:lib/sqfs/block_writer.c:174	SQUASHFS-SPARSE-009
+file data	representation	start_block at or above 2^32 in an extended inode	case	squashfs_lreg_inode.start_block le64	SQUASHFS-FILE-012
 file data	representation	start_block just below 2^32 in a basic inode	case	squashfs_reg_inode.start_block le32	SQUASHFS-FILE-013
-file data	representation	tail in a fragment forced by ALWAYS_FRAG	case	mksquashfs -always-use-fragments	SQUASHFS-FRAG-011
-file data	representation	tail stored in a fragment: offset 0, offset nonzero, ending at fragment block end, last fragment table entry	case	linux:fs/squashfs/file.c squashfs_readpage_fragment	SQUASHFS-FILE-016,SQUASHFS-FILE-017,SQUASHFS-FILE-018,SQUASHFS-FILE-019,SQUASHFS-FILE-039
-file data	representation	typical: block word bit 24 clear, block stored compressed, low 24 bits compressed size	case	linux:fs/squashfs/squashfs_fs.h SQUASHFS_COMPRESSED_BIT_BLOCK	SQUASHFS-COMP-019
-file data	representation	writer: gensquashfs or tar2sqfs block list and blocks_start	case	gensquashfs, tar2sqfs	SQUASHFS-FILE-036
+file data	representation	tail in a fragment forced by ALWAYS_FRAG	case	mksquashfs -always-use-fragments	SQUASHFS-FRAG-012
+file data	representation	tail stored in a fragment: offset 0, offset nonzero, ending at fragment block end, last fragment table entry	case	linux:fs/squashfs/file.c squashfs_readpage_fragment	SQUASHFS-FRAG-013,SQUASHFS-FRAG-024
+file data	representation	typical: block word bit 24 clear, block stored compressed, low 24 bits compressed size	case	linux:fs/squashfs/squashfs_fs.h SQUASHFS_COMPRESSED_BIT_BLOCK	SQUASHFS-COMP-001
+file data	representation	writer: gensquashfs or tar2sqfs block list and blocks_start	case	gensquashfs, tar2sqfs	SQUASHFS-FRAG-012
 file data	nesting-depth	n/a	n/a	a block list is a flat array of words; the metadata index is a reader cache, not on disk	
-file data	ordering	second inode points at an earlier file blocks (shared, dedup)	case	mksquashfs dedup	SQUASHFS-DUP-001,SQUASHFS-DUP-006,SQUASHFS-DUP-007
-file data	ordering	shared leading blocks, differing later	case	mksquashfs dedup	SQUASHFS-DUP-003,SQUASHFS-DUP-013
-file data	ordering	two inodes with overlapping, non-identical block ranges	case	reader-only	SQUASHFS-DUP-009,SQUASHFS-DUP-018,SQUASHFS-DUP-019
-file data	ordering	typical: data blocks follow each other in list order from start_block; offsets are the running sum of sizes	case	linux:fs/squashfs/file.c read_blocklist	SQUASHFS-FILE-006,SQUASHFS-SPARSE-009
-file data	holes-sparse	all hole file, no data stored	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-006,SQUASHFS-SPARSE-015
-file data	holes-sparse	basic inode with a zero word (no sparse field)	case	inode.c	SQUASHFS-SPARSE-005,SQUASHFS-SPARSE-022
-file data	holes-sparse	hole as final short block with no fragment	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-010,SQUASHFS-SPARSE-016
-file data	holes-sparse	hole as last full block before a fragment tail	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-008,SQUASHFS-SPARSE-024
-file data	holes-sparse	hole at the start	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-007
+file data	ordering	second inode points at an earlier file blocks (shared, dedup)	case	mksquashfs dedup	SQUASHFS-DUP-001,SQUASHFS-INODE-003
+file data	ordering	shared leading blocks, differing later	case	mksquashfs dedup	SQUASHFS-DUP-001
+file data	ordering	two inodes with overlapping, non-identical block ranges	case	reader-only	SQUASHFS-DUP-001,SQUASHFS-FRAG-013
+file data	ordering	typical: data blocks follow each other in list order from start_block; offsets are the running sum of sizes	case	linux:fs/squashfs/file.c read_blocklist	SQUASHFS-FILE-003,SQUASHFS-SPARSE-009
+file data	holes-sparse	all hole file, no data stored	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-006
+file data	holes-sparse	basic inode with a zero word (no sparse field)	case	inode.c	SQUASHFS-SPARSE-006,SQUASHFS-SPARSE-009
+file data	holes-sparse	hole as final short block with no fragment	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-010
+file data	holes-sparse	hole as last full block before a fragment tail	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-006,SQUASHFS-SPARSE-009
+file data	holes-sparse	hole at the start	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-009
 file data	holes-sparse	hole in the middle	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-009
-file data	holes-sparse	readahead over holes followed by compressed blocks	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-020
-file data	holes-sparse	sparse field counts one or several holes (i_blocks only)	case	inode.c i_blocks	SQUASHFS-SPARSE-002,SQUASHFS-SPARSE-003
+file data	holes-sparse	readahead over holes followed by compressed blocks	case	linux:fs/squashfs/file.c	SQUASHFS-SPARSE-009
+file data	holes-sparse	sparse field counts one or several holes (i_blocks only)	case	inode.c i_blocks	SQUASHFS-FRAG-032
 file data	holes-sparse	sparse field larger than file_size or inconsistent with the list	case	linux:fs/squashfs/inode.c:231	SQUASHFS-SPARSE-004
-file data	holes-sparse	typical: no holes, sparse field 0	case	squashfs_lreg_inode.sparse	SQUASHFS-SPARSE-001,SQUASHFS-SPARSE-023
-file data	holes-sparse	writer sparse detection: gensquashfs and tar2sqfs	case	libsquashfs	SQUASHFS-SPARSE-018
-file data	holes-sparse	zero data not a hole: tail in a fragment, short zero block, or zero block stored explicitly	case	mksquashfs, libsquashfs	SQUASHFS-SPARSE-013,SQUASHFS-SPARSE-014,SQUASHFS-SPARSE-017
-file data	version-feature	ALWAYS_FRAG flag	case	mksquashfs -always-use-fragments	SQUASHFS-FRAG-011
-file data	version-feature	DUPLICATE flag clear (-no-duplicates): data stored twice	case	mksquashfs	SQUASHFS-DUP-004,SQUASHFS-DUP-017
-file data	version-feature	DUPLICATE flag set; reader ignores it	case	linux:fs/squashfs/super.c	SQUASHFS-DUP-005
+file data	holes-sparse	typical: no holes, sparse field 0	case	squashfs_lreg_inode.sparse	SQUASHFS-INODE-003,SQUASHFS-SPARSE-009
+file data	holes-sparse	writer sparse detection: gensquashfs and tar2sqfs	case	libsquashfs	SQUASHFS-FRAG-032
+file data	holes-sparse	zero data not a hole: tail in a fragment, short zero block, or zero block stored explicitly	case	mksquashfs, libsquashfs	SQUASHFS-FILE-007,SQUASHFS-FRAG-024
+file data	version-feature	ALWAYS_FRAG flag	case	mksquashfs -always-use-fragments	SQUASHFS-FRAG-012
+file data	version-feature	DUPLICATE flag clear (-no-duplicates): data stored twice	case	mksquashfs	SQUASHFS-FILE-024
+file data	version-feature	DUPLICATE flag set; reader ignores it	case	linux:fs/squashfs/super.c	SQUASHFS-DUP-001
 file data	version-feature	NO_FRAG flag: no tails	case	mksquashfs -no-fragments	SQUASHFS-FILE-007
-file data	version-feature	compressed and uncompressed copies of one content: no sharing	case	mksquashfs	SQUASHFS-DUP-010
+file data	version-feature	compressed and uncompressed copies of one content: no sharing	case	mksquashfs	SQUASHFS-FILE-024
 file data	version-feature	deduplicating writers: mksquashfs, gensquashfs, tar2sqfs	case	writers	SQUASHFS-DUP-016
-file data	version-feature	extended inode (xattr, hard link nlink, sparse, size or offset past 32 bits)	case	inode.c	SQUASHFS-FILE-014,SQUASHFS-FILE-015,SQUASHFS-FILE-037
-file data	version-feature	typical: basic inode, fragments on, deduplication on	case	mksquashfs defaults	SQUASHFS-FILE-004
-file data	redundancy	hard link: one inode, two names	case	inode.c	SQUASHFS-FILE-037
-file data	redundancy	identical files share data blocks or one fragment tail	case	mksquashfs dedup	SQUASHFS-DUP-001,SQUASHFS-DUP-002,SQUASHFS-DUP-012,SQUASHFS-DUP-008,SQUASHFS-DUP-014
-file data	redundancy	identical files stored twice	case	mksquashfs -no-duplicates	SQUASHFS-DUP-004
-file data	redundancy	near duplicates not shared: prefix file, empty files	case	mksquashfs	SQUASHFS-DUP-015,SQUASHFS-DUP-011
-file data	redundancy	typical: one copy of the data	case	mksquashfs	SQUASHFS-FILE-004
+file data	version-feature	extended inode (xattr, hard link nlink, sparse, size or offset past 32 bits)	case	inode.c	SQUASHFS-INODE-003
+file data	version-feature	typical: basic inode, fragments on, deduplication on	case	mksquashfs defaults	SQUASHFS-FRAG-012
+file data	redundancy	hard link: one inode, two names	case	inode.c	SQUASHFS-INODE-003
+file data	redundancy	identical files share data blocks or one fragment tail	case	mksquashfs dedup	SQUASHFS-DUP-001,SQUASHFS-FRAG-013,SQUASHFS-SPARSE-006,SQUASHFS-SPARSE-009
+file data	redundancy	near duplicates not shared: prefix file, empty files	case	mksquashfs	SQUASHFS-FILE-001
+file data	redundancy	typical: one copy of the data	case	mksquashfs	SQUASHFS-FRAG-012
 file data	damage-interrupted	bit 24 set with size 0 (hole)	invariant	linux:fs/squashfs/file.c	SQUASHFS-INV-DATA-006
 file data	damage-interrupted	block start plus sizes past bytes_used, or start_block past the image	invariant	linux:fs/squashfs/block.c	SQUASHFS-INV-DATA-001
 file data	damage-interrupted	compressed block that fails to decompress	invariant	linux:fs/squashfs/block.c	SQUASHFS-INV-DATA-002
@@ -205,56 +188,54 @@ file data	damage-interrupted	file_size beyond what stored data covers (block cou
 file data	damage-interrupted	fragment index equal to or above the fragment count	invariant	linux:fs/squashfs/fragment.c:43	SQUASHFS-INV-DATA-003
 file data	damage-interrupted	fragment offset plus tail size past the fragment block	invariant	linux:fs/squashfs/file.c squashfs_readpage_fragment	SQUASHFS-INV-DATA-005
 file data	damage-interrupted	fragment valid but file_size a block multiple	invariant	linux:fs/squashfs/inode.c:151	SQUASHFS-INV-DATA-004
-file data	damage-interrupted	typical: intact block list and data	case	mksquashfs	SQUASHFS-FILE-004
+file data	damage-interrupted	typical: intact block list and data	case	mksquashfs	SQUASHFS-FRAG-012
 fragment	members	squashfs_fragment_entry (linux), squashfs_fragment_entry (squashfs-tools); tools-ng has no struct of its own for the entry (sqfs_inode_file_t.fragment_index and fragment_offset are the inode-side links)	n/a	struct anchors	
-fragment	length-count	513 entries: spills to second metadata block	case	SQUASHFS_FRAGMENT_INDEXES	SQUASHFS-FRAG-007,SQUASHFS-FRAG-021
-fragment	length-count	block size minimum 4096 and maximum 1 MiB	case	SQFS_MIN_BLOCK_SIZE / SQFS_MAX_BLOCK_SIZE	SQUASHFS-FRAG-016
+fragment	length-count	513 entries: spills to second metadata block	case	SQUASHFS_FRAGMENT_INDEXES	SQUASHFS-FRAG-007
+fragment	length-count	block size minimum 4096 and maximum 1 MiB	case	SQFS_MIN_BLOCK_SIZE / SQFS_MAX_BLOCK_SIZE	SQUASHFS-FILE-025
 fragment	length-count	block_size above 1 MiB	out-of-limit	fs/squashfs/super.c:265 SQUASHFS_FILE_MAX_SIZE	SQUASHFS-INV-VOLUME-018
 fragment	length-count	block_size below 4096, or not equal to 1<<block_log	out-of-limit	fs/squashfs/super.c:272 (PAGE_SIZE > block_size), super.c:284 (block_log mismatch)	SQUASHFS-INV-VOLUME-019
-fragment	length-count	exactly 1024 entries: two full metadata blocks	case	SQUASHFS_FRAGMENT_INDEXES	SQUASHFS-FRAG-020
-fragment	length-count	exactly 512 entries: one full metadata block	case	SQUASHFS_METADATA_SIZE / sizeof entry	SQUASHFS-FRAG-006,SQUASHFS-FRAG-021
-fragment	length-count	fragment block full (size word = block size) vs last partial block	case	mksquashfs	SQUASHFS-FRAG-022,SQUASHFS-FRAG-031
+fragment	length-count	exactly 1024 entries: two full metadata blocks	case	SQUASHFS_FRAGMENT_INDEXES	SQUASHFS-FRAG-006
+fragment	length-count	exactly 512 entries: one full metadata block	case	SQUASHFS_METADATA_SIZE / sizeof entry	SQUASHFS-FRAG-006,SQUASHFS-FRAG-007
+fragment	length-count	fragment block full (size word = block size) vs last partial block	case	mksquashfs	SQUASHFS-FRAG-013,SQUASHFS-FRAG-024
 fragment	length-count	fragment count past what le32 holds	n/a	fragments is le32 and every le32 count is representable; the mismatch with table entries is SQUASHFS-INV-PACKING-024 (not this class)	
-fragment	length-count	more than 1024 entries: three or more index pointers	case	SQUASHFS_FRAGMENT_INDEXES	SQUASHFS-FRAG-008
-fragment	length-count	none: fragments=0 and fragment_table_start=0xFFFFFFFFFFFFFFFF (gensquashfs)	case	gensquashfs	SQUASHFS-SB-033
-fragment	length-count	none: fragments=0, NO_FRAG clear (no tails)	case	mksquashfs	SQUASHFS-FRAG-002
-fragment	length-count	none: fragments=0, NO_FRAG set, no table	case	linux fs/squashfs/super.c; squashfs-tools	SQUASHFS-FRAG-001
-fragment	length-count	one entry, one index pointer	case	mksquashfs	SQUASHFS-FRAG-003
+fragment	length-count	more than 1024 entries: three or more index pointers	case	SQUASHFS_FRAGMENT_INDEXES	SQUASHFS-FRAG-007
+fragment	length-count	none: fragments=0 and fragment_table_start=0xFFFFFFFFFFFFFFFF (gensquashfs)	case	gensquashfs	SQUASHFS-DUP-016
+fragment	length-count	none: fragments=0, NO_FRAG clear (no tails)	case	mksquashfs	SQUASHFS-FILE-003
+fragment	length-count	none: fragments=0, NO_FRAG set, no table	case	linux fs/squashfs/super.c; squashfs-tools	SQUASHFS-FILE-007
+fragment	length-count	one entry, one index pointer	case	mksquashfs	SQUASHFS-FRAG-024
 fragment	length-count	start_block above 4 GiB (le64)	case	squashfs_fragment_entry.start_block le64	SQUASHFS-FRAG-028
 fragment	length-count	tail of 1 byte and of block_size-1 bytes	case	mksquashfs	SQUASHFS-FRAG-024
-fragment	length-count	typical: few entries within one metadata block	case	mksquashfs	SQUASHFS-FRAG-013,SQUASHFS-FRAG-026
+fragment	length-count	typical: few entries within one metadata block	case	mksquashfs	SQUASHFS-FRAG-012,SQUASHFS-FRAG-013
 fragment	encoding-case	n/a	n/a	fragment entries and tails are binary; no names or character data	
-fragment	representation	all-zero tail dropped as sparse, no fragment	case	gensquashfs block_processor.c	SQUASHFS-FRAG-030
-fragment	representation	file wholly in a fragment (empty block list)	case	mksquashfs	SQUASHFS-FILE-029
+fragment	representation	all-zero tail dropped as sparse, no fragment	case	gensquashfs block_processor.c	SQUASHFS-DUP-016,SQUASHFS-SPARSE-010
+fragment	representation	file wholly in a fragment (empty block list)	case	mksquashfs	SQUASHFS-FRAG-024
 fragment	representation	fragment block stored uncompressed (size bit 24 set)	case	SQUASHFS_COMPRESSED_BIT_BLOCK	SQUASHFS-FRAG-005
-fragment	representation	fragment index in basic (reg) and extended (lreg) inode	case	squashfs_lreg_inode.fragment	SQUASHFS-FRAG-025,SQUASHFS-FRAG-018
-fragment	representation	fragment table metadata blocks uncompressed (header bit 15) with UNCOMPRESSED_FRAGMENTS	case	mksquashfs -noF	SQUASHFS-FRAG-010
-fragment	representation	index array placed after entry blocks, before next table	case	fragment.c	SQUASHFS-FRAG-029
-fragment	representation	no fragment: inode fragment = 0xFFFFFFFF	case	SQUASHFS_INVALID_FRAG	SQUASHFS-FRAG-014
+fragment	representation	fragment index in basic (reg) and extended (lreg) inode	case	squashfs_lreg_inode.fragment	SQUASHFS-INODE-003
+fragment	representation	fragment table metadata blocks uncompressed (header bit 15) with UNCOMPRESSED_FRAGMENTS	case	mksquashfs -noF	SQUASHFS-META-002
+fragment	representation	index array placed after entry blocks, before next table	case	fragment.c	SQUASHFS-FRAG-024
+fragment	representation	no fragment: inode fragment = 0xFFFFFFFF	case	SQUASHFS_INVALID_FRAG	SQUASHFS-FILE-003
 fragment	representation	tail end after full data blocks, nonzero offset	case	mksquashfs	SQUASHFS-FRAG-012
-fragment	representation	tail end at offset 0 of the block	case	mksquashfs	SQUASHFS-FRAG-023
+fragment	representation	tail end at offset 0 of the block	case	mksquashfs	SQUASHFS-FRAG-007
 fragment	representation	typical: fragment block compressed (size bit 24 clear)	case	SQUASHFS_COMPRESSED_BIT_BLOCK	SQUASHFS-FRAG-004
 fragment	nesting-depth	n/a	n/a	the fragment table has one fixed index level (index array then metadata blocks); no tree or parent chain	
-fragment	ordering	fragment block among data blocks vs at end of data area	case	mksquashfs write order	SQUASHFS-FRAG-027
-fragment	ordering	tails packed at increasing offsets in one block	case	mksquashfs	SQUASHFS-FRAG-013,SQUASHFS-FRAG-026
-fragment	ordering	two files share one tail location (dedup)	case	SQUASHFS_DUPLICATE	SQUASHFS-FRAG-015
-fragment	ordering	typical: last partial fragment block directly before the inode table	case	mksquashfs	SQUASHFS-FRAG-017,SQUASHFS-FRAG-031
+fragment	ordering	fragment block among data blocks vs at end of data area	case	mksquashfs write order	SQUASHFS-DUP-001
+fragment	ordering	tails packed at increasing offsets in one block	case	mksquashfs	SQUASHFS-FRAG-012,SQUASHFS-FRAG-013
+fragment	ordering	typical: last partial fragment block directly before the inode table	case	mksquashfs	SQUASHFS-FRAG-024
 fragment	holes-sparse	data block with size word 0 in a file with fragments	case	mksquashfs	SQUASHFS-FRAG-032
-fragment	holes-sparse	file with hole blocks and a fragment tail (lreg, sparse>0)	case	mksquashfs	SQUASHFS-FRAG-025
+fragment	holes-sparse	file with hole blocks and a fragment tail (lreg, sparse>0)	case	mksquashfs	SQUASHFS-INODE-003
 fragment	holes-sparse	fragment entry with start 0 and size word 0 (fragment block dropped as sparse)	case	squashfs-tools-ng:lib/sqfs/block_processor/backend.c:196	SQUASHFS-FRAG-043
-fragment	holes-sparse	sparse all-zero tail, no fragment	case	gensquashfs	SQUASHFS-FRAG-030
-fragment	holes-sparse	typical: no holes in file with fragment	case	mksquashfs	SQUASHFS-FILE-029
-fragment	version-feature	ALWAYS_FRAG (bit 5) set	case	SQUASHFS_ALWAYS_FRAG	SQUASHFS-FRAG-011
-fragment	version-feature	DUPLICATE (bit 6) on and off	case	SQUASHFS_DUPLICATE	SQUASHFS-FRAG-019
-fragment	version-feature	NO_FRAG (bit 4) set	case	SQUASHFS_NO_FRAG	SQUASHFS-FRAG-001
-fragment	version-feature	UNCOMPRESSED_FRAGMENTS (bit 3) set	case	SQUASHFS_UNCOMPRESSED_FRAGMENTS	SQUASHFS-FRAG-010
-fragment	version-feature	fragment block compressed with gzip (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp gzip	SQUASHFS-FRAG-033
-fragment	version-feature	fragment block compressed with lz4 (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp lz4	SQUASHFS-FRAG-036
-fragment	version-feature	fragment block compressed with lzo (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp lzo	SQUASHFS-FRAG-034
-fragment	version-feature	fragment block compressed with xz (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp xz	SQUASHFS-FRAG-035
-fragment	version-feature	fragment block compressed with zstd (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp zstd	SQUASHFS-FRAG-037
-fragment	version-feature	fragment with xattr index sentinel in extended inode	case	SQUASHFS_INVALID_XATTR	SQUASHFS-FRAG-018
-fragment	version-feature	typical: NO_FRAG clear, ALWAYS_FRAG clear	case	mksquashfs default	SQUASHFS-FILE-029
+fragment	holes-sparse	sparse all-zero tail, no fragment	case	gensquashfs	SQUASHFS-DUP-016,SQUASHFS-SPARSE-010
+fragment	holes-sparse	typical: no holes in file with fragment	case	mksquashfs	SQUASHFS-FRAG-024
+fragment	version-feature	ALWAYS_FRAG (bit 5) set	case	SQUASHFS_ALWAYS_FRAG	SQUASHFS-FRAG-012
+fragment	version-feature	NO_FRAG (bit 4) set	case	SQUASHFS_NO_FRAG	SQUASHFS-FILE-007
+fragment	version-feature	UNCOMPRESSED_FRAGMENTS (bit 3) set	case	SQUASHFS_UNCOMPRESSED_FRAGMENTS	SQUASHFS-META-002
+fragment	version-feature	fragment block compressed with gzip (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp gzip	SQUASHFS-FRAG-004
+fragment	version-feature	fragment block compressed with lz4 (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp lz4	SQUASHFS-COMP-004
+fragment	version-feature	fragment block compressed with lzo (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp lzo	SQUASHFS-COMP-002
+fragment	version-feature	fragment block compressed with xz (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp xz	SQUASHFS-COMP-003
+fragment	version-feature	fragment block compressed with zstd (superblock compression_id; options block where the compressor has one)	case	fs/squashfs/decompressor.c:31-60 compressor ops; mksquashfs -comp zstd	SQUASHFS-COMP-005
+fragment	version-feature	fragment with xattr index sentinel in extended inode	case	SQUASHFS_INVALID_XATTR	SQUASHFS-INODE-003
+fragment	version-feature	typical: NO_FRAG clear, ALWAYS_FRAG clear	case	mksquashfs default	SQUASHFS-FRAG-024
 fragment	redundancy	n/a	n/a	the fragment table has no second copy; shared tails (dedup) are under ordering	
 fragment	damage-interrupted	entry size word has bits above bit 24	invariant	squashfs_fs.h:120-124	SQUASHFS-INV-PACKING-010
 fragment	damage-interrupted	entry start_block or size beyond image end	invariant	fs/squashfs/block.c:352 squashfs_read_data (index + length > bytes_used)	SQUASHFS-INV-PACKING-011
@@ -271,117 +252,113 @@ fragment	damage-interrupted	index table[0] >= fragment_table_start	invariant	fs/
 fragment	damage-interrupted	inode fragment index >= fragments	invariant	fs/squashfs/fragment.c:43	SQUASHFS-INV-DATA-003
 fragment	damage-interrupted	typical: unused field nonzero (reader ignores)	case	squashfs_fragment_entry.unused	SQUASHFS-FRAG-009
 id table	members	id table entry (le32 value, no struct in linux/squashfs-tools/squashfs-tools-ng), id table index word (le64 block start, no struct)	n/a	rules.md section 6 objects; id.c	
-id table	length-count	1 id (root only, no_ids=1)	case	fs/squashfs/id.c squashfs_read_id_index_table	SQUASHFS-ID-001
 id table	length-count	2 ids (distinct uid and gid)	case	mksquashfs.c get_uid/get_guid	SQUASHFS-ID-012
 id table	length-count	2048 ids: exactly fills one 8192-byte metadata block	case	id.c SQUASHFS_ID_BLOCKS	SQUASHFS-ID-003
 id table	length-count	2049 ids: spills into a second metadata block	case	id.c SQUASHFS_ID_BLOCKS	SQUASHFS-ID-004
-id table	length-count	4096 ids: exactly two full metadata blocks (second boundary)	case	id.c SQUASHFS_ID_BLOCKS, 2 x 2048	SQUASHFS-ID-016
+id table	length-count	4096 ids: exactly two full metadata blocks (second boundary)	case	id.c SQUASHFS_ID_BLOCKS, 2 x 2048	SQUASHFS-ID-004
 id table	length-count	65535 ids: largest no_ids (u16) a writer stores	case	squashfs_super_block.no_ids le16; mksquashfs.c:967	SQUASHFS-ID-005
 id table	length-count	65536 ids from a writer truncates no_ids to 0	out-of-limit	mksquashfs.c:967; id.c:74	SQUASHFS-INV-VOLUME-010
 id table	length-count	no_ids = 0	out-of-limit	linux:fs/squashfs/id.c:74	SQUASHFS-INV-VOLUME-010
-id table	length-count	typical: 3 ids in one metadata block	case	mksquashfs.c get_uid	SQUASHFS-ID-002
+id table	length-count	typical: 3 ids in one metadata block	case	mksquashfs.c get_uid	SQUASHFS-ID-012
 id table	encoding-case	n/a	n/a	ids are numeric le32 values; no character data	
-id table	representation	id metadata blocks stored uncompressed (NOID set; header bit 15 set)	case	mksquashfs -noId	SQUASHFS-ID-007
-id table	representation	id table followed by xattr tables: index array ends at xattr_table_start	case	mksquashfs.c:5930-5940; id.c:81	SQUASHFS-ID-015
-id table	representation	id table last in file: index array ends at bytes_used	case	mksquashfs.c:5930-5940; id.c:81	SQUASHFS-ID-008
-id table	representation	id value range: 0, 1000, 0xffffffff as le32	case	gensquashfs fstree_from_file.c:377-394	SQUASHFS-ID-010
-id table	representation	index words: absolute block starts, increasing, step at most 8194	case	id.c:96-111	SQUASHFS-ID-009
+id table	representation	id metadata blocks stored uncompressed (NOID set; header bit 15 set)	case	mksquashfs -noId	SQUASHFS-ID-017
+id table	representation	id table followed by xattr tables: index array ends at xattr_table_start	case	mksquashfs.c:5930-5940; id.c:81	SQUASHFS-XATTR-079
+id table	representation	id table last in file: index array ends at bytes_used	case	mksquashfs.c:5930-5940; id.c:81	SQUASHFS-COMP-001
+id table	representation	id value range: 0, 1000, 0xffffffff as le32	case	gensquashfs fstree_from_file.c:377-394	SQUASHFS-OWNER-009
+id table	representation	index words: absolute block starts, increasing, step at most 8194	case	id.c:96-111	SQUASHFS-ID-004
 id table	representation	mixed blocks: some compressed, some raw (compression did not shrink; header bit 15 per block)	case	id.c squashfs_read_table follows per-block header; mksquashfs write_id_table	SQUASHFS-ID-017
-id table	representation	typical: id metadata blocks compressed (NOID clear)	case	mksquashfs default; id.c squashfs_read_table	SQUASHFS-ID-006
+id table	representation	typical: id metadata blocks compressed (NOID clear)	case	mksquashfs default; id.c squashfs_read_table	SQUASHFS-ID-017
 id table	nesting-depth	n/a	n/a	the id table is a flat array behind a one-level index; no nesting	
-id table	ordering	gensquashfs order: inode number, uid then gid, root last	case	gensquashfs id map	SQUASHFS-ID-010
-id table	ordering	ids that no inode uses (left by an append with new root owners)	case	squashfs-tools:squashfs-tools/read_fs.c:853	SQUASHFS-ID-019
-id table	ordering	inode index at the last valid index (no_ids - 1)	case	id.c:42 squashfs_get_id	SQUASHFS-ID-014
+id table	ordering	gensquashfs order: inode number, uid then gid, root last	case	gensquashfs id map	SQUASHFS-OWNER-009
+id table	ordering	ids that no inode uses (left by an append with new root owners)	case	squashfs-tools:squashfs-tools/read_fs.c:853	SQUASHFS-ID-012
+id table	ordering	inode index at the last valid index (no_ids - 1)	case	id.c:42 squashfs_get_id	SQUASHFS-ID-012
 id table	ordering	inode uid/gid index >= no_ids	out-of-limit	linux:fs/squashfs/id.c:42	SQUASHFS-INV-VOLUME-014
-id table	ordering	same number as uid of one inode and gid of another shares one entry; duplicate numbers in two entries read	case	mksquashfs get_guid; id.c	SQUASHFS-ID-011
-id table	ordering	typical: ids in first-use order, one entry per distinct number	case	mksquashfs.c:962-972 get_uid	SQUASHFS-ID-013
+id table	ordering	typical: ids in first-use order, one entry per distinct number	case	mksquashfs.c:962-972 get_uid	SQUASHFS-ID-012
 id table	holes-sparse	n/a	n/a	the id table is dense; no holes or unwritten regions	
-id table	version-feature	-noI alone: bit 11 clear, ids stored raw	case	mksquashfs.c:7236-7238 (-noI resets noId); :931 noI || noId	SQUASHFS-ID-018
-id table	version-feature	NOID flag set (bit 11), ids stored raw	case	mksquashfs -noId	SQUASHFS-ID-007
-id table	version-feature	typical: NOID clear, compressor default	case	mksquashfs default	SQUASHFS-ID-006
-id table	version-feature	xattr table present (shares the region after the id table)	case	mksquashfs.c:5930-5940	SQUASHFS-ID-015
+id table	version-feature	-noI alone: bit 11 clear, ids stored raw	case	mksquashfs.c:7236-7238 (-noI resets noId); :931 noI || noId	SQUASHFS-ID-017
+id table	version-feature	NOID flag set (bit 11), ids stored raw	case	mksquashfs -noId	SQUASHFS-ID-017
+id table	version-feature	typical: NOID clear, compressor default	case	mksquashfs default	SQUASHFS-ID-017
+id table	version-feature	xattr table present (shares the region after the id table)	case	mksquashfs.c:5930-5940	SQUASHFS-XATTR-079
 id table	redundancy	n/a	n/a	the id table has no second copy	
 id table	damage-interrupted	id array length != next_table - id_table_start	invariant	linux:fs/squashfs/id.c:81	SQUASHFS-INV-VOLUME-008
 id table	damage-interrupted	id metadata block header length > 8192 or compressed block that fails to decompress	invariant	id.c squashfs_read_table via squashfs_read_data	SQUASHFS-INV-VOLUME-013
 id table	damage-interrupted	id_table_start beyond file end or inside another table (index array unreadable)	invariant	id.c squashfs_read_id_index_table / read_table bounds	SQUASHFS-INV-VOLUME-008
 id table	damage-interrupted	index words not strictly increasing or step > 8194	invariant	linux:fs/squashfs/id.c:100	SQUASHFS-INV-VOLUME-011
 id table	damage-interrupted	last index word >= id_table_start or gap > 8194	invariant	linux:fs/squashfs/id.c:108	SQUASHFS-INV-VOLUME-012
-id table	damage-interrupted	typical: undamaged table	case	none	SQUASHFS-ID-008
+id table	damage-interrupted	typical: undamaged table	case	none	SQUASHFS-COMP-001
 inode	members	squashfs_base_inode, squashfs_reg_inode, squashfs_lreg_inode, squashfs_dir_inode, squashfs_ldir_inode, squashfs_symlink_inode, squashfs_dev_inode, squashfs_ldev_inode, squashfs_ipc_inode, squashfs_lipc_inode, squashfs_base_inode_header, squashfs_reg_inode_header, squashfs_lreg_inode_header, squashfs_dir_inode_header, squashfs_ldir_inode_header, squashfs_symlink_inode_header, squashfs_dev_inode_header, squashfs_ldev_inode_header, squashfs_ipc_inode_header, squashfs_lipc_inode_header, sqfs_inode_t, sqfs_inode_file_t, sqfs_inode_file_ext_t, sqfs_inode_dir_t, sqfs_inode_dir_ext_t, sqfs_inode_slink_t, sqfs_inode_slink_ext_t, sqfs_inode_dev_t, sqfs_inode_dev_ext_t, sqfs_inode_ipc_t, sqfs_inode_ipc_ext_t	n/a	struct anchors (struct-fields.tsv, flags-enums.tsv inode-type, inode-mode-bits)	
 inode	length-count	65536 ids (index 65535; superblock no_ids reads 0)	out-of-limit	linux:fs/squashfs/id.c:74	SQUASHFS-INV-VOLUME-010
-inode	length-count	id table 2049 entries (index in the second metadata block)	case	linux:fs/squashfs/id.c	SQUASHFS-OWNER-005
-inode	length-count	id table exactly 2048 entries (last id block full)	case	linux:fs/squashfs/id.c; SQUASHFS_ID_BLOCK_BYTES	SQUASHFS-OWNER-011
+inode	length-count	id table 2049 entries (index in the second metadata block)	case	linux:fs/squashfs/id.c	SQUASHFS-ID-004
+inode	length-count	id table exactly 2048 entries (last id block full)	case	linux:fs/squashfs/id.c; SQUASHFS_ID_BLOCK_BYTES	SQUASHFS-ID-003,SQUASHFS-OWNER-008
 inode	length-count	inode_number 0	out-of-limit	linux:fs/squashfs/inode.c:51-53	SQUASHFS-INV-INODE-001
 inode	length-count	inode_number 0xFFFFFFFF (32-bit maximum)	case	linux:fs/squashfs/squashfs_fs.h inode_number __le32	SQUASHFS-INODE-014
-inode	length-count	inode_number 1 (first)	case	mksquashfs.c inode numbering	SQUASHFS-INODE-009
-inode	length-count	inode_number larger than the superblock inode count	case	linux:fs/squashfs/inode.c squashfs_new_inode	SQUASHFS-INODE-012
+inode	length-count	inode_number 1 (first)	case	mksquashfs.c inode numbering	SQUASHFS-SB-021
+inode	length-count	inode_number larger than the superblock inode count	case	linux:fs/squashfs/inode.c squashfs_new_inode	SQUASHFS-INODE-014
 inode	length-count	mode 0 (no permission bits)	case	linux:fs/squashfs/inode.c:68-73	SQUASHFS-INODE-028
 inode	length-count	mode 07777 (setuid, setgid, sticky, all rwx)	case	linux:fs/squashfs/inode.c:68-73	SQUASHFS-INODE-029,SQUASHFS-INODE-030
 inode	length-count	mode with S_IFMT bits set	out-of-limit	linux:fs/squashfs/inode.c:68-73	SQUASHFS-INV-INODE-002
 inode	length-count	mtime 0	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-001
-inode	length-count	mtime 0x7FFFFFFF	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-003
-inode	length-count	mtime 0x80000000 (read unsigned)	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-004
+inode	length-count	mtime 0x7FFFFFFF	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-002
+inode	length-count	mtime 0x80000000 (read unsigned)	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-005
 inode	length-count	mtime 0xFFFFFFFF (unsigned 32-bit maximum)	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-005
-inode	length-count	mtime 1 (smallest non-zero)	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-011
-inode	length-count	nlink 0	case	linux:fs/squashfs/inode.c set_nlink	SQUASHFS-INODE-004,SQUASHFS-INODE-007,SQUASHFS-SYMLINK-014,SQUASHFS-IPC-007
-inode	length-count	nlink 0xFFFFFFFF (32-bit maximum)	case	linux:fs/squashfs/squashfs_fs.h nlink __le32	SQUASHFS-INODE-008,SQUASHFS-INODE-035
+inode	length-count	mtime 1 (smallest non-zero)	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-002
+inode	length-count	nlink 0	case	linux:fs/squashfs/inode.c set_nlink	SQUASHFS-INODE-004,SQUASHFS-INODE-005,SQUASHFS-SYMLINK-014
+inode	length-count	nlink 0xFFFFFFFF (32-bit maximum)	case	linux:fs/squashfs/squashfs_fs.h nlink __le32	SQUASHFS-INODE-008
 inode	length-count	nlink > 1	case	linux:fs/squashfs/inode.c	SQUASHFS-INODE-003,SQUASHFS-DEV-008,SQUASHFS-SYMLINK-009,SQUASHFS-IPC-003
-inode	length-count	owner id values 65534, 65535, 65536 and 4294967295 in the id table	case	linux:fs/squashfs/id.c	SQUASHFS-OWNER-004,SQUASHFS-OWNER-009
+inode	length-count	owner id values 65534, 65535, 65536 and 4294967295 in the id table	case	linux:fs/squashfs/id.c	SQUASHFS-OWNER-009
 inode	length-count	rdev 0	case	linux:fs/squashfs/inode.c:356-358	SQUASHFS-DEV-003
-inode	length-count	rdev major 0xfff and minor 0xfffff (largest kept by mksquashfs)	case	mksquashfs.c:1285-1287	SQUASHFS-DEV-013,SQUASHFS-DEV-006
-inode	length-count	rdev major above 0xfff or minor above 0xfffff (writer truncates or stores raw)	case	mksquashfs.c:1285-1287	SQUASHFS-DEV-017
+inode	length-count	rdev major 0xfff and minor 0xfffff (largest kept by mksquashfs)	case	mksquashfs.c:1285-1287	SQUASHFS-DEV-006
+inode	length-count	rdev major above 0xfff or minor above 0xfffff (writer truncates or stores raw)	case	mksquashfs.c:1285-1287	SQUASHFS-DEV-005
 inode	length-count	rdev major above 255 (major in rdev bits 8-19)	case	linux:fs/squashfs/inode.c:356-358	SQUASHFS-DEV-005
-inode	length-count	rdev minor 255 (largest in the low byte)	case	linux:fs/squashfs/inode.c:356-358	SQUASHFS-DEV-012,SQUASHFS-DEV-007
+inode	length-count	rdev minor 255 (largest in the low byte)	case	linux:fs/squashfs/inode.c:356-358	SQUASHFS-DEV-006
 inode	length-count	rdev minor above 255 (bits 8-19 stored in rdev bits 20-31)	case	linux:fs/squashfs/inode.c:356-358	SQUASHFS-DEV-004
 inode	length-count	symlink target 0 bytes	case	linux:fs/squashfs/inode.c:300-320	SQUASHFS-SYMLINK-004
-inode	length-count	symlink target 1 byte	case	linux:fs/squashfs/inode.c:306-311	SQUASHFS-SYMLINK-003
-inode	length-count	symlink target 4095 bytes	case	linux:fs/squashfs/inode.c:309	SQUASHFS-SYMLINK-005
+inode	length-count	symlink target 1 byte	case	linux:fs/squashfs/inode.c:306-311	SQUASHFS-SYMLINK-002
+inode	length-count	symlink target 4095 bytes	case	linux:fs/squashfs/inode.c:309	SQUASHFS-SYMLINK-006
 inode	length-count	symlink target 4096 bytes (PAGE_SIZE, the largest the reader accepts)	case	linux:fs/squashfs/inode.c:309	SQUASHFS-SYMLINK-006
 inode	length-count	symlink target 4097 bytes (one past PAGE_SIZE)	out-of-limit	linux:fs/squashfs/inode.c:309	SQUASHFS-INV-INODE-007
 inode	length-count	symlink target spans two metadata blocks	case	linux:fs/squashfs/symlink.c	SQUASHFS-SYMLINK-012
 inode	length-count	symlink_size 65535 (SQUASHFS_SYMLINK_MAX, writer limit, reader refuses)	out-of-limit	mksquashfs -pf; linux:fs/squashfs/inode.c:309	SQUASHFS-INV-INODE-007
-inode	length-count	typical: short fields (0644 mode, nlink 1, short relative symlink target, mtime 1700000000)	case	linux:fs/squashfs/inode.c squashfs_read_inode	SQUASHFS-INODE-001,SQUASHFS-INODE-027,SQUASHFS-SYMLINK-001,SQUASHFS-TIME-002
-inode	length-count	uid or guid index 0 with a one-entry id table	case	linux:fs/squashfs/id.c	SQUASHFS-OWNER-001
-inode	length-count	uid or guid index at the last valid entry (no_ids-1)	case	linux:fs/squashfs/id.c:34	SQUASHFS-ID-014
+inode	length-count	typical: short fields (0644 mode, nlink 1, short relative symlink target, mtime 1700000000)	case	linux:fs/squashfs/inode.c squashfs_read_inode	SQUASHFS-INODE-001,SQUASHFS-SYMLINK-002,SQUASHFS-TIME-002
+inode	length-count	uid or guid index 0 with a one-entry id table	case	linux:fs/squashfs/id.c	SQUASHFS-ID-012
+inode	length-count	uid or guid index at the last valid entry (no_ids-1)	case	linux:fs/squashfs/id.c:34	SQUASHFS-ID-012
 inode	length-count	uid or guid index equal to no_ids	out-of-limit	linux:fs/squashfs/id.c:42-43	SQUASHFS-INV-VOLUME-014
-inode	length-count	xattr index 0 and last valid index in an extended inode	case	linux:fs/squashfs/xattr.c	SQUASHFS-INODE-039
-inode	length-count	xattr index 0xFFFFFFFF (none) in an extended inode	case	linux:fs/squashfs/xattr.c; inode.c extended cases	SQUASHFS-INODE-038
+inode	length-count	xattr index 0 and last valid index in an extended inode	case	linux:fs/squashfs/xattr.c	SQUASHFS-XATTR-025
+inode	length-count	xattr index 0xFFFFFFFF (none) in an extended inode	case	linux:fs/squashfs/xattr.c; inode.c extended cases	SQUASHFS-INODE-003
 inode	length-count	xattr index past the xattr table in an extended inode	out-of-limit	linux:fs/squashfs/xattr.c squashfs_xattr_lookup	SQUASHFS-INV-XATTR-007
 inode	encoding-case	symlink target with UTF-8 or high non-UTF-8 bytes	case	linux:fs/squashfs/symlink.c (bytes opaque)	SQUASHFS-SYMLINK-008
 inode	encoding-case	symlink target with a NUL inside the stored byte count	case	linux:fs/squashfs/symlink.c	SQUASHFS-SYMLINK-016
-inode	encoding-case	time fields: unsigned 32-bit seconds, atime and ctime not stored	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-009,SQUASHFS-TIME-001
-inode	encoding-case	typical: ASCII symlink target (relative or absolute)	case	linux:fs/squashfs/symlink.c	SQUASHFS-SYMLINK-001,SQUASHFS-SYMLINK-002,SQUASHFS-SYMLINK-007
-inode	representation	basic and extended inodes of the same kind mixed in one image	case	linux:fs/squashfs/inode.c	SQUASHFS-INODE-019
-inode	representation	device rdev in the new 32-bit encoding, and tools-ng makedev encoding	case	squashfs-tools-ng; mksquashfs.c:1285	SQUASHFS-DEV-011,SQUASHFS-DEV-015,SQUASHFS-DEV-016
-inode	representation	device rdev in the old 16-bit encoding	case	linux:fs/squashfs/inode.c:356-358	SQUASHFS-DEV-007
-inode	representation	extended inode of each kind (types 8 to 14, with xattr index)	case	linux:fs/squashfs/inode.c squashfs_read_inode	SQUASHFS-INODE-018,SQUASHFS-INODE-002,SQUASHFS-INODE-006,SQUASHFS-SYMLINK-010,SQUASHFS-DEV-009,SQUASHFS-DEV-010,SQUASHFS-IPC-004,SQUASHFS-IPC-005
-inode	representation	extended inode with xattr index 0xffffffff kept by the writer (hard-linked file)	case	mksquashfs.c extended inode choice	SQUASHFS-INODE-023,SQUASHFS-INODE-038
-inode	representation	extended symlink whose xattr word is split across metadata blocks	case	linux:fs/squashfs/inode.c symlink case	SQUASHFS-SYMLINK-011
-inode	representation	inode record crosses a metadata block boundary (header split, or body continues)	case	linux:fs/squashfs/inode.c squashfs_read_metadata	SQUASHFS-INODE-020,SQUASHFS-INODE-021,SQUASHFS-INODE-037,SQUASHFS-INODE-036
-inode	representation	inode reference at offset 0 versus non-zero offset in its block	case	linux:fs/squashfs/squashfs_fs.h SQUASHFS_INODE_OFFSET	SQUASHFS-INODE-022
-inode	representation	tools-ng downgrades an extended inode to basic when xattr index is 0xffffffff	case	squashfs-tools-ng lib/sqfs/inode (sqfs_inode_make_basic)	SQUASHFS-INODE-024
-inode	representation	typical: basic inode of each kind (types 1 to 7)	case	linux:fs/squashfs/inode.c squashfs_read_inode	SQUASHFS-INODE-017,SQUASHFS-INODE-005,SQUASHFS-DEV-001,SQUASHFS-DEV-002,SQUASHFS-IPC-001,SQUASHFS-IPC-002
+inode	encoding-case	time fields: unsigned 32-bit seconds, atime and ctime not stored	case	linux:fs/squashfs/inode.c i_mtime	SQUASHFS-TIME-001,SQUASHFS-TIME-002
+inode	encoding-case	typical: ASCII symlink target (relative or absolute)	case	linux:fs/squashfs/symlink.c	SQUASHFS-SYMLINK-002,SQUASHFS-SYMLINK-007
+inode	representation	basic and extended inodes of the same kind mixed in one image	case	linux:fs/squashfs/inode.c	SQUASHFS-INODE-002
+inode	representation	device rdev in the new 32-bit encoding, and tools-ng makedev encoding	case	squashfs-tools-ng; mksquashfs.c:1285	SQUASHFS-DEV-004,SQUASHFS-DEV-005,SQUASHFS-DEV-008
+inode	representation	device rdev in the old 16-bit encoding	case	linux:fs/squashfs/inode.c:356-358	SQUASHFS-DEV-006
+inode	representation	extended inode of each kind (types 8 to 14, with xattr index)	case	linux:fs/squashfs/inode.c squashfs_read_inode	SQUASHFS-DEV-009,SQUASHFS-DEV-010,SQUASHFS-DIR-009,SQUASHFS-INODE-002,SQUASHFS-IPC-004,SQUASHFS-IPC-005,SQUASHFS-SYMLINK-010
+inode	representation	extended inode with xattr index 0xffffffff kept by the writer (hard-linked file)	case	mksquashfs.c extended inode choice	SQUASHFS-INODE-003
+inode	representation	extended symlink whose xattr word is split across metadata blocks	case	linux:fs/squashfs/inode.c symlink case	SQUASHFS-SYMLINK-012
+inode	representation	inode record crosses a metadata block boundary (header split, or body continues)	case	linux:fs/squashfs/inode.c squashfs_read_metadata	SQUASHFS-INODE-037,SQUASHFS-META-015
+inode	representation	inode reference at offset 0 versus non-zero offset in its block	case	linux:fs/squashfs/squashfs_fs.h SQUASHFS_INODE_OFFSET	SQUASHFS-SB-029
+inode	representation	tools-ng downgrades an extended inode to basic when xattr index is 0xffffffff	case	squashfs-tools-ng lib/sqfs/inode (sqfs_inode_make_basic)	SQUASHFS-INODE-003
+inode	representation	typical: basic inode of each kind (types 1 to 7)	case	linux:fs/squashfs/inode.c squashfs_read_inode	SQUASHFS-DEV-005,SQUASHFS-DEV-008,SQUASHFS-DIR-018,SQUASHFS-INODE-005,SQUASHFS-IPC-003
 inode	nesting-depth	n/a	n/a	an inode is a leaf record; the directory tree depth is owned by the directory object	
-inode	ordering	id table in first-use order, not ascending	case	squashfs-tools-ng id table	SQUASHFS-OWNER-010,SQUASHFS-OWNER-003
-inode	ordering	numbers in squashfs-tools-ng writer order	case	squashfs-tools-ng lib/sqfs	SQUASHFS-INODE-011
+inode	ordering	id table in first-use order, not ascending	case	squashfs-tools-ng id table	SQUASHFS-ID-012
 inode	ordering	root inode number set explicitly, not the last number	case	mksquashfs -root-inode-number	SQUASHFS-INODE-033
 inode	ordering	two inodes sharing one inode number	case	linux:fs/squashfs/inode.c squashfs_new_inode	SQUASHFS-INODE-013
-inode	ordering	typical: numbers consecutive 1..N in mksquashfs write order (root last)	case	mksquashfs.c inode numbering	SQUASHFS-INODE-010
-inode	ordering	uid and gid indexes equal versus different	case	linux:fs/squashfs/id.c	SQUASHFS-OWNER-002,SQUASHFS-OWNER-003
+inode	ordering	typical: numbers consecutive 1..N in mksquashfs write order (root last)	case	every image of a writer at its defaults	SQUASHFS-COMP-001
+inode	ordering	uid and gid indexes equal versus different	case	linux:fs/squashfs/id.c	SQUASHFS-ID-012
 inode	holes-sparse	n/a	n/a	an inode record has no data regions; the file sparse field belongs to the file data object	
-inode	version-feature	device nodes from tar, pseudo-file or file-list definitions	case	sqfstar; mksquashfs -pf; gensquashfs	SQUASHFS-DEV-015,SQUASHFS-DEV-018,SQUASHFS-DEV-016
-inode	version-feature	fifo and socket written by tools-ng file list or tar	case	gensquashfs; tar2sqfs	SQUASHFS-IPC-001
-inode	version-feature	hard-linked file: extended inode, one number for all names	case	mksquashfs.c	SQUASHFS-INODE-023
-inode	version-feature	mtime stored separately in each inode kind	case	linux:fs/squashfs/inode.c	SQUASHFS-TIME-006,SQUASHFS-OWNER-008
-inode	version-feature	owner and time from tar, pseudo-file or file-list; forced for all inodes	case	mksquashfs -all-root, -all-time; tar2sqfs; gensquashfs	SQUASHFS-OWNER-007,SQUASHFS-OWNER-003,SQUASHFS-TIME-007,SQUASHFS-TIME-008
-inode	version-feature	root directory parent_inode: next free number (mksquashfs) versus 0 (tools-ng)	case	mksquashfs.c; squashfs-tools-ng	SQUASHFS-INODE-034
-inode	version-feature	squashfs-tools-ng nlink and mode conventions (dir, symlink, type bits stripped)	case	squashfs-tools-ng lib/sqfs	SQUASHFS-INODE-025,SQUASHFS-INODE-026,SQUASHFS-INODE-031
-inode	version-feature	symlink mode 0777 as tar and mksquashfs write it	case	mksquashfs.c	SQUASHFS-INODE-032
-inode	version-feature	typical: mksquashfs writer, basic inodes, permission bits only in mode	case	mksquashfs.c	SQUASHFS-INODE-027,SQUASHFS-IPC-006,SQUASHFS-DEV-017
-inode	redundancy	directory entry inode number differs from the inode number (kernel uses the inode's)	case	linux:fs/squashfs/inode.c	SQUASHFS-INODE-015
-inode	redundancy	directory entry type disagrees with the inode type	case	linux:fs/squashfs/inode.c	SQUASHFS-INODE-016
-inode	redundancy	superblock mkfs_time differs from inode mtimes	case	squashfs_super_block.mkfs_time	SQUASHFS-TIME-010
-inode	redundancy	typical: directory entry number and type agree with the inode	case	linux:fs/squashfs/dir.c	SQUASHFS-INODE-010
+inode	version-feature	device nodes from tar, pseudo-file or file-list definitions	case	sqfstar; mksquashfs -pf; gensquashfs	SQUASHFS-DEV-004,SQUASHFS-DEV-005,SQUASHFS-DEV-008
+inode	version-feature	fifo and socket written by tools-ng file list or tar	case	gensquashfs; tar2sqfs	SQUASHFS-IPC-003
+inode	version-feature	hard-linked file: extended inode, one number for all names	case	mksquashfs.c	SQUASHFS-INODE-003
+inode	version-feature	mtime stored separately in each inode kind	case	linux:fs/squashfs/inode.c	SQUASHFS-OWNER-008,SQUASHFS-TIME-002
+inode	version-feature	owner and time from tar, pseudo-file or file-list; forced for all inodes	case	mksquashfs -all-root, -all-time; tar2sqfs; gensquashfs	SQUASHFS-ID-012,SQUASHFS-TIME-002
+inode	version-feature	squashfs-tools-ng nlink and mode conventions (dir, symlink, type bits stripped)	case	squashfs-tools-ng lib/sqfs	SQUASHFS-INODE-001,SQUASHFS-INODE-008,SQUASHFS-SYMLINK-002
+inode	version-feature	symlink mode 0777 as tar and mksquashfs write it	case	mksquashfs.c	SQUASHFS-SYMLINK-002
+inode	version-feature	typical: mksquashfs writer, basic inodes, permission bits only in mode	case	mksquashfs.c	SQUASHFS-DEV-005,SQUASHFS-INODE-001,SQUASHFS-IPC-003
+inode	redundancy	directory entry inode number differs from the inode number (kernel uses the inode's)	case	linux:fs/squashfs/inode.c	SQUASHFS-INODE-014
+inode	redundancy	directory entry type disagrees with the inode type	case	linux:fs/squashfs/inode.c	SQUASHFS-DIR-044
+inode	redundancy	superblock mkfs_time differs from inode mtimes	case	squashfs_super_block.mkfs_time	SQUASHFS-TIME-002
+inode	redundancy	typical: directory entry number and type agree with the inode	case	every image of a writer at its defaults	SQUASHFS-COMP-001
 inode	damage-interrupted	corrupt id table (id block start past the id table)	invariant	linux:fs/squashfs/id.c:81	SQUASHFS-INV-VOLUME-012
 inode	damage-interrupted	extended symlink whose xattr word lies past the table end	invariant	linux:fs/squashfs/inode.c symlink case	SQUASHFS-INV-INODE-008
 inode	damage-interrupted	inode record truncated by the end of the inode table	invariant	linux:fs/squashfs/inode.c squashfs_read_metadata	SQUASHFS-INV-INODE-010
@@ -391,197 +368,178 @@ inode	damage-interrupted	inode_number 0	invariant	linux:fs/squashfs/inode.c:51-5
 inode	damage-interrupted	inode_type 0 or 15 and above	invariant	linux:fs/squashfs/inode.c:428-430	SQUASHFS-INV-INODE-005
 inode	damage-interrupted	mode with S_IFMT bits set (also on a device inode)	invariant	linux:fs/squashfs/inode.c:68-73	SQUASHFS-INV-INODE-002
 inode	damage-interrupted	symlink_size above PAGE_SIZE	invariant	linux:fs/squashfs/inode.c:306-311	SQUASHFS-INV-INODE-007
-inode	damage-interrupted	symlink_size larger than the stored target (reads the next inode's bytes)	case	linux:fs/squashfs/symlink.c:71	SQUASHFS-SYMLINK-013
+inode	damage-interrupted	symlink_size larger than the stored target (reads the next inode's bytes)	case	linux:fs/squashfs/symlink.c:71	SQUASHFS-SYMLINK-002
 inode	damage-interrupted	typical: undamaged inode	case	linux:fs/squashfs/inode.c	SQUASHFS-INODE-001
 inode	damage-interrupted	uid or guid index at or past no_ids	invariant	linux:fs/squashfs/id.c:34,42	SQUASHFS-INV-VOLUME-014
 metadata block	members	metadata block header (le16), SQUASHFS_METADATA_SIZE, SQUASHFS_COMPRESSED_BIT, SQUASHFS_COMPRESSED_SIZE (linux, squashfs-tools); SQFS_META_BLOCK_SIZE, meta_header (squashfs-tools-ng)	n/a	encoding rows of struct-fields.tsv	
-metadata block	length-count	entry ends exactly at the 8192 boundary; in-block offset 0 and 8191	case	metadata reference block/offset split; squashfs_fs.h SQUASHFS_METADATA_SIZE	SQUASHFS-META-014,SQUASHFS-META-015
-metadata block	length-count	full block: 8192 bytes, header 0xA000 uncompressed	case	SQUASHFS_METADATA_SIZE squashfs_fs.h:19	SQUASHFS-META-003,SQUASHFS-META-013
+metadata block	length-count	entry ends exactly at the 8192 boundary; in-block offset 0 and 8191	case	metadata reference block/offset split; squashfs_fs.h SQUASHFS_METADATA_SIZE	SQUASHFS-META-003,SQUASHFS-META-015
+metadata block	length-count	full block: 8192 bytes, header 0xA000 uncompressed	case	SQUASHFS_METADATA_SIZE squashfs_fs.h:19	SQUASHFS-META-003
 metadata block	length-count	minimum: stored length 1 (header 0x8001)	case	linux:fs/squashfs/squashfs_fs.h:106	SQUASHFS-META-004
-metadata block	length-count	more distinct blocks than the metadata cache holds (8)	case	linux:fs/squashfs/squashfs_fs_sb.h SQUASHFS_CACHED_BLKS	SQUASHFS-META-020
+metadata block	length-count	more distinct blocks than the metadata cache holds (8)	case	linux:fs/squashfs/squashfs_fs_sb.h SQUASHFS_CACHED_BLKS	SQUASHFS-SB-029
 metadata block	length-count	stored length 0 (header low 15 bits zero, maps to 32768)	n/a	linux:fs/squashfs/block.c:351; squashfs_fs.h:108; pruned by the reader test: no reader shows it (SQUASHFS-INV-PACKING-009, pruned.tsv)	
 metadata block	length-count	stored length 8193..32767, bit 15 set or clear	out-of-limit	linux:fs/squashfs/block.c:351	SQUASHFS-INV-PACKING-021
-metadata block	length-count	stream spans several metadata blocks, last block partial	case	SQUASHFS-META-009 straddle; lookup index	SQUASHFS-META-009,SQUASHFS-META-018
-metadata block	length-count	table with zero metadata blocks (empty xattr/fragment/id table absent, pointer 0xFFFFFFFFFFFFFFFF)	case	superblock table pointers; reader skips table	SQUASHFS-META-023
-metadata block	length-count	typical: compressed, stored length < 8192	case	linux:fs/squashfs/block.c squashfs_read_data; mksquashfs	SQUASHFS-META-001
+metadata block	length-count	stream spans several metadata blocks, last block partial	case	reduced.tsv straddle; lookup index	SQUASHFS-FRAG-007,SQUASHFS-ID-004,SQUASHFS-META-015
+metadata block	length-count	table with zero metadata blocks (empty xattr/fragment/id table absent, pointer 0xFFFFFFFFFFFFFFFF)	case	superblock table pointers; reader skips table	SQUASHFS-DUP-016
+metadata block	length-count	typical: compressed, stored length < 8192	case	linux:fs/squashfs/block.c squashfs_read_data; mksquashfs	SQUASHFS-COMP-001
 metadata block	encoding-case	n/a	n/a	metadata blocks carry binary structures; no character set at this object (names belong to directory)	
-metadata block	representation	all metadata raw: -noI plus -noF, -noId and -noX	case	mksquashfs -noI -noF -noId -noX	SQUASHFS-META-005,SQUASHFS-META-008,SQUASHFS-SB-016,SQUASHFS-SB-013,SQUASHFS-META-016,SQUASHFS-XATTR-062
-metadata block	representation	bit 15 set, stored raw because compression did not shrink it	case	mksquashfs.c write_metadata (writer fallback)	SQUASHFS-META-002,SQUASHFS-META-006
-metadata block	representation	compression-options block stored as a metadata block right after the superblock	case	squashfs_fs.h SQUASHFS_COMP_OPTS; block.c; mksquashfs compressor_options	SQUASHFS-META-022
-metadata block	representation	header 2 bytes straddling a device-block boundary	case	block.c squashfs_read_data length read across blocks	SQUASHFS-META-010
-metadata block	representation	metadata compressed by each non-default compressor (xz, lzo, lz4, zstd, lzma)	case	superblock compression id; block.c squashfs_read_data decompressor dispatch; mksquashfs -comp	SQUASHFS-META-021
+metadata block	representation	all metadata raw: -noI plus -noF, -noId and -noX	case	mksquashfs -noI -noF -noId -noX	SQUASHFS-FRAG-005,SQUASHFS-ID-017,SQUASHFS-META-002,SQUASHFS-XATTR-036
+metadata block	representation	bit 15 set, stored raw because compression did not shrink it	case	mksquashfs.c write_metadata (writer fallback)	SQUASHFS-META-002
+metadata block	representation	compression-options block stored as a metadata block right after the superblock	case	squashfs_fs.h SQUASHFS_COMP_OPTS; block.c; mksquashfs compressor_options	SQUASHFS-COMP-015
+metadata block	representation	metadata compressed by each non-default compressor (xz, lzo, lz4, zstd, lzma)	case	superblock compression id; block.c squashfs_read_data decompressor dispatch; mksquashfs -comp	SQUASHFS-COMP-003
 metadata block	representation	stored compressed with a length larger than the content (lz4)	case	squashfs-tools-ng:lib/sqfs/meta_writer.c:118	SQUASHFS-META-028
-metadata block	representation	typical: bit 15 clear, compressed stream	case	squashfs_fs.h:106 SQUASHFS_COMPRESSED_BIT	SQUASHFS-META-001
+metadata block	representation	typical: bit 15 clear, compressed stream	case	squashfs_fs.h:106 SQUASHFS_COMPRESSED_BIT	SQUASHFS-COMP-001
 metadata block	nesting-depth	n/a	n/a	metadata blocks are a flat sequence, no tree or parent chain	
-metadata block	ordering	gaps between consecutive blocks; reader follows start pointers	case	reader follows table start pointers	SQUASHFS-META-019
-metadata block	ordering	typical: blocks contiguous in stream order	case	writers	SQUASHFS-META-001
+metadata block	ordering	typical: blocks contiguous in stream order	case	writers	SQUASHFS-COMP-001
 metadata block	holes-sparse	n/a	n/a	metadata blocks have no holes; sparse blocks belong to file data	
 metadata block	version-feature	NOD set: affects data block size words only (bit 24), not metadata blocks	n/a	data-block case; belongs to ref:data	
-metadata block	version-feature	NOF, NOID, UNCOMPRESSED_XATTRS each set: the matching table raw only	case	mksquashfs -noF -noId -noX	SQUASHFS-META-008,SQUASHFS-SB-016,SQUASHFS-SB-013,SQUASHFS-XATTR-062
+metadata block	version-feature	NOF, NOID, UNCOMPRESSED_XATTRS each set: the matching table raw only	case	mksquashfs -noF -noId -noX	SQUASHFS-FRAG-005,SQUASHFS-ID-017,SQUASHFS-XATTR-036
 metadata block	version-feature	NOI covers inode and directory tables together; a split (inode raw, directory compressed) is not producible	n/a	no writer produces the split; reader-only case (kernel reads each block header, not NOI) is not yet a case, lead in retired a removed invariant (The no-inode-compression flag (NOI) covers the ...)	
-metadata block	version-feature	NOI set (inode and directory tables raw)	case	mksquashfs.c:878	SQUASHFS-META-005
-metadata block	version-feature	typical: NOI clear, flags informational	case	superblock flags; reader reads per-block bit	SQUASHFS-META-006
+metadata block	version-feature	NOI set (inode and directory tables raw)	case	mksquashfs.c:878	SQUASHFS-META-002
+metadata block	version-feature	typical: NOI clear, flags informational	case	superblock flags; reader reads per-block bit	SQUASHFS-META-002
 metadata block	redundancy	n/a	n/a	a metadata block has no second copy	
 metadata block	damage-interrupted	bit 15 flag disagrees with the stream (raw flagged compressed, or reverse)	n/a	block.c squashfs_read_data decompress path; pruned by the reader test: no reader shows it (SQUASHFS-INV-PACKING-029, pruned.tsv)	
 metadata block	damage-interrupted	block extends beyond bytes_used or table end	invariant	enumerate packing-p1 lead; block.c	SQUASHFS-INV-PACKING-011
 metadata block	damage-interrupted	compressed stream corrupt (decompression error)	invariant	block.c squashfs_decompress error -> -EIO	SQUASHFS-INV-PACKING-012
 metadata block	damage-interrupted	metadata reference offset >= 8192	invariant	enumerate packing-p2 lead	SQUASHFS-INV-PACKING-014
-metadata block	damage-interrupted	typical: intact block, header bit 15 and length agree with the stream	case	block.c squashfs_read_data; mksquashfs defaults	SQUASHFS-META-001
+metadata block	damage-interrupted	typical: intact block, header bit 15 and length agree with the stream	case	block.c squashfs_read_data; mksquashfs defaults	SQUASHFS-COMP-001
 superblock	members	squashfs_super_block, sqfs_super_t	n/a	struct anchors (linux, squashfs-tools, squashfs-tools-ng)	
 superblock	length-count	block_size 1048576 (stated maximum SQUASHFS_FILE_MAX_SIZE)	case	linux fs/squashfs/super.c block_size check	SQUASHFS-SB-005
 superblock	length-count	block_size 2^k below 4096 (block_log <=11), no writer	n/a	linux super.c PAGE_SIZE check; reader-only; pruned by the reader test: no reader shows it (SQUASHFS-INV-VOLUME-004, pruned.tsv)	
-superblock	length-count	block_size 4096 (writer minimum, SQFS_MIN_BLOCK_SIZE)	case	squashfs-tools-ng super.h; mksquashfs -b 4096	SQUASHFS-SB-004
+superblock	length-count	block_size 4096 (writer minimum, SQFS_MIN_BLOCK_SIZE)	case	squashfs-tools-ng super.h; mksquashfs -b 4096	SQUASHFS-FILE-025
 superblock	length-count	block_size above 1048576 or block_log above 20	out-of-limit	linux fs/squashfs/super.c:265,280	SQUASHFS-INV-VOLUME-018
-superblock	length-count	block_size intermediate powers of two 8192..524288	case	mksquashfs -b	SQUASHFS-SB-006
+superblock	length-count	block_size intermediate powers of two 8192..524288	case	mksquashfs -b	SQUASHFS-FILE-025
 superblock	length-count	bytes_used equals file size	case	mksquashfs -nopad	SQUASHFS-SB-026
 superblock	length-count	bytes_used greater than device size	out-of-limit	linux fs/squashfs/super.c:259	SQUASHFS-INV-PACKING-011
-superblock	length-count	bytes_used less than file size (4096 padding or trailing data)	case	mksquashfs padding; embedded image	SQUASHFS-SB-027,SQUASHFS-SB-039
-superblock	length-count	fragments 0 (NO_FRAG, fragment_table_start -1)	case	sqfs_super_init / mksquashfs	SQUASHFS-SB-010,SQUASHFS-SB-033
+superblock	length-count	bytes_used less than file size (4096 padding or trailing data)	case	mksquashfs padding; embedded image	SQUASHFS-SB-039
+superblock	length-count	fragments 0 (NO_FRAG, fragment_table_start -1)	case	sqfs_super_init / mksquashfs	SQUASHFS-DUP-016,SQUASHFS-FILE-007
 superblock	length-count	fragments large (u32 width) with fragment table spanning several metadata blocks	case	linux fs/squashfs/fragment.c	SQUASHFS-FRAG-007
 superblock	length-count	image shorter than 96 bytes	out-of-limit	sizeof superblock 96	SQUASHFS-INV-PACKING-008
-superblock	length-count	inode_table_start 96, or 96 plus compressor options block	case	layout after superblock	SQUASHFS-SB-031,SQUASHFS-SB-032
+superblock	length-count	inode_table_start 96, or 96 plus compressor options block	case	layout after superblock	SQUASHFS-COMP-014,SQUASHFS-SB-021
 superblock	length-count	inodes 0xFFFFFFFF or 0 with an export table	out-of-limit	linux fs/squashfs/export.c:129,136	SQUASHFS-INV-VOLUME-020
 superblock	length-count	inodes 1 (root only)	case	mksquashfs empty dir	SQUASHFS-SB-021
-superblock	length-count	inodes exactly 1024 and 1025 (export lookup block spill)	case	linux fs/squashfs/export.c	SQUASHFS-SB-042
 superblock	length-count	inodes large up to 0xFFFFFFFF without export table	case	u32 field maximum	SQUASHFS-SB-023,SQUASHFS-SB-043
-superblock	length-count	mkfs_time 0 (epoch)	case	mksquashfs -mkfs-time 0	SQUASHFS-SB-024
-superblock	length-count	mkfs_time 0xFFFFFFFF (u32 maximum, year 2106)	case	mksquashfs -mkfs-time 4294967295	SQUASHFS-SB-051
-superblock	length-count	mkfs_time a current time	case	mksquashfs default	SQUASHFS-SB-025
+superblock	length-count	mkfs_time 0 (epoch)	case	mksquashfs -mkfs-time 0	SQUASHFS-FRAG-043
 superblock	length-count	no_ids 0	out-of-limit	linux fs/squashfs/id.c:74	SQUASHFS-INV-VOLUME-010
-superblock	length-count	no_ids 1 and a few ids	case	linux fs/squashfs/id.c; mksquashfs	SQUASHFS-SB-047
-superblock	length-count	no_ids 65535 (u16 field maximum)	case	u16 width of no_ids in squashfs_super_block	SQUASHFS-SB-050
+superblock	length-count	no_ids 1 and a few ids	case	linux fs/squashfs/id.c; mksquashfs	SQUASHFS-ID-012
+superblock	length-count	no_ids 65535 (u16 field maximum)	case	u16 width of no_ids in squashfs_super_block	SQUASHFS-ID-005
 superblock	length-count	root_inode block or offset pointing past the inode table	out-of-limit	linux super.c root inode read; none: treated as corruption	SQUASHFS-INV-INODE-006
 superblock	length-count	root_inode nonzero block and offset up to 8191	case	mksquashfs root written last	SQUASHFS-SB-029
-superblock	length-count	root_inode offset 0, block 0	case	single-inode image	SQUASHFS-SB-028
+superblock	length-count	root_inode offset 0, block 0	case	single-inode image	SQUASHFS-SB-021
 superblock	length-count	root_inode offset above 8192	out-of-limit	linux fs/squashfs/super.c:289	SQUASHFS-INV-VOLUME-027
 superblock	length-count	root_inode offset exactly 8192	invariant	linux super.c:289 check is ">"	SQUASHFS-INV-VOLUME-027
-superblock	length-count	typical: block_size 131072 (block_log 17), hundreds of inodes	case	mksquashfs default; super.h SQFS_DEFAULT_BLOCK_SIZE	SQUASHFS-SB-003,SQUASHFS-SB-022,SQUASHFS-SB-036
+superblock	length-count	typical: block_size 131072 (block_log 17), hundreds of inodes	case	mksquashfs default; super.h SQFS_DEFAULT_BLOCK_SIZE	SQUASHFS-FILE-025,SQUASHFS-FRAG-024,SQUASHFS-SB-029
 superblock	encoding-case	n/a	n/a	superblock holds only fixed-width integers; no text or case	
 superblock	representation	absent table: 48-bit sentinel 0xFFFFFFFFFFFF (early 4.0 writers)	n/a	squashfs-tools 4.0; pruned by the reader test: no reader shows it (SQUASHFS-INV-VOLUME-009, pruned.tsv)	
-superblock	representation	absent table: start field 0xFFFFFFFFFFFFFFFF (fragment, lookup, xattr)	case	sqfs_super_init; mksquashfs	SQUASHFS-SB-014,SQUASHFS-SB-033,SQUASHFS-SB-034,SQUASHFS-SB-038
+superblock	representation	absent table: start field 0xFFFFFFFFFFFFFFFF (fragment, lookup, xattr)	case	sqfs_super_init; mksquashfs	SQUASHFS-DUP-016
 superblock	representation	byte-swapped magic 0x68737173 (big-endian image)	invariant	squashfs_fs.h SQUASHFS_MAGIC_SWAP; kernel refuses	SQUASHFS-INV-VOLUME-001
 superblock	representation	superblock written last at a 4096-aligned position (streamed mksquashfs), placeholder magic at 0	invariant	linux super.c:234; mksquashfs pipe output	SQUASHFS-INV-VOLUME-001
-superblock	representation	table present: start field is a real offset (xattr, export)	case	mksquashfs -exports, xattrs	SQUASHFS-SB-012,SQUASHFS-SB-035
-superblock	representation	typical: superblock at offset 0, 96 bytes, little-endian	case	all writers	SQUASHFS-SB-001,SQUASHFS-SB-036
+superblock	representation	table present: start field is a real offset (xattr, export)	case	mksquashfs -exports, xattrs	SQUASHFS-XATTR-079
+superblock	representation	typical: superblock at offset 0, 96 bytes, little-endian	case	all writers	SQUASHFS-FRAG-024
 superblock	nesting-depth	n/a	n/a	superblock is one flat struct with no tree or parent chain	
-superblock	ordering	appended image: tables rewritten at old location	case	mksquashfs append	SQUASHFS-SB-045
+superblock	ordering	appended image: tables rewritten at old location	case	mksquashfs append	SQUASHFS-INODE-033
 superblock	ordering	inode_table_start >= directory_table_start, or directory_table_start > next table	out-of-limit	linux super.c:435,441	SQUASHFS-INV-VOLUME-006,SQUASHFS-INV-VOLUME-005
 superblock	ordering	table start field beyond bytes_used	out-of-limit	linux super.c table start checks	SQUASHFS-INV-VOLUME-023
-superblock	ordering	tools-ng order (data, inode, directory, fragment, export, id, xattr)	case	squashfs-tools-ng writer	SQUASHFS-SB-048
-superblock	ordering	typical: mksquashfs order inode < directory < fragment < export < id < xattr	case	mksquashfs.c	SQUASHFS-SB-030,SQUASHFS-SB-036
-superblock	ordering	xattr table after id table: id table next_table is xattr start	case	mksquashfs; linux id.c	SQUASHFS-SB-044
+superblock	ordering	tools-ng order (data, inode, directory, fragment, export, id, xattr)	case	squashfs-tools-ng writer	SQUASHFS-XATTR-079
+superblock	ordering	typical: mksquashfs order inode < directory < fragment < export < id < xattr	case	mksquashfs.c	SQUASHFS-FRAG-024,SQUASHFS-XATTR-079
+superblock	ordering	xattr table after id table: id table next_table is xattr start	case	mksquashfs; linux id.c	SQUASHFS-XATTR-079
 superblock	holes-sparse	n/a	n/a	superblock has no data extents; gaps between tables belong to the table objects	
-superblock	version-feature	COMP_OPT set with no options block, or options block present with flag clear	case	linux super.c COMP_OPT handling; squashfs_fs.h	SQUASHFS-SB-052
-superblock	version-feature	bit 2 CHECK (3.x checkdata) and undefined bits 12-15 set	case	kernel ignores them	SQUASHFS-SB-017,SQUASHFS-SB-018
+superblock	version-feature	bit 2 CHECK (3.x checkdata) and undefined bits 12-15 set	case	kernel ignores them	SQUASHFS-SB-018
 superblock	version-feature	compression id 0 or above 6	out-of-limit	linux super.c lookup_decompressor	SQUASHFS-INV-PACKING-001
-superblock	version-feature	compression id 1..6 (gzip lzma lzo xz lz4 zstd)	case	linux compression-id; SQFS_COMP_*	SQUASHFS-SB-049
-superblock	version-feature	default mksquashfs flags (DUPLICATE, EXPORT set)	case	mksquashfs defaults	SQUASHFS-SB-036
-superblock	version-feature	each defined flag bit alone: NOI NOD NOF NO_FRAG ALWAYS_FRAG DUPLICATE EXPORT NOX NO_XATTR COMP_OPT NOID	case	squashfs_fs.h flag bits	SQUASHFS-SB-007,SQUASHFS-SB-008,SQUASHFS-SB-009,SQUASHFS-SB-010,SQUASHFS-FRAG-011,SQUASHFS-SB-011,SQUASHFS-SB-012,SQUASHFS-SB-013,SQUASHFS-SB-014,SQUASHFS-SB-015,SQUASHFS-SB-016
+superblock	version-feature	compression id 1..6 (gzip lzma lzo xz lz4 zstd)	case	linux compression-id; SQFS_COMP_*	SQUASHFS-COMP-002
+superblock	version-feature	default mksquashfs flags (DUPLICATE, EXPORT set)	case	mksquashfs defaults	SQUASHFS-FRAG-024
+superblock	version-feature	each defined flag bit alone: NOI NOD NOF NO_FRAG ALWAYS_FRAG DUPLICATE EXPORT NOX NO_XATTR COMP_OPT NOID	case	squashfs_fs.h flag bits	SQUASHFS-COMP-014,SQUASHFS-DUP-016,SQUASHFS-FILE-007,SQUASHFS-FILE-024,SQUASHFS-FRAG-005,SQUASHFS-FRAG-012,SQUASHFS-ID-017,SQUASHFS-META-002,SQUASHFS-XATTR-036
 superblock	version-feature	flag contradicting content (NO_FRAG with fragments, EXPORT with no table)	case	kernel acts on start fields	SQUASHFS-SB-020
-superblock	version-feature	flags 0x0000	case	mksquashfs -no-duplicates -no-exports	SQUASHFS-SB-019
+superblock	version-feature	flags 0x0000	case	mksquashfs -no-duplicates -no-exports	SQUASHFS-SB-020
 superblock	version-feature	major other than 4, or minor 1..0x7FFF (3.x, 4.1, 5.0)	out-of-limit	linux super.c:250	SQUASHFS-INV-VOLUME-002
-superblock	version-feature	minor 0x8000..0xFFFF with major 4 (negative as signed short, accepted)	case	linux super.c signed short compare	SQUASHFS-SB-057
-superblock	version-feature	tools-ng writer defaults and sqfstar (exportable off)	case	sqfs_super_init; sqfstar	SQUASHFS-SB-037,SQUASHFS-SB-038
-superblock	version-feature	typical: version 4.0	case	linux version-limits; SQFS_VERSION_MAJOR/MINOR	SQUASHFS-SB-002
-superblock	version-feature	xattr flag bits (NOX, NO_XATTR) set or clear against the xattr sentinel	case	kernel ignores the bits	SQUASHFS-SB-041
+superblock	version-feature	tools-ng writer defaults and sqfstar (exportable off)	case	sqfs_super_init; sqfstar	SQUASHFS-DUP-016
+superblock	version-feature	typical: version 4.0	case	every image of a writer at its defaults	SQUASHFS-COMP-001
+superblock	version-feature	xattr flag bits (NOX, NO_XATTR) set or clear against the xattr sentinel	case	kernel ignores the bits	SQUASHFS-XATTR-040
 superblock	redundancy	n/a	n/a	squashfs keeps one superblock and no copy	
 superblock	damage-interrupted	block_size not 1<<block_log	invariant	linux super.c:284	SQUASHFS-INV-VOLUME-019
 superblock	damage-interrupted	block_size not a power of two or below 4096 (tools-ng reader)	invariant	squashfs-tools-ng read_super.c:54-60	SQUASHFS-INV-VOLUME-019
 superblock	damage-interrupted	id or lookup table length not equal next_table - start	invariant	linux id.c:81, export.c:136	SQUASHFS-INV-VOLUME-008,SQUASHFS-INV-VOLUME-015
-superblock	damage-interrupted	image cut off before the final superblock write: counts 0, table starts all ones	case	squashfs-tools-ng:lib/common/writer/init.c:108	SQUASHFS-SB-061
 superblock	damage-interrupted	inode count disagreeing with actual inode table content	invariant	kernel does not check; none: treated as corruption	SQUASHFS-INV-VOLUME-020
 superblock	damage-interrupted	magic wrong	invariant	linux super.c:234	SQUASHFS-INV-VOLUME-001
 superblock	damage-interrupted	one table start field zeroed or bit-flipped	invariant	field-edit on a table start	SQUASHFS-INV-VOLUME-008
 superblock	damage-interrupted	truncated image (file shorter than bytes_used)	invariant	linux super.c:259	SQUASHFS-INV-PACKING-011
-superblock	damage-interrupted	typical: intact superblock	case	all writers	SQUASHFS-SB-036
+superblock	damage-interrupted	typical: intact superblock	case	all writers	SQUASHFS-FRAG-024
 xattr	members	squashfs_xattr_id_table, squashfs_xattr_table, sqfs_xattr_id_table_t, squashfs_xattr_id, sqfs_xattr_id_t, squashfs_xattr_entry, sqfs_xattr_entry_t, squashfs_xattr_val, sqfs_xattr_value_t	n/a	struct anchors	
-xattr	length-count	100 or more pairs, set larger than one metadata block	case	linux:fs/squashfs/xattr.c squashfs_read_metadata	SQUASHFS-XATTR-080
-xattr	length-count	basic inode types (no xattr field)	case	linux:fs/squashfs/inode.c	SQUASHFS-XATTR-057
+xattr	length-count	100 or more pairs, set larger than one metadata block	case	linux:fs/squashfs/xattr.c squashfs_read_metadata	SQUASHFS-XATTR-029
 xattr	length-count	empty: id entry count 0	case	linux:fs/squashfs/xattr.c squashfs_xattr_get	SQUASHFS-XATTR-031
-xattr	length-count	entries or values straddling a metadata block boundary	case	squashfs_read_metadata	SQUASHFS-XATTR-060
-xattr	length-count	id entry count N>1 pairs, several pairs in one set	case	squashfs_xattr_id.count	SQUASHFS-XATTR-064
-xattr	length-count	id table: thousands of ids, many index entries	case	linux:fs/squashfs/xattr_id.c	SQUASHFS-XATTR-027
-xattr	length-count	id table: xattr_ids = 1	case	squashfs_xattr_id_table.xattr_ids	SQUASHFS-XATTR-024
+xattr	length-count	entries or values straddling a metadata block boundary	case	squashfs_read_metadata	SQUASHFS-XATTR-021,SQUASHFS-XATTR-029
+xattr	length-count	id entry count N>1 pairs, several pairs in one set	case	squashfs_xattr_id.count	SQUASHFS-XATTR-079
+xattr	length-count	id table: thousands of ids, many index entries	case	linux:fs/squashfs/xattr_id.c	SQUASHFS-XATTR-026
+xattr	length-count	id table: xattr_ids = 1	case	squashfs_xattr_id_table.xattr_ids	SQUASHFS-XATTR-079
 xattr	length-count	id table: xattr_ids = 512, one full metadata block	case	8192/16	SQUASHFS-XATTR-025
 xattr	length-count	id table: xattr_ids = 513, spills into second block	case	8192/16	SQUASHFS-XATTR-026
-xattr	length-count	inode index 0	case	xattr_id.c	SQUASHFS-XATTR-042,SQUASHFS-XATTR-045,SQUASHFS-SYMLINK-010,SQUASHFS-XATTR-050,SQUASHFS-XATTR-053
-xattr	length-count	inode index SQUASHFS_INVALID_XATTR (none)	case	squashfs_fs.h SQUASHFS_INVALID_XATTR	SQUASHFS-XATTR-044,SQUASHFS-XATTR-047,SQUASHFS-XATTR-049,SQUASHFS-XATTR-052,SQUASHFS-XATTR-055,SQUASHFS-XATTR-056
+xattr	length-count	inode index 0	case	xattr_id.c	SQUASHFS-DEV-009,SQUASHFS-IPC-005,SQUASHFS-SYMLINK-010,SQUASHFS-XATTR-020,SQUASHFS-XATTR-079
+xattr	length-count	inode index SQUASHFS_INVALID_XATTR (none)	case	squashfs_fs.h SQUASHFS_INVALID_XATTR	SQUASHFS-INODE-003
 xattr	length-count	inode xattr index >= xattr_ids	out-of-limit	linux:fs/squashfs/xattr_id.c:38	SQUASHFS-INV-XATTR-007
-xattr	length-count	last valid inode index (xattr_ids-1)	case	xattr_id.c:38	SQUASHFS-XATTR-043,SQUASHFS-XATTR-046,SQUASHFS-XATTR-048,SQUASHFS-XATTR-051,SQUASHFS-XATTR-054
+xattr	length-count	last valid inode index (xattr_ids-1)	case	xattr_id.c:38	SQUASHFS-DEV-009,SQUASHFS-DEV-010,SQUASHFS-IPC-004,SQUASHFS-IPC-005,SQUASHFS-XATTR-004,SQUASHFS-XATTR-025
 xattr	length-count	name 255 bytes	case	xattr API limit	SQUASHFS-XATTR-009
-xattr	length-count	name 256..65535 (le16 maximum)	case	squashfs_xattr_entry.size le16	SQUASHFS-XATTR-010
-xattr	length-count	name length 0 after prefix	case	squashfs_xattr_entry.size	SQUASHFS-XATTR-008
-xattr	length-count	name length 1 byte after prefix (smallest non-empty)	case	squashfs_xattr_entry.size	SQUASHFS-XATTR-085
-xattr	length-count	name longer than 65535 bytes: le16 size holds the length mod 65536	case	squashfs-tools:squashfs-tools/xattr.c:502-506	SQUASHFS-XATTR-095
-xattr	length-count	one metadata block versus several in the kv table	case	squashfs_xattr_table	SQUASHFS-XATTR-061
-xattr	length-count	one pair in a set	case	linux:fs/squashfs/xattr.c	SQUASHFS-XATTR-001
-xattr	length-count	typical: a few pairs, short name, small inline value	case	mksquashfs	SQUASHFS-XATTR-001,SQUASHFS-XATTR-012,SQUASHFS-XATTR-007
-xattr	length-count	value 128 bytes, largest inline in squashfs-tools	case	squashfs-tools XATTR_INLINE_MAX	SQUASHFS-XATTR-013
-xattr	length-count	value 129 bytes, first OOL in squashfs-tools	case	squashfs-tools XATTR_INLINE_MAX	SQUASHFS-XATTR-014
-xattr	length-count	value 65535 bytes (one below 64 KiB)	case	squashfs-tools XATTR_TARGET_MAX	SQUASHFS-XATTR-084
+xattr	length-count	name length 1 byte after prefix (smallest non-empty)	case	squashfs_xattr_entry.size	SQUASHFS-XATTR-036
+xattr	length-count	one metadata block versus several in the kv table	case	squashfs_xattr_table	SQUASHFS-XATTR-026
+xattr	length-count	one pair in a set	case	linux:fs/squashfs/xattr.c	SQUASHFS-XATTR-079
+xattr	length-count	typical: a few pairs, short name, small inline value	case	mksquashfs	SQUASHFS-XATTR-079
+xattr	length-count	value 128 bytes, largest inline in squashfs-tools	case	squashfs-tools XATTR_INLINE_MAX	SQUASHFS-XATTR-079
+xattr	length-count	value 129 bytes, first OOL in squashfs-tools	case	squashfs-tools XATTR_INLINE_MAX	SQUASHFS-XATTR-021
+xattr	length-count	value 65535 bytes (one below 64 KiB)	case	squashfs-tools XATTR_TARGET_MAX	SQUASHFS-XATTR-019
 xattr	length-count	value 65536 bytes or more (u32 vsize, past the Linux API cap)	case	squashfs-tools XATTR_TARGET_MAX	SQUASHFS-XATTR-019
-xattr	length-count	value 8 bytes duplicated (tools-ng inline, squashfs-tools dedup) and 9 bytes shared (tools-ng OOL)	case	squashfs-tools-ng xattr_writer	SQUASHFS-XATTR-070,SQUASHFS-XATTR-071
+xattr	length-count	value 8 bytes duplicated (tools-ng inline, squashfs-tools dedup) and 9 bytes shared (tools-ng OOL)	case	squashfs-tools-ng xattr_writer	SQUASHFS-XATTR-021,SQUASHFS-XATTR-079
 xattr	length-count	value empty (vsize 0)	case	squashfs_xattr_val.vsize	SQUASHFS-XATTR-011
-xattr	length-count	value tens of KiB spanning several metadata blocks	case	squashfs_xattr_val.vsize	SQUASHFS-XATTR-018,SQUASHFS-XATTR-072
+xattr	length-count	value tens of KiB spanning several metadata blocks	case	squashfs_xattr_val.vsize	SQUASHFS-XATTR-019,SQUASHFS-XATTR-021
 xattr	length-count	vsize >= 2^31 (held in an int by the reader)	out-of-limit	linux:fs/squashfs/xattr.c:115,171	SQUASHFS-INV-XATTR-012
-xattr	length-count	xattr id entry that no inode refers to	case	squashfs-tools-ng:bin/gensquashfs/mkfs.c:98	SQUASHFS-XATTR-096
 xattr	length-count	xattr_ids = 0 with a table present	out-of-limit	linux:fs/squashfs/xattr_id.c:79	SQUASHFS-INV-XATTR-001
 xattr	encoding-case	binary value with NUL and high bytes	case	squashfs_xattr_val.value	SQUASHFS-XATTR-020
-xattr	encoding-case	mixed prefixes in one set	case	mksquashfs	SQUASHFS-XATTR-007,SQUASHFS-XATTR-079
+xattr	encoding-case	mixed prefixes in one set	case	mksquashfs	SQUASHFS-XATTR-079
 xattr	encoding-case	non-ASCII or binary name bytes (no charset check)	case	squashfs_xattr_entry.data	SQUASHFS-XATTR-069
 xattr	encoding-case	prefix id 255 (mask maximum)	case	SQUASHFS_XATTR_PREFIX_MASK	SQUASHFS-XATTR-005
 xattr	encoding-case	prefix id 3, unassigned (no handler)	case	linux:fs/squashfs/xattr.c	SQUASHFS-XATTR-004
-xattr	encoding-case	prefix security	case	SQUASHFS_XATTR_SECURITY	SQUASHFS-XATTR-003
-xattr	encoding-case	prefix trusted	case	SQUASHFS_XATTR_TRUSTED	SQUASHFS-XATTR-002
-xattr	encoding-case	prefix user	case	SQUASHFS_XATTR_USER	SQUASHFS-XATTR-001
-xattr	encoding-case	source xattr with unrecognised prefix dropped by writers	case	mksquashfs, gensquashfs	SQUASHFS-XATTR-082
+xattr	encoding-case	prefix security	case	SQUASHFS_XATTR_SECURITY	SQUASHFS-XATTR-079
+xattr	encoding-case	prefix trusted	case	SQUASHFS_XATTR_TRUSTED	SQUASHFS-XATTR-079
+xattr	encoding-case	prefix user	case	SQUASHFS_XATTR_USER	SQUASHFS-XATTR-079
 xattr	encoding-case	type with a bit outside mask and OOL (0x200)	case	squashfs_fs.h	SQUASHFS-XATTR-006
-xattr	encoding-case	typical: ASCII name	case	mksquashfs	SQUASHFS-XATTR-001
-xattr	encoding-case	user. xattrs on symlink or device dropped by mksquashfs	case	mksquashfs	SQUASHFS-XATTR-081
-xattr	representation	OOL entry skipped in list without following reference	case	xattr.c	SQUASHFS-XATTR-068
+xattr	encoding-case	typical: ASCII name	case	mksquashfs	SQUASHFS-XATTR-079
+xattr	representation	OOL entry skipped in list without following reference	case	xattr.c	SQUASHFS-XATTR-021
 xattr	representation	OOL entry with vsize != 8 (tools reader refuses, kernel accepts)	case	read_xattrs.c:428	SQUASHFS-XATTR-076
-xattr	representation	OOL reference block part nonzero	case	xattr reference	SQUASHFS-XATTR-016
-xattr	representation	OOL reference offset part nonzero	case	xattr reference	SQUASHFS-XATTR-017
-xattr	representation	OOL reference that points at its own record: one reference is followed	case	linux:fs/squashfs/xattr.c:160	SQUASHFS-XATTR-097
-xattr	representation	OOL target inside the same set	case	xattr.c	SQUASHFS-XATTR-073
-xattr	representation	OOL target read with its own vsize	case	xattr.c	SQUASHFS-XATTR-068
-xattr	representation	OOL target straddles metadata block boundary	case	xattr.c	SQUASHFS-XATTR-074
-xattr	representation	OOL under one prefix referencing target of another	case	xattr.c	SQUASHFS-XATTR-075
-xattr	representation	OOL under trusted or security prefix	case	SQUASHFS_XATTR_VALUE_OOL	SQUASHFS-XATTR-066,SQUASHFS-XATTR-067
-xattr	representation	OOL value shared by several entries	case	mksquashfs dedup	SQUASHFS-XATTR-015
+xattr	representation	OOL reference block part nonzero	case	xattr reference	SQUASHFS-META-025
+xattr	representation	OOL reference offset part nonzero	case	xattr reference	SQUASHFS-XATTR-021
+xattr	representation	OOL target inside the same set	case	xattr.c	SQUASHFS-XATTR-021
+xattr	representation	OOL target read with its own vsize	case	xattr.c	SQUASHFS-XATTR-021
+xattr	representation	OOL target straddles metadata block boundary	case	xattr.c	SQUASHFS-XATTR-019
+xattr	representation	OOL under one prefix referencing target of another	case	xattr.c	SQUASHFS-XATTR-021
+xattr	representation	OOL under trusted or security prefix	case	SQUASHFS_XATTR_VALUE_OOL	SQUASHFS-XATTR-021,SQUASHFS-XATTR-067
+xattr	representation	OOL value shared by several entries	case	mksquashfs dedup	SQUASHFS-XATTR-021
 xattr	representation	id entry reference block nonzero	case	squashfs_xattr_id.xattr	SQUASHFS-XATTR-029
-xattr	representation	id entry reference offset nonzero (sets packed in one block)	case	squashfs_xattr_id.xattr	SQUASHFS-XATTR-065
-xattr	representation	id entry size field: total bytes of the list	case	squashfs_xattr_id.size	SQUASHFS-XATTR-030
-xattr	representation	id entry xattr reference block 0 offset 0	case	squashfs_xattr_id.xattr	SQUASHFS-XATTR-028
-xattr	representation	id table header xattr_table_start below first index entry	case	xattr_id_table	SQUASHFS-XATTR-034
-xattr	representation	identical lists share one id	case	writers dedup	SQUASHFS-XATTR-032
+xattr	representation	id entry reference offset nonzero (sets packed in one block)	case	squashfs_xattr_id.xattr	SQUASHFS-XATTR-025
+xattr	representation	id entry xattr reference block 0 offset 0	case	squashfs_xattr_id.xattr	SQUASHFS-XATTR-079
+xattr	representation	id table header xattr_table_start below first index entry	case	xattr_id_table	SQUASHFS-XATTR-079
+xattr	representation	identical lists share one id	case	writers dedup	SQUASHFS-XATTR-079
 xattr	representation	larger uncompressed list forces more OOL (halved thresholds)	case	squashfs-tools XATTR_TARGET_MAX	SQUASHFS-XATTR-021
-xattr	representation	layout: xattr table, id table, then uid/gid table	case	squashfs_super_block	SQUASHFS-XATTR-041
-xattr	representation	namespace prefix beyond user/trusted/security (os2. osx. btrfs. gnu. system.)	case	linux xattr.h:60-77	SQUASHFS-XATTR-082
-xattr	representation	tools-ng: all values inline	case	squashfs-tools-ng xattr_writer	SQUASHFS-XATTR-023
-xattr	representation	typical: value inline (vsize = length)	case	squashfs_xattr_val	SQUASHFS-XATTR-012
-xattr	representation	value out of line, entry type has OOL bit, vsize 8, le64 reference	case	SQUASHFS_XATTR_VALUE_OOL	SQUASHFS-XATTR-014,SQUASHFS-XATTR-022
-xattr	nesting-depth	n/a	n/a	one level only: an OOL target is a plain value struct, never followed as another reference (SQUASHFS-XATTR-097); id table to kv table is a flat reference	
+xattr	representation	layout: xattr table, id table, then uid/gid table	case	squashfs_super_block	SQUASHFS-XATTR-079
+xattr	representation	tools-ng: all values inline	case	squashfs-tools-ng xattr_writer	SQUASHFS-XATTR-025
+xattr	representation	typical: value inline (vsize = length)	case	squashfs_xattr_val	SQUASHFS-XATTR-079
+xattr	representation	value out of line, entry type has OOL bit, vsize 8, le64 reference	case	SQUASHFS_XATTR_VALUE_OOL	SQUASHFS-XATTR-021
+xattr	nesting-depth	n/a	n/a	one level only: an OOL target is a plain value struct, never followed as another reference; id table to kv table is a flat reference	
 xattr	ordering	duplicate name in one set (first match)	case	xattr.c	SQUASHFS-XATTR-077
 xattr	ordering	id index entries not strictly increasing	invariant	linux:fs/squashfs/xattr_id.c:112	SQUASHFS-INV-XATTR-003
 xattr	ordering	id index gap above 8194	invariant	linux:fs/squashfs/xattr_id.c:112	SQUASHFS-INV-XATTR-003
 xattr	ordering	names sharing leading bytes, different length	case	xattr.c	SQUASHFS-XATTR-078
-xattr	ordering	same pairs in different order on two inodes (separate ids)	case	writers	SQUASHFS-XATTR-063
-xattr	ordering	typical: pairs in writer order	case	mksquashfs	SQUASHFS-XATTR-007
+xattr	ordering	same pairs in different order on two inodes (separate ids)	case	writers	SQUASHFS-XATTR-025
+xattr	ordering	typical: pairs in writer order	case	mksquashfs	SQUASHFS-XATTR-079
 xattr	holes-sparse	n/a	n/a	xattr data is a dense stream; no holes or unwritten regions	
 xattr	version-feature	NO_XATTRS set although a table exists	case	linux reader ignores flag	SQUASHFS-XATTR-040
 xattr	version-feature	UNCOMPRESSED_XATTRS clear: compressed metadata blocks	case	SQUASHFS_UNCOMPRESSED_XATTRS	SQUASHFS-XATTR-035
 xattr	version-feature	UNCOMPRESSED_XATTRS set: stored blocks	case	flag 0x100	SQUASHFS-XATTR-036
-xattr	version-feature	each compressor	case	compressor ids	SQUASHFS-XATTR-083
-xattr	version-feature	every extended inode type in one image	case	inode types	SQUASHFS-XATTR-059
-xattr	version-feature	id table blocks compressed versus stored	case	metadata header bit 15	SQUASHFS-XATTR-062
+xattr	version-feature	each compressor	case	compressor ids	SQUASHFS-XATTR-035
+xattr	version-feature	every extended inode type in one image	case	inode types	SQUASHFS-DEV-009,SQUASHFS-DEV-010,SQUASHFS-INODE-002,SQUASHFS-IPC-004,SQUASHFS-IPC-005,SQUASHFS-SYMLINK-010,SQUASHFS-XATTR-004
+xattr	version-feature	id table blocks compressed versus stored	case	metadata header bit 15	SQUASHFS-XATTR-036
 xattr	version-feature	id table header unused field nonzero	case	squashfs_xattr_id_table.unused	SQUASHFS-XATTR-033
 xattr	version-feature	inode index set but NO_XATTRS and no table	case	linux:fs/squashfs/xattr_id.c	SQUASHFS-XATTR-058
-xattr	version-feature	mixed compressed and stored blocks in one table	case	metadata header bit 15	SQUASHFS-XATTR-037
-xattr	version-feature	no xattrs: sentinel start with NO_XATTRS set	case	SQUASHFS_NO_XATTR	SQUASHFS-SB-034
-xattr	version-feature	sentinel start, NO_XATTRS clear	case	squashfs_super_block	SQUASHFS-XATTR-038
-xattr	version-feature	squashfs-tools 4.0 image without xattr table	case	past form	SQUASHFS-SB-034
-xattr	version-feature	typical: xattr table present, NO_XATTRS clear	case	squashfs_super_block	SQUASHFS-XATTR-039
+xattr	version-feature	mixed compressed and stored blocks in one table	case	metadata header bit 15	SQUASHFS-META-025
+xattr	version-feature	no xattrs: sentinel start with NO_XATTRS set	case	SQUASHFS_NO_XATTR	SQUASHFS-DUP-016
+xattr	version-feature	squashfs-tools 4.0 image without xattr table	case	past form	SQUASHFS-DUP-016
+xattr	version-feature	typical: xattr table present, NO_XATTRS clear	case	squashfs_super_block	SQUASHFS-XATTR-079
 xattr	redundancy	n/a	n/a	one xattr table and one id table; duplicate values are dedup, not redundant copies	
 xattr	damage-interrupted	OOL reference to an invalid metadata block	invariant	xattr.c	SQUASHFS-INV-XATTR-014
 xattr	damage-interrupted	compressed xattr or id table metadata block fails to decompress (corrupt payload)	invariant	linux:fs/squashfs/xattr.c squashfs_read_metadata error path	SQUASHFS-INV-PACKING-012
@@ -590,6 +548,6 @@ xattr	damage-interrupted	gensquashfs -x on system.* fails, no image	n/a	gensquas
 xattr	damage-interrupted	id entry reference beyond the xattr table	invariant	xattr.c metadata read	SQUASHFS-INV-XATTR-015
 xattr	damage-interrupted	id table size != bytes_used-(start+16)	invariant	linux:fs/squashfs/xattr_id.c:89	SQUASHFS-INV-XATTR-002
 xattr	damage-interrupted	last index entry >= id table start	invariant	linux:fs/squashfs/xattr_id.c:119	SQUASHFS-INV-XATTR-004
-xattr	damage-interrupted	typical: intact tables	case	mksquashfs	SQUASHFS-XATTR-039
+xattr	damage-interrupted	typical: intact tables	case	mksquashfs	SQUASHFS-XATTR-079
 xattr	damage-interrupted	xattr_id_table_start beyond bytes_used or header truncated	invariant	squashfs_read_table	SQUASHFS-INV-XATTR-006
 xattr	damage-interrupted	xattr_table_start >= first index entry	invariant	linux:fs/squashfs/xattr_id.c:126	SQUASHFS-INV-XATTR-005

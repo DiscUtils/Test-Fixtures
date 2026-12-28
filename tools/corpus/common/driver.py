@@ -26,7 +26,7 @@ Usage (from the repository root; every command takes --fs <fs> and --work <dir>,
     driver.py merge-ready [--step S]    exit 1 while a unit of the step or any xref unit is open
     driver.py budget   --step S [--units N] [--hours H]
 
-Run plan, <work>/run-plan.json: {"concurrency": N, "steps": {"<step>": {"gates": ["<command>", ...], "review_batches": N,
+Run plan, <work>/run-plan.json: {"concurrency": N, "trailer": "<last line of wave.py's commit messages>", "steps": {"<step>": {"gates": ["<command>", ...], "review_batches": N,
 "units": N, "hours": H}}}. Every step of a produce, fix or settle unit must be in it with a `gates` list (empty only on purpose).
 A step may also have "review": "sample" (default "full"), "packet": {"rules": ["4"], "traces": true}, and "briefs":
 {"<kind>": ["<brief>", "<model>"]}: the brief and model of the units of that kind the driver creates (review batches,
@@ -44,7 +44,9 @@ Unit kinds:
            given and fix-list.txt their IDs; it writes all of them, changed or not, plus new stubs, to out.jsonl
   fix      added with --fix-list (record IDs, `+ID` for a new record) and --before (the records it is given); then gate -> re-review
   xref     one per `ref:<area>/<description>` placeholder in a finished produce, settle or fix output; the worker writes
-           resolved.tsv (`<placeholder><TAB><ID>`), which merge.py applies; merge-ready refuses while one is open
+           resolved.tsv (`<placeholder><TAB><ID>`), which merge.py applies; merge-ready refuses while one is open. A placeholder
+           into an area with no record in catalog/<fs>/ yet (cases.jsonl, invariants.jsonl) makes no unit: it goes to
+           <work>/xref-held.tsv (`ref<TAB>area<TAB>from unit`), a lead for that area, and merge.py turns it into a note
   sample steps ("review": "sample"): a produce or fix unit goes gate -> end ("checked in unit") and joins the step's pool; no review
            batches, no settle. `sample` takes the pooled outputs not yet sampled (once per wave), picks ceil(n/every) per area (at
            least one; with --whole every output and all its records, as a full re-review), writes <step>/<unit>.sample-<k>.ids (up to --records IDs) and queues a re-review (sample) of those.
@@ -76,6 +78,7 @@ questions.md, and per unit <step>/<unit>/LOCK, pids, given.jsonl, fix-list.txt, 
 Exit codes: 0 ok, 1 refused (lock held, gate or scope failure, not merge-ready), 2 bad input. Python 3.9+, stdlib only.
 """
 import argparse
+import collections
 import json
 import os
 import random
@@ -94,6 +97,24 @@ OPEN = ("queued", "ready", "running")
 RECLAIM_AFTER = float(os.environ.get("CORPUS_RECLAIM_AFTER", 300))   # seconds a handed-out, unstarted unit is left to its dispatcher before --reclaim takes it back
 DEFAULT_MODEL = {"review": "haiku"}   # model of a driver-created unit kind when neither the plan nor the orchestrator names one
 LOCK_MAX_AGE = 3600            # seconds; a lock whose pid is alive is still stale past this (a hung driver call)
+def placeholders(path):
+    """the ref: placeholders of an out.jsonl: a string that is one, whole (as merge.py replaces it), and those inside prose"""
+    def walk(v):
+        if isinstance(v, str):
+            if v.startswith("ref:") and "/" in v and not re.search(r"[\t\n]", v):
+                yield v
+            else:
+                yield from (m.group(0).strip() for m in REF.finditer(v))
+        elif isinstance(v, (list, dict)):
+            for x in v.values() if isinstance(v, dict) else v:
+                yield from walk(x)
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            yield from walk(json.loads(line)) if line.strip() else ()
+        except json.JSONDecodeError:
+            yield from (m.group(0).strip() for m in REF.finditer(line))
+
+
 REF = re.compile(r"ref:[A-Za-z0-9_-]+/(?:[^\"\\,;\]\)\t\n.]|\.(?![\s\"]|$))+")   # in prose it ends at `)` or a sentence-ending `.`
 
 
@@ -468,11 +489,36 @@ class Driver:
         if not out.is_file():
             return
         have = {x["ref"] for x in self.s["units"].values() if x["kind"] == "xref"}
-        for ref in dict.fromkeys(m.group(0).strip() for m in REF.finditer(out.read_text(encoding="utf-8", errors="replace"))):
+        held_file, numbered = self.work / "xref-held.tsv", None
+        for ref in dict.fromkeys(placeholders(out)):
             if ref not in have:
                 area = ref[4:].split("/", 1)[0]
+                if numbered is None:
+                    numbered = self.numbered_areas()
+                if area.lower() not in numbered:   # nothing to resolve against: a lead for that area, not a unit that must fail
+                    held = held_file.read_text(encoding="utf-8") if held_file.is_file() else ""
+                    if not any(l.split("\t")[0] == ref for l in held.splitlines()):
+                        held_file.write_text(held + f"{ref}\t{area}\t{u['id']}\n", encoding="utf-8", newline="\n")
+                        self.log("xref-held", ref=ref, from_unit=u["id"])
+                    continue
                 n = sum(1 for x in self.s["units"].values() if x["kind"] == "xref" and x["area"] == area) + 1
                 self.new("xref", "xref", area, f"{area}-{n:03d}", ref=ref, from_unit=u["id"])
+
+    def numbered_areas(self):
+        """the areas, lower case, with a record in the catalog's cases or invariants"""
+        out = set()
+        for f in ("cases.jsonl", "invariants.jsonl"):
+            p = Path("catalog") / self.s["fs"] / f
+            for l in p.read_text(encoding="utf-8").splitlines() if p.is_file() else []:
+                if l.strip():
+                    out.add(str(json.loads(l).get("area") or "").lower())
+        return out
+
+    def held_refs(self):
+        """how many references are held, and for which areas (a misspelt area shows here)"""
+        f = self.work / "xref-held.tsv"
+        n = collections.Counter(l.split("\t")[1] for l in f.read_text(encoding="utf-8").splitlines() if l.count("\t") > 1) if f.is_file() else {}
+        return f"{sum(n.values())} ({', '.join(f'{a} {c}' for a, c in sorted(n.items()))})" if n else ""
 
     def question(self, uid, text):
         q = dict(id=len(self.s["questions"]) + 1, unit=uid, text=text, t=time.time())
@@ -872,6 +918,8 @@ def cmd_status_short(d):
         print(f"questions: {len(s['questions'])} open (questions.md)")
     if s["open"]:
         print(f"disputes: {sum(len(o['ids']) for o in s['open'])}")
+    if d.held_refs():
+        print(f"held references: {d.held_refs()}, xref-held.tsv")
     pool = [p for p in s.get("pool", []) if not p.get("sampled")]
     if pool:
         print(f"sample pool: {len(pool)} unsampled in {', '.join(sorted({p['step'] for p in pool}))}")
@@ -899,7 +947,7 @@ def cmd_status(d, a):
             left = [u["id"] for u in us if u["status"] in ("queued", "ready")]
             print(f"  left in {st} ({len(left)}): {', '.join(left[:20])}{' ...' if len(left) > 20 else ''}")
     xo = [u["id"] for u in s["units"].values() if u["kind"] == "xref" and u["status"] in OPEN]
-    print(f"open xref units: {len(xo)}" + (f" ({', '.join(xo[:10])})" if xo else ""))
+    print(f"open xref units: {len(xo)}" + (f" ({', '.join(xo[:10])})" if xo else "") + f"; held references: {d.held_refs() or 0}")
     for u in s["units"].values():
         if u["status"] == "failed":
             print(f"failed: {u['id']}: {u.get('reason') or 'gate failed, see gates.log; retry-gate after the fix'}")

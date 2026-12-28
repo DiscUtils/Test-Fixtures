@@ -30,7 +30,7 @@ short example, `recipes/diridx.py` the long one.
 ```python
 from buildcheck import route, not_checkable
 
-@route('SQUASHFS-DIRIDX-002', 0)                    # case, index in the record's `build` list
+@route('SQUASHFS-DIRIDX-999', 0)                    # case, index in the record's `build` list
 def absent_index(ctx):
     for i in range(257):
         ctx.node(f'src/f{i:029d}', 'fifo')          # sources, relative to the route's fresh folder
@@ -97,12 +97,9 @@ rdsquashfs sqfs2tar sqfsdiff` (tools-ng 1.3.2); from the system only `tar setfac
 corpus VM only (`vm-run.sh --kernel 7.3-all`), never on the host kernel.
 
     .claude/skills/corpus-squashfs/scripts/buildcheck/mountcheck.ps1                     every route (builds, then mounts)
-    ... --feature DIR     or --case SQUASHFS-DIR-042                                    as buildcheck
+    ... --feature DIR     or --case SQUASHFS-DIR-045                                    as buildcheck
     ... --images FOLDER                                                                 images you already have
     ... --out DIR --batch 300 --timeout 90                                              default out: .corpus-work/squashfs/mountcheck
-
-SQUASHFS-DIRIDX-010 and SQUASHFS-DIRIDX-017 (65535 and 65539 names in one directory) take about 10 minutes each: run them with `--timeout 3600`.
-With the default they show as `hang`.
 
 `--images` takes a folder with `manifest.jsonl`, one object per image: `key` (the ID), `file`, and optionally `record`
 (a case or invariant ID, for the expectation), `route`, `variant`, `offset` (where the image starts), `primary`,

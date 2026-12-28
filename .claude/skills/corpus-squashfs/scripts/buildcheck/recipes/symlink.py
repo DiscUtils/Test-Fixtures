@@ -92,16 +92,7 @@ def plain(case, target, size, star_force=True, odd=False, extra=None):
         verify(ctx)
 
 
-def odd_next(ctx, img, ino):
-    nxt = img.inodes[img.inodes.index(ino) + 1]
-    ctx.check('the next inode starts right after, at an odd stream offset', (ino.soff + 25, 1),
-              (nxt.soff, nxt.soff % 2))
-
-
-plain('SQUASHFS-SYMLINK-001', 'target', 6)
 plain('SQUASHFS-SYMLINK-002', '/usr/lib/target', 15)
-plain('SQUASHFS-SYMLINK-003', 'a', 1, extra=odd_next)
-plain('SQUASHFS-SYMLINK-005', 'a' * 4095, 4095)
 plain('SQUASHFS-SYMLINK-007', '../missing/../x', 15, star_force=False)
 plain('SQUASHFS-SYMLINK-008', 'caf\u00e9/\u65e5\u672c', 12)
 
@@ -265,31 +256,6 @@ def check_fillers(ctx, img, last):
     ctx.check('first inode block holds 8192 bytes', 8192, len(img.inode_table.blocks[0].data))
 
 
-def split_word(ctx, img):
-    check_fillers(ctx, img, 'z-ext')
-    ino = symlink(ctx, img, '/z-ext', 'abcdef', xattr={'trusted.k': b'v'})
-    at = ino.soff + ino.layout['xattr'][0]
-    ctx.check('xattr word stream offset', 8190, at)
-    ctx.check('word bytes in block 0 and block 1', (2, 2), (8192 - at, at + 4 - 8192))
-
-
-@route('SQUASHFS-SYMLINK-011', 0)
-def split_mksquashfs(ctx):
-    for n, t in fillers():
-        ctx.symlink('src/' + n, t)
-    ctx.symlink('src/z-ext', 'abcdef', xattrs={'trusted.k': 'v'})
-    ctx.run('mksquashfs', 'src', 'out.sqfs', '-noappend')
-    split_word(ctx, ctx.image())
-
-
-@route('SQUASHFS-SYMLINK-011', 1)
-def split_gensquashfs(ctx):
-    ctx.file('list', ''.join(f'slink /{n} 0777 0 0 {t}\n' for n, t in fillers()) + 'slink /z-ext 0777 0 0 abcdef\n')
-    ctx.file('map', '# file: z-ext\ntrusted.k=v\n')
-    ctx.run('gensquashfs', '-F', 'list', '-A', 'map', 'out.sqfs')
-    split_word(ctx, ctx.image())
-
-
 def split_target(ctx, img):
     check_fillers(ctx, img, 'z-long')
     ino = symlink(ctx, img, '/z-long', az(100))
@@ -316,16 +282,6 @@ def long_split_gensquashfs(ctx):
 
 # ---------------------------------------------------------------- field edits
 
-@route('SQUASHFS-SYMLINK-013', 0)
-def short_size(ctx):
-    img, ino = base_noi(ctx, 'l', 'abcdef')
-    img = ctx.edit(img, 0, ino, 3)
-    ino = img.lookup('/l')
-    ctx.check('symlink_size', 3, ino.symlink_size)
-    ctx.check('the reader takes abc', b'abc', ino.symlink)
-    ctx.check('def stays stored', b'abcdef', img.inode_table.read(ino.soff + 24, 6))
-    ctx.unchecked('readlink abc and stat size 3 on a mount')
-
 
 @route('SQUASHFS-SYMLINK-014', 0)
 def nlink_zero(ctx):
@@ -344,34 +300,6 @@ def embedded_nul(ctx):
     ctx.unchecked('readlink ab and stat size 6 on a mount')
 
 
-# ---------------------------------------------------------------- long tar targets
-
-def long_tar(ctx, tool, fmt):
-    ctx.symlink('src/l', az(150))
-    ctx.run('tar', '-C', 'src', f'--format={fmt}', '-cf', 'in.tar', 'l')
-    raw = open(ctx.path('in.tar'), 'rb').read()
-    mark = b'././@LongLink' if fmt == 'gnu' else b'linkpath='
-    ctx.expect(f'the tar carries the target in a {mark.decode()} record', mark in raw)
-    ctx.run(tool, 'out.sqfs', stdin='in.tar')
-    symlink(ctx, ctx.image(), '/l', az(150))
-
-
-@route('SQUASHFS-SYMLINK-015', 0)
-def long_sqfstar(ctx):
-    with ctx.variant('GNU long link entry'):
-        long_tar(ctx, 'sqfstar', 'gnu')
-    with ctx.variant('pax linkpath'):
-        long_tar(ctx, 'sqfstar', 'pax')
-
-
-@route('SQUASHFS-SYMLINK-015', 1)
-def long_tar2sqfs(ctx):
-    with ctx.variant('pax linkpath'):
-        long_tar(ctx, 'tar2sqfs', 'pax')
-    with ctx.variant('GNU long link entry'):
-        long_tar(ctx, 'tar2sqfs', 'gnu')
-
-
 # ---------------------------------------------------------------- over PAGE_SIZE
 
 def extract(ctx, size):
@@ -381,21 +309,6 @@ def extract(ctx, size):
     got = len(os.readlink(p)) if os.path.islink(p) else None
     ctx.note(f'unsquashfs extraction of the {size}-byte target: exit {r.rc}, link length {got}: {r.tail[-250:]}')
     return r, got
-
-
-@route('SQUASHFS-SYMLINK-017', 0)
-def max_pseudo(ctx):
-    line = 'l s 777 0 0 ' + 'a' * 65535
-    parts = [line[i:i + 16000] for i in range(0, len(line), 16000)]
-    ctx.file('file', '\\\n'.join(parts) + '\n')
-    ctx.mkdir('src')
-    ctx.run('mksquashfs', 'src', 'out.sqfs', '-noappend', '-pf', 'file')
-    img = ctx.image()
-    symlink(ctx, img, '/l', 'a' * 65535)
-    ctx.note(f'inode metadata blocks: {len(img.inode_table.blocks)}')
-    r, got = extract(ctx, 65535)
-    ctx.check('unsquashfs cannot extract it: (exit, link length)', (2, None), (r.rc, got))
-    ctx.expect('symlink() fails with ENAMETOOLONG', 'File name too long' in r.text, r.tail)
 
 
 @route('SQUASHFS-SYMLINK-018', 0)

@@ -159,7 +159,7 @@ def user_argv(s):
     """A host step's "user": N (a non-root uid; the gid is the same number) as the logged wrapper that runs the tool with real and
     effective uid and gid N and no supplementary groups, keeping only CAP_DAC_OVERRIDE (ambient) so it can still open the image in
     root's work folder. A tool that records who ran it (mke2fs before v1.42.8 makes the root directory owned by getuid() when
-    geteuid() is not 0: EXT4-OWNER-006) then records N. [] without "user"."""
+    geteuid() is not 0) then records N. [] without "user"."""
     u = s.get("user")
     if u is None:
         return []

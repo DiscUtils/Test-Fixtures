@@ -3,7 +3,6 @@ import os
 
 from buildcheck import route
 
-NONE = 0xFFFFFFFF
 ALL_RAW = ('-noI', '-noD', '-noF', '-noX')
 
 
@@ -60,20 +59,6 @@ def one_byte(ctx):
     ctx.check('size field of a, entry bytes', (0, 9), (d.entries[0].size, d.entries[0].nbytes))
     ctx.check('a holds its 1 byte', b'1', img.content(img.lookup('/a')))
     looks_up(ctx, img, d, ['a', 'b'])
-
-
-@route('SQUASHFS-NAME-002', 0)
-def typical(ctx):
-    names = ['readme01', 'readme-file-0016', 'readme-file-of-thirty-bytes-30']
-    ctx.check('name lengths of the variants', [8, 16, 30], [len(n) for n in names])
-    ctx.choice(f'the 30-byte name is {names[2]}')
-    for v in ('8', '16', '30'):
-        with ctx.variant(v):
-            files(ctx, names)
-            img = mk(ctx)
-            d = listing(ctx, img, names)
-            ctx.check('size field', int(v) - 1, next(e.size for e in d.entries if len(e.name) == int(v)))
-            looks_up(ctx, img, d, names)
 
 
 @route('SQUASHFS-NAME-003', 0)
@@ -218,53 +203,6 @@ def prefixes(ctx):
         ctx.check(f'{n} opens its own file', n.encode(), img.content(img.lookup('/' + n)))
 
 
-@route('SQUASHFS-NAME-009', 0)
-def high_bytes(ctx):
-    names = [b'a', b'm', b'\xc3\xa9', b'\xff']
-    files(ctx, names)
-    img = mk(ctx)
-    d = listing(ctx, img, names, ordered=False)
-    looks_up(ctx, img, d, names)
-
-
-@route('SQUASHFS-NAME-011', 0)
-def index_names(ctx):
-    bs = [f'b{i:02d}'.ljust(255, 'x') for i in range(31)]
-    zz = [f'zz{i:02d}'.ljust(255, 'x') for i in range(32)]
-    names = bs + ['c'.ljust(12, 'x'), 'z'] + zz
-    ctx.check('files', 65, len(names))
-    files(ctx, names)
-    img = mk(ctx)
-    d = listing(ctx, img, names)
-    ctx.check('end of the 31st entry, of the filler', [8165, 8185],
-              [d.entries[30].lpos + d.entries[30].nbytes, d.entries[31].lpos + d.entries[31].nbytes])
-    ctx.check('header positions', [0, 8185, 16359], [h.lpos for h in d.headers])
-    ctx.check('first names of headers 1 and 2', [b'z', zz[31].encode()], [h.entries[0].name for h in d.headers[1:]])
-    ctx.check('first run name length', 255, len(d.headers[0].entries[0].name))
-    ctx.check('byte_count (entries without headers)', 16598, sum(e.nbytes for e in d.entries))
-    ctx.need('inode_type (extended directory)', 8, d.inode.inode_type)
-    ctx.check('i_count', 2, d.inode.i_count)
-    ctx.check('index entries (index, size field, name)', [(8185, 0, b'z'), (16359, 254, zz[31].encode())],
-              [(x.index, x.size, x.name) for x in d.inode.index])
-    looks_up(ctx, img, d, names)
-
-
-@route('SQUASHFS-NAME-012', 0)
-def exact_block(ctx):
-    names = [f'b{i:02d}'.ljust(255, 'x') for i in range(31)] + ['c'.ljust(19, 'x')]
-    files(ctx, names)
-    img = mk(ctx)
-    d = listing(ctx, img, names)
-    ctx.check('listing bytes', 8192, d.length)
-    ctx.check('headers', 1, len(d.headers))
-    ctx.check('byte_count', 8180, sum(e.nbytes for e in d.entries))
-    ctx.check('basic directory inode, file_size', (1, 8195), (d.inode.inode_type, d.inode.file_size))
-    ctx.check('the listing starts and ends a directory block', (0, 8192),
-              (d.soff, len(img.dir_table.blocks[0].data)))
-    ctx.check('directory metadata blocks', 1, len(img.dir_table.blocks))
-    looks_up(ctx, img, d, names)
-
-
 @route('SQUASHFS-NAME-013', 0)
 def byte_order(ctx):
     names = ['A', 'B', 'a', 'b', 'Ab', 'aB', 'abc', 'ab']
@@ -273,44 +211,6 @@ def byte_order(ctx):
     d = listing(ctx, img, ['A', 'Ab', 'B', 'a', 'aB', 'ab', 'abc', 'b'], ordered=False)
     by_record(ctx, img, d)
     looks_up(ctx, img, d, names, ['c'])
-
-
-@route('SQUASHFS-NAME-014', 0)
-def early_exit(ctx):
-    names = ['b', 'cc', 'ddd', 'eeee']
-    files(ctx, names)
-    img = mk(ctx)
-    d = listing(ctx, img, names)
-    ctx.check('headers', 1, len(d.headers))
-    by_record(ctx, img, d)
-    looks_up(ctx, img, d, names)
-
-
-FORTY = [f'n{i:02d}'.ljust(256, 'x') for i in range(40)]
-
-
-def forty(ctx, img):
-    d = listing(ctx, img, FORTY)
-    ctx.check('entry bytes', {264}, {e.nbytes for e in d.entries})
-    ctx.check('entries per header', [30, 10], [len(h.entries) for h in d.headers])
-    ctx.check('header 0 ends at', 7932, d.headers[1].lpos)
-    ctx.check('byte_count', 10560, sum(e.nbytes for e in d.entries))
-    ctx.need('inode_type (extended directory)', 8, d.inode.inode_type)
-    ctx.check('index entries (index, size field)', [(7932, 255)], [(x.index, x.size) for x in d.inode.index])
-    ctx.unchecked('readdir and ls -la on a mount')
-
-
-@route('SQUASHFS-NAME-015', 0)
-def forty_pseudo(ctx):
-    empty_tree(ctx, *[a for n in FORTY for a in ('-p', f'{n} f 644 0 0 true')])
-    forty(ctx, ctx.image())
-
-
-@route('SQUASHFS-NAME-015', 1)
-def forty_star(ctx):
-    ctx.tar('in.tar', [ctx.member(n) for n in FORTY])
-    ctx.run('sqfstar', '-force', 'out.sqfs', stdin='in.tar')
-    forty(ctx, ctx.image())
 
 
 NAMES300 = ['a', 'b' * 300, 'c']

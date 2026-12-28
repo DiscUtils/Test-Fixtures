@@ -19,6 +19,8 @@ A line: (rule, number in the record's `break`) -> dict
 import struct
 import zlib
 
+# breaks whose disk was made for a case and keeps its name: no line below, the design stands as it is
+OLD_NAMES = {("DIRECTORY-018", 0): "squashfs-dir-040"}
 RAW = ["-noI", "-noD", "-noF", "-noX", "-noId"]
 MARK = "4d61726b"                                              # "Mark": what lies behind bytes_used
 HIGH = 1 << 32                                                 # what a reader with positions or references of 32 bits loses

@@ -58,28 +58,9 @@ def one_file(ctx, *defs, extra=()):
     return ctx.image()
 
 
-def empty(ctx, *defs, extra=()):
-    ctx.mkdir('src')
-    args = [a for d in defs for a in ('-p', d)]
-    ctx.run('mksquashfs', 'src', 'out.sqfs', '-noappend', *extra, *args)
-    return ctx.image()
-
-
 def pack(ctx, lines, *extra):
     ctx.file('list', ''.join(x + '\n' for x in lines))
     ctx.run('gensquashfs', '-F', 'list', *extra, 'out.sqfs')
-    return ctx.image()
-
-
-def pack_dir(ctx, lines):
-    ctx.file('src/r', 'r\n')
-    ctx.choice('the -D directory holds one file r')
-    return pack(ctx, lines, '-D', 'src')
-
-
-def tar_to(ctx, tool, members, *args):
-    ctx.tar('in.tar', members)
-    ctx.run(tool, *args, 'out.sqfs', stdin='in.tar')
     return ctx.image()
 
 
@@ -87,26 +68,6 @@ def tar_to(ctx, tool, members, *args):
 
 def pseudo(ctx, kind, major, minor, word):
     dev(ctx, one_file(ctx, f'dev1 {kind} 644 0 0 {major} {minor}'), '/dev1', kind, major, minor, word)
-
-
-@route('SQUASHFS-DEV-001', 0)
-def block_mksquashfs(ctx):
-    pseudo(ctx, 'b', 8, 0, 0x800)
-
-
-@route('SQUASHFS-DEV-001', 1)
-def block_gensquashfs(ctx):
-    dev(ctx, pack_dir(ctx, ['nod /dev1 0644 0 0 b 8 0']), '/dev1', 'b', 8, 0, 0x800)
-
-
-@route('SQUASHFS-DEV-002', 0)
-def char_mksquashfs(ctx):
-    pseudo(ctx, 'c', 1, 3, 0x103)
-
-
-@route('SQUASHFS-DEV-002', 1)
-def char_gensquashfs(ctx):
-    dev(ctx, pack_dir(ctx, ['nod /dev1 0644 0 0 c 1 3']), '/dev1', 'c', 1, 3, 0x103)
 
 
 @route('SQUASHFS-DEV-003', 0)
@@ -127,11 +88,6 @@ def high_major(ctx):
 @route('SQUASHFS-DEV-006', 0)
 def all_ones(ctx):
     pseudo(ctx, 'b', 4095, 1048575, 0xFFFFFFFF)
-
-
-@route('SQUASHFS-DEV-007', 0)
-def old_encoding(ctx):
-    pseudo(ctx, 'b', 255, 255, 0xFFFF)
 
 
 # ---- nlink 2
@@ -204,140 +160,3 @@ def lchar_gensquashfs(ctx):
     cdev_source(ctx)
     ctx.run('gensquashfs', '--pack-dir', 'src', '--keep-xattr', 'out.sqfs')
     dev(ctx, ctx.image(), '/cdev', 'c', 1, 3, 0x103, xattr=XATTR)
-
-
-# ---- tools-ng
-
-def ng_pair(ctx, img, mode):
-    dev(ctx, img, '/sda', 'b', 8, 0, 0x800, mode=mode)
-    dev(ctx, img, '/ttyS0', 'c', 4, 64, 0x440, mode=mode)
-
-
-@route('SQUASHFS-DEV-011', 0)
-def ng_gensquashfs(ctx):
-    ng_pair(ctx, pack(ctx, ['nod sda 600 0 0 b 8 0', 'nod ttyS0 600 0 0 c 4 64']), 0o600)
-
-
-@route('SQUASHFS-DEV-011', 1)
-def ng_tar2sqfs(ctx):
-    img = tar_to(ctx, 'tar2sqfs', [ctx.member('sda', 'block', major=8, minor=0, mode=0o600),
-                                   ctx.member('ttyS0', 'char', major=4, minor=64, mode=0o600)])
-    ng_pair(ctx, img, 0o600)
-
-
-# ---- field edits on a -noI base
-
-def c3_base(ctx):
-    img = empty(ctx, 'c3 c 600 0 0 1 3', extra=('-noI',))
-    ctx.check('inodes: the device and the root', 2, len(img.inodes))
-    c3 = img.lookup('/c3')
-    ctx.check('the device is at inode stream offset 0', 0, c3.soff)
-    ctx.check('its 24 bytes', 24, c3.nbytes)
-    ctx.check('the base word', 0x103, c3.rdev)
-    return img, c3
-
-
-def c3_edit(ctx, value, major, minor, word):
-    img, c3 = c3_base(ctx)
-    img = ctx.edit(img, 0, c3, bytes.fromhex(value))
-    dev(ctx, img, '/c3', 'c', major, minor, word, mode=0o600)
-
-
-@route('SQUASHFS-DEV-012', 0)
-def minor_255(ctx):
-    dev(ctx, empty(ctx, 'c255 c 600 0 0 1 255'), '/c255', 'c', 1, 255, 0x1FF, mode=0o600)
-
-
-@route('SQUASHFS-DEV-012', 1)
-def minor_255_edit(ctx):
-    c3_edit(ctx, 'ff010000', 1, 255, 0x1FF)
-
-
-@route('SQUASHFS-DEV-013', 0)
-def largest(ctx):
-    dev(ctx, empty(ctx, 'cmax c 600 0 0 4095 1048575'), '/cmax', 'c', 4095, 1048575, 0xFFFFFFFF, mode=0o600)
-
-
-@route('SQUASHFS-DEV-013', 1)
-def largest_edit(ctx):
-    c3_edit(ctx, 'ffffffff', 4095, 1048575, 0xFFFFFFFF)
-
-
-@route('SQUASHFS-DEV-014', 0)
-def truncated_edit(ctx):
-    c3_edit(ctx, '05010000', 1, 5, 0x105)
-
-
-@route('SQUASHFS-DEV-014', 1)
-def truncated_tar2sqfs(ctx):
-    img = tar_to(ctx, 'tar2sqfs', [ctx.member('c3', 'char', major=4097, minor=1048581, mode=0o600)])
-    dev(ctx, img, '/c3', 'c', 1, 5, 0x105, mode=0o600)
-
-
-# ----
-
-def header_numbers(ctx, tool, *args):
-    img = tar_to(ctx, tool, [ctx.member('c', 'char', major=8, minor=300)], *args)
-    dev(ctx, img, '/c', 'c', 8, 300, 0x10082C)
-
-
-@route('SQUASHFS-DEV-015', 0)
-def tar_sqfstar(ctx):
-    header_numbers(ctx, 'sqfstar', '-force')
-
-
-@route('SQUASHFS-DEV-015', 1)
-def tar_tar2sqfs(ctx):
-    header_numbers(ctx, 'tar2sqfs')
-
-
-@route('SQUASHFS-DEV-016', 0)
-def ng_large(ctx):
-    img = pack(ctx, ['nod big 600 0 0 c 300 700', 'nod wide 600 0 0 b 256 5'])
-    dev(ctx, img, '/big', 'c', 300, 700, 0x00212CBC, mode=0o600)
-    dev(ctx, img, '/wide', 'b', 256, 5, 0x00010005, mode=0o600)
-
-
-@route('SQUASHFS-DEV-017', 0)
-def kinds(ctx):
-    img = empty(ctx, 'bdev b 660 0 0 8 0', 'cdev c 660 0 0 1 3')
-    dev(ctx, img, '/bdev', 'b', 8, 0, 0x800, mode=0o660)
-    dev(ctx, img, '/cdev', 'c', 1, 3, 0x103, mode=0o660)
-    ctx.check('the mode words', [0x1B0, 0x1B0], [img.lookup(p).mode for p in ('/bdev', '/cdev')])
-
-
-@route('SQUASHFS-DEV-017', 1)
-def kinds_edit(ctx):
-    img = empty(ctx, 'bdev b 660 0 0 8 0', 'cdev c 660 0 0 1 3', extra=('-noI',))
-    b, c = img.lookup('/bdev'), img.lookup('/cdev')
-    ctx.check('bdev: stream offset, type, size', (0, 4, 24), (b.soff, b.inode_type, b.nbytes))
-    ctx.check('cdev: stream offset, type', (24, 5), (c.soff, c.inode_type))
-    img = ctx.edit(img, 0, c, bytes.fromhex('0400'))
-    dev(ctx, img, '/cdev', 'b', 1, 3, 0x103, mode=0o660)
-    dev(ctx, img, '/bdev', 'b', 8, 0, 0x800, mode=0o660)
-    ctx.note(f'directory entry type of /cdev after the edit: {img.entry("/cdev").type}')
-
-
-# ----
-
-def pair(ctx, img):
-    a = dev(ctx, img, '/bdev', 'b', 8, 0, 0x800, mode=0o660)
-    b = dev(ctx, img, '/cdev', 'c', 4, 64, 0x440, mode=0o600)
-    t = [e.id for e in img.ids.entries]
-    ctx.check('bdev uid, gid', (0, 6), (t[a.uid], t[a.guid]))
-    ctx.check('cdev uid, gid', (0, 0), (t[b.uid], t[b.guid]))
-
-
-DEFS = ('bdev b 660 0 6 8 0', 'cdev c 600 0 0 4 64')
-
-
-@route('SQUASHFS-DEV-018', 0)
-def defs_mksquashfs(ctx):
-    pair(ctx, empty(ctx, *DEFS))
-
-
-@route('SQUASHFS-DEV-018', 1)
-def defs_sqfstar(ctx):
-    ctx.run('tar', 'cf', 'empty.tar', '-T', '/dev/null')
-    ctx.run('sqfstar', '-force', '-p', DEFS[0], '-p', DEFS[1], 'out.sqfs', stdin='empty.tar')
-    pair(ctx, ctx.image())
