@@ -1,0 +1,29 @@
+{
+ "slug": "iso9660-boot-direct-entries",
+ "purpose": "a boot entry recorded behind the default one without a section header, as older writers did, and a default entry that is not bootable",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-b", "boot.bin", "-c", "boot.cat", "-no-emul-boot", "-boot-load-size", "4", "-eltorito-alt-boot", "-e", "efi.img", "-no-emul-boot", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/boot.bin", "--seed", "$SEED", "--identity", "/boot.bin", "--size", "2048"], "case": ["ISO9660-ELTORITO-027"]},
+  {"argv": ["$CONTENT", "write", "$SRC/readme.txt", "--seed", "$SEED", "--identity", "/readme.txt", "--size", "700"], "case": ["ISO9660-ELTORITO-027"]},
+  {"argv": ["$CONTENT", "write", "$SRC/efi.img", "--seed", "$SEED", "--identity", "/efi.img", "--size", "4096"], "case": ["ISO9660-ELTORITO-027"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-ELTORITO-027"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "boot catalog entry 2", "0", "32", "copy: the 32 bytes of boot catalog entry 3", "+", "put", "boot catalog entry 3", "0", "32", "00 fill"], "where": "host", "case": ["ISO9660-ELTORITO-027"]},
+  {"argv": ["$ISOEDIT", "$IMG", "put", "boot catalog default entry", "0", "1", "00"], "where": "host", "case": ["ISO9660-ELTORITO-003"]}
+ ],
+ "shows": {
+  "ISO9660-ELTORITO-027": "Stops after the default entry, or takes the entry for a header, and misses the second (UEFI) image. El Torito wants a section header before section entries (2.4); writers made this form, so the answer is what the writer was given (rules.md section 3): all entries. libisofs 1.5.8 reads entries after the default one only under a header (fs_image.c:2834), so it shows the default entry alone. cdrkit 1.1.11 as released is its latest release and writes this form for -eltorito-alt-boot (not run); mkisofs did at 2007-12-02 (commit f4b9c921466f, mkisofs/eltorito.c get_torito_desc) and writes headers in 2024-03-21. Uncounted junk after a final header is ISO9660-ELTORITO-015. xorriso 1.5.8 reports only",
+  "ISO9660-ELTORITO-003": "Drops the entry, so one is missing, or reports it as bootable. xorriso -as mkisofs counts -no-boot as an option but does not support it (FAILURE \"Unsupported option\"), so there is no xorriso route."
+ },
+ "content": {
+  "/BOOT.BIN": [{"offset": 0, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/boot.bin"}],
+  "/BOOT.CAT": [{"offset": 0, "length": 2048, "kind": "other", "what": "what the image has at these blocks", "sha256": "26b32d681afb3eaedc803a82a094641b1bce24d24a71ffce8755ba136eb7436a"}],
+  "/EFI.IMG": [{"offset": 0, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/efi.img"}],
+  "/README.TXT": [{"offset": 0, "length": 700, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/readme.txt"}],
+  "/boot.bin": null,
+  "/efi.img": null,
+  "/readme.txt": null
+ }
+}

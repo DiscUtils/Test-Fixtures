@@ -1,0 +1,20 @@
+{
+ "slug": "iso9660-volume-two-primaries",
+ "purpose": "the primary descriptor recorded twice, with none of its dates specified",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/HELLO.TXT", "--seed", "$SEED", "--identity", "/HELLO.TXT", "--size", "700"], "case": ["ISO9660-VD-008"]},
+  {"argv": ["mkdir", "$SRC/SUB"], "case": ["ISO9660-VD-008"]},
+  {"argv": ["$CONTENT", "write", "$SRC/SUB/A.TXT", "--seed", "$SEED", "--identity", "/SUB/A.TXT", "--size", "900"], "case": ["ISO9660-VD-008"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-VD-008"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "primary descriptor", "813", "17", "3030303030303030303030303030303000", "+", "put", "primary descriptor", "830", "17", "3030303030303030303030303030303000", "+", "put", "primary descriptor", "847", "17", "3030303030303030303030303030303000", "+", "put", "primary descriptor", "864", "17", "3030303030303030303030303030303000"], "where": "host", "case": ["ISO9660-VD-008"]},
+  {"argv": ["$ISOEDIT", "$IMG", "copy", "17", "1", "18", "+", "copy", "16", "1", "17"], "where": "host", "case": ["ISO9660-VD-005"]}
+ ],
+ "shows": {
+  "ISO9660-VD-008": "Returns year 0, month 0 as a date, throws on it and fails to open the volume, or treats a zero expiration date as expired. mkisofs and makefs write the expiration field so by default (mkisofs write.c:2157, makefs cd9660.c:730); no writer here leaves all four unspecified. Linux reads none of them. Linux differs: reads-as-valid, but its default name mapping lists hello.txt.",
+  "ISO9660-VD-005": "Reports a duplicate primary descriptor as an error, or lists the tree twice. ECMA-119 7.7.2 a: the primary descriptor is recorded at least once. No writer records it twice. Linux differs: reads-as-valid, but its default name mapping lists hello.txt."
+ }
+}

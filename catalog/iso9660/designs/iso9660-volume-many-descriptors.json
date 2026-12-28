@@ -1,0 +1,29 @@
+{
+ "slug": "iso9660-volume-many-descriptors",
+ "purpose": "nine descriptors: the primary one, six boot records of other systems, a partition descriptor and the terminator",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-C", "0,64", "-b", "boot.bin", "-c", "boot.cat", "-no-emul-boot", "-boot-load-size", "4", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/boot.bin", "--seed", "$SEED", "--identity", "/boot.bin", "--size", "2048"], "case": ["ISO9660-VD-013"]},
+  {"argv": ["$CONTENT", "write", "$SRC/HELLO.TXT", "--seed", "$SEED", "--identity", "/HELLO.TXT", "--size", "700"], "case": ["ISO9660-VD-013"]},
+  {"argv": ["mkdir", "$SRC/SUB"], "case": ["ISO9660-VD-013"]},
+  {"argv": ["$CONTENT", "write", "$SRC/SUB/A.TXT", "--seed", "$SEED", "--identity", "/SUB/A.TXT", "--size", "900"], "case": ["ISO9660-VD-013"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-VD-013"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "append", "$IMG", "64", "+", "fill", "18", "00", "94208"], "where": "host", "case": ["ISO9660-VD-013"]},
+  {"argv": ["$ISOEDIT", "$IMG", "put", "sector 17", "7", "32", "41434d4520424f4f542053595354454d00000000000000000000000000000000"], "where": "host", "case": ["ISO9660-ELTORITO-002"]},
+  {"argv": ["$ISOEDIT", "$IMG", "copy", "17", "1", "18", "+", "copy", "17", "1", "19", "+", "copy", "17", "1", "20", "+", "copy", "17", "1", "21", "+", "copy", "17", "1", "22", "+", "copy", "82", "1", "24", "+", "fill", "80", "00", "6144"], "where": "host", "case": ["ISO9660-VD-013"]},
+  {"argv": ["$ISOEDIT", "$IMG", "put", "sector 23", "0", "8", "0343443030310100", "+", "put", "sector 23", "8", "32", "2020202020202020202020202020202020202020202020202020202020202020", "+", "put", "sector 23", "40", "32", "434f525055535041525420202020202020202020202020202020202020202020", "+", "put", "sector 23", "72", "8", "both32 80", "+", "put", "sector 23", "80", "8", "both32 90", "+", "put", "sector 23", "88", "1960", "00 fill", "+", "copy", "89", "1", "168"], "where": "host", "case": ["ISO9660-VD-004"]}
+ ],
+ "shows": {
+  "ISO9660-VD-013": "Reads only a fixed first window of the set (eight sectors, 16 to 23) and does not recognise the disc. ECMA-119 7.7.2 e allows any number of boot records. No writer records so long a set. libarchive finds the terminator only if its read window reaches sector 24 (at least 8 sectors are read); libarchive 3.8.12 reads this image. Linux scans up to sector 99. Linux differs: reads-as-valid, but its default name mapping lists hello.txt.",
+  "ISO9660-ELTORITO-002": "Takes any type 0 descriptor as El Torito, follows offset 71 and lists boot entries that do not exist. ECMA-119 9.2 allows any boot system identifier. libisofs compares the first 23 bytes and ignores other records with a message.",
+  "ISO9660-VD-004": "Adds the partition's location to the addresses of the tree: the root is then read inside the partition, where a copy of the folder SUB lies, and lists A.TXT alone. Or refuses the volume for a descriptor of type 3."
+ },
+ "content": {
+  "/BOOT.BIN": [{"offset": 0, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/boot.bin"}],
+  "/BOOT.CAT": [{"offset": 0, "length": 2048, "kind": "other", "what": "what the image has at these blocks", "sha256": "12a1c1327db7dc0f09f938d5bd1f5047b4e788b50a1d45fafcfbdba6bfdf8d54"}],
+  "/boot.bin": null
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "slug": "iso9660-inv-dir-001",
+ "purpose": "A directory record ends in the logical sector in which it begins: its offset in the sector plus LEN_DR is at most the sector size: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$OPS", "numbered", "$SRC", "00", "59", "F{n}.DAT"], "case": ["ISO9660-INV-DIR-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-DIR-001"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /F46.DAT in the plain tree", "0", "1", "3c"], "where": "host", "case": ["ISO9660-INV-DIR-001"]}
+ ],
+ "shows": {
+  "ISO9660-INV-DIR-001": "Sees nothing wrong, because F46.DAT;1 is whole in its first 42 bytes and offset 2060 is byte 12 of F47.DAT;1's record (Data Length of an empty file, 00): it either silently lists up to F46 and drops F47 to F59 (contiguous offsets) or moves on to sector 2 and lists all 60 with no error. The right answer is an error for this directory (an overread); the rest of the disc still reads. Linux: error-on-access; readdir of the root emits the records before F46 and then returns EIO ('Corrupted directory entry'), and a lookup of F46 or any later name, those of the second sector included, reports not found. With 512 or 1024 byte blocks Linux applies the bound to the logical block (ISO9660-DIR-004, a va"
+ },
+ "accepted": [{"text": "/F", "reason": "Linux fails the listing of the directory; the entries before the bad record are held back by the program that lists"}]
+}

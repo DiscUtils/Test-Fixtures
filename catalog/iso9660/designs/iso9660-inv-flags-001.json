@@ -1,0 +1,17 @@
+{
+ "slug": "iso9660-inv-flags-001",
+ "purpose": "Bits 5 and 6 of the File Flags of a directory record are 0: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/FILE.TXT", "--seed", "$SEED", "--identity", "/FILE.TXT", "--size", "8"], "case": ["ISO9660-INV-FLAGS-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-FLAGS-001"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /FILE.TXT in the plain tree", "25", "1", "60"], "where": "host", "case": ["ISO9660-INV-FLAGS-001"]}
+ ],
+ "shows": {
+  "ISO9660-INV-FLAGS-001": "Rejects the entry or takes the non-zero flags byte as a type: a missing or wrong object. A strict reader reports the fault for FILE.TXT; a lenient one lists FILE.TXT as a regular file with the content of the base. Linux: not-detected, it reads only the Directory bit for the type (a debug build logs unusual flags). (moved from ISO9660-INV-FLAGS-001)"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-FLAGS-001: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

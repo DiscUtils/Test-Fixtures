@@ -1,0 +1,22 @@
+{
+ "slug": "iso9660-tree-other-set-first",
+ "purpose": "a supplementary descriptor of another character set in front of the Joliet one",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-iso-level", "4", "-J", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/Mixed Name.txt", "--seed", "$SEED", "--identity", "/Mixed Name.txt", "--size", "200"], "case": ["ISO9660-TREE-004"]},
+  {"argv": ["$CONTENT", "write", "$SRC/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt", "--seed", "$SEED", "--identity", "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt", "--size", "300"], "case": ["ISO9660-TREE-004"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-TREE-004"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "enhanced descriptor", "6", "1", "01", "+", "put", "enhanced descriptor", "88", "32", "252f470000000000000000000000000000000000000000000000000000000000", "+", "put", "enhanced descriptor", "881", "1", "01"], "where": "host", "case": ["ISO9660-TREE-004"]}
+ ],
+ "shows": {
+  "ISO9660-TREE-004": "Stops at the first supplementary descriptor, finds it is not Joliet and falls back to the plain names (the 84-character name), or decodes its tree as UCS-2. The edited descriptor names the primary tree, whose long name exceeds the version 1 limits; a reader has no use for that tree. Linux differs: with %/G reads-as-valid but shows the primary tree (names lowercased, the long name in full), because it stops at any escape starting %/; with zero escape bytes it finds Joliet. NetBSD looks at the first type 2 descriptor only."
+ },
+ "accepted": [{"text": "content of /", "reason": "Linux stops the search for Joliet at this escape sequence and lists the primary tree"}],
+ "content": {
+  "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [{"offset": 0, "length": 300, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt"}],
+  "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt": null
+ }
+}

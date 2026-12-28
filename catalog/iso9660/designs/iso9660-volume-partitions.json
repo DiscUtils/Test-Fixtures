@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-volume-partitions",
+ "purpose": "a disc for a USB stick: a partition table in the system area, and a second descriptor set and tree at the start of its partition",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-partition_offset", "16", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.DAT", "--seed", "$SEED", "--identity", "/A.DAT", "--size", "60000"], "case": ["ISO9660-VD-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/B.DAT", "--seed", "$SEED", "--identity", "/B.DAT", "--size", "5000"], "case": ["ISO9660-VD-002"]},
+  {"argv": ["mkdir", "$SRC/SUB"], "case": ["ISO9660-VD-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/SUB/C.DAT", "--seed", "$SEED", "--identity", "/SUB/C.DAT", "--size", "700"], "case": ["ISO9660-VD-002"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-VD-002"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "copy", "38", "2", "22"], "where": "host", "case": ["ISO9660-VD-002"]}
+ ],
+ "shows": {
+  "ISO9660-VD-002": "Follows the partition table and takes the tree of the partition's own descriptors, whose addresses are 16 blocks less, from the start of the disc: B.DAT then has bytes of A.DAT, which lies before it. Or refuses the disc for its first sectors not being zero."
+ }
+}

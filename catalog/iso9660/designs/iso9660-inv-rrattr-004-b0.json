@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-inv-rrattr-004-b0",
+ "purpose": "Every directory record of a Rock Ridge tree has a PX entry: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/a.txt", "--seed", "$SEED", "--identity", "/a.txt", "--size", "8"], "case": ["ISO9660-INV-RRATTR-004"]},
+  {"argv": ["chmod", "0640", "$SRC/a.txt"], "case": ["ISO9660-INV-RRATTR-004"]},
+  {"argv": ["chown", "1000:100", "$SRC/a.txt"], "case": ["ISO9660-INV-RRATTR-004"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRATTR-004"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry PX (occurrence 1) of path /a.txt in the rock-ridge tree", "0", "2", "5858"], "where": "host", "case": ["ISO9660-INV-RRATTR-004"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRATTR-004": "Shows mode 0 or fails the whole directory instead of using default attributes. A lenient reader shows the entry with its NM name and data, the type from the directory flag and default permissions, owner 0. Linux: not-detected; mode r-x for all, uid and gid 0, 1 link. NetBSD prints 'RRIP without PX field?' and uses the same kind of default; libarchive 0700 or 0400 (and fails on a record with no system use entry at all); libisofs gives the entry mode 0 and says nothing. Element 1: a record with no system use entry at all. A strict reader gives an error for that file; a lenient one reports it and lists ZEBRA_LA.TXT (no NM: the identifier without ;1), a regular file with default permissions, the"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-RRATTR-004: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

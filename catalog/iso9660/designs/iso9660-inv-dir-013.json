@@ -1,0 +1,17 @@
+{
+ "slug": "iso9660-inv-dir-013",
+ "purpose": "The first logical block of a directory's extent is the lowest-numbered logical block of the logical sector that contains it: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/HELLO.TXT", "--seed", "$SEED", "--identity", "/HELLO.TXT", "--size", "6"], "case": ["ISO9660-INV-DIR-013"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-DIR-013"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "blocks", "1024", "then", "put", "system area", "1024", "2048", "copy: the 2048 bytes at offset 0 of the extent of path / in the plain tree", "+", "put", "system area", "1026", "8", "both32 1", "+", "put", "system area", "1060", "8", "both32 1", "+", "put", "root directory record of the primary descriptor", "2", "8", "both32 1", "+", "put", "path table record 1 of the path table (little-endian) of the primary descriptor", "2", "4", "le32 1", "+", "put", "path table record 1 of the path table (big-endian) of the primary descriptor", "2", "4", "be32 1"], "where": "host", "case": ["ISO9660-INV-DIR-013"]}
+ ],
+ "shows": {
+  "ISO9660-INV-DIR-013": "Takes sector ends from the image rather than from the start of the extent (or the reverse) and reads other records than the reference reader: missing or invented entries. On this image the records (112 bytes) end before any sector end, so the reader that shows the fault is one that addresses a directory by sector: it starts at block 0, finds zero bytes and lists an empty root. A lenient reader reads from block 1 and lists HELLO.TXT. ECMA-119 7.3 also wants file sections in the data area; the system area is the only free space a field edit can name, so the edit breaks that sentence too (no invariant of the catalog states it). Linux: not-detected; it reads the extent from block 1 and lists hel"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-DIR-013: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

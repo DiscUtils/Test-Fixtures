@@ -1,0 +1,20 @@
+{
+ "slug": "iso9660-inv-susp-010",
+ "purpose": "Every SUSP entry ends within the system use field or continuation area that holds its start: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/Long Mixed-Case Name.txt", "--seed", "$SEED", "--identity", "/Long Mixed-Case Name.txt", "--size", "8"], "case": ["ISO9660-INV-SUSP-010"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-SUSP-010"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry NM (occurrence 1) of path /Long Mixed-Case Name.txt in the rock-ridge tree", "2", "1", "c8"], "where": "host", "case": ["ISO9660-INV-SUSP-010"]}
+ ],
+ "shows": {
+  "ISO9660-INV-SUSP-010": "Reads beyond the record and returns bytes of the next record as a name. An overread: the right answer is an error for this file; the rest of the disc reads. Linux differs: not reported; the parse stops and the ISO identifier is listed (element 1: the first piece is dropped too). libarchive ignores the entry (element 0, ISO name); libisofs checks only that 4 bytes remain and takes bytes past the area."
+ },
+ "accepted": [{"text": "/LONG_MIX.TXT", "reason": "the driver gives a record without a name of its own under the whole identifier"}, {"text": "reader word of ISO9660-INV-SUSP-010: reads-as-valid", "reason": "Linux ends the walk at an entry that is longer than what is left, and says nothing"}],
+ "content": {
+  "/Long Mixed-Case Name.txt": null
+ }
+}

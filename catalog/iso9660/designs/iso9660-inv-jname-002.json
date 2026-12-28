@@ -1,0 +1,23 @@
+{
+ "slug": "iso9660-inv-jname-002",
+ "purpose": "No Joliet identifier contains the UCS-2 code point 002F ('/'): broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-J", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.TXT", "--seed", "$SEED", "--identity", "/A.TXT", "--size", "6"], "case": ["ISO9660-INV-JNAME-002"]},
+  {"argv": ["mkdir", "$SRC/DIR"], "case": ["ISO9660-INV-JNAME-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/DIR/B.TXT", "--seed", "$SEED", "--identity", "/DIR/B.TXT", "--size", "5"], "case": ["ISO9660-INV-JNAME-002"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-JNAME-002"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record identifier of path /A.TXT in tree joliet", "0", "10", "002e002e002f00580054"], "where": "host", "case": ["ISO9660-INV-JNAME-002"]}
+ ],
+ "shows": {
+  "ISO9660-INV-JNAME-002": "Takes the code point as a path separator and reads or writes XT outside the directory. ecma-119 C.4.5. A strict reader reports the fault for this entry; a lenient one lists one entry with the recorded name ../XT and the file's content, never treating it as a path, and lists DIR. The byte 2F inside another code unit (U+2F00) is valid (ISO9660-JNAME-004). Linux: the name reaches readdir with the slash, which fails the listing of the directory with EIO (error-on-access for the whole root, not only the entry)."
+ },
+ "accepted": [{"text": "/", "reason": "Linux fails the whole listing for a name with a slash"}],
+ "content": {
+  "/../XT": [{"offset": 0, "length": 6, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/A.TXT"}],
+  "/A.TXT": null
+ }
+}

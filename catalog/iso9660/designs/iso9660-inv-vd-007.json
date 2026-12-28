@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-inv-vd-007",
+ "purpose": "The root directory record in the primary volume descriptor is 34 bytes long, has the Directory flag, has the one-byte identifier 00 and names an extent inside the volume space: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/HELLO.TXT", "--seed", "$SEED", "--identity", "/HELLO.TXT", "--size", "6"], "case": ["ISO9660-INV-VD-007"]},
+  {"argv": ["mkdir", "$SRC/SUB"], "case": ["ISO9660-INV-VD-007"]},
+  {"argv": ["$CONTENT", "write", "$SRC/SUB/A.TXT", "--seed", "$SEED", "--identity", "/SUB/A.TXT", "--size", "2"], "case": ["ISO9660-INV-VD-007"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-VD-007"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "root directory record of the primary descriptor", "0", "1", "00"], "where": "host", "case": ["ISO9660-INV-VD-007"]}
+ ],
+ "shows": {
+  "ISO9660-INV-VD-007": "Reads the root as a file or with a shifted record: empty listing, garbage names or an overread. ecma-119 9.4.19 and 10.1. Elements 0 to 2: a lenient reader reads the extent the record names as a directory and lists the root as the base: HELLO.TXT ('hello\\n'), SUB holding A.TXT ('a\\n'); a careless one reads a record of length 0 or without the flag as an empty root or a file. Element 3: the root cannot be read, an error and no listing. Linux differs: not-detected on elements 0 to 2, it takes only the location and extended attribute length from this record and the type from the root's first record; element 3 fails the mount. libarchive checks the record (a length from 34 to 68)."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-VD-007: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

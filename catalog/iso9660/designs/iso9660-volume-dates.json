@@ -1,0 +1,20 @@
+{
+ "slug": "iso9660-volume-dates",
+ "purpose": "a label with lower case, spaces and a character above 7F; volume dates with zones east and west; and two dates of zero bytes",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-V", "My disc é", "-creation-date", "2001-06-15 12:00:00.00+0530", "-modification-date", "2001-06-16 13:00:00.00-0800", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/HELLO.TXT", "--seed", "$SEED", "--identity", "/HELLO.TXT", "--size", "700"], "case": ["ISO9660-VD-007", "ISO9660-VD-014"]},
+  {"argv": ["mkdir", "$SRC/SUB"], "case": ["ISO9660-VD-007"]},
+  {"argv": ["$CONTENT", "write", "$SRC/SUB/A.TXT", "--seed", "$SEED", "--identity", "/SUB/A.TXT", "--size", "900"], "case": ["ISO9660-VD-007"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-VD-007"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "primary descriptor", "847", "17", "00 fill", "+", "put", "primary descriptor", "864", "17", "00 fill"], "where": "host", "case": ["ISO9660-VD-015"]}
+ ],
+ "shows": {
+  "ISO9660-VD-007": "Upper-cases, strips inner spaces or mis-decodes the label, or rejects the descriptor. Breaks ECMA-119 9.4.7 (d-characters), but mkisofs writes it unchecked (only a length limit of 32), so it is a case. No character set is declared for the bytes; a reader that decodes them shows UTF-8 as given to the writer. xorriso converts the character set, so its bytes for non-ASCII input are not established; no xorriso route. Linux reads no volume identifier. Linux differs: reads-as-valid, but its default name mapping lists hello.txt.",
+  "ISO9660-VD-014": "Ignores or mis-signs the 15-minute offset (e0h read as +224): wrong volume time. The dates are written with separators: mkisofs takes a minus sign as a date separator in the compact form and refuses it (mkisofs.c:760). mkisofs writes the given digits (run with TZ=UTC) and the given offset. The effective date is the time of the run with the host's offset. Linux reads no volume dates. Linux differs: reads-as-valid, but its default name mapping lists hello.txt.",
+  "ISO9660-VD-015": "Parses the date as digits and fails to open the volume, or returns year 0 as a date. The document's 'not specified' is sixteen digits 0 and offset 00; 17 bytes 00 is what the old writer left, so the answer is what it was given: no date. The effective date is included because the ledger (ISO9660-V-008) says the old release left it the same way; the old release's source was not read here. Linux reads none of these dates. Linux differs: reads-as-valid, but its default name mapping lowers A to Z (hello.txt, sub, a.txt)."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-inv-rrattr-008",
+ "purpose": "A directory record has at most one PX and at most one PN entry, and records with the same PX file serial number (hard links, a directory's '.' record and its record in the parent) belong to one file or directory: they name the same extents and data lengths, taken over all the section records of a file (the placeholder of a relocated directory, which takes no block, excepted), and have identical PX entries, and identical TF entries where they have one: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-compliance", "new_rr", "-outdev", "stdio:$IMG", "-map", "$SRC", "/", "-commit"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/a.txt", "--seed", "$SEED", "--identity", "/a.txt", "--size", "5"], "case": ["ISO9660-INV-RRATTR-008"]},
+  {"argv": ["$CONTENT", "write", "$SRC/b.txt", "--seed", "$SEED", "--identity", "/b.txt", "--size", "9"], "case": ["ISO9660-INV-RRATTR-008"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRATTR-008"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry PX (occurrence 1) of path /b.txt in the rock-ridge tree", "36", "8", "copy: the 8 bytes at offset 36 of system use entry PX (occurrence 1) of path /a.txt in the rock-ridge tree"], "where": "host", "case": ["ISO9660-INV-RRATTR-008"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRATTR-008": "Takes the first entry where Linux keeps the last, or joins hard links with different attributes, without a report. A lenient reader shows the values of one of the recorded entries (element 2: each name its own record's values); the documents do not say which of two wins, so these fields are not compared. Linux: not-detected; the last PX or PN processed wins, and each record is its own inode. The base of element 2 must have a mode other than 0100600. Element 3: one serial number on two files with different content. A strict reader reports it; a lenient one lists a.txt with 5 bytes and b.txt with 9 bytes, each from its own record's extent. A reader that keys files by serial number gives a.txt'"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-RRATTR-008: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

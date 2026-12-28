@@ -1,0 +1,23 @@
+{
+ "slug": "iso9660-inv-jname-003",
+ "purpose": "No Joliet identifier other than that of '.' contains the code unit 0000: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-J", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.TXT", "--seed", "$SEED", "--identity", "/A.TXT", "--size", "6"], "case": ["ISO9660-INV-JNAME-003"]},
+  {"argv": ["mkdir", "$SRC/DIR"], "case": ["ISO9660-INV-JNAME-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/DIR/B.TXT", "--seed", "$SEED", "--identity", "/DIR/B.TXT", "--size", "5"], "case": ["ISO9660-INV-JNAME-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-JNAME-003"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record identifier of path /A.TXT in tree joliet", "2", "2", "0000"], "where": "host", "case": ["ISO9660-INV-JNAME-003"]}
+ ],
+ "shows": {
+  "ISO9660-INV-JNAME-003": "Ends the name at the zero unit and shows A, or passes the embedded NUL to a C string API. ecma-119 C.4.5 excludes 0000 to 001F. A strict reader reports the fault for this entry; a lenient one lists the entry under its five recorded units, the zero one kept or escaped, with the file's content. Linux differs: not-detected, the conversion stops at the zero unit and it lists A."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-JNAME-003: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/A", "reason": "Linux ends the name at the zero unit"}],
+ "content": {
+  "/A\u0000TXT": [{"offset": 0, "length": 6, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/A.TXT"}],
+  "/A.TXT": null
+ }
+}

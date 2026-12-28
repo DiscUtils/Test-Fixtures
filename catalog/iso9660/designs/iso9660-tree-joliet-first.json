@@ -1,0 +1,23 @@
+{
+ "slug": "iso9660-tree-joliet-first",
+ "purpose": "the Joliet descriptor in front of the primary one, whose tree has Rock Ridge",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-J", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/Mixed Name.txt", "--seed", "$SEED", "--identity", "/Mixed Name.txt", "--size", "200"], "case": ["ISO9660-TREE-009"]},
+  {"argv": ["$CONTENT", "write", "$SRC/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt", "--seed", "$SEED", "--identity", "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt", "--size", "300"], "case": ["ISO9660-TREE-009"]},
+  {"argv": ["chmod", "0640", "$SRC/Mixed Name.txt"], "case": ["ISO9660-TREE-009"]},
+  {"argv": ["chown", "1000:1000", "$SRC/Mixed Name.txt"], "case": ["ISO9660-TREE-009"]},
+  {"argv": ["ln", "-s", "Mixed Name.txt", "$SRC/link"], "case": ["ISO9660-TREE-009"]},
+  {"argv": ["mkdir", "$SRC/sub"], "case": ["ISO9660-TREE-009"]},
+  {"argv": ["$CONTENT", "write", "$SRC/sub/inner.txt", "--seed", "$SEED", "--identity", "/sub/inner.txt", "--size", "400"], "case": ["ISO9660-TREE-009"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-TREE-009"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "volume descriptor 0", "0", "2048", "copy: the 2048 bytes of sector 17 (Joliet descriptor) of the base", "+", "put", "volume descriptor 1", "0", "2048", "copy: the 2048 bytes of sector 16 (primary descriptor) of the base"], "where": "host", "case": ["ISO9660-TREE-009"]}
+ ],
+ "shows": {
+  "ISO9660-TREE-009": "Stops scanning at the Joliet descriptor and never reads the primary one: shows the Joliet names and loses Rock Ridge names, modes and links. ECMA-119 orders no descriptor of the set but the terminator. Linux differs: reads-as-valid with no error, but the Joliet descriptor ends the scan and serves as the only one: it shows the Joliet tree (84-character name cut, no link, no modes or owners). With -o nojoliet the mount fails. libisofs finds no image (it wants the primary descriptor at sector 16): xorriso 1.5.8 warns, treats the disc as blank and shows an empty root."
+ },
+ "accepted": [{"text": "content of /", "reason": "Linux ends the search at the first Joliet descriptor and lists that tree"}]
+}

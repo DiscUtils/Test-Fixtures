@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-inv-dir-014",
+ "purpose": "Every byte of a logical sector of a directory after the last record that begins in it is zero: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.TXT", "--seed", "$SEED", "--identity", "/A.TXT", "--size", "100"], "case": ["ISO9660-INV-DIR-014"]},
+  {"argv": ["$CONTENT", "write", "$SRC/AB.TXT", "--seed", "$SEED", "--identity", "/AB.TXT", "--size", "200"], "case": ["ISO9660-INV-DIR-014"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-DIR-014"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "extent of path / in the plain tree", "152", "42", "copy: the 42 bytes at offset 108 of the extent of path / in the plain tree", "+", "put", "extent of path / in the plain tree", "186", "1", "43"], "where": "host", "case": ["ISO9660-INV-DIR-014"]}
+ ],
+ "shows": {
+  "ISO9660-INV-DIR-014": "Skips zeros up to the next non-zero byte and parses the leftover as a record: invented entries or an error; here it lists a third file AC.TXT. A lenient reader stops at the zero length byte at offset 150 and lists A.TXT and AB.TXT. Linux: not-detected; it goes to the next logical block at a zero length byte."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-DIR-014: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

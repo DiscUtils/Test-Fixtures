@@ -1,0 +1,16 @@
+{
+ "slug": "iso9660-rock-xa",
+ "purpose": "a CD-ROM XA disc: an XA record before the entries of every directory record",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-XA", "-R", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", "--seed", "$SEED", "--identity", "/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", "--size", "700"], "case": ["ISO9660-SUSP-002"]},
+  {"argv": ["mkdir", "$SRC/sub"], "case": ["ISO9660-SUSP-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/sub/Long Mixed-Case Name.txt", "--seed", "$SEED", "--identity", "/sub/Long Mixed-Case Name.txt", "--size", "800"], "case": ["ISO9660-SUSP-002"]},
+  {"argv": ["chmod", "0640", "$SRC/sub/Long Mixed-Case Name.txt"], "case": ["ISO9660-SUSP-002"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-SUSP-002"]}
+ ],
+ "shows": {
+  "ISO9660-SUSP-002": "Parses the XA bytes as entries and shows plain names and attributes. The stub said 'except the root's .', but the writer starts the root's '.' with the XA record too, so SP sits at offset 14 there (schilytools:mkisofs/rock.c gen_xa before SP); scenario corrected. Linux finds it by parsing the root's '.' a second time 14 bytes in. NetBSD retries at offset 15, libarchive and libisofs look at offset 0 only, so those readers show no Rock Ridge (traces/others.md). Second mistake: applies LEN_SKP to continuation areas too and cuts or garbles the name. The file's record holds the XA record, RR, the first NM piece (CONTINUE) and CE; its continuation area begins at its first byte with the second NM p"
+ }
+}

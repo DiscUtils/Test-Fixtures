@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-inv-vd-006",
+ "purpose": "Each field of the primary volume descriptor that is recorded in both byte orders (volume space size, volume set size, volume sequence number, logical block size, path table size) holds the same number in both halves: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/HELLO.TXT", "--seed", "$SEED", "--identity", "/HELLO.TXT", "--size", "6"], "case": ["ISO9660-INV-VD-006"]},
+  {"argv": ["mkdir", "$SRC/SUB"], "case": ["ISO9660-INV-VD-006"]},
+  {"argv": ["$CONTENT", "write", "$SRC/SUB/A.TXT", "--seed", "$SEED", "--identity", "/SUB/A.TXT", "--size", "2"], "case": ["ISO9660-INV-VD-006"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-VD-006"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "primary descriptor", "130", "2", "be16 512", "+", "put", "sector 4", "1024", "512", "copy: the 512 bytes of sector 19 (the folder SUB) of the base"], "where": "host", "case": ["ISO9660-INV-VD-006"]}
+ ],
+ "shows": {
+  "ISO9660-INV-VD-006": "Silently picks a half: a wrong block size or volume size, so wrong or missing files with no error. ecma-119 8.2.4 and 8.3.4 record one number twice. No document prefers a half. A lenient reader takes the little-endian half, the unchanged value here, and lists the root as the base: HELLO.TXT ('hello\\n'), SUB holding A.TXT ('a\\n'). A reader of the big-endian half gets a volume that ends before the root (element 0) or wrong offsets (element 1). One rule for the primary descriptor; the enhanced one is ISO9660-INV-ENHANCED-002. Linux differs: not-detected, it reads the little-endian halves only. libarchive compares both halves of all these fields and rejects the image."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-VD-006: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-inv-vd-001",
+ "purpose": "The volume descriptor sequence ends with a volume descriptor set terminator (type 255, identifier CD001): broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/HELLO.TXT", "--seed", "$SEED", "--identity", "/HELLO.TXT", "--size", "6"], "case": ["ISO9660-INV-VD-001"]},
+  {"argv": ["mkdir", "$SRC/SUB"], "case": ["ISO9660-INV-VD-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/SUB/A.TXT", "--seed", "$SEED", "--identity", "/SUB/A.TXT", "--size", "2"], "case": ["ISO9660-INV-VD-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-VD-001"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "volume descriptor 1", "0", "2048", "00 fill"], "where": "host", "case": ["ISO9660-INV-VD-001"]}
+ ],
+ "shows": {
+  "ISO9660-INV-VD-001": "Scans on into data or past the end of the image: hang, overread, or an error instead of the listing. ecma-119 7.7.2 and 9.3.1 (the set shall be terminated). A strict reader reports the missing terminator; a lenient one ends the set at the first sector without CD001 and lists the root as the base: HELLO.TXT ('hello\\n'), SUB holding A.TXT ('a\\n'). A reader that looks only for type 255 runs on into the rest of the image and past its end. Linux differs: not-detected, it steps over sectors without CD001 up to session start + 99 and then uses the primary it found (names with A to Z lowered). libarchive rejects the image and NetBSD fails the mount; by that reading libisofs, which checks no identifi"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-VD-001: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

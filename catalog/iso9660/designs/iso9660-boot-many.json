@@ -1,0 +1,55 @@
+{
+ "slug": "iso9660-boot-many",
+ "purpose": "a boot catalog with every kind of entry, in sections of three platforms",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-c", "boot.cat", "-eltorito-platform", "PPC", "-b", "ppc.bin", "-no-emul-boot", "-boot-load-size", "4", "-eltorito-alt-boot", "-eltorito-platform", "x86", "-b", "seg.bin", "-no-emul-boot", "-boot-load-size", "4", "-boot-load-seg", "0x2000", "-eltorito-alt-boot", "-b", "off.bin", "-no-emul-boot", "-boot-load-size", "4", "-no-boot", "-eltorito-alt-boot", "-b", "odd.bin", "-no-emul-boot", "-boot-load-size", "4", "-eltorito-alt-boot", "-b", "fd12.img", "-eltorito-alt-boot", "-b", "fd144.img", "-eltorito-alt-boot", "-b", "fd288.img", "-eltorito-alt-boot", "-b", "hd.img", "-hard-disk-boot", "-eltorito-alt-boot", "-eltorito-platform", "efi", "-b", "efi.img", "-no-emul-boot", "-eltorito-alt-boot", "-b", "seg.bin", "-no-emul-boot", "-boot-load-size", "8", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/readme.txt", "--seed", "$SEED", "--identity", "/readme.txt", "--size", "700"], "case": ["ISO9660-ELTORITO-014", "ISO9660-ELTORITO-021"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ppc.bin", "--seed", "$SEED", "--identity", "/ppc.bin", "--size", "2048"], "case": ["ISO9660-ELTORITO-011"]},
+  {"argv": ["$CONTENT", "write", "$SRC/seg.bin", "--seed", "$SEED", "--identity", "/seg.bin", "--size", "4096"], "case": ["ISO9660-ELTORITO-010"]},
+  {"argv": ["$CONTENT", "write", "$SRC/off.bin", "--seed", "$SEED", "--identity", "/off.bin", "--size", "2048"], "case": ["ISO9660-ELTORITO-016"]},
+  {"argv": ["$CONTENT", "write", "$SRC/fd12.img", "--seed", "$SEED", "--identity", "/fd12.img", "--ranges", "0:4096,1224704:4096"], "case": ["ISO9660-ELTORITO-008"]},
+  {"argv": ["$CONTENT", "write", "$SRC/fd144.img", "--seed", "$SEED", "--identity", "/fd144.img", "--ranges", "0:4096,1470464:4096"], "case": ["ISO9660-ELTORITO-008"]},
+  {"argv": ["$CONTENT", "write", "$SRC/fd288.img", "--seed", "$SEED", "--identity", "/fd288.img", "--ranges", "0:4096,2945024:4096"], "case": ["ISO9660-ELTORITO-008"]},
+  {"argv": ["$OPS", "disk", "$SRC/hd.img", "1032192", "131", "63", "1953"], "case": ["ISO9660-ELTORITO-009"]},
+  {"argv": ["$CONTENT", "write", "$SRC/efi.img", "--seed", "$SEED", "--identity", "/efi.img", "--ranges", "0:4096,33550336:4096"], "case": ["ISO9660-ELTORITO-007"]},
+  {"argv": ["$CONTENT", "write", "$SRC/odd.bin", "--seed", "$SEED", "--identity", "/odd.bin", "--size", "2048"], "case": ["ISO9660-ELTORITO-004"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-ELTORITO-011"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "boot catalog entry 5", "0", "1", "80"], "where": "host", "case": ["ISO9660-ELTORITO-004"]}
+ ],
+ "shows": {
+  "ISO9660-ELTORITO-011": "Reports x86 for every disc. Platform 0 is ISO9660-ELTORITO-001. No load address is stated: the specification gives the segment rule for x86 only. genisoimage has no platform option.",
+  "ISO9660-ELTORITO-010": "Reports the segment value (0x1000) as the address. The load segment is per entry in mkisofs: it is given again after -eltorito-alt-boot. xorriso refuses -boot-load-seg (listed in emulators.c, no handler). genisoimage and bsdtar (boot-load-seg) also set the default entry's segment. c.bin is an ordinary file here.",
+  "ISO9660-ELTORITO-016": "Stops at the 00 entry or skips it, so entries are missing or their numbers shift. -no-boot applies to the entry being given only. xorriso refuses -no-boot; makefs applies no-boot only to the initial/default entry; its section entries are always 88 (src:usr.sbin/makefs/cd9660/cd9660_eltorito.c:335), so it cannot write this form.",
+  "ISO9660-ELTORITO-008": "Sizes the image by the sector count (512 bytes), by another floppy type or by the boot file length and returns a wrong size and hash.",
+  "ISO9660-ELTORITO-009": "Returns the single MBR sector (512 bytes, the sector count), or only the partition (999936 bytes) without the sectors before it. xorriso records its default load size 4 unless -boot-load-size 1 is given; mkisofs always records 1 for a hard disk. The geometry matches the image so that mkisofs has no size warning.",
+  "ISO9660-ELTORITO-007": "Drops the entry, fails on an empty image or loops; the specification gives no bytes to load, so a reader must still list the entry. No document says what else a reader may take as the image; a reader that offers the whole of efi.img by the directory record uses information outside the catalog.",
+  "ISO9660-ELTORITO-014": "Stops after the first section, or takes the second header for an entry: later entries missing or garbage entries. xorriso -e with -boot-load-size 4 records 4 (b.bin is 2048 bytes, so the full size is 4 too). xorriso also starts a new section for another ID string of the same platform (-eltorito-id). makefs groups per platform. mkisofs puts a later entry of the default platform under the previous header (writer quirk, not used here).",
+  "ISO9660-ELTORITO-021": "Merges the entries by address, so one is missing. libisofs gives each entry its own node on read when the block is shared (libisofs:libisofs/fs_image.c:3495).",
+  "ISO9660-ELTORITO-004": "Takes any nonzero byte as bootable. libisofs does so (fs_image.c:2823) and reports the entry bootable; the specification (4.3) says any value but 88 is not bootable. The section entry's indicator follows the same rule; this record edits the default entry."
+ },
+ "content": {
+  "/BOOT.CAT": [{"offset": 0, "length": 2048, "kind": "other", "what": "what the image has at these blocks", "sha256": "54319af874d9e47beaeeefaa7044933c4a097f00ecc5e5dbd283028604337c4b"}],
+  "/EFI.IMG": [{"offset": 0, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/efi.img"}, {"offset": 4096, "length": 33546240, "kind": "zero"}, {"offset": 33550336, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/efi.img"}],
+  "/FD12.IMG": [{"offset": 0, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/fd12.img"}, {"offset": 4096, "length": 1220608, "kind": "zero"}, {"offset": 1224704, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/fd12.img"}],
+  "/FD144.IMG": [{"offset": 0, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/fd144.img"}, {"offset": 4096, "length": 1466368, "kind": "zero"}, {"offset": 1470464, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/fd144.img"}],
+  "/FD288.IMG": [{"offset": 0, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/fd288.img"}, {"offset": 4096, "length": 2940928, "kind": "zero"}, {"offset": 2945024, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/fd288.img"}],
+  "/HD.IMG": [{"offset": 0, "length": 1032192, "kind": "other", "what": "bytes that the tree's step names", "sha256": "fa8ea7b4133f6d612f4b99533be21a5b9eda54b1babb74c928ff5e28915cc5be"}],
+  "/ODD.BIN": [{"offset": 0, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/odd.bin"}],
+  "/OFF.BIN": [{"offset": 0, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/off.bin"}],
+  "/PPC.BIN": [{"offset": 0, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/ppc.bin"}],
+  "/README.TXT": [{"offset": 0, "length": 700, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/readme.txt"}],
+  "/SEG.BIN": [{"offset": 0, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/seg.bin"}],
+  "/efi.img": null,
+  "/fd12.img": null,
+  "/fd144.img": null,
+  "/fd288.img": null,
+  "/odd.bin": null,
+  "/off.bin": null,
+  "/ppc.bin": null,
+  "/readme.txt": null,
+  "/seg.bin": null
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "slug": "iso9660-zisofs-v2",
+ "purpose": "files in the stored form of zisofs version 2, packed before the writer ran, which gives them their entries",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-outdev", "stdio:$IMG", "-rockridge", "on", "-zisofs", "by_magic=v2:susp_z2=off", "-map", "$SRC", "/", "-commit"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/ZISOFS006"], "case": ["ISO9660-ZISOFS-006"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS006/zf.txt", "--seed", "$SEED", "--identity", "/ZISOFS006/zf.txt", "--size", "200000"], "case": ["ISO9660-ZISOFS-006"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS006/zf.txt", "17", "PZ"], "case": ["ISO9660-ZISOFS-006"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS006/z2.txt", "--seed", "$SEED", "--identity", "/ZISOFS006/z2.txt", "--size", "210000"], "case": ["ISO9660-ZISOFS-006"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS006/z2.txt", "17", "PZ"], "case": ["ISO9660-ZISOFS-006"]},
+  {"argv": ["mkdir", "$SRC/ZISOFS009"], "case": ["ISO9660-ZISOFS-009"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS009/log18.txt", "--seed", "$SEED", "--identity", "/ZISOFS009/log18.txt", "--size", "2500000"], "case": ["ISO9660-ZISOFS-009"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS009/log18.txt", "18", "PZ"], "case": ["ISO9660-ZISOFS-009"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS009/log19.txt", "--seed", "$SEED", "--identity", "/ZISOFS009/log19.txt", "--size", "2500000"], "case": ["ISO9660-ZISOFS-009"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS009/log19.txt", "19", "PZ"], "case": ["ISO9660-ZISOFS-009"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS009/log20.txt", "--seed", "$SEED", "--identity", "/ZISOFS009/log20.txt", "--size", "2500000"], "case": ["ISO9660-ZISOFS-009"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS009/log20.txt", "20", "PZ"], "case": ["ISO9660-ZISOFS-009"]},
+  {"argv": ["mkdir", "$SRC/ZISOFS010"], "case": ["ISO9660-ZISOFS-010"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS010/xz.bin", "--seed", "$SEED", "--identity", "/ZISOFS010/xz.bin", "--size", "40000"], "case": ["ISO9660-ZISOFS-010"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS010/xz.bin", "15", "XZ"], "case": ["ISO9660-ZISOFS-010"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS010/zd.bin", "--seed", "$SEED", "--identity", "/ZISOFS010/zd.bin", "--size", "40000"], "case": ["ISO9660-ZISOFS-010"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS010/zd.bin", "15", "ZD"], "case": ["ISO9660-ZISOFS-010"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS010/b2.bin", "--seed", "$SEED", "--identity", "/ZISOFS010/b2.bin", "--size", "40000"], "case": ["ISO9660-ZISOFS-010"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS010/b2.bin", "15", "B2"], "case": ["ISO9660-ZISOFS-010"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-ZISOFS-006"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry ZF of path /ZISOFS006/z2.txt", "0", "2", "5a32"], "where": "host", "case": ["ISO9660-ZISOFS-006"]}
+ ],
+ "shows": {
+  "ISO9660-ZISOFS-006": "Skips the version 2 entry or reads it, the size and the pointers in the version 1 layout, and returns the compressed bytes, a wrong size or garbage; or knows only the signature ZF, steps over the entry and returns the compressed bytes and the size of the extent. Linux differs: it does not read version 2. With ZF 'PZ': warn-continue, it logs \"Unknown ZF compression algorithm\" and shows the stored bytes and length. With Z2: reads-as-valid with no message, the unknown signature is skipped and the stored bytes and length are shown. Version 2 and Z2 are defined by libisofs's own document; libarchive skips both.",
+  "ISO9660-ZISOFS-009": "Applies the version 1 limit of 2^17 (or a fixed 128 KiB buffer) to version 2 and returns an error, the stored bytes or a cut block. The zisofs2 description forbids writers these sizes; libisofs writes them, so the answer is the exact content. Linux differs: it does not read version 2; with the ZF 'PZ' entry it is warn-continue (\"Unknown ZF compression algorithm\") and shows the stored bytes and length. libarchive shows the stored bytes; libisofs reads the content.",
+  "ISO9660-ZISOFS-010": "Takes every version 2 entry as zlib without looking at the algorithm, and fails unexplained or returns garbage; a reader that lacks the codec should say the compression is unsupported or show the stored bytes. Linux differs: warn-continue, it logs 'Unknown ZF compression algorithm' and shows the stored bytes and length. libisofs writes the entry but cannot decompress it, and on loading calls L4, ZD and B2 an invalid ZF entry (libisofs:libisofs/fs_image.c:1929), so xorriso cannot check the content. The libisofs document prints the characters in capitals but gives lower-case hex for ids 2 to 5; xorriso writes capitals (run: 58 5A, 5A 44, 42 32), and those are the exact values of the disc. xorr"
+ },
+ "accepted": [{"text": "/ZISOFS006/", "reason": "Linux knows no zisofs version 2 and shows the stored bytes"}, {"text": "/ZISOFS009/", "reason": "Linux knows no zisofs version 2 and shows the stored bytes"}, {"text": "/ZISOFS010/", "reason": "Linux knows no zisofs version 2 and shows the stored bytes"}, {"text": "reader word of", "reason": "Linux knows no zisofs version 2 and shows the stored bytes"}, {"text": "Unknown ZF compression algorithm", "reason": "Linux knows no zisofs version 2 and shows the stored bytes"}]
+}

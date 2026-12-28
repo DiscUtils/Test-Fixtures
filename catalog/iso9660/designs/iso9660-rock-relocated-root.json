@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-rock-relocated-root",
+ "purpose": "a relocated directory in the root itself, beside the user's files",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-compliance", "deep_paths_off:rec_mtime_off", "-outdev", "stdio:$IMG", "-rockridge", "on", "-map", "$SRC", "/", "-commit"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/KEEP.TXT", "--seed", "$SEED", "--identity", "/KEEP.TXT", "--size", "700"], "case": ["ISO9660-RRRELOC-004"]},
+  {"argv": ["mkdir", "$SRC/d1", "$SRC/d1/d2", "$SRC/d1/d2/d3", "$SRC/d1/d2/d3/d4", "$SRC/d1/d2/d3/d4/d5", "$SRC/d1/d2/d3/d4/d5/d6", "$SRC/d1/d2/d3/d4/d5/d6/d7", "$SRC/d1/d2/d3/d4/d5/d6/d7/d8"], "case": ["ISO9660-RRRELOC-004"]},
+  {"argv": ["$CONTENT", "write", "$SRC/d1/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--seed", "$SEED", "--identity", "/d1/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--size", "800"], "case": ["ISO9660-RRRELOC-004"]},
+  {"argv": ["mkdir", "$SRC/RRATTR010"], "case": ["ISO9660-RRATTR-010"]},
+  {"argv": ["$CONTENT", "write", "$SRC/RRATTR010/a.txt", "--seed", "$SEED", "--identity", "/RRATTR010/a.txt", "--size", "700"], "case": ["ISO9660-RRATTR-010"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-RRRELOC-004"]},
+  {"argv": ["$OPS", "at", "$SRC/RRATTR010/a.txt", "1012651200", "1046692800"], "case": ["ISO9660-RRATTR-010"]}
+ ],
+ "shows": {
+  "ISO9660-RRRELOC-004": "Hides the whole directory by its name and loses the real files. Linux does not look at the name of the relocation directory, only at RE on each record. libarchive accepts only a root directory named rr_moved or .rr_moved and fails on an RE elsewhere, so it rejects the root form (libarchive:libarchive/archive_read_support_format_iso9660.c:2073). A user rr_moved collides with the one mkisofs adds (by the code a fatal same-name error, unobserved). Two layouts, one per route: in the user's rr_moved a reader that goes by the name loses his files, and in the root one that looks for RE in rr_moved alone lists the directory twice. A folder of another name (-rr_reloc_dir RELOC) shows the second mista",
+  "ISO9660-RRATTR-010": "Shows the directory record time as mtime, atime or ctime. Linux reads the stamps in bit order; attributes goes to ctime; a time absent from TF keeps the record date. Only the xorriso route makes the modify stamp differ from the record date."
+ }
+}

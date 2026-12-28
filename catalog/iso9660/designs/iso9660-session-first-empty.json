@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-session-first-empty",
+ "purpose": "the last session holds a whole volume, and the first no file system",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-R", "-C", "0,1000", "-o", "$IMG", "$SRC"], "mount": ["sbsector=1000"]},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/a.txt", "--seed", "$SEED", "--identity", "/a.txt", "--size", "3000"], "case": ["ISO9660-SESSION-007"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-SESSION-007"]}
+ ],
+ "steps": [
+  {"argv": ["mkisofs", "-quiet", "-R", "-C", "0,1000", "-o", "$OTHER", "$SRC"], "where": "host", "case": ["ISO9660-SESSION-007"]},
+  {"argv": ["$ISOEDIT", "$IMG", "fill", "0", "00", "2048000", "+", "append", "$OTHER", "1000"], "where": "host", "case": ["ISO9660-SESSION-007"]}
+ ],
+ "shows": {
+  "ISO9660-SESSION-007": "Looks for CD001 at sector 16 of the image first, or reads a first session before using the session start, and refuses the disc. The audio of a CD Extra is out of scope; its data session is not. Linux differs: without sbsector=1000 it reads sector 16, finds no descriptor and refuses the mount; with sbsector=1000 (warn-continue) the root's continuation area (ER, block 1024) lies above the session-sized Volume Space Size and is rejected, as in ISO9660-SESSION-004."
+ },
+ "accepted": [{"text": "out of volume (nzones=", "reason": "Linux takes the volume space size of the last session for the end of the disc, so it refuses a continuation area behind it"}, {"text": "ISO9660-SESSION-00", "reason": "Linux refuses the continuation area of the root, which lies behind the session's own volume space size"}, {"text": "ISO9660-NAME-00", "reason": "the same"}]
+}

@@ -1,0 +1,22 @@
+{
+ "slug": "iso9660-inv-name-003-b3",
+ "purpose": "A file identifier has a file name or a file name extension of at least one character: it is not ';1', '.;1' or '..;1'; and a directory identifier other than the reserved one-byte 00 and 01 is not '.' or '..': broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/DD"], "case": ["ISO9660-INV-NAME-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/DD/F.TXT", "--seed", "$SEED", "--identity", "/DD/F.TXT", "--size", "8"], "case": ["ISO9660-INV-NAME-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-NAME-003"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record identifier of path /DD in the plain tree", "0", "2", "2e2e", "+", "put", "path table record identifier of path table record 2 of the path table (little-endian) of the primary descriptor", "0", "2", "2e2e", "+", "put", "path table record identifier of path table record 2 of the path table (big-endian) of the primary descriptor", "0", "2", "2e2e"], "where": "host", "case": ["ISO9660-INV-NAME-003"]}
+ ],
+ "shows": {
+  "ISO9660-INV-NAME-003": "Returns a second '.' or '..' entry or an entry with an empty name: traversal outside the directory, a loop. A directory name taken as it stands gives a second '..' or '.', a loop or a path outside the output folder. A strict reader reports the fault for the entry; a lenient one reads on and lists the rest of the root (nothing else on this base), and shows this entry, if at all, only under its recorded bytes ('..;1', '.;1', ';1'), never as '.', '..' or an empty name. On the directory elements (DD, D) the lenient listing of the root is that one directory, its name escaped (never '.' or '..'), holding F.TXT with its content; the walk never leaves the folder. ECMA-119 8.6.1 and 10.1.12 allow a d"
+ },
+ "accepted": [{"text": "/..", "reason": "the driver leaves a folder named `..` out; no listing can give its path"}, {"text": "reader word of", "reason": "the driver leaves the folder out without an error, so what it lists reads"}],
+ "content": {
+  "/../F.TXT": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/DD/F.TXT"}],
+  "/DD/F.TXT": null
+ }
+}

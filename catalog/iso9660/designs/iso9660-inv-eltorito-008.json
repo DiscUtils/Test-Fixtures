@@ -1,0 +1,22 @@
+{
+ "slug": "iso9660-inv-eltorito-008",
+ "purpose": "A hard disk emulation image starts with a partition table (signature 55 AA) that holds exactly one partition, in its first slot: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-b", "hd.img", "-c", "boot.cat", "-hard-disk-boot", "-boot-load-size", "1", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$OPS", "disk", "$SRC/hd.img", "1032192", "131", "63", "1953"], "case": ["ISO9660-INV-ELTORITO-008"]},
+  {"argv": ["$CONTENT", "write", "$SRC/readme.txt", "--seed", "$SEED", "--identity", "/readme.txt", "--size", "8"], "case": ["ISO9660-INV-ELTORITO-008"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-ELTORITO-008"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "boot image of catalog entry 1", "462", "16", "the 16 bytes at offset 446 of the base", "+", "put", "boot image of catalog entry 1", "446", "16", "00000100000000000100000064000000"], "where": "host", "case": ["ISO9660-INV-ELTORITO-008"]}
+ ],
+ "shows": {
+  "ISO9660-INV-ELTORITO-008": "Crashes or returns a size from a wrong or garbage partition (huge or zero image). el-torito 1.0 section 4.1: 'Hard Disk images may only have 1 partition in the partition table and it must be the first entry'. The signature is not stated there: libisofs refuses a wrong one when writing and mkisofs only warns; mkisofs refuses both no partition and more than one; libisofs refuses two or more and does not check for none (with no used partition it takes the type from mbr.partition[-1]). A strict reader reports the boot image; how long the image is no reader can say then: the entry has only the count of sectors to load, and the table that has the length is the fault. libisofs does not read the tab"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-ELTORITO-008: reads-as-valid", "reason": "the record says that Linux does not notice this"}],
+ "content": {
+  "/boot.cat": [{"offset": 0, "length": 2048, "kind": "other", "what": "what the image has at these blocks", "sha256": "a25f3219e2f0f780fdf31d76eff19e8f05a6311526c3389600047e4f0168410a"}],
+  "/hd.img": [{"offset": 0, "length": 1032192, "kind": "other", "what": "what the image has at these blocks", "sha256": "d509fa4bdb19ad34628a71eb5f7adeca3fa8dd85137fc9c7ada383e173bc4227"}]
+ }
+}

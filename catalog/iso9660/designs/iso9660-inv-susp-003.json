@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-susp-003",
+ "purpose": "A directory hierarchy holds exactly one SP entry, in the '.' record of its root; no other record holds one: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/Long Mixed-Case Name.txt", "--seed", "$SEED", "--identity", "/Long Mixed-Case Name.txt", "--size", "8"], "case": ["ISO9660-INV-SUSP-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/zz second name.txt", "--seed", "$SEED", "--identity", "/zz second name.txt", "--size", "8"], "case": ["ISO9660-INV-SUSP-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-SUSP-003"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry TF (occurrence 1) of path /Long Mixed-Case Name.txt in the rock-ridge tree", "0", "7", "53500701beefff", "+", "put", "system use entry TF (occurrence 1) of path /Long Mixed-Case Name.txt in the rock-ridge tree", "7", "19", "50441301000000000000000000000000000000"], "where": "host", "case": ["ISO9660-INV-SUSP-003"]}
+ ],
+ "shows": {
+  "ISO9660-INV-SUSP-003": "Changes the skip for all later records and shows plain names for them. SUSP 5.3 allows only one SP in a hierarchy. A lenient reader reports the second SP, keeps the root's LEN_SKP (0) and lists 'Long Mixed-Case Name.txt' and 'zz second name.txt' with PX mode, owner and links; the first one's times come from the record date, as the TF is gone. Linux differs: not-detected, check_sp takes LEN_SKP from any record for the whole volume; after the first parse of this record no record shows entries: the file is then long_mix.txt with default mode and owner 0, and a lookup of the long name fails; the first listing after mount still shows the long name, which cannot be stat-ed (ENOENT). libisofs repor"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-SUSP-003: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/Long Mixed-Case Name.txt", "reason": "Linux takes LEN_SKP from an SP in any record, so after this one it finds no entries"}, {"text": "/ZZ_SECON.TXT", "reason": "Linux takes LEN_SKP from an SP in any record, so after this one it finds no entries"}, {"text": "/zz second name.txt", "reason": "Linux takes LEN_SKP from an SP in any record, so after this one it finds no entries"}],
+ "content": {
+  "/zz second name.txt": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/Long Mixed-Case Name.txt"}]
+ }
+}

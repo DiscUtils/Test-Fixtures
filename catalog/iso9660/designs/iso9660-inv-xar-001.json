@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-inv-xar-001",
+ "purpose": "In a file section recorded in interleaved mode with an extended attribute record, the extended attribute record length equals the file unit size: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "--sort-weight", "1", "/A.DAT", "--sort-weight", "2", "/B.DAT", "--sort-weight", "3", "/C.DAT", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.DAT", "--seed", "$SEED", "--identity", "/A.DAT", "--size", "2048"], "case": ["ISO9660-INV-XAR-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/B.DAT", "--seed", "$SEED", "--identity", "/B.DAT", "--size", "2048"], "case": ["ISO9660-INV-XAR-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/C.DAT", "--seed", "$SEED", "--identity", "/C.DAT", "--size", "2048"], "case": ["ISO9660-INV-XAR-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-XAR-001"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /C.DAT in the plain tree", "1", "1", "01", "+", "put", "directory record of path /C.DAT in the plain tree", "26", "1", "02", "+", "put", "directory record of path /C.DAT in the plain tree", "27", "1", "01"], "where": "host", "case": ["ISO9660-INV-XAR-001"]}
+ ],
+ "shows": {
+  "ISO9660-INV-XAR-001": "Places the data by the record length in one reader and by units in another, so content starts at the wrong block. Right answer: a strict reader reports the fault; there is no lenient one: by the file units, the attribute record taking the first (7.4.3.5), the data are the zero bytes at L+3, by the record's length B.DAT's at L+1, and the document ranks neither. The block C.DAT's location names holds 'C' bytes, not a well-formed attribute record. Linux: warn-continue; the nonzero gap makes C.DAT list with size 0 and read empty. libisofs refuses the record; NetBSD ignores the interleave fields and returns the block at L+1; libarchive returns the block at L. No writer in scope records interleave"
+ },
+ "accepted": [{"text": "/C.DAT", "reason": "Linux shows a file with a gap size as empty"}, {"text": "reader word of ISO9660-INV-XAR-001: warn-continue", "reason": "Linux has no interleaved files and shows this one empty"}]
+}

@@ -1,0 +1,27 @@
+{
+ "slug": "iso9660-inv-session-001",
+ "purpose": "the last session's primary descriptor is missing: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-o", "$IMG", "$SRC/one"], "mount": ["sbsector=1000"]},
+ "source": [
+  {"argv": ["mkdir", "$SRC/one"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/one/keep.txt", "--seed", "$SEED", "--identity", "/one/keep.txt", "--size", "5000"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/one/same.txt", "--seed", "$SEED", "--identity", "/one/same.txt", "--size", "3000"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/one/gone.txt", "--seed", "$SEED", "--identity", "/one/gone.txt", "--size", "100"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["mkdir", "$SRC/one/dir"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/one/dir/f1.txt", "--seed", "$SEED", "--identity", "/one/dir/f1.txt", "--size", "100"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["mkdir", "$SRC/two"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/two/same.txt", "--seed", "$SEED", "--identity", "/two/same.txt", "--size", "4000"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/two/new.txt", "--seed", "$SEED", "--identity", "/two/new.txt", "--size", "200"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/two/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "--seed", "$SEED", "--identity", "/two/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "--size", "300"], "case": ["ISO9660-INV-SESSION-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-SESSION-001"]}
+ ],
+ "steps": [
+  {"argv": ["xorriso", "-no_rc", "-indev", "stdio:$IMG", "-outdev", "stdio:$OTHER", "-grow_blindly", "1000", "-rm", "/gone.txt", "/dir/f1.txt", "--", "-map", "$SRC/two/same.txt", "/same.txt", "-map", "$SRC/two/new.txt", "/new.txt", "-map", "$SRC/two/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "-commit"], "where": "host"},
+  {"argv": ["$ISOEDIT", "$IMG", "append", "$OTHER", "1000"], "where": "host"},
+  {"argv": ["$ISOEDIT", "$IMG", "fill", "1016", "00", "2048"], "where": "host", "case": ["ISO9660-INV-SESSION-001"]}
+ ],
+ "shows": {
+  "ISO9660-INV-SESSION-001": "Silently lists an earlier session as if it were the whole disc (here session 1 from sector 16: keep.txt, same.txt of 3000 bytes A, gone.txt and dir/f1.txt, no new.txt), or reads on past the end, instead of reporting an error. ecma-119 C.5.1.4: the sequence of the last session supersedes all others, so a reader told that the session starts at block 1000 has no values to read on with and reports the fault; falling back to the previous session with a warning would be a recovery that no document describes. Linux: with -o sbsector=1000 the mount refuses (it skips block 1016, meets the terminator and has no primary descriptor). Linux differs without the option: not-detected, on an image file it ha"
+ }
+}

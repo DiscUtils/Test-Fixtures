@@ -1,0 +1,33 @@
+{
+ "slug": "iso9660-session-rewritten-head",
+ "purpose": "two sessions on a rewritable disc: sector 16 holds a copy of the newest descriptors",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-outdev", "stdio:$IMG", "-map", "$SRC/one", "/", "-commit"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/one"], "case": ["ISO9660-SESSION-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/one/keep.txt", "--seed", "$SEED", "--identity", "/one/keep.txt", "--size", "5000"], "case": ["ISO9660-SESSION-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/one/same.txt", "--seed", "$SEED", "--identity", "/one/same.txt", "--size", "3000"], "case": ["ISO9660-SESSION-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/one/gone.txt", "--seed", "$SEED", "--identity", "/one/gone.txt", "--size", "100"], "case": ["ISO9660-SESSION-002"]},
+  {"argv": ["mkdir", "$SRC/two"], "case": ["ISO9660-SESSION-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/two/same.txt", "--seed", "$SEED", "--identity", "/two/same.txt", "--size", "4000"], "case": ["ISO9660-SESSION-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/two/new.txt", "--seed", "$SEED", "--identity", "/two/new.txt", "--size", "200"], "case": ["ISO9660-SESSION-002"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-SESSION-002"]}
+ ],
+ "steps": [
+  {"argv": ["xorriso", "-no_rc", "-dev", "stdio:$IMG", "-rm", "/gone.txt", "--", "-map", "$SRC/two/same.txt", "/same.txt", "-map", "$SRC/two/new.txt", "/new.txt", "-commit"], "where": "host", "case": ["ISO9660-SESSION-002"]}
+ ],
+ "shows": {
+  "ISO9660-SESSION-002": "Takes the older descriptor set found by scanning (sector 48), expects the root near the start, or adds a session start to the addresses of the head: gone.txt listed and same.txt 3000 bytes of A, or wrong bytes. The first session of a fresh native image starts at block 32 with a copy of its descriptors at 16 (traces/xorriso.md base: xorriso default, native variant). Linux reads sector 16 and shows the latest listing."
+ },
+ "accepted": [{"text": "out of volume (nzones=", "reason": "Linux takes the volume space size of the last session for the end of the disc, so it refuses a continuation area behind it"}, {"text": "ISO9660-SESSION-00", "reason": "Linux refuses the continuation area of the root, which lies behind the session's own volume space size"}, {"text": "ISO9660-NAME-00", "reason": "the same"}],
+ "content": {
+  "/keep.txt": [{"offset": 0, "length": 5000, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/one/keep.txt"}],
+  "/new.txt": [{"offset": 0, "length": 200, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/two/new.txt"}],
+  "/one/gone.txt": null,
+  "/one/keep.txt": null,
+  "/one/same.txt": null,
+  "/same.txt": [{"offset": 0, "length": 4000, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/two/same.txt"}],
+  "/two/new.txt": null,
+  "/two/same.txt": null
+ }
+}

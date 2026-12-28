@@ -1,0 +1,23 @@
+{
+ "slug": "iso9660-inv-jname-006",
+ "purpose": "A Joliet identifier other than those of '.' and '..' is not empty, '.' or '..' once a final ';1' and a final dot are removed: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-J", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.TXT", "--seed", "$SEED", "--identity", "/A.TXT", "--size", "6"], "case": ["ISO9660-INV-JNAME-006"]},
+  {"argv": ["mkdir", "$SRC/DIR"], "case": ["ISO9660-INV-JNAME-006"]},
+  {"argv": ["$CONTENT", "write", "$SRC/DIR/B.TXT", "--seed", "$SEED", "--identity", "/DIR/B.TXT", "--size", "5"], "case": ["ISO9660-INV-JNAME-006"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-JNAME-006"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /A.TXT in tree joliet", "32", "1", "04", "+", "put", "directory record identifier of path /A.TXT in tree joliet", "0", "11", "002e002e00000000000000"], "where": "host", "case": ["ISO9660-INV-JNAME-006"]}
+ ],
+ "shows": {
+  "ISO9660-INV-JNAME-006": "Returns a second '..' or '.' entry or an entry with an empty name, so that a walk loops, leaves the tree or fails. ecma-119 C.4.6 reserves the one-byte identifiers for '.' and '..', and C.4.7 keeps the separator rules of a file identifier in UCS-2. A strict reader reports the fault for the entry; a lenient one lists DIR and, if it shows this entry at all, only escaped or under its recorded ';1', never as '.', '..' or an empty name. Linux differs: not-detected, the UCS-2 '..' loses its trailing period and is listed as a second '.', and ';1' is listed as ';1'. The same rule for 8-bit identifiers is ISO9660-INV-NAME-003."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-JNAME-006: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/..", "reason": "Linux drops the last dot and lists the name as a second '.'"}],
+ "content": {
+  "/..": [{"offset": 0, "length": 6, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/A.TXT"}],
+  "/A.TXT": null
+ }
+}

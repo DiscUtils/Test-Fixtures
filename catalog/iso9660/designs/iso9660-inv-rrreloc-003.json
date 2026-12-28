@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-inv-rrreloc-003",
+ "purpose": "Each relocated directory has all of CL, PL and RE: a CL at its original place names it, its record in the new parent carries RE and its '..' record carries PL; no other directory record carries RE, except that of the relocation directory itself: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-rr_reloc_dir", "rr_moved", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/d1", "$SRC/d1/d2", "$SRC/d1/d2/d3", "$SRC/d1/d2/d3/d4", "$SRC/d1/d2/d3/d4/d5", "$SRC/d1/d2/d3/d4/d5/d6", "$SRC/d1/d2/d3/d4/d5/d6/d7", "$SRC/d1/d2/d3/d4/d5/d6/d7/d8"], "case": ["ISO9660-INV-RRRELOC-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/d1/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--seed", "$SEED", "--identity", "/d1/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--size", "8"], "case": ["ISO9660-INV-RRRELOC-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRRELOC-003"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry TF (occurrence 1) of path /d1 in the rock-ridge tree", "0", "4", "52450401", "+", "put", "system use entry TF (occurrence 1) of path /d1 in the rock-ridge tree", "4", "22", "50441601000000000000000000000000000000000000"], "where": "host", "case": ["ISO9660-INV-RRRELOC-003"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRRELOC-003": "Shows a directory Linux hides, or loses it silently. RRIP 4.1.5 requires all three. A lenient reader reports and lists by the bytes: element 0, d8 at its original path (through CL) and again in rr_moved; element 1, d1 and everything below it stays listed, as no CL leads to it; element 2, the normal listing, '..' of d8 taken from the path (d7). Linux differs: element 0, both listed, no report; element 1, d1 is skipped by readdir and lookup, and the tree below it is lost; element 2, not-detected. libisofs skips every RE record, so it loses d1 too; libarchive rejects an RE outside rr_moved ('Invalid Rockridge RE') and in element 0 leaves the CL placeholder unresolved."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-RRRELOC-003: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/RR_MOVED/", "reason": "a relocated directory where it lies, which no listing shows"}, {"text": "/d1", "reason": "Linux hides every record with RE, also one that no CL names, and all below it"}]
+}

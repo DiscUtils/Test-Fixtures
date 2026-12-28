@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-inv-rrlink-006",
+ "purpose": "The content of an SL component record with no flag but CONTINUE contains no '/' and no NUL byte: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/dir1", "$SRC/dir1/dir2"], "case": ["ISO9660-INV-RRLINK-006"]},
+  {"argv": ["$CONTENT", "write", "$SRC/dir1/dir2/file.txt", "--seed", "$SEED", "--identity", "/dir1/dir2/file.txt", "--size", "8"], "case": ["ISO9660-INV-RRLINK-006"]},
+  {"argv": ["ln", "-s", "dir1/dir2/file.txt", "$SRC/link"], "case": ["ISO9660-INV-RRLINK-006"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRLINK-006"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "SL component 3 of SL occurrence 1 of path /link in the rock-ridge tree", "6", "1", "2f"], "where": "host", "case": ["ISO9660-INV-RRLINK-006"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRLINK-006": "Element 0, silently returns a path with one level more than the components recorded; element 1, returns a target cut at the NUL under a size of 18, or one with an embedded NUL, without report. RRIP 4.1.3.1 makes a component a POSIX filename, which has neither byte (3.4.1 gives the character set). Lenient: element 0, 'dir1/dir2/file/txt' (size 18); element 1, 'dir1/dir2/file', as a target ends at its first NUL. Linux: not-detected for both, with those targets; for the NUL lstat still says 18."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-RRLINK-006: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

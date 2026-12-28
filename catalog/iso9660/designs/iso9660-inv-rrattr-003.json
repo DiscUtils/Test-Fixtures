@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-inv-rrattr-003",
+ "purpose": "The PX file type is a directory exactly when the directory flag of the record is set, except in the placeholder record of a relocated directory (the record with CL), which is flagged as a file whatever type its PX names: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/a.txt", "--seed", "$SEED", "--identity", "/a.txt", "--size", "8"], "case": ["ISO9660-INV-RRATTR-003"]},
+  {"argv": ["chmod", "0640", "$SRC/a.txt"], "case": ["ISO9660-INV-RRATTR-003"]},
+  {"argv": ["chown", "1000:100", "$SRC/a.txt"], "case": ["ISO9660-INV-RRATTR-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRATTR-003"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry PX (occurrence 1) of path /a.txt in the rock-ridge tree", "4", "8", "a0410000000041a0"], "where": "host", "case": ["ISO9660-INV-RRATTR-003"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRATTR-003": "Lists a directory as a file or a file as a directory without a report. The right answer for elements 0 and 1 is an error for the object: the directory flag and PX say two things, and no document says which wins. Linux: element 0 is read as a directory from the file's own extent, so its file data is parsed as directory records (a.txt shows as a directory, drw-r-----, size 8, with no entries and no message); element 1 is not-detected, dir1 shows as a regular file (Linux takes a flagged directory's PX from its '.' record). RRIP does not state the agreement in one sentence; it follows from the ECMA-119 directory flag and the PX file type. Element 2: the placeholder is flagged as a directory. A s"
+ },
+ "accepted": [{"text": "/a.txt", "reason": "Linux takes the type from PX, reads the file's data as directory records and finds none"}, {"text": "reader word of ISO9660-INV-RRATTR-003: reads-as-valid", "reason": "Linux takes the type from PX and lists a folder without entries"}]
+}

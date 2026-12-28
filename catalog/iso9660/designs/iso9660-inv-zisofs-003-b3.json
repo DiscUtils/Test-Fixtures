@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-inv-zisofs-003-b3",
+ "purpose": "The block pointers of a zisofs file (their number set by the ZF entry's size and block size) start at the end of the pointer array, never decrease, and none is past the end of the stored file: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-outdev", "stdio:$IMG", "-rockridge", "on", "-zisofs", "level=9:block_size=32k", "-map", "$SRC", "/", "-set_filter_r", "--zisofs", "/", "--", "-commit"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/big.txt", "--seed", "$SEED", "--identity", "/big.txt", "--size", "131072"], "case": ["ISO9660-INV-ZISOFS-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/next.txt", "--seed", "$SEED", "--identity", "/next.txt", "--size", "32768"], "case": ["ISO9660-INV-ZISOFS-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-ZISOFS-003"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "zisofs block pointers of path /big.txt", "12", "4", "le32 (start of stored block 0 of /next.txt, from the start of the extent of path /big.txt)", "+", "put", "zisofs block pointers of path /big.txt", "16", "4", "le32 (end of stored block 0 of /next.txt, from the start of the extent of path /big.txt)"], "where": "host", "case": ["ISO9660-INV-ZISOFS-003"]}
+ ],
+ "shows": {
+  "ISO9660-INV-ZISOFS-003": "Computes a negative block length (element 0: -4) and overreads, crashes or hangs; or reads 2 GiB from P3 on, past the file and off the image (element 1; a reader that stops at the zlib stream's end would return the right bytes without noticing); or takes the data position from the array length and ignores P0, returning big.txt with no error (element 2); or checks no pointer against the stored length and returns next.txt's 32768 bytes as the end of big.txt, with no error (element 3). The right answer is an error for big.txt: element 0 has no block 0, element 1 points outside the image, element 2 names bytes that are no zlib stream, element 3 names another file's bytes; the rest of the disc st"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-ZISOFS-003: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "content of /big.txt", "reason": "Linux holds no pointer against the length of the stored file and shows the bytes of the next one"}, {"text": "reader word of ISO9660-INV-ZISOFS-003: reads-as-valid", "reason": "Linux holds no pointer against the length of the stored file"}]
+}

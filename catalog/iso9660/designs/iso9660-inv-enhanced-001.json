@@ -1,0 +1,22 @@
+{
+ "slug": "iso9660-inv-enhanced-001",
+ "purpose": "Volume space size, volume set size, volume sequence number and logical block size of a supplementary or enhanced volume descriptor are identical to those of the primary volume descriptor: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-J", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/Read Me - Long Mixed Case Name.Text", "--seed", "$SEED", "--identity", "/Read Me - Long Mixed Case Name.Text", "--size", "8"], "case": ["ISO9660-INV-ENHANCED-001"]},
+  {"argv": ["mkdir", "$SRC/Sub Directory"], "case": ["ISO9660-INV-ENHANCED-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/Sub Directory/another_File.bin", "--seed", "$SEED", "--identity", "/Sub Directory/another_File.bin", "--size", "8"], "case": ["ISO9660-INV-ENHANCED-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-ENHANCED-001"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "first supplementary descriptor", "128", "4", "both16 1024", "+", "put", "sector 11", "1024", "1024", "copy: the 1024 bytes of sector 24 (the Joliet folder Sub Directory) of the base"], "where": "host", "case": ["ISO9660-INV-ENHANCED-001"]}
+ ],
+ "shows": {
+  "ISO9660-INV-ENHANCED-001": "Takes the block size or volume size of whichever descriptor it read last: wrong offsets in one of the trees; or takes size or block size from the descriptor of the tree it shows: files cut, refused as outside the volume, or read from wrong offsets. ecma-119 9.5.1 (line 1971): the fields are identical to the primary ones except \"the following fields\", followed only by Table 6, the whole layout; read here as the exceptions being the fields with a clause of their own in 9.5, which these four lack. A lenient reader goes on with the primary values, which the extents were written for, and the listing is unchanged. The set size element stands for the fields no reader uses to find data (set size, se"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-ENHANCED-001: reads-as-valid", "reason": "the record says that Linux does not notice this"}],
+ "content": {
+  "/Sub Directory/another_File.bin": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/Read Me - Long Mixed Case Name.Text"}]
+ }
+}

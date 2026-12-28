@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-inv-file-002",
+ "purpose": "The records of a file's sections follow one another in the directory with one identifier: after a record with the Multi-extent bit set comes the next section of the same file: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "--sort-weight", "1", "/A.DAT", "--sort-weight", "2", "/B.DAT", "--sort-weight", "3", "/C.DAT", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.DAT", "--seed", "$SEED", "--identity", "/A.DAT", "--size", "2048"], "case": ["ISO9660-INV-FILE-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/B.DAT", "--seed", "$SEED", "--identity", "/B.DAT", "--size", "2048"], "case": ["ISO9660-INV-FILE-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/C.DAT", "--seed", "$SEED", "--identity", "/C.DAT", "--size", "2048"], "case": ["ISO9660-INV-FILE-002"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-FILE-002"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /A.DAT in the plain tree", "25", "1", "80"], "where": "host", "case": ["ISO9660-INV-FILE-002"]}
+ ],
+ "shows": {
+  "ISO9660-INV-FILE-002": "Merges an unrelated file into this one (a name is missing, size and content wrong), or lists the parts as two entries of one name. Right answer: a strict reader reports the fault for A.DAT. A lenient one keeps B.DAT whole (2048 'B') and never joins records of different identifiers: in the first break A.DAT is 2048 'A' and C.DAT 2048 'C'; in the second A.DAT is the sections of its identifier in directory order, 4096 bytes (2048 'A', 2048 'C'). The second lenient answer is inferred from 7.5.1 (section order is record order). Linux differs: A.DAT is missing from the listing, with no error (not-detected). A.DAT's inode takes the following record as its last section whatever its name (4096 bytes,"
+ },
+ "accepted": [{"text": "/A.DAT", "reason": "Linux leaves a record with the Multi-Extent bit out of the folder's list, and waits for a last one"}, {"text": "reader word of ISO9660-INV-FILE-002: reads-as-valid", "reason": "Linux leaves the record out of the folder's list without a word"}]
+}

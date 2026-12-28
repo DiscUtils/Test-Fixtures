@@ -1,0 +1,39 @@
+{
+ "slug": "iso9660-enhanced-own",
+ "purpose": "an enhanced descriptor with a tree of its own",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-iso-level", "4", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/a_very_long_file_name_that_is_well_over_thirty_one_characters.data", "--seed", "$SEED", "--identity", "/a_very_long_file_name_that_is_well_over_thirty_one_characters.data", "--size", "200"], "case": ["ISO9660-ENHANCED-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/two..dots.lower.case.txt", "--seed", "$SEED", "--identity", "/two..dots.lower.case.txt", "--size", "300"], "case": ["ISO9660-ENHANCED-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/report;1", "--seed", "$SEED", "--identity", "/report;1", "--size", "400"], "case": ["ISO9660-ENHANCED-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/trailing.", "--seed", "$SEED", "--identity", "/trailing.", "--size", "500"], "case": ["ISO9660-ENHANCED-001"]},
+  {"argv": ["mkdir", "$SRC/Mixed.Dir"], "case": ["ISO9660-ENHANCED-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/Mixed.Dir/inner.txt", "--seed", "$SEED", "--identity", "/Mixed.Dir/inner.txt", "--size", "600"], "case": ["ISO9660-ENHANCED-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.txt", "--seed", "$SEED", "--identity", "/fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.txt", "--size", "200"], "case": ["ISO9660-ENHANCED-003"]},
+  {"argv": ["mkdir", "$SRC/ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"], "case": ["ISO9660-ENHANCED-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/x.txt", "--seed", "$SEED", "--identity", "/ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/x.txt", "--size", "300"], "case": ["ISO9660-ENHANCED-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-ENHANCED-001"]}
+ ],
+ "shows": {
+  "ISO9660-ENHANCED-001": "Treats it as a Joliet descriptor (UCS-2 garbage), requires version 1 and rejects the disc, strips ';1' and dots or folds case in enhanced names, or ignores the descriptor and shows the shortened primary names. Linux differs: ignores the enhanced descriptor and shows the plain tree (reads without error, names shortened and lowered; a_very_long_file_name_that_.dat, mixed.dir/inner.txt, report_1, trailing_, two__dots_lower_case.txt). xorriso 1.5.8 by default, libarchive 3.8.12 and (by the reader traces) NetBSD show the plain names. Native xorriso '-compliance iso_9660_1999' selects the same tree (not given as a route: the native layout differs).",
+  "ISO9660-ENHANCED-003": "Holds names in a buffer sized for 31 or less than 207 and cuts them or fails. Each directory record is 240 bytes (33 + 207, no pad). xorriso 1.5.8 by default and libarchive 3.8.12 show the plain tree's shortened names. Linux differs: shows the plain tree's shortened names. mkisofs -iso-level 4 reaches 207 only in a shared tree (ISO9660-ENHANCED-002 form), so it is no route here."
+ },
+ "accepted": [{"text": "content of /", "reason": "Linux knows no enhanced descriptor and lists the primary tree"}],
+ "content": {
+  "/A_VERY_LONG_FILE_NAME_THAT_.DAT": [{"offset": 0, "length": 200, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/a_very_long_file_name_that_is_well_over_thirty_one_characters.data"}],
+  "/DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD/X.TXT": [{"offset": 0, "length": 300, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/x.txt"}],
+  "/FFFFFFFFFFFFFFFFFFFFFFFFFFF.TXT": [{"offset": 0, "length": 200, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.txt"}],
+  "/MIXED.DIR/INNER.TXT": [{"offset": 0, "length": 600, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/Mixed.Dir/inner.txt"}],
+  "/Mixed.Dir/inner.txt": null,
+  "/REPORT_1": [{"offset": 0, "length": 400, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/report;1"}],
+  "/TRAILING_": [{"offset": 0, "length": 500, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/trailing."}],
+  "/TWO__DOTS_LOWER_CASE.TXT": [{"offset": 0, "length": 300, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/two..dots.lower.case.txt"}],
+  "/a_very_long_file_name_that_is_well_over_thirty_one_characters.data": null,
+  "/ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/x.txt": null,
+  "/fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.txt": null,
+  "/report;1": null,
+  "/trailing.": null,
+  "/two..dots.lower.case.txt": null
+ }
+}

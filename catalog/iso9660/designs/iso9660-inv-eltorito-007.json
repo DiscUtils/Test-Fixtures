@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-eltorito-007",
+ "purpose": "Bits 0-3 of a boot entry's media type byte are 0 to 4, bits 4-7 of the default entry's byte are 0, and bit 4 of a section entry's byte is 0: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-b", "boot.bin", "-c", "boot.cat", "-no-emul-boot", "-boot-load-size", "4", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/boot.bin", "--seed", "$SEED", "--identity", "/boot.bin", "--size", "2048"], "case": ["ISO9660-INV-ELTORITO-007"]},
+  {"argv": ["$CONTENT", "write", "$SRC/readme.txt", "--seed", "$SEED", "--identity", "/readme.txt", "--size", "8"], "case": ["ISO9660-INV-ELTORITO-007"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-ELTORITO-007"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "boot catalog default entry", "1", "1", "05"], "where": "host", "case": ["ISO9660-INV-ELTORITO-007"]}
+ ],
+ "shows": {
+  "ISO9660-INV-ELTORITO-007": "Treats it as no emulation or a floppy, or takes the whole byte: wrong emulation and an image of an invented size without an error, or the whole catalog fails. el-torito 1.0 figures 3 and 5: '5-F Reserved, invalid at this time'; default entry 'bits 4-7 are reserved and must be 0'; section entry 'bit 4 - Reserved, must be 0'. A strict reader reports the entry; a lenient one shows the recorded byte, invents no emulation, and takes bits 0-3 as the type where only reserved bits are set. libisofs keeps the whole byte without a check. Linux: not-detected (fs/isofs has no boot catalog code; the file tree reads as on the base)."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-ELTORITO-007: reads-as-valid", "reason": "the record says that Linux does not notice this"}],
+ "content": {
+  "/boot.cat": [{"offset": 0, "length": 2048, "kind": "other", "what": "what the image has at these blocks", "sha256": "9f39a002715ce2907f61b2189a9e9815777224162ee52ea76ccfd706f55220a7"}]
+ }
+}

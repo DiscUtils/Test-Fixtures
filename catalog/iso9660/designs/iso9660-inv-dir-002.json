@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-dir-002",
+ "purpose": "A directory record whose length byte is not zero has LEN_DR of at least 34 (the 33 byte fixed part and an identifier of at least one byte): broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.TXT", "--seed", "$SEED", "--identity", "/A.TXT", "--size", "100"], "case": ["ISO9660-INV-DIR-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/AB.TXT", "--seed", "$SEED", "--identity", "/AB.TXT", "--size", "200"], "case": ["ISO9660-INV-DIR-002"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-DIR-002"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /A.TXT in the plain tree", "0", "1", "14"], "where": "host", "case": ["ISO9660-INV-DIR-002"]}
+ ],
+ "shows": {
+  "ISO9660-INV-DIR-002": "Advances by the short length and parses the middle of a record, or loops. The right answer is an error for this directory, because the next record cannot be located; the rest of the disc still reads. Linux: error-on-access ('Corrupted directory entry', EIO on readdir, not found on lookup). Linux's own bound is 33, not 34. libarchive fails with 'Invalid length of directory record'. LEN_FI 7 now exceeds LEN_DR - 33, hence the also_breaks entry."
+ },
+ "content": {
+  "/A.TXT": null,
+  "/AB.TXT": null
+ }
+}

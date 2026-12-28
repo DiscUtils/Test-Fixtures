@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-inv-rrreloc-006",
+ "purpose": "A directory record has at most one CL entry and at most one PL entry: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-rr_reloc_dir", "rr_moved", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/d1", "$SRC/d1/d2", "$SRC/d1/d2/d3", "$SRC/d1/d2/d3/d4", "$SRC/d1/d2/d3/d4/d5", "$SRC/d1/d2/d3/d4/d5/d6", "$SRC/d1/d2/d3/d4/d5/d6/d7", "$SRC/d1/d2/d3/d4/d5/d6/d7/d8"], "case": ["ISO9660-INV-RRRELOC-006"]},
+  {"argv": ["$CONTENT", "write", "$SRC/d1/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--seed", "$SEED", "--identity", "/d1/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--size", "8"], "case": ["ISO9660-INV-RRRELOC-006"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRRELOC-006"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry TF (occurrence 1) of path /d1/d2/d3/d4/d5/d6/d7/d8 in the rock-ridge tree", "0", "4", "434c0c01", "+", "put", "system use entry TF (occurrence 1) of path /d1/d2/d3/d4/d5/d6/d7/d8 in the rock-ridge tree", "4", "8", "copy: the 8 bytes at offset 2 of the directory record of path /RR_MOVED in the plain tree", "+", "put", "system use entry TF (occurrence 1) of path /d1/d2/d3/d4/d5/d6/d7/d8 in the rock-ridge tree", "12", "14", "50440e0100000000000000000000"], "where": "host", "case": ["ISO9660-INV-RRRELOC-006"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRRELOC-006": "A reader takes the last (or first) of two CL entries and lists another directory without noticing. The documents do not say which of two entries wins: a lenient reader reports and uses one of them, preferably the one that agrees with the other links (the CL whose target's PL names d7; the PL naming d7), and lists /d1/d2/d3/d4/d5/d6/d7/d8 with FILE.TXT. A first-wins reader lists d8 with the content of rr_moved, without FILE.TXT (element 0), or takes d1 as the original parent of d8 (element 1). Linux differs: not-detected; the last CL wins (linux:fs/isofs/rock.c:522) and PL is not read."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-RRRELOC-006: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/RR_MOVED/", "reason": "a relocated directory where it lies, which no listing shows"}]
+}

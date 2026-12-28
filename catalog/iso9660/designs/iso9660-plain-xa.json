@@ -1,0 +1,24 @@
+{
+ "slug": "iso9660-plain-xa",
+ "purpose": "every record with CD-ROM XA attributes behind its identifier and the volume number 0; a hidden file and a hidden folder",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-XA", "-hidden", "HIDDEN.TXT", "-hidden", "HDIR", "-volset-seqno", "0", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/DIR005"], "case": ["ISO9660-DIR-005"]},
+  {"argv": ["$CONTENT", "write", "$SRC/DIR005/A.TXT", "--seed", "$SEED", "--identity", "/DIR005/A.TXT", "--size", "200"], "case": ["ISO9660-DIR-005"]},
+  {"argv": ["$CONTENT", "write", "$SRC/DIR005/B.TXT", "--seed", "$SEED", "--identity", "/DIR005/B.TXT", "--size", "300"], "case": ["ISO9660-DIR-005"]},
+  {"argv": ["mkdir", "$SRC/DIR008"], "case": ["ISO9660-DIR-008"]},
+  {"argv": ["$CONTENT", "write", "$SRC/DIR008/A.TXT", "--seed", "$SEED", "--identity", "/DIR008/A.TXT", "--size", "200"], "case": ["ISO9660-DIR-008"]},
+  {"argv": ["mkdir", "$SRC/FLAGS001"], "case": ["ISO9660-FLAGS-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/FLAGS001/SHOWN.TXT", "--seed", "$SEED", "--identity", "/FLAGS001/SHOWN.TXT", "--size", "200"], "case": ["ISO9660-FLAGS-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/FLAGS001/HIDDEN.TXT", "--seed", "$SEED", "--identity", "/FLAGS001/HIDDEN.TXT", "--size", "300"], "case": ["ISO9660-FLAGS-001"]},
+  {"argv": ["mkdir", "$SRC/FLAGS001/HDIR"], "case": ["ISO9660-FLAGS-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/FLAGS001/HDIR/INNER.TXT", "--seed", "$SEED", "--identity", "/FLAGS001/HDIR/INNER.TXT", "--size", "400"], "case": ["ISO9660-FLAGS-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-DIR-005"]}
+ ],
+ "shows": {
+  "ISO9660-DIR-005": "Computes the next record from the identifier length and reads the system use bytes as a record: garbage names or missing entries. Linux steps by LEN_DR; with no SUSP signature it finds no Rock Ridge.",
+  "ISO9660-DIR-008": "Skips or refuses the entry: a missing file. Linux never reads the field. A value other than 0 above the set size is not writable with mkisofs, which refuses a set size above 1. xorriso always writes 1. The route does not rely on libisofs.",
+  "ISO9660-FLAGS-001": "Compares the whole flags byte of a directory with 02, returns the hidden directory (03) as a file and loses its subtree; only bit 1 picks a directory. ECMA-119 10.1.7: with bit 0 set the file's existence need not be made known, so showing and hiding are both allowed. The corpus listing shows them (Linux does so by default; mount option hide leaves them out). Linux applies hide by the record in the parent. ECMA-119 10.2 wants the same existence bit in every record of a file; mkisofs leaves it clear on the hidden directory's '.' record. xorriso has no way to set the bit: -as mkisofs skips -hidden, and -hide leaves the record out instead. The flag tests apply in Rock Ridge and Joliet trees too."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-susp-002",
+ "purpose": "The check bytes of the SP entry are BE EF: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/Long Mixed-Case Name.txt", "--seed", "$SEED", "--identity", "/Long Mixed-Case Name.txt", "--size", "8"], "case": ["ISO9660-INV-SUSP-002"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-SUSP-002"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry SP (occurrence 1) of path /. in the rock-ridge tree", "4", "2", "0000"], "where": "host", "case": ["ISO9660-INV-SUSP-002"]}
+ ],
+ "shows": {
+  "ISO9660-INV-SUSP-002": "A reader that never looks at BE EF applies the entries and shows 'Long Mixed-Case Name.txt'. SUSP 5.3 fixes the bytes, and they tell SUSP from other bytes; rules.md section 7 gives the Rock Ridge listing only when the root carries SP and ER, so with a wrong SP the disc carries no Rock Ridge (as ISO9660-INV-SUSP-001 has it for a root without SP). A strict reader reports it; a lenient one reports it and lists the plain tree (LONG_MIX.TXT), without Rock Ridge mode or owner, as libarchive shows the plain names and libisofs ignores Rock Ridge ('SUSP SP system use entry seems to be wrong'). Linux differs: not-detected; the parse of the root's '.' stops at SP, so ER is never seen, but without a Jol"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-SUSP-002: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/Long Mixed-Case Name.txt", "reason": "Linux uses the entries of a disc whose root has no right SP"}, {"text": "/LONG_MIX.TXT", "reason": "Linux uses the entries of a disc whose root has no right SP and shows the name of NM"}],
+ "content": {
+  "/LONG_MIX.TXT": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/Long Mixed-Case Name.txt"}],
+  "/Long Mixed-Case Name.txt": null
+ }
+}

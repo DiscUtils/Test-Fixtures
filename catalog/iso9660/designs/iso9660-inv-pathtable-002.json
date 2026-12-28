@@ -1,0 +1,24 @@
+{
+ "slug": "iso9660-inv-pathtable-002",
+ "purpose": "A path table holds exactly one record for each directory of its hierarchy, with that directory's identifier, extent location and parent: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/ABC"], "case": ["ISO9660-INV-PATHTABLE-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ABC/x.txt", "--seed", "$SEED", "--identity", "/ABC/x.txt", "--size", "8"], "case": ["ISO9660-INV-PATHTABLE-002"]},
+  {"argv": ["mkdir", "$SRC/ABC/FGH"], "case": ["ISO9660-INV-PATHTABLE-002"]},
+  {"argv": ["mkdir", "$SRC/DE"], "case": ["ISO9660-INV-PATHTABLE-002"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-PATHTABLE-002"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "path table record identifier of path table record 4 of the path table (little-endian) of the primary descriptor", "2", "1", "58", "+", "put", "path table record identifier of path table record 4 of the path table (big-endian) of the primary descriptor", "2", "1", "58"], "where": "host", "case": ["ISO9660-INV-PATHTABLE-002"]}
+ ],
+ "shows": {
+  "ISO9660-INV-PATHTABLE-002": "A reader that uses the table shows a missing or extra directory or lists another extent's content. ecma-119 7.9.4 and 10.4. A lenient reader lists through the directory records, or reads the table with its recorded values. Linux differs: not-detected, it reads no path table and lists through the directory records (names with A to Z lowered)."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-PATHTABLE-002: reads-as-valid", "reason": "the record says that Linux does not notice this"}],
+ "content": {
+  "/ABC/X.TXT": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/ABC/x.txt"}],
+  "/ABC/x.txt": null
+ }
+}

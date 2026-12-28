@@ -1,0 +1,22 @@
+{
+ "slug": "iso9660-tree-unknown-extension",
+ "purpose": "a primary tree with the entries of an extension that is not Rock Ridge, and a Joliet tree",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-R", "-J", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/Mixed Name.txt", "--seed", "$SEED", "--identity", "/Mixed Name.txt", "--size", "200"], "case": ["ISO9660-TREE-005"]},
+  {"argv": ["$CONTENT", "write", "$SRC/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt", "--seed", "$SEED", "--identity", "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt", "--size", "300"], "case": ["ISO9660-TREE-005"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-TREE-005"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry ER (occurrence 1) of path /. in tree rock-ridge", "8", "10", "4f544845525f31393931"], "where": "host", "case": ["ISO9660-TREE-005"]}
+ ],
+ "shows": {
+  "ISO9660-TREE-005": "Takes SP or any ER as Rock Ridge and shows the primary tree with its Rock Ridge names (the 84-character name in full). Linux differs: reads-as-valid, but sets Rock Ridge on any ER and shows the primary tree with the PX and NM entries applied. libisofs knows RRIP and AAIP identifiers only and reads Joliet here. No writer traced writes SP and a foreign ER without Rock Ridge (libisofs writes no SUSP entries with Rock Ridge off)."
+ },
+ "accepted": [{"text": "/", "reason": "Linux takes every ER entry for that of Rock Ridge and applies the PX and NM entries of the primary tree"}],
+ "content": {
+  "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [{"offset": 0, "length": 300, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt"}],
+  "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt": null
+ }
+}

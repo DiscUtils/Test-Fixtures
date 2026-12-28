@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-inv-dir-004",
+ "purpose": "LEN_DR is even: a zero byte ends a record whose length would otherwise be odd: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.TXT", "--seed", "$SEED", "--identity", "/A.TXT", "--size", "100"], "case": ["ISO9660-INV-DIR-004"]},
+  {"argv": ["$CONTENT", "write", "$SRC/AB.TXT", "--seed", "$SEED", "--identity", "/AB.TXT", "--size", "200"], "case": ["ISO9660-INV-DIR-004"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-DIR-004"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "extent of path / in the plain tree", "109", "42", "copy: the 42 bytes at offset 108 of the extent of path / in the plain tree", "+", "put", "extent of path / in the plain tree", "68", "1", "29", "+", "put", "extent of path / in the plain tree", "108", "1", "00"], "where": "host", "case": ["ISO9660-INV-DIR-004"]}
+ ],
+ "shows": {
+  "ISO9660-INV-DIR-004": "Rounds LEN_DR 41 up to 42, looks for the next record at offset 110, finds 00 (the extended attribute record length of the moved AB.TXT;1) and so silently drops AB.TXT. A lenient reader steps by exactly LEN_DR 41 and lists A.TXT and AB.TXT with their recorded values. Linux: not-detected (records are stepped by LEN_DR, odd values accepted)."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-DIR-004: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

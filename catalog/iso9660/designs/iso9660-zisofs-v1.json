@@ -1,0 +1,45 @@
+{
+ "slug": "iso9660-zisofs-v1",
+ "purpose": "files in the stored form of zisofs version 1, packed before the writer ran, which gives them their ZF entries",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-z", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/ZISOFS001"], "case": ["ISO9660-ZISOFS-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS001/big.txt", "--seed", "$SEED", "--identity", "/ZISOFS001/big.txt", "--size", "100000"], "case": ["ISO9660-ZISOFS-001"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS001/big.txt", "15"], "case": ["ISO9660-ZISOFS-001"]},
+  {"argv": ["mkdir", "$SRC/ZISOFS002"], "case": ["ISO9660-ZISOFS-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS002/b64k.txt", "--seed", "$SEED", "--identity", "/ZISOFS002/b64k.txt", "--size", "200000"], "case": ["ISO9660-ZISOFS-002"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS002/b64k.txt", "16"], "case": ["ISO9660-ZISOFS-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS002/b128k.txt", "--seed", "$SEED", "--identity", "/ZISOFS002/b128k.txt", "--size", "300000"], "case": ["ISO9660-ZISOFS-002"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS002/b128k.txt", "17"], "case": ["ISO9660-ZISOFS-002"]},
+  {"argv": ["mkdir", "$SRC/ZISOFS003"], "case": ["ISO9660-ZISOFS-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS003/hole.txt", "--seed", "$SEED", "--identity", "/ZISOFS003/hole.txt", "--ranges", "0:32768,65536:32768"], "case": ["ISO9660-ZISOFS-003"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS003/hole.txt", "15"], "case": ["ISO9660-ZISOFS-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/ZISOFS003/end.txt", "--seed", "$SEED", "--identity", "/ZISOFS003/end.txt", "--size", "32768"], "case": ["ISO9660-ZISOFS-003"]},
+  {"argv": ["$OPS", "size", "$SRC/ZISOFS003/end.txt", "100000"], "case": ["ISO9660-ZISOFS-003"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS003/end.txt", "15"], "case": ["ISO9660-ZISOFS-003"]},
+  {"argv": ["mkdir", "$SRC/ZISOFS004"], "case": ["ISO9660-ZISOFS-004"]},
+  {"argv": ["$OPS", "bytes", "$SRC/ZISOFS004/empty.bin", "37e45396c9dbd60700000000040f000014000000"], "case": ["ISO9660-ZISOFS-004"]},
+  {"argv": ["$OPS", "noise", "$SRC/ZISOFS004/noise.bin", "40960", "0", "40960"], "case": ["ISO9660-ZISOFS-004"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS004/noise.bin", "15"], "case": ["ISO9660-ZISOFS-004"]},
+  {"argv": ["$OPS", "exact", "$SRC/ZISOFS004/exact.bin"], "case": ["ISO9660-ZISOFS-004"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS004/exact.bin", "15"], "case": ["ISO9660-ZISOFS-004"]},
+  {"argv": ["mkdir", "$SRC/ZISOFS008"], "case": ["ISO9660-ZISOFS-008"]},
+  {"argv": ["$OPS", "noise", "$SRC/ZISOFS008/mixed.bin", "100000", "32768", "32768"], "case": ["ISO9660-ZISOFS-008"]},
+  {"argv": ["$OPS", "pack", "$SRC/ZISOFS008/mixed.bin", "15"], "case": ["ISO9660-ZISOFS-008"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-ZISOFS-001"]}
+ ],
+ "shows": {
+  "ISO9660-ZISOFS-001": "Returns the stored compressed bytes and the stored length instead of the uncompressed content and size. The directory record's data length is that of the stored stream; the size comes from ZF. Linux does this only with CONFIG_ZISOFS and without the mount option nocompress.",
+  "ISO9660-ZISOFS-002": "Assumes 32 KiB blocks: reads the wrong number of pointers and returns wrong bytes, a cut file or an error; or takes the last block's length as the size modulo the block size, or counts one block too many, and returns a file short by a block or an error. exact.txt is the second form: a size that is an exact multiple of the block size.",
+  "ISO9660-ZISOFS-003": "Inflates an empty stream and reports an error, drops the block so the content is short or shifted, or returns a whole block of zeros past the file size. The last block stands for only 1696 bytes: the output is cut at the file size.",
+  "ISO9660-ZISOFS-004": "Shows the stored header and pointer bytes as content and size, or fails on a table with no block; the right file is empty. The ZF entry has header size/4 = 4, log2 15 and size 0. Second mistake: bounds the reads of the stored form by the size from ZF, so noise.bin (41015 bytes stored, 21 blocks of 2048, against 20) loses its tail or fails. Third mistake: takes a block whose stored length equals the block size as unencoded and returns the 32768 stored bytes (they start 78 DA); zisofs_format revokes that rule of zisofs-tools and says it must not be implemented. Both added files are stored by the writer unchanged, with a ZF entry taken from the header.",
+  "ISO9660-ZISOFS-008": "Bounds the stored block by the block size (buffer or check) and returns a cut block or an error. Linux bounds a stored block by deflateBound of the block size, which ordinary incompressible data stays within. ISO9660-ZISOFS-004 holds the edge below it, a block stored in exactly the block size (exact.bin)."
+ },
+ "accepted": [{"text": "content of /ZISOFS003/end.txt: the size is", "reason": "a step after the first makes the file longer, with zeros, before it is packed"}],
+ "content": {
+  "/ZISOFS004/exact.bin": [{"offset": 0, "length": 65536, "kind": "other", "what": "bytes that the tree's step names", "sha256": "bf7aab4f552a8e74e2adc51a853ef737102a4ba29f3dce1adce628bf89c8061f"}],
+  "/ZISOFS004/noise.bin": [{"offset": 0, "length": 40960, "kind": "other", "what": "bytes that the tree's step names", "sha256": "267ddf65a3c8e7a7cda9e8708542ddaa1497e79282afcfa26c9c9df9f7afa3d3"}],
+  "/ZISOFS008/mixed.bin": [{"offset": 0, "length": 100000, "kind": "other", "what": "bytes that the tree's step names", "sha256": "06a126839e703eee4bb12f828b058d4760e1022e628eb41e5748f8d5ac122d75"}]
+ }
+}

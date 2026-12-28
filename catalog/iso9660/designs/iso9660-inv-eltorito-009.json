@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-eltorito-009",
+ "purpose": "The El Torito boot record is the descriptor at sector 17 of the last session: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-R", "-b", "boot.bin", "-c", "boot.cat", "-no-emul-boot", "-boot-load-size", "4", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/boot.bin", "--seed", "$SEED", "--identity", "/boot.bin", "--size", "2048"], "case": ["ISO9660-INV-ELTORITO-009"]},
+  {"argv": ["$CONTENT", "write", "$SRC/readme.txt", "--seed", "$SEED", "--identity", "/readme.txt", "--size", "8"], "case": ["ISO9660-INV-ELTORITO-009"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-ELTORITO-009"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "boot record descriptor", "7", "32", "41434d4520424f4f542053595354454d00000000000000000000000000000000", "+", "put", "volume descriptor 2", "0", "1", "00", "+", "put", "volume descriptor 2", "7", "32", "454c20544f5249544f2053504543494649434154494f4e000000000000000000", "+", "put", "volume descriptor 2", "71", "4", "the le32 at offset 71 of the base's boot record", "+", "put", "volume descriptor 3", "0", "7", "ff434430303101", "+", "put", "volume descriptor 3", "7", "2041", "fill 00"], "where": "host", "case": ["ISO9660-INV-ELTORITO-009"]}
+ ],
+ "shows": {
+  "ISO9660-INV-ELTORITO-009": "A reader that only reads sector 17 and one that scans the sequence disagree: entries appear or vanish. el-torito 1.0 section 2.0: 'This Boot Record must reside at sector 11 (17 decimal) in the last session on the CD'. A strict reader reports the misplaced record; a lenient one finds it in the sequence and lists the entries of the catalog it points to. libisofs accepts it at any position (not-detected). Linux: not-detected (fs/isofs has no boot catalog code; the file tree reads as on the base)."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-ELTORITO-009: reads-as-valid", "reason": "the record says that Linux does not notice this"}],
+ "content": {
+  "/boot.cat": [{"offset": 0, "length": 2048, "kind": "other", "what": "what the image has at these blocks", "sha256": "80e22a2f32e5f83ef2eb1474268ca0f1a6d543f83cbae639124063a95c78aa38"}]
+ }
+}

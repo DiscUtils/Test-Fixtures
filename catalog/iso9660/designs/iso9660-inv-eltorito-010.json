@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-eltorito-010",
+ "purpose": "The El Torito boot record has 1 in its descriptor version byte at offset 6: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-b", "boot.bin", "-c", "boot.cat", "-no-emul-boot", "-boot-load-size", "4", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/boot.bin", "--seed", "$SEED", "--identity", "/boot.bin", "--size", "2048"], "case": ["ISO9660-INV-ELTORITO-010"]},
+  {"argv": ["$CONTENT", "write", "$SRC/readme.txt", "--seed", "$SEED", "--identity", "/readme.txt", "--size", "8"], "case": ["ISO9660-INV-ELTORITO-010"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-ELTORITO-010"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "boot record descriptor", "6", "1", "02"], "where": "host", "case": ["ISO9660-INV-ELTORITO-010"]}
+ ],
+ "shows": {
+  "ISO9660-INV-ELTORITO-010": "Matches only the boot system identifier and reports the entries of a boot record it does not know, without an error. el-torito 1.0 figure 7: 'Version of this descriptor, must be 1'. A strict reader reports an unknown boot record; a lenient one reads the catalog it points to. libisofs ignores the record with 'Unsupported Boot Vol. Desc.' and opens the image without boot entries. Linux: not-detected (fs/isofs has no boot catalog code; the file tree reads as on the base)."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-ELTORITO-010: reads-as-valid", "reason": "the record says that Linux does not notice this"}],
+ "content": {
+  "/boot.cat": [{"offset": 0, "length": 2048, "kind": "other", "what": "what the image has at these blocks", "sha256": "f366797d31b1e4655b7cc8fc8c53ec80b1789f60452b5af2f752877417293cb2"}]
+ }
+}

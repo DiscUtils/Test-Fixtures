@@ -1,0 +1,28 @@
+{
+ "slug": "iso9660-inv-dir-016",
+ "purpose": "The Location of Extent of a directory's '.' record is that of the directory itself, and that of its '..' record is that of its parent (of the root itself in the root), except that below the root a '..' record naming the directory itself is the writer-made form ISO9660-DIR-011: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-hidden", "hidden.txt", "-hidden", "hdir", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/shown.txt", "--seed", "$SEED", "--identity", "/shown.txt", "--size", "700"], "case": ["ISO9660-INV-DIR-016"]},
+  {"argv": ["$CONTENT", "write", "$SRC/hidden.txt", "--seed", "$SEED", "--identity", "/hidden.txt", "--size", "600"], "case": ["ISO9660-INV-DIR-016"]},
+  {"argv": ["mkdir", "$SRC/hdir"], "case": ["ISO9660-INV-DIR-016"]},
+  {"argv": ["$CONTENT", "write", "$SRC/hdir/inner.txt", "--seed", "$SEED", "--identity", "/hdir/inner.txt", "--size", "500"], "case": ["ISO9660-INV-DIR-016"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-DIR-016"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /HDIR/. in the plain tree", "2", "8", "copy: the 8 bytes at offset 158 of the primary descriptor (root record location of extent)"], "where": "host", "case": ["ISO9660-INV-DIR-016"]}
+ ],
+ "shows": {
+  "ISO9660-INV-DIR-016": "Follows the extent of '.' or '..' to list or to build paths: with element 0 the root's names under HDIR, with element 1 file data read as the parent directory (an error or nonsense names in place of HDIR, HIDDEN.TXT, SHOWN.TXT). A lenient reader lists HDIR from the location in its record in the root (INNER.TXT) and takes the parent from the path it walked. A '..' naming the directory itself is case ISO9660-DIR-011. Linux differs: element 0 not-detected, it takes the directory's extent from its '.' record, so HDIR lists the root's names (hdir, hidden.txt, shown.txt) and inner.txt is not found; element 1 not-detected on a path walk, '..' is emitted from the dentry and the listing is right; onl"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-DIR-016: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/HDIR", "reason": "Linux takes the directory's extent from its '.' record and lists the root there"}],
+ "content": {
+  "/HDIR/INNER.TXT": [{"offset": 0, "length": 500, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/hdir/inner.txt"}],
+  "/HIDDEN.TXT": [{"offset": 0, "length": 600, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/hidden.txt"}],
+  "/SHOWN.TXT": [{"offset": 0, "length": 700, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/shown.txt"}],
+  "/hdir/inner.txt": null,
+  "/hidden.txt": null,
+  "/shown.txt": null
+ }
+}

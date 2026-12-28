@@ -1,0 +1,25 @@
+{
+ "slug": "iso9660-inv-vd-010",
+ "purpose": "The volume descriptor set terminator has volume descriptor version 1: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-J", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/lower_case_long_name.txt", "--seed", "$SEED", "--identity", "/lower_case_long_name.txt", "--size", "8"], "case": ["ISO9660-INV-VD-010"]},
+  {"argv": ["mkdir", "$SRC/sub"], "case": ["ISO9660-INV-VD-010"]},
+  {"argv": ["$CONTENT", "write", "$SRC/sub/inner.txt", "--seed", "$SEED", "--identity", "/sub/inner.txt", "--size", "8"], "case": ["ISO9660-INV-VD-010"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-VD-010"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "volume descriptor 1", "0", "2048", "copy: the 2048 bytes of sector 18 (the terminator) of the base", "+", "put", "volume descriptor 1", "6", "1", "02", "+", "put", "volume descriptor 2", "0", "2048", "copy: the 2048 bytes of sector 17 (the Joliet descriptor) of the base"], "where": "host", "case": ["ISO9660-INV-VD-010"]}
+ ],
+ "shows": {
+  "ISO9660-INV-VD-010": "Does not take it for a terminator and rejects the disc or reads on into data, though the type byte ends the set: here it finds a Joliet descriptor behind the set and lists its tree. ecma-119 9.3.4. A strict reader reports it; a lenient one takes the type 255 sector with CD001 as the terminator and lists the primary tree, as the set has no Joliet descriptor. Non-zero bytes after the version field are a writer's past form, case ISO9660-VD-016, and no part of this rule. Linux differs: not-detected, it stops at type 255 and does not read the version. libarchive does not take such a sector for a terminator and rejects the image; libisofs ends the set on the type alone."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-VD-010: reads-as-valid", "reason": "the record says that Linux does not notice this"}],
+ "content": {
+  "/LOWER_CA.TXT": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/lower_case_long_name.txt"}],
+  "/SUB/INNER.TXT": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/lower_case_long_name.txt"}],
+  "/lower_case_long_name.txt": null,
+  "/sub/inner.txt": null
+ }
+}

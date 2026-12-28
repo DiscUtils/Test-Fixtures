@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-volume-boot-record-first",
+ "purpose": "a boot record of another system at sector 16, and the primary descriptor behind it",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/HELLO.TXT", "--seed", "$SEED", "--identity", "/HELLO.TXT", "--size", "700"], "case": ["ISO9660-VD-003"]},
+  {"argv": ["mkdir", "$SRC/SUB"], "case": ["ISO9660-VD-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/SUB/A.TXT", "--seed", "$SEED", "--identity", "/SUB/A.TXT", "--size", "900"], "case": ["ISO9660-VD-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-VD-003"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "copy", "17", "1", "18", "+", "copy", "16", "1", "17", "+", "put", "sector 16", "0", "71", "0043443030310141434d4520424f4f542053595354454d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "+", "put", "sector 16", "71", "85", "00 fill", "+", "put", "sector 16", "80", "8", "copy: the 8 bytes at offset 80 of the primary descriptor", "+", "put", "sector 16", "120", "20", "copy: the 20 bytes at offset 120 of the primary descriptor", "+", "put", "sector 16", "156", "34", "copy: the 34 bytes of the directory record of path /SUB", "+", "put", "sector 16", "188", "2", "0100", "+", "put", "sector 16", "190", "1858", "00 fill"], "where": "host", "case": ["ISO9660-VD-003"]}
+ ],
+ "shows": {
+  "ISO9660-VD-003": "Takes sector 16 for the primary descriptor: refuses the disc for its type, or reads the root record at offset 156 of the boot record, where another system's bytes are the record of the folder SUB: the root then lists A.TXT alone."
+ }
+}

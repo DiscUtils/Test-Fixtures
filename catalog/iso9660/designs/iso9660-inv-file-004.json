@@ -1,0 +1,17 @@
+{
+ "slug": "iso9660-inv-file-004",
+ "purpose": "The directory records of one file's sections have the same existence, directory, associated and record bits: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-iso-level", "3", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/BIG.DAT", "--seed", "$SEED", "--identity", "/BIG.DAT", "--ranges", "0:4096,4294963200:4096"], "case": ["ISO9660-INV-FILE-004"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-FILE-004"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "section 1 of path /BIG.DAT in the plain tree", "25", "1", "84"], "where": "host", "case": ["ISO9660-INV-FILE-004"]}
+ ],
+ "shows": {
+  "ISO9660-INV-FILE-004": "Filters record by record and finds a later section alone: a cut file or a hidden file that is partly shown. Right answer: an error for the file. There is no lenient one: the records are one file of 4294967296 bytes whose bits differ, or an associated file without its last section and then a file of 2048 bytes (ecma-119 10.3 and 7.5.4 give both one identifier), each reading breaks one rule, and no document chooses. Linux: not-detected. The listing follows the final record. With the first break a default mount (associated files skipped) lists BIG.DAT but lookup skips the first record and opens the 2048 byte final section alone. With the second, lookup takes the first record, and the mount opti"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-FILE-004: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/BIG.DAT", "reason": "Linux passes over the first section for its Associated bit and opens the last one alone"}]
+}

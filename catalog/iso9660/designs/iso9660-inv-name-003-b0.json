@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-name-003-b0",
+ "purpose": "A file identifier has a file name or a file name extension of at least one character: it is not ';1', '.;1' or '..;1'; and a directory identifier other than the reserved one-byte 00 and 01 is not '.' or '..': broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/name.ext", "--seed", "$SEED", "--identity", "/name.ext", "--size", "8"], "case": ["ISO9660-INV-NAME-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-NAME-003"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /NAME.EXT in the plain tree", "32", "1", "04", "+", "put", "directory record identifier of path /NAME.EXT in the plain tree", "0", "10", "2e2e3b31000000000000"], "where": "host", "case": ["ISO9660-INV-NAME-003"]}
+ ],
+ "shows": {
+  "ISO9660-INV-NAME-003": "Returns a second '.' or '..' entry or an entry with an empty name: traversal outside the directory, a loop. A directory name taken as it stands gives a second '..' or '.', a loop or a path outside the output folder. A strict reader reports the fault for the entry; a lenient one reads on and lists the rest of the root (nothing else on this base), and shows this entry, if at all, only under its recorded bytes ('..;1', '.;1', ';1'), never as '.', '..' or an empty name. On the directory elements (DD, D) the lenient listing of the root is that one directory, its name escaped (never '.' or '..'), holding F.TXT with its content; the walk never leaves the folder. ECMA-119 8.6.1 and 10.1.12 allow a d"
+ },
+ "accepted": [{"text": "reader word of", "reason": "the driver takes the dots and lists a second '.', without an error"}],
+ "content": {
+  "/.": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/name.ext"}],
+  "/name.ext": null
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-dir-006",
+ "purpose": "A directory's Data Length is a whole number of sectors: its records and the unused bytes after the last record of each sector: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.TXT", "--seed", "$SEED", "--identity", "/A.TXT", "--size", "100"], "case": ["ISO9660-INV-DIR-006"]},
+  {"argv": ["$CONTENT", "write", "$SRC/AB.TXT", "--seed", "$SEED", "--identity", "/AB.TXT", "--size", "200"], "case": ["ISO9660-INV-DIR-006"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-DIR-006"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /. in the plain tree", "10", "8", "both32 90", "+", "put", "directory record of path /.. in the plain tree", "10", "8", "both32 90", "+", "put", "primary descriptor", "166", "8", "both32 90"], "where": "host", "case": ["ISO9660-INV-DIR-006"]}
+ ],
+ "shows": {
+  "ISO9660-INV-DIR-006": "Rounds the length or stops at it in mid-record: entries missing or invented. A lenient reader takes the length as recorded: every record that starts before it (A.TXT and not AB.TXT), in both elements. Linux: not-detected; it stops at the Data Length, lists a.txt and not ab.txt, and uses a record that starts before the length although it ends past it. libarchive walks whole blocks, so it would also list AB.TXT. (moved from ISO9660-INV-DIR-006)"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-DIR-006: reads-as-valid", "reason": "the record says that Linux does not notice this"}],
+ "content": {
+  "/AB.TXT": null
+ }
+}

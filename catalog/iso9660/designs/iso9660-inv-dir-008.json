@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-dir-008",
+ "purpose": "No directory record other than '.' and '..' gives as its Location of Extent the extent of the directory that holds it or of one of that directory's ancestors: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/D1", "$SRC/D1/D2", "$SRC/D1/D2/D3", "$SRC/D1/D2/D3/D4", "$SRC/D1/D2/D3/D4/D5", "$SRC/D1/D2/D3/D4/D5/D6", "$SRC/D1/D2/D3/D4/D5/D6/D7", "$SRC/D1/D2/D3/D4/D5/D6/D7/D8", "$SRC/D1/D2/D3/D4/D5/D6/D7/D8/D9"], "case": ["ISO9660-INV-DIR-008"]},
+  {"argv": ["$CONTENT", "write", "$SRC/D1/D2/D3/D4/D5/D6/D7/D8/D9/F.TXT", "--seed", "$SEED", "--identity", "/D1/D2/D3/D4/D5/D6/D7/D8/D9/F.TXT", "--size", "8"], "case": ["ISO9660-INV-DIR-008"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-DIR-008"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /D1/D2 in the plain tree", "2", "8", "copy: the 8 bytes at offset 2 of the directory record of path /D1 in the plain tree"], "where": "host", "case": ["ISO9660-INV-DIR-008"]}
+ ],
+ "shows": {
+  "ISO9660-INV-DIR-008": "Recurses without end: a hang or stack overflow. The right answer is an error for the looping entry; the rest of the disc still reads. Linux: error-on-access; the name is listed, the lookup of it fails with ELOOP, because the record leads to the inode of an ancestor. libarchive stops with 'Directory structure contains loop'."
+ },
+ "tool_limit": 15,
+ "content": {
+  "/D1/D2/D3/D4/D5/D6/D7/D8/D9/F.TXT": null
+ }
+}

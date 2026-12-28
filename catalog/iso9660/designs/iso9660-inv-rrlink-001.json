@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-inv-rrlink-001",
+ "purpose": "An SL component record lies wholly in the component area of its SL entry: its LEN_CP plus 2 is at most the bytes left in the entry: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/dir1", "$SRC/dir1/dir2"], "case": ["ISO9660-INV-RRLINK-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/dir1/dir2/file.txt", "--seed", "$SEED", "--identity", "/dir1/dir2/file.txt", "--size", "8"], "case": ["ISO9660-INV-RRLINK-001"]},
+  {"argv": ["ln", "-s", "dir1/dir2/file.txt", "$SRC/link"], "case": ["ISO9660-INV-RRLINK-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRLINK-001"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "SL component 3 of SL occurrence 1 of path /link in the rock-ridge tree", "1", "1", "20"], "where": "host", "case": ["ISO9660-INV-RRLINK-001"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRLINK-001": "Returns a cut or garbage target instead of an error. The right answer is an error for this link (an overread); the rest of the disc still reads. Linux: error-on-access; readlink fails with EIO, the name is still listed. If mkisofs route splits the SL, component 3 of occurrence 1 does not exist: the edit is on the xorriso route."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-inv-rrreloc-004",
+ "purpose": "The little-endian and big-endian halves of the location in a CL entry record the same number: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-rr_reloc_dir", "rr_moved", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/d1", "$SRC/d1/d2", "$SRC/d1/d2/d3", "$SRC/d1/d2/d3/d4", "$SRC/d1/d2/d3/d4/d5", "$SRC/d1/d2/d3/d4/d5/d6", "$SRC/d1/d2/d3/d4/d5/d6/d7", "$SRC/d1/d2/d3/d4/d5/d6/d7/d8"], "case": ["ISO9660-INV-RRRELOC-004"]},
+  {"argv": ["$CONTENT", "write", "$SRC/d1/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--seed", "$SEED", "--identity", "/d1/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--size", "8"], "case": ["ISO9660-INV-RRRELOC-004"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRRELOC-004"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry CL (occurrence 1) of path /d1/d2/d3/d4/d5/d6/d7/d8 in the rock-ridge tree", "8", "4", "copy: the 4 bytes at offset 6 of the directory record of path /D1 in the plain tree"], "where": "host", "case": ["ISO9660-INV-RRRELOC-004"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRRELOC-004": "A big-endian reader shows another directory than Linux. ECMA-119 8.3.4 records one number twice. A lenient reader reports and takes the little-endian half, which names the directory with the RE record and the PL: d8 with FILE.TXT. A reader of the big-endian half shows d1 under d8, a loop. Linux differs: not-detected (isonum_733 reads the little-endian half)."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-RRRELOC-004: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/RR_MOVED/", "reason": "a relocated directory where it lies, which no listing shows"}]
+}

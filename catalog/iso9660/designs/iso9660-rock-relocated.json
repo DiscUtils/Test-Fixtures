@@ -1,0 +1,24 @@
+{
+ "slug": "iso9660-rock-relocated",
+ "purpose": "relocated directories in a folder of the user's that was empty and stays listed",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-R", "-rr_reloc_dir", "rr_moved", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/rr_moved"], "case": ["ISO9660-RRRELOC-002"]},
+  {"argv": ["mkdir", "$SRC/RRRELOC002"], "case": ["ISO9660-RRRELOC-002"]},
+  {"argv": ["mkdir", "$SRC/RRRELOC002/d2", "$SRC/RRRELOC002/d2/d3", "$SRC/RRRELOC002/d2/d3/d4", "$SRC/RRRELOC002/d2/d3/d4/d5", "$SRC/RRRELOC002/d2/d3/d4/d5/d6", "$SRC/RRRELOC002/d2/d3/d4/d5/d6/d7", "$SRC/RRRELOC002/d2/d3/d4/d5/d6/d7/d8"], "case": ["ISO9660-RRRELOC-002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/RRRELOC002/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--seed", "$SEED", "--identity", "/RRRELOC002/d2/d3/d4/d5/d6/d7/d8/FILE.TXT", "--size", "700"], "case": ["ISO9660-RRRELOC-002"]},
+  {"argv": ["chmod", "0750", "$SRC/RRRELOC002/d2/d3/d4/d5/d6/d7/d8"], "case": ["ISO9660-RRRELOC-002"]},
+  {"argv": ["chown", "1000:100", "$SRC/RRRELOC002/d2/d3/d4/d5/d6/d7/d8"], "case": ["ISO9660-RRRELOC-002"]},
+  {"argv": ["mkdir", "$SRC/RRRELOC003", "$SRC/RRRELOC003/e2", "$SRC/RRRELOC003/e2/e3", "$SRC/RRRELOC003/e2/e3/e4", "$SRC/RRRELOC003/e2/e3/e4/e5", "$SRC/RRRELOC003/e2/e3/e4/e5/e6", "$SRC/RRRELOC003/e2/e3/e4/e5/e6/e7", "$SRC/RRRELOC003/e2/e3/e4/e5/e6/e7/e8"], "case": ["ISO9660-RRRELOC-003"]},
+  {"argv": ["$CONTENT", "write", "$SRC/RRRELOC003/e2/e3/e4/e5/e6/e7/e8/FILE.TXT", "--seed", "$SEED", "--identity", "/RRRELOC003/e2/e3/e4/e5/e6/e7/e8/FILE.TXT", "--size", "700"], "case": ["ISO9660-RRRELOC-003"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-RRRELOC-002"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry PX of path /RRRELOC002/d2/d3/d4/d5/d6/d7/d8", "4", "8", "both32 0x8180", "+", "put", "system use entry PX of path /RRRELOC002/d2/d3/d4/d5/d6/d7/d8", "20", "8", "both32 1234", "+", "put", "recording date and time of path /RRRELOC002/d2/d3/d4/d5/d6/d7/d8", "0", "7", "46010100000000", "+", "put", "system use entry PX of path /rr_moved/d8", "4", "8", "both32 0x41C0", "+", "put", "system use entry PX of path /rr_moved/d8", "20", "8", "both32 4321"], "where": "host", "case": ["ISO9660-RRRELOC-002"]}
+ ],
+ "shows": {
+  "ISO9660-RRRELOC-002": "Shows the placeholder's attributes, a file, instead of the directory. Linux overwrites mode, links, uid, gid, size and times when it processes CL, then goes on parsing: a PX or TF entry after CL in the placeholder would win over the target (linux:fs/isofs/rock.c:522-555); the edits of the placeholder change only entries before CL. libisofs reads the attributes from the '.' record (libisofs:libisofs/fs_image.c:2112). The writers give the placeholder and the RE record the directory's own PX, so no writer makes a differing one. The TF of the placeholder is not edited. RRIP 4.1.5.1: everything in the placeholder but its identifier, NM and the new location is ignored, and all attributes are in th",
+  "ISO9660-RRRELOC-003": "Lists the directory twice, under rr_moved and at its original path. Linux skips any record with RE in readdir and lookup (linux:fs/isofs/rock.c:294); NetBSD and libisofs also list rr_moved empty. libarchive hides rr_moved when it holds only RE entries. mkisofs, and xorriso when it creates the directory itself, put RE on rr_moved too, so Linux does not list it at all. .rr_moved: -hide-rr-moved of each writer, or the -rr_reloc_dir value."
+ }
+}

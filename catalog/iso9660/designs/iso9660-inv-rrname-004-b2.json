@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-rrname-004-b2",
+ "purpose": "On an ordinary record, the name given by the NM entries that have neither the CURRENT nor the PARENT flag, where there is such an entry, is not empty, is neither '.' nor '..', and contains no '/': broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/Long Mixed-Case Name.txt", "--seed", "$SEED", "--identity", "/Long Mixed-Case Name.txt", "--size", "8"], "case": ["ISO9660-INV-RRNAME-004"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRNAME-004"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry NM (occurrence 1) of path /Long Mixed-Case Name.txt in the rock-ridge tree", "2", "1", "05", "+", "put", "system use entry NM (occurrence 1) of path /Long Mixed-Case Name.txt in the rock-ridge tree", "5", "4", "58581801"], "where": "host", "case": ["ISO9660-INV-RRNAME-004"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRNAME-004": "Element 0, uses the name as a path on extraction, so that 'Long Mixed/Case Name.txt' lands in, or fails on, a subdirectory 'Long Mixed' inside the directory; element 1, uses '..' as a path, which resolves to the parent directory itself, and the file cannot be created over it; element 2, lists a file with an empty name. RRIP 4.1.4 and 3.4.1: the name is a POSIX filename, and '.' and '..' are given by the CURRENT and PARENT flags. Lenient: elements 0 and 1 list the name as recorded ('Long Mixed/Case Name.txt', '..') with the file's data and never follow it as a path; element 2 lists the ISO identifier 'LONG_MIX.TXT', as without NM. Linux: element 0 error-on-access, the readdir name check ends "
+ },
+ "accepted": [{"text": "/LONG_MIX.TXT", "reason": "the driver gives a record without a name of its own under the whole identifier"}, {"text": "reader word of", "reason": "Linux takes the identifier and says nothing"}],
+ "content": {
+  "/LONG_MIX.TXT": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/Long Mixed-Case Name.txt"}],
+  "/Long Mixed-Case Name.txt": null
+ }
+}

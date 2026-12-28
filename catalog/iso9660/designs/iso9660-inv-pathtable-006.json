@@ -1,0 +1,18 @@
+{
+ "slug": "iso9660-inv-pathtable-006",
+ "purpose": "Path table records are ordered by directory level, then by parent directory number, then by directory identifier. Excepted: the records of relocated directories, which xorriso puts in the order of its relocation directory's records (ISO9660-INV-DIR-011): broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["mkdir", "$SRC/AAA"], "case": ["ISO9660-INV-PATHTABLE-006"]},
+  {"argv": ["mkdir", "$SRC/BBB"], "case": ["ISO9660-INV-PATHTABLE-006"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-PATHTABLE-006"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "tables", "1,3,2"], "where": "host", "case": ["ISO9660-INV-PATHTABLE-006"]}
+ ],
+ "shows": {
+  "ISO9660-INV-PATHTABLE-006": "A reader that searches the table by the order does not find a directory that is there. ecma-119 7.9.2. A lenient reader reads the records in the recorded order and finds every directory; only a search relying on the order misses one. Only the identifier order is broken here; a level or parent order break moves parent numbers with it. Linux differs: not-detected, it reads no path table and lists through the directory records (names with A to Z lowered). The exception: ISO9660-RRRELOC-004 and ISO9660-RRRELOC-006; the path table follows the directory records, whose order libisofs breaks for relocated directories."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-PATHTABLE-006: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

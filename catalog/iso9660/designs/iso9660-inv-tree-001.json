@@ -1,0 +1,25 @@
+{
+ "slug": "iso9660-inv-tree-001",
+ "purpose": "The directory hierarchy of a Joliet supplementary descriptor shares no directory with the primary hierarchy: its root directory record does not name the primary root directory: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["mkisofs", "-quiet", "-J", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/lower_case_long_name.txt", "--seed", "$SEED", "--identity", "/lower_case_long_name.txt", "--size", "8"], "case": ["ISO9660-INV-TREE-001"]},
+  {"argv": ["mkdir", "$SRC/sub"], "case": ["ISO9660-INV-TREE-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/sub/inner.txt", "--seed", "$SEED", "--identity", "/sub/inner.txt", "--size", "8"], "case": ["ISO9660-INV-TREE-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-TREE-001"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "root directory record of the first supplementary descriptor", "0", "34", "copy: the 34 bytes at offset 156 of the primary descriptor of the base"], "where": "host", "case": ["ISO9660-INV-TREE-001"]}
+ ],
+ "shows": {
+  "ISO9660-INV-TREE-001": "Takes the root from the Joliet descriptor and decodes the shared d-character identifiers as UCS-2BE. On this image it lists the units U+4C4F U+5745 U+525F U+4341 U+2E54 U+5854 U+3B31 as the name of the file and U+5355 as the name of the directory (the odd last byte dropped), holding U+494E U+4E45 U+522E U+5458 U+543B; contents read normally. The rule is ecma-119 7.8.3 (a directory is not part of more than one hierarchy); C.4.1 has the fields of a Joliet hierarchy read as UCS-2, which the shared identifiers are not. Right answer: a strict reader reports the Joliet hierarchy as faulty when its root is read; a lenient one notices that the root is the primary root and lists the primary (plain) t"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-TREE-001: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/单", "reason": "Linux takes the primary tree for a Joliet one and leaves out the last byte of an odd identifier"}, {"text": "/?535542", "reason": "the same name with its last byte"}, {"text": "/䱏坅剟䍁⹔塔㬱", "reason": "Linux takes the primary tree for a Joliet one"}, {"text": "/LOWER_CA.TXT", "reason": "Linux takes the primary tree for a Joliet one"}, {"text": "/SUB", "reason": "Linux takes the primary tree for a Joliet one"}],
+ "content": {
+  "/?535542/?494e4e45522e5458543b31": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/lower_case_long_name.txt"}],
+  "/lower_case_long_name.txt": null,
+  "/sub/inner.txt": null,
+  "/䱏坅剟䍁⹔塔㬱": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/lower_case_long_name.txt"}]
+ }
+}

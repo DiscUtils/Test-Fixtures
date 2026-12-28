@@ -1,0 +1,17 @@
+{
+ "slug": "iso9660-inv-dir-015",
+ "purpose": "Every logical sector within a directory's Data Length holds at least one directory record: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$OPS", "numbered", "$SRC", "00", "59", "F{n}.DAT"], "case": ["ISO9660-INV-DIR-015"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-DIR-015"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system area", "2048", "2048", "copy: the 2048 bytes at offset 0 of the extent of path / in the plain tree", "+", "put", "system area", "6144", "2048", "copy: the 2048 bytes at offset 2048 of the extent of path / in the plain tree", "+", "put", "system area", "2050", "8", "both32 1", "+", "put", "system area", "2058", "8", "both32 6144", "+", "put", "system area", "2084", "8", "both32 1", "+", "put", "system area", "2092", "8", "both32 6144", "+", "put", "root directory record of the primary descriptor", "2", "8", "both32 1", "+", "put", "root directory record of the primary descriptor", "10", "8", "both32 6144", "+", "put", "path table record 1 of the path table (little-endian) of the primary descriptor", "2", "4", "le32 1", "+", "put", "path table record 1 of the path table (big-endian) of the primary descriptor", "2", "4", "be32 1"], "where": "host", "case": ["ISO9660-INV-DIR-015"]}
+ ],
+ "shows": {
+  "ISO9660-INV-DIR-015": "Takes a zero at the start of a sector as the end of the directory and loses later entries (F47 to F59 here), or does not advance and hangs. A lenient reader steps over the empty sector and lists all 60 files. ECMA-119 7.8.1.4 counts only records and the unused bytes after the last record of a sector, so a sector without records cannot be part of the length. ECMA-119 7.3 also wants file sections in the data area; the system area is the only free space a field edit can name, so the edit breaks that sentence too. Linux: not-detected; wholly zero blocks are stepped over."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-DIR-015: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

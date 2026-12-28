@@ -1,0 +1,19 @@
+{
+ "slug": "iso9660-inv-rrattr-005",
+ "purpose": "The two byte-order halves of each PX number are equal: broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/a.txt", "--seed", "$SEED", "--identity", "/a.txt", "--size", "8"], "case": ["ISO9660-INV-RRATTR-005"]},
+  {"argv": ["chmod", "0640", "$SRC/a.txt"], "case": ["ISO9660-INV-RRATTR-005"]},
+  {"argv": ["chown", "1000:100", "$SRC/a.txt"], "case": ["ISO9660-INV-RRATTR-005"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-RRATTR-005"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "system use entry PX (occurrence 1) of path /a.txt in the rock-ridge tree", "20", "8", "e8030000000007d0"], "where": "host", "case": ["ISO9660-INV-RRATTR-005"]}
+ ],
+ "shows": {
+  "ISO9660-INV-RRATTR-005": "A reader of the big-endian half shows another owner than others, with no report. A lenient reader shows one of the two recorded values; the documents do not say which. Linux: not-detected; it reads the little-endian half (uid 1000), as libisofs does."
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-RRATTR-005: reads-as-valid", "reason": "the record says that Linux does not notice this"}]
+}

@@ -1,0 +1,21 @@
+{
+ "slug": "iso9660-inv-name-001",
+ "purpose": "No file or directory identifier of the primary tree, or of an 8-bit enhanced tree, contains the byte 2F ('/'): broken",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-iso-level", "1", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/name.ext", "--seed", "$SEED", "--identity", "/name.ext", "--size", "8"], "case": ["ISO9660-INV-NAME-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-INV-NAME-001"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record identifier of path /NAME.EXT in the plain tree", "0", "3", "2e2e2f"], "where": "host", "case": ["ISO9660-INV-NAME-001"]}
+ ],
+ "shows": {
+  "ISO9660-INV-NAME-001": "Takes '/' as a path separator and writes the file outside the output folder (../E.EXT). A strict reader reports the fault for this entry; a lenient one lists one entry with the recorded name ../E.EXT and the file's content, and never treats it as a path. Linux differs: not-detected, under map=normal it turns '/' into '.' and shows ...e.ext. Other characters outside d- and d1-characters are recorded by relaxed writers (ISO9660-NAME-009, ISO9660-NAME-010, ISO9660-NAME-013), so the rule names only '/', which no host file name holds; a zero byte is ISO9660-INV-NAME-002. Joliet identifiers are UCS-2, where a byte 2F can be half of a valid code unit (U+012F is 01 2F); '/' as a Joliet code point is"
+ },
+ "accepted": [{"text": "reader word of ISO9660-INV-NAME-001: reads-as-valid", "reason": "the record says that Linux does not notice this"}, {"text": "/", "reason": "Linux fails the whole listing for a name with a slash"}],
+ "content": {
+  "/../E.EXT": [{"offset": 0, "length": 8, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/name.ext"}],
+  "/name.ext": null
+ }
+}
