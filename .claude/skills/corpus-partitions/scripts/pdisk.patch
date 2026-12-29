@@ -1,0 +1,53 @@
+--- a/errors.c
++++ b/errors.c
+@@ -35,6 +35,7 @@
+ #endif
+ // for strrchr
+ #include <string.h>
++#include <stdlib.h>
+ 
+ // for va_start(), etc.
+ #include <stdarg.h>
+@@ -143,8 +144,8 @@
+     va_end(ap);
+ 
+ #if defined(__linux__) || defined(NeXT) || defined(__unix__)
+-    if (value > 0 && value < sys_nerr) {
+-	fprintf(stderr, "  (%s)\n", sys_errlist[value]);
++    if (value > 0) {
++	fprintf(stderr, "  (%s)\n", strerror(value));
+     } else {
+ 	fprintf(stderr, "\n");
+     }
+@@ -172,8 +173,8 @@
+     va_end(ap);
+ 
+ #if defined(__linux__) || defined(NeXT) || defined(__unix__)
+-    if (value > 0 && value < sys_nerr) {
+-	fprintf(stderr, "  (%s)\n", sys_errlist[value]);
++    if (value > 0) {
++	fprintf(stderr, "  (%s)\n", strerror(value));
+     } else {
+ 	fprintf(stderr, "\n");
+     }
+--- a/makefile
++++ b/makefile
+@@ -84,6 +84,7 @@
+ COMMON_OBJECTS = \
+ 	partition_map.o \
+ 	bitfield.o \
++	cmdline.o \
+ 	convert.o \
+ 	deblock_media.o \
+ 	file_media.o \
+--- a/file_media.c
++++ b/file_media.c
+@@ -59,7 +59,7 @@
+  */
+ #ifdef __linux__
+ #define LOFF_MAX 9223372036854775807LL
+-extern __loff_t llseek __P ((int __fd, __loff_t __offset, int __whence));
++#define llseek lseek
+ #else
+ #ifdef __unix__
+ #define loff_t off_t
