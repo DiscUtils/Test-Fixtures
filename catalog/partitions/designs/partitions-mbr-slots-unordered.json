@@ -1,0 +1,57 @@
+{
+ "slug": "partitions-mbr-slots-unordered",
+ "purpose": "entries whose slot order differs from disk order (slot 1 holds the partition with the higher start)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/1": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=40960, size=8192, type=7\nstart=2048, size=16384, type=83\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-MBR-032"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-MBR-032": "Sorts the entries by start before numbering: on this image it returns number 1 = LBA 2048, 16384 sectors, type 0x83, and number 2 = LBA 40960, 8192 sectors, type 0x07, each swapped. MBR entries 1 and 2: 00 8c 0b 02 07 0f 0c 03 00 a0 00 00 00 20 00 00; 00 20 21 00 83 25 24 01 00 08 00 00 00 40 00 00. sfdisk gives each script line the first unused slot, so the line order is the slot order (traces/sfdisk.md:38)."
+ }
+}

@@ -1,0 +1,65 @@
+{
+ "slug": "partitions-mbr-end-above-2t",
+ "purpose": "a partition whose start and size are each below 2^32 sectors but whose start plus size exceeds 2^32 (it ends above 2^32, disk over 2 TiB)",
+ "configuration": {
+  "size": "2200096997376",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 2199014866944,
+   "length": 16777216,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=4294950912, size=8192, type=7\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,2199014862848:69632,2199031578624:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "0+474=00800000"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-MBR-039"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-MBR-039": "Adds start and size in 32 bits: the sum of partition 2 is 4294983680, which wraps to 16384, so the end lies before the start and the partition is cut, rejected, dropped or returned with a wrong length. linux-partitions, libfdisk and libblkid use 64 bits. freebsd computes the end in 32 bits and rejects it; edk2's 32-bit validity sum wraps and passes (traces/other-readers-2.md:105-120)."
+ }
+}

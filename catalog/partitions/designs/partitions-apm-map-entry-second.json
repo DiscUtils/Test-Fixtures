@@ -1,0 +1,72 @@
+{
+ "slug": "partitions-apm-map-entry-second",
+ "purpose": "the map's own entry (type Apple_partition_map) is not entry 1; a data partition's entry comes first (entries in any order, pdisk can reorder them)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "apm",
+ "listing": {
+  "/1": {
+   "start": 32768,
+   "length": 8388608,
+   "type": "Apple_HFS",
+   "partitions:name": "data1",
+   "partitions:flags": "0x4000037f"
+  },
+  "/2": {
+   "start": 512,
+   "length": 32256,
+   "type": "Apple_partition_map",
+   "partitions:name": "Apple",
+   "partitions:flags": "0x33",
+   "content": null
+  },
+  "/3": {
+   "start": 8421376,
+   "length": 4194304,
+   "type": "Apple_UNIX_SVR2",
+   "partitions:name": "data2",
+   "partitions:flags": "0x33"
+  },
+  "/4": {
+   "start": 12615680,
+   "length": 54493184,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x31"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "i\n\n\n\nC\n64\n16384\ndata1\nApple_HFS\nC\n16448\n8192\ndata2\nApple_UNIX_SVR2\nc\nr\n2\n1\nw\ny\nq\n",
+    "--",
+    "pdisk",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-APM-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "32768:65536,8355840:131072,12550144:131072,67043328:65536"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-APM-003": "Takes entry 1 to be the map: skips a data partition, refuses the disk or returns no partitions. On this image entry 1 is data1 (Apple_HFS, block count 16384): skipping it loses the 8 MiB partition, requiring type Apple_partition_map there (FreeBSD does, traces/other-readers.md) finds no map, and taking its block count as the map's size gives 16384."
+ }
+}

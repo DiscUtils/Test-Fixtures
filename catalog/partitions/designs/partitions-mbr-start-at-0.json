@@ -1,0 +1,68 @@
+{
+ "slug": "partitions-mbr-start-at-0",
+ "purpose": "a primary partition starting at LBA 0 (covers the MBR itself, as isohybrid ISO images have it), beside an ordinary one",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/1": {
+   "start": 0,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0",
+   "content": null
+  },
+  "/2": {
+   "start": 10485760,
+   "length": 4194304,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=8192, type=7\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "512:65024,8323072:69632,10481664:69632,14614528:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "0+447=000100",
+    "0+451=050401",
+    "0+454=00000000"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-MBR-037"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-MBR-037": "Takes start 0 as an unused or invalid entry: partition 1 is missing and only partition 2 is listed. Neither ms-disks nor uefi-spec 5.2.1 says anything about start 0 (uefi forbids overlap of partitions with each other, not with the MBR). Listed by linux-partitions, libfdisk, libblkid, gptfdisk, grub and edk2; skipped by freebsd and Apple, and by parted after a question (traces/other-readers-2.md:105-120)."
+ }
+}

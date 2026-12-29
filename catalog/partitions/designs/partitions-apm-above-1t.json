@@ -1,0 +1,100 @@
+{
+ "slug": "partitions-apm-above-1t",
+ "purpose": "a partition whose start or length in bytes exceeds 32 bits (block number times block size beyond 4 GiB, or block numbers with the top bit set)",
+ "configuration": {
+  "size": "1181116006400",
+  "exact_size": true
+ },
+ "table": "apm",
+ "listing": {
+  "/1": {
+   "start": 512,
+   "length": 32256,
+   "type": "Apple_partition_map",
+   "partitions:name": "Apple",
+   "partitions:flags": "0x0",
+   "content": null
+  },
+  "/2": {
+   "start": 32768,
+   "length": 8388608,
+   "type": "Apple_HFS",
+   "partitions:name": "data1",
+   "partitions:flags": "0x7f"
+  },
+  "/3": {
+   "start": 1099511660544,
+   "length": 4295000064,
+   "type": "Apple_UNIX_SVR2",
+   "partitions:name": "data2",
+   "partitions:flags": "0x33"
+  },
+  "/4": {
+   "start": 8421376,
+   "length": 1099503239168,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x0"
+  },
+  "/5": {
+   "start": 1103806660608,
+   "length": 77309345792,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "parted",
+    "-s",
+    "$IMG",
+    "mklabel",
+    "mac"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-APM-010"
+   ]
+  },
+  {
+   "argv": [
+    "parted",
+    "-s",
+    "$IMG",
+    "mkpart",
+    "data1",
+    "hfs+",
+    "64s",
+    "16447s",
+    "mkpart",
+    "data2",
+    "ext2",
+    "2147483712s",
+    "2155872383s"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-APM-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "32768:65536,8355840:131072,1099511595008:131072,1103806595072:131072,1181115940864:65536"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-APM-010": "Computes in 32 bits or signed: on this image data2's byte start 1099511660544 truncates to 32768 (data1's first byte, so it returns 0x11 bytes) and its length 4295000064 to 32768 bytes (64 sectors); a signed block number makes start 2147483712 negative."
+ }
+}

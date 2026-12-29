@@ -1,0 +1,72 @@
+{
+ "slug": "partitions-apm-unordered",
+ "purpose": "entries listed in an order different from the order of the partitions on disk",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "apm",
+ "listing": {
+  "/1": {
+   "start": 512,
+   "length": 32256,
+   "type": "Apple_partition_map",
+   "partitions:name": "Apple",
+   "partitions:flags": "0x33",
+   "content": null
+  },
+  "/2": {
+   "start": 8421376,
+   "length": 4194304,
+   "type": "Apple_UNIX_SVR2",
+   "partitions:name": "data2",
+   "partitions:flags": "0x33"
+  },
+  "/3": {
+   "start": 32768,
+   "length": 8388608,
+   "type": "Apple_HFS",
+   "partitions:name": "data1",
+   "partitions:flags": "0x4000037f"
+  },
+  "/4": {
+   "start": 12615680,
+   "length": 54493184,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x31"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "i\n\n\n\nC\n64\n16384\ndata1\nApple_HFS\nC\n16448\n8192\ndata2\nApple_UNIX_SVR2\nc\nr\n3\n2\nw\ny\nq\n",
+    "--",
+    "pdisk",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-APM-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "32768:65536,8355840:131072,12550144:131072,67043328:65536"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-APM-004": "Numbers partitions by start block instead of place in the map: numbers, names and bytes swapped between partitions. On this image it gives number 2 to data1 (start 64, 8 MiB, 0x11); number 2 is data2 (4 MiB, 0x22). Linux numbers by place. Linux reads the map only with CONFIG_MAC_PARTITION."
+ }
+}

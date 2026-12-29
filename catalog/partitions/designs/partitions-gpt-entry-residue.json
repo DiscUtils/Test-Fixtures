@@ -1,0 +1,72 @@
+{
+ "slug": "partitions-gpt-entry-residue",
+ "purpose": "an entry whose type GUID is all zero while StartingLBA, EndingLBA, unique GUID and name still hold old values (a deleted entry with residue)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "root",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/3": {
+   "start": 31457280,
+   "length": 2097152,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "third",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555553",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\"\nstart=61440, size=4096, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555553, name=\"third\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632,31453184:69632,33488896:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "2+128=00x16",
+    "131039+128=00x16",
+    "--crc",
+    "both"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-GPT-023"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-GPT-023": "Decides \"used\" by a non-zero LBA or by the whole entry being zero and lists partition 2 (40960, 8192 sectors, 0x22), which does not exist. A zero PartitionTypeGUID marks the entry unused (uefi-spec:uefi-2.11.txt:12769-12771, Table 5.7 'Unused Entry'). The sentence 'If all the fields ... are zero, the entry is not in use' (uefi-spec:uefi-2.11.txt:12585) does not make a residue entry used."
+ }
+}

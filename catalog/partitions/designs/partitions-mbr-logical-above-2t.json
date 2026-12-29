@@ -1,0 +1,79 @@
+{
+ "slug": "partitions-mbr-logical-above-2t",
+ "purpose": "a logical partition past 2 TiB: its start (extended start plus link plus relative start) exceeds 2^32 sectors, with the extended partition starting below 2^32 (its start field is 32 bits wide)",
+ "configuration": {
+  "size": "2201170739200",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/5": {
+   "start": 2198990749696,
+   "length": 2097152,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/6": {
+   "start": 2199561175040,
+   "length": 4194304,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=4294901760, size=32768, type=5\nstart=4294903808, size=4096, type=83\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,537915392:69632,542048256:69632,2198990745600:69632,2198992781312:69632,2199561170944:69632,2199565303808:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "0+474=00004000",
+    "4294901760+462=00feffff05feffff0000110000280000",
+    "4296015872+446=00feffff07feffff000800000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000055aa"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-MBR-012"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-MBR-012": "Adds the relative fields in 32 bits: partition 6 wraps to LBA 1050624 and returns other bytes, or EBR 2 wraps to LBA 1048576 and partition 6 is missing. linux and grub add in 64 bits; libblkid truncates the start to 32 bits and Apple wraps (traces/other-readers.md, long chain)."
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/6\", \"fact\": \"type\", \"view\": null",
+   "reason": "libblkid lists no such partition here, and the kernel says no type: readers.tsv has the programs that show it"
+  }
+ ]
+}

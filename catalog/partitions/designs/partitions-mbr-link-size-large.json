@@ -1,0 +1,71 @@
+{
+ "slug": "partitions-mbr-link-size-large",
+ "purpose": "link entry whose size does not cover exactly the next EBR and its data (too small or larger than the rest of the extended partition)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/5": {
+   "start": 18874368,
+   "length": 5242880,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/6": {
+   "start": 33554432,
+   "length": 10485760,
+   "type": "0x82",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=32768, size=94208, type=5\nstart=36864, size=10240, type=83\nstart=65536, size=20480, type=82\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "18870272:69632,24051712:69632,33550336:69632,43974656:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "32768+474=00001000"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-MBR-024"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-MBR-024": "Validates or clips the next logical by the link's size: partition 6 cut short or missing. linux, parted and grub take start and length from the data entry. libblkid stops at a link that runs past the extended partition (the field-edit route), so it loses partition 6 there; it is not affected by the too-small size. Reorder behaviour is from traces/sfdisk.md:78-83; the resulting layout is computed, not run."
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/6\", \"fact\": \"type\", \"view\": null",
+   "reason": "libblkid lists no such partition here, and the kernel says no type: readers.tsv has the programs that show it"
+  }
+ ]
+}

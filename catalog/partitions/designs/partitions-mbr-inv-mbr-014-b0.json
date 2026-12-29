@@ -1,0 +1,52 @@
+{
+ "slug": "partitions-mbr-inv-mbr-014-b0",
+ "purpose": "Break of PARTITIONS-INV-MBR-014 (The sector at LBA 0 of an MBR disk ends in the signature bytes 55 AA at bytes 510 and 511)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {},
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=8192, type=7\nstart=32768, size=94208, type=5\nstart=34816, size=10240, type=83\nstart=49152, size=12288, type=b\nstart=65536, size=20480, type=82\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,10481664:69632,14614528:69632,17821696:69632,23003136:69632,25161728:69632,31391744:69632,33550336:69632,43974656:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "0+510=5500"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-INV-MBR-014"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-INV-MBR-014": "Returns 1: LBA 2048, 16384; 2: LBA 20480, 8192; 5: LBA 34816, 10240; 6: LBA 49152, 12288; 7: LBA 65536, 20480 from a sector that holds no table."
+ }
+}

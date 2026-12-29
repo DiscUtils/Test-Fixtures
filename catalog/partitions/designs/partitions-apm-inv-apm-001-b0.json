@@ -1,0 +1,94 @@
+{
+ "slug": "partitions-apm-inv-apm-001-b0",
+ "purpose": "Break of PARTITIONS-INV-APM-001 (Every map entry numbered 1 to pmMapBlkCnt of the first entry begins with the signature 'PM' (0x504D))",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "apm",
+ "listing": {
+  "/1": {
+   "start": 512,
+   "length": 32256,
+   "type": "Apple_partition_map",
+   "partitions:name": "Apple",
+   "partitions:flags": "0x33",
+   "content": null
+  },
+  "/2": {
+   "start": 32768,
+   "type": "Apple_HFS",
+   "partitions:name": "data1",
+   "partitions:flags": "0x4000037f",
+   "content": null
+  },
+  "/3": {
+   "start": 8421376,
+   "length": 4194304,
+   "type": "Apple_UNIX_SVR2",
+   "partitions:name": "data2",
+   "partitions:flags": "0x33"
+  },
+  "/4": {
+   "start": 12615680,
+   "length": 54493184,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x31"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "i\n\n\n\nC\n64\n16384\ndata1\nApple_HFS\nC\n16448\n8192\ndata2\nApple_UNIX_SVR2\nc\nw\ny\nq\n",
+    "--",
+    "pdisk",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "32768:65536,8355840:131072,12550144:131072,67043328:65536"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "2+0=0000"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-INV-APM-001"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-INV-APM-001": "A reader that stops at the bad entry returns only 1: LBA 1, 63 as if complete; one that skips it and renumbers returns data2 (LBA 16448, 8192) as number 2 and the free entry as 3; one that keeps the numbers but drops entry 2 hides the damage."
+ },
+ "accepted": [
+  {
+   "text": "\"fact\": ",
+   "reason": "Linux ends the map at the first entry without a signature and says nothing. The answer stays the other entries, and the bad one as written"
+  },
+  {
+   "text": "content of /",
+   "reason": "Linux ends the map at the first entry without a signature and says nothing. The answer stays the other entries, and the bad one as written"
+  },
+  {
+   "text": "reader word of PARTITIONS-INV-APM-001: reads-as-valid",
+   "reason": "Linux ends the map at the first entry without a signature and says nothing. The answer stays the other entries, and the bad one as written"
+  }
+ ]
+}

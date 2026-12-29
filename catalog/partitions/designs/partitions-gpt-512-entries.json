@@ -1,0 +1,75 @@
+{
+ "slug": "partitions-gpt-512-entries",
+ "purpose": "more than 256 entries (e.g. NumberOfPartitionEntries 512; sgdisk -S, sfdisk table-length) with a used entry in a slot above 256 (e.g. 300), lower slots partly unused",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "low",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/300": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "high",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\ntable-length: 512\np1 : start=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"low\"\np300 : start=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"high\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-GPT-027"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-GPT-027": "Reads a fixed 128 entries (16384 bytes), or holds a table of 256 slots as Linux does or a one-byte partition number: returns only partition 1, or numbers partition 300 wrongly. Entry 300 lies at byte 1024 + 299 * 128 = 39296. linux reads at most DISK_MAX_PARTS - 1 = 255 slots (efi.c:727, core.c:96), so 300 is left out; libfdisk, parted and grub follow the count."
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/300\", \"fact\": \"partition\"",
+   "reason": "Linux makes no partition of a slot above 255 and says nothing. The answer stays every entry in use"
+  },
+  {
+   "text": "content of /300: the build made this file",
+   "reason": "Linux makes no partition of a slot above 255 and says nothing. The answer stays every entry in use"
+  },
+  {
+   "text": "reader word of PARTITIONS-GPT-027: reads-as-valid",
+   "reason": "Linux makes no partition of a slot above 255 and says nothing. The answer stays every entry in use"
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "slug": "partitions-mbr-inv-mbr-005-b0",
+ "purpose": "Break of PARTITIONS-INV-MBR-005 (The sector every link of an EBR chain names carries the signature 55 AA at bytes 510-511)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 10485760,
+   "length": 4194304,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  },
+  "/5": {
+   "start": 17825792,
+   "length": 5242880,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=8192, type=7\nstart=32768, size=94208, type=5\nstart=34816, size=10240, type=83\nstart=49152, size=12288, type=b\nstart=65536, size=20480, type=82\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,10481664:69632,14614528:69632,17821696:69632,23003136:69632,25161728:69632,31391744:69632,33550336:69632,43974656:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "47104+510=0000"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-INV-MBR-005"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-INV-MBR-005": "Parses the unsigned sector and returns 6: LBA 49152, 12288 and 7: LBA 65536, 20480 as if the chain were sound."
+ },
+ "accepted": [
+  {
+   "text": "reader word of PARTITIONS-INV-MBR-005: reads-as-valid, and the catalog expects error-on-access",
+   "reason": "the kernel ends the chain here without a word and lists what comes before; the record calls a list that lacks partitions error-on-access, the engine sees no error. The view has what is listed, and it is the lenient answer"
+  }
+ ]
+}

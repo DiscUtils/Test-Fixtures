@@ -1,0 +1,72 @@
+{
+ "slug": "partitions-gpt-header-512",
+ "purpose": "HeaderSize larger than 92 (e.g. 96 or the whole sector), the extra bytes zero, HeaderCRC32 covering HeaderSize bytes",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "root",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "data",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "1+12=00020000",
+    "131071+12=00020000",
+    "--crc",
+    "both"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-GPT-005"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-GPT-005": "Computes the header CRC over a fixed 92 bytes (or demands HeaderSize 92) and rejects sound headers: returns no partitions. Programs agree that 92 to the logical block size is valid and the CRC covers HeaderSize bytes; grub does not read the field. No traced writer writes HeaderSize other than 92."
+ }
+}

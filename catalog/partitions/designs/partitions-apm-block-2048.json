@@ -1,0 +1,79 @@
+{
+ "slug": "partitions-apm-block-2048",
+ "purpose": "a driver descriptor block size larger than 512 (2048 as on CD, 4096): map entries one per block from block 1, start and length counted in those blocks, also on a disk read in 512-byte sectors",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "apm",
+ "listing": {
+  "/1": {
+   "start": 2048,
+   "length": 129024,
+   "type": "Apple_partition_map",
+   "partitions:name": "Apple",
+   "partitions:flags": "0x33",
+   "content": null
+  },
+  "/2": {
+   "start": 131072,
+   "length": 917504,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x33"
+  },
+  "/3": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "Apple_HFS",
+   "partitions:name": "data1",
+   "partitions:flags": "0x4000037f"
+  },
+  "/4": {
+   "start": 9437184,
+   "length": 4194304,
+   "type": "Apple_UNIX_SVR2",
+   "partitions:name": "data2",
+   "partitions:flags": "0x33"
+  },
+  "/5": {
+   "start": 13631488,
+   "length": 53477376,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x31"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "i\n2048\n2048\n\nC\n512\n4096\ndata1\nApple_HFS\nC\n4608\n2048\ndata2\nApple_UNIX_SVR2\nc\nw\ny\nq\n",
+    "--",
+    "pdisk",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-APM-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "131072:65536,983040:131072,9371648:131072,13565952:131072,67043328:65536"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-APM-007": "Takes the device's sector size or a fixed 512 as the block size: looks for entry N at byte N*512 and finds none, or returns starts and lengths four (eight) times too small. On the default (parted) image bytes 512-4095 hold no map entry, and unscaled values give data1 as (2048, 2048) instead of (16384, 16384)."
+ }
+}

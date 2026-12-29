@@ -1,0 +1,76 @@
+{
+ "slug": "partitions-gpt-inv-gpt-006-b0",
+ "purpose": "Break of PARTITIONS-INV-GPT-006 (PartitionEntryArrayCRC32 of a GPT header matches the CRC-32 of its NumberOfPartitionEntries * SizeOfPartitionEntry bytes of entry array)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true,
+  "kernel_words": "gpt"
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "root",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "data",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x1000000000000001"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\", attrs=\"RequiredPartition GUID:60\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "2+160=00b0000000000000"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-INV-GPT-006"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-INV-GPT-006": "Does not check the array CRC and returns partition 2 at LBA 45056 with 4096 sectors, or checks it without falling back and returns no partitions."
+ },
+ "accepted": [
+  {
+   "text": "reader word of PARTITIONS-INV-GPT-006: warn-continue, and the catalog expects refuses",
+   "reason": "the record's word is that of a kernel without `gpt` on its command line; the image is observed with it, and the driver then warns and takes the backup"
+  }
+ ]
+}

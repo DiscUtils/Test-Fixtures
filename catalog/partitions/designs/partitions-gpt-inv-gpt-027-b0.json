@@ -1,0 +1,55 @@
+{
+ "slug": "partitions-gpt-inv-gpt-027-b0",
+ "purpose": "Break of PARTITIONS-INV-GPT-027 (The entry array of a GPT header, NumberOfPartitionEntries * SizeOfPartitionEntry bytes computed without truncation, ends before FirstUsableLBA (primary) or before the backup header (backup))",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {},
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\", attrs=\"RequiredPartition GUID:60\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "1+80=80000002",
+    "131071+80=80000002",
+    "--header-crc",
+    "both"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-INV-GPT-027"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-INV-GPT-027": "Multiplies count by size in 32 bits, gets 16384, finds the array CRC matching and returns 1: LBA 2048, 16384; 2: LBA 40960, 8192 as from a sound table (and may then loop over 33554560 entries in a 16384-byte buffer)."
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "slug": "partitions-gpt-slots-unordered",
+ "purpose": "entries whose table order is not their order on disk (entry 1 starts after entry 2, e.g. a partition created by sgdisk or sfdisk in an earlier hole)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "late",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "early",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=40960, size=8192, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"late\"\nstart=2048, size=16384, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"early\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-GPT-024"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-GPT-024": "Sorts by StartingLBA and numbers in that order (returns 1 = 2048/16384, 2 = 40960/8192), or takes a length up to the next start (38912 sectors for the partition at 2048 instead of 16384, and up to the usable or disk end for the one at 40960). linux sorts nothing and takes each length from the entry's own LBAs; traces/other-readers-2.md: all programs read keep table order."
+ }
+}

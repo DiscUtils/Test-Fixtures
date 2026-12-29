@@ -1,0 +1,53 @@
+{
+ "slug": "partitions-gpt-inv-gpt-019-b0",
+ "purpose": "Break of PARTITIONS-INV-GPT-019 (A disk whose MBR holds a 0xEE entry has a valid GPT header at LBA 1 or at the last LBA)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {},
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\", attrs=\"RequiredPartition GUID:60\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "131071+0=00x512",
+    "1+0=00x512"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-INV-GPT-019"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-INV-GPT-019": "Falls back to the MBR and returns the 0xEE entry as one partition 1 (LBA 1, 131071 sectors) of type 0xEE."
+ }
+}

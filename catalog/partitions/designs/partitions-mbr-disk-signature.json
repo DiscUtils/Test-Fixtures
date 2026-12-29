@@ -1,0 +1,57 @@
+{
+ "slug": "partitions-mbr-disk-signature",
+ "purpose": "the disk signature at byte 440, non-zero with four different bytes",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "a1b2c3d4",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 10485760,
+   "length": 4194304,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0xa1b2c3d4\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=8192, type=7\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-MBR-034"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,10481664:69632,14614528:69632"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-MBR-034": "Reads the signature from another offset or big-endian: on this image bytes 440-443 are d4 c3 b2 a1, the disk signature is 0xa1b2c3d4, a big-endian reader reports 0xd4c3b2a1, and a reader at byte 442 gets bytes b2 a1 00 00."
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "slug": "partitions-mbr-end-of-disk",
+ "purpose": "a primary partition that ends exactly on the last sector of the disk (start_sect + nr_sects equals the disk's sector count), beside an earlier partition of a different size and type",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 50331648,
+   "length": 16777216,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=98304, size=32768, type=7\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-MBR-047"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,50327552:69632,67043328:65536"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-MBR-047": "Checks the end of a partition off by one (takes start + size as the last sector, or rejects start + size >= disk sectors) and on this image returns partition 2 with 32767 sectors (its last sector, 0x22 fill, lost), reports it as past the disk end, or leaves it out; partition 1 is returned right."
+ }
+}

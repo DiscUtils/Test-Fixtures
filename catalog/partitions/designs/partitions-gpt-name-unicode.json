@@ -1,0 +1,79 @@
+{
+ "slug": "partitions-gpt-name-unicode",
+ "purpose": "a name with characters outside ASCII: BMP ones with non-zero high bytes (e.g. accented Latin, CJK) and one outside the BMP (a surrogate pair)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "Données-漢字-😀",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "data",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x1000000000000001"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "sgdisk",
+    "-U",
+    "11111111-2222-3333-4444-555555555555",
+    "-n",
+    "1:2048:+8M",
+    "-t",
+    "1:8300",
+    "-c",
+    "1:Données-漢字-😀",
+    "-u",
+    "1:A1111111-B222-4333-8444-C55555555551",
+    "-n",
+    "2:40960:+4M",
+    "-t",
+    "2:0700",
+    "-c",
+    "2:data",
+    "-u",
+    "2:A1111111-B222-4333-8444-C55555555552",
+    "-A",
+    "2:set:0",
+    "-A",
+    "2:set:60",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-GPT-032"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-GPT-032": "Reads the units as ASCII or single bytes, keeps only the low byte or 7 bits of each, or decodes each surrogate on its own: returns a wrong name on entry 1."
+ }
+}
