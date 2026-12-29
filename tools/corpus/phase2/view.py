@@ -68,6 +68,7 @@ def view(slug, work, keep_log=None):
     build = json.loads((folder / f"{slug}.build.json").read_text(encoding="utf-8"))
     made = json.loads((folder / f"{owner}.build.json").read_text(encoding="utf-8")) if owner != slug else build
     seed = fl.content_seed(made, owner)
+    fl.use_drives(made)
     cases = fl.aimed_cases(build) or fl.aimed_cases(made)
     mount, mtype = fl.log_mount(made)
     how = ["--type", mtype] if mtype not in (None, fmt.MOUNT_TYPE) else []

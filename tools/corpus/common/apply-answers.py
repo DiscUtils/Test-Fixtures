@@ -348,8 +348,8 @@ class Answer:
         """The `right` of one fixture."""
         items, by_path = listed(value, "right"), collections.OrderedDict()
         for x in items:
-            if sum(k in x for k in ("value", "absent", "line")) != 1 or ("value" in x) != ("field" in x) or "line" in x and not isinstance(x["line"], dict):
-                raise Refused("a correction is neither a value, nor `absent`, nor a line", dumped(x)[:120])
+            if sum(k in x for k in expect.FORMS) != 1 or ("value" in x) != ("field" in x) or "line" in x and not isinstance(x["line"], dict):
+                raise Refused("a correction is neither a value, nor `absent`, nor `optional`, nor a line", dumped(x)[:120])
             if self.counts(slug):
                 by_path.setdefault((x["path"], x.get("nth")), []).append(x)
             else:
@@ -360,6 +360,13 @@ class Answer:
         """The corrections of one path; nth: of this one of its lines. lines_of: gives the lines that they change, else Linux's."""
         shown = lines_of(slug, path) if lines_of else self.fixtures[slug].shown.get(path, [])
         shown = shown[nth - 1:nth] if nth else shown
+        marks, items = [{"path": path, "optional": True}] * any("optional" in x for x in items), [x for x in items if "optional" not in x]
+        if marks and (nth or any("absent" in x for x in items)):
+            raise Refused("an object that may be missing is one line of several, or absent", f"{slug} {path}")
+        if marks:
+            if not shown and not any("line" in x for x in items):
+                raise Refused("an object that may be missing is not in the listing", f"{slug} {path}")
+            return marks + (self.corrected(slug, path, items, nth, lines_of) if items else [])
         lines, fields = [x["line"] for x in items if "line" in x], {}
         if len(lines) > 1 or len(shown) > 1:
             raise Refused("two lines with one path", f"{slug} {path}")

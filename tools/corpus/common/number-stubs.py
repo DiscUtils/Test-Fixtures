@@ -6,8 +6,9 @@ Usage, from the repository root:
 
 Each UNIT_DIR may hold `stubs.jsonl`, or without one the stubs of its `out.jsonl` (stubs with provisional IDs such as `V-volume-1`, `I-label-2`, `K-<unit>-1`, `R-<unit>-1` or `S-<unit>-1`, a `feature`, an `area` and a
 `kind`) and `rows.tsv` (variation rows whose `ids` column may name provisional IDs). Each stub gets the next free number of its
-feature (`<FEATURE>-<NNN>`, or `<FS>-INV-<FEATURE without FS>-<NNN>` for kind invariant) after the highest number in
-catalog/<fs>/cases.jsonl and invariants.jsonl, in the order the unit folders are given. Provisional IDs are replaced in the stubs'
+feature (`<FEATURE>-<NNN>`, or `<FS>-INV-<FEATURE without FS>-<NNN>` for kind invariant) after the highest number that an ID has in
+catalog/<fs>/cases.jsonl, invariants.jsonl and writer-recipes.jsonl, among the pruned stubs (.corpus-work/<fs>/stubs/pruned.jsonl) and
+the recipe stubs there (*-recipe.jsonl), in the order the unit folders are given. Provisional IDs are replaced in the stubs'
 `interacts_with` and in every `rows.tsv` and `out.tsv` (a map unit's key-to-IDs file) given (rewritten in place), by one map over all the units given (a stub may link to a stub
 of another unit); DIR/merged.jsonl gets all numbered stubs (the input of `assemble-stubs.py`), DIR/ids.tsv the map
 `provisional<TAB>final<TAB>unit`. A provisional ID used twice (in one unit or two), a stub without feature, area or id, a case or rule without `mistake`, a provisional
@@ -35,10 +36,11 @@ def main():
     a = ap.parse_args()
     cat = Path(f"catalog/{a.fs}")
     top = {}
-    for f in (cat / "cases.jsonl", cat / "invariants.jsonl", Path(f".corpus-work/{a.fs}/stubs/pruned.jsonl")):   # a pruned stub's ID stays taken
+    for f in (cat / "cases.jsonl", cat / "invariants.jsonl", cat / "writer-recipes.jsonl",
+              Path(f".corpus-work/{a.fs}/stubs/pruned.jsonl"), *sorted(Path(f".corpus-work/{a.fs}/stubs").glob("*-recipe.jsonl"))):   # these IDs stay taken
         if f.is_file():
             for r in load(f):
-                m = re.match(r"(.+)-(\d+)$", r["id"])
+                m = re.match(r"(.+)-(\d+)$", str(r.get("id")))
                 if m:
                     top[m.group(1)] = max(top.get(m.group(1), 0), int(m.group(2)))
     d = Path(a.out)

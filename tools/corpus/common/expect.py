@@ -19,6 +19,7 @@ Usage:
 expect.tsv has the columns fixture, case, key, value, why (tab separated, with that header). It overrides one derived key of one entry; `*` as
 the fixture means every fixture built for the case. value is JSON, or plain text; `-` removes the key. The block is generated, so a
 correction belongs in this table and not in the manifest. `lenient` is a list of changes of the listing ([]: as it is).
+A change {"path", "optional": true} in `right` or `lenient`: a reader may leave the object out; one that lists it has to have it right.
 Three keys are about the disk, also where it only contains the case (then the fixture is named): `open`, the right word, where Linux opens or refuses
 it wrongly; `right`, a list of corrections of the listing; `not_compared`, a list of {path, field} that nothing defines (its `*` is every fixture that
 contains the case).
@@ -28,7 +29,7 @@ and not about the disk, or that the format does not store there. The block names
 whose volume record in the view has a value: `<key>=<value>|<value>`.
 
 Prints two lines: fixtures, entries, blocks changed, fields not derived; and the entries without one definitive answer. Exit 0; 1 with --check
-when a block differs; 2 when it could not run. Python 3.9+, standard library only (.zst files as seekzstd.py reads them)."""
+when a block differs; 2 when it could not run, also for a program that is not installed. Python 3.9+, standard library only (.zst files as seekzstd.py reads them)."""
 import argparse
 import collections
 import hashlib
@@ -36,6 +37,7 @@ import importlib.util
 import itertools
 import json
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -45,6 +47,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fixturelib as fl  # noqa: E402
 
+FORMS = ("value", "absent", "optional", "line")   # what a correction or a change says of its path: one of these
 RESULTS = ("reads-as-valid", "error-on-access", "refuses")
 UNPROVEN = ("no-reader", "judged", "gate", "nothing-differs", "no-sibling", "choice", "not-in-view", "empty-answer")
 KEYS = ("id", "paths", "volume", "boot", "holds", "edit", "form", "result", "lenient", "basis", "mistake", "proven", "unproven")   # in this order
@@ -54,6 +57,20 @@ OPERATIONS = ("lstat", "open", "read", "seek", "readdir", "readlink", "getxattr"
 MANY = 10          # more failing objects than this are named by a folder that holds them all
 LONGEST_EDIT = 600
 HASHABLE = 1 << 32   # the longest file whose right content an adapter works out
+
+
+class NoTool(Exception):
+    """A program that reads the disk is not installed, so what the block has to be is not known."""
+
+
+def unpacked(stored, dest):
+    """fl.unpack_image; a missing program is no property of the image."""
+    try:
+        return fl.unpack_image(stored, dest)
+    except FileNotFoundError:
+        if shutil.which("qemu-img"):
+            raise
+        raise NoTool(f"qemu-img is not installed here, and {Path(stored).name} has to be read: nothing was compared or written for it. Run this in WSL")
 
 
 # ---- the listing ---------------------------------------------------------------------------------------------------------------
@@ -92,12 +109,14 @@ def covers(path, below):
 
 
 class Listing:
-    """What the block needs of the view: how opening ended, and per path a hash of its lines and whether it fails."""
+    """What the block needs of the view: how opening ended, and per path a hash of its lines and whether it fails. keep: its lines too, for an
+    adapter that compares them (`values`)."""
 
-    def __init__(self, chunks):
+    def __init__(self, chunks, keep=False):
         self.head, self.lines, self.more, self.fails, self.limited, self.unread = None, {}, collections.Counter(), set(), set(), set()
         self.unsure = {}   # {path: line} of the objects in the last three
         self.boots = set()   # the numbers of the boot lines
+        self.values = {}
         for raw in split_lines(chunks):
             line = json.loads(raw)
             if self.head is None:
@@ -110,6 +129,8 @@ class Listing:
                 continue
             if path in self.lines:
                 self.more[path] += 1
+            if keep:
+                self.values[path] = line
             self.lines[path] = hash((self.lines.get(path), raw))   # compared within one run only
             if fails(line):
                 self.fails.add(path)
@@ -123,7 +144,7 @@ class Listing:
 
     @property
     def opens(self):
-        return self.head.get("state") not in fl.UNOPENED and bool(self.lines)
+        return self.head.get("state") not in fl.UNOPENED and (bool(self.lines) or self.head.get("partitions:table") is not None)   # a table may have no partition
 
     def times(self, path):
         """How many lines the path has."""
@@ -175,6 +196,8 @@ def records(path):
 class Catalog:
     """What every format has. A format with proofs has a subclass, whose proof(slug, case, design, shows) gives True, or a word of UNPROVEN."""
     fs = None
+    keeps_lines = False      # whether of_disk() needs the listing's lines
+    proof_of_right = False   # whether the wrong readers were compared with the right answer: a correction or a lenient answer then takes nothing from the proof
 
     def __init__(self, folder, hand=None):
         self.folder = Path(folder)
@@ -482,7 +505,7 @@ class Exfat(ByKinds):
             try:
                 if not fl.is_kept(stored) or fl.sha256_file(stored) != image["sha256"]:
                     return lacks(f"the image store has no {image['file']} with the manifest's SHA-256")
-                raw = fl.unpack_image(stored, Path(work) / "raw")
+                raw = unpacked(stored, Path(work) / "raw")
                 vol = ex.Vol(str(raw))
                 try:
                     return self.rows(slug, aimed, view, ex, ex.Reader(vol), said)
@@ -613,7 +636,123 @@ def turned(ex, r, s):
     return "ENOENT" if hit is None else "itself" if hit is s else "another"
 
 
-ADAPTERS = {"fat": Fat, "squashfs": Squashfs, "udf": Udf, "lvm": Lvm, "xfs": Xfs, "exfat": Exfat, "btrfs": Btrfs, "iso9660": Iso9660}
+class Partitions(ByKinds):
+    """A disk's design has the right list of partitions, as the build wrote it: every difference of Linux's listing from it is a correction. linux-differs.tsv
+    says why Linux differs; a difference without a row, or a row without one, is reported. A value that Linux does not say needs no row.
+    The status word of an Apple map is in the answers of the cases that are about it (STATUS); no reader of the listing shows it."""
+    fs = "partitions"
+    keeps_lines, proof_of_right = True, True   # its wrong readers are compared with the design's list, and not with Linux's
+    FIELDS = {"start": "partitions:start", "length": "size", "type": "partitions:type", "partitions:name": "partitions:name", "partitions:id": "partitions:id",
+              "partitions:flags": "partitions:flags"}
+    STATUS = ("PARTITIONS-APM-014", "PARTITIONS-APM-015")
+
+    def load(self):
+        super().load()
+        self.differs = self.tsv("linux-differs", "image")
+
+    def of_disk(self, slug, images, aimed, view):
+        file = self.folder / "designs" / f"{slug}.json"
+        if not aimed or not file.is_file():
+            return {}, []
+        design = fl.load_json(file)
+        listing, hand = design.get("listing") or {}, [r for case in aimed for r in self.hand.get((slug, case), [])]
+        if not listing or not images:
+            return {}, []
+        table, apple = design["table"], design["table"] == "apm" and not set(aimed) & set(self.STATUS)
+        lacks, fixes, plain, leave = [], [], [], []   # plain: what Linux does not say; leave: what is not compared
+        for field, value in (("partitions:table", table), ("uuid", design.get("disk_id"))):
+            has = view.head.get(field) or None
+            if has != value:
+                (plain if has is None and view.opens else fixes).append({"path": "volume", "field": field, "value": value})
+        raw = Raw(self.fs, images[0])
+        try:
+            for path in sorted({*listing, *view.values}, key=lambda p: int(p[1:])):
+                want, has = listing.get(path), view.values.get(path)
+                if want is None:
+                    also = (design.get("also_right") or {}).get(path)   # the other answer that a lenient reader may give
+                    if not also or (also["start"], also["length"]) != (has.get("partitions:start"), has.get("size")):
+                        fixes.append({"path": path, "absent": True})
+                    elif not any(k == "lenient" and path in optional(json.loads(v)) for k, v in hand):
+                        lacks.append(("-", "lenient", f"{path}: the design lets a reader list it or not, and no row of expect.tsv marks it `optional`"))
+                    continue
+                line = {vk: want.get(k) for k, vk in self.FIELDS.items()}
+                if apple:
+                    line["partitions:flags"] = None
+                if has is None:
+                    right = self.content(raw, want)
+                    fixes.append({"path": path, "line": {"type": "file", "content": right, "errors": None, **line}})
+                    leave += [{"path": path, "field": k} for k, v in (("size", line["size"]), ("content", right)) if v is None]
+                    continue
+                for field, value in line.items():
+                    if value is None and (field == "size" or table == "mbr" and has.get(field) is not None):   # an MBR has no ID or name: a program makes them up
+                        leave.append({"path": path, "field": field})
+                    elif has.get(field) != value and value is not None:
+                        (plain if has.get(field) is None else fixes).append({"path": path, "field": field, "value": value})
+                    elif value is None and has.get(field) is not None and not any(k == "not_compared" and f'"{field}"' in v for k, v in hand):
+                        lacks.append(("-", "right", f"{path}: Linux gives {field}, and neither the design nor `not_compared` says anything of it"))
+                if (has.get("partitions:start"), has.get("size")) != (want["start"], want.get("length")):
+                    right = self.content(raw, want)
+                    (fixes if right else leave).append({"path": path, "field": "content", **({"value": right} if right else {})})
+        except (OSError, LookupError, ValueError, struct.error, subprocess.CalledProcessError, fl.Fatal) as e:
+            return {}, [("-", "right", one_line(f"the image was not read: {type(e).__name__}: {e}"))]
+        finally:
+            raw.close()
+        if bool(fixes) != bool(self.differs.get(slug)):
+            lacks.append(("-", "right", "Linux's list is not the design's, and linux-differs.tsv has no row" if fixes else "linux-differs.tsv has a row, and Linux's list is the design's"))
+        written, fixes = bool(fixes), fixes + plain
+        rows, first = collections.defaultdict(list), next((c for c in aimed if c in self.breaks), aimed[0])
+        if not view.opens:
+            strict = any(k == "result" and v == "refuses" for k, v in hand)   # then a lenient reader alone has the list
+            for case in aimed:
+                rows[slug, case] += [] if strict else [("open", "ok"), ("result", "reads-as-valid"), ("volume", "true")]
+            rows[slug, first].append(("lenient" if strict else "right", json.dumps(fixes, ensure_ascii=False)))
+        elif fixes:
+            rows[slug, first].append(("right", json.dumps(fixes, ensure_ascii=False)))
+        if leave:
+            rows[slug, first].append(("not_compared", json.dumps(leave)))
+        for case in aimed if written else ():   # what Linux shows is not what the answer rests on
+            rows[slug, case].append(("basis", "written"))
+        return dict(rows), lacks
+
+    @staticmethod
+    def content(raw, want):
+        """The hash of the partition's bytes; None where they are too many, or not all on the disk."""
+        size = want.get("length")
+        digest = raw.digest(want["start"], size) if size and size <= HASHABLE else None
+        return digest and {"sha256": digest, "holes": []}
+
+
+class Raw:
+    """The raw disk of a manifest's image, unpacked when it is first read."""
+
+    def __init__(self, fs, image):
+        self.stored, self.image, self.work, self.file = fl.image_dir(fs) / image["file"], image, None, None
+
+    def digest(self, at, size):
+        """The SHA-256 of these bytes, or None when the disk ends before them."""
+        if self.file is None:
+            if not fl.is_kept(self.stored) or fl.sha256_file(self.stored) != self.image["sha256"]:
+                raise LookupError(f"the image store has no {self.image['file']} with the manifest's SHA-256")
+            self.work = tempfile.TemporaryDirectory(prefix="expect-")
+            self.file = open(unpacked(self.stored, Path(self.work.name) / "raw"), "rb")  # noqa: SIM115
+        self.file.seek(at)
+        digest = hashlib.sha256()
+        while size:
+            part = self.file.read(min(size, 1 << 20))
+            if not part:
+                return None
+            digest.update(part)
+            size -= len(part)
+        return digest.hexdigest()
+
+    def close(self):
+        if self.file is not None:
+            self.file.close()
+        if self.work is not None:
+            self.work.cleanup()
+
+
+ADAPTERS = {"fat": Fat, "squashfs": Squashfs, "udf": Udf, "lvm": Lvm, "xfs": Xfs, "exfat": Exfat, "btrfs": Btrfs, "iso9660": Iso9660, "partitions": Partitions}
 
 
 def open_catalog(folder, hand=None):
@@ -719,7 +858,7 @@ def derive(slug, build, view, tally, catalog, design=None, readme=None, images=(
             override(e, key, value)
         if e.get("proven") and "lenient" in e and "boot" not in e and catalog.strict(slug, case, shows):   # the mistake is a right answer; to refuse a volume for its boot catalog is none
             e.update(proven=False, unproven="choice")
-        if e.get("proven") and "lenient" in e and seen_as != "reads-as-valid" and not any(k == "proven" for k, _ in hand):
+        if not catalog.proof_of_right and e.get("proven") and "lenient" in e and seen_as != "reads-as-valid" and not any(k == "proven" for k, _ in hand):
             e.update(proven=False, unproven="choice")   # its wrong reader was compared with the error, and not with the lenient answer
         if e.get("proven") and e["result"] == "reads-as-valid" and broken and "paths" not in e and view.unread and not any(k == "proven" for k, _ in hand):
             e.update(proven=False, unproven="not-in-view")
@@ -750,7 +889,7 @@ def derive(slug, build, view, tally, catalog, design=None, readme=None, images=(
         block["not_compared"] = [*everywhere, *block.get("not_compared", [])]
     for e in entries:   # its wrong reader was compared with Linux's listing, and not with what is right here
         at = e.get("paths", ["/"])
-        if e.get("proven") and (wrong or any(q == "volume" or covers(p, q) or covers(q, p) for p in at for q in changed)) \
+        if not catalog.proof_of_right and e.get("proven") and (wrong or any(q == "volume" or covers(p, q) or covers(q, p) for p in at for q in changed)) \
                 and not any(k == "proven" for f in ("*", slug) for k, _ in catalog.hand.get((f, e["id"]), [])):
             e.update(proven=False, unproven="no-reader")
     return {**{k: block[k] for k in ("open", "linux", "right", "not_compared") if k in block}, "cases": entries}, missing
@@ -802,10 +941,11 @@ def problems(block, aimed, view):
     right = block.get("right", [])
     fixed = {x["path"] for x in right}
     named = fixed | {x["path"] for e in block["cases"] for x in e.get("lenient", []) if "line" in x}   # objects that an answer adds
+    lines_of = {x["path"] for x in right if "line" in x}
     for x in right:
-        if sum(k in x for k in ("value", "absent", "line")) != 1 or ("value" in x) != ("field" in x):
-            add("expect-right", f"{x['case']}: {x['path']}: a correction has a field with its value, or `absent`, or a `line`")
-        if "nth" not in x and x["path"] != "volume" and view.opens and (x["path"] in view.lines) == ("line" in x):   # with `nth`: below, with the path's other lines
+        if sum(k in x for k in FORMS) != 1 or ("value" in x) != ("field" in x):
+            add("expect-right", f"{x['case']}: {x['path']}: a correction has a field with its value, or `absent`, or `optional`, or a `line`")
+        if "nth" not in x and x["path"] != "volume" and view.opens and (x["path"] in view.lines) == ("line" in x) and not ("optional" in x and x["path"] in lines_of):   # with `nth`: below, with the path's other lines
             add("expect-right", f"{x['case']}: {x['path']} " + ("is in" if "line" in x else "is not in") + " the view")
     for path, xs in of_paths(right).items():
         added = {place(x) for x in xs if "line" in x and ("nth" in x or path not in view.lines)}
@@ -840,12 +980,16 @@ def problems(block, aimed, view):
             add("expect-not-compared", f"{x['case']}: `not_compared` names {x['path']}, which is not in the view")
         elif isinstance(x, dict) and "path" in x and x["field"] == "name" and x.get("below") and not any(p != x["path"] and covers(x["path"], p) for p in [*named, *view.lines]):
             add("expect-not-compared", f"{x.get('case')}: `not_compared` leaves out the names below {x['path']}, and nothing is there")
+    for code, who, changes in [("expect-right", "right", right), *(("expect-lenient", e["id"], e["lenient"]) for e in block["cases"] if "lenient" in e)]:
+        for path in sorted(optional(changes)):
+            if path in ("volume", "/") or any("absent" in x and x["path"] == path for x in [*right, *changes]) or any("nth" in x for x in changes if "optional" in x and x["path"] == path):
+                add(code, f"{who}: {path}: `optional` is about an object that a reader may leave out, with all lines of its path: not the volume, the root, or one that is `absent`")
     sound = {x["path"] for x in right if x.get("absent") and "nth" not in x or x.get("field") == "errors" and not fails({"errors": x["value"]})}   # fails, or is there, for Linux alone
     faulty = [p for e in block["cases"] if e["result"] == "error-on-access" for p in e.get("paths", [])]
     for e in (e for e in block["cases"] if "lenient" in e):
         for x in e["lenient"]:
-            if sum(k in x for k in ("value", "absent", "line")) != 1 or ("value" in x) != ("field" in x):
-                add("expect-lenient", f"{e['id']}: {x['path']}: a change has a field with its value, or `absent`, or a `line`")
+            if sum(k in x for k in FORMS) != 1 or ("value" in x) != ("field" in x):
+                add("expect-lenient", f"{e['id']}: {x['path']}: a change has a field with its value, or `absent`, or `optional`, or a `line`")
             if errors_of(x) and not fails({"errors": errors_of(x)}):
                 add("expect-lenient", f"{e['id']}: {x['path']}: `errors` has a value that no test takes for an error")
             added = {y["path"] for y in [*right, *e["lenient"]] if "line" in y and y is not x}
@@ -922,6 +1066,8 @@ def without_values(block, entry, view):
     seen = {} if whole else {p: x for p, x in view.unsure.items() if any(covers(q, p) for q in entry.get("paths", ["/"]))}
     mine = lambda x: whole or "case" not in x or x["case"] == entry.get("id") or any(covers(q, x["path"]) for q in entry.get("paths", ["/"]))  # noqa: E731
     for x in [*filter(mine, block.get("right", [])), *entry["lenient"]]:
+        if "optional" in x:
+            continue
         if "absent" in x:
             seen.pop(x["path"], None)
         elif not whole and x.get("field") == "errors" and x["path"] not in seen and any(covers(q, x["path"]) for q in entry.get("paths", ["/"])):
@@ -930,7 +1076,10 @@ def without_values(block, entry, view):
             seen[x["path"]] = {**seen.get(x["path"], {}), **(x["line"] if "line" in x else {x["field"]: x["value"]})}
     if whole and not seen:
         return "no listing"
+    said = {x["path"] for x in block.get("not_compared", []) if isinstance(x, dict) and "path" in x and x["field"] in ("size", "content")}   # what nothing defines has no value
     for path, line in sorted(seen.items()):
+        if path in said:
+            continue
         folder = path.rsplit("/", 1)[0]
         why = lacks(line, path in known) or (f"{folder} is not listed" if whole and folder and folder not in seen else None)
         if why:
@@ -958,6 +1107,11 @@ def of_paths(corrections):
     return out
 
 
+def optional(changes):
+    """The paths of the objects that a reader may leave out: `optional`. All else that is said of them is about a reader that lists them."""
+    return {x["path"] for x in changes if x.get("optional")}
+
+
 def place(correction):
     """Which of its path's lines a correction is about; None: each."""
     return correction.get("nth", 1 if "line" in correction else None)
@@ -979,7 +1133,7 @@ def corrected(block, want):
 
 
 def applied(here, want):
-    """The listing's lines with these corrections."""
+    """The listing's lines with these corrections. An `optional` object stays: judge() knows that it may be missing."""
     gone, put = {(x["path"], place(x)) for x in here if x.get("absent")}, collections.defaultdict(dict)
     for x in here:
         if "field" in x:
@@ -1102,6 +1256,7 @@ def judge(block, want, got, strict=False):
         fixed[x["path"], place(x)].update({k: "field" in x and v is None for k, v in stated(x).items()})
     want_by, out = grouped(want), []
     got_by = any_name(block, want_by, grouped(got))
+    spared = [p for p in optional(corrections) if p not in got_by]   # not listed, and right so: with what is below it
     named = lambda path: any(e["result"] == "error-on-access" and e["id"] not in mild and any(covers(p, path) for p in e.get("paths", [])) for e in entries)  # noqa: E731
     due = lambda path: any(fails(x) or named(path) and (limited(x) or unread(x)) for x in want_by.get(path, []))  # noqa: E731
     still = still_failing([e for e in entries if e["id"] in mild])   # of a folder that fails there, the block says what is in it
@@ -1110,6 +1265,8 @@ def judge(block, want, got, strict=False):
     unknown = [p for p, lines in want_by.items() if any(map(shut, lines)) and p not in forced and p not in still]   # nobody knows what is in these
     for path in sorted(set(want_by) | set(got_by)):
         w, g = want_by.get(path, []), got_by.get(path, [])
+        if not g and any(covers(p, path) for p in spared):
+            continue
         if not g and any(path != f and covers(f, path) for f in closed) or not w and any(path != f and covers(f, path) for f in unknown):
             continue   # below a folder that Linux could not list, or that the reader could not: the folder's own difference says that
         if not w and not complete:
@@ -1289,12 +1446,12 @@ def text_of(path):
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
-def load_view(manifest, folders):
+def load_view(manifest, folders, keep=False):
     """The Listing of the manifest's view, or None when it names none or no folder has the file."""
     if not manifest.get("views"):
         return None
     chunks = sidecar(manifest["views"][0], folders)
-    return None if chunks is None else Listing(chunks)
+    return None if chunks is None else Listing(chunks, keep)
 
 
 def of_fixture(path, catalog, sidecars=(), found=None):
@@ -1308,7 +1465,7 @@ def of_fixture(path, catalog, sidecars=(), found=None):
         if found is not None:
             found.append(("-", "unchecked", "the listing or the tally is not found"))
         return manifest, [("-", "expect", "no view: Linux has not read the disk yet")]
-    view = load_view(manifest, folders)
+    view = load_view(manifest, folders, catalog.keeps_lines)
     tally = [sidecar(t, folders) for t in manifest.get("tally") or []]
     absent = [manifest["views"][0]["file"]] * (view is None) + [t["file"] for t, c in zip(manifest.get("tally") or [], tally) if c is None]
     if found is not None and absent:
@@ -1388,6 +1545,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except fl.Fatal as e:
+    except (fl.Fatal, NoTool) as e:
         print(f"expect: {e}", file=sys.stderr)
         sys.exit(2)

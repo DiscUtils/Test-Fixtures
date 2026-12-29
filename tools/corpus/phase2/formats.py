@@ -140,9 +140,30 @@ class Format:
         return None
 
     def device_name(self, arg):
-        """The view's path of a volume that a step names by its device ($CONTENT write /dev/VG/LV: "/VG/LV"), None for another word."""
+        """The view's path of a volume that a step names by its device ($CONTENT write /dev/VG/LV: "/VG/LV"), None for another word. With
+        DISK_WRITES, a disk is "/@disk" (the image) or "/@disk<N>", as a step or the log names it: $IMG, $DEV, /dev/vda, <slug>-img0.dd.
+        /dev/vda<N>, the block device that the driver makes of partition N of the image, is that partition's path in the listing, "/<N>"."""
+        part = self.DISK_WRITES and re.fullmatch(r"/dev/vda(\d+)", arg)
+        if part:
+            return f"/{part[1]}"
+        disk = self.DISK_WRITES and re.fullmatch(r"\$(?:IMG|DEV)(\d*)|/dev/vd([a-z])|(?:.*[/\\])?[^/\\]+-img(\d+)\.dd", arg)
+        if disk:
+            n = ord(disk[2]) - ord("a") if disk[2] else int(disk[1] or disk[3] or 0)
+            return f"/@disk{n or ''}"
         m = re.fullmatch(r"/dev/(?!mapper/|disk/)([^/]+/[^/]+)", arg) if self.NO_MOUNT else None
         return f"/{m[1]}" if m else None
+
+    def inside(self, commands, fx):
+        """The listing of what is inside a target without files (partition tables, LVM2): {view path: {"start": bytes into the disk,
+        "length": bytes, "type": the table's word for it, ...}} as the build made it, or None for a format with a file tree. `commands`: the
+        argvs of the log (of the design's steps, placeholders and all, when prepare checks them); `fx`: the design, whose
+        configuration.sector_size says the sector size. Each value may be None or left out; a further key is a scoped key of the view
+        ("partitions:name"), "start" and "type" are the view's "<fs>:start" and "<fs>:type", and "length" its "size". written.py compares
+        them with the view. With DISK_WRITES, an entry with start and length has the content of those bytes of a disk (the image, or
+        "disk": <n> for <slug>-img<n>), as the content writer left them, whether a step wrote them to the disk or to the
+        partition's own block device (/dev/vda<N>, listed as "/<N>"); "content": None says that it has none to compare. A plug-in whose
+        view has objects that the listing does not name sets INSIDE_IS_ALL = False."""
+        return None
 
     def content_steps(self, argv):
         """CONTENT_STREAM 2: what a command of the format's own (ops.py, lvcreate) does to the bytes of files or volumes, as a list of
@@ -184,6 +205,8 @@ class Format:
     #                             undamaged.py takes the volume before them to judge the repair of one that the reader refuses
     REPLAY_LINES = None         # regex of the kernel log lines that say the driver replays a log (XFS: `Starting recovery`): one of
     #                             them in the boot of view_options, or in the reader's when replayed_options gave None, stops observe
+    DISK_WRITES = False         # the content writer writes at byte offsets of a disk, and what is inside (`inside`) has those bytes
+    INSIDE_IS_ALL = True        # `inside` names every object of the view; False: the view may have more (hidden LVs)
     CASE_FOLDERS = True         # every case has /cases/<ID>, made by the build: a case the log never makes one for fails observe.
     #                             False: such a case is a state of the volume, and its reader word is the mount's own
     OBSERVED_VOLUME = ()        # keys of the view's volume record that the observation keeps too, under `volume` (UDF:
@@ -339,8 +362,9 @@ class Format:
         return checked["state"]
 
     def plain_volumes(self):
-        """Volumes nobody edited, for rule-check.py --make-plain: [(format argv with $IMG, size in bytes), ...], every revision, block
-        size and kind of volume the format tool writes. The rule of a case an edit makes must hold on none of them."""
+        """Volumes nobody edited, for rule-check.py --make-plain: [(format argv with $IMG, size in bytes), ...], or
+        (argv, size, sector size) for a disk whose sectors are not 512 bytes: every revision, block size and kind of volume the format
+        tool writes. The rule of a case an edit makes must hold on none of them."""
         return []
 
     def boot_lines(self, el, img):
@@ -434,9 +458,18 @@ def load(fs):
     if set(fmt.IN_VM) - {"dump", "check", "other_readers"}:
         raise Fatal(f"{path}: IN_VM {fmt.IN_VM}: dump, check, other_readers")
     fmt.fs = fs
+    if fmt.DISK_WRITES and fmt.CONTENT_STREAM != 2:
+        raise Fatal(f"{path}: DISK_WRITES takes CONTENT_STREAM = 2, else no content is compared")
+    if fs == "lvm" and type(fmt).inside is Format.inside:   # LVM2's listing is in the shared tools until its plug-in gives one
+        fmt.inside, fmt.INSIDE_IS_ALL = lvm_listing, False
     fmt.ENV_FILE = fmt.ENV_FILE or f"env-{fs}.tsv"
     fmt.MOUNT_TYPE = fmt.MOUNT_TYPE or fs
     return fmt
+
+
+def lvm_listing(commands, fx):
+    import lvm_inside   # not at the top: it needs written.py, which no boot of the VM does
+    return lvm_inside.inside(commands, fx)
 
 
 def fs_of(slug):

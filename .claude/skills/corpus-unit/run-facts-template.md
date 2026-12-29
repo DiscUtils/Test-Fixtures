@@ -10,6 +10,8 @@ lines, no history.
 - **Format:** name and what the catalog covers and excludes.
 - **Versions** (pre-flight): rules file `catalog/<fs>/rules.md` version; record format version (`.claude/skills/_shared/record-format.md`).
 - **Sources** (step 1): each name, tag and the paths that matter (or "see `catalog/<fs>/sources.json`").
+- **Git in the source cache:** `export GIT_NO_LAZY_FETCH=1` before any `git` command there, so that no missing file contents are
+  fetched from upstream. Keep this line.
 - **Writers** (pre-flight): each writer in `sources.json` with its role (record-format section 9: `reference-writer`, `common-writer`,
   `reference-reader`, `foreign-creator`), spelled as there.
 - **Host and shells** (step 1): which tool works (for example "Bash tool broken: use PowerShell"), the command for Git Bash, for WSL
@@ -32,6 +34,7 @@ Shells: the Bash tool does not work: use PowerShell.
   WSL: $s | wsl -d Ubuntu -u root -- bash -c "tr -d '\r' | bash"   ($s a PowerShell here-string)
   Python with libclang: ~\.venvs\corpus\Scripts\python.exe -I (run scripts with -I)
 Source cache: C:\Users\<user>\.cache\corpus-src
+Git there: export GIT_NO_LAZY_FETCH=1 first; never fetch or download.
 Vocabulary: "other-os track" = forms only another OS's readers accept; "base" = a mkexamplefs default image.
 Standing decisions: exwriter is a writer and reader, not an authority (<date>, user).
 ```

@@ -209,6 +209,8 @@ class Lint:
             made = bdict
             if owner not in (None, slug) and (folder / f"{owner}.build.json").is_file():
                 made = json.loads((folder / f"{owner}.build.json").read_text(encoding="utf-8"))
+            if mdict.get("sector_size", 512) != fl.sector_size(made):
+                add("sector-size", f"the manifest's sector_size {mdict.get('sector_size', 512)} is not the build log's {fl.sector_size(made)}")
             said = [e.get("device") for e in entries("missing_devices")]
             if said != list(fl.missing_devices(made)):
                 add("missing-devices", f"the manifest's missing_devices {said} are not the build log's {list(fl.missing_devices(made))}")

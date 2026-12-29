@@ -78,8 +78,12 @@ def transcript_turns(sid):
     return None
 
 
+# The source cache's clones have no file contents of old commits: git would fetch them from upstream without this.
+GIT_ENV = {"GIT_NO_LAZY_FETCH": "1"}
+
+
 def worker_env():
-    return {**MODEL_ENV, **CACHE_ENV, **os.environ}
+    return {**MODEL_ENV, **CACHE_ENV, **os.environ, **GIT_ENV}
 
 
 class Dispatch:

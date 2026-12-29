@@ -7,8 +7,8 @@ DL=$ROOT/downloads
 KVER=7.3
 KNAME=7.3-all
 KDIR=$ROOT/kernels/linux-$KNAME
-# btrfs, exFAT and ISO 9660 take the kernel of corpus-base-setup step 4 (--btrfs).
-kernel_of() { case "$1" in btrfs|exfat|iso9660) echo "$KVER-btrfs" ;; *) echo "$KNAME" ;; esac; }
+# btrfs, exFAT and ISO 9660 take the kernel of corpus-base-setup step 4 (--btrfs); partition tables that of setup-mac-kernel.sh.
+kernel_of() { case "$1" in btrfs|exfat|iso9660) echo "$KVER-btrfs" ;; partitions) echo "$KVER-mac" ;; *) echo "$KNAME" ;; esac; }
 KSHA=87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953
 mkdir -p "$LOG" "$SRCDIR" "$TOOLSDIR" "$DL"
 . "${here:?}/older-lib.sh"
@@ -36,13 +36,27 @@ pin() {
     schilytools) V=2024-03-21; TAG=2024-03-21; COMMIT=e835e64f0d84a614b3c8d619ac646060ea6922a5; URL=https://codeberg.org/schilytools/schilytools.git ;;
     libarchive) V=3.8.12; TAG=v3.8.12; COMMIT=68acf70c1fb6e490e45bbd0c29590945c29a069d; URL=https://github.com/libarchive/libarchive.git ;;
     vdo) V=8.3.2.1; TAG=8.3.2.1; COMMIT=53a0f58da4e02e4fc5efc28ee711d4bb325da1d8; URL=https://github.com/dm-vdo/vdo ;;
+    util-linux) V=2.42.4; TAG=v2.42.4; COMMIT=d76cbf8f13e65ff657344f7f6a90042cf755ba59; URL=https://git.kernel.org/pub/scm/utils/util-linux/util-linux.git ;;
+    gptfdisk) V=1.0.10; TAG=; COMMIT=; URL=https://sourceforge.net/projects/gptfdisk/files/gptfdisk/1.0.10/gptfdisk-1.0.10.tar.gz ;;
+    parted) V=3.8; TAG=v3.8; COMMIT=5f600791b40a48c51aeb6db0432e67a29e8e7951; URL=https://ftp.gnu.org/gnu/parted/parted-3.8.tar.xz ;;
+    pdisk) V=10; TAG=pdisk-10; COMMIT=01f7971998bcc1556e64905931569b19d5514ecb; URL=https://github.com/apple-oss-distributions/pdisk ;;
+    grub-common) V=2.12-1ubuntu7.3; TAG=; COMMIT=; URL=apt ;;   # Ubuntu's packages, unpacked beside the others and not installed: readers
+    7zip) V=23.01+dfsg-11; TAG=; COMMIT=; URL=apt ;;
     *) die "unknown tool $1" ;;
   esac
 }
 prefix() { ( pin "$1"; echo "$TOOLSDIR/$1-$V" ); }
 
 # What a tool was built from, as recorded in <prefix>/.built and its env row.
-tar_sha() { case "$1" in mtools) echo "$MTOOLS_SHA" ;; libisoburn) echo "$XORRISO_SHA" ;; esac; }
+tar_sha() {
+  case "$1" in
+    mtools) echo "$MTOOLS_SHA" ;;
+    libisoburn) echo "$XORRISO_SHA" ;;
+    gptfdisk) echo 2abed61bc6d2b9ec498973c0440b8b804b7a72d7144069b5a9209b2ad693a282 ;;
+    grub-common) echo 464e7c3a9f261b2120a6755fbf753384669c666a5cc7cd571cf836d6da88373f ;;
+    7zip) echo 0f79450d81e64326a862a8645ae1613890e486115101e51e41ca07d929388d87 ;;
+  esac
+}
 ident() { ( pin "$1"; echo "${COMMIT:-sha256:$(tar_sha "$1")}" ); }
 
 # Ubuntu libraries the image writers link dynamically, so that their versions shape the image bytes (mksquashfs, gensquashfs):
@@ -65,6 +79,7 @@ tools_of() {   # tools_of <fs>: the tools of a format
     btrfs) echo btrfs-progs ;;
     exfat) echo "exfatprogs exfat" ;;
     iso9660) echo "libisoburn schilytools libarchive" ;;
+    partitions) echo "util-linux gptfdisk parted pdisk grub-common 7zip" ;;   # corpus-partitions/scripts/install-tools.sh puts them in place
     *) die "unknown format $1" ;;
   esac
 }

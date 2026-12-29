@@ -801,6 +801,26 @@ def base_note(build):
     return m and (m[1], m[2])
 
 
+SECTOR_SIZES = (512, 4096)
+SECTOR_NOTE = "sector size:"   # starts the note of a build whose disks do not have 512-byte sectors (prepare.py)
+SECTOR = 512                   # the sector size of the disks of the fixture in hand, for the VM's drives, loop devices and the format's tally part
+KERNEL_WORDS_NOTE = "kernel words:"   # starts the note of a build whose boots take more words on the kernel command line (prepare.py)
+KERNEL_WORDS = ""              # those words, for every VM boot of the fixture in hand
+
+
+def use_drives(build):
+    """Set SECTOR and KERNEL_WORDS to what a fixture's log says, before anything boots a VM or tallies its disks."""
+    global SECTOR, KERNEL_WORDS
+    said = log_notes(build, KERNEL_WORDS_NOTE)
+    SECTOR, KERNEL_WORDS = sector_size(build), said[-1].strip() if said else ""
+
+
+def sector_size(build):
+    """The sector size of a fixture's disks: 512, or what the log's note says."""
+    said = log_notes(build, SECTOR_NOTE)
+    return int(said[-1].split()[0]) if said else 512
+
+
 def content_seed(build, slug):
     """The seed of a fixture's contents: its slug, or the word that the designs of one base share."""
     note = base_note(build)
@@ -870,7 +890,7 @@ def log_configuration(build):
         while a and (a[0] == "env" or "=" in a[0]):
             a = a[1:]
         if len(a) > 4 and str(a[1]).endswith("/loopdev.py"):
-            a = a[4:]
+            a = a[a.index("--", 2) + 1:]   # python3 loopdev.py [--sector-size N] FILE --
         if re.search(r"(^|/)vm-run\.sh$", a[0]):   # the first boot, no format command before it
             break
         name = Path(a[0]).name

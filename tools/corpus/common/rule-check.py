@@ -217,14 +217,16 @@ def some(found):
 # ---- the volumes nobody edited -----------------------------------------------------------------------------------------------------
 
 def made_plain(fs, folder):
-    """(name, image) of each of the plug-in's plain_volumes, made in `folder` with the pinned tools."""
+    """(name, image) of each of the plug-in's plain_volumes, made in `folder` with the pinned tools; the sector size of each is fixturelib's while it
+    is in hand."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "phase2"))
     import envlib as el
     el.use(fs)
     volumes = el.FMT.plain_volumes()
     if not volumes:
         raise tl.Fatal(f"--make-plain: the plug-in of {fs} names no plain_volumes")
-    for n, (argv, size) in enumerate(volumes):
+    for n, (argv, size, *sector) in enumerate(volumes):
+        fl.SECTOR = sector[0] if sector else 512
         img = Path(folder) / f"plain-{n}.dd"
         with open(img, "wb") as f:
             f.truncate(size)
@@ -256,6 +258,7 @@ def plain_findings(fs, rules, edited, files, make):
     with tempfile.TemporaryDirectory(prefix="rule-check-") as work:
         for p in [q for f in map(Path, files) for q in (sorted(f.iterdir()) if f.is_dir() else [f])]:
             if p.suffix != ".json":
+                tl.use_drives_of(fs, p)
                 look(p.name, tl.file_facts(mod, tl.raw_disk(p, None, work), []))
                 continue
             d = fl.read_json(p)

@@ -210,6 +210,7 @@ def replay(fs, slug, work):
         raise Fatal(f"{orig_tally.name} is missing: run tally.py fixture {slug} first")
     el.use(fs)
     build["log"] = [{**e, "argv": fl.entry_argv(e)} if e.get("argv_raw") else e for e in build["log"]]
+    fl.use_drives(build)
     image, steps = recipe(build)
     wdir = Path(work) / slug
     if wdir.exists():

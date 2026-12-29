@@ -151,6 +151,8 @@ byte-identical manifest, tally and view.
 
 - The manifest is the index only: files and roles, sizes and hashes, where each is published, the view, the dump, the tally, the external
   tools that observed, and `expect`, what a right reader does with the disk (3.1). It does not say what else the fixture holds (the tally does) nor the state (the tally's facts hold the volume's state).
+- `sector_size`, optional: the sector size in bytes of the fixture's disks, 512 or 4096; absent means 512. The container does not
+  tell it (it is a VHDX of 512-byte sectors either way).
 - `images[].container` is the stored file's format, `vhdx`; `bytes` and `sha256` are the container file's as stored.
   `images[].sha256` is the only record of an image's hash (the build log holds none); the disk inside is not hashed. Every view,
   dump and tally entry has the `bytes` and `sha256` of its file too, written when the file is (a process that rewrites the file
@@ -215,6 +217,9 @@ the loop and what it compares; that page has the rules of comparison and complet
   A log that is broken and cannot be replayed (ext4 INV-JOURNAL) gets one of two forms. Where the facts show a log to replay and the driver refuses it, the view is the refusal and `lenient` carries every line.
   Only for a log that the driver would not get to replay is the view the volume without its log (`noload`), since the lenient answer is based on that listing.
   An object that fails for a lenient reader too, though the rest reads, has `errors` with a value in `lenient` (`{"read": "EIO"}`; which operation and code is free), with the fields that are certain. It has to be there and give an error; its content is not asked for, and of a folder the listing with the changes says what is in it.
+  **An object that may be missing** is the one place where two lists are right: `{"path", "optional": true}` in `lenient` (or, with `case`, in `right`) lets a reader leave the object out, a folder with all below it. Listed, it is compared like
+  any other, so the values that the listing lacks stand beside the mark. It needs a decision of the user in `docs/decisions.md`; that programs differ is not enough. Not for the volume, the root, one of several lines with a path, or an object that is `absent`.
+  The schema of a manifest reader that is older than the mark refuses it, the older code of using-the-sets.md stops with an error at the first reader that opens the disk, and an older `expect.judge` asks for the object: none lets a wrong list pass.
   That another reader does it differently is no reason for an answer. `lenient` follows from the fault and not from the ID: a case that is no `INV` can have a strict fault too. Which value is right follows from the order of truth (conventions.md section 5).
 - **When a fault has `lenient`,** the same test for every format: does a reader that notices the fault and reads on, with what is stored and sound, get anything certain that a strict one does not? Yes: only a flag, count,
   checksum or feature field is wrong and the rest is intact (of a refused volume, the full listing); a copy that the fault does not touch has the data; one entry, extent or record of several is bad, and the others stand;
@@ -238,7 +243,7 @@ the loop and what it compares; that page has the rules of comparison and complet
 - `basis` is what the answer rests on, a word of the order of truth (conventions.md section 5): `written`, `defined`, `agreed`, `single`. Without it the answer is Linux's,
   which is enough where no source speaks against it: an agent checked each case of the six sets against that order on 26 December 2026.
 - **Where Linux is wrong** the view stays as observed, and the block corrects it, from rows of `expect.tsv`: `right` has `{"case", "path"}` with `field` and `value`,
-  `absent: true`, or `line`, the object that Linux leaves out. `open` has the right word and `linux` Linux's own, where they differ; a volume that has to open and that Linux
+  `absent: true`, `optional: true`, or `line`, the object that Linux leaves out. `open` has the right word and `linux` Linux's own, where they differ; a volume that has to open and that Linux
   refuses is `unlisted`, and only the lines in `right` are compared. A correction by a `*` row holds only on the disks made for the case, and two corrections of one field of an object
   have to agree. A value corrected to null has to be null or missing. `not_compared` has first the fields that say something about the running Linux and not about the disk, from
   `catalog/<catalog>/not-compared.tsv` (`field`, `where`: volume, object, a path such as `/` or a type: file, dir, symlink, `why`; a fourth column `when`, `<volume key>=<value>|<value>`, limits a row to the disks whose view has that value), then the rows of the cases; they are skipped except where `right` or `lenient` gives them. An entry with a correction is not `proven` until a wrong reader has been compared with the corrected listing.
@@ -394,7 +399,8 @@ key `named` or `number`; `lint-fixture.py` rejects a number, or a numeric string
 - The first line names the fixture (`fixture`, beside `volume` or `disk`). The volume record's common keys are `format` (the
   format of the bytes, not the catalog), `label`, `uuid`, `bytes` and `sector_size`, each where the driver reports it; the rest is
   scoped. A label that the driver refuses to give is null (unless the format's own value stands there), with the errno name under `<catalog>:label_error`. A volume value only the format's dump tool gives (ext4's filesystem state) is a fact of the tally, not a key of the view.
-  `sector_size` is there only where the format or its container has one; a raw filesystem image file has none.
+  `sector_size` is there only where the format or its container has one, or where the disks' sectors are not 512 bytes; else a raw
+  filesystem image file has none.
 - **Boot entries.** Of a disc with a boot catalog, one line per entry follows the first line, in catalog order: `{"boot": 0, "platform": "x86", "bootable": true,
   "emulation": "none", "load_address": 31744, "offset": 55296, "bytes": 2048, "sha256": "..."}` (`boot` counts from 0; `offset` and `bytes` place the boot image on the disc).
   They are no part of the listing: `expect` corrections and the comparison of listings pass over them.

@@ -15,7 +15,8 @@ ext4:inode.flag.inline_data`. A rule `-` means the case is not tallied (the note
 
 Usage:
     tally.py image IMG [--fs FS] [--out FACTS.json]            the facts of one image, a raw disk or a store VHDX (runs the dump
-                                                                  tools: in WSL)
+                                                                  tools: in WSL); --sector-size N: of a disk that is no fixture's,
+                                                                  else what the build log of the fixture <slug>-img<N> says
     tally.py fixture SLUG [--fs FS] [--image IMG] [--facts F]   tally a fixture's files from the store (the manifest's `images`
                                                                   with their roles; --image: just that file as the `image`; a VHDX
                                                                   is unpacked sparsely into a temporary folder, under
@@ -279,6 +280,17 @@ def sibling_role(fs, build, n):
     return fl.device_roles(build).get(n) or (roles[n - 1] if n <= len(roles) else None)
 
 
+def use_drives_of(fs, path, size=None):
+    """Set fixturelib.SECTOR for one image file: `size` when given, else what the build log of its fixture (<slug>-img<N>) says, else 512."""
+    m = re.fullmatch(r"(.+)-img\d+", Path(path).name.split(".")[0])
+    made = REPO / "images" / fs / f"{m[1]}.build.json" if m else None
+    fl.use_drives(fl.read_json(made) if made and made.is_file() else {})
+    if size:
+        if size not in fl.SECTOR_SIZES:
+            raise Fatal(f"a sector size is one of {fl.SECTOR_SIZES}: {size}")
+        fl.SECTOR = size
+
+
 def file_facts(mod, disk, others):
     """The format part's facts of one raw disk. A tally part with SIBLING_FACTS = True reads the fixture's other disks with it (an
     LVM volume group over several disks, an XFS external log): facts(disk, others), others = [(raw disk, role)]. A tally keys its objects
@@ -442,6 +454,8 @@ def tally_fixture(fs, slug, image=None, facts_out=None, rules_file=None, images=
     if image is not None and images is None:
         images = [(Path(image), "image")]
     files = fixture_images(fs, slug, images)
+    made = REPO / "images" / fs / f"{fl.image_owner(files[0][0].name) or slug}.build.json"
+    fl.use_drives(fl.read_json(made) if made.is_file() else {})   # the format's part reads fixturelib.SECTOR
     for p, _ in files:
         if not fl.is_kept(p):
             raise Fatal(f"image not found: {p}")
@@ -623,6 +637,7 @@ def main():
     ap.add_argument("--image")
     ap.add_argument("--facts")
     ap.add_argument("--all", action="store_true", help="rematch: every tally of images/<fs>/")
+    ap.add_argument("--sector-size", type=int, help="image: the disk's sector size")
     ap.add_argument("--rules", help="default: catalog/<fs>/case-rules.tsv")
     a = ap.parse_args()
     if not a.fs and a.cmd != "compare":
@@ -633,6 +648,7 @@ def main():
     try:
         if a.cmd == "image":
             import tempfile
+            use_drives_of(a.fs, a.args[0], a.sector_size)
             with tempfile.TemporaryDirectory(prefix="tally-", dir=os.environ.get("CORPUS_UNPACK_DIR")) as work:
                 facts = file_facts(plugin(a.fs), raw_disk(Path(a.args[0]), None, work), [])
             text = json.dumps(facts, ensure_ascii=False, indent=1)

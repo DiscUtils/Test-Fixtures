@@ -31,6 +31,11 @@
       "type": "string",
       "pattern": "^[a-z0-9]+$"
     },
+    "sector_size": {
+      "description": "The sector size in bytes of the disks, which the container does not tell: a test passes it to its reader. Absent means 512.",
+      "type": "integer",
+      "enum": [512, 4096]
+    },
     "images": {
       "description": "Every file of the fixture, in the image store (never in git), named by its bare file name: each a dynamic VHDX container holding one disk (the volume, or a multi-file fixture's other disk), whatever its size. Exactly one has role `image`. A file is the fixture's own (<fixture>-img<N>.vhdx) or a shared image: another fixture's file, named as that fixture's manifest names it and with the same bytes and sha256; the fixture whose slug starts the file name owns it. The disk inside the container is hashed nowhere: a reader unpacks it (qemu-img convert -O raw, sparse) or attaches the container (qemu).",
       "type": "array",
@@ -468,7 +473,7 @@
           ]
         },
         "lenient": {
-          "description": "The answer of a lenient reader, one that reads on where a strict one reports the fault of `result`: the listing with these changes, exactly. An empty list: the listing as it stands. Of a volume that Linux does not open, every line. Absent: the answer of `result` is the only one.",
+          "description": "The answer of a lenient reader, one that reads on where a strict one reports the fault of `result`: the listing with these changes, exactly, but for an object that is `optional`. An empty list: the listing as it stands. Of a volume that Linux does not open, every line. Absent: the answer of `result` is the only one.",
           "type": "array",
           "uniqueItems": true,
           "items": {
@@ -644,7 +649,7 @@
       "additionalProperties": false
     },
     "correction": {
-      "description": "One correction of the view: `path` (`volume` for the first line's record) with `field` and the right `value`; or `absent`, the object is not there; or `line`, the object that Linux does not show. With `nth` it is about that one of several lines with the path, and a `line` is one more of them.",
+      "description": "One correction of the view: `path` (`volume` for the first line's record) with `field` and the right `value`; or `absent`, the object is not there; or `optional`, a reader may leave the object out; or `line`, the object that Linux does not show. With `nth` it is about that one of several lines with the path, and a `line` is one more of them.",
       "type": "object",
       "required": [
         "case",
@@ -665,6 +670,10 @@
         },
         "value": {},
         "absent": {
+          "const": true
+        },
+        "optional": {
+          "description": "A reader may list the object or leave it out, a folder with all below it: both are right. One that lists it has to have it right.",
           "const": true
         },
         "line": {
@@ -688,6 +697,30 @@
           "required": [
             "absent"
           ]
+        },
+        {
+          "required": [
+            "optional"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "nth"
+                ]
+              },
+              {
+                "properties": {
+                  "path": {
+                    "enum": [
+                      "volume",
+                      "/"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
         },
         {
           "required": [
@@ -716,6 +749,10 @@
         "absent": {
           "const": true
         },
+        "optional": {
+          "description": "A reader may list the object or leave it out, a folder with all below it: both are right. One that lists it has to have it right.",
+          "const": true
+        },
         "line": {
           "type": "object",
           "minProperties": 1
@@ -737,6 +774,30 @@
           "required": [
             "absent"
           ]
+        },
+        {
+          "required": [
+            "optional"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "nth"
+                ]
+              },
+              {
+                "properties": {
+                  "path": {
+                    "enum": [
+                      "volume",
+                      "/"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
         },
         {
           "required": [

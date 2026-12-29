@@ -131,6 +131,10 @@ code, rows, entry, out = written(("*", "right", changes[:1]), ("*", "result", "e
 equal("a lenient answer that is Linux's, where `right` has another", (code, entry["lenient"]), (0, [{**changes[0], "value": 3}]))
 code, rows, entry, out = written(("*", "result", "refuses"), ("*", "lenient", []))
 equal("a lenient answer that is the listing", (code, entry["lenient"], rows[("*", "lenient")]), (0, [], "[]"))
+MARK = {"path": f"{C}/f", "optional": True}
+code, rows, entry, out = written(("*", "result", "refuses"), ("*", "lenient", [MARK, changes[0]]))
+equal("an object that may be missing, with a value", (code, entry["lenient"]), (0, [MARK, changes[0]]))
+equal("an object that may be missing and is not there: refused", [written(("*", "result", "refuses"), ("*", "lenient", x))[0] for x in ([{**MARK, "path": f"{C}/none"}], [MARK, {"path": f"{C}/f", "absent": True}])], [1, 1])
 code, rows, entry, out = written(("*", "lenient", [{"path": f"{C}/f"}]))
 equal("a change without a value: refused, and nothing is written", (code, rows[("*", "basis")], "lenient" in entry), (1, "single", False))
 for word, want in (("maybe", 1), ("ok", 0)):

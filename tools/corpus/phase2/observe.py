@@ -144,7 +144,8 @@ def git_blob(path):
 def volume_record(fs, given, size):
     """The view's volume record of what the VM gave: the common keys first."""
     first = {"format": fs, "label": given["label"], **{k: given[k] for k in ("label_raw",) if k in given}, "uuid": given["uuid"], "bytes": size}
-    return {**first, **{k: v for k, v in given.items() if k not in ("label", "label_raw", "uuid")}}
+    sector = {"sector_size": fl.SECTOR} if fl.SECTOR != 512 else {}
+    return {**first, **sector, **{k: v for k, v in given.items() if k not in ("label", "label_raw", "uuid")}}
 
 
 def ordered(line):
@@ -503,6 +504,7 @@ def observe(slug, packing, work, validate=True):
     build = json.loads((folder / f"{slug}.build.json").read_text(encoding="utf-8"))
     made = json.loads((folder / f"{owner}.build.json").read_text(encoding="utf-8")) if shared else build
     seed = fl.content_seed(made, owner)
+    fl.use_drives(made)
     cases = fl.aimed_cases(build) or fl.aimed_cases(made)   # a shared image's fixture reads the cases its owner aimed at
     mount, mtype = fl.log_mount(made)
     how = ["--opts", ",".join(mount)] + (["--type", mtype] if mtype not in (None, fmt.MOUNT_TYPE) else [])
@@ -872,6 +874,7 @@ def observe(slug, packing, work, validate=True):
         view_entry["keys"] = keys_file.name   # the view was read with the keys file's keys added
     fl.write_lines(folder / dump_name, [dump_text])   # a new file renamed over the old (a dump may be hundreds of MB)
     manifest = {"$schema": fl.schema_ref("manifest"), "fixture": slug, "catalog": fs,
+                **({"sector_size": fl.SECTOR} if fl.SECTOR != 512 else {}),
                 "images": [{"file": img.name, "role": "image", "container": fl.CONTAINER, "bytes": fl.kept_bytes(img),
                             "sha256": after_hash}]
                 + [{"file": p.name, "role": role, "container": fl.CONTAINER, "bytes": fl.kept_bytes(p), "sha256": sha256_file(p)}

@@ -12,6 +12,9 @@ else about the project. A set is a folder `images/<format>/`; the disks themselv
 | `<name>-img0.vhdx` | the disk, a VHDX container (`qemu-img convert -O raw` gives the plain disk). The one with the role `image` is the one to open |
 | `<name>.readme.md` | what the disk is for, in words |
 
+A manifest's `sector_size` is the sector size of its disks in bytes, 512 or 4096; without it the size is 512. A VHDX does not tell it here
+(the container has 512-byte sectors either way), so give it to your reader.
+
 A release file is the same file as `.zst`. `python tools/corpus/common/verify-manifest.py <manifest>... --images <folder>` checks what you have.
 
 ## The `expect` block
@@ -65,6 +68,8 @@ does not check, or carries on. `result` is then the strict answer, and `lenient`
 - `lenient` can give an object `errors` with a value, such as `{"read": "EIO"}`: that object fails for a lenient reader too. It has to be there with an error, whichever, and with the fields that the answer gives;
   its content is not asked for. Of a folder that fails so, the listing with the changes says what is in it. An error at such an object does not tell which answer your reader is held to.
 - Each of the `paths` is one object that fails. The path `volume` stands for the volume's own fields: a strict reader gives null for those that `lenient` has a value for.
+- `{"path": "/8", "optional": true}` in `lenient` or `right`: your reader may list this object or leave it out (a folder: with all below it), and both are right. If it lists it, it has to
+  have it right, with the values of the listing and of the other changes. One answer, except for that object. A reader of manifests that does not know the word must not go on: ignored, it makes the object a required one.
 - A test for strict readers alone calls `check(..., strict=True)`: then `lenient` counts for nothing. The default takes either.
 - A bad checksum with a sound second copy is no split: the listing has what the second copy says.
 
@@ -72,7 +77,7 @@ does not check, or carries on. `result` is then the strict answer, and `lenient`
 fault, with or without `lenient`. As soon as one entry is `reads-as-valid`, it is wrong, since what that case is about can be read. It may never list an object that is not on the disk.
 
 **Where Linux is wrong.** The listing is what Linux shows. `right` corrects it: `{"path", "field", "value"}` is the right value of a field, `{"path", "absent": true}` an
-object that is not there, `{"path", "line"}` one that Linux leaves out; `case` names the case. The code below applies them first. `linux` has Linux's own word where
+object that is not there, `{"path", "line"}` one that Linux leaves out, `{"path", "optional": true}` one that a reader may leave out (above); `case` names the case. The code below applies them first. `linux` has Linux's own word where
 `open` has another. With `nth` a correction is about that one of several lines with the path, and a `line` with it is one more of them. A field whose right value is `null` is one that the disk does not have: your reader gives `null` or leaves it out.
 
 `not_compared` names fields that say something about the running Linux and not about the disk (free counts, mount options), and as an object with `field` one that is left out for one `path` or one `type` of object, as the format does not store it there or nothing defines it. With `"below": true` it is about every object below the folder `path`, and not about the folder. With `"nth": 2` it is about
@@ -119,7 +124,12 @@ def check(expect, listing, mine, strict=False):
     faults = faults if only_faults else set()                 # a folder above may fail instead: nothing sound is hidden by that
     hard = [e for e in entries if e not in mild]
     right_by, wrong = by_path(listing), []
-    for path, right, got in to_compare(hard, forced, still_failing(mild), right_by, any_name(expect, right_by, by_path(mine))):
+    mine_by = any_name(expect, right_by, by_path(mine))
+    changes = expect.get("right", []) + [x for e in mild for x in e["lenient"]]
+    spared = [x["path"] for x in changes if "optional" in x and x["path"] not in mine_by]     # the reader may leave these out
+    for path, right, got in to_compare(hard, forced, still_failing(mild), right_by, mine_by):
+        if not got and any(covers(p, path) for p in spared):
+            continue
         if not right and word != "ok" and not opened:
             continue                                      # only the objects of `right` are known
         ways = []
@@ -322,6 +332,8 @@ def applied(changes, listing):
         if "line" in x:
             known = lines[meant[0]] if meant else {"path": x["path"], **({"nth": about(x)} if about(x) > 1 else {})}     # by another line of the list
             lines = [*(line for n, line in enumerate(lines) if n not in meant), {**known, **x["line"]}]
+        elif "optional" in x:
+            continue                                          # it stays in the listing; check() knows that it may be missing
         elif "absent" in x:
             lines = [line for n, line in enumerate(lines) if n not in meant]
         elif x["path"] == "volume":
@@ -470,6 +482,20 @@ entry points to. Your order does not matter: the code pairs the lines so that th
 the listing, from 1. Lines that `right` adds count on from there, and one that it removes keeps its number. `corrected` writes the place into the lines after the first.
 
 **When nothing opens.** An error, or for LVM2 no groups, in bounded time. Where Linux itself crashes or hangs the block says `refuses` all the same: do not copy that.
+
+**Partition tables.** The answer is the list of partitions, not a file tree. The first line has the disk: the kind of table, its ID and `sector_size`.
+Each other line is one partition: `path` is `/` and its number, `"type": "file"`, `size` its length in bytes, `content` the hash of its bytes, `partitions:start`
+its first byte on the disk, and `partitions:type`, ID, name and flags as `partitions:` fields where the table has them. The extended partition of an MBR is no
+line, and neither is the entry of type 0xEE in an MBR or an unused slot of an Apple map (length 0): drop them from your reader's list before comparing. `partitions:flags` is the boot byte of an MBR, the
+attributes of a GPT and, only where `right` has it, the status word of an Apple map. The content of a partition too large to read is `null`.
+Linux read these disks with `gpt` on its command line, so that it takes a backup GPT, and one without a protective MBR.
+
+- Tell your reader which table to read. Another table on the disk counts only where the definition of the named one mentions it. Without a protective MBR a
+  strict reader finds no GPT, and a lenient one lists it.
+- A GPT with a damaged primary header or table and a sound backup lists the backup's partitions.
+- Partitions that overlap or end past the disk's end, and a chain of logical partitions that is broken: a strict reader gives an error or refuses the table;
+  a lenient one lists what is written, of a broken chain what comes before the break. A partition that only some right readers list is `optional`. Bytes past the end of the disk are not compared. A reader that cuts,
+  drops or repeats a partition without saying so, or that does not end, is wrong.
 
 **When a test fails**, the message has the fixture, the case and the mistake that the disk was built to show. The readme says more, and
 `catalog/<format>/` has the case's record under its ID.

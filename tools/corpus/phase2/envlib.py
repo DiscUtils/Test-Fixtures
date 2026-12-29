@@ -95,7 +95,11 @@ WRITERS = {}
 
 
 def use_writers(fx):
-    """Select the writers the fixture entry names (none: the pinned ones); each must have its row."""
+    """Select the writers the fixture entry names (none: the pinned ones); each must have its row. Also the sector size of its disks."""
+    size = (fx.get("configuration") or {}).get("sector_size", 512)
+    if size not in fl.SECTOR_SIZES:
+        raise Fatal(f"configuration.sector_size is 512 or 4096: {size!r}")
+    fl.SECTOR, fl.KERNEL_WORDS = size, (fx.get("configuration") or {}).get("kernel_words", "")
     WRITERS.clear()
     WRITERS.update({k: str(v) for k, v in (fx.get("writers") or {}).items()})
     for name in WRITERS:
@@ -647,7 +651,9 @@ def _vm_job(disk, job_args, record, case, work, label, crash, kernel_version, gd
     # --smp 1 explicit, so the build record shows it: block placement of small files depends on the CPU (vm-run.sh --smp).
     # CORPUS_VM_MEM (optional): the VM's memory (vm-run.sh --mem, default 2G), for a view of millions of entries
     mem = ["--mem", os.environ["CORPUS_VM_MEM"]] if os.environ.get("CORPUS_VM_MEM") else []
-    argv = [VM_RUN, "--kernel", kernel_version or kernel(), "--smp", "1", *mem, "--disk", str(disk)] \
+    sector = ["--sector-size", str(fl.SECTOR)] if fl.SECTOR != 512 else []   # in the logged call, so replay boots such drives
+    words = ["--append", fl.KERNEL_WORDS] if fl.KERNEL_WORDS else []
+    argv = [VM_RUN, "--kernel", kernel_version or kernel(), "--smp", "1", *mem, *words, *sector, "--disk", str(disk)] \
         + [x for d in sibling_disks(disk) for x in ("--disk", str(d))] + (["--crash"] if crash else []) \
         + ["--", "python3", str(VMJOB), "--fs", FS] \
         + (["--missing", ",".join(map(str, FMT.missing))] if getattr(FMT, "missing", ()) else []) \
@@ -664,7 +670,7 @@ def _vm_job(disk, job_args, record, case, work, label, crash, kernel_version, gd
             log_note(record, f"disk cache: {d.name} has {d.stat().st_size} bytes, no multiple of 4096: the next boot writes it through the host's page cache (QEMU cache=writeback) and syncs it at its end")
     server = os.environ.get("CORPUS_VM_SERVER")   # one VM for many jobs (batch.py); a build's boots are logged, and stay their own
     limit, res = None, None
-    if server and not (record or crash or gdb):
+    if server and not (record or crash or gdb or sector or words):   # a batch VM has its own command line and 512-byte drives
         import batch
         limit = batch.LIMIT
         res = batch.ask(server, kernel_version or kernel(), mem, [disk, *sibling_disks(disk)], argv[argv.index(str(VMJOB)) + 1:], f"{Path(disk).name} {label}")

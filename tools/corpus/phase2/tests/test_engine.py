@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 import tempfile
@@ -947,6 +948,7 @@ if os.name == "posix":
         finally:
             os.lseek = lseek
     subject.write_bytes(b"x" * 8192)
+    os.sync()   # blocks not yet given to the file look preallocated, and those are read in a hole too
     fstat = os.fstat   # a block device refuses the question for its holes, and has none
     seek_error(errno.EINVAL)
     os.fstat = lambda fd: os.stat_result((0o60660, *fstat(fd)[1:]))
@@ -1486,5 +1488,59 @@ if os.name == "posix":
     got = vmjob.step_argv(["mkdir", "$DEV", "$DEV1", "$DEV26", "$DEV57"], "s")
     check(got == ["mkdir", "/dev/vda", "/dev/vdb", "/dev/vdaa", "/dev/vdbf"], "a step's disks past vdz", got)
     vmjob.FMT, vmjob.MTYPE = keep
+
+# ---- a target without files: partitions on a disk, listed by the plug-in, their bytes written at offsets
+import contents as ct  # noqa: E402
+import content  # noqa: E402
+import written  # noqa: E402
+
+
+class Parts(formats.Format):
+    NO_MOUNT = DISK_WRITES = True
+
+    def inside(self, commands, fx):
+        return {"/1": {"start": 4096, "length": 8192, "type": "83"}, "/2": {"start": 12288, "length": 100, "type": "05", "content": None}}
+
+
+keep, el.FMT = el.FMT, Parts()
+el.FMT.fs = "tpt"
+check([el.FMT.device_name(x) for x in ("$IMG", "$IMG2", "$DEV", "/dev/vdc", "/w/tpt-a-b-img1.dd", "/w/a.dd", "/dev/vg/lv")]
+      == ["/@disk", "/@disk2", "/@disk", "/@disk2", "/@disk1", None, "/vg/lv"], "a disk as the content writer's target")
+put_at = ["$CONTENT", "write", "$IMG", "--ranges", "4096:100,8000:5000", "--seed", "s", "--identity", "/@disk"]
+files, problems = ct.expected([put_at], {}, "s")
+check(not problems and sorted(files) == ["/1"] and files["/1"]["size"] == 8192, "a partition is a file of its bytes, the disk is none", files)
+check([el.FMT.device_name(x) for x in ("/dev/vda1", "/dev/vda12", "/dev/vdb1")] == ["/1", "/12", None], "a partition's block device is its path")
+to_part = ["$CONTENT", "write", "/dev/vda1", "--ranges", "10:20,6000:50", "--seed", "s", "--identity", "/1"]
+parts = {tuple(sorted(r.items())) for r in ct.expected([put_at, to_part], {}, "s")[0]["/1"]["ranges"] if r.get("identity") == "/1"}
+check(parts == {tuple(sorted({"offset": o, "length": n, "kind": "content", "stream": 1, "seed": "s", "identity": "/1"}.items())) for o, n in ((10, 20), (6000, 50))},
+      "what a VM step writes to a partition's device is expected there, over what the disk held", parts)
+after = ct.expected([to_part, [*put_at[:4], "4096:8192", *put_at[5:]]], {}, "s")[0]["/1"]["ranges"]
+check([r.get("identity") for r in after] == ["/@disk"], "the later write wins, to the disk or to the partition", after)
+D = Path(tempfile.mkdtemp())
+with open(D / "disk.dd", "wb") as f:
+    f.truncate(16384)
+host = b.content_argv(["$CONTENT", "write", str(D / "disk.dd"), "--ranges", "4096:100,8000:5000", "--seed", "s", "--identity", "/@disk"], {str(D / "disk.dd")})
+subprocess.run([sys.executable, *host[1:]], check=True)
+disk_bytes = (D / "disk.dd").read_bytes()
+want = bytearray(8192)
+for r in files.get("/1", {}).get("ranges", []):
+    if r.get("stream"):
+        want[r["offset"]:r["offset"] + r["length"]] = disk_bytes[r.get("at", r["offset"]):r.get("at", r["offset"]) + r["length"]]
+check(len(disk_bytes) == 16384 and disk_bytes[4096:12288] == bytes(want) and any(want), "the host step writes at the offsets, and the listing's ranges are those bytes")
+check("inside the disk" in refused(b.content_argv, ["$CONTENT", "write", str(D / "disk.dd"), "--ranges", "16000:1000", "--seed", "s"], {str(D / "disk.dd")}),
+      "the content writer does not grow a disk")
+start, kind = f"{el.FS}:start", f"{el.FS}:type"   # written.py scopes them by the catalog in use
+lines = {p: {"path": p, "type": "file", "size": n, "category": "ordinary", start: at, kind: t} for p, n, at, t in
+         (("/1", 8192, 4096, "83"), ("/2", 99, 12288, "05"), ("/3", 1, 0, "83"))}
+tree = written.Tree()
+listed = el.FMT.inside([], {})
+for path in listed:
+    tree.make(path, "file")
+found = written.compare(tree, {}, lines, lambda p: False, listed)[0]
+check(sorted(p for p, *_ in found) == ["/2", "/3"] and [f for p, f, *_ in found if p == "/2"] == ["size"],
+      "written: start, type and length of each entry, and no object that the listing lacks", found)
+el.FMT = keep
+shutil.rmtree(D)
+check(fl.sector_size({}) == 512, "a log without the note: 512-byte sectors")
 print(f"{'FAILED' if failures else 'passed'}: {failures} failure(s)")
 sys.exit(1 if failures else 0)

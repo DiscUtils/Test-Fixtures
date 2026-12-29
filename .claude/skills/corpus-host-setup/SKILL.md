@@ -64,6 +64,12 @@ one line per step; full output is in `/opt/corpus/logs/host-*.log`.
 
 ## The guest
 
+**The kernel with the Apple partition map (partition tables).** `scripts/setup-mac-kernel.sh`, after `setup-kernel.sh`: the 7.3-all
+configuration with `CONFIG_MAC_PARTITION`, from its own copy of the source, into `/opt/corpus/kernels/linux-7.3-mac/`; MBR and GPT
+stay read as before. `vm-run.sh --kernel 7.3-mac` boots it (the checkout's `corpus-base-setup/scripts/vm/vm-run.sh`, which also takes
+`--sector-size` and `--append`). `scripts/write-env.sh partitions` (not part of "all") writes `env-partitions.tsv`: this kernel's
+`linux` row, and the writers and readers that `corpus-partitions/scripts/install-tools.sh` puts in `/opt/corpus/tools`.
+
 `/opt/corpus/vm/vm-run.sh --kernel 7.3-all` boots it; disks appear as `/dev/vda` onwards. The guest's `PATH` holds no corpus tool:
 name them by full path under `/opt/corpus/tools/`.
 

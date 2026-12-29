@@ -242,6 +242,18 @@ for name, code, change in (
     codes = {c for c, _ in expect.problems(block, ["T-INV-A-001"], view)}
     check(name, code in codes, codes)
 
+OPEN = expect.Listing([("\n".join(json.dumps(x) for x in [head(), entry("/a"), entry("/c")]) + "\n").encode()])
+MARK = {"path": "/a", "optional": True}
+for name, bad, changes in (("a mark", False, [MARK]), ("a mark and a value", False, [MARK, {"path": "/a", "field": "size", "value": 9}]),
+                           ("a mark on an object that an answer adds", False, [{**MARK, "path": "/n"}, {"path": "/n", "line": {"type": "file"}}]),
+                           ("a mark on the volume", True, [{**MARK, "path": "volume"}]), ("a mark on the root", True, [{**MARK, "path": "/"}]), ("a mark on one of several lines", True, [{**MARK, "nth": 1}]),
+                           ("a mark on what is absent", True, [MARK, {"path": "/a", "absent": True}]), ("a mark on what is not there", True, [{**MARK, "path": "/none"}]),
+                           ("a mark and a value in one", True, [{**MARK, "field": "size", "value": 9}])):
+    for where_, code, block in (
+            ("lenient", "expect-lenient", {"open": "refuses", "linux": "ok", "cases": [{"id": "T-INV-A-001", "volume": True, "edit": "x", "result": "refuses", "lenient": changes, "proven": True}]}),
+            ("right", "expect-right", {"open": "ok", "right": [{"case": "T-INV-A-001", **x} for x in changes], "cases": [{"id": "T-INV-A-001", "volume": True, "edit": "x", "result": "reads-as-valid", "proven": True}]})):
+        equal(f"{name}, in {where_}", {c for c, _ in expect.problems(block, ["T-INV-A-001"], OPEN)}, {code} if bad else set())
+
 # ---- the schema
 try:
     import jsonschema
@@ -259,10 +271,17 @@ else:
                          ("unproven without a reason", {"proven": False}), ("proven with a reason", {"unproven": "judged"}),
                          ("paths and the whole disk", {"volume": True}), ("two ways to say what is there", {"holds": "t:x"}),
                          ("a value without its field", {"lenient": [{"path": "/a", "value": 1}]}),
+                         ("an object that is optional and absent", {"lenient": [{"path": "/a", "optional": True, "absent": True}]}),
+                         ("one of several lines that is optional", {"lenient": [{"path": "/a", "optional": True, "nth": 2}]}),
+                         ("an optional volume", {"lenient": [{"path": "volume", "optional": True}]}), ("a mark that is false", {"lenient": [{"path": "/a", "optional": False}]}),
                          ("a lenient answer beside a strict one that is no fault", {"result": "reads-as-valid", "lenient": []})):
         block = copy.deepcopy(good)
         block["cases"][0].update(change)
         check(f"the schema refuses {name}", valid({**base, "expect": good}) and not valid({**base, "expect": block}))
+    marked = copy.deepcopy(good)
+    marked["cases"][0]["lenient"] = [{"path": "/a", "optional": True}, {"path": "/a", "field": "size", "value": 1}]
+    marked["right"] = [{"case": "T-INV-A-001", "path": "/c", "optional": True}]
+    check("the schema takes an optional object", valid({**base, "expect": marked}))
     entry_ = json.loads((COMMON.parents[2] / ".claude/skills/_shared/fixture-template/SLUG.manifest.json").read_text(encoding="utf-8"))["views"][0]
     for name, views in (("no view", []), ("two views", base["views"] * 2), ("a view of another name", [{**base["views"][0], "file": "t-1k-a.replayed.view.jsonl"}])):
         check(f"the schema refuses {name}", not valid({**base, "views": views}))
@@ -350,6 +369,94 @@ for fs in ("exfat", "btrfs"):
         r = Repo(fs, slug, [case], SHOWN, rows={"proof-kinds": "image\tcase\tmistake\tkind\tshows\n" + lines})
         e = r.derive()[0][case]
         equal(f"{fs}: proof kind {kind}", e.get("unproven", e["proven"]), proven)
+
+
+# ---- partitions: the design's list is right, and Linux's is corrected to it
+DISK = bytes(range(256)) * 16
+
+
+def part(n, start, size, kind="0x83", **more):
+    return {"path": f"/{n}", "type": "file", "size": size, "content": {"sha256": "aa", "holes": []}, "errors": None, "partitions:start": start, "partitions:type": kind, **more}
+
+
+def partitions(view, listing, reason=True, case="PARTITIONS-A-001", state=None, hand=(), table="mbr", also=None):
+    slug, volume = "partitions-a", {"format": "partitions", "uuid": None if state else "1", "partitions:table": None if state else table, **({"state": state} if state else {})}
+    r = Repo("partitions", slug, [case], [{"volume": volume}, *view], design={"table": table, "disk_id": "1", "listing": listing, **({"also_right": also} if also else {})},
+             rows={"linux-differs": DIFFERS + f"{slug}\tx\tw\tthe design\n" * reason, "proof-kinds": f"image\tcase\tmistake\tkind\tshows\n{slug}\t{case}\tm\tother data\ts\n",
+                   "expect": "fixture\tcase\tkey\tvalue\twhy\n" + "".join(f"{slug}\t{case}\t{k}\t{v}\tw\n" for k, v in hand)})
+    store = r.root / "store" / "partitions"
+    store.mkdir(parents=True)
+    (store / f"{slug}-img0.vhdx").write_bytes(DISK)
+    manifest = json.loads(r.path.read_text(encoding="utf-8"))
+    manifest["images"][0]["sha256"] = hashlib.sha256(DISK).hexdigest()
+    r.path.write_text(json.dumps(manifest), encoding="utf-8")
+    keep = os.environ.get(expect.fl.IMAGE_STORE_ENV), expect.fl.unpack_image
+    os.environ[expect.fl.IMAGE_STORE_ENV] = str(store.parent)
+    expect.fl.unpack_image = lambda stored, dest: stored
+    try:
+        by, opens, missing, manifest = r.derive()
+        found = by[case], manifest["expect"], [m for m in missing if m[1] == "right"]
+        return (*found, [m for m in missing if m[1] == "lenient"]) if also else found
+    finally:
+        expect.fl.unpack_image = keep[1]
+        os.environ.pop(expect.fl.IMAGE_STORE_ENV)
+        if keep[0] is not None:
+            os.environ[expect.fl.IMAGE_STORE_ENV] = keep[0]
+
+
+def disk_hash(at, size):
+    return {"sha256": hashlib.sha256(DISK[at:at + size]).hexdigest(), "holes": []}
+
+
+ONE = {"/1": {"start": 512, "length": 1024, "type": "0x83"}}
+e, block, lacks = partitions([part(1, 512, 1024)], ONE, reason=False)
+equal("partitions: Linux agrees", (block.get("right"), e["proven"], "basis" in e, lacks), (None, True, False, []))
+e, block, lacks = partitions([part(1, 512, 512), part(2, 0, 512)], ONE)
+equal("partitions: a length that is cut, and an entry that is not there", [{k: v for k, v in x.items() if k != "case"} for x in block["right"]],
+      [{"path": "/1", "field": "size", "value": 1024}, {"path": "/1", "field": "content", "value": disk_hash(512, 1024)}, {"path": "/2", "absent": True}])
+equal("partitions: a correction takes nothing from the proof, and the answer is what was written", (e["proven"], e["basis"]), (True, "written"))
+check("partitions: a difference without a reason is said", partitions([], ONE, reason=False)[2])
+check("partitions: a reason without a difference is said", partitions([part(1, 512, 1024)], ONE)[2])
+e, block, lacks = partitions([part(1, 512, 1024, None)], ONE, reason=False)
+equal("partitions: what Linux does not say needs no reason", ([x["field"] for x in block["right"]], lacks), (["partitions:type"], []))
+e, block, lacks = partitions([], ONE, state="refused")
+equal("partitions: Linux refuses what has to open", (block["open"], block["linux"], e["result"], [x["path"] for x in block["right"]]), ("ok", "refuses", "reads-as-valid", ["volume", "volume", "/1"]))
+e, block, lacks = partitions([], ONE, state="refused", hand=[("result", "refuses")])
+equal("partitions: a strict reader refuses too, and a lenient one has the list", (block["open"], block.get("right"), [x["path"] for x in e["lenient"]]), ("refuses", None, ["volume", "volume", "/1"]))
+e, block, lacks = partitions([part(1, 512, 9000)], {"/1": {"start": 512, "length": 8192, "type": "0x83"}})
+equal("partitions: bytes past the disk's end are not compared", ([x["field"] for x in block["right"]], [x["field"] for x in block["not_compared"]]), (["size"], ["content"]))
+e, block, lacks = partitions([part(1, 512, 1 << 60)], {"/1": {"start": 512, "type": "0x83"}}, reason=False)
+equal("partitions: an entry without a length of its own", (block.get("right"), [x["field"] for x in block["not_compared"]], lacks), (None, ["size", "content"], []))
+e, block, lacks = partitions([part(1, 512, 1024, **{"partitions:id": "made-up"})], ONE, reason=False)
+equal("partitions: an ID that an MBR does not store is not compared", (block.get("right"), [x["field"] for x in block["not_compared"]], lacks), (None, ["partitions:id"], []))
+APPLE = {"/1": {"start": 512, "length": 1024, "type": "Apple_HFS", "partitions:flags": "0x33"}}
+for case, said in (("PARTITIONS-APM-001", None), ("PARTITIONS-APM-014", "0x33")):
+    e, block, lacks = partitions([part(1, 512, 1024, "Apple_HFS", **{"partitions:flags": None})], APPLE, reason=False, case=case, table="apm")
+    equal(f"partitions: the status word in {case}", [x["value"] for x in block.get("right", [])], [said] if said else [])
+
+
+MAY = {"/1": ONE["/1"], "/2": {"start": 2048, "length": 512, "type": "0x7"}}
+for mark, kind in (([], ["lenient"]), ([{"path": "/2", "optional": True}], [])):
+    r = partitions([part(1, 512, 1024), part(2, 2048, 512, "0x7")], ONE, reason=False, hand=[("result", "refuses"), ("lenient", json.dumps(mark))], also=MAY)
+    equal(f"partitions: a partition that may be missing, {'marked' if mark else 'without its mark'}", (r[0]["lenient"], r[1].get("right"), [m[1] for m in r[3]]), (mark, None, kind))
+
+# a program that is missing is said, and is no difference
+which, unpack = expect.shutil.which, expect.fl.unpack_image
+
+
+def no_such_program(*_):
+    raise FileNotFoundError(2, "No such file or directory")
+
+
+for has, error in ((None, expect.NoTool), ("/usr/bin/qemu-img", FileNotFoundError)):
+    expect.shutil.which, expect.fl.unpack_image = lambda _, has=has: has, no_such_program
+    try:
+        expect.unpacked(Path("x.vhdx"), Path("raw"))
+        said = None
+    except (expect.NoTool, FileNotFoundError) as x:
+        said = x
+    check(f"no qemu-img: {error.__name__}", type(said) is error and (has or "WSL" in str(said)), said)
+expect.shutil.which, expect.fl.unpack_image = which, unpack
 
 
 def decide(block, want, got):

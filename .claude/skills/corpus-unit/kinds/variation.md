@@ -5,7 +5,7 @@ Implements corpus-discover step 5, "Partition each object's variation": the comp
 
 **Brief supplies:** the object, its slug (lower case) and features.
 
-**Read (by heading or line range; the driver builds no packet for this unit):** record-format sections 11 (fixed dimensions, the boundary rule, a worked example) and 8 (placement);
+**Read (by heading or line range; the driver's only packet for this unit is `set-aside.tsv`, when there is one):** record-format sections 11 (fixed dimensions, the boundary rule, a worked example) and 8 (placement);
 `rules.md` sections 0, 6, 7; the catalog `cases.jsonl` and `invariants.jsonl` (read only the records of the object's features,
 filtered by script on `feature`, skipping `"status": "retired"`; use `id`, `scenario`, `variants`, `rule`); the on-disk struct list
 `.corpus-work/<fs>/lists/on-disk/` (struct rows); traces by heading only where a class needs them. Do not edit `catalog/`.
@@ -27,6 +27,10 @@ volume	block count	exactly 4097	case	first value of the next layout	V-volume-2
 `kind` is `case`, `invariant`, `out-of-limit` or `n/a`: what holds the class, never `typical` or `boundary`.
 
 ## A class with no ID
+
+`set-aside.tsv` in your folder (`form<TAB>pointer<TAB>why`, when the driver's line names it) lists the forms that the enumeration
+passes dropped because no reader mistake could be named. A class that is one of them gets no stub: it points at the record of the nearest
+class. Write a stub for it only with a mistake that answers the `why`.
 
 Search the catalog for the form under other wording first: a stub for a form that has an ID is a duplicate. Otherwise write a stub
 to `stubs.jsonl` in your folder: `{"id": "V-<object>-<n>", "feature", "area", "scenario", "anchors", "pointers", "kind":

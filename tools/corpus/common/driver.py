@@ -498,6 +498,18 @@ class Driver:
                 ctx.close()
         return got
 
+    def set_aside(self, u):
+        """Write the forms that the enumeration passes dropped for lack of a mistake (enumerate/*/no-mistake.tsv) into a variation unit's
+        folder, as its packet: the file, or None when the passes dropped none."""
+        files = sorted((self.folder(u).parent.parent / "enumerate").glob("*/no-mistake.tsv"))
+        rows = [line for f in files for line in f.read_text(encoding="utf-8").splitlines()[1:] if line.strip()]
+        if not rows:
+            return None
+        out = self.folder(u) / "set-aside.tsv"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("\n".join(["form\tpointer\twhy", *dict.fromkeys(rows)]) + "\n", encoding="utf-8", newline="\n")
+        return out
+
     def set_packets(self, u, recs, sub="", **kw):
         """build the packets of recs into u's folder (or its `sub` folder), record `packets` or `packets_error` on u"""
         ((pks, err),) = self.build_packets([(recs, self.folder(u) / sub, kw)])
@@ -685,6 +697,8 @@ def cmd_next(d, a):
                           rules=tuple(pk.get("rules", ())), traces=bool(pk.get("traces")), trace_match=tuple(u.get("trace_match") or ()))
             if (d.folder(u) / "packet" / "context.md").is_file() and u["packets"] is not None:
                 u["packets"].append(str(d.folder(u) / "packet" / "context.md"))
+        if u["kind"] == "produce" and u["id"].startswith("variation/") and (aside := d.set_aside(u)):
+            u["packets"] = [str(aside)]
         bf = d.folder(u) / "batch.jsonl"
         if u["kind"] == "review" and u.get("packets_error") and bf.is_file():   # a review whose packet build failed: rebuilt now (the list may be fixed)
             d.set_packets(u, [json.loads(l) for l in bf.read_text(encoding="utf-8").splitlines() if l.strip()])

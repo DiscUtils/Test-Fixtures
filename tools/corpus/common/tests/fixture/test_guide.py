@@ -82,7 +82,11 @@ def run(name, block, listing, count=None):
         strict, mild = (expect.answer(block, listing, x) for x in (False, True))
         split = [e for e in block["cases"] if "lenient" in e and "boot" not in e]
         alike = strict is not None and all(set() < expect.strict_faults(e, listing, split) <= expect.still_failing([e]).keys() for e in split)
-        for what, mine, only, ok in (("strict", strict, False, True), ("strict, strictly", strict, True, True), ("lenient", mild, False, True), ("lenient, strictly", mild, True, False)):
+        ways = [("strict", strict, False, True), ("strict, strictly", strict, True, True), ("lenient", mild, False, True), ("lenient, strictly", mild, True, False)]
+        spared = expect.optional([x for e in split for x in e["lenient"]])
+        if spared:
+            ways.append(("lenient, without what may be missing", [x for n, x in enumerate(mild) if not n or not any(guide["covers"](p, x["path"]) for p in spared)], False, True))
+        for what, mine, only, ok in ways:
             page, judged = guide["check"](block, listing, mine, only), expect.judge(block, listing, mine, only)
             ok = judged == [] if alike and what == "lenient, strictly" else ok
             check(f"{name}, the {what} reader: {'passes' if ok else 'is caught'}, by the page and by expect.judge", (page == [], judged == []) == (ok, ok), f"{page[:2]} and {judged[:2]}")
@@ -306,6 +310,28 @@ def made_up():
         check(f"two lines, {what}", (page == [], judged == []) == (ok, ok), f"{page} and {judged}")
     many = [*pair[:3], *(s(n) for n in range(9))]
     check("more lines than are tried in each order", guide["check"](block(entry()), many, many) == expect.judge(block(entry()), many, many) == [])
+
+    tree = [first, folder("/"), line("/a"), folder("/d"), line("/d/b"), line("/c", size=None)]
+    broken = lambda *lenient: {"open": "refuses", "linux": "ok", "cases": [{"id": "X-INV-A-001", "volume": True, "edit": "e", "result": "refuses", "lenient": list(lenient), "proven": False, "unproven": "no-reader"}]}  # noqa: E731
+    may = lambda path: {"path": path, "optional": True}  # noqa: E731
+    without = lambda *paths, lines=tree: [x for x in lines if x.get("path") not in paths]  # noqa: E731
+    put = lambda path, **new: [{**x, **new} if x.get("path") == path else x for x in tree]  # noqa: E731
+    one, size, dirs = broken(may("/c")), broken(may("/c"), {"path": "/c", "field": "size", "value": 4}), broken(may("/d"))
+    fixed = {**block(entry()), "right": [{"case": "X-A-001", **may("/c")}]}
+    added = {**block(entry()), "right": [{"case": "X-A-001", **may("/n")}, {"case": "X-A-001", "path": "/n", "line": {"type": "file", "size": 3}}]}
+    for what, b, mine, ok in (
+            ("listed", one, tree, True), ("not listed", one, without("/c"), True), ("refused", one, None, True), ("listed wrong", one, put("/c", mtime="u"), False), ("listed twice", one, [*tree, line("/c")], False),
+            ("an error where it is", one, put("/c", errors={"read": "x"}), False), ("another is missing", one, without("/a"), False), ("both are missing", one, without("/a", "/c"), False),
+            ("under another name", one, [*without("/c"), line("/k")], False), ("with its own value", size, put("/c", size=4), True), ("and another one", size, put("/c", size=5), False),
+            ("and not listed", size, without("/c"), True), ("a folder, with what is in it", dirs, tree, True), ("a folder that is missing with it", dirs, without("/d", "/d/b"), True),
+            ("a folder without what is in it", dirs, without("/d/b"), False), ("what is in a folder that is missing", dirs, [*without("/d", "/d/b"), line("/d/b", size=9)], False),
+            ("in `right`, listed", fixed, tree, True), ("in `right`, not listed", fixed, without("/c"), True), ("in `right`, wrong", fixed, put("/c", mtime="u"), False), ("in `right`, another is missing", fixed, without("/a"), False),
+            ("a line that is added, listed", added, [*tree, line("/n")], True), ("a line that is added, not listed", added, tree, True), ("a line that is added, wrong", added, [*tree, line("/n", size=4)], False)):
+        page, judged = guide["check"](b, tree, mine), expect.judge(b, tree, mine)
+        check(f"optional: {what}: {'passes' if ok else 'is caught'}, here and in expect.judge", (page == [], judged == []) == (ok, ok), f"{page[:3]} and {judged[:3]}")
+    check("optional: a strict test", guide["check"](one, tree, without("/c"), True) and expect.judge(one, tree, without("/c"), True))
+    for what, b in (("a mark", one), ("a mark and a value", size), ("a folder", dirs)):
+        run(f"optional, {what}", b, tree)
 
     data = b"abc" + bytes(4) + b"def" + b"??" + b"g"
     content = {"holes": [[3, 4]], "ranges": [{"offset": 0, "length": 3, "kind": "content"}, {"offset": 10, "length": 2, "kind": "undefined"}]}

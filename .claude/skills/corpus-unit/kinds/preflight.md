@@ -14,7 +14,8 @@ Write `.corpus-work/<fs>/preflight/facts/answers.md`: one `##` section per quest
 the brief adds format-specific questions), each answer a few lines or a small table, every claim with a pointer. "Not stated"
 where the sources are silent; never guess. The usual set:
 
-1. **Checker:** the non-interactive repair command line that repairs everything it can; its exit codes and what each means;
+1. **Checker:** `none` where no program repairs the format, or those that there are end clean on a damaged volume (then `expected.checker`
+   is left out, and the questions below fall away); else the non-interactive repair command line that repairs everything it can; its exit codes and what each means;
    whether they separate fixed, left and clean; the exit code of that very command on a
    sound volume (a `run` unit confirms it on a fresh one once the tools are installed); what aborts it; a proposed verdict mapping (clean, fixed, problem left, aborted).
 2. **The log or state flags** that take a journal's place: who sets and clears them, what the reference reader does on a dirty volume.

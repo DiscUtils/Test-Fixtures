@@ -645,7 +645,7 @@ are in [environments.md](environments.md).
   The reference reader then checks the disk. Where it answers otherwise, find out why before the fixture counts as done: the disk is not what was asked for, the
   answer was wrong, or the reader is. In the last case its listing stays as observed and `expect` corrects it (fixture.md section 3.1).
   **One definitive answer for each case.** The only split is a strict answer (the fault is reported) and a lenient one (the reader reads on, with exact values), and a checksum that does not
-  match is always one. There is no list of interpretations, and another reader's habit adds no answer. A field that nothing defines leaves the comparison on that disk (fixture.md section 3.1). The answer belongs to the case and holds on every disk that contains it.
+  match is always one. There is no list of interpretations, and another reader's habit adds no answer. One object can be marked as one that may be missing (`optional`), only by a decision of the user (SI-142). A field that nothing defines leaves the comparison on that disk (fixture.md section 3.1). The answer belongs to the case and holds on every disk that contains it.
 - **Write recipes and assertions, never observed values** in views or tallies: their content comes only from oracle tools. What is right where they are wrong goes in
   `catalog/<catalog>/expect.tsv`, with its reason.
 - **Schema first.** A change to a sidecar format (manifest, build record, tally, view line, keys file, observation) starts
