@@ -52,7 +52,7 @@ def line(a, rr):
     x = {"type": a["type"], "size": a["size"] if a["type"] == "file" else None, "mtime": when(a["mtime"]) if a["mtime"] else None, "target": isoread.text(a["target"])
          if a["type"] == "symlink" and not failed else None, "iso9660:rdev": a["rdev"], "content": None if failed or a["type"] != "file" else {"sha256": a["sha256"], "holes": []}}
     if rr and a["mode"] is not None:
-        x.update(mode_octal=f"{a['mode']:06o}", owner={"uid": a["uid"], "gid": a["gid"]} if a["uid"] is not None else None, nlink=a["nlink"])
+        x.update(mode_octal=f"0{a['mode']:o}", owner={"uid": a["uid"], "gid": a["gid"]} if a["uid"] is not None else None, nlink=a["nlink"])
     if rr:                                                     # the times that a TF has; the driver makes up the others
         x.update({k: when(a["times"][n]) for k, n in (("atime", "access"), ("ctime", "attributes")) if a["times"].get(n)})
     if failed:
