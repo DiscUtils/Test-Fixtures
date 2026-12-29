@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "partitions-mbr-link-size-large",
+  "catalog": "partitions",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T17:53:01.035Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/partitions-mbr-link-size-large-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:53:01.035Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:53:01.098Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T17:53:01.180Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/feed.py",
+        "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=32768, size=94208, type=5\nstart=36864, size=10240, type=83\nstart=65536, size=20480, type=82\n",
+        "--",
+        "$TOOLS/tools/util-linux-2.42.4/sbin/sfdisk",
+        "-q",
+        "$WORK/partitions-mbr-link-size-large-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:53:01.486Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:53:01.555Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-mbr-link-size-large-img0.dd",
+        "--seed",
+        "partitions-mbr-link-size-large",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "18870272:69632,24051712:69632,33550336:69632,43974656:69632",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:53:01.597Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:53:01.681Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/partedit.py",
+        "$WORK/partitions-mbr-link-size-large-img0.dd",
+        "32768+474=00001000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:53:01.717Z",
+      "cases_introduced": [
+        "PARTITIONS-MBR-024"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T17:53:01.793Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-partitions/scripts/feed.py label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=32768, size=94208, type=5\nstart=36864, size=10240, type=83\nstart=65536, size=20480, type=82\n -- $TOOLS/tools/util-linux-2.42.4/sbin/sfdisk -q $WORK/partitions-mbr-link-size-large-img0.dd; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-mbr-link-size-large-img0.dd --seed partitions-mbr-link-size-large --identity /@disk --ranges 18870272:69632,24051712:69632,33550336:69632,43974656:69632 --stream 2; python3 $REPO/.claude/skills/corpus-partitions/scripts/partedit.py $WORK/partitions-mbr-link-size-large-img0.dd 32768+474=00001000",
+      "cases_introduced": [
+        "PARTITIONS-MBR-024"
+      ]
+    }
+  ],
+  "design": "a0b88e352be87b461b0bd9720e69ad4d6e8d23c0acecdca2244e635a719d755d"
+}

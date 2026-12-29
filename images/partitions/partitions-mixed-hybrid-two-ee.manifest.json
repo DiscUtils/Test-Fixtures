@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mixed-hybrid-two-ee",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mixed-hybrid-two-ee-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "a62196ce403088fb4f540e19c84ee2ce280948ccd9695619eec87e1a6d417ec6",
+      "published": {
+        "path": "partitions-1/partitions-mixed-hybrid-two-ee-img0.vhdx.zst",
+        "bytes": 10452,
+        "sha256": "0315c247fec0b625bac46d96510ebcfbdaebbf949ff75a653f920c00d22ddf19"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mixed-hybrid-two-ee.view.jsonl",
+      "bytes": 1707,
+      "sha256": "112888914174e83082b92d48f12e8fdcbddf71fa427d1fc3d6c61128705827a3",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mixed-hybrid-two-ee.view.jsonl.zst",
+        "bytes": 606,
+        "sha256": "cc4bb2d4e75bcba5798abe623b689ffddfb3646ecd397607a32f8c56b025168a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mixed-hybrid-two-ee.dump.txt",
+      "bytes": 1299,
+      "sha256": "11d9989dac9a5907ca2249a98ad1012b467314879803007b5a1ddb99dd27744c",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mixed-hybrid-two-ee.dump.txt.zst",
+        "bytes": 581,
+        "sha256": "5826ef9dc31304a67455da8f774e0b61c67aa2db2d5995d946cda95eb625db0b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mixed-hybrid-two-ee.tally.json",
+      "bytes": 2191,
+      "sha256": "40658c722dc2d951ce49b2980dbce37e151f448cf77c668f2694d4ae33bdbd44",
+      "published": {
+        "path": "partitions-1/partitions-mixed-hybrid-two-ee.tally.json.zst",
+        "bytes": 727,
+        "sha256": "a0c66a33cd19f59a6c93082b51dab65ff2b6cfe411bb8ed3367bc5018127af50"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MIXED-003",
+        "volume": true,
+        "holds": "partitions:disk.table=gpt & partitions:mbr.ee~4 & partitions:mbr.real",
+        "result": "reads-as-valid",
+        "mistake": "A reader told GPT that gives up on a second 0xEE entry (Apple's scan does), or keeps the last 0xEE entry and requires it to start at LBA 1 (here slot 4 starts at 18432), finds no GPT and returns no partitions for a sound disk; one that takes the real entry to mean an MBR disk returns only (2048, 16384). PARTITIONS-MIXED-001 and -002 hold one 0xEE entry each, so neither catches the first two.",
+        "proven": true
+      }
+    ]
+  }
+}

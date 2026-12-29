@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-link-size-small",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-link-size-small-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 18874368,
+      "sha256": "7b417d88174927af95129a44a087f5ceb938272c6f0537b5f898c595cf17281b",
+      "published": {
+        "path": "partitions-1/partitions-mbr-link-size-small-img0.vhdx.zst",
+        "bytes": 10320,
+        "sha256": "6542835186c95ebc988027af7ebe932ae3af34b1291d551deb1a31cf4000bb5d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-link-size-small.view.jsonl",
+      "bytes": 1534,
+      "sha256": "92ae0111521b41f0cb6e37155e3ff181c6e476f206f498bf22dd1fecfcc46cfa",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-link-size-small.view.jsonl.zst",
+        "bytes": 527,
+        "sha256": "73f2091e591a2ebeabb8f376f677ff03d9675ae2517a3df175a7eb10a4e047f1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-link-size-small.dump.txt",
+      "bytes": 1038,
+      "sha256": "2521bc92584ba4d45002488f7c1babbffd9f68aa3621d8d4c97eabff892bccaa",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-link-size-small.dump.txt.zst",
+        "bytes": 425,
+        "sha256": "c191c9df8559ed11614a89a1e90141a54a9626f38bf1d3ab6cfa76aa2ea5b2a4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-link-size-small.tally.json",
+      "bytes": 1897,
+      "sha256": "ead18b42af09f4efee11c3390b7059adb52d9807cd0de2bb18e2a05603dc1fe4",
+      "published": {
+        "path": "partitions-1/partitions-mbr-link-size-small.tally.json.zst",
+        "bytes": 603,
+        "sha256": "c189bd9e2fd494eeded09e0bedc99418743c69fd6741864cc798fb63f437d929"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-024",
+        "volume": true,
+        "holds": "partitions:chain.link_small & !partitions:check.broken | partitions:chain.link_large & !partitions:check.broken",
+        "result": "reads-as-valid",
+        "mistake": "Validates or clips the next logical by the link's size: partition 6 cut short or missing. linux, parted and grub take start and length from the data entry. libblkid stops at a link that runs past the extended partition (the field-edit route), so it loses partition 6 there; it is not affected by the too-small size. Reorder behaviour is from traces/sfdisk.md:78-83; the resulting layout is computed, not run.",
+        "proven": true
+      }
+    ]
+  }
+}

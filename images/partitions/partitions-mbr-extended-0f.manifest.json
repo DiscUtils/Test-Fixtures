@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-extended-0f",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-extended-0f-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 28311552,
+      "sha256": "8910cf1dfdebfbd5dcf02dc04f356023e7ba6b72ab57a156e98c98fd2002a8d1",
+      "published": {
+        "path": "partitions-1/partitions-mbr-extended-0f-img0.vhdx.zst",
+        "bytes": 23971,
+        "sha256": "6b7f489911e820edd3bfa073270e31faa0a995341beb51332668df4bd8e0fd4c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-extended-0f.view.jsonl",
+      "bytes": 3537,
+      "sha256": "5990064686e22dd00a853f5cbbf660c7b28c191d6a72d0b3ebe0c7904ec6ac1e",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-extended-0f.view.jsonl.zst",
+        "bytes": 753,
+        "sha256": "f9a3617fb6c0c95e2ba497f2eaf8d2aa3ad12051fbe8b2cd49793f008c97d8f9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-extended-0f.dump.txt",
+      "bytes": 1504,
+      "sha256": "5e678bad69d6da75214dcbb20ed0d54104aa28237de28e877d60ed7d25f37c82",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-extended-0f.dump.txt.zst",
+        "bytes": 517,
+        "sha256": "4580d279efdd7232cd26c06c7a21a9cec24552ceb72029d41f53ad3c78271c32"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-extended-0f.tally.json",
+      "bytes": 2923,
+      "sha256": "96b88339abdd8e9018d697a3d5e72da028653e0fdf10fe70cc688fdbdcbc17fa",
+      "published": {
+        "path": "partitions-1/partitions-mbr-extended-0f.tally.json.zst",
+        "bytes": 703,
+        "sha256": "0f5ba8f2b4c6f1d95f8b47eafd8346984180aaad10c9ef46036780b93c925b33"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-002",
+        "volume": true,
+        "holds": "partitions:mbr.ext_type=0xf & partitions:chain.logicals>1",
+        "result": "reads-as-valid",
+        "mistake": "Knows only 0x05 as extended (returns a partition of type 0x0F and no logicals) or requires links to have the outer type (returns partition 5 only). sfdisk writes every link with type 0x05 whatever the outer type (util-linux dos.c:1290). The outer type 0x85, which the stub also named, is the form of PARTITIONS-MBR-003.",
+        "proven": true
+      }
+    ]
+  }
+}

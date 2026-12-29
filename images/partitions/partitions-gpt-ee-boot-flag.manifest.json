@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-gpt-ee-boot-flag",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-gpt-ee-boot-flag-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "a004f8f2d61aac3f18c45aaa4303cb2e6812c5b238160065369e6831456d0aa1",
+      "published": {
+        "path": "partitions-1/partitions-gpt-ee-boot-flag-img0.vhdx.zst",
+        "bytes": 10509,
+        "sha256": "40b66a9d47df6c4e0768f9a629f450ead32c1879562fca0d0e11267d73966efb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-gpt-ee-boot-flag.view.jsonl",
+      "bytes": 1692,
+      "sha256": "cb90250b628f93e55f06e5120356dda72fede4661ee25ba2c92ecffb3e0349c6",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-gpt-ee-boot-flag.view.jsonl.zst",
+        "bytes": 602,
+        "sha256": "4e8cc3bf4d42b70b532e060af1feb750a08b2c23a6f832be493a2936d3358154"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-gpt-ee-boot-flag.dump.txt",
+      "bytes": 1277,
+      "sha256": "d8e11d2607f0534cce8141be724df399b3263e49c153f6b3a22dabc756a8cffa",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-gpt-ee-boot-flag.dump.txt.zst",
+        "bytes": 579,
+        "sha256": "8a40f2fc3371c70752f953db71d18d82325cbbee1a46ecbb3b4007190591b21c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-gpt-ee-boot-flag.tally.json",
+      "bytes": 2102,
+      "sha256": "4d44d152fc87668366e7adfb709494fc6503cb1e874ab48b06f1114586669f2b",
+      "published": {
+        "path": "partitions-1/partitions-gpt-ee-boot-flag.tally.json.zst",
+        "bytes": 713,
+        "sha256": "72b93389b56789aff7771b65bd88cf544594dbca6f262af5f4f5b86ffe5454d8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-GPT-016",
+        "volume": true,
+        "holds": "partitions:disk.table=gpt & partitions:mbr.ee_boot",
+        "result": "reads-as-valid",
+        "mistake": "Requires a zero boot indicator, rejects the protective MBR and returns no partitions. UEFI says to set the boot indicator to 0x00, leaves the behaviour of non-UEFI systems on another value undefined and says it must be ignored by UEFI implementations (uefi-spec:uefi-2.11.txt:12505-12508); writers in scope set it, so it is a case. Linux does not read the field (efi.c:140); the other programs recognise the GPT too.",
+        "proven": true
+      }
+    ]
+  }
+}

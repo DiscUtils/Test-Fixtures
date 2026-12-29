@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-slots-unordered",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-slots-unordered-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "a2a5c6245ef76bbb6473b7a655a81d469ab33303dc1f7d3662489972b69df8db",
+      "published": {
+        "path": "partitions-1/partitions-mbr-slots-unordered-img0.vhdx.zst",
+        "bytes": 10139,
+        "sha256": "371c513e1e8abb5493b48d5f42544b7d243bc882662ab4753bd45e0128ec4b55"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-slots-unordered.view.jsonl",
+      "bytes": 1527,
+      "sha256": "8d464825add52bd9051965b918f2070b05ac34dc7b87485ce5429d8eb5cf71fc",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-slots-unordered.view.jsonl.zst",
+        "bytes": 522,
+        "sha256": "c2189b5cdd4e98a5a9c94b34c34cdb758a791d46531ce13bb3603f009f7895da"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-slots-unordered.dump.txt",
+      "bytes": 863,
+      "sha256": "1d79be1dac63947692112108878e488fecf2b7d865acbe745d7f9e3a81834d30",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-slots-unordered.dump.txt.zst",
+        "bytes": 391,
+        "sha256": "c59607080c581f9e5fbba60eacfd1c447d9c2b482851c4733ca6117c3530cde2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-slots-unordered.tally.json",
+      "bytes": 1406,
+      "sha256": "1d90d72895feb0b906202a5894095d34230ce6b5da588b3cc02af49adcf58bb5",
+      "published": {
+        "path": "partitions-1/partitions-mbr-slots-unordered.tally.json.zst",
+        "bytes": 529,
+        "sha256": "ba1bba08f1a8a61fb098a9eeb02906cc0553fa9a28f17bdcf03a73c3cd3385a9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-032",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=mbr & !partitions:mbr.gap & partitions:part.number=2 & partitions:part.first=2048",
+        "result": "reads-as-valid",
+        "mistake": "Sorts the entries by start before numbering: on this image it returns number 1 = LBA 2048, 16384 sectors, type 0x83, and number 2 = LBA 40960, 8192 sectors, type 0x07, each swapped. MBR entries 1 and 2: 00 8c 0b 02 07 0f 0c 03 00 a0 00 00 00 20 00 00; 00 20 21 00 83 25 24 01 00 08 00 00 00 40 00 00. sfdisk gives each script line the first unused slot, so the line order is the slot order (traces/sfdisk.md:38).",
+        "proven": true
+      }
+    ]
+  }
+}

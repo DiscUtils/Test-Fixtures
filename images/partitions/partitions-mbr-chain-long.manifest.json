@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-chain-long",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-chain-long-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 121634816,
+      "sha256": "04627cf36f9ad5755098f164f150131bd5d1acd421035d492948a2655e7dff0d",
+      "published": {
+        "path": "partitions-1/partitions-mbr-chain-long-img0.vhdx.zst",
+        "bytes": 464747,
+        "sha256": "366610c7e6a53fdc191625ac542cccf2a75e4a50ef367f18b93307b51fa42a9a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-chain-long.view.jsonl",
+      "bytes": 70533,
+      "sha256": "fb29df8aac580f573ae27a1714fa6c81baed695d8037f78069146444c84ddecc",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-chain-long.view.jsonl.zst",
+        "bytes": 7671,
+        "sha256": "bb5d406eae22206d2129cea5ce5cf05fa23118bf1bd69b5f310bb305ae7298dc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-chain-long.dump.txt",
+      "bytes": 14592,
+      "sha256": "19ff2108fa637d4da775271bbe47080cffffcc8c4ffa446440daa6a1afe12aae",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-chain-long.dump.txt.zst",
+        "bytes": 2154,
+        "sha256": "8cf1775d8f48f5b70600976a47d0d5d77f29ddd7dc996ead3598135afa3f984c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-chain-long.tally.json",
+      "bytes": 41800,
+      "sha256": "f8fbe5afcb1af9d5508b048006a036d9a35e3eb84d97e8d85c334c9cc763dbfb",
+      "published": {
+        "path": "partitions-1/partitions-mbr-chain-long.tally.json.zst",
+        "bytes": 2584,
+        "sha256": "6efb6324b9deeca776e47a9cfc566d28be6b3b90d8bcb334fd5acea639cdd5f4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-011",
+        "volume": true,
+        "holds": "partitions:chain.logicals>100 & !partitions:check.broken",
+        "result": "reads-as-valid",
+        "mistake": "Caps the chain at a fixed count such as 60 partitions, 64, or 100 EBRs: the list is cut short. Linux's loop count of 100 resets at every data partition and its number limit is 256 (traces/linux-partitions.md:174-181), so all 104 are listed. libfdisk cuts at 60 partitions, parted numbers up to 64, gptfdisk has 128 slots in all (traces/other-readers.md, long chain).",
+        "proven": true
+      }
+    ]
+  }
+}

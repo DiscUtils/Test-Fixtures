@@ -1,0 +1,119 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "partitions-gpt-name-unicode",
+  "catalog": "partitions",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T17:59:51.715Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/partitions-gpt-name-unicode-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:59:51.716Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:59:51.780Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T17:59:51.858Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "sgdisk",
+        "-U",
+        "11111111-2222-3333-4444-555555555555",
+        "-n",
+        "1:2048:+8M",
+        "-t",
+        "1:8300",
+        "-c",
+        "1:Données-漢字-😀",
+        "-u",
+        "1:A1111111-B222-4333-8444-C55555555551",
+        "-n",
+        "2:40960:+4M",
+        "-t",
+        "2:0700",
+        "-c",
+        "2:data",
+        "-u",
+        "2:A1111111-B222-4333-8444-C55555555552",
+        "-A",
+        "2:set:0",
+        "-A",
+        "2:set:60",
+        "$WORK/partitions-gpt-name-unicode-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:59:52.883Z",
+      "cases_introduced": [
+        "PARTITIONS-GPT-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T17:59:52.981Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-gpt-name-unicode-img0.dd",
+        "--seed",
+        "partitions-gpt-name-unicode",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "1044480:69632,9371648:69632,20967424:69632,25100288:69632",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:59:53.029Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:59:53.094Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: sgdisk -U 11111111-2222-3333-4444-555555555555 -n 1:2048:+8M -t 1:8300 -c 1:Données-漢字-😀 -u 1:A1111111-B222-4333-8444-C55555555551 -n 2:40960:+4M -t 2:0700 -c 2:data -u 2:A1111111-B222-4333-8444-C55555555552 -A 2:set:0 -A 2:set:60 $WORK/partitions-gpt-name-unicode-img0.dd; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-gpt-name-unicode-img0.dd --seed partitions-gpt-name-unicode --identity /@disk --ranges 1044480:69632,9371648:69632,20967424:69632,25100288:69632 --stream 2",
+      "cases_introduced": [
+        "PARTITIONS-GPT-032"
+      ]
+    }
+  ],
+  "design": "0838acf93b5703a518d4e9dd374397ed491238ca986a7e5253505b2b82d1b188"
+}

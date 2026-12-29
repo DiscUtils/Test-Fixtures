@@ -1,0 +1,113 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-gpt-name-half-pair",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-gpt-name-half-pair-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "ff70ac1ce0b57cec3bbd84847e1158fb04df9789c19a4d491594f3cbfd6cee6d",
+      "published": {
+        "path": "partitions-1/partitions-gpt-name-half-pair-img0.vhdx.zst",
+        "bytes": 10590,
+        "sha256": "f14a8af527ac7666f7bc71748f344fd79e22218e9dd8eb875e1c294625a5e0fd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-gpt-name-half-pair.view.jsonl",
+      "bytes": 1839,
+      "sha256": "b8d3a043420eb72bbfea5cdda533d4d6c617fe2234124114e8935a589943e61d",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-gpt-name-half-pair.view.jsonl.zst",
+        "bytes": 686,
+        "sha256": "6dcbc33f7f9682a866978316a2aef054702f3f8c98a3ef34dc956aa70928dd01"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-gpt-name-half-pair.dump.txt",
+      "bytes": 1465,
+      "sha256": "835be60fdcc9a470d7eade823296d99bd7f312b4e8b68c1926202853c76c5969",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-gpt-name-half-pair.dump.txt.zst",
+        "bytes": 629,
+        "sha256": "57dbc119b22b2be33c1b878e3c4cfa018c25b453c1bc1790e6e5467054f97dff"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-gpt-name-half-pair.tally.json",
+      "bytes": 2238,
+      "sha256": "950edba73baded3251a1c46e128ceb666de1824a86bc47a0bf4024eb0e7ab6b8",
+      "published": {
+        "path": "partitions-1/partitions-gpt-name-half-pair.tally.json.zst",
+        "bytes": 767,
+        "sha256": "2c6dcda594d5e536ed013dff8ec56e1176ff4d2c1c05e7774758f296b3f54af1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name",
+      {
+        "case": "PARTITIONS-GPT-033",
+        "path": "/1",
+        "field": "partitions:name"
+      }
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-GPT-033",
+        "paths": [
+          "/1"
+        ],
+        "holds": "partitions:disk.table=gpt & partitions:part.name_lone",
+        "result": "reads-as-valid",
+        "mistake": "Decodes names with a strict UTF-16 decoder that throws, so the whole table or listing fails on this image instead of returning both partitions. Linux does not validate: D800 & 0x7f is zero, so PARTNAME is the 35 characters. freebsd gives U+FFFD, gptfdisk cuts the name before the unit (traces/other-readers-2.md).",
+        "proven": true
+      }
+    ]
+  }
+}

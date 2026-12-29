@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-gpt-one-sector",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-gpt-one-sector-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "33fef389c526544b212fd7ee66d6c0ba65bcc6b51bf46ab70e2de1d39f4b5587",
+      "published": {
+        "path": "partitions-1/partitions-gpt-one-sector-img0.vhdx.zst",
+        "bytes": 6369,
+        "sha256": "1eef2d483486ed89560872032c788f0cffe8efedeb768958631073ffde3e12f7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-gpt-one-sector.view.jsonl",
+      "bytes": 1462,
+      "sha256": "0df2f9a3c841b858ba7bc9df4887cd02b49e6ebaa5baf78f3cb7f5698109e8f1",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-gpt-one-sector.view.jsonl.zst",
+        "bytes": 578,
+        "sha256": "f0b7d65e6c5119fc9cb8cf176a9b98f9a704466e12c8766141b0f15fab5e024c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-gpt-one-sector.dump.txt",
+      "bytes": 1187,
+      "sha256": "0c941fcf46bcf0a738d8e7c71d60ade5a45c7a02687c5b325aa5cd0378c9553b",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-gpt-one-sector.dump.txt.zst",
+        "bytes": 540,
+        "sha256": "e4ed921408a3879f939ff1a0b32e3ce32308ae87f66b22b3eb543fe34ff59fb2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-gpt-one-sector.tally.json",
+      "bytes": 2036,
+      "sha256": "ed6a0ffae0215a96a5faca7805bb37e50c223139b968b6df5accf1d3213370d3",
+      "published": {
+        "path": "partitions-1/partitions-gpt-one-sector.tally.json.zst",
+        "bytes": 696,
+        "sha256": "f05c4687cb53ce8cd0b62ac09c87947237bcd6171d02575be85d27cd6e230aa0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-GPT-020",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=gpt & partitions:part.sectors=1",
+        "result": "reads-as-valid",
+        "mistake": "Treats end <= start as empty or invalid: leaves partition 2 out, or returns it with length 0; here the right answer is length 1 sector with 512 bytes of 0x22, and the sector behind it holds 0x5A, so a length of 0 or 2 shows. The partition is the blocks StartingLBA to EndingLBA inclusive (uefi-spec:uefi-2.11.txt:12790). linux lists it (size 1 sector).",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-gpt-512-entries",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-gpt-512-entries-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "231b09c0f1d515e6567b68ce6fbed9f7b10c050582a78f69636c88ca678a4ddb",
+      "published": {
+        "path": "partitions-1/partitions-gpt-512-entries-img0.vhdx.zst",
+        "bytes": 10469,
+        "sha256": "59fe2561d11dc163f216952141410b1b4498878754c96406f30f3c060c2488bf"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-gpt-512-entries.view.jsonl",
+      "bytes": 927,
+      "sha256": "83e0348526af493a86a19dcf94b7892551d41fd705b41c31925e3a4766f7bb98",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-gpt-512-entries.view.jsonl.zst",
+        "bytes": 479,
+        "sha256": "3d86f5bba476bc3080368f9159a8a8f629f0782679488c49367f1a3c9a96c688"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-gpt-512-entries.dump.txt",
+      "bytes": 1217,
+      "sha256": "4417f401b5b176b05b250ab53be5f686e5b8b3d6a4e312b170139dce2f20f315",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-gpt-512-entries.dump.txt.zst",
+        "bytes": 563,
+        "sha256": "65adccecac01e22d039a5a3dd5924b6078c37ebd7040877c0b64b39d29a3a6ac"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-gpt-512-entries.tally.json",
+      "bytes": 2086,
+      "sha256": "4800788b19f6bea36f7a5132a830bbab0128cb40e527b2acd3097ff1355cf848",
+      "published": {
+        "path": "partitions-1/partitions-gpt-512-entries.tally.json.zst",
+        "bytes": 710,
+        "sha256": "709c6c0093e0f6c891c8ac26401512b77e9a2da56e5ea764d5c23ad4d07ac7e8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "PARTITIONS-GPT-027",
+        "path": "/300",
+        "line": {
+          "type": "file",
+          "content": {
+            "sha256": "b224b120e1d6a6f1364a7e8683f1846c003df484afddcab33e231406743bd2f3",
+            "holes": []
+          },
+          "errors": null,
+          "partitions:start": 20971520,
+          "size": 4194304,
+          "partitions:type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+          "partitions:name": "high",
+          "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+          "partitions:flags": "0x0"
+        }
+      }
+    ],
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-GPT-027",
+        "volume": true,
+        "holds": "partitions:gpt.entries>256 & partitions:gpt.used~300",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads a fixed 128 entries (16384 bytes), or holds a table of 256 slots as Linux does or a one-byte partition number: returns only partition 1, or numbers partition 300 wrongly. Entry 300 lies at byte 1024 + 299 * 128 = 39296. linux reads at most DISK_MAX_PARTS - 1 = 255 slots (efi.c:727, core.c:96), so 300 is left out; libfdisk, parted and grub follow the count.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-chain-backward",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-chain-backward-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 28311552,
+      "sha256": "ad9dc7df35a39e6f337b5dde156708cefe6efe51d263eb98fad3847e8dd9e9e4",
+      "published": {
+        "path": "partitions-1/partitions-mbr-chain-backward-img0.vhdx.zst",
+        "bytes": 23994,
+        "sha256": "d3a62b9597ee053c11b417cdbd08290e126d30177520dab07eaf78b929b66b74"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-chain-backward.view.jsonl",
+      "bytes": 3568,
+      "sha256": "a97e72a2a1253b5ba8a0f1422215297d2ccd8cce0e793945aa6f977a3714cd1e",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-chain-backward.view.jsonl.zst",
+        "bytes": 769,
+        "sha256": "aae46ae72265f947d7e0a0591fb88bb8ec9edd6f0619d3df0c9025dfc8a82b19"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-chain-backward.dump.txt",
+      "bytes": 1457,
+      "sha256": "d469e78a2f7670abfd129b8ea1b1a6dc293fb493aa523ef5500ea62a9ec671a2",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-chain-backward.dump.txt.zst",
+        "bytes": 506,
+        "sha256": "be7bfc5344aeeb6ab9a837a3ed6b79f38067c70eb587f26b22e3b70cd4c63c69"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-chain-backward.tally.json",
+      "bytes": 3032,
+      "sha256": "8d03d644e9ae24118b263ec635ce71f5c050d4bca7efc6508f8b87215f1404d2",
+      "published": {
+        "path": "partitions-1/partitions-mbr-chain-backward.tally.json.zst",
+        "bytes": 706,
+        "sha256": "300e11f86b25977a81e5f988faea04fac1775b2bf38fb9f5231e21a791008e2f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "PARTITIONS-MBR-009",
+        "path": "/7",
+        "field": "partitions:type",
+        "value": "0xb"
+      },
+      {
+        "case": "PARTITIONS-MBR-009",
+        "path": "/7",
+        "field": "partitions:flags",
+        "value": "0x0"
+      }
+    ],
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-009",
+        "volume": true,
+        "holds": "partitions:chain.backward & !partitions:check.broken",
+        "result": "reads-as-valid",
+        "mistake": "Requires each link to point forward and cuts the list, or numbers logical partitions by disk position: partition 7 missing, or 6 and 7 swapped. Worked: EBR 1 LBA 32768 link start 51200 size 22528; EBR 2 LBA 83968 link start 14336 size 14336 (LBA 47104); EBR 3 link zero. A forward-only reader returns 5 and 6; a position-numbering reader calls LBA 49152 number 6.",
+        "proven": true
+      }
+    ]
+  }
+}

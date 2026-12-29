@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-apm-block-2048",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-apm-block-2048-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "730ef217fd8efe9e35d92895545cc728056a3a443b1ebba73f4ba572545598a9",
+      "published": {
+        "path": "partitions-1/partitions-apm-block-2048-img0.vhdx.zst",
+        "bytes": 17426,
+        "sha256": "35ed042b527c0e12d2d0f96240e6d516beee96f8bfd092d36f57d0d13deaf2c2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-apm-block-2048.view.jsonl",
+      "bytes": 3209,
+      "sha256": "9852cdeec299cbd036e5d7942617b75a08fcfd933edaf7a927df8e6a1d84892c",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-apm-block-2048.view.jsonl.zst",
+        "bytes": 784,
+        "sha256": "0f7d05d794067e01c77af73ed32c1691b03bfd20637062b651de9fb0b58dc81a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-apm-block-2048.dump.txt",
+      "bytes": 786,
+      "sha256": "a1ba466e9adbc0131a02d77fa29591c59a6f2fe63c7bfdfed78ffb271cd5a26d",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-apm-block-2048.dump.txt.zst",
+        "bytes": 417,
+        "sha256": "c874f2cc76fcdfbaec13a002757455848b8cece3e2e198bf45d5f2fe22cde18b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-apm-block-2048.tally.json",
+      "bytes": 2868,
+      "sha256": "b0b462e6a82bc8669697583b1e098051614fb158dde10d1f4efea0353b853f32",
+      "published": {
+        "path": "partitions-1/partitions-apm-block-2048.tally.json.zst",
+        "bytes": 690,
+        "sha256": "9a2bcabba3bd21a1bb48770b8b0f4a008711cbba705259c199b5b71525d7a827"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-APM-007",
+        "volume": true,
+        "holds": "partitions:apm.block>512 & !partitions:apm.packed",
+        "result": "reads-as-valid",
+        "mistake": "Takes the device's sector size or a fixed 512 as the block size: looks for entry N at byte N*512 and finds none, or returns starts and lengths four (eight) times too small. On the default (parted) image bytes 512-4095 hold no map entry, and unscaled values give data1 as (2048, 2048) instead of (16384, 16384).",
+        "proven": true
+      }
+    ]
+  }
+}

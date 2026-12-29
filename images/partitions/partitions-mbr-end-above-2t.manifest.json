@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-end-above-2t",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-end-above-2t-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 33554432,
+      "sha256": "8e6799b1702fc454a5228d630bdf7dc1e9c28827cb5f0dbdc5465c878d9847bd",
+      "published": {
+        "path": "partitions-1/partitions-mbr-end-above-2t-img0.vhdx.zst",
+        "bytes": 14485,
+        "sha256": "fabf271ed77bafdfee4c6313008f819ef2f4278a514d039b8d45394452e191b3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-end-above-2t.view.jsonl",
+      "bytes": 1535,
+      "sha256": "942ecd3ac25fa086c2f4f327787ea90e42709925301f4a85c2c7517d56bd25c2",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-end-above-2t.view.jsonl.zst",
+        "bytes": 532,
+        "sha256": "764fbf2739ce69ed367d474b852e1150757558bd6936df7cbf81f553fc182255"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-end-above-2t.dump.txt",
+      "bytes": 1068,
+      "sha256": "9e91d9db9237cccbf3b65c8372b192f8d443206842693a20cfeec1e2df7743e9",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-end-above-2t.dump.txt.zst",
+        "bytes": 519,
+        "sha256": "ad3a0a889d9e6fdcf491a78adc3bc1af77c834f2ca6907d496311b5f8de0b340"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-end-above-2t.tally.json",
+      "bytes": 1416,
+      "sha256": "3f790e2e29ffb0fa62748c4370f8822e736a90aee6ed90b98b2364fc2e26f037",
+      "published": {
+        "path": "partitions-1/partitions-mbr-end-above-2t.tally.json.zst",
+        "bytes": 537,
+        "sha256": "4fd235d821814459e7041cde7ee85dee7949ac9fb6e4a1b398c7242d15dc31b6"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-039",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=mbr & !partitions:part.logical & partitions:part.first=4294950912",
+        "result": "reads-as-valid",
+        "mistake": "Adds start and size in 32 bits: the sum of partition 2 is 4294983680, which wraps to 16384, so the end lies before the start and the partition is cut, rejected, dropped or returned with a wrong length. linux-partitions, libfdisk and libblkid use 64 bits. freebsd computes the end in 32 bits and rejects it; edk2's 32-bit validity sum wraps and passes (traces/other-readers-2.md:105-120).",
+        "proven": true
+      }
+    ]
+  }
+}

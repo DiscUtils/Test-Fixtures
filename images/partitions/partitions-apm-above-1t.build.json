@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "partitions-apm-above-1t",
+  "catalog": "partitions",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T18:11:41.572Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1100G",
+        "$WORK/partitions-apm-above-1t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T18:11:41.575Z"
+    },
+    {
+      "timestamp": "2026-12-29T18:11:41.637Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T18:11:41.716Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "parted",
+        "-s",
+        "$WORK/partitions-apm-above-1t-img0.dd",
+        "mklabel",
+        "mac"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T18:11:41.730Z",
+      "cases_introduced": [
+        "PARTITIONS-APM-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T18:11:41.835Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "parted",
+        "-s",
+        "$WORK/partitions-apm-above-1t-img0.dd",
+        "mkpart",
+        "data1",
+        "hfs+",
+        "64s",
+        "16447s",
+        "mkpart",
+        "data2",
+        "ext2",
+        "2147483712s",
+        "2155872383s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T18:11:41.841Z",
+      "cases_introduced": [
+        "PARTITIONS-APM-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T18:11:41.948Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-apm-above-1t-img0.dd",
+        "--seed",
+        "partitions-apm-above-1t",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "32768:65536,8355840:131072,1099511595008:131072,1103806595072:131072,1181115940864:65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T18:11:41.989Z"
+    },
+    {
+      "timestamp": "2026-12-29T18:11:42.075Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: parted -s $WORK/partitions-apm-above-1t-img0.dd mklabel mac; parted -s $WORK/partitions-apm-above-1t-img0.dd mkpart data1 hfs+ 64s 16447s mkpart data2 ext2 2147483712s 2155872383s; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-apm-above-1t-img0.dd --seed partitions-apm-above-1t --identity /@disk --ranges 32768:65536,8355840:131072,1099511595008:131072,1103806595072:131072,1181115940864:65536 --stream 2",
+      "cases_introduced": [
+        "PARTITIONS-APM-010"
+      ]
+    }
+  ],
+  "design": "0f7b684d7ebbead8b103ecc3aa433862a1db2c408b04fcfe3261c263dbe4f7a7"
+}

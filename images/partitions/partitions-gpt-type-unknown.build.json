@@ -1,0 +1,102 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "partitions-gpt-type-unknown",
+  "catalog": "partitions",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T17:57:55.408Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/partitions-gpt-type-unknown-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:57:55.409Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:57:55.475Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T17:57:55.568Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/feed.py",
+        "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=8A7B6C5D-4E3F-4211-9A0B-1C2D3E4F5A6B, uuid=A1111111-B222-4333-8444-C55555555552, name=\"vendor\"\n",
+        "--",
+        "$TOOLS/tools/util-linux-2.42.4/sbin/sfdisk",
+        "-q",
+        "$WORK/partitions-gpt-type-unknown-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:57:55.875Z",
+      "cases_introduced": [
+        "PARTITIONS-GPT-025"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T17:57:55.981Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-gpt-type-unknown-img0.dd",
+        "--seed",
+        "partitions-gpt-type-unknown",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "1044480:69632,9371648:69632,20967424:69632,25100288:69632",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:57:56.028Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:57:56.094Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-partitions/scripts/feed.py label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=8A7B6C5D-4E3F-4211-9A0B-1C2D3E4F5A6B, uuid=A1111111-B222-4333-8444-C55555555552, name=\"vendor\"\n -- $TOOLS/tools/util-linux-2.42.4/sbin/sfdisk -q $WORK/partitions-gpt-type-unknown-img0.dd; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-gpt-type-unknown-img0.dd --seed partitions-gpt-type-unknown --identity /@disk --ranges 1044480:69632,9371648:69632,20967424:69632,25100288:69632 --stream 2",
+      "cases_introduced": [
+        "PARTITIONS-GPT-025"
+      ]
+    }
+  ],
+  "design": "288beec2262ce7575884dd8ac0b38976ca6feee6f8027e6bb6ee69049c184d45"
+}

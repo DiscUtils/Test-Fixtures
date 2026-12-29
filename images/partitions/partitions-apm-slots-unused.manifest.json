@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-apm-slots-unused",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-apm-slots-unused-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "7a882e362989a17147f4bc40b59db38266d3756d1fd74e54ffa720196293fe57",
+      "published": {
+        "path": "partitions-1/partitions-apm-slots-unused-img0.vhdx.zst",
+        "bytes": 13711,
+        "sha256": "b2ab2d47c2c9974e1112f7acdc9005a688d59b45f1beaf21f80becca02b32495"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-apm-slots-unused.view.jsonl",
+      "bytes": 1855,
+      "sha256": "d6d801d786e542f59ac9817f7b8f2e333b601fd4592721737025c4acbae4dcf4",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-apm-slots-unused.view.jsonl.zst",
+        "bytes": 605,
+        "sha256": "ab769d68e58ce88f7c95dc44f16137c141c58c9df699dcc341abc1b86f90378c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-apm-slots-unused.dump.txt",
+      "bytes": 792,
+      "sha256": "420f6192ddc218a072725ee3bcab199842fa650567c6f8ce69f3ac926ae00148",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-apm-slots-unused.dump.txt.zst",
+        "bytes": 386,
+        "sha256": "7af4fc876ad2327a76b37d48d6f6ce748600064d97e95be3d60207094ed38b4e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-apm-slots-unused.tally.json",
+      "bytes": 2060,
+      "sha256": "4ba7efb93d751fd4520641b02d1c833c1c29852d5b1e16e8e9872cf5e6822c88",
+      "published": {
+        "path": "partitions-1/partitions-apm-slots-unused.tally.json.zst",
+        "bytes": 601,
+        "sha256": "531c1f9620ddc1c7ab78f04bb4bd78c73683f39a89d13b87c678c86f7b4ca9fd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-APM-002",
+        "volume": true,
+        "holds": "partitions:disk.table=apm & partitions:part.type=Apple_Free & partitions:part.number=2 | partitions:disk.table=apm & partitions:part.type=Apple_Void & partitions:part.number=2 | partitions:apm.unused>0",
+        "result": "reads-as-valid",
+        "mistake": "Drops free entries and numbers the rest consecutively: returns a list without them and wrong numbers for every partition behind a free entry. On this image it gives data1 number 2 (right: 3) and data2 number 3 (right: 5). Linux lists every entry whatever its type (rules.md section 7 counts them as entries).",
+        "proven": true
+      }
+    ]
+  }
+}

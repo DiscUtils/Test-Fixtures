@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-start-at-0",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-start-at-0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "95382ceddfc03e5b01e891fe076f9dc922083a7d5815743c0dab0f2925e2e63d",
+      "published": {
+        "path": "partitions-1/partitions-mbr-start-at-0-img0.vhdx.zst",
+        "bytes": 9791,
+        "sha256": "b335c366e3348e51c3e77e03af02b6531a3f7e710df9adf72435abaa19015314"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-start-at-0.view.jsonl",
+      "bytes": 1148,
+      "sha256": "33f7f7c83c823fdbc5b461e0369ca519e4c310c01b2f7907568c6d4d931cd470",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-start-at-0.view.jsonl.zst",
+        "bytes": 491,
+        "sha256": "f5510570ba002d3c7be6ec37446b9abb16b93c889913d7f5dbb28f6bc24fa2cb"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-start-at-0.dump.txt",
+      "bytes": 823,
+      "sha256": "5f646d712eeca9d1d7395d30d18dd11e50bdd5b3fc93083245d3909fd9b1b25a",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-start-at-0.dump.txt.zst",
+        "bytes": 382,
+        "sha256": "57501c70a6fa516ad67d229a450e449128870b233b4b3687a59ab08835c3a64b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-start-at-0.tally.json",
+      "bytes": 1387,
+      "sha256": "9951c78ea639f814dd0986c2beeddba140f0e5a711e7b6bcf3eb8c7d97333051",
+      "published": {
+        "path": "partitions-1/partitions-mbr-start-at-0.tally.json.zst",
+        "bytes": 516,
+        "sha256": "ae73caac1318284bd07d4300f71e12bd9ae7f42592688445369e952703e130df"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-037",
+        "paths": [
+          "/1"
+        ],
+        "holds": "partitions:disk.table=mbr & partitions:part.start=0",
+        "result": "reads-as-valid",
+        "mistake": "Takes start 0 as an unused or invalid entry: partition 1 is missing and only partition 2 is listed. Neither ms-disks nor uefi-spec 5.2.1 says anything about start 0 (uefi forbids overlap of partitions with each other, not with the MBR). Listed by linux-partitions, libfdisk, libblkid, gptfdisk, grub and edk2; skipped by freebsd and Apple, and by parted after a question (traces/other-readers-2.md:105-120).",
+        "proven": true
+      }
+    ]
+  }
+}

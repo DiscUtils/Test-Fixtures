@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-primary-boot",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-primary-boot-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 19922944,
+      "sha256": "a7ea5c7c08e948d361b90e86c5e81d547ee8539f73e18961279a47417bace647",
+      "published": {
+        "path": "partitions-1/partitions-mbr-primary-boot-img0.vhdx.zst",
+        "bytes": 14524,
+        "sha256": "f4f6bb27349ab2b0f6adaf859d385e08194b37f6ae3e211b10a7b7de1d719e55"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-primary-boot.view.jsonl",
+      "bytes": 2193,
+      "sha256": "11d2dfb4e8f859ee2a24f1ea3df89ef4b6f3565cc492080f2a0c3411627475f6",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-primary-boot.view.jsonl.zst",
+        "bytes": 605,
+        "sha256": "a5352f00c0cd1a25342d39d61406c38de6454a27ef4f3d11cff06a9500b07cc9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-primary-boot.dump.txt",
+      "bytes": 1020,
+      "sha256": "32a17d6fedd360305f78e9b30456c208d8a74ca466aae02aa2958a934916077b",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-primary-boot.dump.txt.zst",
+        "bytes": 437,
+        "sha256": "dafbc9405e0c096afff89b3c55eb7ba745c342ddf0d51c0d8e0861a180aa3f13"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-primary-boot.tally.json",
+      "bytes": 1714,
+      "sha256": "cffd0fb156bdd582a29cdb929906fe464de5371239d3c25af570d31364bcbc24",
+      "published": {
+        "path": "partitions-1/partitions-mbr-primary-boot.tally.json.zst",
+        "bytes": 555,
+        "sha256": "cab75826f7829206589942ce1313667569bcc5c2135aa643038158b9139c509f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-030",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=mbr & !partitions:part.logical & partitions:part.flags=0x80",
+        "result": "reads-as-valid",
+        "mistake": "Reads an entry's fields at the wrong offset or byte order, or takes the boot flag from slot 1 only: on this image a big-endian reader puts partition 1 at sector 524288 with 4194304 sectors (both past the disk), and a slot-1 reader finds no active partition although slot 2 is.",
+        "proven": true
+      }
+    ]
+  }
+}

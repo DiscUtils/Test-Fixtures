@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-ebr-without-data",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-ebr-without-data-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 28311552,
+      "sha256": "05ba017a69cb8ba50f3a9ed048be3b2b63a30c0553efaf58a5365963997fd235",
+      "published": {
+        "path": "partitions-1/partitions-mbr-ebr-without-data-img0.vhdx.zst",
+        "bytes": 23801,
+        "sha256": "09f6c282937ba0ab78ab784663de6a6781470b8d951148f1fdb5605096c606f5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-ebr-without-data.view.jsonl",
+      "bytes": 2906,
+      "sha256": "e9de06ce533679187c37f17619212ec11d5cf61d0a74d64dda79e982c47a6080",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-ebr-without-data.view.jsonl.zst",
+        "bytes": 682,
+        "sha256": "543fad8e850b90f5c1f463bc19b5b3fcfd33c1dd575d7250af35f0bd1bc79c25"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-ebr-without-data.dump.txt",
+      "bytes": 1420,
+      "sha256": "b2d004c83708fa7cb82af4c0328624f5d6ed628f6f18c8c1f74781c8af1382cc",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-ebr-without-data.dump.txt.zst",
+        "bytes": 511,
+        "sha256": "ee90621dfa818bf5a9210894fc1408ddb16b64a1f46f824ba99165f7b8641072"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-ebr-without-data.tally.json",
+      "bytes": 2522,
+      "sha256": "a1b8e05b96300d4b4d58bb7aca522b11ff90d64d4e7deb0b5fc6ef64d6be74c5",
+      "published": {
+        "path": "partitions-1/partitions-mbr-ebr-without-data.tally.json.zst",
+        "bytes": 683,
+        "sha256": "6b2cc34a169f22da15555a8be5ed075ab4c08d9eb2f5b1259d98a240bce73016"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-007",
+        "volume": true,
+        "holds": "partitions:chain.empty_record & partitions:chain.logicals>0",
+        "result": "reads-as-valid",
+        "mistake": "Ends the chain at the empty data entry, returning no logical partitions, or counts the empty EBR as a number so the first logical is 6 instead of 5. Following the link with 5 is agreed (libfdisk, parted, grub, Apple; Linux and libblkid too); edk2 and freebsd stop with no logicals, gptfdisk gives the empty entry number 5; the defining source is silent.",
+        "proven": true
+      }
+    ]
+  }
+}

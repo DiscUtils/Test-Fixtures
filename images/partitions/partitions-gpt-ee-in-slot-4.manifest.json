@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-gpt-ee-in-slot-4",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-gpt-ee-in-slot-4-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "673f85f41dae476b2b0052565710ea0ff279b7bf54fea57130e338bfde1a753a",
+      "published": {
+        "path": "partitions-1/partitions-gpt-ee-in-slot-4-img0.vhdx.zst",
+        "bytes": 10608,
+        "sha256": "6bf52c51a9c2f2712490240708744782e2c0b1de479c65894797a5c7fda1b1c4"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-gpt-ee-in-slot-4.view.jsonl",
+      "bytes": 1677,
+      "sha256": "3ea1abe9535769e2277ee026cfe66ff67222376efd241fb3504d170a750a2d1e",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-gpt-ee-in-slot-4.view.jsonl.zst",
+        "bytes": 594,
+        "sha256": "019f49553daeb95169334f69783d8ab82af2b1faadc11e4bb463ded6331c722b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-gpt-ee-in-slot-4.dump.txt",
+      "bytes": 1203,
+      "sha256": "09e4e0ca725012ab9ef5ee405be27a4f3d96bce564c64f78d257102c812c4dc7",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-gpt-ee-in-slot-4.dump.txt.zst",
+        "bytes": 544,
+        "sha256": "280af41f4c16cc41a4985da383830c681ea5fd393268df086cef8d13923c91fb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-gpt-ee-in-slot-4.tally.json",
+      "bytes": 2051,
+      "sha256": "8871acbad9416ff837e7beaae87bd375540d9b710ec2e715fe70b0a107b73996",
+      "published": {
+        "path": "partitions-1/partitions-gpt-ee-in-slot-4.tally.json.zst",
+        "bytes": 700,
+        "sha256": "cf29771842f863a96c0341e283536b379bef441ca3a66ef8a8ad98536f14c63b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-GPT-002",
+        "volume": true,
+        "holds": "partitions:disk.table=gpt & partitions:mbr.ee~4 & !partitions:mbr.real",
+        "result": "reads-as-valid",
+        "mistake": "Tests only the first MBR entry for type 0xEE and reports no GPT: returns no partitions. Slot 4 is used so that a reader stopping at any earlier empty slot also fails; slots 2 and 3 are the same form and take the same answer. Linux accepts any of the four slots (efi.c:180). UEFI asks for one partition record as defined and three of zeros, and names no slot (uefi-spec:uefi-2.11.txt:12484-12486, 12498-12500, 12520).",
+        "proven": true
+      }
+    ]
+  }
+}

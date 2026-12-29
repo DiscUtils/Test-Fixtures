@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-gpt-header-512",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-gpt-header-512-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "540a3b1b7553b6d57aa7d8334bf06c90e3b6fb7c87170e1145618abe2e723150",
+      "published": {
+        "path": "partitions-1/partitions-gpt-header-512-img0.vhdx.zst",
+        "bytes": 10378,
+        "sha256": "50ca2221fbc2ad6b8d83b08b8a2f8b4e3e134ffac291428edd5d1fdc08f7144e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-gpt-header-512.view.jsonl",
+      "bytes": 1667,
+      "sha256": "98da7b62ccfbf7d039b857aa2633664399d5720fc24b24fd5ab4dfb887f6a02e",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-gpt-header-512.view.jsonl.zst",
+        "bytes": 594,
+        "sha256": "4f9495b7a553c5167dd974e848a183d0b28b64927368bc54b9e71581ff1a40c0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-gpt-header-512.dump.txt",
+      "bytes": 1187,
+      "sha256": "8ba600eb002385eb40ad7222394eaa1ba04d7025454aee46488c6d78e2392754",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-gpt-header-512.dump.txt.zst",
+        "bytes": 545,
+        "sha256": "4b34b741419f0b03b9e9aeff03ef0379cc1c7f5e50b2f684afb1271b64f60957"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-gpt-header-512.tally.json",
+      "bytes": 1984,
+      "sha256": "b28b8ced9dc0076305e458ff479c4a82c49257f6658dd8ce926a6a75da473332",
+      "published": {
+        "path": "partitions-1/partitions-gpt-header-512.tally.json.zst",
+        "bytes": 691,
+        "sha256": "7d160c04f43fa1c204295ea380f6df498a49b5b0faa76740fda5f6d3a08d6ffa"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-GPT-005",
+        "volume": true,
+        "holds": "partitions:gpt.header_size>92",
+        "result": "reads-as-valid",
+        "mistake": "Computes the header CRC over a fixed 92 bytes (or demands HeaderSize 92) and rejects sound headers: returns no partitions. Programs agree that 92 to the logical block size is valid and the CRC covers HeaderSize bytes; grub does not read the field. No traced writer writes HeaderSize other than 92.",
+        "proven": true
+      }
+    ]
+  }
+}

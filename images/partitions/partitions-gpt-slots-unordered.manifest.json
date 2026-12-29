@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-gpt-slots-unordered",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-gpt-slots-unordered-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "77829effdeff688c98ab2f35b055381c5bc9937e1b2e077d6a3401fa1f58e69b",
+      "published": {
+        "path": "partitions-1/partitions-gpt-slots-unordered-img0.vhdx.zst",
+        "bytes": 10560,
+        "sha256": "aea9839055d9b5da46c99674f4172ec035fe54ba4aa63ae307fadf5524a43be3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-gpt-slots-unordered.view.jsonl",
+      "bytes": 1693,
+      "sha256": "a24cb9cc4b23b861e032d0baf1b44b68882f4e68755f6ccb12e2eb00d5516de4",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-gpt-slots-unordered.view.jsonl.zst",
+        "bytes": 599,
+        "sha256": "cb016723c1310676df6ecbae31a3486af411a792f4fa0732d13d7db34fbd42e1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-gpt-slots-unordered.dump.txt",
+      "bytes": 1231,
+      "sha256": "824f65774bce1a56c3e9624e2648670bb7a95d32910dd05e57796de9ba6243d9",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-gpt-slots-unordered.dump.txt.zst",
+        "bytes": 552,
+        "sha256": "fe914b7fe0eff48aba68c0471609d2123f22b997df1990a35518ba5667ad80f3"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-gpt-slots-unordered.tally.json",
+      "bytes": 2054,
+      "sha256": "70339aab04e6de5a73606614d1b86e0938c29b6f46b48308b2ab200c486a7b74",
+      "published": {
+        "path": "partitions-1/partitions-gpt-slots-unordered.tally.json.zst",
+        "bytes": 706,
+        "sha256": "6a525c4fc1ce56fb7804644f9b6a9a55a07d508ef0ed57a80669ffcc246a6b6d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-GPT-024",
+        "paths": [
+          "/1"
+        ],
+        "holds": "partitions:disk.table=gpt & partitions:part.number=1 & partitions:part.first=40960",
+        "result": "reads-as-valid",
+        "mistake": "Sorts by StartingLBA and numbers in that order (returns 1 = 2048/16384, 2 = 40960/8192), or takes a length up to the next start (38912 sectors for the partition at 2048 instead of 16384, and up to the usable or disk end for the one at 40960). linux sorts nothing and takes each length from the entry's own LBAs; traces/other-readers-2.md: all programs read keep table order.",
+        "proven": true
+      }
+    ]
+  }
+}

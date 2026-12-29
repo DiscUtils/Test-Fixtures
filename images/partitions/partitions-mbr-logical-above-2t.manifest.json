@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-logical-above-2t",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-logical-above-2t-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 41943040,
+      "sha256": "8a6a34b6e9eaa51597bcfa12671f754c1d88df29d4b90e80e107dcabdfbfdf96",
+      "published": {
+        "path": "partitions-1/partitions-mbr-logical-above-2t-img0.vhdx.zst",
+        "bytes": 23681,
+        "sha256": "466f33e6d017a91347712f2d4465ca32306ffd8457c2ec189c9f0c0f6afe5542"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-logical-above-2t.view.jsonl",
+      "bytes": 2251,
+      "sha256": "c353e1e759a1af71f3cc9338f642a69f73497e544ef48c78c1c1c39c479e914f",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-logical-above-2t.view.jsonl.zst",
+        "bytes": 614,
+        "sha256": "840ba5f7218a0a29df1cf92777a5f481588928fee34e3ca1ddf0c5d5abe182bd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-logical-above-2t.dump.txt",
+      "bytes": 1375,
+      "sha256": "e67068b85d3ae01f9f392501a619f9aa5b9f85187982e48bc17ab48bca7d4bba",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-logical-above-2t.dump.txt.zst",
+        "bytes": 574,
+        "sha256": "a8e369ff697d8a8c3c757dcffdb2d197baf0fd0c16b0f8793e42736d4485c68d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-logical-above-2t.tally.json",
+      "bytes": 2185,
+      "sha256": "0812cd7d92f87f89bf70d0d8ac9907a1311e519363ed446b3052e5340365004e",
+      "published": {
+        "path": "partitions-1/partitions-mbr-logical-above-2t.tally.json.zst",
+        "bytes": 644,
+        "sha256": "3eab0feb726bf87f2164c120e9f2ff4edd9451d9f153ea59cb63b1d4701a6900"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "PARTITIONS-MBR-012",
+        "path": "/6",
+        "field": "partitions:type",
+        "value": "0x7"
+      },
+      {
+        "case": "PARTITIONS-MBR-012",
+        "path": "/6",
+        "field": "partitions:flags",
+        "value": "0x0"
+      }
+    ],
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-012",
+        "paths": [
+          "/6"
+        ],
+        "holds": "partitions:part.logical & partitions:part.first>4294967295",
+        "result": "reads-as-valid",
+        "mistake": "Adds the relative fields in 32 bits: partition 6 wraps to LBA 1050624 and returns other bytes, or EBR 2 wraps to LBA 1048576 and partition 6 is missing. linux and grub add in 64 bits; libblkid truncates the start to 32 bits and Apple wraps (traces/other-readers.md, long chain).",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-gpt-attributes-low",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-gpt-attributes-low-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "e9522e5737b50bd778b114da7d0dce2b7e983eeffd50e33372b6c0b95936b7c6",
+      "published": {
+        "path": "partitions-1/partitions-gpt-attributes-low-img0.vhdx.zst",
+        "bytes": 10418,
+        "sha256": "e0cb62834d6d4cfcbbb3ff088c6e19b09f756a6dca2f6f9cdb217c20bff71e7e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-gpt-attributes-low.view.jsonl",
+      "bytes": 1703,
+      "sha256": "6c8452bafbd82ea8c454b52db0ea526cc57c4bdfc0a683c837131d81e799cb93",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-gpt-attributes-low.view.jsonl.zst",
+        "bytes": 606,
+        "sha256": "3f5c637dcb055f7d0cc438bec339c3a90f8d1154098ed1f3738ac46ae4c8f1c5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-gpt-attributes-low.dump.txt",
+      "bytes": 1318,
+      "sha256": "888a1dd92babccb9d88109b968ebeac3a3298d4d6aeac7de6cf64b5acddf85d9",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-gpt-attributes-low.dump.txt.zst",
+        "bytes": 596,
+        "sha256": "f85b1e885a3a714938e6ea0dea704848552461aa7ef0c5ca69d783f8454fe016"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-gpt-attributes-low.tally.json",
+      "bytes": 2065,
+      "sha256": "1c377460345dc421e3fbd93a1340fc1f4be69aa8ef0813cdb3051b22b0588d25",
+      "published": {
+        "path": "partitions-1/partitions-gpt-attributes-low.tally.json.zst",
+        "bytes": 710,
+        "sha256": "c8b0845f8c92f99ce518c663316f0e803c2761cfbe80f9d74e59a43d65f679a8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-GPT-035",
+        "paths": [
+          "/1"
+        ],
+        "holds": "partitions:disk.table=gpt & partitions:part.flags=0x22",
+        "result": "reads-as-valid",
+        "mistake": "Treats the bit as making the entry unusable (as firmware does for bit 1) and leaves the partition out: on this image only partition 2 comes out. Linux never reads the attributes and lists both. Bit 1 tells firmware not to produce a block device (uefi-spec:uefi-2.11.txt:12821); it does not remove the partition for an operating system reader.",
+        "proven": true
+      }
+    ]
+  }
+}

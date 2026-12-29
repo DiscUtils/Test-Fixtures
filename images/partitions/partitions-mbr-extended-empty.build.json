@@ -1,0 +1,102 @@
+{
+  "$schema": "../../schemas/fixture-build-4.schema.json",
+  "fixture": "partitions-mbr-extended-empty",
+  "catalog": "partitions",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T17:43:30.911Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/partitions-mbr-extended-empty-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:43:30.912Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:43:31.012Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T17:43:31.101Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/feed.py",
+        "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=8192, type=7\nstart=32768, size=94208, type=5\n",
+        "--",
+        "$TOOLS/tools/util-linux-2.42.4/sbin/sfdisk",
+        "-q",
+        "$WORK/partitions-mbr-extended-empty-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:43:31.410Z",
+      "cases_introduced": [
+        "PARTITIONS-MBR-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T17:43:31.526Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-mbr-extended-empty-img0.dd",
+        "--seed",
+        "partitions-mbr-extended-empty",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "1044480:69632,9371648:69632,10481664:69632,14614528:69632,17821696:69632,23003136:69632",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:43:31.566Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:43:31.634Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-partitions/scripts/feed.py label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=8192, type=7\nstart=32768, size=94208, type=5\n -- $TOOLS/tools/util-linux-2.42.4/sbin/sfdisk -q $WORK/partitions-mbr-extended-empty-img0.dd; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-mbr-extended-empty-img0.dd --seed partitions-mbr-extended-empty --identity /@disk --ranges 1044480:69632,9371648:69632,10481664:69632,14614528:69632,17821696:69632,23003136:69632 --stream 2",
+      "cases_introduced": [
+        "PARTITIONS-MBR-006"
+      ]
+    }
+  ],
+  "design": "53104d9c82ce3d178a8fa25cf945e90884b18696d356eb656444fa4579391441"
+}

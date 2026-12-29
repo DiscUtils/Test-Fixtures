@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "partitions-mbr-extended-first",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-mbr-extended-first-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 22020096,
+      "sha256": "7094de60d15932e08edd73c11ff001666fbc267593fd5891756a95dbc25290d8",
+      "published": {
+        "path": "partitions-1/partitions-mbr-extended-first-img0.vhdx.zst",
+        "bytes": 14703,
+        "sha256": "50b3903d61cd79f573e2d190d5cb1daa264c9536ffb32929dc24305a716cf955"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-mbr-extended-first.view.jsonl",
+      "bytes": 2201,
+      "sha256": "f2762fdbfe20c69e25b9cebdbbb205b7f3616cb10006220714d84121c7789fd8",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-1/partitions-mbr-extended-first.view.jsonl.zst",
+        "bytes": 606,
+        "sha256": "0dc48118151efff59a61ccce01131ad6acc59d10548d9ee8120b93e4319658ac"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-mbr-extended-first.dump.txt",
+      "bytes": 1198,
+      "sha256": "2e9394f5b65ed926f65fdb505eff5f45f6692565b3468195502b0ab036ce5004",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-1/partitions-mbr-extended-first.dump.txt.zst",
+        "bytes": 458,
+        "sha256": "bc8cee9654d9156c387acbda74b24ed28c642393726bcf713527f009793ce8b1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-mbr-extended-first.tally.json",
+      "bytes": 2207,
+      "sha256": "e903506bf79f9b3e700211cc0571b2686509a66da8be2661313372abe2b1c7d5",
+      "published": {
+        "path": "partitions-1/partitions-mbr-extended-first.tally.json.zst",
+        "bytes": 645,
+        "sha256": "673b62d1604953514c18a655b514317a7acd008eb0c6ad8ca64d6b551dcb3b3f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-MBR-010",
+        "volume": true,
+        "holds": "partitions:mbr.ext_before_primary & partitions:chain.logicals>1",
+        "result": "reads-as-valid",
+        "mistake": "Numbers logical partitions after the last used primary (returns 3 and 4 for 5 and 6 here). linux and libblkid agree on 5 and up; so do libfdisk, parted, gptfdisk, grub and Apple (traces/other-readers.md, numbering). EBRs at LBA 2048 and 16384; the link of EBR 1 is start 14336, size 14336. The words '(slot 1)' and '(slot 2)' are labels, not script text. Layout computed from traces/sfdisk.md, not run.",
+        "proven": true
+      }
+    ]
+  }
+}
