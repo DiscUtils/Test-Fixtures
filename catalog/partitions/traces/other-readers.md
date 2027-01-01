@@ -2,7 +2,7 @@
 
 Programs: util-linux (libfdisk; a libblkid row where it differs), parted, gptfdisk, grub, edk2, freebsd-src, Apple (IOStorageFamily). util-linux counts once. "What it returns" is read from the code; nothing was run. Read at the tags of `sources.json`. edk2's GPT header and entry checks (`PartitionValidGptTable`, `PartitionRestoreGptTable`, `PartitionCheckGptEntry`) are in `GptLib`, which is not in the sources: `unobserved`.
 
-## GPT: primary header bad, backup sound [PARTITIONS-INV-GPT-003, -002, -004, -006]
+## GPT: primary header bad, backup sound [PARTITIONS-DMG-GPT-033, PARTITIONS-DMG-GPT-034, -002, -004, -006]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -18,7 +18,7 @@ Programs: util-linux (libfdisk; a libblkid row where it differs), parted, gptfdi
 agreed: the backup's partitions (libfdisk, parted except for a destroyed signature, gptfdisk, edk2, freebsd); grub and Apple have no backup path.
 defined: the backup at the last LBA, if valid, restores the primary (efi-spec:efi-1.10.txt:16972 11.2.2; efi-spec:efi-1.10.txt:16959 11.2.2).
 
-## GPT: backup bad or missing, primary sound [PARTITIONS-INV-GPT-009]
+## GPT: backup bad or missing, primary sound [PARTITIONS-CHK-GPT-036]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -34,7 +34,7 @@ defined: the backup at the last LBA, if valid, restores the primary (efi-spec:ef
 agreed: the primary's partitions.
 defined: the primary is used and the backup must be restored (efi-spec:efi-1.10.txt:16974 11.2.2).
 
-## GPT: both copies sound but different [PARTITIONS-GPT-011]
+## GPT: both copies sound but different [PARTITIONS-DMG-GPT-009]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -50,7 +50,7 @@ defined: the primary is used and the backup must be restored (efi-spec:efi-1.10.
 agreed: primary.
 defined: silent on which wins; the primary is updated first (efi-spec:efi-1.10.txt:16966 11.2.2).
 
-## GPT: backup not at the last LBA (disk grown) [PARTITIONS-GPT-009]
+## GPT: backup not at the last LBA (disk grown) [PARTITIONS-VAL-GPT-008]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -66,7 +66,7 @@ defined: silent on which wins; the primary is updated first (efi-spec:efi-1.10.t
 agreed: the primary's partitions.
 defined: the backup belongs in the last block and must be moved there when the volume grows (efi-spec:efi-1.10.txt:16982 11.2.2); what a reader returns before that: silent.
 
-## GPT: disk shorter than AlternateLBA (image cut behind LastUsableLBA) [PARTITIONS-INV-GPT-018, -008]
+## GPT: disk shorter than AlternateLBA (image cut behind LastUsableLBA) [PARTITIONS-DMG-GPT-038, -008]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -82,7 +82,7 @@ defined: the backup belongs in the last block and must be moved there when the v
 agreed: the primary's partitions (libfdisk, gptfdisk, grub, Apple); freebsd refuses.
 defined: silent.
 
-## GPT: HeaderSize above 92 or out of range [PARTITIONS-GPT-005, PARTITIONS-INV-GPT-002]
+## GPT: HeaderSize above 92 or out of range [PARTITIONS-VAL-GPT-004, PARTITIONS-GRD-GPT-032]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -114,7 +114,7 @@ defined: the size may grow, not beyond one block; the CRC range is HeaderSize (e
 agreed: a higher revision is accepted (libfdisk, grub, freebsd, Apple).
 defined: 1.0 is 0x00010000; other values silent (efi-spec:efi-1.10.txt:16895 11.2.2).
 
-## GPT: header CRC stale, MyLBA wrong [PARTITIONS-INV-GPT-004, -005]
+## GPT: header CRC stale, MyLBA wrong [PARTITIONS-CHK-GPT-035, -005]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -130,7 +130,7 @@ defined: 1.0 is 0x00010000; other values silent (efi-spec:efi-1.10.txt:16895 11.
 agreed: CRC: a mismatch rejects the header. MyLBA: rejected (libfdisk, parted, freebsd).
 defined: both are tests of a valid table (efi-spec:efi-1.10.txt:16951 11.2.2; efi-spec:efi-1.10.txt:16952 11.2.2).
 
-## GPT: entry array CRC, its length, a damaged entry [PARTITIONS-GPT-008, PARTITIONS-INV-GPT-006]
+## GPT: entry array CRC, its length, a damaged entry [PARTITIONS-VAL-GPT-007, PARTITIONS-CHK-GPT-036]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -146,7 +146,7 @@ defined: both are tests of a valid table (efi-spec:efi-1.10.txt:16951 11.2.2; ef
 agreed: the CRC covers NumberOfPartitionEntries * SizeOfPartitionEntry bytes; on mismatch the backup where one is read.
 defined: the same length, and the check is part of validity (efi-spec:efi-1.10.txt:16841 11.2.2; efi-spec:efi-1.10.txt:16953 11.2.2).
 
-## GPT: entry array not at LBA 2, or past the disk [PARTITIONS-GPT-007, -010, PARTITIONS-INV-GPT-007]
+## GPT: entry array not at LBA 2, or past the disk [PARTITIONS-VAL-GPT-006, -010, PARTITIONS-GRD-GPT-037]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -178,7 +178,7 @@ defined: the array starts at PartitionEntryLBA; backup array after LastUsableLBA
 agreed: none (libfdisk, parted, freebsd check the header; gptfdisk, grub, Apple do not).
 defined: entries lie within FirstUsableLBA..LastUsableLBA (efi-spec:efi-1.10.txt:16876 11.2.2); not one of the four validity tests (efi-spec:efi-1.10.txt:16949 11.2.2).
 
-## Protective MBR: none (zeroed, unsigned, or no 0xEE entry) [PARTITIONS-INV-GPT-001]
+## Protective MBR: none (zeroed, unsigned, or no 0xEE entry) [PARTITIONS-VAL-GPT-031]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -194,7 +194,7 @@ defined: entries lie within FirstUsableLBA..LastUsableLBA (efi-spec:efi-1.10.txt
 agreed: no GPT (libfdisk, parted, grub, edk2, Apple).
 defined: a protective MBR precedes the header on all GPT disks (efi-spec:efi-1.10.txt:17185 11.2.2.4).
 
-## Protective MBR: wrong size, wrong start, 0xEE not in slot 1, boot flag, hybrid [PARTITIONS-GPT-002, -003, -016, PARTITIONS-INV-GPT-010]
+## Protective MBR: wrong size, wrong start, 0xEE not in slot 1, boot flag, hybrid [PARTITIONS-VAL-GPT-002, -003, -016, PARTITIONS-INV-GPT-010]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -210,7 +210,7 @@ defined: a protective MBR precedes the header on all GPT disks (efi-spec:efi-1.1
 agreed: slot, size and boot flag do not stop GPT recognition. Start not 1: none (libfdisk, edk2 reject; parted, grub, gptfdisk, Apple accept).
 defined: one 0xEE entry, boot indicator zero, starting LBA 1, size the disk or all Fs if it does not fit (efi-spec:efi-1.10.txt:17188 11.2.2.4; efi-spec:efi-1.10.txt:17197 Table 11-7); slot: silent.
 
-## GPT: 4096-byte sectors and disk GUID [PARTITIONS-GPT-001, -006, -012]
+## GPT: 4096-byte sectors and disk GUID [PARTITIONS-VAL-GPT-001, -006, -012]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -226,7 +226,7 @@ defined: one 0xEE entry, boot indicator zero, starting LBA 1, size the disk or a
 agreed: LBAs count logical sectors, the header is at LBA 1.
 defined: primary header in block 1 of the logical device (efi-spec:efi-1.10.txt:16822 11.2.2).
 
-## MBR: extended types 0x05, 0x0F, 0x85 [PARTITIONS-MBR-001, -002, -003]
+## MBR: extended types 0x05, 0x0F, 0x85 [PARTITIONS-VAL-MBR-001, -002, -003]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -242,7 +242,7 @@ defined: primary header in block 1 of the logical device (efi-spec:efi-1.10.txt:
 agreed: all three are extended (libfdisk, parted, gptfdisk, grub, Apple).
 defined: 0x05 and 0x0F (ms-disks:how-basic-disks-work.txt:516 System ID table); 0x85: silent.
 
-## MBR: what EBR starts are relative to [PARTITIONS-MBR-004, -005]
+## MBR: what EBR starts are relative to [PARTITIONS-VAL-MBR-003, -005]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -258,7 +258,7 @@ defined: 0x05 and 0x0F (ms-disks:how-basic-disks-work.txt:516 System ID table); 
 agreed: data relative to its own EBR, link relative to the outer extended partition.
 defined: first entry points to its own boot sector, second to the next EBR (ms-disks:how-basic-disks-work.txt:617); line 651 says the data start counts from the start of the extended partition, which fits the first EBR only.
 
-## MBR: numbering of logical partitions, containers [PARTITIONS-MBR-001, -010, -023]
+## MBR: numbering of logical partitions, containers [PARTITIONS-VAL-MBR-001, -010, -023]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -290,7 +290,7 @@ defined: silent.
 agreed: primaries are kept and no partition is taken from an unsigned first EBR (libblkid, gptfdisk, grub, edk2, freebsd).
 defined: an EBR includes the signature word (ms-disks:how-basic-disks-work.txt:615); reader behaviour silent.
 
-## MBR: empty extended partition, first EBR empty with a next one [PARTITIONS-MBR-006, -007]
+## MBR: empty extended partition, first EBR empty with a next one [PARTITIONS-VAL-MBR-005, -007]
 
 | program | what it returns (empty, signed / empty data entry with a link) | pointer |
 |---|---|---|
@@ -370,7 +370,7 @@ defined: the second entry is the link (ms-disks:how-basic-disks-work.txt:617).
 agreed: none (first only: libfdisk, grub, Apple; both: gptfdisk, edk2).
 defined: one extended partition (ms-disks:how-basic-disks-work.txt:247); reader behaviour silent.
 
-## MBR: loop in the chain [PARTITIONS-INV-MBR-001]
+## MBR: loop in the chain [PARTITIONS-GRD-MBR-028]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -386,7 +386,7 @@ defined: one extended partition (ms-disks:how-basic-disks-work.txt:247); reader 
 agreed: none (libfdisk, gptfdisk, grub bound the walk by different means).
 defined: silent.
 
-## MBR: link outside the extended partition [PARTITIONS-INV-MBR-002]
+## MBR: link outside the extended partition [PARTITIONS-GRD-MBR-029]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -402,7 +402,7 @@ defined: silent.
 agreed: none (libfdisk, edk2 stop; gptfdisk, grub, Apple follow).
 defined: silent.
 
-## MBR: logical outside the extended partition or the disk, or starting at its EBR [PARTITIONS-INV-MBR-003, -004]
+## MBR: logical outside the extended partition or the disk, or starting at its EBR [PARTITIONS-GRD-MBR-030, -004]
 
 | program | what it returns (outside / relative start 0) | pointer |
 |---|---|---|
@@ -418,7 +418,7 @@ defined: silent.
 agreed: none.
 defined: a partition must lie on the disk and not overlap, else the MBR is invalid (efi-spec:efi-1.10.txt:17173 11.2.2.3, about the MBR); EBR entries: silent.
 
-## MBR: extended partition with start 0, or running past the disk end [PARTITIONS-INV-MBR-009, -010]
+## MBR: extended partition with start 0, or running past the disk end [PARTITIONS-GRD-MBR-028, -010]
 
 | program | what it returns (start 0 / past the end with EBRs on disk) | pointer |
 |---|---|---|
@@ -434,7 +434,7 @@ defined: a partition must lie on the disk and not overlap, else the MBR is inval
 agreed: start 0 gives no logicals (libfdisk, freebsd, Apple). Past the end: the chain is walked (libfdisk, gptfdisk, grub, Apple).
 defined: past the end makes the MBR invalid (efi-spec:efi-1.10.txt:17173 11.2.2.3); start 0: silent.
 
-## MBR: chain order differs from disk order [PARTITIONS-MBR-009]
+## MBR: chain order differs from disk order [PARTITIONS-VAL-MBR-007]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -450,7 +450,7 @@ defined: past the end makes the MBR invalid (efi-spec:efi-1.10.txt:17173 11.2.2.
 agreed: follow, numbered in chain order.
 defined: a linked list, no order stated (ms-disks:how-basic-disks-work.txt:619).
 
-## MBR: long chain, link size, 2 TiB, 4096-byte sectors [PARTITIONS-MBR-011, -012, -024, -025]
+## MBR: long chain, link size, 2 TiB, 4096-byte sectors [PARTITIONS-VAL-MBR-009, -012, -024, -025]
 
 | program | long chain | link entry's size | start past 2^32 / 4096 sectors | pointer |
 |---|---|---|---|---|

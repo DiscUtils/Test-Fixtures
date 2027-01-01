@@ -2,7 +2,7 @@
 
 Continues `other-readers.md` (same programs, same tags, nothing run); what that file holds is not repeated. util-linux is libfdisk, with a libblkid row where it differs; libfdisk has no APM reader, so APM rows are libblkid. gptfdisk and edk2 have no APM reader. Not in the sources, so `unobserved`: edk2 `GptLib`, parted `libparted/cs/geom.c`, the converter in Apple's `ucs2_to_utf8`. `lib/encode.c` of util-linux (UTF-16 decoding) was not read (access refused).
 
-## APM: finding the map, block size [PARTITIONS-APM-001, -007, -008, -009, PARTITIONS-INV-APM-004]
+## APM: finding the map, block size [PARTITIONS-VAL-APM-001, -007, -008, -009, PARTITIONS-GRD-APM-017]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -15,7 +15,7 @@ Continues `other-readers.md` (same programs, same tags, nothing run); what that 
 agreed: block size comes from the DDR and counts both entry spacing and start/length (libblkid, parted, grub, Apple; freebsd only when it equals the sector size). sbBlkCount does not limit (libblkid, grub, Apple). Packed 2048 map: only Apple detects it.
 defined: the block size is sbBlkSize of the driver descriptor record (inside-macintosh-devices:scsi-manager.txt:509); map starts at block 1 (inside-macintosh-devices:scsi-manager.txt:540); packed CD form and bad values: silent.
 
-## APM: entry count, its limits, stale blocks, a bad or inconsistent entry [PARTITIONS-APM-005, -006, PARTITIONS-INV-APM-001, -002, -003]
+## APM: entry count, its limits, stale blocks, a bad or inconsistent entry [PARTITIONS-VAL-APM-005, -006, PARTITIONS-INV-APM-001, -002, -003]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -28,7 +28,7 @@ defined: the block size is sbBlkSize of the driver descriptor record (inside-mac
 agreed: only counted entries are read, so blocks after the count are ignored (all). Damaged counted entry: none (nothing: libblkid, freebsd, Apple; partial: parted, grub). More than 256: parted, grub, Apple read them; libblkid stops at 256.
 defined: the count is pmMapBlkCnt of the first entry, and the number of entries is not restricted (inside-macintosh-devices:scsi-manager.txt:544; inside-macintosh-devices:scsi-manager.txt:539); damaged entry: silent.
 
-## APM: which entries are listed, numbering, map entry not first [PARTITIONS-APM-002, -003, -004, -014, PARTITIONS-INV-APM-005, -011]
+## APM: which entries are listed, numbering, map entry not first [PARTITIONS-VAL-APM-002, -003, -004, -014, PARTITIONS-GRD-APM-018, -011]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -41,7 +41,7 @@ defined: the count is pmMapBlkCnt of the first entry, and the number of entries 
 agreed: numbers follow the place in the map, not the disk order (all, freebsd shifted by one). Free entries: none (libblkid, grub list them). Past the end: none. Overlap: listed (libblkid, grub, Apple); rejected or asked (parted, freebsd).
 defined: entries are in any order and the map's own entry need not be first (inside-macintosh-devices:scsi-manager.txt:534); Apple_Free means unused (inside-macintosh-devices:scsi-manager.txt:1351); out-of-disk and overlap: silent.
 
-## APM: strings, data area, status bits, large values [PARTITIONS-APM-010, -011, -013, -015]
+## APM: strings, data area, status bits, large values [PARTITIONS-VAL-APM-010, -011, -013, -015]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -54,7 +54,7 @@ defined: entries are in any order and the map's own entry need not be first (ins
 agreed: the partition is pmPyPartStart and pmPartBlkCnt, not the data area, and status bits never remove an entry (libblkid, grub, freebsd, Apple); parted refuses or asks when the data area differs.
 defined: the data area and status fields are separate from the partition's extent (inside-macintosh-devices:scsi-manager.txt:628; inside-macintosh-devices:scsi-manager.txt:1362).
 
-## MBR: ordinary table, empty slots, slot order, unknown type, no used entry [PARTITIONS-MBR-030, -031, -032, -035, -038]
+## MBR: ordinary table, empty slots, slot order, unknown type, no used entry [PARTITIONS-VAL-MBR-014, -031, -032, -035, -038]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -70,7 +70,7 @@ defined: the data area and status fields are separate from the partition's exten
 agreed: numbers are the slot, no sorting by start, any non-zero type is listed (all).
 defined: four entries; an entry of type 0 or size 0 is not a partition: `unobserved` in the spec text read for this unit.
 
-## MBR: CHS fields, disk signature, top bit, start beyond 4 GiB [PARTITIONS-MBR-033, -034, -044, -046]
+## MBR: CHS fields, disk signature, top bit, start beyond 4 GiB [PARTITIONS-VAL-MBR-017, -034, -044, -046]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -86,7 +86,7 @@ defined: four entries; an entry of type 0 or size 0 is not a partition: `unobser
 agreed: CHS never decides start or length; the fields are unsigned.
 defined: LBA fields are 32-bit (ms-disks:how-basic-disks-work.txt:604).
 
-## MBR: 55AA missing, boot flag other than 0x00/0x80 [PARTITIONS-INV-MBR-014, PARTITIONS-MBR-041]
+## MBR: 55AA missing, boot flag other than 0x00/0x80 [PARTITIONS-CHK-MBR-032, PARTITIONS-VAL-MBR-024]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -102,7 +102,7 @@ defined: LBA fields are 32-bit (ms-disks:how-basic-disks-work.txt:604).
 agreed: both signature bytes are required (all). Odd boot flag: rejected by libblkid, parted, grub, freebsd, Apple; accepted by libfdisk, gptfdisk, edk2.
 defined: the signature word is part of a valid MBR (efi-spec:efi-1.10.txt:17173 11.2.2.3); odd flag for a reader: silent here.
 
-## MBR: partition past the disk, overlap, start 0, end above 2^32 [PARTITIONS-INV-MBR-015, -016, PARTITIONS-MBR-037, -039]
+## MBR: partition past the disk, overlap, start 0, end above 2^32 [PARTITIONS-GRD-MBR-033, PARTITIONS-DMG-MBR-034, -016, PARTITIONS-VAL-MBR-020, -039]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -118,7 +118,7 @@ defined: the signature word is part of a valid MBR (efi-spec:efi-1.10.txt:17173 
 agreed: none for past-the-disk or overlap. Start 0: listed by libfdisk, libblkid, gptfdisk, grub, edk2; skipped by freebsd, Apple, parted (asked).
 defined: a partition must lie on the disk and not overlap, else the MBR is invalid (efi-spec:efi-1.10.txt:17173 11.2.2.3); start 0: silent.
 
-## MBR: 4096-byte sectors [PARTITIONS-MBR-040]
+## MBR: 4096-byte sectors [PARTITIONS-VAL-MBR-023]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -134,7 +134,7 @@ defined: a partition must lie on the disk and not overlap, else the MBR is inval
 agreed: starts and sizes count logical sectors and the table is in the first 512 bytes (all).
 defined: silent beyond the 32-bit sector fields (ms-disks:how-basic-disks-work.txt:604).
 
-## Mixed: hybrid MBR read as GPT and as MBR [PARTITIONS-MIXED-001, -002]
+## Mixed: hybrid MBR read as GPT and as MBR [PARTITIONS-VAL-GPT-028, -002]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -150,7 +150,7 @@ defined: silent beyond the 32-bit sector fields (ms-disks:how-basic-disks-work.t
 agreed: the GPT's partitions (libfdisk, libblkid, parted, gptfdisk, grub, edk2, freebsd). The MBR's entries only on request or where GPT fails.
 defined: one 0xEE entry and nothing else in the protective MBR (efi-spec:efi-1.10.txt:17188 11.2.2.4); hybrid: silent.
 
-## GPT: one-sector partition, end below start, past the disk, outside the usable range, overlap [PARTITIONS-GPT-020, PARTITIONS-INV-GPT-022, -023, -024, -025]
+## GPT: one-sector partition, end below start, past the disk, outside the usable range, overlap [PARTITIONS-VAL-GPT-013, PARTITIONS-GRD-GPT-041, -023, -024, -025]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -166,7 +166,7 @@ defined: one 0xEE entry and nothing else in the protective MBR (efi-spec:efi-1.1
 agreed: one sector: listed (all but Apple). Bad extents: none.
 defined: the partition is the blocks start to end inclusive (efi-spec:efi-1.10.txt:17028 11.2.2) within the usable range (efi-spec:efi-1.10.txt:16876 11.2.2); reader behaviour on breach silent.
 
-## GPT: unused entries, residue, slot order, unknown type, empty table [PARTITIONS-GPT-022, -023, -024, -025, -026]
+## GPT: unused entries, residue, slot order, unknown type, empty table [PARTITIONS-VAL-GPT-014, -023, -024, -025, -026]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -182,7 +182,7 @@ defined: the partition is the blocks start to end inclusive (efi-spec:efi-1.10.t
 agreed: slot numbers, no sorting, zero type GUID is unused (all but libfdisk's residue case).
 defined: a zero type GUID marks an unused entry (efi-spec:efi-1.10.txt:16993 11.2.2; efi-spec:efi-1.10.txt:17053 Table 11-3).
 
-## GPT: entry count and entry size [PARTITIONS-GPT-027, -028, -029, PARTITIONS-INV-GPT-021, -027]
+## GPT: entry count and entry size [PARTITIONS-VAL-GPT-019, -028, -029, PARTITIONS-GRD-GPT-040, -027]
 
 | program | what it returns | pointer |
 |---|---|---|
@@ -198,7 +198,7 @@ defined: a zero type GUID marks an unused entry (efi-spec:efi-1.10.txt:16993 11.
 agreed: only NumberOfPartitionEntries entries are read; SizeOfPartitionEntry is the stride (all but libblkid, which wants 128, and gptfdisk). Size below 128: rejected by libfdisk, libblkid, parted, freebsd, Apple.
 defined: the header's count and size (efi-spec:efi-1.10.txt:16837 11.2.2); unused space at the end of an entry is reserved (efi-spec:efi-1.10.txt:17019 11.2.2).
 
-## GPT: names and attributes [PARTITIONS-GPT-030, -031, -032, -033, -034, -035, -042]
+## GPT: names and attributes [PARTITIONS-VAL-GPT-022, -031, -032, -033, -034, -035, -042]
 
 | program | what it returns | pointer |
 |---|---|---|

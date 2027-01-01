@@ -1,0 +1,130 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "partitions-val-apm-block-4096",
+  "catalog": "partitions",
+  "built_as": "partitions-apm-block-4096",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T18:11:41.658Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/partitions-apm-block-4096-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T18:11:41.659Z"
+    },
+    {
+      "timestamp": "2026-12-29T18:11:41.715Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T18:11:41.800Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "PARTED_SECTOR_SIZE=4096",
+        "parted",
+        "-s",
+        "$WORK/partitions-apm-block-4096-img0.dd",
+        "mklabel",
+        "mac"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T18:11:41.812Z",
+      "cases_introduced": [
+        "PARTITIONS-APM-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T18:11:41.916Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "PARTED_SECTOR_SIZE=4096",
+        "parted",
+        "-s",
+        "$WORK/partitions-apm-block-4096-img0.dd",
+        "mkpart",
+        "data1",
+        "hfs+",
+        "2048s",
+        "4095s",
+        "mkpart",
+        "data2",
+        "ext2",
+        "4096s",
+        "5119s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T18:11:41.925Z",
+      "cases_introduced": [
+        "PARTITIONS-APM-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T18:11:42.037Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-apm-block-4096-img0.dd",
+        "--seed",
+        "partitions-apm-block-4096",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "262144:65536,8323072:131072,16711680:131072,20905984:131072,67043328:65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T18:11:42.086Z"
+    },
+    {
+      "timestamp": "2026-12-29T18:11:42.145Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: env PARTED_SECTOR_SIZE=4096 parted -s $WORK/partitions-apm-block-4096-img0.dd mklabel mac; env PARTED_SECTOR_SIZE=4096 parted -s $WORK/partitions-apm-block-4096-img0.dd mkpart data1 hfs+ 2048s 4095s mkpart data2 ext2 4096s 5119s; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-apm-block-4096-img0.dd --seed partitions-apm-block-4096 --identity /@disk --ranges 262144:65536,8323072:131072,16711680:131072,20905984:131072,67043328:65536 --stream 2",
+      "cases_introduced": [
+        "PARTITIONS-APM-007"
+      ]
+    }
+  ],
+  "design": "5b3939d423e73578bbb53b68963fe74acf35b26d6b03be133426805325e15593"
+}

@@ -1,0 +1,119 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "partitions-val-gpt-004",
+  "catalog": "partitions",
+  "built_as": "partitions-gpt-header-512",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T17:59:42.162Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/partitions-gpt-header-512-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:59:42.163Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:59:42.230Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T17:59:42.299Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/feed.py",
+        "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\"\n",
+        "--",
+        "$TOOLS/tools/util-linux-2.42.4/sbin/sfdisk",
+        "-q",
+        "$WORK/partitions-gpt-header-512-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:59:42.625Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:59:42.714Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-gpt-header-512-img0.dd",
+        "--seed",
+        "partitions-gpt-header-512",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "1044480:69632,9371648:69632,20967424:69632,25100288:69632",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:59:42.746Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:59:42.830Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/partedit.py",
+        "$WORK/partitions-gpt-header-512-img0.dd",
+        "1+12=00020000",
+        "131071+12=00020000",
+        "--crc",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:59:42.852Z",
+      "cases_introduced": [
+        "PARTITIONS-GPT-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T17:59:42.949Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-partitions/scripts/feed.py label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\"\n -- $TOOLS/tools/util-linux-2.42.4/sbin/sfdisk -q $WORK/partitions-gpt-header-512-img0.dd; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-gpt-header-512-img0.dd --seed partitions-gpt-header-512 --identity /@disk --ranges 1044480:69632,9371648:69632,20967424:69632,25100288:69632 --stream 2; python3 $REPO/.claude/skills/corpus-partitions/scripts/partedit.py $WORK/partitions-gpt-header-512-img0.dd 1+12=00020000 131071+12=00020000 --crc both",
+      "cases_introduced": [
+        "PARTITIONS-GPT-005"
+      ]
+    }
+  ],
+  "design": "56974f0b42e681d2a84c20801095ba3709fcd31a09a610e4721e97bbce3980d2"
+}

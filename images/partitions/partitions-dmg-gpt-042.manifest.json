@@ -1,0 +1,162 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-dmg-gpt-042",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-dmg-gpt-042-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "2faea610c207985e74f288a7fc108ebfe7491e0da69c0a3d80f58d0fa7c2f014",
+      "published": {
+        "path": "partitions-2/partitions-dmg-gpt-042-img0.vhdx.zst",
+        "bytes": 7998,
+        "sha256": "138f4d4d7672ff48cbdcced65908af4b4f3a00f8a957c7d187abe1dfe9543017"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-dmg-gpt-042.view.jsonl",
+      "bytes": 142,
+      "sha256": "55005e0c77120b4d36ea6563446111ac46a0c4338e6618b679b29c1f81d4de8f",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-dmg-gpt-042.view.jsonl.zst",
+        "bytes": 148,
+        "sha256": "e1e897f8a2228655e32718ab4eeb6ce37bef8d0e20824b40594428d65511d35b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-dmg-gpt-042.dump.txt",
+      "bytes": 523,
+      "sha256": "55b770a545504b1197f74ffab5ab4a2c12041f720350ab966496ad786a19dc4a",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-dmg-gpt-042.dump.txt.zst",
+        "bytes": 327,
+        "sha256": "f82f4d3a1578d919de68034ccb5d387825fdd62a854d9123a008c90e0a080858"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-dmg-gpt-042.tally.json",
+      "bytes": 2265,
+      "sha256": "b9244b55bb9fe2ca362ebf282d67eef21853ee34a86eebb1f7c0135d26c668a7",
+      "published": {
+        "path": "partitions-2/partitions-dmg-gpt-042.tally.json.zst",
+        "bytes": 770,
+        "sha256": "7f84c9c361c465fe01bbd6dab8bd76ba188438e4b4fd06695dc6ae7d9af8a56f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "partitions:kernel_name",
+      {
+        "case": "PARTITIONS-DMG-GPT-042",
+        "path": "/2",
+        "field": "content"
+      }
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-DMG-GPT-042",
+        "class": "DMG",
+        "volume": true,
+        "edit": "--size 67108864",
+        "result": "refuses",
+        "lenient": [
+          {
+            "path": "volume",
+            "field": "partitions:table",
+            "value": "gpt"
+          },
+          {
+            "path": "volume",
+            "field": "uuid",
+            "value": "11111111-2222-3333-4444-555555555555"
+          },
+          {
+            "path": "/1",
+            "line": {
+              "type": "file",
+              "content": {
+                "sha256": "1c250e6e6d3cd7cd601bcf2a53a2dc33e1ac2659bb5cad288b64b3517a83ba81",
+                "holes": []
+              },
+              "errors": null,
+              "partitions:start": 1048576,
+              "size": 8388608,
+              "partitions:type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+              "partitions:name": "root",
+              "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+              "partitions:flags": "0x0"
+            }
+          },
+          {
+            "path": "/2",
+            "line": {
+              "type": "file",
+              "content": null,
+              "errors": null,
+              "partitions:start": 20971520,
+              "size": 62914560,
+              "partitions:type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+              "partitions:name": "data",
+              "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+              "partitions:flags": "0x1000000000000001"
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the volume, for a reader that wants LastUsableLBA on the disk",
+        "still_reads": "nothing for that reader; one that takes the primary table as it stands lists both partitions",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Silently returns only partition 1, dropping the second (or cuts it to end at LBA 131071).",
+        "proven": true
+      }
+    ]
+  }
+}

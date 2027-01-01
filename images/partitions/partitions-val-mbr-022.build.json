@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "partitions-val-mbr-022",
+  "catalog": "partitions",
+  "built_as": "partitions-mbr-end-above-2t",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T17:44:27.393Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "2049G",
+        "$WORK/partitions-mbr-end-above-2t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:27.394Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:27.503Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:27.588Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/feed.py",
+        "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=4294950912, size=8192, type=7\n",
+        "--",
+        "$TOOLS/tools/util-linux-2.42.4/sbin/sfdisk",
+        "-q",
+        "$WORK/partitions-mbr-end-above-2t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:27.941Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:28.004Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-mbr-end-above-2t-img0.dd",
+        "--seed",
+        "partitions-mbr-end-above-2t",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "1044480:69632,9371648:69632,2199014862848:69632,2199031578624:69632",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:28.051Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:28.124Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/partedit.py",
+        "$WORK/partitions-mbr-end-above-2t-img0.dd",
+        "0+474=00800000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:28.154Z",
+      "cases_introduced": [
+        "PARTITIONS-MBR-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T17:44:28.242Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-partitions/scripts/feed.py label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=4294950912, size=8192, type=7\n -- $TOOLS/tools/util-linux-2.42.4/sbin/sfdisk -q $WORK/partitions-mbr-end-above-2t-img0.dd; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-mbr-end-above-2t-img0.dd --seed partitions-mbr-end-above-2t --identity /@disk --ranges 1044480:69632,9371648:69632,2199014862848:69632,2199031578624:69632 --stream 2; python3 $REPO/.claude/skills/corpus-partitions/scripts/partedit.py $WORK/partitions-mbr-end-above-2t-img0.dd 0+474=00800000",
+      "cases_introduced": [
+        "PARTITIONS-MBR-039"
+      ]
+    }
+  ],
+  "design": "23e4680f988f942204383be1653102b2299bb0f4ccde495fbb3a463dacca70aa"
+}

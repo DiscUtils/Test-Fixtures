@@ -1,0 +1,60 @@
+{
+ "slug": "partitions-val-gpt-031",
+ "purpose": "A GPT disk that a program which knows the MBR alone partitioned again: the MBR at LBA 0 holds one ordinary entry (type 0x83, LBA 20480, 12288 sectors) and no 0xEE entry, and both headers and arrays of the old GPT are still whole.",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "1a2b3c4d",
+ "listing": {
+  "/1": {
+   "start": 10485760,
+   "length": 6291456,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\", attrs=\"RequiredPartition GUID:60\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,10481664:69632,16711680:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "0+440=4d3c2b1a",
+    "0+446=00460601830a08020050000000300000"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-031"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-GPT-031": "Finds \"EFI PART\" at LBA 1 and lists the old GPT (1: LBA 2048, 16384 sectors; 2: LBA 40960, 8192 sectors) instead of the one partition of the MBR."
+ }
+}

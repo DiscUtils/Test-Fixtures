@@ -1,0 +1,63 @@
+{
+ "slug": "partitions-val-mbr-008",
+ "purpose": "an extended partition while fewer than three primary partitions exist, in slot 1 or in a slot before a used primary, or with empty primary slots: logical partitions are still numbered from 5",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/2": {
+   "start": 34603008,
+   "length": 8388608,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  },
+  "/5": {
+   "start": 2097152,
+   "length": 5242880,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/6": {
+   "start": 9437184,
+   "length": 6291456,
+   "type": "0xb",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=65536, type=5\nstart=67584, size=16384, type=7\nstart=4096, size=10240, type=83\nstart=18432, size=12288, type=b\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-MBR-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "2093056:69632,7274496:69632,9433088:69632,15663104:69632,34598912:69632,42926080:69632"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-MBR-008": "Numbers logical partitions after the last used primary (returns 3 and 4 for 5 and 6 here). linux and libblkid agree on 5 and up; so do libfdisk, parted, gptfdisk, grub and Apple (traces/other-readers.md, numbering). EBRs at LBA 2048 and 16384; the link of EBR 1 is start 14336, size 14336."
+ }
+}

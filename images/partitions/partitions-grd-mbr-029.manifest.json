@@ -1,0 +1,132 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-grd-mbr-029",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-grd-mbr-029-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 29360128,
+      "sha256": "354f083fb3ee8540e24c044d9cbe9d8d32375d66fec2ddc40781e2d18d4a3466",
+      "published": {
+        "path": "partitions-2/partitions-grd-mbr-029-img0.vhdx.zst",
+        "bytes": 28612,
+        "sha256": "ada09d1a91ddd5e768314b90d1ef10f9000bc57a213b81c70152ce2072a50389"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-grd-mbr-029.view.jsonl",
+      "bytes": 3883,
+      "sha256": "f8b37b4ddbb472b7995da6c6b68652f4505c37df9101513e90ed64a5b59519cf",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-grd-mbr-029.view.jsonl.zst",
+        "bytes": 830,
+        "sha256": "2933f5a0496401db828ae70d028ea0ac6813d5f3a40223d86b5d7c25568e4f5d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-grd-mbr-029.dump.txt",
+      "bytes": 1512,
+      "sha256": "b932524123b4b02f31f581ee17991af07e15a73c5eb7bf3f047174695ee8f2dd",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-grd-mbr-029.dump.txt.zst",
+        "bytes": 528,
+        "sha256": "2397f2c726c6b443c1aa7675661208064e899beff0d3a921c74b3f2023013a38"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-grd-mbr-029.tally.json",
+      "bytes": 3202,
+      "sha256": "26a5be91781940e5ee332d0e720df5bcfd3163d44df677f829c3808c29e2f69b",
+      "published": {
+        "path": "partitions-2/partitions-grd-mbr-029.tally.json.zst",
+        "bytes": 777,
+        "sha256": "902ef1c8edd10cbe5ce24c107e79b8d99212d8eb2995ff9f7130a8a47dfcfa24"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-GRD-MBR-029",
+        "class": "GRD",
+        "paths": [
+          "/8"
+        ],
+        "edit": "129024+446=00000000830000004000000000040000 129024+510=55aa 63488+462=00000000050000000078010000080000",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/8",
+            "optional": true
+          },
+          {
+            "path": "/8",
+            "field": "partitions:type",
+            "value": "0x83"
+          },
+          {
+            "path": "/8",
+            "field": "partitions:flags",
+            "value": "0x0"
+          }
+        ],
+        "basis": "defined",
+        "fails": "the link of the third EBR, which leaves the extended partition, and what lies behind it (partition 8)",
+        "still_reads": "the partitions before the bad link: 1, 2, 5, 6 and 7",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Crashes or hangs at the link, loses the partitions before it, or makes up a list.",
+        "proven": true
+      }
+    ]
+  }
+}

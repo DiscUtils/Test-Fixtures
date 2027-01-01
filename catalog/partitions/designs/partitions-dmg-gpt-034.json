@@ -1,0 +1,92 @@
+{
+ "slug": "partitions-dmg-gpt-034",
+ "purpose": "Break of PARTITIONS-DMG-GPT-034 (The primary header at LBA 1 and its entry array are valid: a destroyed primary leaves the table to the backup, whose array is where the backup's PartitionEntryLBA says. Here the primary array is overwritten (so its CRC fails) and the backup array lies at LBA 100000, away from its usual place directly before the header (LBA 131039 holds free-space content, no array; 100000 is a choice); the specification does not require the backup array to be adjacent to its header (uefi-spec:uefi-2.11.txt:12578-12580))",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true,
+  "kernel_words": "gpt"
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "root",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "data",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "sgdisk",
+    "-U",
+    "11111111-2222-3333-4444-555555555555",
+    "-n",
+    "1:2048:+8M",
+    "-t",
+    "1:8300",
+    "-c",
+    "1:root",
+    "-u",
+    "1:A1111111-B222-4333-8444-C55555555551",
+    "-n",
+    "2:40960:+4M",
+    "-t",
+    "2:0700",
+    "-c",
+    "2:data",
+    "-u",
+    "2:A1111111-B222-4333-8444-C55555555552",
+    "-k",
+    "100000",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632,67087872:20480"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "2+0=ffx16384"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-DMG-GPT-034"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-DMG-GPT-034": "Falls back to the backup header but computes the place of the backup array (LBA 131039, directly before the header: free-space content) or reuses the primary's PartitionEntryLBA 2 (bytes 0xFF): returns no partitions."
+ },
+ "accepted": [
+  {
+   "text": "reader word of PARTITIONS-DMG-GPT-034: warn-continue, and the catalog expects refuses",
+   "reason": "the record's word is that of a kernel without `gpt` on its command line; the image is observed with it, and the driver then warns and takes the backup"
+  }
+ ]
+}

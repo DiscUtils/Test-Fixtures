@@ -62,7 +62,7 @@ plan = {"concurrency": 4, "steps": {"research": {"units": 7, "gates": [gate], "r
 (W / "catalog" / "t" / "sources.json").write_text('{"sources": []}', encoding="utf-8")
 check("no run plan" in drv("init", ok=False).stderr, "init refuses without <work>/run-plan.json")
 (W / "run-plan.json").write_text(json.dumps(plan), encoding="utf-8")
-(W / "catalog" / "t" / "cases.jsonl").write_text('{"id": "T-DIR-001", "area": "dir"}\n', encoding="utf-8")   # `dir` has IDs, `xattr` none
+(W / "catalog" / "t" / "cases.jsonl").write_text('{"id": "T-VAL-DIR-001", "area": "dir"}\n', encoding="utf-8")   # `dir` has IDs, `xattr` none
 drv("init")
 check("has no `gates`" in drv("add", "--kind", "produce", "--step", "other", "--area", "a", "--unit", "a", ok=False).stderr,
       "a produce unit of a step without gates in the run plan is refused")
@@ -74,8 +74,8 @@ check([u["id"] for u in nxt()] == ["research/alloc", "research/dir"], "next hand
 drv("start", "research/alloc")
 check("folder has a writer" in drv("start", "research/alloc", ok=False).stderr, "a second writer is refused by the folder lock")
 drv("start", "research/dir")
-write("research/alloc", [{"id": "T-ALLOC-001", "scenario": "a", "interacts_with": ["ref:dir/htree leaf block", "ref:xattr/big value, inline"]},
-                         {"id": "T-ALLOC-002", "scenario": "b"}])
+write("research/alloc", [{"id": "T-VAL-ALLOC-001", "scenario": "a", "requires": [{"case": "ref:dir/htree leaf block"}, {"case": "ref:xattr/big value, inline"}]},
+                         {"id": "T-VAL-ALLOC-002", "scenario": "b"}])
 drv("done", "research/alloc")
 check(not (W / "research/alloc/LOCK").exists(), "done releases the lock")
 x = [u for u in units().values() if u["kind"] == "xref"]
@@ -93,9 +93,9 @@ check(len(got) <= 3, "next respects the concurrency (4, one running)")
 xl = [u for u in got if u["kind"] == "xref"]
 check(not xl or (xl[0].get("from_unit") == "research/alloc" and xl[0]["step"] == "xref"), "an xref line carries from_unit and step")
 r1 = next(u for u in got if u["id"] == "research/alloc.review-1")
-check([json.loads(l)["id"] for l in Path(r1["batch_records"]).read_text().splitlines()] == ["T-ALLOC-001"]
-      and r1["packets"] == [str(W / "research" / "alloc.review-1" / "packet-1.md")] and "## T-ALLOC-001" in
-      Path(r1["packets"][0]).read_text() and "## T-ALLOC-002" in (W / "research" / "alloc.review-2" / "packet-1.md").read_text()
+check([json.loads(l)["id"] for l in Path(r1["batch_records"]).read_text().splitlines()] == ["T-VAL-ALLOC-001"]
+      and r1["packets"] == [str(W / "research" / "alloc.review-1" / "packet-1.md")] and "## T-VAL-ALLOC-001" in
+      Path(r1["packets"][0]).read_text() and "## T-VAL-ALLOC-002" in (W / "research" / "alloc.review-2" / "packet-1.md").read_text()
       and "packets_error" not in r1, "the driver splits the output into the review batches and writes each batch's packets")
 for r in reviews:
     drv("start", r)
@@ -107,12 +107,12 @@ drv("done", reviews[1])
 got = nxt()
 st = [u for u in got if u["id"] == "research/alloc.settle"]
 check(st and "research/dir" not in [u["id"] for u in got], "alloc settle is ready while dir is still producing (pipelining)")
-check(Path(st[0]["fix_list"]).read_text().split() == ["T-ALLOC-001", "T-ALLOC-002"] and Path(st[0]["before"]).is_file(),
+check(Path(st[0]["fix_list"]).read_text().split() == ["T-VAL-ALLOC-001", "T-VAL-ALLOC-002"] and Path(st[0]["before"]).is_file(),
       "the settle is given the output's records and their IDs")
 
 # --- settle out of scope, then a good settle
 drv("start", "research/alloc.settle")
-write("research/alloc.settle", [{"id": "T-ALLOC-001", "scenario": "a"}])
+write("research/alloc.settle", [{"id": "T-VAL-ALLOC-001", "scenario": "a"}])
 check("outside the fix list" in drv("done", "research/alloc.settle", ok=False).stderr,
       "a settle that drops a record it was given fails check-fix-scope")
 check(units()["research/alloc.settle"]["status"] == "failed", "the failed settle is kept in the queue")
@@ -121,21 +121,21 @@ shutil.copyfile(W / "research/alloc/out.jsonl", before)
 drv("add", "--kind", "settle", "--step", "research", "--area", "alloc", "--unit", "alloc.settle-2", "--before", str(before))
 nxt()
 drv("start", "research/alloc.settle-2")
-write("research/alloc.settle-2", [{"id": "T-ALLOC-001", "scenario": "a2"}, {"id": "T-ALLOC-002", "scenario": "b"},
-                                  {"id": "T-ALLOC-003", "scenario": "stub from review"}])
+write("research/alloc.settle-2", [{"id": "T-VAL-ALLOC-001", "scenario": "a2"}, {"id": "T-VAL-ALLOC-002", "scenario": "b"},
+                                  {"id": "T-VAL-ALLOC-003", "scenario": "stub from review"}])
 drv("done", "research/alloc.settle-2")
 got = nxt()
 check(units()["research/alloc.settle-2.gate-settle"]["status"] == "done", "the gate ran again after the settle")
 rr = [u for u in got if u["kind"] == "re-review"]
-check(rr and Path(rr[0]["changed"]).read_text().split() == ["T-ALLOC-001", "T-ALLOC-003"],
+check(rr and Path(rr[0]["changed"]).read_text().split() == ["T-VAL-ALLOC-001", "T-VAL-ALLOC-003"],
       "one re-review of the changed and added records only")
 
 # --- disputes after the re-review -> dispute unit with set-open; no second settle
 drv("start", rr[0]["id"])
-(W / "disputes.tsv").write_text("T-ALLOC-001\tIs the stub a separate form?\n", encoding="utf-8")
+(W / "disputes.tsv").write_text("T-VAL-ALLOC-001\tIs the stub a separate form?\n", encoding="utf-8")
 drv("done", rr[0]["id"], "--disputes-file", str(W / "disputes.tsv"))
 s = state()
-check(s["open"] and s["open"][0]["ids"] == ["T-ALLOC-001"], "remaining disputes are recorded under `open`")
+check(s["open"] and s["open"][0]["ids"] == ["T-VAL-ALLOC-001"], "remaining disputes are recorded under `open`")
 check(not any(u["kind"] == "settle" and u["status"] == "queued" for u in s["units"].values()), "no second settle")
 dp = [u for u in nxt() if u["id"].endswith(".disputes")]
 check(dp and "set-open.py" in dp[0]["run"], "a dispute unit is handed out with its set-open.py command")
@@ -151,31 +151,31 @@ check(any(f["output"] == "research/alloc.settle-2" for f in state()["finished"])
 drv("add", "--kind", "produce", "--step", "fix", "--area", "x", "--unit", "p")
 nxt()
 drv("start", "fix/p")
-write("fix/p", [{"id": "T-X-001", "scenario": "x"}])
+write("fix/p", [{"id": "T-VAL-X-001", "scenario": "x"}])
 drv("done", "fix/p")
 for u in nxt():
     run_through(u["id"])
 for u in nxt():
     drv("start", u["id"])
-    write(u["id"], [{"id": "T-X-001", "scenario": "x2"}])
+    write(u["id"], [{"id": "T-VAL-X-001", "scenario": "x2"}])
     drv("done", u["id"])
 rr = [u for u in nxt() if u["kind"] == "re-review"][0]
 drv("start", rr["id"])
-(W / "d2.tsv").write_text("T-X-001\tq\n", encoding="utf-8")
+(W / "d2.tsv").write_text("T-VAL-X-001\tq\n", encoding="utf-8")
 drv("done", rr["id"], "--disputes-file", str(W / "d2.tsv"))
 dp = [u for u in nxt() if u["id"].endswith(".disputes")][0]
 drv("start", dp["id"])
-write(dp["id"], [{"id": "T-X-001", "scenario": "changed", "open": [{"question": "q", "kind": "dispute", "unit": "u"}]}])
+write(dp["id"], [{"id": "T-VAL-X-001", "scenario": "changed", "open": [{"question": "q", "kind": "dispute", "unit": "u"}]}])
 check("outside the fix list" in drv("done", dp["id"], ok=False).stderr, "a dispute unit that changes more than `open` fails")
 
 # --- gate failure stops the pipeline; retry-gate after the fix
-write("research/dir", [{"id": "T-DIR-001", "scenario": "BAD"}])
+write("research/dir", [{"id": "T-VAL-DIR-001", "scenario": "BAD"}])
 drv("done", "research/dir")
 nxt()
 check(units()["research/dir.gate-produce"]["status"] == "failed", "a failing gate fails the gate unit")
 check(not any(u.startswith("research/dir.review") for u in units()), "no review after a failed gate")
 check("failed again" in drv("retry-gate", "research/dir", ok=False).stderr, "retry-gate on an unfixed output fails again")
-write("research/dir", [{"id": "T-DIR-001", "scenario": "fixed"}])
+write("research/dir", [{"id": "T-VAL-DIR-001", "scenario": "fixed"}])
 drv("retry-gate", "research/dir")
 check("research/dir.review-1" in units(), "retry-gate after the fix passes and the pipeline goes on, without a new unit")
 
@@ -193,7 +193,7 @@ drv("start", xid)
 check("resolved.tsv" in drv("done", xid, ok=False).stderr, "an xref unit is not done without its resolved.tsv line")
 (W / xid / "resolved.tsv").write_text("ref:dir/htree leaf block\tnone\n", encoding="utf-8")
 check("not a record ID" in drv("done", xid, ok=False).stderr, "an xref resolved to `none` is refused (the worker fails the unit with a lead instead)")
-(W / xid / "resolved.tsv").write_text("ref:dir/htree leaf block\tT-DIR-001\n", encoding="utf-8")
+(W / xid / "resolved.tsv").write_text("ref:dir/htree leaf block\tT-VAL-DIR-001\n", encoding="utf-8")
 drv("done", xid)
 check(drv("merge-ready").returncode == 0 and "research/inode" in drv("merge-ready", "--step", "research", ok=False).stderr,
       "merge-ready --step refuses while a unit of the step is open")
@@ -230,6 +230,14 @@ check([json.loads(l)["id"] for l in (W / "fix/fix-2/given.jsonl").read_text(enco
 write("fix/fix-2", [{"id": "A", "v": 2}])
 p = drv("done", "fix/fix-2")
 time.sleep(1)
+sys.path.insert(0, str(DRIVER.parent))
+import driver  # noqa: E402
+chain = [{"id": "A", "build": [{"by": "writer"}, {"by": "field-edit", "base": "B"}, {"by": "field-edit", "base": "fresh image"}]},
+         {"id": "B", "build": [{"by": "field-edit", "base": "C"}]}, {"id": "C"}, {"id": "D"}]
+check([json.loads(l)["id"] for l in driver.listed_and_bases("".join(json.dumps(r) + "\n" for r in chain), ["A"]).splitlines()] == ["A", "B", "C"],
+      "the bases of every route go with a listed record, and nothing else")
+check([driver.kind_file(k).name for k in ("re-review", "settle", "xref", "repair", "map")] == ["review.md", "review.md", "elaborate.md", "fix.md", "map.md"],
+      "a unit kind without a file of its own has the file that says its work")
 check("reaped" in p.stderr and proc.poll() is not None, "done kills the unit's recorded leftover process")
 rr = [u for u in nxt() if u["id"] == "fix/fix-2.re-review"]
 check(rr and Path(rr[0]["changed"]).read_text() == "A\n", "an in-scope fix goes to its gate and one re-review of A")
@@ -244,7 +252,7 @@ check(not any(k.startswith("anchors/extract.") for k in units()), "a script unit
 drv("add", "--kind", "produce", "--step", "slow", "--area", "s", "--unit", "s")
 nxt()
 drv("start", "slow/s")
-write("slow/s", [{"id": "T-S-001", "scenario": "s"}])
+write("slow/s", [{"id": "T-VAL-S-001", "scenario": "s"}])
 drv("done", "slow/s")
 bg = subprocess.Popen([sys.executable, str(DRIVER), "--fs", "t", "--work", str(W), "next"], cwd=W, stdout=subprocess.PIPE,
                       stderr=subprocess.PIPE, text=True)
@@ -359,7 +367,7 @@ st["plan"], st["concurrency"] = p, 50
 (W / "catalog" / "t" / "rules.md").write_text("# Rules\n\n## 4. Quotes\n\nQuote the source.\n\n## 5. Other\n\nx\n", encoding="utf-8")
 (W / "catalog" / "t" / "traces").mkdir()
 (W / "catalog" / "t" / "traces" / "a.md").write_text("# T\n\n## foo flow\n\nfoo happens here\n", encoding="utf-8")
-(W / "given-pk.jsonl").write_text(json.dumps({"id": "T-PK-001", "scenario": "p"}) + "\n", encoding="utf-8")
+(W / "given-pk.jsonl").write_text(json.dumps({"id": "T-VAL-PK-001", "scenario": "p"}) + "\n", encoding="utf-8")
 drv("add", "--kind", "produce", "--step", "pk", "--area", "p", "--unit", "p1", "--records", str(W / "given-pk.jsonl"),
     "--trace-match", "foo", "--trace-match", "bar")
 check(units()["pk/p1"]["trace_match"] == ["foo", "bar"], "add --trace-match is stored on the unit")

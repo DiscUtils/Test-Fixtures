@@ -21,8 +21,11 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from driver import kind_file  # noqa: E402
+
 CUT = 200
-BRIEF = ".claude/skills/corpus-unit/kinds/repair.md"
+BRIEF = kind_file("repair").as_posix()      # its part `repair`
 
 
 def cut(s):

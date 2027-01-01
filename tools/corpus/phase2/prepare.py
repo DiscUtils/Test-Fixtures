@@ -47,6 +47,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casebook  # noqa: E402
 import contents  # noqa: E402
 import envlib as el  # noqa: E402
 import fixturelib as fl  # noqa: E402
@@ -100,9 +101,11 @@ def one_boot(fx):
 
 
 def check_folder_names(fx):
-    """el.Fatal when two cases of the fixture get one folder name (the plug-in's case_folder; case ignored, as FAT does)."""
+    """el.Fatal when two of the case folders that the design's steps name, or two of its cases when they name none, get one name (the plug-in's
+    case_folder; case ignored, as FAT does)."""
     folders = {}
-    for c in fx["cases"]:
+    argvs = [s.get("argv") or [] for k in ("source", "steps") for s in fx.get(k) or []]
+    for c in sorted({c for argv in argvs for a in argv for c in formats.CASE_PATH.findall(str(a))}) or fx["cases"]:
         folders.setdefault(el.FMT.case_folder(c, fx["configuration"].get("mount_type") or el.FMT.MOUNT_TYPE).lower(), []).append(c)
     if any(len(x) > 1 for x in folders.values()):
         raise el.Fatal("one folder name for several cases (the plug-in's case_folder): "
@@ -240,7 +243,7 @@ def prepare(slug, packing, work, start=None, fx=None, record=None):
     ranged = el.FMT.CONTENT_STREAM == 2
     if ranged:
         contents.check_design(fx, seed)
-    recs = el.load_cases(el.CATALOG)
+    recs = casebook.cases(el.CATALOG)
     wdir = Path(work) / slug
     if wdir.exists():
         shutil.rmtree(wdir)

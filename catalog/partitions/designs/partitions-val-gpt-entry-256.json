@@ -1,0 +1,78 @@
+{
+ "slug": "partitions-val-gpt-entry-256",
+ "purpose": "SizeOfPartitionEntry 256 (also a larger 128 x 2^n, e.g. 512 or more than a sector), the bytes past offset 128 of each entry zero, several used entries that far apart; linux refuses it",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "root",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "data",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x1000000000000001"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\", attrs=\"RequiredPartition GUID:60\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "1+80=40000000",
+    "1+84=00010000",
+    "2+128=00x128",
+    "2+256=a2a0d0ebe5b9334487c068b6b72699c7111111a122b233438444c5555555555200a0000000000000ffbf0000000000000100000000000010640061007400610000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "131071+80=40000000",
+    "131071+84=00010000",
+    "131039+128=00x128",
+    "131039+256=a2a0d0ebe5b9334487c068b6b72699c7111111a122b233438444c5555555555200a0000000000000ffbf0000000000000100000000000010640061007400610000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "--crc",
+    "both"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-021"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-GPT-021": "Steps through the array by 128 instead of SizeOfPartitionEntry: reads padding as entries. On this image it takes array byte 128 as an unused entry and reports the second partition as number 3 (256) or 9 (1024) instead of 2; or it demands 128 and returns nothing, as linux does."
+ }
+}

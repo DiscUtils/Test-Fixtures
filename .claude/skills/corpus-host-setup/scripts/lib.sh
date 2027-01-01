@@ -7,8 +7,9 @@ DL=$ROOT/downloads
 KVER=7.3
 KNAME=7.3-all
 KDIR=$ROOT/kernels/linux-$KNAME
-# btrfs, exFAT and ISO 9660 take the kernel of corpus-base-setup step 4 (--btrfs); partition tables that of setup-mac-kernel.sh.
-kernel_of() { case "$1" in btrfs|exfat|iso9660) echo "$KVER-btrfs" ;; partitions) echo "$KVER-mac" ;; *) echo "$KNAME" ;; esac; }
+# btrfs, exFAT and ISO 9660 take the kernel of corpus-base-setup step 4 (--btrfs); partition tables that of setup-mac-kernel.sh,
+# NTFS the kernel with ntfs3 (corpus-ntfs/machines/host/build-ntfs3-kernel.sh).
+kernel_of() { case "$1" in btrfs|exfat|iso9660) echo "$KVER-btrfs" ;; partitions) echo "$KVER-mac" ;; ntfs) echo "$KVER-ntfs" ;; *) echo "$KNAME" ;; esac; }
 KSHA=87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953
 mkdir -p "$LOG" "$SRCDIR" "$TOOLSDIR" "$DL"
 . "${here:?}/older-lib.sh"
@@ -41,6 +42,9 @@ pin() {
     parted) V=3.8; TAG=v3.8; COMMIT=5f600791b40a48c51aeb6db0432e67a29e8e7951; URL=https://ftp.gnu.org/gnu/parted/parted-3.8.tar.xz ;;
     pdisk) V=10; TAG=pdisk-10; COMMIT=01f7971998bcc1556e64905931569b19d5514ecb; URL=https://github.com/apple-oss-distributions/pdisk ;;
     grub-common) V=2.12-1ubuntu7.3; TAG=; COMMIT=; URL=apt ;;   # Ubuntu's packages, unpacked beside the others and not installed: readers
+    ntfs-3g) V=2026.12.17; TAG=2026.12.17; COMMIT=54f904ce9ac2abcbc357bc67cebc9eb521f34279; URL=https://github.com/tuxera/ntfs-3g ;;
+    sleuthkit) V=4.15.0; TAG=; COMMIT=; URL=https://github.com/sleuthkit/sleuthkit/releases/download/sleuthkit-4.15.0/sleuthkit-4.15.0.tar.gz ;;
+    libfsntfs) V=20260827; TAG=; COMMIT=; URL=https://github.com/libyal/libfsntfs/releases/download/20260827/libfsntfs-experimental-20260827.tar.gz ;;
     7zip) V=23.01+dfsg-11; TAG=; COMMIT=; URL=apt ;;
     *) die "unknown tool $1" ;;
   esac
@@ -52,6 +56,8 @@ tar_sha() {
   case "$1" in
     mtools) echo "$MTOOLS_SHA" ;;
     libisoburn) echo "$XORRISO_SHA" ;;
+    sleuthkit) echo 3a8c1e7d18a9b81f3e5e8aa78313974aceaafc6e051d636bc92cd7168286eca9 ;;
+    libfsntfs) echo 72f46ed374c5e61bf24bf840eed10869f593a0d1d9123d07212d0eb336a6eed7 ;;
     gptfdisk) echo 2abed61bc6d2b9ec498973c0440b8b804b7a72d7144069b5a9209b2ad693a282 ;;
     grub-common) echo 464e7c3a9f261b2120a6755fbf753384669c666a5cc7cd571cf836d6da88373f ;;
     7zip) echo 0f79450d81e64326a862a8645ae1613890e486115101e51e41ca07d929388d87 ;;
@@ -79,6 +85,7 @@ tools_of() {   # tools_of <fs>: the tools of a format
     btrfs) echo btrfs-progs ;;
     exfat) echo "exfatprogs exfat" ;;
     iso9660) echo "libisoburn schilytools libarchive" ;;
+    ntfs) echo "ntfs-3g sleuthkit libfsntfs" ;;
     partitions) echo "util-linux gptfdisk parted pdisk grub-common 7zip" ;;   # corpus-partitions/scripts/install-tools.sh puts them in place
     *) die "unknown format $1" ;;
   esac
@@ -98,7 +105,7 @@ arm64_row() {
 # pin, or a library is not at its pinned version.
 env_rows() {
   k=$(kernel_of "$1"); kd=$ROOT/kernels/linux-$k
-  [ -f "$kd/bzImage" ] && [ -f "$kd/config" ] || { echo "no kernel $kd (setup-kernel.sh; 7.3-btrfs: corpus-base-setup)" >&2; return 1; }
+  [ -f "$kd/bzImage" ] && [ -f "$kd/config" ] || { echo "no kernel $kd (setup-kernel.sh; 7.3-btrfs: corpus-base-setup; 7.3-ntfs: build-ntfs3-kernel.sh)" >&2; return 1; }
   printf 'linux\t%s\t%s\t%s\tconfig:%s\n' "$k" "$KSHA" "$kd" "$(config_sha "$1")"
   for t in $(tools_of "$1"); do
     pin "$t"; p=$TOOLSDIR/$t-$V

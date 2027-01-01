@@ -1,0 +1,129 @@
+{
+ "slug": "partitions-grd-mbr-029",
+ "purpose": "A stray EBR lies in the free space at LBA 129024, behind the end of the extended partition, and the third EBR links to it.",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 10485760,
+   "length": 4194304,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  },
+  "/5": {
+   "start": 17825792,
+   "length": 5242880,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/6": {
+   "start": 25165824,
+   "length": 6291456,
+   "type": "0xb",
+   "partitions:flags": "0x0"
+  },
+  "/7": {
+   "start": 33554432,
+   "length": 10485760,
+   "type": "0x82",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=8192, type=7\nstart=32768, size=94208, type=5\nstart=34816, size=10240, type=83\nstart=49152, size=12288, type=b\nstart=65536, size=20480, type=82\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,10481664:69632,14614528:69632,17821696:69632,23003136:69632,25161728:69632,31391744:69632,33550336:69632,43974656:69632,66088960:69632,66551808:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "129024+446=00000000830000004000000000040000",
+    "129024+510=55aa",
+    "63488+462=00000000050000000078010000080000"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-GRD-MBR-029"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-GRD-MBR-029": "Crashes or hangs at the link, loses the partitions before it, or makes up a list (a number 8 with another start than LBA 129088 or another length than 1024 sectors)."
+ },
+ "also_right": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 10485760,
+   "length": 4194304,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  },
+  "/5": {
+   "start": 17825792,
+   "length": 5242880,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/6": {
+   "start": 25165824,
+   "length": 6291456,
+   "type": "0xb",
+   "partitions:flags": "0x0"
+  },
+  "/7": {
+   "start": 33554432,
+   "length": 10485760,
+   "type": "0x82",
+   "partitions:flags": "0x0"
+  },
+  "/8": {
+   "start": 66093056,
+   "length": 524288,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  }
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/8\", \"fact\": \"partition\", \"view\": \"present\"",
+   "reason": "Linux follows the link that leaves the extended partition: the other one of the two right answers"
+  }
+ ]
+}

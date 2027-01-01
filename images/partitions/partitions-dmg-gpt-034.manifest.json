@@ -1,0 +1,114 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-dmg-gpt-034",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-dmg-gpt-034-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 18874368,
+      "sha256": "2d583b99d3910006674fcdacd8f1719b1e02cbe6c7375ad408e1f0b2e1cbcbf7",
+      "published": {
+        "path": "partitions-2/partitions-dmg-gpt-034-img0.vhdx.zst",
+        "bytes": 11094,
+        "sha256": "763235772a5a429d810d7326f8c01299f82b45a792ed9ebd1875d03cbe445985"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-dmg-gpt-034.view.jsonl",
+      "bytes": 1680,
+      "sha256": "bf1492111b4c7d6a98ff1ff7eeb3c3784f96a61c76ba06d8dfb7e46bc3beea46",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-dmg-gpt-034.view.jsonl.zst",
+        "bytes": 603,
+        "sha256": "634a19ccca2d12af10741d2e829f4cd21fdaf853b1bff68a4411afb4a4f9ab03"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-dmg-gpt-034.dump.txt",
+      "bytes": 1271,
+      "sha256": "dd8cfdb21f85b9c6a54ad7c95d19dc134f7586e3651feaee01e8d5c01dd56fcf",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-dmg-gpt-034.dump.txt.zst",
+        "bytes": 614,
+        "sha256": "173c8c86699da42ca7d5f32e1fa8e6709cdf428c61210d2f950ecc48a0ef464d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-dmg-gpt-034.tally.json",
+      "bytes": 2235,
+      "sha256": "98f327f1a4a0a86065bdc66a55a53cb4d3819d866210f11b63b38903698b7d51",
+      "published": {
+        "path": "partitions-2/partitions-dmg-gpt-034.tally.json.zst",
+        "bytes": 760,
+        "sha256": "063242c7d8c054325593b22051a3d4de22a81b7d4bd71f429589e87cf4fd2305"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-DMG-GPT-034",
+        "class": "DMG",
+        "volume": true,
+        "edit": "2+0=ffx16384",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "fails": "none: the primary array does not match its CRC, and the backup header and its array (at LBA 100000) are whole",
+        "still_reads": "partitions 1 and 2, from the backup",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Falls back to the backup header but looks for its array directly before it (LBA 131039, free-space content) or where the primary header says (LBA 2, 0xFF bytes): the array CRC does not match and it returns no partitions instead of the backup's two (without a check of the CRC, invented ones).",
+        "proven": true
+      }
+    ]
+  }
+}

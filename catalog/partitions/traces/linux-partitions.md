@@ -15,7 +15,7 @@ in a digit (`core.c:337 add_partition`). Which parsers are built depends on the 
 - `efi_partition` returns only 0 or 1 (`efi.c:712`). `msdos_partition` returns -1 (sector 0 unreadable), 0 or 1 (`msdos.c:560`).
 - Scanning needs a disk with partition scan on (`core.c:588`; for a loop device `losetup -P`).
 
-## What core.c does with each partition [PARTITIONS-INV-MBR-003 PARTITIONS-INV-MBR-010]
+## What core.c does with each partition [PARTITIONS-GRD-MBR-030 PARTITIONS-GRD-MBR-031]
 
 `core.c:531 blk_add_partition`, for numbers 1..255 (`state->limit` = `DISK_MAX_PARTS` = 256; the constant's header is not in the cached paths):
 
@@ -25,7 +25,7 @@ in a digit (`core.c:337 add_partition`). Which parsers are built depends on the 
 - **No overlap check** at scan time (`partition_overlaps` is used only by the add and resize ioctls, `core.c:446`, `:507`). Overlapping and identical partitions are all listed.
 - `put_partition` ignores numbers >= 256 (`check.h:38`).
 
-## PMBR test [PARTITIONS-GPT-002 PARTITIONS-GPT-003 PARTITIONS-GPT-016 PARTITIONS-INV-GPT-001 PARTITIONS-INV-GPT-010]
+## PMBR test [PARTITIONS-VAL-GPT-002 PARTITIONS-VAL-GPT-003 PARTITIONS-VAL-GPT-011 PARTITIONS-VAL-GPT-031 PARTITIONS-INV-GPT-010]
 
 `efi.c:172 is_pmbr_valid`, `:140 pmbr_part_valid`; sector 0 is read with `read_lba(0)`, the first 512 bytes of LBA 0 (`efi.c:602`).
 
@@ -35,11 +35,11 @@ in a digit (`core.c:337 add_partition`). Which parsers are built depends on the 
 - The PMBR is not tested at all with the kernel parameter `gpt` (`efi.c:596`).
 
 Answers:
-- GPT-002 (0xEE in slot 2, 3 or 4): accepted, GPT listed. GPT-003 (any size): accepted. GPT-016 (boot flag 0x80): accepted.
-- INV-GPT-001 (no PMBR: sector zeroed, no 55AA, or no 0xEE): default: efi returns 0; msdos then returns 0 if there is no 55AA, or lists the MBR's own entries if the table is a plain MBR (possibly none). With `gpt`: the GPT partitions are listed.
+- GPT-002 (0xEE in slot 2, 3 or 4): accepted, GPT listed. GPT-003 (any size): accepted. PARTITIONS-VAL-GPT-011 (boot flag 0x80): accepted.
+- PARTITIONS-VAL-GPT-031 (no PMBR: sector zeroed, no 55AA, or no 0xEE): default: efi returns 0; msdos then returns 0 if there is no 55AA, or lists the MBR's own entries if the table is a plain MBR (possibly none). With `gpt`: the GPT partitions are listed.
 - INV-GPT-010 (0xEE with start != 1): efi returns 0, and msdos also returns 0 because it sees type 0xEE (`msdos.c:622`): **nothing is listed**, not even the other entries of a hybrid. With `gpt` and a sound GPT: listed.
 
-## find_valid_gpt: primary, alternate, the `gpt` option [PARTITIONS-INV-GPT-003 PARTITIONS-GPT-010 PARTITIONS-INV-GPT-009]
+## find_valid_gpt: primary, alternate, the `gpt` option [PARTITIONS-DMG-GPT-033, PARTITIONS-DMG-GPT-034 PARTITIONS-GPT-010 PARTITIONS-CHK-GPT-036]
 
 `efi.c:580 find_valid_gpt`.
 
@@ -54,16 +54,16 @@ So **with default parameters a damaged primary yields no partitions, even with a
 Answers:
 - INV-GPT-003 (primary destroyed): default: nothing (msdos returns 0 on the 0xEE). With `gpt`: the backup's partitions.
 - GPT-010 (primary damaged, gap between backup array and backup header): default: nothing. With `gpt`: the backup at the last LBA is read with its own `partition_entry_lba`, so the right entries are listed.
-- INV-GPT-009 (backup damaged or missing, primary sound): the primary's partitions, with a warning. The alternate is never preferred.
+- PARTITIONS-CHK-GPT-036 (backup damaged or missing, primary sound): the primary's partitions, with a warning. The alternate is never preferred.
 
-## compare_gpts: two valid copies that differ [PARTITIONS-GPT-011 PARTITIONS-GPT-009]
+## compare_gpts: two valid copies that differ [PARTITIONS-DMG-GPT-009 PARTITIONS-VAL-GPT-008]
 
 `efi.c:480 compare_gpts` only **warns**: `my_lba`/`alternate_lba` cross-check, first and last usable LBA, disk GUID, entry count, entry size, array CRC, primary's `alternate_lba` != last LBA, alternate's `my_lba` != last LBA. It never rejects.
 
-- GPT-011: the primary's list (including the partition the backup lacks).
+- PARTITIONS-DMG-GPT-009: the primary's list (including the partition the backup lacks).
 - GPT-009 (disk grown): the primary is valid; the backup at `alternate_lba` also validates; warnings "not at the end of the disk"; the primary's partitions are listed.
 
-## Header checks [PARTITIONS-GPT-004 PARTITIONS-GPT-005 PARTITIONS-GPT-012 PARTITIONS-INV-GPT-002 PARTITIONS-INV-GPT-004 PARTITIONS-INV-GPT-005 PARTITIONS-INV-GPT-008]
+## Header checks [PARTITIONS-GPT-004 PARTITIONS-VAL-GPT-004 PARTITIONS-VAL-GPT-010 PARTITIONS-GRD-GPT-032 PARTITIONS-CHK-GPT-035 PARTITIONS-INV-GPT-005 PARTITIONS-INV-GPT-008]
 
 `efi.c:334 is_gpt_valid`, in this order; any failure makes that copy invalid (the outcome then follows find_valid_gpt):
 
@@ -81,23 +81,23 @@ Not checked: revision, reserved fields, disk GUID, `alternate_lba` (except as ab
 
 - GPT-004 (revision > 1.0): accepted.
 - GPT-005 (header_size 93..block size, non-zero tail, CRC over header_size): accepted.
-- GPT-012: CRC as defined in step 4; listed.
-- INV-GPT-002 (header_size < 92 or > block size): that copy invalid; no overrun. Primary broken: default nothing; `gpt`: backup.
-- INV-GPT-004 (stale header CRC): as INV-GPT-002.
-- INV-GPT-005 (`my_lba` wrong): as INV-GPT-002.
+- PARTITIONS-VAL-GPT-010: CRC as defined in step 4; listed.
+- PARTITIONS-GRD-GPT-032 (header_size < 92 or > block size): that copy invalid; no overrun. Primary broken: default nothing; `gpt`: backup.
+- PARTITIONS-CHK-GPT-035 (stale header CRC): as PARTITIONS-GRD-GPT-032.
+- INV-GPT-005 (`my_lba` wrong): as PARTITIONS-GRD-GPT-032.
 - INV-GPT-008 (usable range inverted or beyond last LBA): copy invalid. Primary only: default nothing; `gpt`: backup. Image cut into the partition area so `last_usable_lba` > last LBA: the primary is invalid; default: nothing; `gpt`: the backup at the new last LBA is gone, so nothing.
 
-## Entry array [PARTITIONS-GPT-007 PARTITIONS-GPT-008 PARTITIONS-INV-GPT-006 PARTITIONS-INV-GPT-007 PARTITIONS-INV-GPT-018]
+## Entry array [PARTITIONS-VAL-GPT-006 PARTITIONS-VAL-GPT-007 PARTITIONS-CHK-GPT-036 PARTITIONS-GRD-GPT-037 PARTITIONS-DMG-GPT-038]
 
 `efi.c:270 alloc_read_gpt_entries`: `count = num * size`; **0 entries → invalid**; read `count` bytes from `partition_entry_lba` in 512-byte pieces, `lba` must be <= last LBA; a short read → invalid. CRC32 over exactly `count` bytes (`:433`), so it need not be 16384 or fill sectors.
 
 - GPT-007 (array not at LBA 2): read at `partition_entry_lba`; listed.
 - GPT-008 (9, 56, 256 entries of 128): accepted; but only entries 1..255 become partitions.
-- INV-GPT-006 (array CRC wrong): copy invalid; default nothing (when primary), `gpt`: backup.
-- INV-GPT-007 (`partition_entry_lba` > last LBA): read returns 0, copy invalid, no error raised by itself; default nothing, `gpt`: backup. An array that starts inside the disk and runs past its end also sets `access_beyond_eod`: if nothing else claims the disk, "unable to read partition table".
-- INV-GPT-018 (cut behind `last_usable_lba`, `alternate_lba` beyond the end): the alternate read returns nothing; the primary is used and listed, provided usable range and array still fit (and `gpt` is not needed). Entries whose LBAs exceed the new last LBA are omitted (next section).
+- PARTITIONS-CHK-GPT-036 (array CRC wrong): copy invalid; default nothing (when primary), `gpt`: backup.
+- PARTITIONS-GRD-GPT-037 (`partition_entry_lba` > last LBA): read returns 0, copy invalid, no error raised by itself; default nothing, `gpt`: backup. An array that starts inside the disk and runs past its end also sets `access_beyond_eod`: if nothing else claims the disk, "unable to read partition table".
+- PARTITIONS-DMG-GPT-038 (cut behind `last_usable_lba`, `alternate_lba` beyond the end): the alternate read returns nothing; the primary is used and listed, provided usable range and array still fit (and `gpt` is not needed). Entries whose LBAs exceed the new last LBA are omitted (next section).
 
-## Entries: which are listed, numbers, sizes, information [PARTITIONS-GPT-001 PARTITIONS-GPT-006]
+## Entries: which are listed, numbers, sizes, information [PARTITIONS-VAL-GPT-001 PARTITIONS-VAL-GPT-005]
 
 `efi.c:727`-`:751`, `:460 is_pte_valid`.
 
@@ -119,7 +119,7 @@ Not checked: revision, reserved fields, disk GUID, `alternate_lba` (except as ab
 5. Any entry of type 0xEE (any slot, any start, size) → 0 (`:622`, when CONFIG_EFI_PARTITION).
 6. Otherwise 1, even with all entries empty.
 
-## msdos: primaries and the extended partition [PARTITIONS-MBR-002 PARTITIONS-MBR-003 PARTITIONS-MBR-010 PARTITIONS-MBR-023 PARTITIONS-INV-MBR-008]
+## msdos: primaries and the extended partition [PARTITIONS-VAL-MBR-002 PARTITIONS-VAL-MBR-002 PARTITIONS-VAL-MBR-008 PARTITIONS-MBR-023 PARTITIONS-INV-MBR-008]
 
 `msdos.c:633`-`:673`.
 
@@ -137,7 +137,7 @@ Answers:
 - MBR-023 (number >= 10): suffix hex, e.g. number 10 → `xxxxxxxx-0a`.
 - INV-MBR-008 (two extended entries): both chains walked, numbers continue; both containers listed.
 
-## parse_extended, step by step [PARTITIONS-MBR-001 PARTITIONS-MBR-004 PARTITIONS-MBR-005 PARTITIONS-MBR-007 PARTITIONS-MBR-008 PARTITIONS-MBR-009 PARTITIONS-MBR-012 PARTITIONS-MBR-024 PARTITIONS-MBR-025]
+## parse_extended, step by step [PARTITIONS-VAL-MBR-001 PARTITIONS-VAL-MBR-003 PARTITIONS-VAL-MBR-004 PARTITIONS-VAL-MBR-006 PARTITIONS-MBR-008 PARTITIONS-VAL-MBR-007 PARTITIONS-VAL-MBR-010 PARTITIONS-VAL-MBR-011 PARTITIONS-VAL-MBR-012]
 
 `msdos.c:130`-`:221`. `this_sector = first_sector` = extended start; `this_size` = extended size.
 
@@ -157,13 +157,13 @@ Answers:
 - MBR-007 (first EBR has only a link): nothing put for it; the first logical is 5.
 - MBR-008 (link before data, or link in entry 1): chosen by type, not slot; same result.
 - MBR-009 (backward link): followed; numbers in chain order, not disk order.
-- MBR-012 (beyond 2^32 sectors): 64-bit sums, no wrap. (The disk must be that large, else the clip/omit rules apply.)
-- MBR-024 (link size too small or too large): entries 1 and 2 are unaffected, the chain and all logicals listed; only entries 3 and 4 are bounded by it.
-- MBR-025 (4096-byte sectors): EBR position, data and link starts all multiplied by 8.
+- PARTITIONS-VAL-MBR-010 (beyond 2^32 sectors): 64-bit sums, no wrap. (The disk must be that large, else the clip/omit rules apply.)
+- PARTITIONS-VAL-MBR-011 (link size too small or too large): entries 1 and 2 are unaffected, the chain and all logicals listed; only entries 3 and 4 are bounded by it.
+- PARTITIONS-VAL-MBR-012 (4096-byte sectors): EBR position, data and link starts all multiplied by 8.
 
-## Empty, unsigned and odd EBRs [PARTITIONS-MBR-006 PARTITIONS-MBR-015 PARTITIONS-INV-MBR-004 PARTITIONS-INV-MBR-005 PARTITIONS-INV-MBR-006 PARTITIONS-INV-MBR-007 PARTITIONS-INV-MBR-011]
+## Empty, unsigned and odd EBRs [PARTITIONS-VAL-MBR-005 PARTITIONS-MBR-015 PARTITIONS-INV-MBR-004 PARTITIONS-INV-MBR-005 PARTITIONS-INV-MBR-006 PARTITIONS-INV-MBR-007 PARTITIONS-INV-MBR-011]
 
-- MBR-006 (signed EBR, four empty entries): no logical; primaries and the 2-sector container.
+- PARTITIONS-VAL-MBR-005 (signed EBR, four empty entries): no logical; primaries and the 2-sector container.
 - MBR-015 (first EBR without `55 AA`): chain stops at once; msdos still returns 1: primaries and container listed.
 - INV-MBR-004 (relative start 0): a partition that begins at the EBR is listed.
 - INV-MBR-005 (signature cleared or EBR past the end): stops there; earlier partitions stay. A read past the end adds only the "partially beyond EOD" message.
@@ -171,20 +171,20 @@ Answers:
 - INV-MBR-007 (two links): only the first in slot order.
 - INV-MBR-011 (second data partition in entry 3): listed, numbered after entries 1, 2 of that EBR, if it fits `this_size` and the extended partition.
 
-## Loops and limits [PARTITIONS-INV-MBR-001 PARTITIONS-INV-MBR-002 PARTITIONS-INV-MBR-009 PARTITIONS-MBR-011]
+## Loops and limits [PARTITIONS-GRD-MBR-028 PARTITIONS-GRD-MBR-029 PARTITIONS-GRD-MBR-028 PARTITIONS-VAL-MBR-009]
 
 - `loopct` counts EBRs read since the last data partition: at most 100 in a row without data. No visited set. The number limit: the last number is 255 (251 logicals).
-- INV-MBR-001: a loop **with** data partitions repeats them until number 255 is used (identical partitions listed again and again, no hang); a loop **without** data stops after 100 EBRs. A link with start 0 names the first EBR: same.
-- INV-MBR-002 (link past the extended end): followed; if the sector there has `55 AA`, its entries are listed (entries 1, 2 unbounded).
-- INV-MBR-009 (extended entry with start 0): the MBR is read as the first EBR. Its non-extended entries with a size are listed again as 5, 6, ... (entries 3, 4 only if within `this_size`); the link pass picks the first extended entry, and if that is the start-0 one it repeats until number 255 (or 100 reads when no entry qualifies as data). The container starts at 0 (2 sectors).
+- PARTITIONS-GRD-MBR-028: a loop **with** data partitions repeats them until number 255 is used (identical partitions listed again and again, no hang); a loop **without** data stops after 100 EBRs. A link with start 0 names the first EBR: same.
+- PARTITIONS-GRD-MBR-029 (link past the extended end): followed; if the sector there has `55 AA`, its entries are listed (entries 1, 2 unbounded).
+- PARTITIONS-GRD-MBR-028 (extended entry with start 0): the MBR is read as the first EBR. Its non-extended entries with a size are listed again as 5, 6, ... (entries 3, 4 only if within `this_size`); the link pass picks the first extended entry, and if that is the start-0 one it repeats until number 255 (or 100 reads when no entry qualifies as data). The container starts at 0 (2 sectors).
 - MBR-011 (more than 60 or 100 logicals with data): all listed up to number 255; the count of 100 does not apply.
 
-## Partitions beyond the extended partition or the disk [PARTITIONS-INV-MBR-003 PARTITIONS-INV-MBR-010]
+## Partitions beyond the extended partition or the disk [PARTITIONS-GRD-MBR-030 PARTITIONS-GRD-MBR-031]
 
-- INV-MBR-003: entries 1 and 2 are listed as written, even beyond the extended partition; beyond the disk end `core.c` cuts the size, or omits the partition if its start is past the end (its number stays used).
-- INV-MBR-010 (extended size runs past the disk): the chain is walked all the same; logicals on the disk are listed; the container is 2 sectors and is not affected.
+- PARTITIONS-GRD-MBR-030: entries 1 and 2 are listed as written, even beyond the extended partition; beyond the disk end `core.c` cuts the size, or omits the partition if its start is past the end (its number stays used).
+- PARTITIONS-GRD-MBR-031 (extended size runs past the disk): the chain is walked all the same; logicals on the disk are listed; the container is 2 sectors and is not affected.
 
-## Sector size 4096 and the extended partition's own device [PARTITIONS-MBR-025 PARTITIONS-GPT-001]
+## Sector size 4096 and the extended partition's own device [PARTITIONS-VAL-MBR-012 PARTITIONS-VAL-GPT-001]
 
 Covered above: every LBA of MBR, EBR and GPT is multiplied by `ss`; the extended container device is `min(size, max(ss, 2))` 512-byte units, so 2 sectors of 512 bytes or 1 sector of 4096.
 
@@ -194,6 +194,6 @@ Writer operations; the reader needs nothing beyond parse_extended (numbers follo
 
 ## Disagreements with the rules and stubs
 
-- A damaged primary with a sound backup: the default kernel lists **nothing**; `rules.md` section 7 says the backup's partitions are the answer. Fixtures for INV-GPT-002..008 and GPT-010 need a second observation with the `gpt` parameter, or must record the default kernel as deviating.
-- INV-MBR-002: linux follows a link out of the extended partition (no bound).
+- A damaged primary with a sound backup: the default kernel lists **nothing**; `rules.md` section 7 says the backup's partitions are the answer. Fixtures for PARTITIONS-GRD-GPT-032..008 and GPT-010 need a second observation with the `gpt` parameter, or must record the default kernel as deviating.
+- PARTITIONS-GRD-MBR-029: linux follows a link out of the extended partition (no bound).
 - The extended container is listed by linux; `rules.md` section 7 does not compare it.

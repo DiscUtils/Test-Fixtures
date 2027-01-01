@@ -1,0 +1,159 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-gpt-entry-256",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-gpt-entry-256-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "ddbfbff78914ec674308992cfc231802397b42f326f3f47cc04ad02328199bb2",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-entry-256-img0.vhdx.zst",
+        "bytes": 10405,
+        "sha256": "982fdd24af41e66b04cf06f92ac9bfbb2e234baaef00a221ef236af31bc4b304"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-gpt-entry-256.view.jsonl",
+      "bytes": 148,
+      "sha256": "b7302f56b6fc55c522d69ccabbd6f864ea9321ea26a7d4748f76b0a0c5abc7e9",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-entry-256.view.jsonl.zst",
+        "bytes": 152,
+        "sha256": "f4a1f49b060a8d667b30971261bd23f1e874fc1fb92949a243ea71b532fdfe45"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-gpt-entry-256.dump.txt",
+      "bytes": 857,
+      "sha256": "4736ebadd7695bd6fe6b41543da6af4c1118ecdf1a8a0001d413ba8591a982c6",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-entry-256.dump.txt.zst",
+        "bytes": 461,
+        "sha256": "691da5dcfca4e9cfc70e52a88ccc95369d92eea16b11f371282ca502b208f27f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-gpt-entry-256.tally.json",
+      "bytes": 2075,
+      "sha256": "4c1113fc2717f8fc51114fed76481c3a24bf2cb5dededc643497b028fb6d1673",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-entry-256.tally.json.zst",
+        "bytes": 717,
+        "sha256": "c0db4e83e2d49f66d22958a9b65856d9b675900ae8c6d60c766b513f8bb2090e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "linux": "refuses",
+    "right": [
+      {
+        "case": "PARTITIONS-VAL-GPT-021",
+        "path": "volume",
+        "field": "partitions:table",
+        "value": "gpt"
+      },
+      {
+        "case": "PARTITIONS-VAL-GPT-021",
+        "path": "volume",
+        "field": "uuid",
+        "value": "11111111-2222-3333-4444-555555555555"
+      },
+      {
+        "case": "PARTITIONS-VAL-GPT-021",
+        "path": "/1",
+        "line": {
+          "type": "file",
+          "content": {
+            "sha256": "d2562cf6072aa5e41815d3fbaccfe95faa15b4fcaa8fed4e1cac2efbec01e5c5",
+            "holes": []
+          },
+          "errors": null,
+          "partitions:start": 1048576,
+          "size": 8388608,
+          "partitions:type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+          "partitions:name": "root",
+          "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+          "partitions:flags": "0x0"
+        }
+      },
+      {
+        "case": "PARTITIONS-VAL-GPT-021",
+        "path": "/2",
+        "line": {
+          "type": "file",
+          "content": {
+            "sha256": "ff74f2fbc290bee74cbc27e3585dfc0601bd6ad3d4d7cc05a7c77dd8ac44f3ff",
+            "holes": []
+          },
+          "errors": null,
+          "partitions:start": 20971520,
+          "size": 4194304,
+          "partitions:type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+          "partitions:name": "data",
+          "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+          "partitions:flags": "0x1000000000000001"
+        }
+      }
+    ],
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-GPT-021",
+        "class": "VAL",
+        "volume": true,
+        "holds": "partitions:gpt.entry_size>128",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Steps through the entry array by 128 bytes instead of SizeOfPartitionEntry and returns the second partition as number 3 (256-byte entries) or 9 (1024-byte entries) instead of 2, or accepts only 128 and lists nothing.",
+        "proven": true
+      }
+    ]
+  }
+}

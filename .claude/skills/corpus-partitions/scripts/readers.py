@@ -17,10 +17,11 @@ Each image is unpacked from the store and read by
 The expected answer is the design's `listing` and the bytes that its content step writes: what was asked for, never what a reader said. Bytes are compared
 whole up to 1 GiB; of a larger partition its first and last MiB; of one that ends past the disk its first MiB.
 
-One row per image and reader: image, reader, verdict, bytes, right, answer. verdict: `confirms` (all it shows is as expected, and it shows every partition),
-`differs: ...`, `lists nothing`, `finds no table`, `refuses, as a strict reader may`, or `n/a: ...`. bytes: `all` (each partition's content is as expected), `differ: ...`, or `-` (it returns none). right: what it
-shows right for every partition, also where it differs in something else. The row `=` is the image's result: `confirmed` (Linux and another program),
-`others only`, `only refused` (a strict answer, and no program shows the lenient one), or `NOT CONFIRMED`; what no program but Linux shows right (`-`: nothing is left); the digest of image and design it is about; the expected answer.
+One row per case of the image and reader, in the columns of the catalog's readers.tsv. result: `reads-as-valid` (all it shows is as expected, and it shows every partition),
+`refuses` (no table, or no partition; right where the rule is broken and a strict reader may), `error-on-access` (it shows something else, or its bytes are others or
+cannot be read). shows: the verdict, the bytes compared, what is right for every partition, and the first partitions. run: `readers.py` and the digest of image and
+expected answer that the row is about. A program that does not say whether there is a table has no row. Printed for each image: `confirmed` (Linux and another program),
+`others only`, `only refused` (a strict answer, and no program shows the lenient one), or `NOT CONFIRMED`; and what no program but Linux shows right.
 Rows of other images in FILE (default catalog/partitions/readers.tsv) stay. Exit 1 when an image is not `confirmed`.
 Python 3.9+, standard library."""
 import hashlib
@@ -44,7 +45,9 @@ from phase2 import COLUMNS, EXTENDED, listed, unescaped  # noqa: E402
 
 TOOLS = Path("/opt/corpus/tools")
 MOST, MIB = 1 << 30, 1 << 20
-HEAD = ("image", "reader", "verdict", "bytes", "right", "answer")
+HEAD = ("case", "image", "reader", "version", "origin", "role", "result", "shows", "seconds", "memory_mb", "run")
+VERSIONS = {"linux": "7.3", "linux+gpt": "7.3", "libblkid": "2.42.4", "libfdisk": "2.42.4", "gptfdisk": "1.0.10", "parted": "3.8", "grub": "2.12-1ubuntu7.3", "7zip": "23.01+dfsg-11",
+            "sleuthkit": "4.12.1+dfsg-1.1ubuntu2", "disktype": "9-12", "file": "5.45"}
 KIND = {"dos": "mbr", "msdos": "mbr", "gpt": "gpt", "mac": "apm", "MBR": "mbr", "GPT": "gpt", "APM": "apm"}
 STATUS = ("valid", "allocated", "in use", "has boot info", "readable", "writable", "pic boot code", "chain-compatible driver", "real driver", "chain driver")
 
@@ -91,8 +94,14 @@ def sample(start, length, size):
     return [(0, length)] if length <= MOST else [(0, MIB), (length - MIB, MIB)]
 
 
+def is_broken(slug):
+    """Whether the image holds damage or breaks a rule or a checksum, by the class in its name."""
+    return bool(re.search(r"-(?:dmg|grd|chk)-", slug))
+
+
 def is_strict(slug):
-    return bool(re.search(r"-inv-(?:mbr|apm|gpt-(?:001|022|023|025))", slug))
+    """Images where a strict reader may refuse the whole table (rules.md section 7)."""
+    return bool(re.search(r"-(?:dmg|grd|chk)-(?:mbr|apm)-|-grd-gpt-04[12]$", slug))
 
 
 class Expected:
@@ -100,12 +109,13 @@ class Expected:
 
     def __init__(self, design, img):
         self.table, self.parts, self.size = design["table"], {int(p[1:]): x for p, x in design["listing"].items()}, img.stat().st_size
-        self.refused = not self.parts and "-inv-" in design["slug"]        # an empty list is an answer; for a broken rule it means that there is no table
+        self.refused = not self.parts and is_broken(design["slug"])        # an empty list is an answer; for a broken rule it means that there is no table
         self.sector, self.ident = design["configuration"].get("sector_size", 512), design.get("disk_id")
         # rules.md section 7: a fault without a second copy, where a strict reader may refuse the whole table
         self.strict = is_strict(design["slug"]) and bool(self.parts)
-        self.told = design["slug"].endswith("-as-mbr")                     # the disk holds a GPT too, and the reader is told to read the MBR
-        self.ranges, self.seed, self.img = [], design["slug"], img
+        self.told = self.table == "mbr" and any("sgdisk" in s["argv"] for s in design["steps"])                     # the disk holds a GPT too, and the reader is told to read the MBR
+        build = json.loads((REPO / "images" / "partitions" / f"{design['slug']}.build.json").read_text(encoding="utf-8"))
+        self.ranges, self.seed, self.img = [], fl.content_seed(build, design["slug"]), img
         for s in design["steps"]:
             if s["argv"][0] == "$CONTENT":
                 self.ranges = [tuple(map(int, r.split(":"))) for r in s["argv"][s["argv"].index("--ranges") + 1].split(",")]
@@ -207,6 +217,7 @@ def judge(want, got):
     if not want.parts and got.table == want.table:
         right.add("empty")
     order = ("start", "length", "bytes", "type", "partitions:name", "partitions:id", "partitions:flags", "disk", "empty")
+    bad += [f"bytes of {n}" + (f" ({sums[n]})" if len(sums[n]) < 64 else "") for n in wrong]    # also those that it fails to give out
     verdict = "differs: " + ", ".join(bad[:6]) + (f" and {len(bad) - 6} more" if len(bad) > 6 else "") if bad else "confirms" if len(ours) == len(want.parts) else f"confirms the {len(ours)} it looks at"
     return verdict, b, " ".join(k.split(":")[-1] for k in order if k in right) or "-"
 
@@ -465,6 +476,20 @@ def read(slug):
     return [first, *rows]
 
 
+def filed(slug, rows):
+    """The rows of read() as the catalog has them, once for each case of the image."""
+    out, build = [], json.loads((REPO / "images" / "partitions" / f"{slug}.build.json").read_text(encoding="utf-8"))
+    cases = [*design_of(slug)["shows"], *build.get("cases_added", [])]
+    refused = not design_of(slug)["listing"] and is_broken(slug)
+    for _, name, verdict, same, fields, parts in rows:
+        if verdict.startswith("n/a"):
+            continue
+        result = "error-on-access" if verdict.startswith("differs") else "refuses" if refused or not verdict.startswith("confirms") else "reads-as-valid"
+        shows = "; ".join([verdict, *([f"bytes {same}"] if same != "-" else []), *([f"right {fields}"] if fields != "-" else []), *([parts] if parts else [])])
+        out += [(c, slug, name, VERSIONS[name], "system" if name.startswith("linux") else "tool", "reader", result, shows, "", "", f"readers.py {stamp(slug)}") for c in cases]
+    return out
+
+
 def main():
     args, out = sys.argv[1:], REPO / "catalog" / "partitions" / "readers.tsv"
     if args[:1] in (["-h"], ["--help"]):
@@ -477,7 +502,7 @@ def main():
     built = sorted(p.name[:-len(".manifest.json")] for p in (REPO / "images" / "partitions").glob("*.manifest.json"))
     rows = [tuple(x.split("\t")) for x in out.read_text(encoding="utf-8").splitlines()[1:]] if out.is_file() else []
     if args == ["--check"]:
-        have = {r[0]: r[4] for r in rows if r[1] == "="}
+        have = {r[1]: r[10].split()[-1] for r in rows if r[10].startswith("readers.py ")}
         old = [s for s in built if have.get(s) != stamp(s)] + [f"{s} (no such image)" for s in have if s not in built]
         print(f"readers: {len(built)} image(s), {len(old)} without rows of today" + (": " + ", ".join(old) if old else ""))
         return 1 if old else 0
@@ -485,8 +510,8 @@ def main():
     bad = 0
     for slug in args or built:
         new = read(slug)
-        rows = [r for r in rows if r[0] != slug] + new
-        fl.atomic_write_text(out, "\n".join("\t".join(r) for r in [HEAD, *sorted(rows, key=lambda r: r[0])]) + "\n")
+        rows = [r for r in rows if r[1] != slug or not r[10].startswith("readers.py ")] + filed(slug, new[1:])     # rows of other runs stay
+        fl.atomic_write_text(out, "\n".join("\t".join(r) for r in [HEAD, *sorted(rows, key=lambda r: r[:3])]) + "\n")
         bad += new[0][2] != "confirmed"
         good = [r for r in new[1:] if r[2] == "confirms" and not r[3].startswith("differ")]
         rest = [f"{r[1]} {r[2]}{' bytes ' + r[3] if r[3].startswith('differ') else ''}" for r in new[1:] if r not in good and not r[2].startswith("n/a")]

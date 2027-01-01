@@ -45,15 +45,21 @@ def wrong_readings(block, mine):
     closed = [x["path"] for x in mine[1:] if guide["shut"](x)]
     open_ = [n for n, x in enumerate(mine) if n and not any(x["path"] != c and guide["covers"](c, x["path"]) for c in closed)]
     names = {x["path"] for x in mine[1:]}
+    spared = [x["path"] for e in [block, *block["cases"]] for x in e.get("right", []) + e.get("lenient", []) if "optional" in x]
+    other = {x["path"] for e in block["cases"] for answer in e.get("also", []) for x in answer}   # of which another answer is right too
+    open_ = [n for n in open_ if mine[n]["path"] not in other]
+    held = lambda line: not any(guide["covers"](p, line["path"]) for p in spared)  # noqa: E731   the reader may leave the others out
     pick = lambda want: next((n for near in (True, False) for n in open_ if inside(mine[n]) == near and want(mine[n])), None)  # noqa: E731
 
     def changed(n, **new):
         return [*mine[:n], {**mine[n], **new}, *mine[n + 1:]]
 
     sound = lambda x: not guide["fails"](x) and not any(guide["may_fail"](x))  # noqa: E731
-    n = pick(lambda x: sound(x) and x.get("content"))
+    n = pick(lambda x: sound(x) and x.get("content") and not guide["left_out"](block, x["path"], "content", x))
     if n is not None:
         yield "other bytes", changed(n, content={"sha256": "0" * 64})
+    n = pick(lambda x: sound(x) and x.get("content") and held(x))
+    if n is not None:
         yield "a byte too long", changed(n, size=(mine[n].get("size") or 0) + 1)
         yield "an error for a sound object", changed(n, errors={"read": "refused"})
         yield "an object is missing", [*mine[:n], *mine[n + 1:]]
@@ -61,7 +67,7 @@ def wrong_readings(block, mine):
     if "/no such name" not in names and "/" not in closed:
         yield "an object that is not there", [*mine, {"path": "/no such name", "type": "file"}]
     full = {x["path"].rsplit("/", 1)[0] or "/" for x in mine[1:] if x["path"] != "/"}
-    n = next((n for want in (guide["fails"], sound) for n in open_ if mine[n]["path"] in full and want(mine[n])), None)
+    n = next((n for want in (lambda x: guide["fails"](x) and not guide["shut"](x), sound) for n in open_ if mine[n]["path"] in full and held(mine[n]) and want(mine[n])), None)
     if n is not None:   # one of which only an attribute fails, where there is one
         folder = mine[n]["path"]
         left = [x for x in mine if x is mine[0] or x["path"] == folder or not guide["covers"](folder, x["path"])]
@@ -75,9 +81,44 @@ def wrong_readings(block, mine):
         yield "an error not noticed", changed(n, errors=None, **({"lvm:lv_active": "active"} if "lvm:lv_active" in mine[n] else {}))
 
 
+def run_disk(name, block, listing, count):
+    """The same for a disk whose listing has ranges."""
+    hashed = lambda x: {"range": x["range"], **({"errors": x["errors"]} if x.get("errors") else {"sha256": x.get("sha256") or guide["hash_of_zeros"](x["range"][1])})}  # noqa: E731
+    ends = lambda x: [x] if "sha256" in x or sum(x["range"]) - x["range"][0] <= 2 << 20 else [{**x, "range": [at, 1 << 20]} for at in (x["range"][0], sum(x["range"]) - (1 << 20))]  # noqa: E731
+    mine = [{"disk": {k: listing[0]["disk"][k] for k in ("bytes", "sector_size")} | {"parent_chain": listing[0]["disk"].get("parent_chain", [])}}, *(hashed(y) for x in listing[1:] for y in ends(x))]
+    refuses = block["open"] == "refuses"
+    mild = refuses and all("lenient" in e for e in block["cases"] if e["result"] == "refuses")
+    ways = [("read right", mine, False, not refuses or mild), ("read right, strictly", mine, True, not refuses),
+            ("refused", None, False, refuses or any("may_refuse" in e for e in block["cases"])), ("another size", [{"disk": {**mine[0]["disk"], "bytes": 1}}, *mine[1:]], False, False),
+            ("a parent that the disk does not have", [{"disk": {**mine[0]["disk"], "parent_chain": [*mine[0]["disk"]["parent_chain"], "x.vhd"]}}, *mine[1:]], False, False)]
+    for what, want in (("other bytes", lambda x: "sha256" in x), ("an error not noticed", lambda x: "errors" in x)):
+        n = next((n for n, x in enumerate(mine) if n and want(x)), None)
+        if n is not None:
+            ways.append((what, [*mine[:n], {"range": mine[n]["range"], "sha256": "0" * 64}, *mine[n + 1:]], False, False))
+    n = next((n for n, x in enumerate(mine) if n and "sha256" in x), None)
+    if n is not None:
+        ways.append(("an error for sound data", [*mine[:n], {"range": mine[n]["range"], "errors": {"read": "EIO"}}, *mine[n + 1:]], False, False))
+        ways.append(("a range is not read", [x for x in mine if "range" not in x or not listing[1]["range"][0] <= x["range"][0] < sum(listing[1]["range"])], False, False))
+    lines, size = sorted(x["range"] for x in listing[1:]), listing[0]["disk"].get("bytes", 0)
+    gap = next(([a, b - a] for a, b in zip([0, *map(sum, lines)], [*(x[0] for x in lines), size]) if a < b), None)
+    if gap:
+        ways += [(f"{what} where no line is", [*mine, {"range": gap, **answer}], False, not refuses or mild) for what, answer in (("an error", {"errors": {"read": "EIO"}}), ("data", {"sha256": "0" * 64}))]
+        if lines and lines[0][0] + lines[0][1] == gap[0]:
+            ways.append(("a range partly where no line is", [*mine, {"range": [gap[0] - 512, 1024], "sha256": "0" * 64}], False, False))
+    ways.append(("a range behind the end", [*mine, {"range": [size, 512], "sha256": "0" * 64}], False, False))
+    for what, got, strict, ok in ways:
+        page, judged = guide["check"](block, listing, got, strict), expect.judge(block, listing, got, strict)
+        check(f"{name}, {what}: {'passes' if ok else 'is caught'}, by the page and by expect.judge", (page == [], judged == []) == (ok, ok), f"{page[:2]} and {judged[:2]}")
+        if count is not None:
+            count[what, "accepted" if judged == [] else "caught"] += 1
+
+
 def run(name, block, listing, count=None):
     """Whether the guide's code and expect.judge take the right reading, and each wrong one is caught. With a lenient answer
     the strict reader passes always, and the lenient one where it is asked for. Where both have the same errors, a strict test cannot tell them."""
+    if any("range" in x for x in listing):
+        return run_disk(name, block, listing, count)
+    listing = [x for x in listing if "boot" not in x]
     if any("lenient" in e and "boot" not in e for e in block["cases"]):   # a boot fault's answers have the same listing
         strict, mild = (expect.answer(block, listing, x) for x in (False, True))
         split = [e for e in block["cases"] if "lenient" in e and "boot" not in e]
@@ -109,10 +150,17 @@ def run(name, block, listing, count=None):
         said = both("read right", mine)
         check(f"{name}: the right reading passes", said == [], said[:2])
         wrong = [("refused", None), *wrong_readings(block, mine)]
+        for e in block["cases"]:
+            for n, changes in enumerate(e.get("also", []), 1):
+                one = right_reading({**block, "cases": [{k: v for k, v in x.items() if k != "also"} for x in block["cases"]], "right": guide["with_answer"](block, changes)["right"]}, listing)
+                said = both(f"answer {n} of `also` of {e['id']}", one)
+                check(f"{name}: answer {n} of `also` of {e['id']} passes", said == [], said[:2])
+                check(f"{name}: answer {n} of `also` of {e['id']} is another one", guide["check_one"](block, listing, one, False) != [])
+                wrong += [(f"{what}, beside answer {n} of `also`", x) for what, x in list(wrong_readings(block, one))[:2]]
     for what, mine in wrong:
         caught = both(what, mine) != []
         unknown = what == "an object that is not there" and block["open"] == "unlisted"   # nobody knows what else is there
-        wide = what == "refused" and expect.all_faults(block)
+        wide = what == "refused" and (expect.all_faults(block) or any("may_refuse" in e for e in block["cases"]))
         check(f"{name}, {what}: " + ("accepted" if wide else "caught"), not caught if wide else caught or unknown)
         if count is not None:
             count[what, "caught" if caught else "accepted"] += 1
@@ -124,16 +172,27 @@ def made_up():
     folder = lambda path, **more: line(path, type="dir", size=None, content=None, **more)  # noqa: E731
     listing = [first, folder("/"), line("/a"), folder("/bad", errors={"readdir": "EIO"}), line("/lost", type="other", size=None, content=None, errors={"lstat": "EIO"}),
                line("/skipped", content=None), line("/twice", size=1), line("/twice", size=2), line("/x", errors={"getxattr:user.a": "E2BIG", "FS_IOC_FIEMAP": "EUCLEAN"})]
-    entry = lambda **more: {"id": "X-A-001", "paths": ["/a"], "form": "f", "result": "reads-as-valid", "proven": False, "unproven": "no-reader", **more}  # noqa: E731
+    entry = lambda **more: {"id": "X-VAL-A-001", "paths": ["/a"], "form": "f", "result": "reads-as-valid", "proven": False, "unproven": "no-reader", **more}  # noqa: E731
     block = lambda *entries, word="ok": {"open": word, "cases": list(entries)}  # noqa: E731
     run("plain", block(entry()), listing)
     run("named", block(entry(paths=["/x", "/skipped"], result="error-on-access")), listing)
-    boot = lambda **more: {"id": "X-INV-B-001", "volume": True, "boot": True, "result": "error-on-access", "edit": "e", **more}  # noqa: E731
+    boot = lambda **more: {"id": "X-DMG-B-001", "volume": True, "boot": True, "result": "error-on-access", "edit": "e", **more}  # noqa: E731
     run("boot catalog", block(boot()), listing)
     run("boot entry, with a lenient answer", block(boot(boot=[0], lenient=[])), listing)
     with_boots = [listing[0], {"boot": 0}, {"boot": 1}, *listing[1:]]
     check("boot lines are passed over, here and in expect.judge", guide["check"](block(boot()), with_boots, with_boots) == expect.judge(block(boot()), with_boots, with_boots) == [])
     run("refused", block(entry(result="refuses"), word="refuses"), [{"fixture": "x", "volume": {"state": "refused"}}])
+    disk = [{"fixture": "x", "disk": {"format": "vhd", "bytes": 1 << 23, "sector_size": 512}}, {"range": [0, 512], "sha256": "aa"}, {"range": [512, 5 << 20], "zeros": True},
+            {"range": [6 << 20, 512], "errors": {"read": "EIO"}}]
+    whole = lambda **more: {"id": "X-VAL-A-002", "volume": True, "result": "reads-as-valid", **more}  # noqa: E731
+    run("a disk with ranges", block(whole()), disk)
+    run("a disk with a parent", block(whole()), [{**disk[0], "disk": {**disk[0]["disk"], "parent_chain": ["x-img1.vhd"]}}, *disk[1:]])
+    copied = {"images": [{"file": "x-img0.vhd", "place": "child/disk.vhd"}, {"file": "x-img1.vhd", "place": "base/parent.vhd"}, {"file": "x-img2.vhd", "place": "base.vhd"}]}
+    opened = [Path("made-up", "child", "..", "base", "parent.vhd"), Path("made-up", "base.vhd"), Path("made-up", "other.vhd")]
+    named = guide["parent_names"](copied, "made-up", [str(p.absolute()) for p in opened])
+    check("the parents by the names of the release files", named[:2] == ["x-img1.vhd", "x-img2.vhd"] and named[2].endswith("other.vhd"), named)
+    run("a disk that may be refused", block(whole(may_refuse="a log waits")), disk)
+    run("a disk that is refused, or read by a lenient reader", block(whole(result="refuses", lenient=[]), word="refuses"), disk)
 
     def said(what, want, mine, *entries, lines=listing):
         got = [(path, field) for path, field in ((p, w.split(" ")[0]) for _, p, w in guide["check"](block(*(entries or [entry()])), lines, mine))]
@@ -147,6 +206,22 @@ def made_up():
     said("holes that the reader reports are compared", [("/a", "content")], but("/a", content={"sha256": "aa", "holes": []}))
     said("a skipped object may fail", [], but("/skipped", errors={"open": "x"}))
     said("an attribute limit is no failure", [("/x", "an")], but("/x", errors={"listxattr": "x"}))
+    twice = {"case": "X-VAL-A-001", "path": "/new", "line": {"type": "file", "size": None, "content": None, "errors": {"read": "EIO"}}}
+    run("a lenient line for the object of a line of `right`", {**block(entry(paths=["/new"], result="error-on-access",
+        lenient=[{"path": "/new", "line": {"type": "file", "size": 8, "content": {"sha256": "bb"}, "errors": None}}])), "right": [twice]}, listing)
+    for name, fails in (("system.posix_acl_access", True), ("user.a", False)):
+        denied = [*listing, line("/acl", errors={f"getxattr:{name}": "ENOTSUP"})]
+        run(f"ENOTSUP of {name}", block(entry(paths=["/acl"], result="error-on-access" if fails else "reads-as-valid")), denied)
+        said(f"ENOTSUP of {name}, and the reader gives no error", [("/acl", "no")] if fails else [], [*listing, line("/acl")], lines=denied)
+    pair = [first, line("/t", size=1), line("/t", size=2)]
+    change = lambda size: [{"path": "/t", "line": {"size": size}}]  # noqa: E731
+    for name, applied in (("the page", guide["applied"]), ("expect.py", expect.applied)):
+        got = [(x.get("nth", 1), x["size"]) for x in applied(change(7), applied(change(9), pair))[1:]]
+        check(f"a line changed twice keeps its place: {name}", got == [(1, 7), (2, 2)], got)
+    local = {**block(entry()), "right": [{"case": "X-VAL-A-001", "path": "/a", "field": "mtime", "value": "2026-01-02T03:04:05.000000000"}]}
+    for what, time, ok in (("the clock reading", "2026-01-02T03:04:05.000000000", True), ("taken for UTC", "2026-01-02T03:04:05.000000000Z", False), ("shifted", "2026-01-02T04:04:05.000000000", False)):
+        mine = but("/a", mtime=time)
+        check(f"a local time without a zone, {what}", (guide["check"](local, listing, mine) == [], expect.judge(local, listing, mine) == []) == (ok, ok))
     said("the type of an object without lstat", [], but("/lost", type="dir"))
     said("what lies below a folder that fails", [], [*listing, line("/bad/more")])
     attribute = [first, folder("/", errors={"listxattr": "EIO"}), line("/a"), folder("/d"), line("/d/b")]
@@ -158,19 +233,19 @@ def made_up():
     said("of two lines with one path the second counts too", [("/twice", "size")], [*listing[:7], {**listing[7], "size": 1}, *listing[8:]])
     said("one of two lines with one path", [("/twice", "there")], [*listing[:7], *listing[8:]])
     said("the first line is compared", [("volume", "label")], [{"volume": {"label": "M"}}, *listing[1:]])
-    fixed = {**block(entry()), "right": [{"case": "X-A-001", "path": "/a", "field": "size", "value": 9}, {"case": "X-A-001", "path": "/skipped", "absent": True},
-                                         {"case": "X-A-001", "path": "volume", "field": "label", "value": "R"}, {"case": "X-A-001", "path": "/new", "line": {"type": "file"}}],
-             "not_compared": [{"case": "X-B-002", "path": "/twice", "field": "size"}]}
+    fixed = {**block(entry()), "right": [{"case": "X-VAL-A-001", "path": "/a", "field": "size", "value": 9}, {"case": "X-VAL-A-001", "path": "/skipped", "absent": True},
+                                         {"case": "X-VAL-A-001", "path": "volume", "field": "label", "value": "R"}, {"case": "X-VAL-A-001", "path": "/new", "line": {"type": "file"}}],
+             "not_compared": [{"case": "X-VAL-B-002", "path": "/twice", "field": "size"}]}
     right = [{**first, "volume": {**first["volume"], "label": "R"}}, *({**x, "size": 9} if x["path"] == "/a" else x for x in listing[1:] if x["path"] != "/skipped"),
              line("/new")]
-    unlisted = {**block(entry()), "open": "unlisted", "linux": "refuses", "right": [{"case": "X-A-001", "path": "/a", "line": {"type": "file"}}]}
+    unlisted = {**block(entry()), "open": "unlisted", "linux": "refuses", "right": [{"case": "X-VAL-A-001", "path": "/a", "line": {"type": "file"}}]}
     none = [{"fixture": "x", "volume": {"state": "refused"}}]
     lenient = {**block(entry(result="refuses", lenient=[{"path": "/a", "line": {"type": "file", "size": 3}}, {"path": "volume", "field": "label", "value": "R"}]), word="refuses")}
     strict = {**lenient, "cases": [entry(result="refuses")]}
     label = lambda text: {**first, "volume": {**first["volume"], "label": text}}  # noqa: E731
-    null = {**block(entry()), "right": [{"case": "X-A-001", "path": "/a", "field": "mtime", "value": None}, {"case": "X-A-001", "path": "volume", "field": "label", "value": None}]}
+    null = {**block(entry()), "right": [{"case": "X-VAL-A-001", "path": "/a", "field": "mtime", "value": None}, {"case": "X-VAL-A-001", "path": "volume", "field": "label", "value": None}]}
     skip = {**block(entry()), "not_compared": ["label", "mtime"]}
-    skip_but = {**skip, "right": [{"case": "X-A-001", "path": "/a", "field": "mtime", "value": "u"}]}
+    skip_but = {**skip, "right": [{"case": "X-VAL-A-001", "path": "/a", "field": "mtime", "value": "u"}]}
     has = lambda mtime, text, lines=listing: [label(text), *({**x, "mtime": mtime} if x["path"] == "/a" else x for x in lines[1:])]  # noqa: E731
     gone = [{"volume": {k: v for k, v in first["volume"].items() if k != "label"}}, *({k: v for k, v in x.items() if k != "mtime"} if x["path"] == "/a" else x for x in listing[1:])]
     for what, b, lines, mine, ok in (("the corrected answer", fixed, listing, right, True), ("Linux's answer", fixed, listing, listing, False),
@@ -199,25 +274,25 @@ def made_up():
     shut_ = [first, folder("/"), folder("/d", errors={"readdir": "EIO"}), line("/x")]
     at_d = entry(paths=["/d"], result="error-on-access", lenient=[*to("/d", errors=None), {"path": "/d/a", "line": {"type": "file", "size": 1}}])
     opened = [folder("/d"), line("/d/a", size=1)]
-    out = lambda *paths: [{"case": "X-A-001", "path": p, "field": "name"} for p in paths]  # noqa: E731
+    out = lambda *paths: [{"case": "X-VAL-A-001", "path": p, "field": "name"} for p in paths]  # noqa: E731
     twins = [first, folder("/"), folder("/d"), line("/d/a", size=3), line("/d/b", size=9)]
     spelled = lambda *sizes: [*twins[:3], *(line(f"/d/zz{n}", size=s) for n, s in enumerate(sizes))]  # noqa: E731
     sized = good({**folder("/d"), "size": 1}, lines=listed)
-    hidden = {**block(entry()), "not_compared": [{"case": "X-A-001", "path": "/d", "field": "name", "below": True}]}
+    hidden = {**block(entry()), "not_compared": [{"case": "X-VAL-A-001", "path": "/d", "field": "name", "below": True}]}
     crypt = [first, folder("/"), folder("/d"), folder("/d/A"), line("/d/A/B", size=3), line("/d/A/C", size=9), folder("/d/D"), line("/d/D/E", size=None), folder("/d/F"), line("/x")]
     coded = lambda **new: [first, *({**x, "path": re.sub(r"[A-F]", lambda m: new.get(m[0], m[0].lower() * 2), x["path"])} for x in crypt[1:])]  # noqa: E731
     other = lambda path, lines=None, **new: [{**x, **new} if x.get("path") == path else x for x in lines or coded()]  # noqa: E731
     many = [*crypt[:3], *(line(f"/d/{n:03}", size=n % 7) for n in range(400))]
     turned = [*crypt[:3], *(line(f"/d/z{n:03}", size=n % 7) for n in reversed(range(400)))]
-    must, sound = entry(paths=["/d/a"], result="error-on-access"), entry(paths=["/d/b"]) | {"id": "X-B-002"}
+    must, sound = entry(paths=["/d/a"], result="error-on-access"), entry(paths=["/d/b"]) | {"id": "X-VAL-B-002"}
     above = [first, folder("/"), folder("/d", errors={"readdir": "x"}), line("/x")]
     both = good(line("/x", **fail), lines=bad)
-    wide = {k: v for k, v in entry(result="error-on-access", volume=True, lenient=to("/x", errors=None, content=sha("aa") | {"holes": [[1, 1]]})).items() if k != "paths"} | {"id": "X-W-003"}
+    wide = {k: v for k, v in entry(result="error-on-access", volume=True, lenient=to("/x", errors=None, content=sha("aa") | {"holes": [[1, 1]]})).items() if k != "paths"} | {"id": "X-VAL-W-003"}
     uuid = entry(paths=["volume"], result="error-on-access", lenient=to("volume", uuid="77"))
     named = lambda text: [{**first, "volume": {**first["volume"], "uuid": text}}, *listed[1:]]  # noqa: E731
     whole = lambda *entries, **more: {"open": "refuses", "cases": list(entries), **more}  # noqa: E731
     all_ = entry(result="refuses", lenient=[{"path": "/", "line": {"type": "dir"}}, {"path": "/a", "line": {"type": "file", "size": 3}}, *to("volume", label="R")])
-    beside = entry(paths=["/x"], result="error-on-access", lenient=[]) | {"id": "X-B-002"}
+    beside = entry(paths=["/x"], result="error-on-access", lenient=[]) | {"id": "X-VAL-B-002"}
     eio = {"read": "EIO"}
     both_fail = block(entry(paths=["/d/a"], result="error-on-access", lenient=to("/d/a", errors=eio, size=3)))
     one_reads = block(entry(paths=["/d/a", "/x"], result="error-on-access", lenient=[*to("/d/a", errors=eio), *to("/x", errors=None, content=sha("aa"))]))
@@ -242,7 +317,7 @@ def made_up():
             ("opened with one more", whole(all_), none, [label("R"), folder("/"), line("/a"), line("/b")], False, False), ("opened with another label", whole(all_), none, [first, folder("/"), line("/a")], False, False),
             ("Linux opens it, and so does the reader", whole(entry(result="refuses", lenient=[]), linux="ok"), listed, listed, False, True),
             ("and it reads other bytes than Linux", whole(entry(result="refuses", lenient=[]), linux="ok"), listed, good({**read, "content": sha("dd")}, lines=listed), False, False),
-            ("two cases refuse it, and one has no lenient answer", whole(all_, entry(result="refuses") | {"id": "X-B-002"}), none, [label("R"), folder("/"), line("/a")], False, False),
+            ("two cases refuse it, and one has no lenient answer", whole(all_, entry(result="refuses") | {"id": "X-VAL-B-002"}), none, [label("R"), folder("/"), line("/a")], False, False),
             ("all are faults, without lenient: the volume is refused", block(must), bad, None, True, True), ("the folder above fails", block(must), bad, above, True, True),
             ("the folder above fails, and an object is invented in it", block(must), bad, [*above, line("/d/new")], False, False),
             ("beside a case that reads: the volume is refused", block(must, sound), bad, None, False, False), ("the folder above fails there", block(must, sound), bad, above, False, False),
@@ -265,8 +340,8 @@ def made_up():
             ("an attribute fails", attr, listed, good({**read, "errors": {"getxattr:user.a": "x"}}, lines=listed), False, True),
             ("a field of the volume: null", block(uuid), listed, listed, True, True), ("its value", block(uuid), listed, named("77"), False, True), ("another value", block(uuid), listed, named("78"), False, False),
             ("no split: the fault has to be reported", block(entry(paths=["/d/a"], result="error-on-access")), bad, good(read), False, False),
-            ("a field that nothing defines here", {**block(entry()), "not_compared": [{"case": "X-A-001", "path": "/x", "field": "size"}]}, listed, good(line("/x", size=9), lines=listed), True, True),
-            ("and of another object", {**block(entry()), "not_compared": [{"case": "X-A-001", "path": "/x", "field": "size"}]}, listed, good(line("/d/b", size=9), lines=listed), False, False),
+            ("a field that nothing defines here", {**block(entry()), "not_compared": [{"case": "X-VAL-A-001", "path": "/x", "field": "size"}]}, listed, good(line("/x", size=9), lines=listed), True, True),
+            ("and of another object", {**block(entry()), "not_compared": [{"case": "X-VAL-A-001", "path": "/x", "field": "size"}]}, listed, good(line("/d/b", size=9), lines=listed), False, False),
             ("any name", {**block(entry()), "not_compared": out("/d/a", "/d/b")}, twins, spelled(9, 3), True, True), ("any name, and another size", {**block(entry()), "not_compared": out("/d/a", "/d/b")}, twins, spelled(9, 4), False, False),
             ("any name, and one is missing", {**block(entry()), "not_compared": out("/d/a", "/d/b")}, twins, spelled(3), False, False), ("any name for one alone", {**block(entry()), "not_compared": out("/d/a")}, twins, spelled(9, 3), False, False),
             ("other names below", hidden, crypt, coded(), True, True), ("in another order", hidden, crypt, coded(A="z", D="y", F="x", B="q", C="p"), True, True), ("the listing's names", hidden, crypt, crypt, True, True),
@@ -277,17 +352,31 @@ def made_up():
             ("without the rule", block(entry()), crypt, coded(), False, False), ("other names of many", hidden, many, turned, True, True), ("other names of many, and one is wrong", hidden, many, [*turned[:-1], line("/d/z", size=8)], False, False),
             ("a type of object", {**block(entry()), "not_compared": [{"field": "size", "type": "dir"}]}, sized, good({**folder("/d"), "size": 9}, lines=sized), True, True),
             ("and not another type", {**block(entry()), "not_compared": [{"field": "size", "type": "dir"}]}, sized, good(line("/x", size=9), lines=sized), False, False),
-            ("below a folder", {**block(entry()), "not_compared": [{"case": "X-A-001", "path": "/d", "field": "size", "below": True}]}, listed, good(line("/d/b", size=9), lines=listed), True, True),
-            ("not the folder", {**block(entry()), "not_compared": [{"case": "X-A-001", "path": "/d", "field": "size", "below": True}]}, sized, good({**folder("/d"), "size": 9}, lines=sized), False, False)):
+            ("below a folder", {**block(entry()), "not_compared": [{"case": "X-VAL-A-001", "path": "/d", "field": "size", "below": True}]}, listed, good(line("/d/b", size=9), lines=listed), True, True),
+            ("not the folder", {**block(entry()), "not_compared": [{"case": "X-VAL-A-001", "path": "/d", "field": "size", "below": True}]}, sized, good({**folder("/d"), "size": 9}, lines=sized), False, False)):
         for only, ok in ((True, strict), (False, either)):
             page, judged = guide["check"](b, lines, mine, only), expect.judge(b, lines, mine, only)
             check(f"lenient: {what}{', strictly' * only}: {'passes' if ok else 'is caught'}, here and in expect.judge", (page == [], judged == []) == (ok, ok), f"{page[:3]} and {judged[:3]}")
         if any("lenient" in e for e in b["cases"]) and len(b["cases"]) == 1:
             run(what, b, lines)
 
+    # an object that failed stands in for no other one where the names are free: the case at /d/a is the locked file, beside a link
+    locked = [first, folder("/"), folder("/d"), {"path": "/d/a", "type": "file", "size": 3, "errors": {"open": "ENOKEY"}}, {"path": "/d/b", "type": "symlink", "size": 3}]
+    free = {"every name below": [{"case": "X-VAL-A-001", "path": "/d", "field": "name", "below": True}], "the name of each": [{"case": "X-VAL-A-001", "path": p, "field": "name"} for p in ("/d/a", "/d/b")]}
+    bad_link, no_type = {"path": "/d/k", "type": "symlink", "errors": {"readlink": "x"}}, {"path": "/d/k", "errors": {"lstat": "x"}}
+    link, locked_file = {"path": "/d/k", "type": "symlink", "size": 3}, {"path": "/d/m", "type": "file", "size": 3, "errors": {"read": "x"}}
+    for how, rows in free.items():
+        b = {**block(entry(paths=["/d/a"], result="error-on-access")), "not_compared": rows}
+        for what, more, case_fails, ok in (("both", [link, locked_file], False, True), ("the file failed without a type", [link, {**no_type, "path": "/d/m"}], False, True),
+                                           ("the link failed, and no file", [bad_link], True, False), ("one failed without a type, and nothing else", [no_type], True, False),
+                                           ("the link failed, and the file is read", [bad_link, line("/d/m", size=3)], True, False), ("one failed without a type, and the file is read", [no_type, line("/d/m", size=3)], True, False),
+                                           ("the link failed, and the file", [bad_link, locked_file], False, False), ("the link alone", [link], True, False)):
+            page, judged = guide["check"](b, locked, [*locked[:3], *more]), expect.judge(b, locked, [*locked[:3], *more])
+            check(f"{how}: {what}: here and in expect.judge", (page == [], judged == [], any("X-VAL-A-001" in str(x) for x in page), any(i == "X-VAL-A-001" for i, _ in judged)) == (ok, ok, case_fails, case_fails), f"{page[:3]} and {judged[:3]}")
+
     a, b2 = line("/d/a", size=1), line("/d/a", size=2)
     pair = [first, folder("/"), folder("/d"), a, b2]
-    fix = lambda **more: {"case": "X-A-001", "path": "/d/a", **more}  # noqa: E731
+    fix = lambda **more: {"case": "X-VAL-A-001", "path": "/d/a", **more}  # noqa: E731
     second, gone2, third = [fix(field="size", value=5, nth=2)], [fix(absent=True, nth=2)], [fix(line={"type": "file", "size": 7}, nth=3)]
     s = lambda n, **more: line("/d/a", size=n, **more)  # noqa: E731
     for what, right, mine, ok in (
@@ -312,13 +401,13 @@ def made_up():
     check("more lines than are tried in each order", guide["check"](block(entry()), many, many) == expect.judge(block(entry()), many, many) == [])
 
     tree = [first, folder("/"), line("/a"), folder("/d"), line("/d/b"), line("/c", size=None)]
-    broken = lambda *lenient: {"open": "refuses", "linux": "ok", "cases": [{"id": "X-INV-A-001", "volume": True, "edit": "e", "result": "refuses", "lenient": list(lenient), "proven": False, "unproven": "no-reader"}]}  # noqa: E731
+    broken = lambda *lenient: {"open": "refuses", "linux": "ok", "cases": [{"id": "X-DMG-A-001", "volume": True, "edit": "e", "result": "refuses", "lenient": list(lenient), "proven": False, "unproven": "no-reader"}]}  # noqa: E731
     may = lambda path: {"path": path, "optional": True}  # noqa: E731
     without = lambda *paths, lines=tree: [x for x in lines if x.get("path") not in paths]  # noqa: E731
     put = lambda path, **new: [{**x, **new} if x.get("path") == path else x for x in tree]  # noqa: E731
     one, size, dirs = broken(may("/c")), broken(may("/c"), {"path": "/c", "field": "size", "value": 4}), broken(may("/d"))
-    fixed = {**block(entry()), "right": [{"case": "X-A-001", **may("/c")}]}
-    added = {**block(entry()), "right": [{"case": "X-A-001", **may("/n")}, {"case": "X-A-001", "path": "/n", "line": {"type": "file", "size": 3}}]}
+    fixed = {**block(entry()), "right": [{"case": "X-VAL-A-001", **may("/c")}]}
+    added = {**block(entry()), "right": [{"case": "X-VAL-A-001", **may("/n")}, {"case": "X-VAL-A-001", "path": "/n", "line": {"type": "file", "size": 3}}]}
     for what, b, mine, ok in (
             ("listed", one, tree, True), ("not listed", one, without("/c"), True), ("refused", one, None, True), ("listed wrong", one, put("/c", mtime="u"), False), ("listed twice", one, [*tree, line("/c")], False),
             ("an error where it is", one, put("/c", errors={"read": "x"}), False), ("another is missing", one, without("/a"), False), ("both are missing", one, without("/a", "/c"), False),
@@ -340,6 +429,41 @@ def made_up():
     check("content without holes and undefined ranges", of(data, content) == sha(b"abcdefg"), of(data, content))
     check("content of a plain file", of(data, {"holes": []}) == sha(data))
     check("content that ends early", len(of(data[:9], content)) != 64)
+    def of_space(fmt, given, field, value, errors=None, kind="VAL", **more):
+        volume = {"format": fmt, "bytes": 1000, "space": {"size": 900, "free": 500, "by": "linux", **given}, **{f"{fmt}:{k}": v for k, v in more.items()}}
+        lines = [{"fixture": "x", "volume": volume}, folder("/"), line("/a", errors=errors)]
+        mine = [{"volume": {"space": {field: value}}}, *lines[1:]]
+        one = block({**entry(), "class": kind})
+        wrong = guide["check"](one, lines, mine)
+        check(f"space {fmt} {field} {value}: as expect.judge", len(wrong) == len(expect.judge(one, lines, mine)), wrong)
+        return not wrong
+    geometry = {"geometry": {"logstart": 1, "logblocks": 1, "datablocks": 10, "blocksize": 100}, "ag_geometry": [{"freeblks": 4}, {"freeblks": 2}]}
+    tree = {"mount_options": ["ro", "rescue=nologreplay"], "features": {"compat_ro": "0xb"}, "statfs_frsize": 10}
+    for want, *how in ((True, "fat", {}, "used", 400), (False, "fat", {}, "used", 500), (False, "ntfs", {}, "free", 499), (True, "ext4", {"available": 450}, "free", 460),
+                       (False, "ext4", {"available": 450}, "free", 449), (True, "ext4", {}, "used", 500), (False, "ext4", {}, "used", 501), (True, "udf", {}, "free", 7)):
+        check(f"space: {how}", of_space(*how) == want)
+    check("space: the groups of XFS", of_space("xfs", {}, "free", 600, **geometry) and not of_space("xfs", {}, "free", 601, **geometry))
+    check("space: the realtime device of XFS", of_space("xfs", {"size": 800}, "free", 601, **geometry))
+    check("space: btrfs", of_space("btrfs", {}, "free", 509, **tree) and not of_space("btrfs", {}, "free", 510, **tree) and of_space("btrfs", {}, "used", 300, **tree))
+    check("space: btrfs with a log that was replayed", of_space("btrfs", {}, "free", 600, **{**tree, "mount_options": ["ro"]}))
+    check("space: not of a broken disk, nor of one that was not read whole", of_space("fat", {}, "free", 1, kind="CHK") and of_space("fat", {}, "free", 1, errors={"read": "EIO"}))
+    sound = [first, folder("/"), line("/a"), line("/b"), line("/c")]
+    fail, null = {"path": "/a", "field": "errors", "value": {"read": "EIO"}}, {"path": "volume", "field": "label", "value": None}
+    more = {**block(entry()), "right": [{"case": "X-VAL-A-001", "path": "/b", "field": "size", "value": 4}]}
+    more["cases"][0]["also"] = [[fail], [null, {"path": "/b", "field": "size", "value": 5}]]
+    named = {**block(entry()), "right": [{"case": "X-VAL-A-001", "path": "/b", "absent": True}, {"case": "X-VAL-A-001", "path": "/_", "line": {"type": "file", "size": 3}}]}
+    named["cases"][0]["also"] = [[{"path": "/_", "absent": True}, {"path": "/k", "line": {"type": "file", "size": 3}}]]
+    may = block({**entry(), "may_refuse": "why"})
+    as_ = lambda *names: [*sound[:3], line("/c"), *(line(n) for n in names)]  # noqa: E731
+    put = lambda b=4, a=None, label="L", c=3: [{**first, "volume": {**first["volume"], "label": label}}, folder("/"), line("/a", errors=a), line("/b", size=b), line("/c", size=c)]  # noqa: E731
+    for what, b, mine, ok in (("as listed", more, put(), True), ("the first answer", more, put(a={"read": "x"}), True), ("the second", more, put(5, label=None), True), ("half of the second", more, put(5), False),
+                              ("both answers of one case", more, put(5, {"read": "x"}, None), False), ("the listing's own value", more, put(3), False), ("an answer, and another error", more, put(a={"read": "x"}, c=4), False),
+                              ("the corrected name", named, as_("/_"), True), ("another name", named, as_("/k"), True), ("both names", named, as_("/_", "/k"), False), ("Linux's name", named, as_("/b"), False),
+                              ("refused", more, None, False), ("may be refused", may, None, True), ("may be refused, and reads", may, sound, True), ("may be refused, and is wrong", may, put(), False)):
+        for only in (False, True):
+            page, judged = guide["check"](b, sound, mine, only), expect.judge(b, sound, mine, only)
+            check(f"also: {what}: {'passes' if ok else 'is caught'}, here and in expect.judge", (page == [], judged == []) == (ok, ok), f"{page[:3]} and {judged[:3]}")
+    run("also", more, sound)
     before = copy.deepcopy(listing)
     guide["check"](block(entry()), listing, listing)
     check("the listing is left as it was", before == listing)
@@ -357,7 +481,11 @@ def sets(folder, sidecars):
         if chunks is None:
             left["listing too large" if view["bytes"] > LARGEST else "listing not found"] += 1
             continue
-        run(manifest["fixture"], manifest["expect"], [json.loads(x) for x in expect.split_lines(chunks)], count)
+        listing = [json.loads(x) for x in expect.split_lines(chunks)]
+        run(manifest["fixture"], manifest["expect"], listing, count)
+        if chain := listing[0].get("disk", {}).get("parent_chain"):
+            places = {x["file"]: x["place"] for x in manifest["images"]}
+            check(f"{manifest['fixture']}: its parents by their places", guide["parent_names"](manifest, "copied", [str(Path("copied", places[x]).absolute()) for x in chain]) == chain, chain)
         count["listings", ""] += 1
     print(f"{Path(folder).name}: " + ", ".join(f"{' '.join(k).strip()} {n}" for k, n in sorted(count.items())) + (f"; left out: {dict(left)}" if left else ""))
 

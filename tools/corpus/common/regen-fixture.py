@@ -60,7 +60,7 @@ def write_readme(catalog, slug):
         plugin = None
     rp = folder / f"{slug}.readme.md"
     old = rp.read_text(encoding="utf-8") if rp.is_file() else ""
-    rp.write_text(fl.readme_with_facts(old, slug, fl.readme_facts(build, tally, manifest, plugin), fl.readme_refused((manifest or {}).get("expect"))), encoding="utf-8", newline="\n")
+    rp.write_text(fl.readme_with_facts(old, slug, fl.readme_facts(build, tally, manifest, plugin), fl.readme_refused((manifest or {}).get("expect"))), encoding="utf-8", errors="backslashreplace", newline="\n")
     return rp
 
 
@@ -72,7 +72,7 @@ def regen(catalog, slug, scripts, packing, work, readme_only):
     if not readme_only:
         keys = folder / f"{slug}.keys.json"
         if keys.is_file():
-            owner = fl.load_json(keys).get("seed")
+            owner = next(fl.image_owner(e["file"]) for e in fl.load_json(folder / f"{slug}.manifest.json")["images"] if e.get("role") == "image")
             written.append(unlock_module().write_keys(folder, catalog, slug, owner)[0])
         observe = Path(scripts) / "observe.py"
         if not observe.is_file():
@@ -106,6 +106,7 @@ def main():
     global REPO
     if a.root:
         REPO = tl.REPO = Path(a.root).resolve()
+        fl.CATALOG_ROOT = REPO / "catalog"
     scripts = a.scripts or str(REPO / ".claude" / "skills" / f"corpus-{a.catalog}" / "scripts")
     failed = 0
     for slug in a.slugs:

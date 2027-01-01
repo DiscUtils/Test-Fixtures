@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-gpt-014",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-gpt-014-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 22020096,
+      "sha256": "52e4c24bee4aaed60dcc47a25b4380cbb99c96c0f815b423fbec69835b5d90d6",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-014-img0.vhdx.zst",
+        "bytes": 15135,
+        "sha256": "23eed00e531ba3c0343afd269ff71e7342811bf6b2275cdd52332466034c7b38"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-gpt-014.view.jsonl",
+      "bytes": 2401,
+      "sha256": "ba2b4ae723c27fd7411cb1f3a27a63eac72bdbd4047c6f7b09ab75f0ac8e43e9",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-014.view.jsonl.zst",
+        "bytes": 694,
+        "sha256": "79d578b874cc25afb4a2bc12a065c013b70afafb4bb115301ba52b1a6595206a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-gpt-014.dump.txt",
+      "bytes": 1463,
+      "sha256": "6ee124962b7ac52ae0547551dda5dc04cd50391af3843361824f188c51050feb",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-014.dump.txt.zst",
+        "bytes": 603,
+        "sha256": "05099bee63ba5e4deda29cb877bb45dd4d0d3ce6a0306cd093c39ad344637fbf"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-gpt-014.tally.json",
+      "bytes": 2512,
+      "sha256": "f7d59774390aa394e488ecadc8e4c3771b5b842f97bf43beca74a6b33c45378b",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-014.tally.json.zst",
+        "bytes": 753,
+        "sha256": "794e27605c2cdbc685f786e0da48e51a8cd921f9ba934432928e2f46cbdd942f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-GPT-014",
+        "class": "VAL",
+        "volume": true,
+        "holds": "partitions:disk.table=gpt & partitions:gpt.gap",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Stops at the first unused entry (here slot 1, so it returns no partitions at all) or numbers the used entries 1, 2, 3 instead of 2, 5, 128. linux takes number = table place and skips unused entries (efi.c:727-741); traces/other-readers-2.md: every program read gives slot numbers.",
+        "proven": true
+      }
+    ]
+  }
+}

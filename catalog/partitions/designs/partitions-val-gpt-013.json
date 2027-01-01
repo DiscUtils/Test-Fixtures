@@ -1,0 +1,61 @@
+{
+ "slug": "partitions-val-gpt-013",
+ "purpose": "a partition of one sector: StartingLBA equals EndingLBA",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "root",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 20971520,
+   "length": 512,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "data",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=1, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-013"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:8704"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-GPT-013": "Treats end <= start as empty or invalid: leaves partition 2 out, or returns it with length 0; here the right answer is length 1 sector with 512 bytes of 0x22, and the sector behind it holds 0x5A, so a length of 0 or 2 shows. The partition is the blocks StartingLBA to EndingLBA inclusive (uefi-spec:uefi-2.11.txt:12790). linux lists it (size 1 sector)."
+ }
+}

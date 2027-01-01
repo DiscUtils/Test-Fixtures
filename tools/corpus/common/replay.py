@@ -19,6 +19,9 @@ Usage (in WSL as root):
     replay.py SLUG [--fs FS] [--work /root/corpus-replay]
     replay.py SLUG --recipe        print the recipe (one line per step) and stop
 
+A closed build (fromstore.py) is not rebuilt: the stored image's disk is compared with the record's hash, and the line says so.
+A build on a stored base (the record's `base_fixture`) starts from that fixture's stored images, checked against the record.
+
 --fs is the catalog, by default the slug's first part; the VM and the tools are the Phase 2 engine's (tools/corpus/phase2).
 Prints one line. Exit 0 when the rebuild tallies the same cases as the original, 1 when they differ (naming the case IDs) or a
 step failed, 2 when it could not run. Python 3.9+, standard library only.
@@ -41,6 +44,7 @@ import fixturelib as fl  # noqa: E402
 import tally as tl  # noqa: E402
 import envlib as el  # noqa: E402
 import oldkernel  # noqa: E402
+import fromstore  # noqa: E402
 
 VM_RUN = re.compile(r"(^|/)vm-run\.sh$")
 OLD_VM = re.compile(r"(^|/)old-vm\.sh$")   # a boot of a 2.6 kernel (tools/corpus/phase2/oldkernel.py), logged as `sh .../old-vm.sh`
@@ -85,11 +89,13 @@ def recipe(build):
     log = [e for e in build.get("log", []) if isinstance(e, dict) and (e.get("kind") == "run" or mark(e))]
     marked = any(map(mark, log))
     log.sort(key=lambda e: e.get("timestamp", ""))
+    if build.get("base_fixture"):   # the disks are the stored base's; the recipe is the host steps on them
+        return f"{fl.log_slug(build)}-img0.dd", [("host", e) for e in log if e.get("kind") == "run"]
     starts = [i for i, e in enumerate(log) if fl.sizes_image(e)]
     trees = [i for i, e in enumerate(log) if e.get("on") != "build-vm" and e["argv"] == ["mkdir", "$WORK/source"]]
     if not starts and not trees:
         raise Fatal("the log has no truncate of the image and no source tree")
-    image = Path(log[starts[-1]]["argv"][-1].replace("\\", "/")).name if starts else f"{build.get('fixture')}-img0.dd"
+    image = Path(log[starts[-1]]["argv"][-1].replace("\\", "/")).name if starts else f"{fl.log_slug(build)}-img0.dd"
     first = max(starts[-1:] + trees[-1:]) if not starts else starts[-1]
     # the source tree's steps, without the sizes prepare tried and left between them and the recipe's truncate
     tree = [e for e in log[trees[-1]:first] if e.get("on") != "build-vm" and not any(DISK.search(str(a)) for a in e["argv"])] \
@@ -136,7 +142,7 @@ def real_paths(text, values):
 def base_steps(build, steps):
     """(how many of the recipe's `steps` lie above the log's `base:` note, the folder their disks are kept in), or (0, None). The base's last
     boot may have more entries than the part above the note shows: the VM's clock can run ahead, so its last ones sort behind the note."""
-    note = fl.base_note(build)
+    note = None if build.get("base_fixture") else fl.base_note(build)
     if not note:
         return 0, None
     log = build["log"]
@@ -147,7 +153,7 @@ def base_steps(build, steps):
     boot = max((n for n, (w, _) in enumerate(above) if w == "vm"), default=None)
     if len(whole) < len(own) or any(b != (w[:len(b)] if n == boot else w) for n, (b, w) in enumerate(zip(own, whole))):
         raise Fatal("the log's steps on the shared base come before the base's own")
-    said = json.dumps(whole).replace(build["fixture"], "base")
+    said = json.dumps(whole).replace(fl.log_slug(build), "base")
     return len(own), el.bases_root() / el.FS / f"{note[0]}-replay-{hashlib.sha256(said.encode()).hexdigest()[:12]}"
 
 
@@ -155,7 +161,7 @@ def run(steps, first, img, wdir, values, env, seed):
     """The recipe's `steps`, the first of them number `first`, on the disks in `wdir`."""
     for n, (where, s) in enumerate(steps, first):
         if where == "host":
-            argv = [real_paths(a, values) for a in s["argv"]]
+            argv = [real_paths(a, values) for a in fl.entry_argv(s)]   # an argument's bytes that are not UTF-8 as they ran (argv_raw)
             r = subprocess.run(argv, env=env, capture_output=True, text=True, errors="replace")   # a tool may print bytes that are no text
             if r.returncode != (s.get("exit") or 0):
                 raise Fatal(f"host step {n} exit {r.returncode}: {' '.join(argv)[:100]}: {(r.stdout + r.stderr).strip()[-160:]}")
@@ -166,7 +172,7 @@ def run(steps, first, img, wdir, values, env, seed):
                 raise Fatal(f"VM step group {n}: {e}")
         else:
             f = wdir / f"replay-{n}.jsonl"   # vmjob.py replay puts $MOUNT, $REPO and $TOOLS back in the VM
-            f.write_text("".join(json.dumps({"case": e.get("cases_introduced") or [], "argv": e["argv"]}) + "\n" for e in s),
+            f.write_text("".join(json.dumps({"case": e.get("cases_introduced") or [], "argv": fl.entry_argv(e)}) + "\n" for e in s),
                          encoding="utf-8")
             crash = any(len(e["argv"]) > 2 and os.path.basename(e["argv"][1]) == "fsop.py" and e["argv"][2] == "crash" for e in s)
             kw = {"crash": True} if crash else {}
@@ -180,13 +186,16 @@ def run(steps, first, img, wdir, values, env, seed):
                 raise Fatal(f"VM step group {n}: {e}")
 
 
-def rebuild(build, slug, wdir, steps, end):
-    """Make the disks that the first `end` of the recipe's steps leave, in the empty folder `wdir`. `build`: the record of the fixture `slug`."""
+def rebuild(build, wdir, steps, end):
+    """Make the disks that the first `end` of the recipe's steps leave, in the empty folder `wdir`, under the names that the log has for them."""
+    slug = fl.log_slug(build)
     seed = fl.content_seed(build, slug)
     img = wdir / recipe(build)[0]
     values = {"REPO": REPO, "WORK": wdir, "TOOLS": el.TOOLS}
     env = el.tool_env()
     env.update({"IMG": str(img), "SEED": seed})
+    if build.get("base_fixture"):
+        fromstore.unpack_base(el.FS, slug, build["base_fixture"]["images"], wdir)
     done, kept = base_steps(build, steps)
     if done > end:   # the base's kept disks are those after all of its steps
         done = 0
@@ -217,14 +226,15 @@ def replay(fs, slug, work):
         shutil.rmtree(wdir)
     wdir.mkdir(parents=True)
     img = wdir / image
-    rebuild(build, slug, wdir, steps, len(steps))
+    rebuild(build, wdir, steps, len(steps))
     mod = tl.plugin(fs)
     rules = tl.load_rules(fs)
     tally = json.loads(orig_tally.read_text(encoding="utf-8"))
     # every file the original tally walked (a multi-file fixture: the external journal device too), rebuilt as the raw work disk
-    # of the same name beside the image (the store's <slug>-img1.vhdx is the rebuild's <slug>-img1.dd); the image first, so a
+    # beside the image, under the log's name for it (the store's <slug>-img1.vhdx is the rebuild's <log_slug>-img1.dd); the image first, so a
     # case keeps the first file that holds it
-    files = [(fl.work_name(e["file"]), e.get("role"), e.get("tallied")) for e in tally.get("images") or []
+    logged = lambda name: fl.log_slug(build) + name[len(slug):] if name.startswith(f"{slug}-img") else name  # noqa: E731
+    files = [(logged(fl.work_name(e["file"])), e.get("role"), e.get("tallied")) for e in tally.get("images") or []
              if isinstance(e, dict) and e.get("role") != "image" and e.get("file")]
     walked = [img.name] + [name for name, _, tallied in files if tallied]
     disks = [(img, "image")] + [(wdir / name, role) for name, role, _ in files if (wdir / name).is_file()]
@@ -252,8 +262,14 @@ def main():
     a = ap.parse_args()
     a.fs = a.fs or el.formats.fs_of(a.slug)
     try:
+        record = REPO / "images" / a.fs / f"{a.slug}.build.json"
+        build = json.loads(record.read_text(encoding="utf-8")) if record.is_file() else {}
+        if build.get("kind") == "closed":
+            wrong = fromstore.check_closed(a.fs, a.slug, build, a.work)
+            print(f"replay {a.slug}: " + (wrong or "a closed build, not rebuilt; the stored image's disk has the record's SHA-256"))
+            return 1 if wrong else 0
         if a.recipe:
-            build = json.loads((REPO / "images" / a.fs / f"{a.slug}.build.json").read_text(encoding="utf-8"))
+            build = json.loads(record.read_text(encoding="utf-8"))
             _, steps = recipe(build)
             for where, s in steps:
                 print(f"host: {' '.join(s['argv'])}" if where == "host" else

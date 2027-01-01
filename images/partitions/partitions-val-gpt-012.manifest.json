@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-gpt-012",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-gpt-012-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 47185920,
+      "sha256": "b937a1fbd30bfb52e1306d2a2cd2d6d35181d44e895fcbebbfabaf63981a58b9",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-012-img0.vhdx.zst",
+        "bytes": 21538,
+        "sha256": "d7369de5c4bfe4ca5ffe91df952fa6b843a28a453a0850147be6ca8ccb627178"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-gpt-012.view.jsonl",
+      "bytes": 1676,
+      "sha256": "b9f41f016ef87c459f3267f846c526cdf6a9dbb8fbb8a9ca6a403eedb717820c",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-012.view.jsonl.zst",
+        "bytes": 606,
+        "sha256": "1bb76c8805f7352e3b6f2ceab2801d3c9a1d258e6f66b3f3c7a57687261b0e5a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-gpt-012.dump.txt",
+      "bytes": 1186,
+      "sha256": "d7e05b694bc01a5684a6a62230a6753aebbaf8152eaa035faf19819b701fdc81",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-012.dump.txt.zst",
+        "bytes": 562,
+        "sha256": "144101445473500eb94ce44b8b02de9625b5fde669eba0c80780df0ff838d7d0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-gpt-012.tally.json",
+      "bytes": 2067,
+      "sha256": "6f72ebace12a3ca4cd848469eb86f8d639f42af79bbf7a448cf0c7e441f06685",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-012.tally.json.zst",
+        "bytes": 717,
+        "sha256": "0616517f7f65d401b48815f24f6738787f2ea6da90d5ff4b74e3a9ef4099a49e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-GPT-012",
+        "class": "VAL",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=gpt & partitions:mbr.ee_size=4294967295 & partitions:part.first>4294967295",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the disk or usable length from the 0xEE size and cuts off or drops what lies past it, or keeps LBAs in 32 bits: the high partition is missing (it starts past sector 4294967295) or is read at LBA 40960, byte 20971520, where the bytes are 0x5A.",
+        "proven": true
+      }
+    ]
+  }
+}

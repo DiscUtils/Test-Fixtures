@@ -1,0 +1,109 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-gpt-001",
+  "catalog": "partitions",
+  "sector_size": 4096,
+  "images": [
+    {
+      "file": "partitions-val-gpt-001-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "4d8d7cc70840b6b9dcaee9331d62b2bf080cd33f11123097a2c71d9ac2fa65ac",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-001-img0.vhdx.zst",
+        "bytes": 10403,
+        "sha256": "2211b692a05bcaf9955d72d4d95c3a24330c47ce74c9cb2fff335f3bcddb20be"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-gpt-001.view.jsonl",
+      "bytes": 1653,
+      "sha256": "df5b0be40230541aceec058ee9a7bb5a243d1c52c090079da347932a687914d9",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-001.view.jsonl.zst",
+        "bytes": 609,
+        "sha256": "dacdf1133c99c09cb71404256ea04bdc8591e83e4f3bfa99b104e0f011be921a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-gpt-001.dump.txt",
+      "bytes": 1135,
+      "sha256": "6a83b92faba9bac702bcad9e88ee57c1c681585eb0cbbdcb3e8ac68f2e99d6b1",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-001.dump.txt.zst",
+        "bytes": 552,
+        "sha256": "972132600e47e8f52c5a2853c6191d5e0f7e5b25880ee8d8ed74babac5ee799f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-gpt-001.tally.json",
+      "bytes": 2043,
+      "sha256": "13dbe857dfd15944aefd8759fd835d87951bb4623893f31d574f6b387cbdaad0",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-001.tally.json.zst",
+        "bytes": 698,
+        "sha256": "2dd4f42f4d328eea791fd078864a95a8794acaa6f95a1c7074fad0be05d616fb"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-GPT-001",
+        "class": "VAL",
+        "volume": true,
+        "holds": "partitions:disk.sector=4096 & partitions:disk.table=gpt & partitions:gpt.copy=primary",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Looks for the header at byte 512 or multiplies LBAs by 512: finds no table, or returns starts, lengths and bytes 8 times too small. On this image bytes 512-4095 hold no header, so the first finds nothing; the second returns byte 131072 length 1048576 and byte 2621440 length 524288.",
+        "proven": true
+      }
+    ]
+  }
+}

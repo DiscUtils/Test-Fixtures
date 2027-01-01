@@ -1,7 +1,8 @@
 # Rules for `partitions` records
 
-**Version:** 3, 2026-12-29 (user, SI-139, SI-141 and SI-142): frozen for every area. **Record format:** version 5. **Changes:** version 1 answers the draft's open lines;
-version 2 adds the two rows on one bad entry and on a link out of the extended partition (section 7); version 3 adds five rows of faults there, and the optional partition.
+**Version:** 4, 2026-12-30 (user, SI-139, SI-141 and SI-142): frozen for every area. **Record format:** version 6. **Changes:** version 1 answers the draft's open lines;
+version 2 adds the two rows on one bad entry and on a link out of the extended partition (section 7); version 3 adds five rows of faults there, and the optional partition;
+version 4 moves the file to record format 6 and the names of SI-144, with no change to a ruling.
 
 The record, its vocabulary, placement and the general rulings are in `.claude/skills/_shared/record-format.md`, at the version
 above. This file holds only what is specific to `partitions`. A rule marked (user, date) is a user decision and is not reopened by a

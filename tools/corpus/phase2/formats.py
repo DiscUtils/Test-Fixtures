@@ -47,7 +47,7 @@ KMSG_MARK = "corpus-job: the job starts here"
 CLOCK_SLACK = 60   # seconds by which the VM's clock may differ from the host's
 READ_ONLY_MARK = "corpus-job: the read-write open was refused, now read-only"   # vmjob.py read
 CONTEXT_MARK = "corpus-job: what follows is read as context"   # vmjob.py read_context
-# A case's folder in a step's path, by its ID (Format.case_folder)
+# A case's folder in a step's path, by the ID of the case when the design was written (Format.case_folder)
 CASE_PATH = re.compile(r"(?<=/cases/)[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3,}(?![\w.-])")
 
 
@@ -80,6 +80,7 @@ def disk_letters(n):
 class Format:
     # ---- names and the environment -------------------------------------------------------------------------------------------
     fs = None                   # the catalog's name; load() sets it
+    REFERENCE_READER = "linux"  # whose answers expect.py takes and names; another name for a format whose reference reader is not Linux
     ENV_FILE = None             # the environment file in /opt/corpus; None: env-<fs>.tsv
     PACKAGES = ()               # the env.tsv rows whose tools go on PATH (<prefix>/sbin, <prefix>/bin), on the host and in the VM;
     #                             the first is the dependency a dump's `tool` names
@@ -218,14 +219,15 @@ class Format:
     OBJECT_NUMBERS = True       # st_ino names the object on the disk. False (FAT: a counter of the mount): the view has no `object`
 
     def case_folder(self, case, mtype):
-        """The name of a case's folder under /cases on a volume opened as `mtype`, the ID where the driver keeps it as it is. Design
-        steps always write `/cases/<ID>`; the engine puts this name there. Different for every case of a fixture, also when case is
+        """The name that a folder /cases/<ID> has on a volume opened as `mtype`, the ID where the driver keeps it as it is. Design
+        steps always write `/cases/<ID>`; the engine puts this name there. `case` may be an older name of a case: a step keeps the names its
+        image was built with, and fixturelib.case_folder gives all that a case can have. Different for every case of a fixture, also when case is
         ignored (FAT as msdos: 8 characters, lower case)."""
         return case
 
     def case_lines(self, lines, case, folder):
         """The view lines that carry `case`, compared before and after the checker's repair: what is under /cases/<folder>/, else
-        the folder itself (a case that is a state of the volume). A format with a `view` of its own names its lines here."""
+        the folder itself (a case that is a state of the volume). Asked once for each folder that the case can have. A format with a `view` of its own names its lines here."""
         return [x for x in lines if x["path"].startswith(f"/cases/{folder}/")] or [x for x in lines if x["path"] == f"/cases/{folder}"]
 
     def dump_paths(self, text):
@@ -337,7 +339,7 @@ class Format:
         disks = [img] + [p for p, _ in others]
         names = [str(p) if p.parent == Path("/dev") else p.name for p in disks]   # in the VM: the devices
         for argv in self.dump_commands(el, names, numbers):
-            r = subprocess.run(el.resolved(argv), cwd=img.parent, env=el.tool_env(), capture_output=True, text=True, errors="replace")
+            r = subprocess.run(el.resolved(argv), cwd=img.parent, env=el.tool_env(), capture_output=True, text=True, errors="surrogateescape")
             if r.returncode != 0 and not (r.stdout + r.stderr).strip():
                 raise el.Fatal(f"{argv[0]} exit {r.returncode}")
             text = f"$ {' '.join(argv)}\n" + r.stderr + r.stdout
@@ -381,6 +383,16 @@ class Format:
         """Readers that are not graded, run on a copy, their results kept in the observation: [argv, ...]."""
         return []
 
+    # ---- readers.tsv (readers-table.py) ---------------------------------------------------------------------------------------
+    READERS = {}   # {program: {"reader": its package's name in env.tsv, "version", "origin", "role"}}, what readers-table.py's defaults do not say
+    IDLE_LINES = re.compile(r"^\s*(Pass|Phase) \d|^\s*- |^\S+ \d[\w.]* \(")   # lines of a checker that say no finding
+
+    def reader_result(self, case, run):
+        """The reader word (record-format section 7) of one run of other_readers for a case, or None when it says nothing about it. By default
+        its end: a program that ended itself with 0 read everything."""
+        ended = run.get("ended") or ""
+        return "hangs" if ended.startswith("no end") else "crashes" if ended else "error-on-access" if run["exit"] else "reads-as-valid"
+
 
 TOOL_LIMIT = 600            # seconds for one run of a checker, a dump tool or another reader (a design's "tool_limit")
 TOOL_OUTPUT = 64 << 20      # bytes: a run that writes more does not end either
@@ -397,19 +409,40 @@ def lines(text):
     return out if out[-1] else out[:-1]
 
 
+def resident(pid):
+    """The resident memory in KiB of a running process and all below it, or None where /proc does not say. Of one process its peak so far
+    counts, of several what they have now."""
+    now, peak, todo = 0, 0, [pid]
+    while todo:
+        p = todo.pop()
+        try:
+            said = dict(re.findall(r"^(VmHWM|VmRSS):\s*(\d+)", Path(f"/proc/{p}/status").read_text(), re.M))
+            for t in Path(f"/proc/{p}/task").iterdir():
+                todo += [int(c) for c in (t / "children").read_text().split()]
+        except OSError:   # it ended, or this kernel lists no children
+            said = said if todo else {}
+        now, peak = now + int(said.get("VmRSS", 0)), max(peak, int(said.get("VmHWM", 0)))
+    return max(now, peak) or None
+
+
 def run_to_end(argv, limit, shown=None, **how):
-    """Run a tool for at most `limit` seconds, then stop it and all it started: {"argv" (`shown`, else argv), "exit", "output" (lines)},
-    and "ended" when it did not come to its own end: the signal, or the limit (the output is then its start only)."""
+    """Run a tool for at most `limit` seconds, then stop it and all it started: {"argv" (`shown`, else argv), "exit", "output" (lines), "seconds",
+    "memory_mb" (the peak of `resident`, looked at while it ran; left out when nobody saw any)}, and "ended" when it did not come to its own
+    end: the signal, or the limit (the output is then its start only)."""
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        start = time.monotonic()
         p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True, **how)
-        end, over = time.monotonic() + limit, None
+        end, over, memory, pause = start + limit, None, 0, 0.001
         while over is None:
             try:
-                p.wait(min(1, max(limit / 10, 0.01)))
+                memory = max(memory, resident(p.pid) or 0)
+                p.wait(pause)
                 break
             except subprocess.TimeoutExpired:
+                pause = min(2 * pause, 0.1)
                 over = f"no end within {limit} s" if time.monotonic() > end else \
                     f"no end: more than {TOOL_OUTPUT >> 20} MiB of output" if os.fstat(out.fileno()).st_size + os.fstat(err.fileno()).st_size > TOOL_OUTPUT else None
+        took = time.monotonic() - start
         if over:
             getattr(os, "killpg", os.kill)(p.pid, getattr(signal, "SIGKILL", signal.SIGTERM))
             try:
@@ -422,7 +455,8 @@ def run_to_end(argv, limit, shown=None, **how):
             text += f.read(20_000 if over else -1).decode("utf-8", "replace")
     code = p.returncode if p.returncode is not None else -9
     ended = over or (f"signal {-code}" + (f" ({signal.Signals(-code).name})" if -code in list(signal.Signals) else "") if code < 0 else None)
-    return {"argv": [str(a) for a in (shown or argv)], "exit": code, "output": lines(text), **({"ended": ended} if ended else {})}
+    return {"argv": [str(a) for a in (shown or argv)], "exit": code, "output": lines(text), "seconds": round(took, 2),
+            **({"memory_mb": round(memory / 1024, 1)} if memory else {}), **({"ended": ended} if ended else {})}
 
 
 def program(argv):
@@ -464,7 +498,36 @@ def load(fs):
         fmt.inside, fmt.INSIDE_IS_ALL = lvm_listing, False
     fmt.ENV_FILE = fmt.ENV_FILE or f"env-{fs}.tsv"
     fmt.MOUNT_TYPE = fmt.MOUNT_TYPE or fs
+    if getattr(mod, "subprocess", None) is subprocess:
+        mod.subprocess = BYTES_KEPT
     return fmt
+
+
+def bytes_kept(kw):
+    """Popen's keywords with a text run's output decoded as UTF-8 with surrogate escapes, where it names neither encoding nor errors."""
+    if (kw.get("text") or kw.get("universal_newlines")) and kw.get("encoding") is None and kw.get("errors") is None:
+        return {**kw, "encoding": "utf-8", "errors": "surrogateescape"}
+    return kw
+
+
+class BytesKept:
+    """The `subprocess` a plug-in sees (load): a text run of its own decodes its output with surrogate escapes, as Python has a file name,
+    so a byte that is not UTF-8 (dumpe2fs printing a label caf e9, EXT4-VAL-SUPER-023) stays that byte and does not stop the build. The
+    rest is subprocess itself."""
+    def __getattr__(self, name):
+        return getattr(subprocess, name)
+
+    def run(self, *args, **kw):
+        return subprocess.run(*args, **bytes_kept(kw))
+
+    def check_output(self, *args, **kw):
+        return subprocess.check_output(*args, **bytes_kept(kw))
+
+    def Popen(self, *args, **kw):  # noqa: N802
+        return subprocess.Popen(*args, **bytes_kept(kw))
+
+
+BYTES_KEPT = BytesKept()
 
 
 def lvm_listing(commands, fx):

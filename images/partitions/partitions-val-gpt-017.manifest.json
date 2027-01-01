@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-gpt-017",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-gpt-017-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "aaaa65fb98502a75daae44d111b5522bf02358e36add734a8ef38060afe4e95d",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-017-img0.vhdx.zst",
+        "bytes": 10529,
+        "sha256": "c81416ccbd6eb5c7e9d391c01af17ea5221d20eb8e590b8b30a2309534be977f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-gpt-017.view.jsonl",
+      "bytes": 1674,
+      "sha256": "c7bb9c88167de43bc42bacc53c5b60d5b983b3616b9fa619b57e597d676282bd",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-017.view.jsonl.zst",
+        "bytes": 607,
+        "sha256": "8913afa10a51e78b8c954fe5e703d2019df5ba322dfa7baefa5182b3dd65ae79"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-gpt-017.dump.txt",
+      "bytes": 1191,
+      "sha256": "83c81c67e7d947dee76bacfcbaf16cd0df19c4d85550983a5227f0be41fec509",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-017.dump.txt.zst",
+        "bytes": 571,
+        "sha256": "350d7578ad3667a8cc3de346a2e04a0cb6319cb0f8daf688c86e3be3dd5da2da"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-gpt-017.tally.json",
+      "bytes": 2047,
+      "sha256": "63cbf50d3b1aac734c8bf8bce5536f7fd336f4fad30b3c3072f499f8debc37b1",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-017.tally.json.zst",
+        "bytes": 704,
+        "sha256": "17088723ee1e92538c293a1d7270478782c73f7658c34764321ff821766ba72c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-GPT-017",
+        "class": "VAL",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=gpt & partitions:part.type=8a7b6c5d-4e3f-4211-9a0b-1c2d3e4f5a6b",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Lists only types it knows and leaves partition 2 out, or returns a mapped or blank type in place of the GUID 8A7B6C5D-4E3F-4211-9A0B-1C2D3E4F5A6B. linux lists any non-zero type GUID and does not report the type (only Linux RAID sets a flag, efi.c:740), so the type is checked against the table's bytes, not against the kernel. `sgdisk -t 2:<GUID>` writes the same form.",
+        "proven": true
+      }
+    ]
+  }
+}

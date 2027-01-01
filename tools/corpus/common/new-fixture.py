@@ -5,8 +5,8 @@ Usage:
     python tools/corpus/common/new-fixture.py <catalog> <slug> [--rebuild] [--shares OWNER] [--images-dir images] [--template DIR]
            [--root .]
 
-The slug rule is fixture.md section 1: `<catalog>-<configuration>-<content>`, lowercase letters, digits and hyphens, at least three
-hyphen-separated parts, at most 40 characters, the first part equal to <catalog>. The slug is free when no file in
+The slug rule is fixture.md section 1: lowercase letters, digits and hyphens, at least three hyphen-separated parts, at most 40
+characters, the first part equal to <catalog>. The slug is free when no file in
 <images-dir>/<catalog>/ starts with `<slug>-` or `<slug>.` (the files of a longer fixture's slug, `<slug>-unlocked.*`, are not its
 own) and the image store (fixturelib.image_dir) holds no `<slug>-img*`. The template (default
 <root>/.claude/skills/_shared/fixture-template/) holds files named `SLUG.<sidecar>`; each is copied to

@@ -1,0 +1,90 @@
+{
+ "slug": "partitions-grd-apm-018",
+ "purpose": "Partition map entry 4 has a block count of 200000, so it ends at block 224639 on a disk of 131072 blocks.",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "apm",
+ "listing": {
+  "/1": {
+   "start": 512,
+   "length": 32256,
+   "type": "Apple_partition_map",
+   "partitions:name": "Apple",
+   "partitions:flags": "0x33",
+   "content": null
+  },
+  "/2": {
+   "start": 32768,
+   "length": 8388608,
+   "type": "Apple_HFS",
+   "partitions:name": "data1",
+   "partitions:flags": "0x4000037f"
+  },
+  "/3": {
+   "start": 8421376,
+   "length": 4194304,
+   "type": "Apple_UNIX_SVR2",
+   "partitions:name": "data2",
+   "partitions:flags": "0x33"
+  },
+  "/4": {
+   "start": 12615680,
+   "length": 102400000,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x31"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "i\n\n\n\nC\n64\n16384\ndata1\nApple_HFS\nC\n16448\n8192\ndata2\nApple_UNIX_SVR2\nc\nw\ny\nq\n",
+    "--",
+    "pdisk",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "32768:65536,8355840:131072,12550144:131072"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "4+12=00030d40"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-GRD-APM-018"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-GRD-APM-018": "Silently cuts partition 4 to 106432 blocks. That a reader leaves it out is no mistake here: it is the free space, and one that never shows free entries (parted, Apple) leaves it out on a sound disk too (PARTITIONS-VAL-APM-002)."
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/4\", \"fact\": \"bytes\"",
+   "reason": "Linux cuts a partition to the end of the disk, or leaves out one that starts behind it, with a line in its log: silently for its caller. The answer stays the entry as written"
+  },
+  {
+   "text": "content of /4: the size is",
+   "reason": "Linux cuts a partition to the end of the disk, or leaves out one that starts behind it, with a line in its log: silently for its caller. The answer stays the entry as written"
+  }
+ ]
+}

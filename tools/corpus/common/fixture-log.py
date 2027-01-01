@@ -14,7 +14,7 @@ Usage:
     fixture-log.py [--record FILE] stop [--name N] [--kill] [--timeout S]      wait for that process to end (after the logged step
                                                                               that ends it, an unmount), or end it with --kill;
                                                                               log its exit code and when it ended
-    fixture-log.py [--record FILE] note [--case ID]... "TEXT"                 log free text: a manual or GUI action, or a step the
+    fixture-log.py [--record FILE] note [--case ID]... "TEXT"|--stdin         log free text: a manual or GUI action, or a step the
                                                                               commands do not show (work moving to another machine)
     fixture-log.py [--record FILE] merge OTHER.build.json...                  bring the other records' log entries in, sorted by
                                                                               timestamp, duplicates dropped (a VM's partial record)
@@ -33,7 +33,7 @@ The record is --record FILE, else the environment variable FIXTURE_LOG. When it 
 when it is the record of a real fixture). Times are UTC ISO 8601 with milliseconds and Z. Every entry says `on` which machine role
 ran it, never a machine name: --on ROLE, else $FIXTURE_LOG_ON, else linux-host (windows-host on Windows); the build VM's logger runs
 with --on build-vm. `run --shell powershell` marks a cmdlet logged as argv. The record is written atomically (a temporary file, then
-a replace) as 2-space-indented JSON. Entry shapes are those of schemas/fixture-build-4.schema.json $defs/logEntry; fixture-log.ps1
+a replace) as 2-space-indented JSON. Entry shapes are those of schemas/fixture-build-5.schema.json $defs/logEntry; fixture-log.ps1
 writes the same, so `merge` works across the two. The logger does not validate the record: the process that builds the fixture
 validates it once, at its end. Standalone: it needs only Python 3.9+ and the standard library, so
 this one file can be copied to a VM.
@@ -61,7 +61,7 @@ import time
 from pathlib import Path
 
 CASE_ID_RE = re.compile(r"^[A-Z0-9]+(-[A-Z0-9]+)*-[0-9]{3,}$")
-SCHEMA_ID = "../../schemas/fixture-build-4.schema.json"
+SCHEMA_ID = "../../schemas/fixture-build-5.schema.json"
 PLACEHOLDERS = ("REPO", "WORK", "MOUNT", "TOOLS")   # $NAME; FIXTURE_LOG_<NAME> gives its value (fixturelib.PLACEHOLDERS)
 ROLE_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 TIME_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})$")
@@ -349,7 +349,11 @@ def cmd_stop(a):
 
 def cmd_note(a):
     check_cases(a.case)
-    if not a.text.strip():
+    if a.stdin:
+        if a.text is not None:
+            raise Fatal("note: a text or --stdin, not both")
+        a.text = sys.stdin.buffer.read().decode("utf-8", "surrogateescape")
+    if not (a.text or "").strip():
         raise Fatal("note text is empty")
     append(a.record, tagged({"timestamp": now(), "on": a.on, "kind": "note", "text": display(to_placeholders(a.text))}, a.case))
     print(f"fixture-log: note logged in {a.record}")
@@ -408,7 +412,8 @@ def main():
     p.add_argument("--output")
     p = sub.add_parser("note", parents=[common])
     p.add_argument("--case", action="append", default=[], metavar="ID")
-    p.add_argument("text")
+    p.add_argument("text", nargs="?")
+    p.add_argument("--stdin", action="store_true", help="read the text from stdin (a text too long for one argument)")
     p = sub.add_parser("merge", parents=[common])
     p.add_argument("others", nargs="+")
     a = ap.parse_args(argv)

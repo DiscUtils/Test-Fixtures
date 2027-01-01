@@ -4,10 +4,12 @@
 Usage: make-designs.py [--check]      (from anywhere; --check writes nothing and exits 1 when a design would change)
        make-designs.py registry       rules.md section 8 from phase2.py's REGISTRY
 
+A design with `closed` is not in the table: another system wrote its disk, and the file is kept by hand.
+
 A row says what the image is for, how the table is written (a script for sfdisk or pdisk, arguments of sgdisk or parted) and which bytes are changed
 afterwards, and beside it the partitions that this gives: `listing`, the right answer, from what was asked for and never from the image. Where a rule is
-broken that is the lenient answer of rules.md section 7. The edits of a break come from its record (invariants.jsonl), and the `shows` lines from the
-notes of the records.
+broken that is the lenient answer of rules.md section 7. The edits of a break come from its record (cases.jsonl), and the `shows` lines from the
+records' notes or `mistake`.
 
 Content: the first and last 64 KiB of every partition, 4 KiB of the free space on both sides of it, and the places where a named mistake lands get generated
 bytes; the rest stays a hole. So an answer with another start, length or place has other bytes, and the image stays small."""
@@ -26,7 +28,7 @@ SWAP = "0657FD6D-A4AB-43C4-84E5-0933C84B4F4F"
 DISK = "11111111-2222-3333-4444-555555555555"
 OWN = "A1111111-B222-4333-8444-C5555555555"
 EDGE, BESIDE = 65536, 4096
-ALL = {r["id"]: r for f in ("cases", "invariants") for r in map(json.loads, (CATALOG / f"{f}.jsonl").read_text(encoding="utf-8").splitlines())}
+ALL = {r["id"]: r for r in map(json.loads, (CATALOG / "cases.jsonl").read_text(encoding="utf-8").splitlines())}
 DESIGNS = {}
 
 
@@ -233,7 +235,7 @@ def place_of(e, ebrs, array):
     m = re.match(r"EBR entry (\d) of the (\d+)", st)
     if m:
         return ebrs[int(m[2]) - 1], 446 + 16 * (int(m[1]) - 1)
-    m = re.match(r"EBR (\d+) \((?:.*LBA (\d+))?", st)
+    m = re.match(r"EBR (?:(\d+) )?\((?:.*LBA (\d+))?", st)
     if m:
         return int(m[2] or ebrs[int(m[1]) - 1]), 0
     m = re.match(r"free space LBA (\d+)", st)
@@ -267,17 +269,23 @@ def edit(*places, crc=None):
 
 # ---- designs -------------------------------------------------------------------------------------------------------------------------
 
+def rule_of(ident):
+    """The rule that the record's image breaks, from its notes; None for a record without one."""
+    m = re.match(r"The rule it breaks: (.+?)\.(?= Mistake| Two mistakes)", ALL[ident].get("notes", ""), re.S)
+    return m and m[1]
+
+
 def mistake(ident):
-    """What the record's notes say a wrong reader does."""
-    m = re.search(r"(?:Mistakes?(?: made visible)?:|Two mistakes\.) (.+?)(?= Right answers?\b| linux-partitions |$)", ALL[ident]["notes"], re.S)
-    text = m[1]
+    """What a wrong reader does: the record's notes, else its `mistake`."""
+    m = re.search(r"(?:Mistakes?(?: made visible)?:|Two mistakes\.) (.+?)(?= Right answers?\b| linux-partitions |$)", ALL[ident].get("notes", ""), re.S)
+    text = m[1] if m else ALL[ident]["mistake"]
     if len(text) > 420:
         text = text[:420].rsplit(". ", 1)[0].rstrip(".") + "." if ". " in text[:420] else text[:420].rsplit(" ", 1)[0]
     return text[0].upper() + text[1:]
 
 
-def design(slug, ids, table, after=(), purpose=None, words=None, sizes=None, **more):
-    """after: the steps that make the form out of the written table; without any the writing step has the cases. sizes: the disk's size at the start, where a step changes it."""
+def design(slug, ids, table, after=(), words=None, sizes=None, **more):
+    """slug: the image's name without `partitions-`; ids: its cases without `PARTITIONS-`. after: the steps that make the form out of the written table; without any the writing step has the cases. sizes: the disk's size at the start, where a step changes it."""
     ids = [P + i for i in ([ids] if isinstance(ids, str) else ids)]
     after = [dict(s) for s in after]
     steps = [*map(dict, table.steps), table.content()] if table.parts or table.places else [*map(dict, table.steps)]
@@ -288,11 +296,11 @@ def design(slug, ids, table, after=(), purpose=None, words=None, sizes=None, **m
         for s in table.steps and steps[:len(table.steps)]:
             s["case"] = ids
     size = sizes or table.size
-    d = {"slug": f"partitions-{slug}", "purpose": purpose or (f"Break of {ids[0]} ({ALL[ids[0]]['rule']})" if "-INV-" in ids[0] else "; ".join(ALL[i]["scenario"] for i in ids)),
+    d = {"slug": f"partitions-{slug}", "purpose": f"Break of {ids[0]} ({rule_of(ids[0])})" if rule_of(ids[0]) else "; ".join(ALL[i]["scenario"] for i in ids),
          "configuration": {"size": str(size), "exact_size": True, **({"sector_size": table.sector} if table.sector != 512 else {}), **({"kernel_words": words} if words else {})},
          "table": table.kind, **({"disk_id": table.ident} if table.ident else {}), "listing": table.listing(), "steps": steps + after,
          "shows": {i: mistake(i) for i in ids}, **more}
-    said = {i: PARTIAL.get(i[len(P):]) or (WITHOUT_GPT if words == "gpt" else None) for i in ids}
+    said = {i: WITHOUT_GPT if words == "gpt" else None for i in ids}
     accepted = [{"text": f"reader word of {i}: {w[0]}", "reason": w[1]} for i, w in said.items() if w] + [{"text": a, "reason": why} for a, why in ACCEPTED.get(slug, ())]
     if accepted:
         d["accepted"] = accepted
@@ -300,248 +308,210 @@ def design(slug, ids, table, after=(), purpose=None, words=None, sizes=None, **m
     DESIGNS[d["slug"]] = d
 
 
-# a break whose record's word is not the one that the engine gives for the same behaviour: {rule: (word, why)}
-PARTIAL = {"INV-MBR-005": ("reads-as-valid, and the catalog expects error-on-access", "the kernel ends the chain here without a word and lists what comes before; the record calls a list that lacks "
-                           "partitions error-on-access, the engine sees no error. The view has what is listed, and it is the lenient answer")}
 # what the pinned kernel or libblkid shows of one image and the design does not say: {slug: ((part of the line, why), ...)}
 NO_TYPE = "libblkid lists no such partition here, and the kernel says no type: readers.tsv has the programs that show it"
 ACCEPTED = {
-    "mbr-chain-backward": (('"path": "/7", "fact": "type", "view": null', NO_TYPE),),
-    "mbr-link-size-large": (('"path": "/6", "fact": "type", "view": null', NO_TYPE),),
-    "mbr-logical-above-2t": (('"path": "/6", "fact": "type", "view": null', NO_TYPE),),
+    "val-mbr-007": (('"path": "/7", "fact": "type", "view": null', NO_TYPE),),
+    "val-mbr-010": (('"path": "/6", "fact": "type", "view": null', NO_TYPE),),
 }
 CUT = "Linux cuts a partition to the end of the disk, or leaves out one that starts behind it, with a line in its log: silently for its caller. The answer stays the entry as written"
-AGAIN = "Linux does not see that the chain comes back to a sector and lists its partitions again until its numbers end. The answer stays each partition once"
 ACCEPTED.update({
-    "mbr-inv-mbr-001-b0": (('"fact": "partition", "view": "present", "dump": "not listed"', AGAIN),),
-    "mbr-inv-mbr-002-b0": (('"path": "/8", "fact": "partition", "view": "present"', "Linux follows the link that leaves the extended partition: the other one of the two right answers"),),
-    "mbr-inv-mbr-003-b0": (('"path": "/7", "fact": "bytes"', CUT), ('"path": "/7", "fact": "type", "view": null', NO_TYPE), ("content of /7: the size is", CUT)),
-    "mbr-inv-mbr-004-b0": (('"fact": "type", "view": null', "libblkid numbers the logical partitions otherwise here, so its words are not used; " + NO_TYPE.split(": ")[1]),),
-    "mbr-inv-mbr-009-b0": (('"fact": "partition", "view": "present", "dump": "not listed"', AGAIN),),
-    "mbr-inv-mbr-015-b0": (('"path": "/4", "fact": "bytes"', CUT), ("content of /4: the size is", CUT)),
-    "mbr-inv-mbr-015-b1": (('"path": "/4", "fact": "partition", "view": "not listed"', CUT), ("content of /4: the build made this file", CUT)),
+    "grd-mbr-029": (('"path": "/8", "fact": "partition", "view": "present"', "Linux follows the link that leaves the extended partition: the other one of the two right answers"),),
+    "grd-mbr-033": (('"path": "/4", "fact": "bytes"', CUT), ("content of /4: the size is", CUT)),
+    "dmg-mbr-034": (('"path": "/4", "fact": "partition", "view": "not listed"', CUT), ("content of /4: the build made this file", CUT), ("reader word of PARTITIONS-DMG-MBR-034: warn-continue", CUT)),
 })
 TOLD = "Linux and libblkid choose the table themselves and take the GPT; the design's answer is that of a reader told to read the MBR"
 ACCEPTED.update({
-    "gpt-inv-gpt-023-b0": (('"path": "/2", "fact": "partition", "view": "not listed"', CUT.replace("cuts a partition to the end of the disk, or leaves", "leaves").replace("starts behind it, with a line in its log: silently for its caller", "ends behind it in a GPT, without a word")),
-                           ("content of /2: the build made this file", "the same"), ("reader word of PARTITIONS-INV-GPT-023: reads-as-valid", "the same: the list is short and no error is shown")),
-    "mixed-hybrid-as-mbr": (('"fact": ', TOLD), ("content of /", TOLD), ("reader word of PARTITIONS-MIXED-002: reads-as-valid", TOLD)),
+    "val-gpt-029": (('"fact": ', TOLD), ("content of /", TOLD), ("reader word of PARTITIONS-VAL-GPT-029: reads-as-valid", TOLD)),
 })
-STOPS = "Linux ends the map at the first entry without a signature and says nothing. The answer stays the other entries, and the bad one as written"
-PACKED = "Linux steps through the map by the recorded block size and finds the driver's entry only. The answer stays that of Apple's own code, which knows the packed form"
 ACCEPTED.update({
-    "apm-inv-apm-001-b0": (('"fact": ', STOPS), ("content of /", STOPS), ("reader word of PARTITIONS-INV-APM-001: reads-as-valid", STOPS)),
-    "apm-inv-apm-005-b0": (('"path": "/4", "fact": "bytes"', CUT), ("content of /4: the size is", CUT)),
-    "apm-packed-cd": (('"fact": ', PACKED), ("content of /", PACKED), ("reader word of PARTITIONS-APM-008: reads-as-valid", PACKED)),
-    "apm-text-32": (('"path": "/3", "fact": "name", "view": "data2"', "libblkid cuts the spaces off, and the kernel says no name"),),
-    "gpt-inv-gpt-001-b0": (('"fact": "type", "view": null', "libblkid takes the MBR here, so its words are not used; the kernel says no type"), ('"fact": "id", "view": null', "the kernel does not say the disk's ID"),
-                           ('"fact": "flags", "view": null', "the kernel says no attributes"),
-                           ('"fact": "name", "view": null', "libblkid's name is not used, and the kernel's own is in partitions:kernel_name"),
-                           ("reader word of PARTITIONS-INV-GPT-001: reads-as-valid", "the record's word is that of a kernel without `gpt` on its command line; with it Linux reads the GPT whatever the MBR holds")),
+    "grd-apm-018": (('"path": "/4", "fact": "bytes"', CUT), ("content of /4: the size is", CUT)),
+    "val-apm-011": (('"path": "/3", "fact": "name", "view": "data2"', "libblkid cuts the spaces off, and the kernel says no name"),),
 })
 MOST_SLOTS = "Linux makes no partition of a slot above 255 and says nothing. The answer stays every entry in use"
 ACCEPTED.update({
-    "gpt-512-entries": (('"path": "/300", "fact": "partition"', MOST_SLOTS), ("content of /300: the build made this file", MOST_SLOTS),
-                        ("reader word of PARTITIONS-GPT-027: reads-as-valid", MOST_SLOTS)),
-    "gpt-name-half-pair": (('"path": "/1", "fact": "name"', "no source says what half a surrogate pair becomes; the characters before it are the same"),),
-    "gpt-name-spaces": (('"path": "/1", "fact": "name", "view": "root"', "libblkid cuts the spaces off; the kernel's own name (partitions:kernel_name) has them"),),
+    "val-gpt-019": (('"path": "/300", "fact": "partition"', MOST_SLOTS), ("content of /300: the build made this file", MOST_SLOTS),
+                    ("reader word of PARTITIONS-VAL-GPT-019: reads-as-valid", MOST_SLOTS)),
+    "val-gpt-025": (('"path": "/1", "fact": "name"', "no source says what half a surrogate pair becomes; the characters before it are the same"),),
+    "val-gpt-027": (('"path": "/1", "fact": "name", "view": "root"', "libblkid cuts the spaces off; the kernel's own name (partitions:kernel_name) has them"),),
 })
 WITHOUT_GPT = ("warn-continue, and the catalog expects refuses", "the record's word is that of a kernel without `gpt` on its command line; the image is observed with it, and the driver then warns and takes the backup")
 
 
-def broken(ident):
-    b = ALL[P + ident]["break"]
-    return b if isinstance(b, list) else [b]
-
-
 def built(ident, n=0):
-    b = ALL[P + ident]["build"]
-    return (b if isinstance(b, list) else [b])[n]
+    """The record's build route n."""
+    return ALL[P + ident]["build"][n]
 
 
 def mbr_designs():
-    design("mbr-logical-chain", ["MBR-001", "MBR-004", "MBR-005"], chained())
-    design("mbr-extended-0f", "MBR-002", chained(0xF))
-    design("mbr-extended-85", "MBR-003", chained(0x85))
-    design("mbr-extended-empty", "MBR-006", chained(logical=[], ebrs=EBRS[:1], places=[(34816, 10240)]))
+    design("val-mbr-logical-chain", ["VAL-MBR-001", "VAL-MBR-003", "VAL-MBR-004"], chained())
+    design("val-mbr-002", "VAL-MBR-002", chained(0xF))
+    design("val-mbr-005", "VAL-MBR-005", chained(logical=[], ebrs=EBRS[:1], places=[(34816, 10240)]))
     t = chained()
-    design("mbr-ebr-without-data", "MBR-007", t.but({5: t.parts[6], 6: t.parts[7]}, [7], places=[LOGICAL[0][:2]]), [edits(built("MBR-007"))])
-    design("mbr-chain-backward", "MBR-009", chained(logical=[LOGICAL[0], (86016, 20480, 0x82), LOGICAL[1]], ebrs=(32768, 83968, 47104)))
-    design("mbr-extended-first", "MBR-010", dos([(2048, 65536, 5), (67584, 16384, 7), (4096, 10240, 0x83), (18432, 12288, 0xB)], ebrs=(2048, 16384)))
+    design("val-mbr-006", "VAL-MBR-006", t.but({5: t.parts[6], 6: t.parts[7]}, [7], places=[LOGICAL[0][:2]]), [edits(built("VAL-MBR-006"))])
+    design("val-mbr-007", "VAL-MBR-007", chained(logical=[LOGICAL[0], (86016, 20480, 0x82), LOGICAL[1]], ebrs=(32768, 83968, 47104)))
+    design("val-mbr-008", "VAL-MBR-008", dos([(2048, 65536, 5), (67584, 16384, 7), (4096, 10240, 0x83), (18432, 12288, 0xB)], ebrs=(2048, 16384)))
     chain = [(20544 + 2048 * k, 257 + k, (0x83, 7)[k % 2]) for k in range(104)]
     long = dos([(2048, 16384, 0x83), (20480, 241664, 5)], size=128 << 20, ebrs=[20480 + 2048 * k for k in range(104)])
     long.parts.update({5 + k: (a, n, f"0x{kind:x}", None, None, "0x0") for k, (a, n, kind) in enumerate(chain)})
-    design("mbr-chain-long", "MBR-011", long, [edits(built("MBR-011"), ebrs=[20480 + 2048 * k for k in range(104)])])
+    design("val-mbr-009", "VAL-MBR-009", long, [edits(built("VAL-MBR-009"), ebrs=[20480 + 2048 * k for k in range(104)])])
     far = dos([PRIMARY[0], (4294901760, 32768, 5), (4294903808, 4096, 0x83)], size=4299161600 * 512, ebrs=(4294901760, 4296015872), places=[(1050624, 8192)])
-    design("mbr-logical-above-2t", "MBR-012", far.but({6: (4296017920, 8192, "0x7", None, None, "0x0")}), [edits(built("MBR-012"), ebrs=(4294901760, 4296015872))])
+    design("val-mbr-010", "VAL-MBR-010", far.but({6: (4296017920, 8192, "0x7", None, None, "0x0")}), [edits(built("VAL-MBR-010"), ebrs=(4294901760, 4296015872))])
     pair = [(32768, 94208, 5), (36864, 10240, 0x83), (65536, 20480, 0x82)]
     small = dos([pair[0], pair[2], pair[1]], ebrs=(32768, 34816, 63488))
     small.parts = {5: (36864, 10240, "0x83", None, None, "0x0"), 6: (65536, 20480, "0x82", None, None, "0x0")}
     small.steps.append(host("sfdisk", "-q", "--reorder", "$IMG"))
-    design("mbr-link-size-small", "MBR-024", small)
-    design("mbr-link-size-large", "MBR-024", dos(pair, ebrs=(32768, 63488)), [edits(built("MBR-024", 1), ebrs=(32768, 63488))])
-    design("mbr-chain-4k", "MBR-025", dos([(256, 2048, 0x83), (2560, 1024, 7), (4096, 11776, 5), (4352, 1280, 0x83), (6144, 1536, 0xB), (8192, 2560, 0x82)], sector=4096, ebrs=(4096, 5888, 7936)))
-    design("mbr-links-0f-85", "MBR-029", chained(), [edits(built("MBR-029"))])
-    design("mbr-primary-boot", "MBR-030", dos([PRIMARY[0], (*PRIMARY[1], "bootable"), (32768, 32768, 0xB)]))
-    design("mbr-slot-gap", "MBR-031", dos([(1, PRIMARY[0]), (3, (32768, 8192, 7))]))
-    design("mbr-slots-unordered", "MBR-032", dos([(40960, 8192, 7), PRIMARY[0]]))
-    design("mbr-chs-other", "MBR-033", dos([*PRIMARY, (32768, 32768, 0xB)]), [edits(built("MBR-033"))])
-    design("mbr-disk-signature", "MBR-034", dos(PRIMARY, ident="a1b2c3d4"))
-    design("mbr-type-unknown", "MBR-035", dos([PRIMARY[0], (20480, 8192, 0xDA)]))
-    t = dos(PRIMARY)
-    design("mbr-start-at-0", "MBR-037", t.but({1: (0, 16384, "0x83", None, None, "0x0")}), [edits(built("MBR-037"))])
-    design("mbr-empty", "MBR-038", dos([], places=[(2048, 16384)]))
+    design("val-mbr-011", "VAL-MBR-011", small)
+    design("val-mbr-012", "VAL-MBR-012", dos([(256, 2048, 0x83), (2560, 1024, 7), (4096, 11776, 5), (4352, 1280, 0x83), (6144, 1536, 0xB), (8192, 2560, 0x82)], sector=4096, ebrs=(4096, 5888, 7936)))
+    design("val-mbr-013", "VAL-MBR-013", chained(), [edits(built("VAL-MBR-013"))])
+    design("val-mbr-014", "VAL-MBR-014", dos([PRIMARY[0], (*PRIMARY[1], "bootable"), (32768, 32768, 0xB)]))
+    design("val-mbr-015", "VAL-MBR-015", dos([(1, PRIMARY[0]), (3, (32768, 8192, 7))]))
+    design("val-mbr-016", "VAL-MBR-016", dos([(40960, 8192, 7), PRIMARY[0]]))
+    design("val-mbr-017", "VAL-MBR-017", dos([*PRIMARY, (32768, 32768, 0xB)]), [edits(built("VAL-MBR-017"))])
+    design("val-mbr-018", "VAL-MBR-018", dos(PRIMARY, ident="a1b2c3d4"))
+    design("val-mbr-019", "VAL-MBR-019", dos([PRIMARY[0], (20480, 8192, 0xDA)]))
+    design("val-mbr-021", "VAL-MBR-021", dos([], places=[(2048, 16384)]))
     t = dos([PRIMARY[0], (4294950912, 8192, 7)], size=2200096997376)
-    design("mbr-end-above-2t", "MBR-039", t.but({2: (4294950912, 32768, "0x7", None, None, "0x0")}), [edits(built("MBR-039"))])
-    design("mbr-primary-4k", "MBR-040", dos([(256, 2048, 0x83), (2560, 1024, 7)], sector=4096))
-    t = dos(PRIMARY)
-    design("mbr-boot-flag-01", "MBR-041", t.but({2: (*t.parts[2][:5], "0x1")}), [edits(built("MBR-041"))])
-    design("mbr-size-above-1t", "MBR-044", dos([PRIMARY[0], (20480, 2147485696, 7), (2147516416, 8192, 0xB)], size=1100585369600))
-    design("mbr-end-of-disk", "MBR-047", dos([PRIMARY[0], (98304, 32768, 7)]))
-    design("mbr-logical-boot", "MBR-048", chained(logical=[LOGICAL[0], (*LOGICAL[1], "bootable"), LOGICAL[2]]))
+    design("val-mbr-022", "VAL-MBR-022", t.but({2: (4294950912, 32768, "0x7", None, None, "0x0")}), [edits(built("VAL-MBR-022"))])
+    design("val-mbr-023", "VAL-MBR-023", dos([(256, 2048, 0x83), (2560, 1024, 7)], sector=4096))
+    design("val-mbr-025", "VAL-MBR-025", dos([PRIMARY[0], (20480, 2147485696, 7), (2147516416, 8192, 0xB)], size=1100585369600))
+    design("val-mbr-026", "VAL-MBR-026", dos([PRIMARY[0], (98304, 32768, 7)]))
+    # chains that other writers than sfdisk leave
+    t = chained()
+    design("val-mbr-040", "VAL-MBR-040", t.but({6: t.parts[7]}, [7], places=[LOGICAL[1][:2]]), [edits(built("VAL-MBR-040"))])
+    design("val-mbr-041", "VAL-MBR-041", t.but({6: (45056, 1024, "0x83", None, None, "0x0"), 7: t.parts[6], 8: t.parts[7]}), [edits(built("VAL-MBR-041"))])
+    design("val-mbr-042", "VAL-MBR-042", t, [edits(built("VAL-MBR-042"))])
+    design("val-mbr-043", "VAL-MBR-043", chained(logical=[], ebrs=EBRS[:1], places=[(32776, 128)]).but(meta=[(0, 1), (32768, 32776), (32904, 32912)]), [edits(built("VAL-MBR-043"))])
+    design("val-mbr-027", "VAL-MBR-027", chained(logical=[LOGICAL[0], (*LOGICAL[1], "bootable"), LOGICAL[2]]))
 
 
 def mbr_breaks():
-    base, m = chained(), {}
+    base = chained()
     p = lambda a, n, kind: (a, n, f"0x{kind:x}", None, None, "0x0")  # noqa: E731
-    m["001", 0], m["001", 1] = base, base.but(without=[6, 7], places=[r[:2] for r in LOGICAL[1:]])
-    m["002", 0] = base.but(places=[(129088, 1024)])
-    m["003", 0] = base.but({7: p(65536, 70000, 0x82)})
-    m["004", 0] = base.but({5: p(32768, 10240, 0x83)})
-    m["005", 0] = base.but(without=[6, 7], places=[r[:2] for r in LOGICAL[1:]])
-    m["007", 0] = base
-    m["008", 0] = base.but({8: p(127040, 1024, 0x83)}, meta=[*base.meta, (126976, 126977)])
-    m["009", 0] = base.but(without=[5, 6, 7], places=[r[:2] for r in LOGICAL])
-    m["010", 0] = base
-    m["011", 0] = base.but({6: p(45056, 1024, 0x83), 7: p(*LOGICAL[1]), 8: p(*LOGICAL[2])})
-    m["013", 0] = base.but({6: p(*LOGICAL[2])}, [7], places=[LOGICAL[1][:2]])
-    m["014", 0] = base.but(without=list(base.parts), places=[r[:2] for r in [*PRIMARY, *LOGICAL]])
-    m["015", 0], m["015", 1] = base.but({4: p(126976, 8192, 0x83)}), base.but({4: p(139264, 4096, 0x83)})
-    m["016", 0] = base.but({2: p(16384, 8192, 7)}, places=[(20480, 8192)])
-    for (rule, n), t in m.items():
-        b = broken(f"INV-MBR-{rule}")
-        # both answers of rules.md section 7 for a link that leaves the extended partition: without the partition it leads to, and with it
-        more = {"also_right": base.but({8: p(129088, 1024, 0x83)}).listing()} if rule == "002" else {}
-        design(f"mbr-inv-mbr-{rule}-b{n}", f"INV-MBR-{rule}", t, [edits(b[n], drop=("whole sector",) if rule in ("002", "008") else ())], **more)
+    # both answers of rules.md section 7 for a link that leaves the extended partition: without the partition it leads to, and with it
+    m = {"GRD-MBR-028": (base.but(without=[6, 7], places=[r[:2] for r in LOGICAL[1:]]), (), {}),
+         "GRD-MBR-029": (base.but(places=[(129088, 1024)]), ("whole sector",), {"also_right": base.but({8: p(129088, 1024, 0x83)}).listing()}),
+         "GRD-MBR-031": (base, (), {}),
+         "CHK-MBR-032": (base.but(without=list(base.parts), places=[r[:2] for r in [*PRIMARY, *LOGICAL]]), (), {}),
+         "GRD-MBR-033": (base.but({4: p(126976, 8192, 0x83)}), (), {}),
+         }
+    for ident, (t, drop, more) in m.items():
+        design(ident.lower(), ident, t, [edits(built(ident), drop=drop)], **more)
+    larger = dos([*PRIMARY, (32768, 94208, 5), *LOGICAL, (4, (139264, 4096, 0x83))], ebrs=EBRS, size=96 << 20)
+    design("dmg-mbr-034", "DMG-MBR-034", larger, [host("truncate", "--size", str(M64), "$IMG", cut=True)])
 
 
 def gpt_designs():
     bare = gpt([ROOT[:3] + (1, "root"), DATA[:3] + (2, "data")], **STANDARD)
     third = lambda **k: gpt([ROOT, DATA[:5]], **STANDARD, **k)  # noqa: E731
-    design("gpt-4k", "GPT-001", gpt([(256, 2048, LINUX, 1, "root"), (5120, 1024, BASIC, 2, "data")], sector=4096))
-    design("gpt-ee-in-slot-4", "GPT-002", bare, [edits(built("GPT-002"))])
-    design("gpt-ee-size-all", "GPT-003", bare, [edits(built("GPT-003"))])
-    design("gpt-header-512", "GPT-005", bare, [edits(built("GPT-005", 0), drop=("reserved bytes after offset 91",))])
-    design("gpt-header-96", "GPT-005", bare, [edits(built("GPT-005", 1), drop=("reserved bytes after offset 91",))])
-    design("gpt-disk-guid", "GPT-006", gpt([ROOT[:3] + (1, "root"), DATA[:3] + (2, "data")], ident="00112233-4455-6677-8899-AABBCCDDEEFF", **STANDARD))
+    design("val-gpt-001", "VAL-GPT-001", gpt([(256, 2048, LINUX, 1, "root"), (5120, 1024, BASIC, 2, "data")], sector=4096))
+    design("val-gpt-002", "VAL-GPT-002", bare, [edits(built("VAL-GPT-002"))])
+    design("val-gpt-003", "VAL-GPT-003", bare, [edits(built("VAL-GPT-003"))])
+    design("val-gpt-004", "VAL-GPT-004", bare, [edits(built("VAL-GPT-004", 0), drop=("reserved bytes after offset 91",))])
+    design("val-gpt-005", "VAL-GPT-005", gpt([ROOT[:3] + (1, "root"), DATA[:3] + (2, "data")], ident="00112233-4455-6677-8899-AABBCCDDEEFF", **STANDARD))
     moved = sgdisk(sg_args(first=4096, bits=False), {1: entry(4096, 16384, LINUX, 1, "root"), 2: entry(61440, 8192, BASIC, 2, "data")}, meta=[(0, 34), (2048, 2080), (131039, 131072)],
                    more=[host("sgdisk", "-j", "2048", "$IMG"), host("sgdisk", "-d", "2", "-n", "2:61440:+4M", "-t", "2:0700", "-c", "2:data", "-u", f"2:{OWN}2", "$IMG")])
     moved.places = [(40960, 8192)]
-    design("gpt-array-moved", "GPT-007", moved)
-    design("gpt-array-9-entries", "GPT-008", gpt([ROOT, DATA], header="table-length: 9\n", meta=[(0, 34), (131068, 131072)]))
+    design("val-gpt-006", "VAL-GPT-006", moved)
+    design("val-gpt-007", "VAL-GPT-007", gpt([ROOT, DATA], header="table-length: 9\n", meta=[(0, 34), (131068, 131072)]))
     grown = base_gpt()
     grown.size = 2 * M64
     grown.meta = [(0, 34), (131039, 131072)]
-    design("gpt-disk-grown", "GPT-009", grown, [host("truncate", "--size", str(2 * M64), "$IMG")], sizes=M64)
+    design("val-gpt-008", "VAL-GPT-008", grown, [host("truncate", "--size", str(2 * M64), "$IMG")], sizes=M64)
     both = gpt([ROOT, DATA, (49152, 4096, LINUX, 3, "new")], **STANDARD).but(without=[3], places=[(49152, 4096)])
-    design("gpt-copies-differ", "GPT-011", both, [edits(built("GPT-011"))])
-    design("gpt-plain", "GPT-012", base_gpt())
-    design("gpt-ee-boot-flag", "GPT-016", base_gpt(), [host("sfdisk", "-q", "--activate", "$IMG", "1")])
-    design("gpt-above-2t", "GPT-019", gpt([ROOT[:3] + (1, "root"), (4295008256, 8192, BASIC, 2, "data")], size=3 << 40, places=[(40960, 8192)]))
-    design("gpt-one-sector", "GPT-020", gpt([ROOT, (40960, 1, BASIC, 2, "data")], **STANDARD))
-    design("gpt-slot-gaps", "GPT-022", gpt([(2048, 16384, LINUX, 1, "two"), (40960, 8192, BASIC, 2, "five"), (61440, 4096, LINUX, 3, "last")], slots=(2, 5, 128), **STANDARD))
+    design("dmg-gpt-009", "DMG-GPT-009", both, [edits(built("DMG-GPT-009"))])
+    design("val-gpt-010", "VAL-GPT-010", base_gpt())
+    design("val-gpt-011", "VAL-GPT-011", base_gpt(), [host("sfdisk", "-q", "--activate", "$IMG", "1")])
+    design("val-gpt-012", "VAL-GPT-012", gpt([ROOT[:3] + (1, "root"), (4295008256, 8192, BASIC, 2, "data")], size=3 << 40, places=[(40960, 8192)]))
+    design("val-gpt-013", "VAL-GPT-013", gpt([ROOT, (40960, 1, BASIC, 2, "data")], **STANDARD))
+    design("val-gpt-014", "VAL-GPT-014", gpt([(2048, 16384, LINUX, 1, "two"), (40960, 8192, BASIC, 2, "five"), (61440, 4096, LINUX, 3, "last")], slots=(2, 5, 128), **STANDARD))
     residue = gpt([ROOT, DATA[:5], (61440, 4096, LINUX, 3, "third")], **STANDARD)
-    design("gpt-entry-residue", "GPT-023", residue.but(without=[2], places=[(40960, 8192)]), [edits(built("GPT-023"))])
-    design("gpt-slots-unordered", "GPT-024", gpt([(40960, 8192, LINUX, 1, "late"), (2048, 16384, BASIC, 2, "early")], **STANDARD))
-    design("gpt-type-unknown", "GPT-025", gpt([ROOT, (40960, 8192, "8A7B6C5D-4E3F-4211-9A0B-1C2D3E4F5A6B", 2, "vendor")], **STANDARD))
-    design("gpt-empty", "GPT-026", sgdisk(["-o", "-U", DISK], {}).but(places=[(2048, 16384)]))
-    design("gpt-512-entries", "GPT-027", gpt([(2048, 16384, LINUX, 1, "low"), (40960, 8192, BASIC, 2, "high")], header="table-length: 512\n", slots=(1, 300), meta=[(0, 130), (130943, 131072)]))
-    design("gpt-stale-behind-count", "GPT-028", third(places=[(61440, 4096)]), [edits(built("GPT-028"))])
-    design("gpt-entry-256", "GPT-029", base_gpt(), [edits(built("GPT-029", 0))])
-    design("gpt-entry-1024", "GPT-029", base_gpt(), [edits(built("GPT-029", 1))])
+    design("val-gpt-015", "VAL-GPT-015", residue.but(without=[2], places=[(40960, 8192)]), [edits(built("VAL-GPT-015"))])
+    design("val-gpt-016", "VAL-GPT-016", gpt([(40960, 8192, LINUX, 1, "late"), (2048, 16384, BASIC, 2, "early")], **STANDARD))
+    design("val-gpt-017", "VAL-GPT-017", gpt([ROOT, (40960, 8192, "8A7B6C5D-4E3F-4211-9A0B-1C2D3E4F5A6B", 2, "vendor")], **STANDARD))
+    design("val-gpt-018", "VAL-GPT-018", sgdisk(["-o", "-U", DISK], {}).but(places=[(2048, 16384)]))
+    design("val-gpt-019", "VAL-GPT-019", gpt([(2048, 16384, LINUX, 1, "low"), (40960, 8192, BASIC, 2, "high")], header="table-length: 512\n", slots=(1, 300), meta=[(0, 130), (130943, 131072)]))
+    design("val-gpt-020", "VAL-GPT-020", third(places=[(61440, 4096)]), [edits(built("VAL-GPT-020"))])
+    design("val-gpt-entry-256", "VAL-GPT-021", base_gpt(), [edits(built("VAL-GPT-021", 0))])
+    design("val-gpt-entry-1024", "VAL-GPT-021", base_gpt(), [edits(built("VAL-GPT-021", 1))])
     full = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-    design("gpt-name-36", "GPT-030", gpt([(*ROOT[:4], full), DATA], **STANDARD))
+    design("val-gpt-022", "VAL-GPT-022", gpt([(*ROOT[:4], full), DATA], **STANDARD))
     renamed = base_gpt().but({1: entry(*ROOT[:4], "ab")})
     renamed.steps += [parted("name", "1", "longoldname"), parted("name", "1", "ab")]
-    design("gpt-name-residue", "GPT-031", renamed)
+    design("val-gpt-023", "VAL-GPT-023", renamed)
     beyond = "Donn\u00e9es-\u6f22\u5b57-\U0001F600"
-    design("gpt-name-unicode", "GPT-032", sgdisk(sg_args(beyond), {1: entry(*ROOT[:4], beyond), 2: entry(*DATA)}))
+    design("val-gpt-024", "VAL-GPT-024", sgdisk(sg_args(beyond), {1: entry(*ROOT[:4], beyond), 2: entry(*DATA)}))
     lone = gpt([(*ROOT[:4], full[:35]), DATA], **STANDARD)
     lone.parts[1] = (*lone.parts[1][:3], None, *lone.parts[1][4:])   # what a reader makes of the half pair is not compared (README, known gaps)
-    design("gpt-name-half-pair", "GPT-033", lone, [edits(built("GPT-033"))])
-    design("gpt-attributes-high", "GPT-034", gpt([ROOT, (*DATA[:5], 1 << 60 | 1 << 62 | 1 << 63 | 1)], **STANDARD))
-    bits = sgdisk(sg_args(extra=["-A", "1:set:1", "-A", "1:set:5"]), {1: entry(*ROOT, 0x22), 2: entry(*DATA)})
-    design("gpt-attributes-low", "GPT-035", bits)
-    design("gpt-name-spaces", "GPT-042", gpt([(*ROOT[:4], "root  "), DATA], **STANDARD))
+    design("val-gpt-025", "VAL-GPT-025", lone, [edits(built("VAL-GPT-025"))])
+    design("val-gpt-026", "VAL-GPT-026", gpt([ROOT, (*DATA[:5], 1 << 60 | 1 << 62 | 1 << 63 | 1)], **STANDARD))
+    design("val-gpt-027", "VAL-GPT-027", gpt([(*ROOT[:4], "root  "), DATA], **STANDARD))
     hybrid = lambda how: sgdisk(sg_args(), {1: entry(*ROOT), 2: entry(*DATA)}, more=[host("sgdisk", "-h", how, "$IMG")])  # noqa: E731
-    design("mixed-hybrid", "MIXED-001", hybrid("1"))
-    design("mixed-hybrid-ee-last", "MIXED-001", hybrid("1:EE"))
-    design("mixed-hybrid-two-ee", "MIXED-003", hybrid("1"), [edits(built("MIXED-003"))])
+    design("val-mixed-hybrid", "VAL-GPT-028", hybrid("1"))
+    design("val-mixed-hybrid-ee-last", "VAL-GPT-028", hybrid("1:EE"))
+    design("val-gpt-030", "VAL-GPT-030", hybrid("1"), [edits(built("VAL-GPT-030"))])
     three = sgdisk(sg_args(bits=False, extra=["-n", "3:57344:+2M", "-t", "3:8200", "-c", "3:swap", "-u", f"3:{OWN}3", "-A", "2:set:0", "-A", "2:set:60"]), {},
                    more=[host("sgdisk", "-h", "2:1", "$IMG"), feed("size=8192\n", "sfdisk", "-q", "-N", "1", "$IMG")])
     three = three.but({2: (40960, 8192, "0x7", None, None, "0x0"), 3: (2048, 16384, "0x83", None, None, "0x0")}, kind="mbr", ident="00000000", places=[(2048, 8192), (57344, 4096)])
-    design("mixed-hybrid-as-mbr", "MIXED-002", three)
+    design("val-gpt-029", "VAL-GPT-029", three)
 
 
 def gpt_breaks():
     base = base_gpt()
     far = sgdisk(sg_args(bits=False, extra=["-k", "100000"]), {1: entry(*ROOT), 2: entry(*DATA[:5])}, meta=[(0, 34), (100000, 100032), (131071, 131072)])
     far.places = [(131039, 32)]
-    bad = base.but({2: (40960, None, *base.parts[2][2:])}, places=[(40960, 8192)])
-    m = {("001", 0): (base, "gpt"), ("002", 0): (base, "gpt"), ("003", 0): (base, "gpt"), ("003", 1): (far, "gpt"), ("004", 0): (base, "gpt"), ("005", 0): (base, "gpt"),
-         ("006", 0): (base, "gpt"), ("007", 0): (base, "gpt"), ("009", 0): (base, None), ("019", 0): (base.but(without=[1, 2], places=[ROOT[:2], DATA[:2]]), None),
-         ("021", 0): (base.but(without=[1, 2], places=[ROOT[:2], DATA[:2]]), None), ("022", 0): (bad, None),
-         ("023", 0): (base.but({2: (40960, 122880, *base.parts[2][2:])}), None), ("025", 0): (base.but({2: (18431, 30721, *base.parts[2][2:])}), None),
-         ("027", 0): (base.but(without=[1, 2], places=[ROOT[:2], DATA[:2]]), None)}
-    for (rule, n), (t, words) in m.items():
-        b = broken(f"INV-GPT-{rule}")[n]
-        design(f"gpt-inv-gpt-{rule}-b{n}", f"INV-GPT-{rule}", t, [edits(b, only="--header-crc" if rule == "027" else None, zeros=rule != "001")], words=words)
+    none = base.but(without=[1, 2], places=[ROOT[:2], DATA[:2]])
+    # case: (the table, the kernel's words)
+    m = {"GRD-GPT-032": (base, "gpt"), "DMG-GPT-033": (base, "gpt"), "DMG-GPT-034": (far, "gpt"), "CHK-GPT-035": (base, "gpt"),
+         "CHK-GPT-036": (base, "gpt"), "DMG-GPT-039": (none, None),}
+    for ident, (t, words) in m.items():
+        design(ident.lower(), ident, t, [edits(built(ident))], words=words)
+    old = base.but({1: (20480, 12288, "0x83", None, None, "0x0")}, [2], kind="mbr", ident="1a2b3c4d", places=[ROOT[:2], DATA[:2]])   # an MBR over a GPT that is left
+    design("val-gpt-031", "VAL-GPT-031", old, [edits(built("VAL-GPT-031"), zeros=False)])
     cut = base.but()
     end = 131039 * 512
-    design("gpt-inv-gpt-018-b0", "INV-GPT-018", cut, [host("truncate", "--size", str(end), "$IMG", cut=True)])
+    design("dmg-gpt-038", "DMG-GPT-038", cut, [host("truncate", "--size", str(end), "$IMG", cut=True)])
+    larger = gpt([ROOT, (40960, 122880, *DATA[2:])], size=96 << 20, meta=[(0, 34), (131072, 196608)])   # the second: what the cut takes away
+    design("dmg-gpt-042", "DMG-GPT-042", larger, [host("truncate", "--size", str(M64), "$IMG", cut=True)], refuses=True)
 
 
 def apm_designs():
-    design("apm-plain", "APM-001", base_apm())
+    design("val-apm-001", "VAL-APM-001", base_apm())
     free = [OWN_MAP, (64, 1984, "Extra", "Apple_Free", 0x33), (2048, 16384, "data1", "Apple_HFS", 0x4000037F), (18432, 2048, "Extra", "Apple_Free", 0x33), (20480, 8192, "data2", "Apple_UNIX_SVR2", 0x33),
             (28672, 102400, "Extra", "Apple_Free", 0x31)]
     steps = [pdisk([free[2][:4], free[4][:4]])]
-    design("apm-free-between", "APM-002", apple(free, steps))
+    design("val-apm-free-between", "VAL-APM-002", apple(free, steps))
     other = [(*e[:3], {1: "Apple_Void", 3: "Apple_Scratch", 5: "Apple_Extra"}.get(i, e[3]), e[4]) for i, e in enumerate(free)]
-    design("apm-free-types", "APM-002", apple(other, steps), [edits(built("APM-002", 1))])
+    design("val-apm-free-types", "VAL-APM-002", apple(other, steps), [edits(built("VAL-APM-002", 1))])
     gap = apple([OWN_MAP, HFS, (16448, 2048, "gap", "Apple_HFS", 0x33), (18496, 8192, "data2", "Apple_UNIX_SVR2", 0x33), (26688, 104384, "Extra", "Apple_Free", 0x31)],
                 [pdisk([HFS[:4], (16448, 2048, "gap", "Apple_HFS"), (18496, 8192, "data2", "Apple_UNIX_SVR2")])])
-    design("apm-slots-unused", "APM-002", gap.but(without=[3, 5], places=[(16448, 2048)]), [edits(built("APM-002", 2), drop=("pmLgDataStart", "partition map entry 5: pmParType"))])
-    design("apm-map-entry-second", "APM-003", apple([HFS, OWN_MAP, UNIX, REST], [pdisk([HFS[:4], UNIX[:4]], more=apm_reorder("APM-003"))]))
-    design("apm-unordered", "APM-004", apple([OWN_MAP, UNIX, HFS, REST], [pdisk([HFS[:4], UNIX[:4]], more=apm_reorder("APM-004"))]))
-    design("apm-stale-behind-count", "APM-005", base_apm(places=[(32768, 4096)]), [edits(built("APM-005"))])
+    design("val-apm-slots-unused", "VAL-APM-002", gap.but(without=[3, 5], places=[(16448, 2048)]), [edits(built("VAL-APM-002", 2), drop=("pmLgDataStart", "partition map entry 5: pmParType"))])
+    design("val-apm-003", "VAL-APM-003", apple([HFS, OWN_MAP, UNIX, REST], [pdisk([HFS[:4], UNIX[:4]], more=apm_reorder("VAL-APM-003"))]))
+    design("val-apm-004", "VAL-APM-004", apple([OWN_MAP, UNIX, HFS, REST], [pdisk([HFS[:4], UNIX[:4]], more=apm_reorder("VAL-APM-004"))]))
+    design("val-apm-005", "VAL-APM-005", base_apm(places=[(32768, 4096)]), [edits(built("VAL-APM-005"))])
     many = [(1, 511, "Apple", "Apple_partition_map", 0x33), *((512 + 128 * (k - 1), 128, f"p{k}", "Apple_HFS", 0x4000037F) for k in range(1, 298)), (38528, 256, "p298", "Apple_MFS", 0x33),
             (38784, 92288, "Extra", "Apple_Free", 0x33)]       # the resized map is followed by a new free entry
-    design("apm-300-entries", "APM-006", apple(many, [pdisk([e[:4] for e in many[1:-1]], resize="s\n511\n")], meta=512))
+    design("val-apm-006", "VAL-APM-006", apple(many, [pdisk([e[:4] for e in many[1:-1]], resize="s\n511\n")], meta=512))
     four = lambda *v: host("parted", "-s", "$IMG", *v, env={"PARTED_SECTOR_SIZE": "4096"})  # noqa: E731
     big = apple([(1, 63, "Apple", "Apple_partition_map", 0), (2048, 2048, "data1", "Apple_HFS", 0x7F), (4096, 1024, "data2", "Apple_UNIX_SVR2", 0x33), (64, 1984, "Extra", "Apple_Free", 0),
                  (5120, 11264, "Extra", "Apple_Free", 0)],
                 [four("mklabel", "mac"), four("mkpart", "data1", "hfs+", "2048s", "4095s", "mkpart", "data2", "ext2", "4096s", "5119s")], unit=4096)
-    design("apm-block-4096", "APM-007", big)
-    design("apm-block-2048", "APM-007", apple([(1, 63, *OWN_MAP[2:]), (64, 448, *REST[2:4], 0x33), (512, 4096, *HFS[2:]), (4608, 2048, *UNIX[2:]), (6656, 26112, *REST[2:])],
+    design("val-apm-block-4096", "VAL-APM-007", big)
+    design("val-apm-block-2048", "VAL-APM-007", apple([(1, 63, *OWN_MAP[2:]), (64, 448, *REST[2:4], 0x33), (512, 4096, *HFS[2:]), (4608, 2048, *UNIX[2:]), (6656, 26112, *REST[2:])],
                                               [pdisk([(512, 4096, "data1", "Apple_HFS"), (4608, 2048, "data2", "Apple_UNIX_SVR2")], sizes="2048\n2048\n")], unit=2048))
-    cd = [OWN_MAP, HFS, UNIX, (24640, 1024, "driver", "Apple_Driver43_CD", 0x33), (25664, 105408, *REST[2:])]
-    design("apm-packed-cd", "APM-008", apple(cd, [pdisk([e[:4] for e in cd[1:4]], sizes="2048\n512\n")]), [edits(built("APM-008", 0))])
-    design("apm-block-count-small", "APM-009", base_apm(), [edits(built("APM-009", 0))])
-    design("apm-block-count-0", "APM-009", base_apm(), [edits(built("APM-009", 1))])
+    design("val-apm-009", "VAL-APM-009", base_apm(), [edits(built("VAL-APM-009", 0))])
     far = apple([(1, 63, "Apple", "Apple_partition_map", 0), (64, 16384, "data1", "Apple_HFS", 0x7F), (2147483712, 8388672, "data2", "Apple_UNIX_SVR2", 0x33), (16448, 2147467264, "Extra", "Apple_Free", 0),
                  (2155872384, 150994816, "Extra", "Apple_Free", 0)],
                 [parted("mklabel", "mac"), parted("mkpart", "data1", "hfs+", "64s", "16447s", "mkpart", "data2", "ext2", "2147483712s", "2155872383s")], size=1100 << 30)
-    design("apm-above-1t", "APM-010", far)
+    design("val-apm-010", "VAL-APM-010", far)
     text = [OWN_MAP, (64, 16384, "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345", "Custom_Type_ABCDEFGHIJKLMNOPQRST", 0x33), (16448, 8192, "data2  ", "Apple_UNIX_SVR2", 0x33), REST]
-    design("apm-text-32", "APM-011", apple(text, [pdisk([text[1][:4], (*text[2][:2], '"data2  "', text[2][3])])]))   # pdisk keeps the spaces of a name in quotes only
-    design("apm-data-area", "APM-013", base_apm(), [edits(built("APM-013"))])
+    design("val-apm-011", "VAL-APM-011", apple(text, [pdisk([text[1][:4], (*text[2][:2], '"data2  "', text[2][3])])]))   # pdisk keeps the spaces of a name in quotes only
+    design("val-apm-012", "VAL-APM-012", base_apm(), [edits(built("VAL-APM-012"))])
     cleared = apple([(1, 63, "Apple", "Apple_partition_map", 0), (2048, 16384, "data1", "Apple_HFS", 0x7F), (18432, 8192, "data2", "Apple_UNIX_SVR2", 0x33), (64, 1984, "Extra", "Apple_Free", 0),
                      (26624, 104448, "Extra", "Apple_Free", 0)],
                     [parted("mklabel", "mac"), parted("mkpart", "data1", "hfs+", "2048s", "18431s", "mkpart", "data2", "ext2", "18432s", "26623s")])
-    design("apm-status-0", "APM-014", cleared)
-    design("apm-status-0-data", "APM-014", cleared.but({3: (*cleared.parts[3][:5], "0x0")}), [edits(built("APM-014", 1))])
-    design("apm-status-bits", "APM-015", base_apm())
+    design("val-apm-status-0", "VAL-APM-013", cleared)
+    design("val-apm-status-0-data", "VAL-APM-013", cleared.but({3: (*cleared.parts[3][:5], "0x0")}), [edits(built("VAL-APM-013", 1))])
 
 
 def apm_reorder(ident):
@@ -552,10 +522,9 @@ def apm_reorder(ident):
 
 def apm_breaks():
     base = base_apm()
-    apm = {"001": base.but({2: (64, None, *base.parts[2][2:])}, places=[(64, 16384)]), "002": base, "003": base, "004": base, "005": base.but({4: (24640, 200000, *base.parts[4][2:])}),
-           "011": base.but({3: (8192, 8192, *base.parts[3][2:])}, places=[(16448, 8192)])}
-    for rule, t in apm.items():
-        design(f"apm-inv-apm-{rule}-b0", f"INV-APM-{rule}", t, [edits(broken(f"INV-APM-{rule}")[0])])
+    apm = {"DMG-APM-015": base, "GRD-APM-016": base, "GRD-APM-017": base, "GRD-APM-018": base.but({4: (24640, 200000, *base.parts[4][2:])})}
+    for ident, t in apm.items():
+        design(ident.lower(), ident, t, [edits(built(ident))])
 
 
 def registry():
@@ -573,6 +542,9 @@ def registry():
 def main():
     if sys.argv[1:] == ["registry"]:
         return registry()
+    if set(sys.argv[1:]) - {"--check"}:
+        print(__doc__)
+        return 2
     for f in (mbr_designs, mbr_breaks, gpt_designs, gpt_breaks, apm_designs, apm_breaks):
         f()
     folder, check, changed = CATALOG / "designs", "--check" in sys.argv[1:], []
@@ -583,10 +555,14 @@ def main():
             changed.append(slug)
             if not check:
                 file.write_bytes(text.encode("utf-8"))
-    extra = sorted(p.stem for p in folder.glob("*.json") if p.stem not in DESIGNS)
-    live = {i for i, r in ALL.items() if r.get("status") != "retired" and not r.get("superseded_by")}
-    lacking = sorted(live - {c for d in DESIGNS.values() for c in d["shows"]})
-    print(f"make-designs: {len(DESIGNS)} designs, {len(changed)} {'would change' if check else 'written'}" + (f"; not in the table: {', '.join(extra)}" if extra else "")
+    # a design with `closed` is a disk that another system wrote, imported as it is: it is written by hand, not from the table
+    others = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in folder.glob("*.json") if p.stem not in DESIGNS}
+    closed = {slug: d for slug, d in others.items() if "closed" in d}
+    extra = sorted(set(others) - set(closed))
+    added = {c for p in (REPO / "images" / "partitions").glob("*.build.json") for c in json.loads(p.read_text(encoding="utf-8")).get("cases_added", [])}   # that a disk holds besides
+    lacking = sorted(set(ALL) - added - {c for d in [*DESIGNS.values(), *closed.values()] for c in d["shows"]})
+    print(f"make-designs: {len(DESIGNS)} designs, {len(changed)} {'would change' if check else 'written'}" + (f" ({', '.join(changed)})" if check and changed else "")
+          + (f"; written by hand: {', '.join(sorted(closed))}" if closed else "") + (f"; not in the table: {', '.join(extra)}" if extra else "")
           + (f"; no design for {', '.join(lacking)}" if lacking else ""))
     return 1 if check and changed or extra or lacking else 0
 

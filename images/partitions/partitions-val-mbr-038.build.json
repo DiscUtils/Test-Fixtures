@@ -1,0 +1,35 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "partitions-val-mbr-038",
+  "catalog": "partitions",
+  "dependencies": [
+    {
+      "name": "xorriso",
+      "version": "1.5.8.pl02",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-31T01:34:35.970Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "imported the image that a closed writer made: xorriso, 1.5.8.pl02, job catalog/partitions/jobs/partitions-val-mbr-038.job; it is not built again",
+      "cases_introduced": [
+        "PARTITIONS-VAL-MBR-038"
+      ]
+    }
+  ],
+  "kind": "closed",
+  "closed": {
+    "writer": "xorriso",
+    "build": "1.5.8.pl02",
+    "job": "catalog/partitions/jobs/partitions-val-mbr-038.job",
+    "job_text": "#!/bin/bash\n# PARTITIONS-VAL-MBR-038: an isohybrid image as xorriso 1.5.8.pl02 writes it, entry 1 of type 0x00 (libisofs' choice beside a GPT): MBR entry 1 starts at LBA 0 and covers\n# the whole image, entry 2 (type 0xEF) is the El Torito EFI image inside it, and a GPT stands at LBA 1 without a protective 0xEE entry.\n# Which option gives this: libisofs:libisofs/system_area.c:2170-2192 (-part_like_isohybrid writes the isohybrid MBR, type 0x00 beside a\n# GPT, else 0x17 or -iso_mbr_part_type) and make_isohybrid_mbr.c:572-608 gpt_images_as_mbr_partitions (the 0xEF entry over the EFI image).\n# Usage (WSL): bash <this file> OUT_DIR   (a fresh folder) writes OUT_DIR/disk.img (raw) and prints what it ran.\nset -eu\nX=/opt/corpus/tools/libisoburn-1.5.8.pl02/bin/xorriso\nout=${1:?OUT_DIR}\n[ ! -e \"$out/tree\" ] || { echo \"OUT_DIR/tree exists: give a fresh folder\"; exit 2; }\nmkdir -p \"$out/tree/docs\"\nprintf 'hello from the iso volume\\n' > \"$out/tree/hello.txt\"\nprintf 'second file\\n' > \"$out/tree/docs/readme.txt\"\npython3 -c 'import hashlib,sys; sys.stdout.buffer.write(b\"\".join(hashlib.sha256(b\"efi%d\" % i).digest() for i in range(1474560 // 32)))' > \"$out/tree/efi.img\"\nexport SOURCE_DATE_EPOCH=1798675200\nset -x\n\"$X\" -as mkisofs -o \"$out/disk.img\" -R -V TEST -e efi.img -no-emul-boot -isohybrid-gpt-basdat -part_like_isohybrid \"$out/tree\"\nset +x\n\"$X\" -version | head -1\nsha256sum \"$out/disk.img\"; stat -c '%s bytes' \"$out/disk.img\"\n",
+    "job_sha256": "10df3e089f15261414f51e1edfa08dcb4a44fe8637be8fc912f6edef2d8bab16",
+    "log_sha256": "dff5bfa5fe90dac5bcf70cf4bf369003b44c61bd02256bcf41fcae7f8dc67560",
+    "image_sha256": "826b826379bad70e3f8bb5bc26baacd9b48701e09e8342c2075ca12d0224e170",
+    "image_bytes": 1888256
+  },
+  "design": "6f1df26af016398b3c22cac1579c289527bacb6ea3d84192a161ef3381657687"
+}
