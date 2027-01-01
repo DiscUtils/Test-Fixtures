@@ -1,0 +1,179 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-compressed",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-compressed-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "f9384d33513cddf4740ee699f2dbd93ac959b96d438ee952e7f409b4255d22af",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-compressed-img0.vhdx.zst",
+        "bytes": 250392,
+        "sha256": "0578f214363c8dfa14ff9788cc577c90dde47811fa100737896c9831bccf1285"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-compressed.view.jsonl",
+      "bytes": 182245,
+      "sha256": "f87d9a418386d489ff14789c45184b2297c3d8a81f653b15477efbcf7f47c9c4",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-compressed.view.jsonl.zst",
+        "bytes": 8072,
+        "sha256": "9cedb6824f93bb1aa3fcc1c7a6b82e82115ec4ed409f9051ab358fa5b661936b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-compressed.dump.txt",
+      "bytes": 10136,
+      "sha256": "58116cf60d176cc6e8ed807cfe35c0716ffe6c4268e8c711a09334759165ceb0",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-compressed.dump.txt.zst",
+        "bytes": 1736,
+        "sha256": "0b97fa0f71663ac1941cb289c39ac16046ff437ffa3d69ea1a29400655f9e4e7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-compressed.tally.json",
+      "bytes": 253014,
+      "sha256": "5f339ded522ccb9373820abad5dbad1a9160c694ae21674a1ea7a7d1e8325237",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-compressed.tally.json.zst",
+        "bytes": 6085,
+        "sha256": "817f6784a9043f562095263b31a5998ae7d08ec4afcb1a66ea9005b0cfa61f10"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "NTFS-VAL-COMPRESS-010",
+        "path": "/cases/NTFS-LZNT-010/d.bin",
+        "field": "ntfs:attributes",
+        "value": [
+          "archive",
+          "sparse_file"
+        ]
+      }
+    ],
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-COMPRESS-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LZNT-002"
+        ],
+        "holds": "ntfs:lznt.compressed_units>0 & ntfs:lznt.raw_units>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that decompresses every unit of a compressed file runs LZNT1 over the random unit (all 16 clusters allocated) and returns other bytes or an error",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-COMPRESS-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LZNT-004"
+        ],
+        "holds": "ntfs:lznt.raw_chunk",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that decodes a chunk whose header has bit 15 clear as tokens returns other bytes for the random 4096-byte chunks",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-COMPRESS-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LZNT-007"
+        ],
+        "holds": "ntfs:data.resident & ntfs:data.compressed | ntfs:data.resident & ntfs:data.sparse_flag",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that decompresses the resident value because of the flag 0x0001 returns other bytes than the 200 stored ones, or an error",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-COMPRESS-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LZNT-008"
+        ],
+        "holds": "ntfs:index.root_compressed",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the flag on the folder root to mean a compressed index fails to list the 100 names",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-COMPRESS-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LZNT-009"
+        ],
+        "holds": "ntfs:data.compressed & ntfs:data.sparse_flag",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that compares the whole flags word with 1, or takes the sparse branch first, returns the compressed bytes as content",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-COMPRESS-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LZNT-010"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:data.streams_differ",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/cases/NTFS-LZNT-010/d.bin",
+              "field": "ntfs:attributes",
+              "value": [
+                "archive"
+              ]
+            }
+          ]
+        ],
+        "basis": "written",
+        "mistake": "a reader that takes compression or sparseness from the file attribute decompresses the plain stream s of subject, returns b.bin:s still compressed, or reads holes wrong in c.bin and d.bin",
+        "proven": true
+      }
+    ]
+  }
+}

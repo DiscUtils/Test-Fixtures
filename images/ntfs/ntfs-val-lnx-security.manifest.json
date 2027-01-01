@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-lnx-security",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-lnx-security-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "4271ec762a21074a5df4943b2d3fa364ff7937f5ac693ab504e8ac7a0434def4",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-security-img0.vhdx.zst",
+        "bytes": 135334,
+        "sha256": "182f7028a4bd3aac0c9193f83890e124d4ebca6e253e2dd505e386c2d8852d59"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-lnx-security.view.jsonl",
+      "bytes": 23475,
+      "sha256": "acd7b9a3bc8a4e2c5ea6d4c072828ffe60ed3b4d6b539419eb405806c96d89b1",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-security.view.jsonl.zst",
+        "bytes": 2329,
+        "sha256": "a78730f0de053a469f2f0f7ba201763c387096eaffe169b687ad7755949886aa"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-lnx-security.dump.txt",
+      "bytes": 2737,
+      "sha256": "34b91b5c66bff67167a9cbb571d8700870277f8a9dc1b2552e41c7bc484e7d3c",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-security.dump.txt.zst",
+        "bytes": 1065,
+        "sha256": "cfdafe509f7f6d3fd8fa994780e2da9df26ae82125d905ecaac73935c20c130c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-lnx-security.tally.json",
+      "bytes": 55836,
+      "sha256": "2140bf3c312dedd95ad28b5e496f85384660de2da25574ba23b0630e778938d9",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-security.tally.json.zst",
+        "bytes": 3565,
+        "sha256": "618067473b168a2da68d5b38f1c57f6d9736bcdd3962104a4097cda44e795165"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-SECURITY-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-SEC-001"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:si.security_id>0 & !ntfs:sd.own",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that looks only for a SECURITY_DESCRIPTOR attribute, or takes the security id as a position in SDS, gives no descriptor or another file's: subject and same.bin (mode 640) must give one, other.bin (mode 600) another",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-SECURITY-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-SEC-002"
+        ],
+        "holds": "!ntfs:inode.system & !ntfs:si.security_id>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that looks only up a security id finds none; one that reads only resident attributes shows no or a cut descriptor for subject (100 access entries for S-1-5-21-1-2-3-1000 to 1099, owner S-1-5-32-544)",
+        "proven": false,
+        "unproven": "no-sibling"
+      }
+    ]
+  }
+}

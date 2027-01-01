@@ -1,0 +1,22 @@
+job ntfs-val-srv-encrypted
+mkdir cases
+mkdir cases/NTFS-ATTR-002
+mkdir cases/NTFS-EFS-001
+mkdir cases/NTFS-EFS-002
+file cases/NTFS-ATTR-002/subject text 4096
+file cases/NTFS-ATTR-002/txf str "content written again inside a transaction"
+file cases/NTFS-ATTR-002/untouched str "no transaction and no encryption"
+file cases/NTFS-EFS-001/subject text 1500
+file cases/NTFS-EFS-001/subject:note text 700
+file cases/NTFS-EFS-001/big.bin text 100000
+file cases/NTFS-EFS-001/plain.bin text 2000
+mkdir cases/NTFS-EFS-002/subject
+file cases/NTFS-EFS-002/subject/old.txt str "plain file from before the folder was marked"
+tool "system" cipher /e {T}:\cases\NTFS-VAL-ATTR-002\subject
+tool "system" cipher /e {T}:\cases\NTFS-VAL-DATA-012\subject
+tool "system" cipher /e {T}:\cases\NTFS-VAL-DATA-012\big.bin
+tool "system" cipher /e {T}:\cases\NTFS-VAL-DATA-013\subject
+tool "system" [IO.File]::WriteAllText('{T}:\cases\NTFS-VAL-DATA-013\subject\new.txt', 'a file made in the marked folder')
+tool "system" New-Item -ItemType Directory {T}:\cases\NTFS-VAL-DATA-013\subject\sub
+tool "-" Add-Type -Namespace C -Name K -MemberDefinition '[DllImport("ktmw32.dll")] public static extern IntPtr CreateTransaction(IntPtr a, IntPtr b, int c, int d, int e, int f, string g); [DllImport("ktmw32.dll")] public static extern bool CommitTransaction(IntPtr h); [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileTransactedW(string n, uint a, uint s, IntPtr p, uint d, uint f, IntPtr t, IntPtr x, IntPtr v, IntPtr e);'; $t = [C.K]::CreateTransaction([IntPtr]::Zero, [IntPtr]::Zero, 0, 0, 0, 0, 'corpus'); $h = [C.K]::CreateFileTransactedW('{T}:\cases\NTFS-VAL-ATTR-002\txf', 3221225472, 0, [IntPtr]::Zero, 3, 128, [IntPtr]::Zero, $t, [IntPtr]::Zero, [IntPtr]::Zero); if ($h.IsInvalid) { throw ('open ' + [Runtime.InteropServices.Marshal]::GetLastWin32Error()) }; $s = New-Object IO.FileStream($h, [IO.FileAccess]::ReadWrite); $b = [Text.Encoding]::ASCII.GetBytes('content written again inside a transaction'); $s.Write($b, 0, $b.Length); $s.Close(); if (-not [C.K]::CommitTransaction($t)) { throw 'commit' }; 'committed'
+flush cases/NTFS-ATTR-002/untouched

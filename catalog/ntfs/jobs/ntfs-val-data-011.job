@@ -1,0 +1,16 @@
+job ntfs-val-data-011
+mkdir cases
+mkdir cases/NTFS-DATA-013
+file root.txt str "a file in the root"
+tool "-" fsutil file createnew {T}:\low 3116064768
+tool "-" fsutil file createnew {T}:\pad 900000000
+tool "-" fsutil file createnew {T}:\cases\NTFS-VAL-DATA-011\subject 100000000
+tool "-" fsutil file queryextents {T}:\pad
+tool "-" fsutil file queryextents {T}:\cases\NTFS-VAL-DATA-011\subject
+tool "-" [IO.File]::OpenWrite('{T}:\cases\NTFS-VAL-DATA-011\subject') | ForEach-Object { $b = [byte[]]::new(65536); for ($i = 0; $i -lt 65536; $i++) { $b[$i] = ($i * 7 + ($i -shr 8) * 13) % 251 }; $_.Write($b, 0, 65536); $_.SetLength(65536); $_.Dispose() }
+tool "-" fsutil file queryextents {T}:\cases\NTFS-VAL-DATA-011\subject
+weave cases/NTFS-DATA-013/runs cases/NTFS-DATA-013/other 4 16384
+mkdir cases/NTFS-DATA-013/folder
+many cases/NTFS-DATA-013/folder 60 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ""
+tool "-" Remove-Item {T}:\pad,{T}:\low
+flush root.txt

@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-security",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-security-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "90c49935bc91c350b6959213e5605359e9dd4aa9705acb13dfee17486b9562f8",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-security-img0.vhdx.zst",
+        "bytes": 152293,
+        "sha256": "3de369abfc443c0606bb12211cea6b48e12671ae7be8b95d4b5b9739b99f0d6d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-security.view.jsonl",
+      "bytes": 23115,
+      "sha256": "838c185f3c62f43d6ef896b6d35920d9047b946b31553c86f591da5363f33cbc",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-security.view.jsonl.zst",
+        "bytes": 2810,
+        "sha256": "b35abc1189fc1fa70b4d46aac421ce0025d9723fed3fc1f5c8bca7f68e325ea9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-security.dump.txt",
+      "bytes": 3993,
+      "sha256": "0ebf6226175f19cacc74ca21f83bdb1f2c2789ec25009de708f19a806872c21a",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-security.dump.txt.zst",
+        "bytes": 1345,
+        "sha256": "8a17e4d1593abdef182d3ab8a60a5b47b1f2eb4f3e20bb6a43db63ab455c73e2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-security.tally.json",
+      "bytes": 81655,
+      "sha256": "e486ff41a732568bd830a05a7f2df92b3eb2d577de3a6f966fda37d07ebdea08",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-security.tally.json.zst",
+        "bytes": 4504,
+        "sha256": "eb4807aebcca1945ff7b9151517c160be9f4a6c3f35efa6fa3546e82955be6e5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/NTFS-SEC-006",
+        "was": "NTFS-SEC-006"
+      },
+      {
+        "path": "/cases/NTFS-SEC-007",
+        "was": "NTFS-SEC-007"
+      }
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-SECURITY-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-SEC-005"
+        ],
+        "holds": "ntfs:sd.acl_slack | ntfs:sd.max_subauth>=15",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that sizes the descriptor from its parts and assumes that owner and group come first cuts the SIDs and gives a wrong owner and group (the server put both lists before them); one that caps a SID below 15 sub-authorities cuts the fourth entry of subject or fails. A reader that hands the descriptor on as bytes shows nothing here.",
+        "proven": false,
+        "unproven": "no-sibling"
+      }
+    ]
+  }
+}

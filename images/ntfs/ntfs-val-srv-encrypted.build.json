@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "ntfs-val-srv-encrypted",
+  "catalog": "ntfs",
+  "built_as": "ntfs-srv-encrypted",
+  "dependencies": [
+    {
+      "name": "server2025",
+      "version": "26100.32230",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-30T00:50:51.289Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "imported the image that a closed writer made: server2025, 26100.32230, job catalog/ntfs/jobs/ntfs-srv-encrypted.job; it is not built again",
+      "cases_introduced": [
+        "NTFS-ATTR-002",
+        "NTFS-EFS-001",
+        "NTFS-EFS-002"
+      ]
+    }
+  ],
+  "kind": "closed",
+  "closed": {
+    "writer": "server2025",
+    "build": "26100.32230",
+    "job": "catalog/ntfs/jobs/ntfs-srv-encrypted.job",
+    "job_text": "job ntfs-srv-encrypted\nmkdir cases\nmkdir cases/NTFS-ATTR-002\nmkdir cases/NTFS-EFS-001\nmkdir cases/NTFS-EFS-002\nfile cases/NTFS-ATTR-002/subject text 4096\nfile cases/NTFS-ATTR-002/txf str \"content written again inside a transaction\"\nfile cases/NTFS-ATTR-002/untouched str \"no transaction and no encryption\"\nfile cases/NTFS-EFS-001/subject text 1500\nfile cases/NTFS-EFS-001/subject:note text 700\nfile cases/NTFS-EFS-001/big.bin text 100000\nfile cases/NTFS-EFS-001/plain.bin text 2000\nmkdir cases/NTFS-EFS-002/subject\nfile cases/NTFS-EFS-002/subject/old.txt str \"plain file from before the folder was marked\"\ntool \"system\" cipher /e {T}:\\cases\\NTFS-ATTR-002\\subject\ntool \"system\" cipher /e {T}:\\cases\\NTFS-EFS-001\\subject\ntool \"system\" cipher /e {T}:\\cases\\NTFS-EFS-001\\big.bin\ntool \"system\" cipher /e {T}:\\cases\\NTFS-EFS-002\\subject\ntool \"system\" [IO.File]::WriteAllText('{T}:\\cases\\NTFS-EFS-002\\subject\\new.txt', 'a file made in the marked folder')\ntool \"system\" New-Item -ItemType Directory {T}:\\cases\\NTFS-EFS-002\\subject\\sub\ntool \"-\" Add-Type -Namespace C -Name K -MemberDefinition '[DllImport(\"ktmw32.dll\")] public static extern IntPtr CreateTransaction(IntPtr a, IntPtr b, int c, int d, int e, int f, string g); [DllImport(\"ktmw32.dll\")] public static extern bool CommitTransaction(IntPtr h); [DllImport(\"kernel32.dll\", CharSet=CharSet.Unicode, SetLastError=true)] public static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileTransactedW(string n, uint a, uint s, IntPtr p, uint d, uint f, IntPtr t, IntPtr x, IntPtr v, IntPtr e);'; $t = [C.K]::CreateTransaction([IntPtr]::Zero, [IntPtr]::Zero, 0, 0, 0, 0, 'corpus'); $h = [C.K]::CreateFileTransactedW('{T}:\\cases\\NTFS-ATTR-002\\txf', 3221225472, 0, [IntPtr]::Zero, 3, 128, [IntPtr]::Zero, $t, [IntPtr]::Zero, [IntPtr]::Zero); if ($h.IsInvalid) { throw ('open ' + [Runtime.InteropServices.Marshal]::GetLastWin32Error()) }; $s = New-Object IO.FileStream($h, [IO.FileAccess]::ReadWrite); $b = [Text.Encoding]::ASCII.GetBytes('content written again inside a transaction'); $s.Write($b, 0, $b.Length); $s.Close(); if (-not [C.K]::CommitTransaction($t)) { throw 'commit' }; 'committed'\nflush cases/NTFS-ATTR-002/untouched\n",
+    "job_sha256": "23aff102b84c3c548f08cb6aa1e08293f79c3e8dbb40d6a6683677890cb8dcd5",
+    "log_sha256": "22df91a4ce28aae4e61a4bac86f2eee51ae141cac7741c578a9136ddb81da24e",
+    "image_sha256": "718dbfb7afe074c814c383f584bd14c860400c42e327f1c3ad62e16351384197",
+    "image_bytes": 32505856
+  },
+  "design": "846f311e4f25acef9c9ccef10857e820424b107c64a650c01a535b91f72df200"
+}

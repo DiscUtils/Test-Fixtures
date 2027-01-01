@@ -1,0 +1,20 @@
+# The machine check: every way the other jobs depend on, once. It runs before any of them.
+job w2k-job0
+signature 32300000
+settings
+#: what format lays out | version 3.0 | cluster 4096 | label W2KJOB0 | fixups-at 2A | record 9 $Secure | record 11 $Extend | boot-copy last
+limit=300 tool "Y,N," format.com {T}: /FS:NTFS /A:4096 /V:W2KJOB0
+#: a file in the root | resident hello.txt
+file hello.txt str "Hello from job 0."
+weave woven-a.bin woven-b.bin 12 4096
+#: may fail; what fails here is left out of the real jobs | links link.txt 2
+may link link.txt hello.txt
+mkdir case
+may posix case/readme.txt str "lower case"
+may posix case/README.TXT str "upper case"
+file ea.txt str "has an extended attribute"
+may ea ea.txt USER.NOTE 636f72707573
+list LIST.TXT
+query
+#: closed in order: the log has nothing to replay | log clean
+close

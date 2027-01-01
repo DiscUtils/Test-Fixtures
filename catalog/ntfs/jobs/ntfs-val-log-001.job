@@ -1,0 +1,27 @@
+job ntfs-val-log-001
+file root.txt str "a file in the root"
+mkdir sixty
+many sixty 60 f .dat
+weave woven.bin other.bin 2 8192
+mkdir cases
+mkdir cases/NTFS-LOG-001
+file cases/NTFS-LOG-001/runs-a rand 101 16384
+file cases/NTFS-LOG-001/resize rand 102 65536
+file cases/NTFS-LOG-001/doomed str "deleted after the checkpoint"
+file cases/NTFS-LOG-001/oldname str "renamed after the checkpoint"
+mkdir cases/NTFS-LOG-001/folder
+many cases/NTFS-LOG-001/folder 200 n .dat
+mkdir cases/NTFS-LOG-001/churn
+limit=250 many cases/NTFS-LOG-001/churn 6000 c .dat
+mkdir cases/NTFS-LOG-001/late
+many cases/NTFS-LOG-001/late 300 q .dat
+file cases/NTFS-LOG-001/created str "written before the checkpoint"
+idle 30
+rename cases/NTFS-LOG-001/created cases/NTFS-LOG-001/renamed-late
+rename cases/NTFS-LOG-001/oldname cases/NTFS-LOG-001/newname
+rename cases/NTFS-LOG-001/late cases/NTFS-LOG-001/late-renamed
+delete cases/NTFS-LOG-001/doomed
+delete cases/NTFS-LOG-001/late-renamed/q0000.dat
+size cases/NTFS-LOG-001/resize 12288
+mkdir cases/NTFS-LOG-001/made-after
+flush root.txt

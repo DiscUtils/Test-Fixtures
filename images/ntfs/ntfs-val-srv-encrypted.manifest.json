@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-encrypted",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-encrypted-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "d50614fe68231ab99fbce7d8da5345ccd94c7848f16273c50945055ca745d15f",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-encrypted-img0.vhdx.zst",
+        "bytes": 272199,
+        "sha256": "fa8f362d3112eec935bba60a53d0070cf05956f86534b70e5a1cd67a6dfbae01"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-encrypted.view.jsonl",
+      "bytes": 25608,
+      "sha256": "d3adf74a6e013666948c01a9d9413c4a6e8f494bdecae4f4f1525e3375a4b25d",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-encrypted.view.jsonl.zst",
+        "bytes": 2440,
+        "sha256": "a2a04f61e4a7b6d7c2cfedd442706be7d184031db2fb1f77fe6540ce8daa4acf"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-encrypted.dump.txt",
+      "bytes": 4245,
+      "sha256": "07358190506fb2092c04f05887c10c7bd4ff1d0414ccbcc4aafd689cadaeff41",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-encrypted.dump.txt.zst",
+        "bytes": 1412,
+        "sha256": "1ec25a4188553ddba66a1673bc2458d8ffcf08bce3ede5b196b4a7526d4ccb24"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-encrypted.tally.json",
+      "bytes": 91598,
+      "sha256": "b13711d81ae50aee2522a2a672616e7c3fcc44e6ce70577a4afd00cf4c120a86",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-encrypted.tally.json.zst",
+        "bytes": 5014,
+        "sha256": "87dad0d1dc49d074065c789fb15c12b8f907ae52d8bc1ffabd529a14f14bb8a8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-ATTR-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-ATTR-002/txf"
+        ],
+        "holds": "ntfs:attr.types~0x100",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that shows the LOGGED_UTILITY_STREAM attribute as a stream lists an extra stream on the encrypted file and on the transacted one",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-EFS-001/big.bin",
+          "/cases/NTFS-EFS-001/subject"
+        ],
+        "holds": "ntfs:data.encrypted & ntfs:inode.attrs~LOGGED_UTILITY_STREAM:$EFS",
+        "result": "error-on-access",
+        "basis": "written",
+        "mistake": "a reader that reads the encrypted streams as plain returns ciphertext of 1500, 700 and 100000 bytes as content instead of an error or a mark",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-EFS-002/subject/old.txt",
+          "/cases/NTFS-EFS-002/subject"
+        ],
+        "holds": "ntfs:si.encrypted & ntfs:inode.type=dir",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that treats the folder's encrypted mark as a file's refuses the folder, or marks old.txt as encrypted and does not return its text",
+        "proven": true
+      }
+    ]
+  }
+}

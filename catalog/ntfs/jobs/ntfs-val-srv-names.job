@@ -1,0 +1,38 @@
+job ntfs-val-srv-names
+tool "-" fsutil 8dot3name set {T}: 0
+mkdir cases
+mkdir cases/NTFS-NAME-001
+mkdir cases/NTFS-NAME-003
+mkdir cases/NTFS-NAME-004
+mkdir cases/NTFS-NAME-007
+mkdir cases/NTFS-NAME-010
+mkdir cases/NTFS-NAME-011
+file "cases/NTFS-NAME-001/Long file name one.txt" str "content one"
+file "cases/NTFS-NAME-001/Another long name.txt" str "content other"
+file "cases/NTFS-NAME-003/long file name alpha.txt" str "content A"
+file "cases/NTFS-NAME-003/long file name beta.txt" str "content B"
+tool "-" fsutil file setshortname "{T}:\cases\NTFS-VAL-NAME-003\long file name alpha.txt" EXPLCT.TXT
+mkdir cases/NTFS-NAME-004/subject
+tool "-" fsutil file setCaseSensitiveInfo {T}:\cases\NTFS-VAL-NAME-004\subject enable
+posix cases/NTFS-NAME-004/subject/Alpha.txt str "content A"
+posix cases/NTFS-NAME-004/subject/ALPHA.txt str "content B"
+posix cases/NTFS-NAME-004/subject/alpha.txt str "content C"
+mkdir cases/NTFS-NAME-004/subject/Sub
+mkdir cases/NTFS-NAME-004/subject/sub
+file cases/NTFS-NAME-004/subject/Sub/one str "in Sub"
+file cases/NTFS-NAME-004/subject/sub/two str "in sub"
+mkdir cases/NTFS-NAME-007/subject
+tool "-" [IO.File]::WriteAllText('\\?\{T}:\cases\NTFS-VAL-NAME-007\subject\' + [string]::new([char]0x4E00, 254) + [char]0x4E01, 'first of 255 units')
+tool "-" [IO.File]::WriteAllText('\\?\{T}:\cases\NTFS-VAL-NAME-007\subject\' + [string]::new([char]0x4E00, 255), 'second of 255 units')
+mkdir cases/NTFS-NAME-010/subject
+file cases/NTFS-NAME-010/subject/inside str "inside the folder"
+file cases/NTFS-NAME-010/empty str ""
+mkdir $Recycle.Bin
+file $Recycle.Bin/kept.txt str "kept in the recycle folder"
+file $extra.txt str "a user file whose name starts with a dollar"
+mkdir cases/NTFS-NAME-011/subject
+file cases/NTFS-NAME-011/subject/$notes.txt str "notes"
+may file cases/NTFS-NAME-011/subject/$MFT str "not the file table"
+may file cases/NTFS-NAME-011/subject/$Boot str "not the boot file"
+file cases/NTFS-NAME-011/subject/plain.txt str "plain"
+flush cases/NTFS-NAME-010/empty

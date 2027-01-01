@@ -1,0 +1,91 @@
+{
+ "slug": "ntfs-val-lnx-runs",
+ "purpose": "one file written by ntfs-3g on a 256 MiB volume with 512-byte clusters, whose data run has a 3-byte length field with a nonzero top byte and an offset field of 3 bytes",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkntfs",
+   "-F",
+   "-f",
+   "-c",
+   "512",
+   "-s",
+   "512",
+   "-p",
+   "0",
+   "-H",
+   "255",
+   "-S",
+   "63",
+   "-L",
+   "CORPUS",
+   "-T",
+   "$IMG"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases",
+    "@MNT/cases/NTFS-DATA-002"
+   ],
+   "case": [
+    "NTFS-VAL-DATA-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/small.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small.bin",
+    "--size",
+    "3000"
+   ],
+   "case": []
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-DATA-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-DATA-002/subject",
+    "--size",
+    "34603008"
+   ],
+   "case": [
+    "NTFS-VAL-DATA-002"
+   ]
+  }
+ ],
+ "shows": {
+  "NTFS-VAL-DATA-002": "a reader that decodes at most 2 bytes of the length field takes a run of 2048 clusters for one of 67584 and returns a short file or an error; one that decodes at most 2 bytes of the offset field reads other clusters than the file's"
+ }
+}

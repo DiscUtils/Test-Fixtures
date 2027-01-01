@@ -1,0 +1,9 @@
+job ntfs-val-srv-attrlist-split
+mkdir cases
+mkdir cases/NTFS-LIST-003
+mkdir cases/NTFS-LIST-004
+file cases/NTFS-LIST-003/subject str ""
+tool "-" fsutil sparse setflag {T}:\cases\NTFS-VAL-ATTRLIST-003\subject
+tool "-" [IO.File]::OpenWrite('{T}:\cases\NTFS-VAL-ATTRLIST-003\subject') | ForEach-Object { $s = $_; foreach ($k in 0..399) { $b = [byte[]]::new(4096); $n = [BitConverter]::GetBytes([uint32]($k * 32)); for ($i = 0; $i -lt 4096; $i += 4) { [Array]::Copy($n, 0, $b, $i, 4) }; $null = $s.Seek($k * 131072, 'Begin'); $s.Write($b, 0, 4096) }; $s.Close() }
+file cases/NTFS-LIST-004/subject mix 11 16M 32768
+compress cases/NTFS-LIST-004/subject

@@ -1,0 +1,97 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-lnx-compressed-runs",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-lnx-compressed-runs-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "41bcc5abf3a14b32607065dcf16e304f4e8318735c1a0a4c53c381b91fae4128",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-compressed-runs-img0.vhdx.zst",
+        "bytes": 556640,
+        "sha256": "976a3d0dc25f5cbb5bd39b48fa1e96124fa8a9c1747dc406e93a00ebf8a11998"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-lnx-compressed-runs.view.jsonl",
+      "bytes": 24536,
+      "sha256": "0d0bc209ff2fa951cf04540f647648f012f89eeeea42dbd104826d2e0b769e22",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-compressed-runs.view.jsonl.zst",
+        "bytes": 2657,
+        "sha256": "8b076782e70ef6101111ba5ab469597dbc2753d6399e4184b7cb829d88451750"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-lnx-compressed-runs.dump.txt",
+      "bytes": 3087,
+      "sha256": "41cca08fc9d56bc782c23c79bdcf0f2a833b6342a43b159d351cfbc9f4580c67",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-compressed-runs.dump.txt.zst",
+        "bytes": 1090,
+        "sha256": "29b5a02eb2e71a4219541b9eef60e8430cf123be322e26abeb9a96a3a6dbf432"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-lnx-compressed-runs.tally.json",
+      "bytes": 81890,
+      "sha256": "61c5ad9e822780d2c93d1c3b86aa02392fcb12722655823436de3cab94103966",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-compressed-runs.tally.json.zst",
+        "bytes": 3931,
+        "sha256": "e1f71d22fe5459de3428b4f8977a9bdd2a9cf384174ea940a63c7fe69dcfc723"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-COMPRESS-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LZNT-003"
+        ],
+        "holds": "ntfs:lznt.unit_split | ntfs:lznt.run_over_units & ntfs:lznt.compressed_units>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that decides per run whether a unit is compressed takes the runs shorter than 16 clusters of a raw unit for compressed data and returns other bytes or an error",
+        "proven": true
+      }
+    ]
+  }
+}

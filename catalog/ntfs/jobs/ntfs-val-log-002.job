@@ -1,0 +1,15 @@
+job ntfs-val-log-002
+file root.txt str "a file in the root"
+mkdir cases
+mkdir cases/NTFS-LOG-002
+mkdir cases/NTFS-LOG-002/subject
+many cases/NTFS-LOG-002/subject 100 k .dat
+mkdir cases/NTFS-LOG-002/churn
+file cases/NTFS-LOG-002/marker str "flushed while the churn runs"
+idle 30
+tool "system" Register-ScheduledTask -TaskName churn -User SYSTEM -RunLevel Highest -Force -Action (New-ScheduledTaskAction -Execute powershell -Argument '-NoProfile -NonInteractive -Command "$p=''{T}:\cases\NTFS-VAL-LOG-002\churn\f''; while($true){ 1..150 | ForEach-Object { [IO.File]::WriteAllBytes($p+$_, [byte[]]::new(9000)) }; 1..150 | ForEach-Object { [IO.File]::Delete($p+$_) } }"') | Start-ScheduledTask
+idle 8
+flush cases/NTFS-LOG-002/marker
+flush cases/NTFS-LOG-002/marker
+flush cases/NTFS-LOG-002/marker
+flush cases/NTFS-LOG-002/marker

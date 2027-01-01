@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-lnx-base",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-lnx-base-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "e58f31a3e141d71017a6dfd9814d226d00dbf5445e6cea3a2c6b89f0f4708756",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-base-img0.vhdx.zst",
+        "bytes": 242283,
+        "sha256": "24aaef5838c8e7406d7d79db7dee187dd01d0f92080166cdd8745303589f1250"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-lnx-base.view.jsonl",
+      "bytes": 380380,
+      "sha256": "1232b61da2678ae01a45687d8ba370f9d532a1bf97029e0c79fb77c7a431c564",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-base.view.jsonl.zst",
+        "bytes": 9497,
+        "sha256": "3725c316466b245939dfb86b72b6be36586ba71d462cf39c27f5e32744c6db4a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-lnx-base.dump.txt",
+      "bytes": 19842,
+      "sha256": "0bcc2f471a644750925ab2a523623a82cd934abbbed002286b1d1835dbd0acd2",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-base.dump.txt.zst",
+        "bytes": 2038,
+        "sha256": "64e2d77ff542f7e511f5f0f20369fc54a4b9bb855d5ad437a02c04e8f1d3aabc"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-lnx-base.tally.json",
+      "bytes": 565352,
+      "sha256": "633b1dea6978bf74e6c72a8798cbb40858f9fae36259769057850a30a7f84ca7",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-base.tally.json.zst",
+        "bytes": 6424,
+        "sha256": "71ea069953222d18133e6e00527fd03eb779877496f2ee5c3da8ff822aeae17c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-ATTR-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-ATTR-001"
+        ],
+        "holds": "ntfs:attr.named_resident & ntfs:attr.named_nonresident & ntfs:data.streams & !ntfs:inode.system & ntfs:data.unnamed",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that assumes fixed value and run-list offsets (0x18, 0x40) ignores the name: stream s1 (10 bytes 'stream-one') or s2 (3000 bytes) returns name bytes or wrong clusters",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-INFO-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-INFO-001"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:si.size=48",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that requires a 72-byte STANDARD_INFORMATION refuses the file or takes a security id from the next attribute and shows no or a wrong descriptor instead of the file's own",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-NAME-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-008"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:name.hardlinks>=2 & ntfs:inode.type=file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the first FILE_NAME as the only one misses /f.txt, d1/i.txt, d2/h.txt or d1/a long link name.txt (two of them are in extension record 144, reached through the attribute list), or gives a link count other than 5",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-NAME-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-UPC-001"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:name.nonascii",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that folds with its runtime's casing (U+0131 to I) finds i-target.txt (102 bytes) or nothing when it looks up U+0131-target.txt, whose content is 101 bytes",
+        "proven": true
+      }
+    ]
+  }
+}

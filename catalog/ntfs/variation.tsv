@@ -1,0 +1,497 @@
+object	dimension	class	kind	basis	ids
+attribute	members	ATTRIB,ATTR_RESIDENT,ATTR_NONRESIDENT,ATTR_DEF_ENTRY,ATTRIBUTE_RECORD_HEADER,MFT attribute header,Resident MFT attribute,Non-resident MFT attribute,The attribute types (2)	n/a	struct lists (structs.tsv, spec-ms.tsv, spec-libfsntfs.tsv)	
+attribute	length-count	named attribute (value or run list after the name)	case	win32 attribute-record-header.md	NTFS-VAL-ATTR-001
+attribute	length-count	several attributes of one type in one file (names, streams)	case	windows writer	NTFS-VAL-NAME-008,NTFS-VAL-DATA-007
+attribute	length-count	too many attributes for one record: attribute list	case	win32 master-file-table.md:33	NTFS-VAL-ATTRLIST-001
+attribute	length-count	typical: unnamed attribute with a short value	case	windows writer	NTFS-VAL-DATA-001
+attribute	length-count	value too large for the record: non-resident	case	form code	NTFS-VAL-DATA-002
+attribute	encoding-case	attribute name with non-ASCII or unpaired surrogate units (stream names are the data area's)	case	UTF-16 name	NTFS-VAL-DATA-007,NTFS-VAL-NAME-006
+attribute	encoding-case	typical: ASCII attribute name	case	windows writer	NTFS-VAL-ATTR-001
+attribute	representation	encrypted flag on a data attribute	case	attribute flag 0x4000	NTFS-VAL-DATA-012
+attribute	representation	non-resident split into pieces by lowest VCN	case	win32 attribute-record-header.md:42	NTFS-VAL-ATTRLIST-003
+attribute	representation	non-resident with a run list	case	form code 1	NTFS-VAL-DATA-002
+attribute	representation	sparse or compressed header with the extra total-allocated field	case	win32 attribute-record-header.md	NTFS-VAL-COMPRESS-009,NTFS-VAL-DATA-008
+attribute	representation	typical: resident	case	windows writer	NTFS-VAL-DATA-001
+attribute	nesting-depth	n/a	n/a	attributes do not nest; a record holds a flat sequence	
+attribute	ordering	attributes out of order or a duplicate (type, name, lowest VCN)	candidate	linux:fs/ntfs3/record.c:260	The attribute records of a file record are in ascending order of type code and for one,No two attributes of a file have the same type code name and lowest VCN except $FILE_NAME
+attribute	ordering	typical: ascending by type code then name	case	windows writer	NTFS-VAL-DATA-007
+attribute	holes-sparse	remnants of removed attributes after the end marker	candidate	linux:fs/ntfs3/record.c:250	The 0xFFFFFFFF end marker of the attributes of the file record of /cases/NTFS-DATA-001/sub
+attribute	holes-sparse	typical: attributes back to back up to the end marker	case	windows writer	NTFS-VAL-DATA-001
+attribute	version-feature	$LOGGED_UTILITY_STREAM, a type the structure page omits	case	$TXF_DATA, $EFS	NTFS-VAL-ATTR-002
+attribute	version-feature	$STANDARD_INFORMATION of 48 bytes (1.2 and older files)	case	windows-nt4 writer	NTFS-VAL-INFO-001
+attribute	version-feature	1.2 meaning of types 0x40 and 0xC0 (rests on S4)	candidate	linux-ntfs-docs attributes	NTFS 1.2 volume where type 0x40 means VOLUME_VERSION and 0xC0 SYMBOLIC_LINK (from 3.0 OBJE
+attribute	version-feature	type code the reader does not know	case	linux:fs/ntfs3/record.c:257	NTFS-CHK-ATTR-004
+attribute	version-feature	typical: NTFS 3.1 type codes	case	windows writer	NTFS-VAL-DATA-001
+attribute	redundancy	n/a	n/a	an attribute has one copy; $FILE_NAME copies of sizes and times belong to file name and standard information	
+attribute	damage-interrupted	$AttrDef damaged or altered	n/a	no visible mistake: reading a file needs no $AttrDef; a reader that ignores it is right	
+attribute	damage-interrupted	missing end marker	candidate	linux:fs/ntfs3/record.c:250	The 0xFFFFFFFF end marker of the attributes of the file record of /cases/NTFS-DATA-001/sub
+attribute	damage-interrupted	name, value or mapping pairs offset outside the attribute	candidate	win32 attribute-record-header.md	The NameOffset of the resident attribute header of DATA s1 (name length 2) of the file rec
+attribute	damage-interrupted	non-resident form of an attribute that must be resident	candidate	linux:fs/ntfs3 form checks	$STANDARD_INFORMATION $FILE_NAME $OBJECT_ID $INDEX_ROOT and $EA_INFORMATION attributes
+attribute	damage-interrupted	record length zero, unaligned or past the used size	candidate	linux:fs/ntfs3/record.c:268	The RecordLength of the resident attribute header of attribute 0x80 unnamed of file reco
+attribute	damage-interrupted	typical: sound attribute	case	windows writer	NTFS-VAL-DATA-001
+attribute list	members	ATTR_LIST_ENTRY,ATTRIBUTE_LIST_ENTRY,The attribute list entry header	n/a	struct lists (structs.tsv, spec-ms.tsv, spec-libfsntfs.tsv)	
+attribute list	length-count	entries of differing lengths (named attributes)	case	win32 attribute-list-entry.md	NTFS-VAL-ATTRLIST-006
+attribute list	length-count	many entries, list non-resident	case	linux:fs/ntfs3/attrlist.c:56	NTFS-VAL-ATTRLIST-002
+attribute list	length-count	one attribute in several pieces	case	lowest VCN	NTFS-VAL-ATTRLIST-003
+attribute list	length-count	several same-type attributes told apart only by the entry	case	instance and name	NTFS-VAL-ATTRLIST-005
+attribute list	length-count	typical: a few entries naming base and extension records	case	win32 master-file-table.md:33	NTFS-VAL-ATTRLIST-001
+attribute list	encoding-case	entry name that the referenced record does not hold	candidate	name compare	Each attribute list entry names an attribute (type name lowest VCN and instance) that the
+attribute list	encoding-case	typical: ASCII names in entries	case	win32 attribute-list-entry.md	NTFS-VAL-ATTRLIST-006
+attribute list	representation	list of $MFT itself	case	linux:fs/ntfs3/super.c:1474	NTFS-VAL-MFT-002
+attribute list	representation	non-resident list, ending at its file size	case	linux:fs/ntfs3/attrlist.c:70	NTFS-VAL-ATTRLIST-002
+attribute list	representation	typical: resident list	case	windows writer	NTFS-VAL-ATTRLIST-001
+attribute list	nesting-depth	list naming itself or an extension record with a list	candidate	no nested lists	The AttributeTypeCode of the attribute list entry k of file record N (the base's file with
+attribute list	nesting-depth	typical: one level, base to extension records	case	win32 master-file-table.md:33	NTFS-VAL-ATTRLIST-001
+attribute list	ordering	entries out of order or pieces that do not join	candidate	ms-fsa	The attribute list entries are ordered by type code then name then lowest VCN and the
+attribute list	ordering	pieces whose records are not in VCN order	case	lowest VCN gives the chain	NTFS-VAL-ATTRLIST-003
+attribute list	ordering	typical: entries ordered by type, name, lowest VCN	case	windows writer	NTFS-VAL-ATTRLIST-001
+attribute list	holes-sparse	later pieces holding zero or stale sizes and flags	case	extent 0 only	NTFS-VAL-ATTRLIST-004
+attribute list	holes-sparse	typical: entries back to back to the value size, no end marker	case	linux:fs/ntfs3/attrlist.c:70	NTFS-VAL-ATTRLIST-002
+attribute list	version-feature	typical: one entry layout in all versions; type meanings follow the volume version	case	win32 attribute-list-entry.md	NTFS-VAL-ATTRLIST-001
+attribute list	redundancy	n/a	n/a	the list has no second copy	
+attribute list	damage-interrupted	entry naming an attribute the record does not hold	candidate	type, name, VCN, instance	Each attribute list entry names an attribute (type name lowest VCN and instance) that the
+attribute list	damage-interrupted	entry record length zero, short or past the end	candidate	linux:fs/ntfs3/attrlist.c	The RecordLength of the attribute list entry k of file record N (the base's file with a re
+attribute list	damage-interrupted	entry reference to a wrong, free or reused record	candidate	segment reference	Each attribute list entry's segment reference names an in-use record with the same
+attribute list	damage-interrupted	typical: sound list	case	windows writer	NTFS-VAL-ATTRLIST-001
+boot sector	members	NTFS_BOOT, The volume header	n/a	struct anchors	
+boot sector	length-count	cluster-size field 0, not a power of two or above 2 MiB	case	ntfs3 super.c:1040	NTFS-GRD-BOOT-005
+boot sector	length-count	record or index size byte negative (2^n bytes)	case	web:ntfs-how-works.txt:362	NTFS-VAL-BOOT-003
+boot sector	length-count	record or index size byte positive (count of clusters)	case	web:ntfs-how-works.txt:368	NTFS-VAL-BOOT-003
+boot sector	length-count	record or index size outside the supported range	case	ntfs3 super.c:1080	NTFS-GRD-BOOT-005
+boot sector	length-count	sectors-per-cluster encoded as a shift (clusters above 64 KiB to 2 MiB)	case	ntfs3 super.c:970; rests on S11	NTFS-VAL-BOOT-001
+boot sector	length-count	total sectors ends before the partition and is not a whole number of clusters	case	mkntfs	NTFS-VAL-BOOT-004
+boot sector	length-count	typical: sectors-per-cluster a plain power of two up to 128	case	ntfs3 super.c true_sectors_per_clst	NTFS-VAL-BOOT-001
+boot sector	encoding-case	n/a	n/a	the only string is the fixed OEM id; a wrong one is damage	
+boot sector	representation	4096-byte sectors	case	4K-native disk; rests on S11	NTFS-VAL-BOOT-002
+boot sector	representation	typical: 512-byte sectors	case	windows format	NTFS-VAL-BOOT-004
+boot sector	nesting-depth	n/a	n/a	one flat sector, no tree or chain	
+boot sector	ordering	n/a	n/a	fixed fields, no entries	
+boot sector	holes-sparse	n/a	n/a	one sector read directly, no allocation map	
+boot sector	version-feature	typical: one boot sector layout for 1.2, 3.0 and 3.1	case	libfsntfs volume header; version is in $Volume	NTFS-VAL-VOLUME-005,NTFS-VAL-BOOT-003
+boot sector	redundancy	primary zeroed or damaged, copy intact (a differing copy beside a sound primary is not used)	case	ntfs3 super.c:1268; kb-q121517	NTFS-DMG-BOOT-007
+boot sector	redundancy	typical: sound primary, copy in the last sector of the partition	case	mkntfs	NTFS-VAL-BOOT-004
+boot sector	damage-interrupted	$MFT or $MFTMirr start cluster outside the volume	case	ntfs3 super.c:1072	NTFS-GRD-BOOT-006
+boot sector	damage-interrupted	OEM id or sector zeroed	case	ntfs3 super.c:1268	NTFS-DMG-BOOT-007
+boot sector	damage-interrupted	total sectors 0 or beyond the partition (truncated image)	candidate	ntfs3 super.c:1176	The boot sector's total sectors is above 0 and total sectors * bytes per sector is at
+boot sector	damage-interrupted	typical: all fields sound	case	windows format	NTFS-VAL-BOOT-004
+change journal	members	USN change journal metadata, USN change journal entry	n/a	struct anchors; record content is out of scope (SI-140)	
+change journal	length-count	no journal (volume never had one)	candidate	windows format, mkntfs	volume with no change journal (never created)
+change journal	length-count	typical: journal present, $J logical size far above its allocation	case	libfsntfs asciidoc:2247; SI-140	NTFS-VAL-DATA-014
+change journal	encoding-case	n/a	n/a	names inside USN records are content, out of scope	
+change journal	representation	typical: $J and $Max named streams on a file with no unnamed $DATA	case	ms-fscc:4448	NTFS-VAL-DATA-014
+change journal	nesting-depth	n/a	n/a	a flat stream under $Extend	
+change journal	ordering	n/a	n/a	record order is content, out of scope	
+change journal	holes-sparse	typical: hole from offset 0, allocated tail	case	libfsntfs asciidoc:2258	NTFS-VAL-DATA-014,NTFS-VAL-DATA-003
+change journal	version-feature	NTFS 1.2: no $Extend, so no journal	case	ntfs-3g layout.h:240	NTFS-VAL-MFT-005
+change journal	version-feature	typical: 3.x, $Extend\$UsnJrnl	case	libfsntfs metadata files	NTFS-VAL-DATA-014
+change journal	redundancy	n/a	n/a	the journal has no second copy	
+change journal	damage-interrupted	n/a	n/a	journal content is not read (SI-140); damaged runs and headers of $J are the stream and attribute invariants; the delete-underway flag is a volume flag bit	
+compression unit	members	Block based storage	n/a	libfsntfs asciidoc:1716-1719; LZNT1 has no struct in the lists; the WOF reparse buffer belongs to the reparse point object	
+compression unit	length-count	WOF 32-bit offset table (under 4 GiB)	case	linux:fs/ntfs/wof.c:268; rests on S15	NTFS-VAL-WOF-003
+compression unit	length-count	WOF 4 GiB or more: 64-bit offsets	case	linux:fs/ntfs/wof.c:260; rests on S15	NTFS-VAL-WOF-005
+compression unit	length-count	WOF file of at most one chunk: no offset table	case	linux:fs/ntfs/wof.c:268; rests on S15	NTFS-VAL-WOF-003
+compression unit	length-count	chunk ending early or under 4096 bytes	case	ntfs-3g:libntfs-3g/compress.c:466	NTFS-VAL-COMPRESS-005
+compression unit	length-count	chunk expanding past 4096 bytes	candidate	ms-xca 2.5	A compressed chunk expands to at most 4096 bytes
+compression unit	length-count	clusters under 4 KiB: 4096-byte chunks span clusters	case	ms-fsa 2.1.1.1	NTFS-VAL-COMPRESS-006
+compression unit	length-count	compression unit field other than 4 (0 included until Windows is observed)	candidate	win32:desktop-src/DevNotes/attribute-record-header.md	A compressed attribute's compression unit field is 4
+compression unit	length-count	file ends inside a unit (partial last unit)	case	ms-xca 2.5	NTFS-VAL-COMPRESS-001
+compression unit	length-count	typical: 16 clusters, compressed	case	ms-xca 2.5	NTFS-VAL-COMPRESS-001
+compression unit	encoding-case	n/a	n/a	compressed bytes carry no characters or case; token layout is the codec (representation)	
+compression unit	representation	WOF LZX 32K chunks; rests on S15	case	linux:fs/ntfs/wof.c:516; guess S15	NTFS-VAL-WOF-002
+compression unit	representation	WOF XPRESS 4K chunks; rests on S15	case	linux:fs/ntfs3/frecord.c:1850; guess S15	NTFS-VAL-WOF-001
+compression unit	representation	WOF XPRESS 8K or 16K chunks; rests on S15	case	linux:fs/ntfs3/frecord.c:1850; guess S15	NTFS-VAL-WOF-003
+compression unit	representation	WOF chunk stored raw; rests on S15	case	linux:fs/ntfs/wof.c:519; guess S15	NTFS-VAL-WOF-004
+compression unit	representation	chunk stored uncompressed	case	ms-xca 2.5	NTFS-VAL-COMPRESS-004
+compression unit	representation	folder index with the compression flag	case	linux:fs/ntfs/aops.c:76	NTFS-VAL-COMPRESS-008
+compression unit	representation	resident value with the compression flag	case	ntfs-3g:libntfs-3g/attrib.c:1001	NTFS-VAL-COMPRESS-007
+compression unit	representation	typical: LZNT1 compressed unit, data then hole	case	ms-xca 2.5	NTFS-VAL-COMPRESS-001
+compression unit	representation	unit spread over runs or extents, runs not aligned to units	case	ntfs-3g:libntfs-3g/compress.c:710	NTFS-VAL-COMPRESS-003
+compression unit	representation	unit stored raw	case	ntfs-3g:libntfs-3g/compress.c:710	NTFS-VAL-COMPRESS-002
+compression unit	nesting-depth	n/a	n/a	units and chunks are a flat sequence; no tree	
+compression unit	ordering	WOF chunk offsets not rising	case	linux:fs/ntfs/wof.c:268	NTFS-GRD-WOF-007
+compression unit	ordering	data run after a hole inside one unit	candidate	unit layout	Within one compression unit of a compressed attribute no data run follows a hole
+compression unit	ordering	typical: data runs then hole within a unit	case	ntfs-3g:libntfs-3g/compress.c:710	NTFS-VAL-COMPRESS-001
+compression unit	holes-sparse	typical: hole that completes a compressed unit	case	ms-xca 2.5	NTFS-VAL-COMPRESS-001
+compression unit	holes-sparse	wholly sparse unit (all zeros)	case	ntfs-3g:libntfs-3g/compress.c:710	NTFS-VAL-COMPRESS-003
+compression unit	version-feature	WOF algorithm other than LZNT1: unnamed stream sparse; rests on S15	case	linux:fs/ntfs3/frecord.c:1850; guess S15	NTFS-VAL-WOF-001
+compression unit	version-feature	compressed and sparse flags together	case	win32:desktop-src/DevNotes/attribute-record-header.md:33	NTFS-VAL-COMPRESS-009
+compression unit	version-feature	typical: LZNT1, unit field 4	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-COMPRESS-001
+compression unit	version-feature	unit field set on a sparse attribute	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-DATA-008
+compression unit	redundancy	n/a	n/a	a unit has no second copy; TotalAllocated only counts its clusters	
+compression unit	damage-interrupted	WOF chunk offsets outside the stream or chunk too long	case	linux:fs/ntfs/wof.c:268	NTFS-GRD-WOF-007
+compression unit	damage-interrupted	WOF version, provider or algorithm unknown	case	ms-fscc WOF reparse data	NTFS-CHK-WOF-006
+compression unit	damage-interrupted	back-reference before the chunk start	candidate	ms-xca 2.5	A back-reference in a compressed chunk does not point before the first byte that chunk
+compression unit	damage-interrupted	bad chunk signature, size past the unit, or truncated token	candidate	ms-xca 2.5	A chunk header of a compressed unit has signature 3 (unless it is the 0 end header) its
+compression unit	damage-interrupted	compression bits other than 0 or 1	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-CHK-COMPRESS-011
+compression unit	damage-interrupted	typical: well-formed unit	case	ms-xca 2.5	NTFS-VAL-COMPRESS-001
+extended attribute	members	EA_INFO, EA_FULL, The (HPFS) extended attribute information, The (HPFS) extended attribute, UNITATTR extended attribute value data	n/a	struct anchors	
+extended attribute	length-count	empty value	case	EA_FULL	NTFS-VAL-EA-003
+extended attribute	length-count	entry offsets or lengths past the end, sizes disagreeing	case	bounds	NTFS-VAL-EA-004
+extended attribute	length-count	typical: several entries of different name and value lengths in one record	case	$EA	NTFS-VAL-EA-001
+extended attribute	length-count	values too large for the record: non-resident $EA, up to 64 KiB	case	attribute form	NTFS-VAL-REPARSE-003
+extended attribute	encoding-case	typical: ASCII names and binary values	case	EA_FULL	NTFS-VAL-EA-001
+extended attribute	representation	non-resident $EA	case	attribute form	NTFS-VAL-REPARSE-003
+extended attribute	representation	typical: resident $EA_INFORMATION and $EA	case	attribute form	NTFS-VAL-EA-001
+extended attribute	nesting-depth	-	n/a	a flat list of entries	
+extended attribute	ordering	typical: entries in the order written, found by next offset with padding to 4	case	EA_FULL	NTFS-VAL-EA-001
+extended attribute	holes-sparse	-	n/a	no source documents a sparse $EA	
+extended attribute	version-feature	$LXDEV EA beside an LX reparse tag	case	WSL	NTFS-VAL-REPARSE-008
+extended attribute	version-feature	typical: entries with and without the NEED_EA flag	case	FILE_NEED_EA	NTFS-VAL-EA-001
+extended attribute	redundancy	$EA_INFORMATION sizes disagree with $EA	case	EA_INFO	NTFS-VAL-EA-004
+extended attribute	redundancy	typical: $EA_INFORMATION sizes agree with $EA	case	EA_INFO	NTFS-VAL-EA-001
+extended attribute	damage-interrupted	next offset 0, unaligned or past the end	case	bounds	NTFS-VAL-EA-004
+extended attribute	damage-interrupted	typical: intact list	case	$EA	NTFS-VAL-EA-001
+file name	members	ATTR_FILE_NAME,NTFS_DUP_INFO,FILE_NAME,The file name attribute,le_str	n/a	linux:fs/ntfs3/ntfs.h:573	
+file name	length-count	255 units, the maximum of the length byte	case	FileNameLength is one byte	NTFS-VAL-NAME-007
+file name	length-count	length 0 (256 cannot be stored)	case	name rule	NTFS-GRD-NAME-018
+file name	length-count	several hard links (to the 1023 limit; creation past it is refused)	case	hard links	NTFS-VAL-NAME-008
+file name	length-count	so many names that they need extension records	case	attribute list	NTFS-VAL-ATTRLIST-005
+file name	length-count	two names for one file: Win32 and DOS	case	8.3 names on	NTFS-VAL-NAME-001
+file name	length-count	typical: one name of a few units	case	ntfs-3g file	NTFS-VAL-NAME-010
+file name	encoding-case	/, NUL, "." or ".." as a user name	case	name rule	NTFS-GRD-NAME-018
+file name	encoding-case	characters and names Win32 forbids	case	POSIX namespace	NTFS-VAL-NAME-005
+file name	encoding-case	non-ASCII name found through case folding	case	volume $UpCase	NTFS-VAL-NAME-012
+file name	encoding-case	two names differing only in case	case	POSIX namespace	NTFS-VAL-NAME-004
+file name	encoding-case	typical: ASCII Win32 name	case	reference writer	NTFS-VAL-NAME-001
+file name	encoding-case	unpaired surrogate code unit	case	UTF-16 is not checked	NTFS-VAL-NAME-006
+file name	encoding-case	user file or folder whose name begins with $ (as $Recycle.Bin), beside the metadata names	case	linux:fs/ntfs3/dir.c:355	NTFS-VAL-NAME-011
+file name	representation	folder told from file by 0x10000000 and record flag	case	duplicated flags	NTFS-VAL-NAME-010
+file name	representation	only name in namespace 3 or 0, no partner	case	namespaces	NTFS-VAL-NAME-002
+file name	representation	opened by the DOS alias	case	short names	NTFS-VAL-NAME-003
+file name	representation	the root entry "." for record 5	case	root index	NTFS-VAL-NAME-009
+file name	representation	typical: Win32-and-DOS or Win32 plus DOS pair	case	namespaces	NTFS-VAL-NAME-001
+file name	nesting-depth	folder entry refers to an ancestor	candidate	no loop	The index entry inside (the build's i.txt) of the index root of folder /cases/NTFS-NAME-01
+file name	nesting-depth	parent reference stale or naming another folder	candidate	parent check	A $I30 entry's key matches a $FILE_NAME attribute of the record the entry refers to in
+file name	nesting-depth	typical: parents chain to the root in a few steps	case	reference writer	NTFS-VAL-NAME-010
+file name	ordering	n/a	n/a	order of names in a folder is under folder index; the order of $FILE_NAME attributes in a record carries no meaning for a reader	
+file name	holes-sparse	n/a	n/a	a name is a resident value with no allocation	
+file name	version-feature	metadata names under $Extend and in reserved records	candidate	3.0 and later	metadata names under $Extend and in reserved records
+file name	version-feature	typical: NTFS 3.1 names	case	reference writer	NTFS-VAL-NAME-001
+file name	redundancy	entry name or parent disagrees with every $FILE_NAME of the record	candidate	key matches record	A $I30 entry's key matches a $FILE_NAME attribute of the record the entry refers to in
+file name	redundancy	sizes in the entry and $FILE_NAME older than $DATA	case	late update	NTFS-VAL-INFO-004
+file name	redundancy	times and flags in the copies older than $STANDARD_INFORMATION	case	late update	NTFS-VAL-INFO-004
+file name	redundancy	typical: index entry key agrees with the record	case	reference writer	NTFS-VAL-NAME-001
+file name	damage-interrupted	entry refers to a freed or reused record (sequence differs)	candidate	file reference	A file reference that is followed names a record that is in use and whose sequence number
+file name	damage-interrupted	typical: entry refers to a live record	case	reference writer	NTFS-VAL-NAME-001
+file record	members	MFT_REC,NTFS_RECORD_HEADER,MFT_REF,FILE_RECORD_SEGMENT_HEADER,MFT_SEGMENT_REFERENCE,MULTI_SECTOR_HEADER,MFT entry header,The file reference,The fix-up values	n/a	struct lists (structs.tsv, spec-ms.tsv, spec-libfsntfs.tsv)	
+file record	length-count	attributes overflow into one or more extension records	case	win32 file-record-segment-header.md:105	NTFS-VAL-RECORD-006,NTFS-VAL-ATTRLIST-001
+file record	length-count	record number in a reference at or past the record count of $MFT	candidate	48-bit record number	The SegmentNumberLowPart of the index entry header of the 1st entry of the index root of f
+file record	length-count	typical: all attributes of the file in one base record	case	windows writer	NTFS-VAL-DATA-001
+file record	encoding-case	other signature (BAAD, zero) in a referenced record	candidate	linux:fs/ntfs3/record.c	A file record that a directory entry or an attribute list entry references carries the
+file record	encoding-case	typical: signature FILE	case	windows writer	NTFS-VAL-RECORD-007
+file record	representation	4096-byte sectors: fixup stride stays 512 (rests on S11)	case	MULTI_SECTOR_HEADER stride	NTFS-VAL-RECORD-002
+file record	representation	data in the last two bytes of a stride, held in the update sequence array	case	win32 multi-sector-header.md	NTFS-VAL-RECORD-001
+file record	representation	extension record with a base reference	case	win32 file-record-segment-header.md:105	NTFS-VAL-RECORD-006
+file record	representation	flag bits 0x0004 and 0x0008 beside in-use	case	libfsntfs_mft_entry.c:587	NTFS-VAL-RECORD-009
+file record	representation	folder record that also has a named data stream	case	record flag 0x0002	NTFS-VAL-RECORD-008
+file record	representation	typical: 1024-byte base record, 512-byte sectors	case	windows writer	NTFS-VAL-RECORD-001
+file record	nesting-depth	extension record one level below its base	case	base reference	NTFS-VAL-RECORD-006
+file record	nesting-depth	list entry naming a record that belongs to another base	candidate	base reference	Each attribute list entry's segment reference names an in-use record with the same
+file record	nesting-depth	typical: base record, no base reference	case	windows writer	NTFS-VAL-DATA-001
+file record	ordering	typical: reference sequence number equals the record sequence number, reused records above 1	case	win32 MFT_SEGMENT_REFERENCE	NTFS-VAL-RECORD-007
+file record	holes-sparse	freed record still holding old name and data	case	in-use flag clear	NTFS-VAL-RECORD-004
+file record	holes-sparse	never-used record of all zero bytes	case	observed on Windows XP (NTFS-VAL-RECORD-005)	NTFS-VAL-RECORD-005
+file record	holes-sparse	typical: record in use	case	windows writer	NTFS-VAL-DATA-001
+file record	version-feature	older header of 1.2 and 3.0, update sequence array at 0x2A (rests on S4, S5)	case	windows-nt4 and windows-2000 writers	NTFS-VAL-RECORD-003
+file record	version-feature	typical: 3.1 header with the record number at 0x2C	case	windows writer	NTFS-VAL-RECORD-001
+file record	redundancy	a stride end does not match (torn record)	case	win32 multi-sector-header.md	NTFS-DMG-RECORD-010
+file record	redundancy	mirror copy of records 0 to 3 used for a bad primary	case	linux:fs/ntfs3/super.c:1416	NTFS-DMG-MFT-008
+file record	redundancy	typical: stride ends match the update sequence number	case	win32 multi-sector-header.md	NTFS-VAL-RECORD-001
+file record	damage-interrupted	followed reference to a free record or with a stale sequence number	candidate	win32 MFT_SEGMENT_REFERENCE	A file reference that is followed names a record that is in use and whose sequence number
+file record	damage-interrupted	stored record number differs from the position	candidate	header offset 0x2C	The record number stored in an in-use file record of the 3.1 layout equals the record's
+file record	damage-interrupted	total size, used size or first attribute offset wrong	candidate	linux:fs/ntfs3/record.c:175	The used size of the file record header of file record N (the base's small.bin) is 2048.
+file record	damage-interrupted	typical: sound record	case	windows writer	NTFS-VAL-DATA-001
+file record	damage-interrupted	update sequence array offset or count wrong	candidate	linux:fs/ntfs3/record.c	The UpdateSequenceArraySize of the multi sector header of file record N (the base's 400-by
+folder index	members	INDEX_ROOT,INDEX_HDR,NTFS_DE,INDEX_BUFFER,The index entry header,The index node header,The index root header,The index value	n/a	linux:fs/ntfs3/ntfs.h:612	
+folder index	length-count	empty folder: the root holds only the end entry	case	ntfs-3g:libntfs-3g/dir.c:1473	NTFS-VAL-NAME-010
+folder index	length-count	entry length 0, unaligned, or a node with no end entry	candidate	entry bounds	The size of the index entry header of the 1st entry of index block with VCN 0 of folder (
+folder index	length-count	node header used size past the node	candidate	header bounds	The used of the index node header of index block with VCN 0 of folder (root) is 65536.
+folder index	length-count	too large for the root: entries in INDX blocks	case	folder index	NTFS-VAL-INDEX-001
+folder index	length-count	typical: a few entries, all in the resident $INDEX_ROOT	case	ntfs-3g folder	NTFS-VAL-NAME-010
+folder index	encoding-case	names differing only in case in one node	case	POSIX namespace	NTFS-VAL-NAME-004
+folder index	encoding-case	non-ASCII names, order follows the volume table per code unit	case	volume $UpCase	NTFS-VAL-NAME-012
+folder index	encoding-case	typical: ASCII names ordered and matched through $UpCase	case	volume $UpCase	NTFS-VAL-INDEX-001
+folder index	representation	$I30 $BITMAP non-resident (very many index blocks, or pushed out of the record)	case	linux:fs/ntfs3/index.c:358	NTFS-VAL-INDEX-009
+folder index	representation	$I30 $BITMAP resident	case	linux:fs/ntfs3/index.c:231	NTFS-VAL-INDEX-004
+folder index	representation	folder attributes in extension records through an attribute list	case	attribute list	NTFS-VAL-ATTRLIST-001
+folder index	representation	index block equal to the cluster	case	default 4096-byte cluster and block	NTFS-VAL-INDEX-001
+folder index	representation	index block larger than the cluster: VCN in clusters	case	format /A	NTFS-VAL-INDEX-003
+folder index	representation	index block smaller than the cluster: VCN in 512-byte units	case	format /A	NTFS-VAL-INDEX-002
+folder index	representation	typical: resident root only, no $INDEX_ALLOCATION	case	ntfs-3g folder	NTFS-VAL-NAME-010
+folder index	representation	view index entries (data offset and length in place of a file reference)	case	$Secure, $ObjId, $Reparse	NTFS-VAL-INDEX-007
+folder index	nesting-depth	child VCN loops back or leaves the allocation	candidate	tree shape; no stated maximum depth	The subnode VCN of the index entry subnode VCN of the 1st entry of index block with VCN A
+folder index	nesting-depth	one level of INDX blocks below the root	case	folder index	NTFS-VAL-INDEX-001
+folder index	nesting-depth	two or more levels, interior INDX nodes with names and child VCNs	case	folder index	NTFS-VAL-INDEX-001
+folder index	nesting-depth	typical: root only	case	ntfs-3g folder	NTFS-VAL-NAME-010
+folder index	ordering	entries out of collation order in a node or across parent and child	candidate	none: treated as corruption	The names in each $I30 node ascend in the collation order of the volume's $UpCase table
+folder index	ordering	typical: entries in collation order, end entry last	case	folder index	NTFS-VAL-INDEX-001
+folder index	holes-sparse	free index block in the middle or at the end, old content left in it	case	$I30 $BITMAP	NTFS-VAL-INDEX-004
+folder index	holes-sparse	old entries beyond the used size of a node	case	node slack	NTFS-VAL-INDEX-005
+folder index	holes-sparse	typical: every allocated index block in use	case	folder index	NTFS-VAL-INDEX-001
+folder index	version-feature	NTFS 1.2: block size in $INDEX_ROOT differs from the boot sector (guess N4)	case	windows-nt4	NTFS-VAL-INDEX-008
+folder index	version-feature	folder flagged compressed (the encrypted flag is the same form): index stored plain	case	attribute flags on $INDEX_ROOT	NTFS-VAL-COMPRESS-008
+folder index	version-feature	folder with a named $DATA stream	case	ADS on a folder	NTFS-VAL-RECORD-008
+folder index	version-feature	folder with a non-surrogate reparse point and real children	case	cloud or projected folder	NTFS-VAL-REPARSE-006
+folder index	version-feature	typical: NTFS 3.1, $I30 keyed by $FILE_NAME	case	reference writer	NTFS-VAL-INDEX-001
+folder index	redundancy	n/a	n/a	an index has no second copy; the name fields copied into entries are under file name	
+folder index	damage-interrupted	INDX block holding another VCN	candidate	own VCN	index block 1 holds the 4096 stored bytes of index block 0 (byte 3706880)
+folder index	damage-interrupted	index changes only in the log (volume not dismounted)	case	$LogFile replay	NTFS-VAL-LOG-001
+folder index	damage-interrupted	name or reference across a 512-byte stride, restored by fixups	case	fixups	NTFS-VAL-INDEX-006
+folder index	damage-interrupted	root with wrong indexed type, collation or block size	candidate	index root header	The index_block_size of the index root header of folder (root) is 0.
+folder index	damage-interrupted	torn or unsigned INDX block	case	fixups	NTFS-DMG-INDEX-013
+folder index	damage-interrupted	typical: clean volume, signatures and fixups right	case	folder index	NTFS-VAL-INDEX-001
+log file	members	RESTART_HDR, ntfs-3g:RESTART_PAGE_HEADER, CLIENT_REC, RESTART_AREA, LOG_REC_HDR, RESTART_TABLE, ATTR_NAME_ENTRY, OPEN_ATTR_ENRTY, OPEN_ATTR_ENRTY_32, DIR_PAGE_ENTRY, DIR_PAGE_ENTRY_32, TRANSACTION_ENTRY, NTFS_RESTART, NEW_ATTRIBUTE_SIZES, BITMAP_RANGE, LCN_RANGE, CLIENT_ID, LFS_RECORD_HDR, LFS_RECORD, RECORD_PAGE_HDR, Log File service restart page header, Notes, Resource manager repair configuration information, TxF Old Page Stream (TOPS) metadata, Transactional data logged utility stream attribute	n/a	struct anchors; the TxF structs are listed here by the log area	
+log file	length-count	a log record continuing over a page boundary (LOG_RECORD_MULTI_PAGE; arises in replay, not controlled)	case	ntfs3 fslog.c	NTFS-VAL-LOG-001
+log file	length-count	lengths, offsets or client counts past their bounds	candidate	ntfs3 fslog.c:464,693	The redo_off of the NTFS log record header of the first update record after the last check
+log file	length-count	log wrapped to its first record page	case	web:ntfs-how-works.txt:835	NTFS-VAL-LOG-001
+log file	length-count	typical: records within the log, not wrapped	case	windows	NTFS-VAL-LOG-002,NTFS-VAL-LOG-003
+log file	encoding-case	n/a	n/a	the only string is the fixed client name; log content is out of scope	
+log file	representation	log reset to 0xFF or restart pages signed CHKD	case	ntfs-3g, mkntfs, chkdsk	NTFS-VAL-LOG-003
+log file	representation	typical: restart pages and record pages with update sequence arrays	case	windows	NTFS-VAL-LOG-003
+log file	nesting-depth	n/a	n/a	no tree; record back-chains are reached only through replay (NTFS-VAL-LOG-002)	
+log file	ordering	typical: LSNs rise with page position	case	windows	NTFS-VAL-LOG-002
+log file	ordering	wrapped ring: newest records lie before older ones	case	ntfs3 fslog.c	NTFS-VAL-LOG-001
+log file	holes-sparse	n/a	n/a	$LogFile is allocated in full and not sparse	
+log file	version-feature	LFS 2.0	case	web:lfs-wiki.txt:34	NTFS-VAL-LOG-004
+log file	version-feature	LFS major version above 2	candidate	ntfs3 fslog.c:445; ntfs-3g logfile.c:93	A $LogFile that is not wholly filled with 0xFF has at least one sound restart page (at
+log file	version-feature	TxF leftovers ($TXF_DATA, $Extend\$RmMetadata) on the volume	case	about-transactional-ntfs.md:11	NTFS-VAL-ATTR-002
+log file	version-feature	client restart version 0 tables	candidate	ntfs3 fslog.c:4251	client restart version 0 tables in $LogFile
+log file	version-feature	typical: LFS 1.1 with client restart version 1	case	NtfsDisableLfsUpgrade=1	NTFS-VAL-LOG-001
+log file	redundancy	last records only in the tail copy pages	candidate	ntfs3 fslog.c:1634	volume not dismounted cleanly whose log does not end where the normal record pages say the
+log file	redundancy	one restart page torn or bad, the other sound	candidate	ntfs3 fslog.c:1241	A $LogFile that is not wholly filled with 0xFF has at least one sound restart page (at
+log file	redundancy	two sound restart pages that differ: the higher LSN counts	case	ntfs-3g logfile.c:493	NTFS-VAL-LOG-001
+log file	redundancy	typical: two sound restart pages	case	windows	NTFS-VAL-LOG-003
+log file	damage-interrupted	damaged log record or restart-table entry used by replay	candidate	ntfs3 fslog.c:737	The redo_off of the NTFS log record header of the first update record after the last check
+log file	damage-interrupted	dirty: committed changes to redo	case	web:ntfs-how-works.txt:835	NTFS-VAL-LOG-001
+log file	damage-interrupted	dirty: uncommitted changes to undo	case	web:ntfs-how-works.txt:835	NTFS-VAL-LOG-002
+log file	damage-interrupted	no sound restart page	candidate	ntfs3 fslog.c:427	A $LogFile that is not wholly filled with 0xFF has at least one sound restart page (at
+log file	damage-interrupted	restart area or client array damaged	candidate	ntfs3 fslog.c:531	The client array offset of the restart area of both restart pages of LogFile is 0xFFF8 (65
+log file	damage-interrupted	torn last record page	candidate	ntfs3 fslog.c:1973	volume not dismounted cleanly whose log does not end where the normal record pages say the
+log file	damage-interrupted	typical: clean dismount, no replay	case	windows dismount	NTFS-VAL-LOG-003
+mft	members	-	n/a	struct lists (structs.tsv, spec-ms.tsv, spec-libfsntfs.tsv)	
+mft	length-count	$MFT:$DATA in two or more runs	case	win32 master-file-table.md:19	NTFS-VAL-MFT-001
+mft	length-count	so fragmented that $MFT needs an attribute list and extension records	case	linux:fs/ntfs3/super.c:1474	NTFS-VAL-MFT-002
+mft	length-count	typical: reserved records, user files, $MFT:$DATA one extent in record 0	case	windows writer	NTFS-VAL-MFT-004
+mft	encoding-case	typical: ASCII metadata file names in the reserved records	case	win32 master-file-table.md:19	NTFS-VAL-NAME-011
+mft	representation	cluster smaller than the record, one record split over two runs	case	linux:fs/ntfs3/record.c:133	NTFS-VAL-MFT-003
+mft	representation	record size 4096 or coded as a negative power of two in the boot sector (setting; rests on S11)	case	linux:fs/ntfs3/super.c:1090	NTFS-VAL-BOOT-003
+mft	representation	typical: cluster at least the record size, each record inside one run	case	windows writer	NTFS-VAL-MFT-003
+mft	nesting-depth	extension record in a part of $MFT not yet mapped	candidate	linux:fs/ntfs3/super.c:1474	record 15 copied to record 2076 record 15 flags 0 the list entry names 2076
+mft	nesting-depth	extent held by an extension record found through earlier extents	case	linux:fs/ntfs3/super.c:1474	NTFS-VAL-MFT-002
+mft	nesting-depth	typical: every extent mapped by record 0	case	windows writer	NTFS-VAL-MFT-001
+mft	ordering	typical: runs found by VCN, later runs at any LCN	case	signed run deltas (NTFS-VAL-DATA-002)	NTFS-VAL-MFT-001
+mft	holes-sparse	allocated and data size past the initialized size, stale content there	case	win32 attribute-record-header.md	NTFS-VAL-MFT-004
+mft	holes-sparse	never-used all-zero records inside the initialized size	case	observed on Windows XP (NTFS-VAL-RECORD-005)	NTFS-VAL-RECORD-005
+mft	holes-sparse	typical: every record below the initialized size is backed by clusters	case	windows writer	NTFS-VAL-MFT-004
+mft	version-feature	NTFS 1.2: no $Secure or $Extend, records 9 and 11 differ (rests on S4)	case	windows-nt4 writer	NTFS-VAL-MFT-005
+mft	version-feature	typical: NTFS 3.1 with $Secure and $Extend	case	windows writer	NTFS-VAL-MFT-005
+mft	redundancy	a primary record 0 to 3 damaged, the mirror sound	case	linux:fs/ntfs3/super.c:1416	NTFS-DMG-MFT-008
+mft	redundancy	mirror differs while $MFT is sound (within or past record 3)	case	field edit of mirror record 3: a reader that reads $MFT is right	NTFS-DMG-MFT-006
+mft	redundancy	typical: $MFTMirr agrees with records 0 to 3	case	windows writer	NTFS-DMG-MFT-006
+mft	damage-interrupted	$MFT changes only in $LogFile (volume not dismounted cleanly)	case	$LogFile replay	NTFS-VAL-LOG-001
+mft	damage-interrupted	$MFT:$BITMAP disagrees with the in-use flags	n/a	a reader that walks folders does not consult the bitmap; no visible mistake, the in-use flag cases are NTFS-INV-REC-005	
+mft	damage-interrupted	boot sector start cluster of $MFT or $MFTMirr outside the volume	case	boot sector fields	NTFS-GRD-BOOT-006
+mft	damage-interrupted	records 0 to 3 torn or without signature	case	linux:fs/ntfs3/super.c:1416	NTFS-DMG-MFT-008
+mft	damage-interrupted	typical: sound $MFT	case	windows writer	NTFS-DMG-MFT-008
+object id	members	GUID, OBJECT_ID, NTFS_DE_O, ntfs-3g:OBJ_ID_INDEX_DATA, The object identifier attribute, $ObjID:$O	n/a	struct anchors	
+object id	length-count	64 bytes with the birth ids and domain id	case	rules.md section 7 erratum	NTFS-VAL-ATTR-005
+object id	length-count	typical: $OBJECT_ID of 16 bytes	case	ObjId only	NTFS-VAL-ATTR-005
+object id	encoding-case	typical: binary GUIDs	case	GUID	NTFS-VAL-ATTR-005
+object id	representation	$O view index entry with data after the key	case	view index	NTFS-VAL-INDEX-007
+object id	representation	typical: attribute holds the id, birth ids only in $ObjId:$O	case	$ObjId	NTFS-VAL-ATTR-005
+object id	nesting-depth	-	n/a	no chain of ids; the depth of the $O tree is the general index case (folder index object)	
+object id	ordering	-	n/a	the id is read from the record; no listing depends on the order of $O	
+object id	holes-sparse	-	n/a	fixed-size resident value	
+object id	version-feature	1.2 volume where type 0x40 is $VOLUME_VERSION	candidate	version 1.2	NTFS 1.2 volume where type 0x40 means VOLUME_VERSION and 0xC0 SYMBOLIC_LINK (from 3.0 OBJE
+object id	version-feature	typical: 3.x type 0x40 is $OBJECT_ID	case	version 3.1	NTFS-VAL-ATTR-005
+object id	redundancy	typical: attribute and $O entry agree	case	$ObjId	NTFS-VAL-ATTR-005
+object id	damage-interrupted	-	n/a	no file content is resolved through the id; a wrong length or a stale $O entry changes nothing a reader lists or reads, and no source gives a rule	
+reparse point	members	REPARSE_KEY, NTFS_DE_R, REPARSE_POINT, REPARSE_DATA_BUFFER, ntfs-3g:INTX_FILE, 2.1.2.1 Reparse Tags tag bits, 2.1.2.4 Symbolic Link Reparse Data Buffer, 2.1.2.5 Mount Point Reparse Data Buffer, 2.1.2.6 Network File System (NFS) Reparse Data Buffer, The reparse point, Junction or mount point reparse data, Symbolic link reparse data, Windows Container Isolation (WCI) reparse data, 2.1.2.2 REPARSE_DATA_BUFFER, 2.1.2.3 REPARSE_GUID_DATA_BUFFER, 2.1.2.7 LX SYMLINK REPARSE_DATA_BUFFER, Windows Overlay Filter (WOF) reparse data	n/a	struct anchors; Interix (INTX) forms listed here as the non-reparse link form; WOF reparse data belongs to the data area	
+reparse point	length-count	empty reparse data (WSL special files)	case	tag only	NTFS-VAL-REPARSE-008
+reparse point	length-count	lengths or name offsets past the value, or over 16 KiB	candidate	ms-fscc 2.1.2.2	The ReparseDataLength of the mount point reparse buffer of file record 73 (/cases/NTFS-REP
+reparse point	length-count	target too long for the record: non-resident, up to 16 KiB	case	attribute form	NTFS-VAL-REPARSE-003
+reparse point	length-count	typical: short junction target, resident	case	junction	NTFS-VAL-REPARSE-001
+reparse point	encoding-case	WSL target in UTF-8 after a 4-byte version	case	ms-fscc 2.1.2.7	NTFS-VAL-REPARSE-004
+reparse point	encoding-case	typical: UTF-16 substitute and print names located by offset and length	case	ms-fscc 2.1.2.5	NTFS-VAL-REPARSE-001
+reparse point	representation	Data Deduplication tag, content elsewhere	case	S15	NTFS-VAL-REPARSE-005
+reparse point	representation	Interix link stored as the data of a SYSTEM file, no reparse point: Windows shows an ordinary file	case	rules.md section 1 step 2; ntfs-3g INTX_FILE	NTFS-VAL-DATA-001
+reparse point	representation	WOF tag, content in a named stream	case	S15; data area	NTFS-VAL-WOF-001
+reparse point	representation	cloud placeholder tag	case	cloud files	NTFS-VAL-REPARSE-005
+reparse point	representation	other Microsoft tag with no link meaning (NFS, AppExecLink): 8-byte header, not a name surrogate	case	ms-fscc:ms-fscc.txt:521	NTFS-VAL-REPARSE-008
+reparse point	representation	symbolic link, relative or absolute, path buffer 4 bytes later	case	SymbolicLinkReparseBuffer	NTFS-VAL-REPARSE-002
+reparse point	representation	third-party tag with 24-byte header and owner GUID	case	ms-fscc 2.1.2.3	NTFS-VAL-REPARSE-007
+reparse point	representation	typical: name-surrogate tag 0xA0000003 or 0xA000000C on an empty file or folder	case	ms-fscc 2.1.2	NTFS-VAL-REPARSE-001
+reparse point	nesting-depth	link to its own parent or an ancestor (cycle)	case	junction	NTFS-VAL-REPARSE-010
+reparse point	nesting-depth	non-surrogate reparse folder with real children	case	ms-fscc 2.1.2.1 tag bits	NTFS-VAL-REPARSE-006
+reparse point	nesting-depth	typical: link to a target outside its own chain	case	junction	NTFS-VAL-REPARSE-001
+reparse point	ordering	print name first, names at any offset	case	offset and length fields	NTFS-VAL-REPARSE-001
+reparse point	ordering	typical: substitute name first in the path buffer	case	ms-fscc 2.1.2.5	NTFS-VAL-REPARSE-001
+reparse point	holes-sparse	sparse or missing data with the full file size	case	placeholder	NTFS-VAL-REPARSE-005
+reparse point	holes-sparse	typical: unnamed stream empty or absent	case	link	NTFS-VAL-REPARSE-001
+reparse point	version-feature	1.2 volume where type 0xC0 is $SYMBOLIC_LINK	candidate	version 1.2	NTFS 1.2 volume where type 0x40 means VOLUME_VERSION and 0xC0 SYMBOLIC_LINK (from 3.0 OBJE
+reparse point	version-feature	the name copy field shared by EA size and reparse tag: tag when flag 0x400 is set, else EA size	case	ms-fscc:ms-fscc.txt:2788	NTFS-VAL-EA-002
+reparse point	version-feature	typical: 3.x $REPARSE_POINT (0xC0)	case	version 3.1	NTFS-VAL-REPARSE-001
+reparse point	redundancy	flag 0x400 and the attribute disagree	candidate	FILE_ATTRIBUTE_REPARSE_POINT	The reparse-point flag 0x400 is set in the file attributes of $STANDARD_INFORMATION
+reparse point	redundancy	typical: $Extend\$Reparse index agrees with the attribute	case	view index	NTFS-VAL-INDEX-007
+reparse point	damage-interrupted	bad lengths or offsets	candidate	bounds	The ReparseDataLength of the mount point reparse buffer of file record 73 (/cases/NTFS-REP
+reparse point	damage-interrupted	flag without attribute or attribute without flag	candidate	consistency	The reparse-point flag 0x400 is set in the file attributes of $STANDARD_INFORMATION
+reparse point	damage-interrupted	typical: intact reparse data	case	junction	NTFS-VAL-REPARSE-001
+run list	members	-	n/a	libfsntfs asciidoc:748-754; the non-resident header fields belong to the attribute object	
+run list	length-count	no runs: empty non-resident stream	case	win32:desktop-src/DevNotes/attribute-record-header.md:42-43	NTFS-VAL-DATA-006
+run list	length-count	run past the volume cluster count	candidate	run bounds	The first run of /cases/NTFS-DATA-004/subject is 4 clusters at LCN 4096 one past the volu
+run list	length-count	too many runs for one record: split into extents	case	attribute list	NTFS-VAL-ATTRLIST-003
+run list	length-count	typical: one or a few runs	case	win32:desktop-src/DevNotes/attribute-record-header.md:250-265	NTFS-VAL-DATA-002
+run list	encoding-case	n/a	n/a	binary pairs with no characters; field widths and signs are under representation	
+run list	representation	field widths up to 8 bytes, each sign-extended (negative LCN delta)	case	linux:fs/ntfs3/run.c:883 run_unpack_s64	NTFS-VAL-DATA-002
+run list	representation	header nibble above 8 or non-positive run length	candidate	linux:fs/ntfs3/run.c:1026 run_unpack	The run list of DATA unnamed of the file record of /cases/NTFS-DATA-004/subject is 21 02
+run list	representation	header with TotalAllocated: mapping pairs offset 8 bytes later	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-DATA-003
+run list	representation	no run list: resident value	case	win32:desktop-src/DevNotes/attribute-record-header.md:37-38	NTFS-VAL-DATA-001
+run list	representation	run list of $MFT itself, continued in extension records	case	bootstrap of $MFT	NTFS-VAL-MFT-002
+run list	representation	run list of the attribute list itself (non-resident list)	case	attribute list	NTFS-VAL-ATTRLIST-002
+run list	representation	typical: non-resident with run list, fields of minimal width	case	win32:desktop-src/DevNotes/attribute-record-header.md:250-265	NTFS-VAL-DATA-002
+run list	nesting-depth	a list that names a list (cycle of the one level allowed)	candidate	attribute list	The AttributeTypeCode of the attribute list entry k of file record N (the base's file with
+run list	nesting-depth	pieces in other records through the attribute list	case	attribute list	NTFS-VAL-ATTRLIST-003
+run list	nesting-depth	typical: one attribute record holds the whole list	case	win32:desktop-src/DevNotes/attribute-record-header.md:250-265	NTFS-VAL-DATA-002
+run list	ordering	later run before the earlier one on disk (negative delta)	case	win32:desktop-src/DevNotes/attribute-record-header.md:250-265	NTFS-VAL-DATA-002
+run list	ordering	pieces out of order or not joining by lowest VCN	candidate	attribute list	The attribute list entries are ordered by type code then name then lowest VCN and the
+run list	ordering	typical: ascending VCNs, later run at higher LCN	case	win32:desktop-src/DevNotes/attribute-record-header.md:250-265	NTFS-VAL-DATA-002
+run list	holes-sparse	all hole, the size of the volume ($BadClus:$Bad)	case	ntfs-3g:ntfsprogs/mkntfs.c:4167	NTFS-VAL-DATA-009
+run list	holes-sparse	hole at the start, middle or end (offset width 0); next delta from the last allocated LCN	case	linux:fs/ntfs3/run.c:1026 run_unpack	NTFS-VAL-DATA-003
+run list	holes-sparse	offset width above 0 with LCN 0: allocated at cluster 0	case	rules.md section 7	NTFS-VAL-DATA-003
+run list	holes-sparse	typical: no hole	case	win32:desktop-src/DevNotes/attribute-record-header.md:250-265	NTFS-VAL-DATA-002
+run list	version-feature	1.2 hole stored as a delta giving -1	candidate	sleuthkit:tsk/fs/ntfs.c:726	Past form: hole stored as a run with an offset field that comes to cluster -1 not as an
+run list	version-feature	typical: 3.x hole as a run without an offset field	case	win32:desktop-src/DevNotes/attribute-record-header.md:250-265	NTFS-VAL-DATA-003
+run list	redundancy	run total disagrees with HighestVcn or AllocatedLength	candidate	win32:desktop-src/DevNotes/attribute-record-header.md:42-49	The HighestVcn of DATA unnamed of the file record of /cases/NTFS-DATA-004/subject is 1 a
+run list	redundancy	typical: HighestVcn and AllocatedLength agree with the runs	case	win32:desktop-src/DevNotes/attribute-record-header.md:42-49	NTFS-VAL-DATA-002
+run list	damage-interrupted	mapping pairs offset outside the attribute record	candidate	win32:desktop-src/DevNotes/attribute-record-header.md	The NameOffset of the resident attribute header of DATA s1 (name length 2) of the file rec
+run list	damage-interrupted	no end byte inside the attribute, bad nibble or length	candidate	linux:fs/ntfs3/run.c:1026 run_unpack	The run list of DATA unnamed of the file record of /cases/NTFS-DATA-004/subject is 21 02
+run list	damage-interrupted	run outside the volume	candidate	run bounds	The first run of /cases/NTFS-DATA-004/subject is 4 clusters at LCN 4096 one past the volu
+run list	damage-interrupted	typical: well-formed, ends with a 0 byte	case	win32:desktop-src/DevNotes/attribute-record-header.md:250-265	NTFS-VAL-DATA-002
+security descriptor	members	SECURITY_DESCRIPTOR_RELATIVE, ACE_HEADER, ACL, SID	n/a	struct anchors	
+security descriptor	length-count	DACL with zero ACEs, null DACL, no DACL	case	ms-dtyp control flags	NTFS-VAL-SECURITY-005
+security descriptor	length-count	SID sub-authority count from 1 to 15	case	SID	NTFS-VAL-SECURITY-005
+security descriptor	length-count	counts or sizes past the descriptor (AceSize 0, sub-authority count, AclSize)	candidate	bounds	The AceSize of the ACE header the 1st ACE of the ACL at the DACL offset of security descri
+security descriptor	length-count	large ACL: the file own descriptor non-resident	case	S3	NTFS-VAL-SECURITY-002
+security descriptor	length-count	typical: owner, group and a DACL of a few ACEs	case	default descriptor	NTFS-VAL-SECURITY-005
+security descriptor	encoding-case	typical: binary SIDs, authority big-endian	case	SID	NTFS-VAL-SECURITY-005
+security descriptor	representation	resident or non-resident $SECURITY_DESCRIPTOR attribute	case	S3	NTFS-VAL-SECURITY-002
+security descriptor	representation	typical: self-relative descriptor shared in $SDS	case	version 3.x	NTFS-VAL-SECURITY-001
+security descriptor	nesting-depth	-	n/a	ACL and ACE are a flat list; no tree or parent chain is stored in the descriptor	
+security descriptor	ordering	parts at any offset order, offset 0 for an absent part	case	self-relative offsets	NTFS-VAL-SECURITY-005
+security descriptor	ordering	typical: Windows order, ACLs before the SIDs	case	ms-dtyp	NTFS-VAL-SECURITY-005
+security descriptor	holes-sparse	-	n/a	a contiguous value located by offsets; no sparse form	
+security descriptor	version-feature	1.2: every file carries its own descriptor	case	version 1.2	NTFS-VAL-SECURITY-002
+security descriptor	version-feature	revision 4 object, callback, label and resource ACEs	case	ms-dtyp ACE types	NTFS-VAL-SECURITY-005
+security descriptor	version-feature	typical: ACL revision 2 with plain ACEs	case	ms-dtyp	NTFS-VAL-SECURITY-005
+security descriptor	redundancy	non-zero security id and a leftover 0x50 attribute disagree	candidate	ntfs-3g	non-zero security id and a leftover $SECURITY_DESCRIPTOR attribute that disagree
+security descriptor	redundancy	typical: only the shared store copy	case	version 3.x	NTFS-VAL-SECURITY-001
+security descriptor	damage-interrupted	offsets or sizes past the end	candidate	bounds	The AceSize of the ACE header the 1st ACE of the ACL at the DACL offset of security descri
+security descriptor	damage-interrupted	typical: well-formed descriptor	case	default	NTFS-VAL-SECURITY-005
+security store	members	SECURITY_KEY, SECURITY_HDR, NTFS_DE_SII, NTFS_DE_SDH, The security descriptor hash index value, The security descriptor identifier index value, Security descriptor ($SDS) data stream	n/a	struct anchors	
+security store	length-count	$SDS past 256 KiB: further blocks with their mirrors	case	SecurityDescriptorsBlockSize	NTFS-VAL-SECURITY-003
+security store	length-count	$SII and $SDH too large for the root	case	view index blocks	NTFS-VAL-SECURITY-004
+security store	length-count	entry size under 20 or past the stream	candidate	SECURITY_HDR	The 20-byte header of an $SDS entry equals the data of the $SII entry that points to it
+security store	length-count	typical: a few descriptors shared by many files, $SII and $SDH in their roots	case	new volume	NTFS-VAL-SECURITY-001
+security store	encoding-case	typical: binary 4-byte security id keys, data after the key	case	view index	NTFS-VAL-SECURITY-001
+security store	representation	descriptor in the file own 0x50 attribute, no id in the store	case	S3: whether Server 2025 writes one on 3.x	NTFS-VAL-SECURITY-002
+security store	representation	typical: security id resolved through $SII into $SDS	case	version 3.x	NTFS-VAL-SECURITY-001
+security store	nesting-depth	INDX blocks below the $SII and $SDH roots	case	view index	NTFS-VAL-SECURITY-004
+security store	nesting-depth	typical: index root only	case	new volume	NTFS-VAL-SECURITY-001
+security store	ordering	typical: ids ascending in $SII, entries in $SDS in any position found by offset	case	$SII offset and size	NTFS-VAL-SECURITY-001
+security store	holes-sparse	typical: entries packed in the first block	case	new volume	NTFS-VAL-SECURITY-001
+security store	holes-sparse	zero padding up to a block end, live entries at 0x80000 and beyond	case	block layout	NTFS-VAL-SECURITY-003
+security store	version-feature	1.2 volume without $Secure	case	version 1.2	NTFS-VAL-MFT-005
+security store	version-feature	typical: 3.x $Secure with $SDS, $SII, $SDH	case	version 3.1	NTFS-VAL-SECURITY-001
+security store	redundancy	$SDS entry header disagreeing with $SII (hash, id, offset, size)	candidate	a mirror copy exists to repair from	The 20-byte header of an $SDS entry equals the data of the $SII entry that points to it
+security store	redundancy	typical: each $SDS block and its mirror agree	case	block layout	NTFS-VAL-SECURITY-003
+security store	damage-interrupted	$SDS entry header damaged	candidate	SECURITY_HDR	The 20-byte header of an $SDS entry equals the data of the $SII entry that points to it
+security store	damage-interrupted	security id with no $SII entry	candidate	$SII lookup	A non-zero security id in $STANDARD_INFORMATION has an entry in $Secure:$SII
+security store	damage-interrupted	typical: intact store	case	version 3.x	NTFS-VAL-SECURITY-001
+standard information	members	ATTR_STD_INFO, ATTR_STD_INFO5, NTFS_DE_Q, ntfs-3g:STANDARD_INFORMATION, ntfs-3g:QUOTA_CONTROL_ENTRY, ntfs-3g:QUOTA_O_INDEX_DATA, STANDARD_INFORMATION, The standard information attribute	n/a	struct anchors; quota structs listed here because $STANDARD_INFORMATION carries their owner id (quota content out of scope, SI-140)	
+standard information	length-count	48 bytes, no owner id, security id, quota or USN	case	1.2 and short form	NTFS-VAL-INFO-001
+standard information	length-count	no value at all in an in-use base record	candidate	attribute required	An in-use base file record holds a $STANDARD_INFORMATION attribute
+standard information	length-count	shorter than 48 bytes	candidate	struct size	The value length of the resident attribute header of attribute STANDARD_INFORMATION unnam
+standard information	length-count	typical: one value of 72 bytes per base record	case	3.x default form	NTFS-VAL-INFO-002
+standard information	encoding-case	attribute flag bits together; directory bit not stored here	case	ms-fscc 2.6	NTFS-VAL-INFO-005
+standard information	encoding-case	times at 0, before 1970, past 2038 and 2106, top bit set	case	FILETIME range	NTFS-VAL-INFO-003
+standard information	encoding-case	typical: four distinct FILETIMEs in UTC with sub-second digits	case	FILETIME	NTFS-VAL-INFO-002
+standard information	representation	typical: resident value in the base record	case	attribute definition	NTFS-VAL-INFO-002
+standard information	nesting-depth	-	n/a	a flat fixed structure with no tree or parent chain	
+standard information	ordering	-	n/a	one value per file with fixed field positions	
+standard information	holes-sparse	-	n/a	resident fixed-size value	
+standard information	version-feature	1.2 and short form of 48 bytes beside the 72-byte form	case	versions 1.2, 3.x	NTFS-VAL-INFO-001
+standard information	version-feature	typical: 3.x 72-byte form	case	version 3.1	NTFS-VAL-INFO-002
+standard information	redundancy	times and flags newer than the copies in $FILE_NAME and the index entry	case	S14: opening a file changes its index entry	NTFS-VAL-INFO-004
+standard information	redundancy	typical: copies in $FILE_NAME and the index entry agree	case	new file	NTFS-VAL-INFO-002
+standard information	damage-interrupted	short value or missing attribute	candidate	attribute header	An in-use base file record holds a $STANDARD_INFORMATION attribute
+standard information	damage-interrupted	typical: intact value	case	3.x default	NTFS-VAL-INFO-002
+stream	members	ntfs-3g:EFS_ATTR_HEADER, ntfs-3g:EFS_DF_ARRAY_HEADER, ntfs-3g:EFS_DF_HEADER, ntfs-3g:EFS_DF_CREDENTIAL_HEADER, ntfs-3g:EFS_DF_CERTIFICATE_THUMBPRINT_HEADER	n/a	$EFS content, read only to decrypt (out of scope); a stream itself is a $DATA attribute, whose header belongs to the attribute object	
+stream	length-count	4 GiB or more	case	win32:desktop-src/DevNotes/attribute-record-header.md:42-49	NTFS-VAL-DATA-005
+stream	length-count	empty: resident of length 0 or non-resident without runs	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-DATA-001,NTFS-VAL-DATA-006
+stream	length-count	many named streams, records overflow	case	attribute list	NTFS-VAL-ATTRLIST-005
+stream	length-count	name running past its attribute record	candidate	win32:desktop-src/DevNotes/attribute-record-header.md:31-32	The NameOffset of the resident attribute header of DATA s1 (name length 2) of the file rec
+stream	length-count	stream name of 255 characters (maximum of the length byte)	case	ms-fscc 2.1.5.3	NTFS-VAL-DATA-007
+stream	length-count	too large for the record: non-resident	case	win32:desktop-src/DevNotes/attribute-record-header.md:250-265	NTFS-VAL-DATA-002
+stream	length-count	typical: small resident file	case	win32:desktop-src/DevNotes/attribute-record-header.md:102-105	NTFS-VAL-DATA-001
+stream	encoding-case	characters file names cannot hold, non-BMP	case	ms-fscc 2.1.5.3	NTFS-VAL-DATA-007
+stream	encoding-case	opened by a name differing in case only	case	ms-fsa 2.1.5.1 (ms-fsa.txt:1716)	NTFS-VAL-DATA-010
+stream	encoding-case	typical: ASCII stream name opened as stored	case	ms-fscc 2.1.5.3	NTFS-VAL-DATA-007
+stream	representation	EFS encrypted: ciphertext, not to be given as content	case	ms-efsr 2.2.2	NTFS-VAL-DATA-012
+stream	representation	content in extension records	case	attribute list	NTFS-VAL-ATTRLIST-001
+stream	representation	deduplicated: content in the chunk store; rests on S15	case	windowsserverdocs data-deduplication/understand.md:39; guess S15	NTFS-VAL-REPARSE-005
+stream	representation	folder with a named stream and no unnamed one	case	ms-fscc 2.1.4	NTFS-VAL-RECORD-008
+stream	representation	named streams beside the unnamed one	case	ms-fscc 2.1.4	NTFS-VAL-DATA-007
+stream	representation	non-resident	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-DATA-002
+stream	representation	typical: resident unnamed $DATA	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-DATA-001
+stream	nesting-depth	n/a	n/a	a stream has no tree of its own; extents through the attribute list are under run list	
+stream	ordering	streams out of order in the record	candidate	attribute order	The attribute records of a file record are in ascending order of type code and for one
+stream	ordering	typical: attributes sorted by type and name	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-DATA-007
+stream	holes-sparse	sparse file over 4 GiB	case	win32:desktop-src/DevNotes/attribute-record-header.md:42-49	NTFS-VAL-DATA-005
+stream	holes-sparse	sparse stream with holes	case	win32 sparse-file-operations.md:21	NTFS-VAL-DATA-003
+stream	holes-sparse	typical: fully allocated, fully valid	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-DATA-002
+stream	holes-sparse	valid data length below file size: tail reads as zeros over stale clusters	case	ms-fsa 2.1.5.3	NTFS-VAL-DATA-004
+stream	version-feature	compressed and sparse together	case	win32:desktop-src/DevNotes/attribute-record-header.md:33	NTFS-VAL-COMPRESS-009
+stream	version-feature	encrypted flag	case	ms-efsr 2.2.2	NTFS-VAL-DATA-012
+stream	version-feature	sparse flag (TotalAllocated header); sparse with a compression unit value	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-DATA-003,NTFS-VAL-DATA-008
+stream	version-feature	typical: 3.1 plain unnamed stream	case	win32:desktop-src/DevNotes/attribute-record-header.md	NTFS-VAL-DATA-001
+stream	redundancy	index entry and hard link copies of sizes stale; rests on S14	case	sdk-api findfirstfilew.md:135-138; guess S14	NTFS-VAL-INFO-004
+stream	redundancy	typical: index entry sizes agree with $DATA	case	sdk-api findfirstfilew.md:135-138	NTFS-VAL-INFO-004
+stream	damage-interrupted	two attributes with the same type, name and lowest VCN	candidate	duplicate attribute	No two attributes of a file have the same type code name and lowest VCN except $FILE_NAME
+stream	damage-interrupted	typical: consistent sizes	case	win32:desktop-src/DevNotes/attribute-record-header.md:42-49	NTFS-VAL-DATA-002
+stream	damage-interrupted	valid length above file size or file size above allocated	candidate	win32:desktop-src/DevNotes/attribute-record-header.md:42-49	The FileSize of DATA unnamed of the file record of /cases/NTFS-DATA-004/subject is 20480
+up-case table	members	-	n/a	no struct: the table is the $DATA of record 10, its CRC in the $Info stream (rules.md section 5)	
+up-case table	length-count	short or long table	candidate	fixed size	The data size of the non-resident attribute header of attribute 0x80 unnamed of file rec
+up-case table	length-count	typical: 65536 units, 131072 bytes	case	reference writer	NTFS-VAL-NAME-012
+up-case table	encoding-case	altered mapping	candidate	maps each unit to its upper case	The data size of the non-resident attribute header of attribute 0x80 unnamed of file rec
+up-case table	encoding-case	mappings that differ between formatting releases; surrogates folded per code unit	case	writer tables	NTFS-VAL-NAME-012
+up-case table	encoding-case	typical: ASCII and common letters folded	case	reference writer	NTFS-VAL-NAME-012
+up-case table	representation	n/a	n/a	one form: a non-resident stream of record 10; its runs are the run list object	
+up-case table	nesting-depth	n/a	n/a	a flat array	
+up-case table	ordering	n/a	n/a	indexed by code unit, no entries to order	
+up-case table	holes-sparse	n/a	n/a	all 65536 entries are stored; no writer makes it sparse	
+up-case table	version-feature	table of an older release or of mkntfs	case	windows-2000, mkntfs	NTFS-VAL-NAME-012
+up-case table	version-feature	typical: the table of the latest release, with $Info	case	reference writer	NTFS-VAL-NAME-012
+up-case table	redundancy	$Info CRC and table disagree (an altered table)	candidate	rules.md section 5	The data size of the non-resident attribute header of attribute 0x80 unnamed of file rec
+up-case table	redundancy	typical: one table, $Info CRC agrees	case	reference writer	NTFS-VAL-NAME-012
+up-case table	damage-interrupted	truncated or altered table	candidate	table rule	The data size of the non-resident attribute header of attribute 0x80 unnamed of file rec
+up-case table	damage-interrupted	typical: intact table	case	reference writer	NTFS-VAL-NAME-012
+volume	members	VOLUME_INFO, The volume information attribute	n/a	struct anchors	
+volume	length-count	$VOLUME_INFORMATION shorter than 12 bytes	candidate	ntfs3 super.c:1395	$Volume (file record 3) holds a resident $VOLUME_INFORMATION attribute with a value of at
+volume	length-count	label of 33 to 128 characters	case	mkntfs -L	NTFS-VAL-VOLUME-002
+volume	length-count	label value over 256 bytes or of odd length	candidate	ntfs-3g volume.c:1219; ntfs3 super.c:1377	The value length of the VOLUME_NAME attribute (a 256-byte label) of file record 3 (Volume)
+volume	length-count	no label: length 0 or no $VOLUME_NAME	case	mkntfs; ms-fsa:396	NTFS-VAL-VOLUME-003
+volume	length-count	typical: label of 1 to 32 characters	case	setvolumelabelw.md:91	NTFS-VAL-VOLUME-001
+volume	encoding-case	label with an unpaired surrogate (same decoding mistake as in a name)	case	UTF-16 code units are not validated	NTFS-VAL-NAME-006
+volume	encoding-case	typical: UTF-16LE label without terminator, non-ASCII and surrogate pair	case	ms-fscc:4231	NTFS-VAL-VOLUME-001
+volume	representation	non-resident $VOLUME_NAME or $VOLUME_INFORMATION	candidate	ntfs3 super.c:1377,1395	$Volume (file record 3) holds a resident $VOLUME_INFORMATION attribute with a value of at
+volume	representation	typical: both attributes resident in record 3	case	windows format	NTFS-VAL-VOLUME-001
+volume	nesting-depth	n/a	n/a	two flat attributes	
+volume	ordering	n/a	n/a	no entries; attribute order is the attribute object	
+volume	holes-sparse	n/a	n/a	resident values only	
+volume	version-feature	a version no writer in scope makes (such as 4.0)	n/a	only the Linux-NTFS family refuses it (ntfs-3g volume.c ntfs_version_is_supported), ntfs3 does not: one habit, no rule (record-format section 8)	
+volume	version-feature	typical: version 3.1	case	windows format	NTFS-VAL-VOLUME-001
+volume	version-feature	version 1.2 or 3.0	case	NT 4.0, Windows 2000	NTFS-VAL-VOLUME-005
+volume	redundancy	n/a	n/a	record 3 is copied only by $MFTMirr, which the object mft holds	
+volume	damage-interrupted	$VOLUME_INFORMATION missing or short	candidate	ntfs-3g volume.c:1164	$Volume (file record 3) holds a resident $VOLUME_INFORMATION attribute with a value of at
+volume	damage-interrupted	dirty or other flag bits set on a clean log	case	ntfs-3g layout.h VOLUME_FLAGS; rests on S9	NTFS-VAL-VOLUME-004
+volume	damage-interrupted	typical: flags 0, sound attributes	case	windows format	NTFS-VAL-VOLUME-001

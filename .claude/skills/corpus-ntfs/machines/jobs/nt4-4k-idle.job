@@ -1,0 +1,16 @@
+# Test N5: nt4-4k with ten idle minutes. Compared with nt4-4k it shows whether something writes by itself. Not a fixture.
+job nt4-4k-idle
+signature 4e540003
+settings
+#: what format lays out | version 1.2 | cluster 4096 | label NT4K | fixups-at 2A | no-file $Secure | no-file $Extend | record 9 $Quota | boot-copy last
+limit=300 tool "Y,N," format.com {T}: /FS:NTFS /A:4096 /V:NT4K
+#: a file in the root | resident hello.txt
+file hello.txt str "Hello from the root folder."
+#: a folder whose index blocks are as large as a cluster | index-blocks large 2 | index-block-size large 4096
+mkdir large
+many large 200 "a file with a long name " .dat
+limit=700 idle 600
+list LIST.TXT
+query
+#: closed in order: the log has nothing to replay | log clean
+close

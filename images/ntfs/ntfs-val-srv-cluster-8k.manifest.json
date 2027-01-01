@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-cluster-8k",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-cluster-8k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "e508639966dd1d6b93d69da0942d46fafaaa80842b0b0c814520d43cb91fdf16",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-cluster-8k-img0.vhdx.zst",
+        "bytes": 389145,
+        "sha256": "329ff2c90835818edffa7c21e523c20ef02958803a93cb6f66e4f1013fa6119e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-cluster-8k.view.jsonl",
+      "bytes": 958606,
+      "sha256": "1e9d9c6fc4735f2dc8d0c9b7faa2a62d90c625e25e9823255707c42d6cc45b1e",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-cluster-8k.view.jsonl.zst",
+        "bytes": 25701,
+        "sha256": "8cddcbd76286e964f26d2e2404dd8e4c26111055276e961c7453ed5419966631"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-cluster-8k.dump.txt",
+      "bytes": 60101,
+      "sha256": "796b02f5bc423c13bb810c6ff91735d782deaa99bc5d1f6f0e85a722f78b651f",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-cluster-8k.dump.txt.zst",
+        "bytes": 2249,
+        "sha256": "3b0c4c71f48b0bc224d1da802be5b773cb446c6b2d22870278efec8eb3d6ed01"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-cluster-8k.tally.json",
+      "bytes": 1063224,
+      "sha256": "b512ebeb3d137b21c4616d05320b198548286e480f0849a4017dd40a3dd4e449",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-cluster-8k.tally.json.zst",
+        "bytes": 7192,
+        "sha256": "e7eb3b631aa99b5fef17e8d3e56cc942ab8695f0ed21ea14bc48710f58c9a4cd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-BOOT-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-BOOT-003"
+        ],
+        "holds": "ntfs:boot.record_byte>128 | ntfs:boot.index_byte>128",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the two size bytes as cluster counts computes record and index block sizes of 1.9 MB and fails, or reads at wrong offsets",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-INDEX-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-IDX-002"
+        ],
+        "holds": "ntfs:boot.index_small & ntfs:index.blocks>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that counts index block numbers in clusters reads every child block at a wrong place and loses most of the 500 names",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-nt4-base",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-nt4-base-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "8aae88627f86349ac4b141a91f873577c29dcfa4c6d219f722404db9069ae1ac",
+      "published": {
+        "path": "ntfs-1/ntfs-val-nt4-base-img0.vhdx.zst",
+        "bytes": 324114,
+        "sha256": "eea19acb113347e36ca39935f5e4bb5e99582efa05adb6fa56f558efb1af1d60"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-nt4-base.view.jsonl",
+      "bytes": 292933,
+      "sha256": "12e6a886b03f75d09804880c91ec770d8791aee181b305ca8b05beaedd2b0e73",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-nt4-base.view.jsonl.zst",
+        "bytes": 11907,
+        "sha256": "311362a8acf8d11246e5700e01ab05a2328be0a35ddcb9248be5119a846eda43"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-nt4-base.dump.txt",
+      "bytes": 21579,
+      "sha256": "eb4668ddba5cefec695e68c801005ecf6d89beccf916d9d7263f29e1b4996743",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-nt4-base.dump.txt.zst",
+        "bytes": 1857,
+        "sha256": "496843367d5ab2be0b0f079e9e56861850b1ddd370a1f713e914f45ebb1a9d13"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-nt4-base.tally.json",
+      "bytes": 483445,
+      "sha256": "baa20651c4dc85b48294a1eac522f64d7f96ad127836f65e7d8867916396083a",
+      "published": {
+        "path": "ntfs-1/ntfs-val-nt4-base.tally.json.zst",
+        "bytes": 5364,
+        "sha256": "fc2650c871ef6fed29c5ff2ce913c6d83f788eebc8dda1fc411c133af2b06334"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/NTFS-ATTR-003",
+        "was": "NTFS-ATTR-003"
+      }
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-INFO-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-INFO-001"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:si.size=48",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that requires a 72-byte STANDARD_INFORMATION refuses the file or takes a security id from the next attribute and shows no or a wrong descriptor instead of the file's own",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-MFT-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-MFT-005"
+        ],
+        "holds": "ntfs:vol.version=1.2 & !ntfs:mft.extend",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that always loads Secure (record 9) and Extend (record 11) fails at open and lists nothing; here record 9 is Quota and there is no Extend.",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-MFT-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-MFT-007"
+        ],
+        "holds": "ntfs:vol.version=1.2 & ntfs:mft.attrdef_size=36000",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes today's limits for AttrDef (at most 16000 bytes) refuses the volume and lists nothing; here it is 36000 bytes.",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-RECORD-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-REC-003"
+        ],
+        "holds": "ntfs:rec.old_header",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader with fixed 3.1 offsets (update array at 0x30, record number at 0x2C) fails on every record or reads array words as the number; the fragmented file /cases/NTFS-REC-003/subject then does not read.",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-VOLUME-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VOL-005"
+        ],
+        "holds": "ntfs:vol.version=1.2 | ntfs:vol.version=3.0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that accepts only 3.1 refuses the volume and lists nothing; the version bytes are 1.2.",
+        "proven": true
+      }
+    ]
+  }
+}

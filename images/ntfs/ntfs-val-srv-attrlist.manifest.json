@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-attrlist",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-attrlist-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "90b4eb80cd4d7080d8e6b53046741e450822d1b07ac45f72a700302d95de1393",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-attrlist-img0.vhdx.zst",
+        "bytes": 209776,
+        "sha256": "329490fd7778789a67b4e24b2a3168aaf740f0202885096a80bf99da10eab563"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-attrlist.view.jsonl",
+      "bytes": 359445,
+      "sha256": "a572495554b6b99224a3d23a0431f8fb5182a824bcdb885b9baec505ccc036fb",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-attrlist.view.jsonl.zst",
+        "bytes": 15971,
+        "sha256": "ebac000c245b89354b5315564c5b689fa236ed13bd78e29fbafd8093e1a77de6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-attrlist.dump.txt",
+      "bytes": 16131,
+      "sha256": "240827f30b8a84a6f4f7e4c20fb4e2586eab142ffce8886bf90ce414346a1711",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-attrlist.dump.txt.zst",
+        "bytes": 2102,
+        "sha256": "d9d98d5ebf795cc7b9cfa6ca8bee144fed434db8a6925962d167db54964eac26"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-attrlist.tally.json",
+      "bytes": 414848,
+      "sha256": "8ea3060f1ff349217cc3a1368850c0e2692261568a6997a32effa3a0707fb6da",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-attrlist.tally.json.zst",
+        "bytes": 6929,
+        "sha256": "dd905ed37434d8239a4a2465d8072adc6c4b9c7c79442a8f699ce68a314f7614"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-ATTRLIST-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LIST-001"
+        ],
+        "holds": "ntfs:list.resident & ntfs:inode.extensions>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that reads only the base record misses streams s000 to s004 of subject",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-ATTRLIST-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LIST-002"
+        ],
+        "holds": "ntfs:list.nonresident",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that reads the run list as entries, or past the list size, misses streams or returns the deleted s099",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-ATTRLIST-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LIST-005"
+        ],
+        "holds": "ntfs:list.same_type_many",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that matches list entries by type alone returns one name or stream twice and loses others",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-ATTRLIST-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LIST-006"
+        ],
+        "holds": "ntfs:list.entry_lengths>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that steps a fixed 32 bytes, or to the unpadded name end, misreads the entries after a longer one",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-volume-002",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-volume-002-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "f95ce2fd17f4528ab9338e0c32d576dab1d15c0ae3f4ecf7052f1170d63e875f",
+      "published": {
+        "path": "ntfs-1/ntfs-val-volume-002-img0.vhdx.zst",
+        "bytes": 204119,
+        "sha256": "abe8b38de6e30cbbb37d07ea5fd58a5855459e2d4ece2c3b50138bfb1677c883"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-volume-002.view.jsonl",
+      "bytes": 62684,
+      "sha256": "0b225d26ea56c1d1a8a0b11c19c521964d672eb2b9b811f896201e5c0ed7d158",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-volume-002.view.jsonl.zst",
+        "bytes": 2852,
+        "sha256": "464c2f47adcb0ead25090a6664db8e09539e2bb9fbcfb89be553d2a0e0650121"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-volume-002.dump.txt",
+      "bytes": 5373,
+      "sha256": "e0ae533a601659b3cbbdc20cade1aaa05f1bcdc17b09e5b5859ebbec9c5f7f11",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-volume-002.dump.txt.zst",
+        "bytes": 1249,
+        "sha256": "27762c262ef0c89620338de731dd70ec88dd94248776f960a6b848351b70ce22"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-volume-002.tally.json",
+      "bytes": 127835,
+      "sha256": "2043b6a4ed1f6c4eea4ff1c269c5bf4bfdf6f13f2bf2acbff93f79b9e22f4ce8",
+      "published": {
+        "path": "ntfs-1/ntfs-val-volume-002.tally.json.zst",
+        "bytes": 4049,
+        "sha256": "ce581188de4837d6870459564b6ca109d97e3d401ea474df5a15b188c783f157"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "NTFS-VAL-VOLUME-002",
+        "path": "volume",
+        "field": "label",
+        "value": "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567"
+      }
+    ],
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-VOLUME-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VOL-002"
+        ],
+        "holds": "ntfs:vol.label_units>32",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "volume",
+              "field": "label",
+              "value": "01234567890123456789012345678901"
+            }
+          ]
+        ],
+        "basis": "written",
+        "mistake": "a reader that holds the label in an 11-character buffer, as for FAT, cuts it there, or gives an error or overruns: the stored label is 128 digits (0123456789 repeated), and only all of them or the 32 of the Windows query are right",
+        "proven": true
+      }
+    ]
+  }
+}

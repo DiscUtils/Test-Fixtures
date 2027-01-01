@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-security-large",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-security-large-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "0e5f329ac8bc9adb010710d91720ff6fc54abb522cb000b69b3ee9fe45ace483",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-security-large-img0.vhdx.zst",
+        "bytes": 374162,
+        "sha256": "91bdc039a3d4f265c31c7d339442c327c2d0130a114887043d9d4bc9e0cb5843"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-security-large.view.jsonl",
+      "bytes": 2392929,
+      "sha256": "c8a6104d862a5f97036f6b0c55eec195573b8d5f6e30e12f51cf32228dc1885b",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-security-large.view.jsonl.zst",
+        "bytes": 63222,
+        "sha256": "c3effb73d460f54a55a313d2168145fa6dd176f666e277777e935f75dbba93e1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-security-large.dump.txt",
+      "bytes": 22265,
+      "sha256": "74276b3cb9c1250bddde7327a6201ceb643f8af799dd5e0693d4c8f285e95c4a",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-security-large.dump.txt.zst",
+        "bytes": 2402,
+        "sha256": "57f48e609fb54c18b2f7fad1d55d9cd1d6794c5f835a71a27d1244e81d02109a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-security-large.tally.json",
+      "bytes": 692183,
+      "sha256": "21dec9d5863d068730c06fc7379e6382ca665b57c41b18635a1124d9395560d1",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-security-large.tally.json.zst",
+        "bytes": 8222,
+        "sha256": "160648485842f4a1379d370616617a316a0e10a77109f2ab5c339fcdadbe84c0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-SECURITY-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-SEC-003"
+        ],
+        "holds": "ntfs:sec.sds_size>524288",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that reads SDS linearly stops at the padding or takes mirror copies as entries, so files with entries at 0x80000 and beyond have no or another descriptor",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-SECURITY-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-SEC-004"
+        ],
+        "holds": "ntfs:sec.sii_blocks>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that searches only the $SII index root finds no descriptor on this image (the root holds no entry; every id lies in an index block), so no file under /cases/NTFS-SEC-004 reports its own descriptor",
+        "proven": false,
+        "unproven": "no-sibling"
+      }
+    ]
+  }
+}

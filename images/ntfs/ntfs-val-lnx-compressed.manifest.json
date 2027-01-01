@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-lnx-compressed",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-lnx-compressed-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "8b7791aff28db7419eedcde820cb02645baff8b7e9433e86c21101cc7fadc72c",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-compressed-img0.vhdx.zst",
+        "bytes": 275194,
+        "sha256": "d3762f44885976d8fac9ab511eadc08d6f9931e2733e4d4b5ff9b023065a17da"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-lnx-compressed.view.jsonl",
+      "bytes": 10334,
+      "sha256": "9ef46d2f97d4bfdc9a4171e94cd528d44d9f1ab0c9e44a118287ca076f797a16",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-compressed.view.jsonl.zst",
+        "bytes": 1744,
+        "sha256": "c16cefed670506815d3f128803e89e31b9877f01754fd66a549144ad54f4dbb4"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-lnx-compressed.dump.txt",
+      "bytes": 2634,
+      "sha256": "ba74d67e2688630ba9d40f50df00a67982b0399829f69df9bf069d304413f71e",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-compressed.dump.txt.zst",
+        "bytes": 1032,
+        "sha256": "38cebbb9d64227911bc4c8c68158e57432a7952951d9e101c9f6a2b4c50f5542"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-lnx-compressed.tally.json",
+      "bytes": 55810,
+      "sha256": "af9b9fe31d0314f40f8eb594a52e7a526dfff5e37f12ed1fb8490fa478bda50e",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-compressed.tally.json.zst",
+        "bytes": 3682,
+        "sha256": "ffad269bdd6c14d93ff8ee21d3faeb086e33ac82adee779e4d1859756daac3be"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-COMPRESS-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LZNT-001"
+        ],
+        "holds": "ntfs:lznt.compressed_units>0 & ntfs:lznt.long_backrefs",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that keeps the 4/12-bit length/offset split over the whole chunk, or ignores the compressed flag, returns other bytes for the two files",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-COMPRESS-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LZNT-003"
+        ],
+        "holds": "ntfs:lznt.unit_split | ntfs:lznt.run_over_units & ntfs:lznt.compressed_units>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that decides per run whether a unit is compressed takes the runs shorter than 16 clusters of a raw unit for compressed data and returns other bytes or an error",
+        "proven": false,
+        "unproven": "nothing-differs"
+      }
+    ]
+  }
+}

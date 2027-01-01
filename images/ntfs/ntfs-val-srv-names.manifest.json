@@ -1,0 +1,160 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-names",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-names-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "e440a0021249837731d588e8155e4f52416460c22048c86cf7f247cfab8912f2",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-names-img0.vhdx.zst",
+        "bytes": 155861,
+        "sha256": "fb46f3921d43eb60b7d8a49ed94f224f49fdccbaade65b9762bd4e70202863f1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-names.view.jsonl",
+      "bytes": 57409,
+      "sha256": "322e9784207f7561342462f585e6465e886260cf6bfaf39416a7eaab43788760",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-names.view.jsonl.zst",
+        "bytes": 3538,
+        "sha256": "cc3d0e12e9c123ca8b301aecaf3afaa9da17365d5b791c24f12b5cd25777d383"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-names.dump.txt",
+      "bytes": 5357,
+      "sha256": "2d909fad33cc28bc2fa473fbd533ba49a89a584fffc8b6c9041ad8dbf147bf36",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-names.dump.txt.zst",
+        "bytes": 1545,
+        "sha256": "e72decf9eed9e4d734e89cbc62f4829a29572a02034acba8986ae08e8cdf8ad2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-names.tally.json",
+      "bytes": 121455,
+      "sha256": "143c1c55d07ff1fcda1248c61d02445843ee853c984fc29ebbcbd67677d4dd08",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-names.tally.json.zst",
+        "bytes": 5379,
+        "sha256": "d40993587ad8a31f8f4cc02c624ad00c715e2bcbf12eaa24c0b3309256d80788"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-NAME-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-001"
+        ],
+        "holds": "ntfs:name.spaces~1 & ntfs:name.spaces~2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that lists every name entry shows each file twice, once under its 8.3 name",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-NAME-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-003"
+        ],
+        "holds": "ntfs:name.alias_unrelated",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that derives the short name from the long one does not open EXPLCT.TXT",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "NTFS-VAL-NAME-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-004"
+        ],
+        "holds": "ntfs:index.case_pair",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that folds case opens one file for Alpha.txt, ALPHA.txt and alpha.txt and merges Sub and sub",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-NAME-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-007"
+        ],
+        "holds": "ntfs:name.longest>=255",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that caps a name at 255 bytes or a path limit cuts or drops the two names, which differ only in the last unit",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-NAME-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-010"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:inode.type=dir & !ntfs:si.directory_bit",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that tells a folder by attribute bit 0x10 shows subject as an empty file and loses inside",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-NAME-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-011"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:name.dollar",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that hides names starting with a dollar as metadata misses the user's files and folders",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

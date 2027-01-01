@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-lnx-names",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-lnx-names-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "513c34a4f2365a0f16b77d61461a87567d6cc8d98cbd13958de95f1e6fa02e22",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-names-img0.vhdx.zst",
+        "bytes": 143260,
+        "sha256": "42554fa4ed9329936c89a539fa1aa4c2acf45e9a3864bd51b3dbcaad41499abc"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-lnx-names.view.jsonl",
+      "bytes": 39030,
+      "sha256": "cf96f2d1d3a38db03af62069711529a62713efc4f0c5984c47454675f744c34c",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-names.view.jsonl.zst",
+        "bytes": 3627,
+        "sha256": "7ae46b6a7b59f54dc38ee59a4a3247c53ba4bb134c51f4699b8a8d57bd49d2c6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-lnx-names.dump.txt",
+      "bytes": 3848,
+      "sha256": "02141aeacb2b2885f76148f86a4e6a46d7ccab4695796951d5e39b4ff6d3e8b6",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-names.dump.txt.zst",
+        "bytes": 1215,
+        "sha256": "f5e840b416188d3fc6e8529852bcd977a60101bf443ff0b96d63444ea4d99966"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-lnx-names.tally.json",
+      "bytes": 94606,
+      "sha256": "39f6707413e54d11a8a53e28f44059f1c4a06895cc38a409387ccb0918092a3d",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-names.tally.json.zst",
+        "bytes": 4153,
+        "sha256": "7b823d66a75c415e139af2eeaa872d1cf22ec16648cb1c300f90f4312c2f130e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-NAME-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-002"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:name.spaces~3 | !ntfs:inode.system & ntfs:name.spaces~0 & !ntfs:name.spaces~1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that treats a DOS-bit test or 'Win32 only' as the filter drops readme.txt (namespace 3) or 'posixonly name.txt' (namespace 0) from the listing",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-NAME-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-005"
+        ],
+        "holds": "ntfs:name.forbidden",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that passes names through host path rules strips the trailing dot or space, splits 'a\\b' or treats CON as a device: it returns another file's content (each has its own size, 301 to 318) or cannot open it",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-NAME-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-006"
+        ],
+        "holds": "ntfs:name.surrogate_unpaired",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that decodes a lone surrogate to U+FFFD gives three equal names; opening by name returns another file's content (401, 402, 403 bytes)",
+        "proven": true
+      }
+    ]
+  }
+}

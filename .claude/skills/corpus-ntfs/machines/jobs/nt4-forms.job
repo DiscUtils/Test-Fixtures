@@ -1,0 +1,77 @@
+# NTFS 1.2 as NT 4.0 writes it: 16 MB, clusters of 512 bytes.
+job nt4-forms
+signature 4e540001
+settings
+#: what format lays out | version 1.2 | cluster 512 | label NT4FORMS | fixups-at 2A | no-file $Secure | no-file $Extend | record 9 $Quota | boot-copy last
+limit=300 tool "Y,N," format.com {T}: /FS:NTFS /A:512 /V:NT4FORMS
+#: a file in the root, small enough to stay in its record | resident hello.txt
+file hello.txt str "Hello from the root folder."
+#: a folder that fits its index root | index-root small
+mkdir small
+file small/one.txt str "one"
+file small/two.txt text 3000
+#: a folder that needs index blocks | index-blocks large 2
+mkdir large
+many large 300 "a file with a long name " .dat
+#: files with several runs | runs woven-a.bin 3 | runs woven-b.bin 3
+weave woven-a.bin woven-b.bin 24 2048
+mkdir mixed
+#: named streams, one in the record and one outside | stream mixed/streams.txt info resident | stream mixed/streams.txt outside nonresident
+file mixed/streams.txt str "the unnamed stream"
+file mixed/streams.txt:info str "a named stream"
+file mixed/streams.txt:outside rand 7 5000
+#: a compressed file: units that shrink, one that does not, one of zeros | compressed packed.bin
+file packed.bin str ""
+compress packed.bin
+append packed.bin mix 5 98304 8192
+#: a file whose attributes need more than one record | attribute-list many-streams.bin
+file many-streams.bin str "many streams"
+streams many-streams.bin 40 s 700
+#: names: only short, long with a short one, two that share their first letters, outside Latin | names names/PLAIN.TXT 1 | names "names/A long name.txt" 2 | names "names/A long name too.txt" 2 | names "names/\u65e5\u672c\u8a9e.txt" 2
+mkdir names
+file names/PLAIN.TXT str "fits 8.3"
+file "names/A long name.txt" str "needs a short name"
+file "names/A long name too.txt" str "needs another short name"
+file "names/\u65e5\u672c\u8a9e.txt" str "Japanese"
+file "names/caf\u00e9.txt" str "e with acute"
+#: two names of one file in two folders | links mixed/hard-link.txt 2
+may link mixed/hard-link.txt hello.txt
+mkdir case
+may posix case/readme.txt str "lower case"
+#: two names that differ only in case | case case/readme.txt case/README.TXT
+may posix case/README.TXT str "upper case"
+file mixed/ea.txt str "has an extended attribute"
+#: an extended attribute | attribute mixed/ea.txt E0
+may ea mixed/ea.txt USER.NOTE 636f72707573
+#: read-only, hidden and system | flags flags/read-only.txt 1 | flags flags/hidden.txt 2 | flags flags/system.txt 4 | flags flags/all.txt 7
+mkdir flags
+file flags/read-only.txt str "read-only"
+attr flags/read-only.txt 0x21
+file flags/hidden.txt str "hidden"
+attr flags/hidden.txt 0x22
+file flags/system.txt str "system"
+attr flags/system.txt 0x24
+file flags/all.txt str "all three"
+attr flags/all.txt 0x27
+mkdir security
+file security/admins.txt str "owned by the administrators"
+file security/users.txt str "owned by the users"
+file security/empty.txt str "nobody may open this"
+file security/long.txt str "a long list"
+#: each file has its own descriptor; one is too long for the record | attribute security/admins.txt 50 | attribute security/users.txt 50 | descriptor-outside security/long.txt
+owner security/admins.txt S-1-5-32-544 S-1-5-32-544
+acl security/admins.txt +S-1-5-32-544:0x1F01FF:0 +S-1-1-0:0x120089:0
+owner security/users.txt S-1-5-32-545 S-1-5-32-545
+acl security/users.txt -S-1-5-32-546:0x1F01FF:0 +S-1-1-0:0x120089:0
+owner security/empty.txt S-1-5-32-544 S-1-5-18
+acl security/empty.txt empty
+owner security/long.txt S-1-5-21-1-2-3-500 S-1-5-21-1-2-3-513
+acl security/long.txt many 150
+#: times before 1970 and after 2038, and plain ones | times-in small/one.txt | times-in small/two.txt | times-in names/PLAIN.TXT
+times small/one.txt 0x19d30e09a3d0a00 0x18dd2af8238ca00 0x193ea8042185a00
+times small/two.txt 0x1f2776ffa84f780 0x1f7630be39d8000 0x23868b866d29300
+times names/PLAIN.TXT 0x1bf53eb24d4a980 0x1bf53eb256d4000 0x1bf82ac8199f680
+list LIST.TXT
+query
+#: closed in order: the log has nothing to replay | log clean
+close

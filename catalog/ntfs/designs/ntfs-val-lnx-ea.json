@@ -1,0 +1,134 @@
+{
+ "slug": "ntfs-val-lnx-ea",
+ "purpose": "extended attributes written by ntfs-3g: several entries with padding, a binary value, a NEED_EA entry and an entry with an empty value",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkntfs",
+   "-F",
+   "-f",
+   "-c",
+   "4096",
+   "-s",
+   "512",
+   "-p",
+   "0",
+   "-H",
+   "255",
+   "-S",
+   "63",
+   "-L",
+   "CORPUS",
+   "-T",
+   "$IMG"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases",
+    "@MNT/cases/NTFS-EA-001",
+    "@MNT/cases/NTFS-EA-003"
+   ],
+   "case": [
+    "NTFS-VAL-EA-001",
+    "NTFS-VAL-EA-003"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-EA-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-EA-001/subject",
+    "--size",
+    "16"
+   ],
+   "case": [
+    "NTFS-VAL-EA-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_ea",
+    "-v",
+    "0x0c0000000001020041007879100000000002020042420078790000001000000000030200434343007879000010000000000402004444444400787900100000000003040042494e0000ff000110000000800401004e45454400310000",
+    "@MNT/cases/NTFS-EA-001/subject"
+   ],
+   "case": [
+    "NTFS-VAL-EA-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-EA-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-EA-003/subject",
+    "--size",
+    "16"
+   ],
+   "case": [
+    "NTFS-VAL-EA-003"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_ea",
+    "-v",
+    "0x0c00000000010200410078791000000000020200424200787900000010000000000302004343430078790000100000000004020044444444007879001000000000050000454d505459000000100000000003040042494e0000ff000110000000800401004e45454400310000",
+    "@MNT/cases/NTFS-EA-003/subject"
+   ],
+   "case": [
+    "NTFS-VAL-EA-003"
+   ]
+  }
+ ],
+ "shows": {
+  "NTFS-VAL-EA-001": "a reader that steps by the computed size without the 4-byte padding, or reads the value right after the name without its NUL, loses entries or returns wrong names and values (BB to NEED, BIN is 00 ff 00 01)",
+  "NTFS-VAL-EA-003": "a reader that takes a value length of 0 as the end of the list or as damage shows no BIN and NEED after EMPTY, or an error, instead of seven entries"
+ }
+}

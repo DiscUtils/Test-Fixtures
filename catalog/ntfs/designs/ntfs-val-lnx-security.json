@@ -1,0 +1,209 @@
+{
+ "slug": "ntfs-val-lnx-security",
+ "purpose": "security descriptors written by ntfs-3g: shared ones in the Secure file (mounted with permissions) and descriptors in the file's own attribute, one small and resident, one of 100 entries and non-resident",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkntfs",
+   "-F",
+   "-f",
+   "-c",
+   "4096",
+   "-s",
+   "512",
+   "-p",
+   "0",
+   "-H",
+   "255",
+   "-S",
+   "63",
+   "-L",
+   "CORPUS",
+   "-T",
+   "$IMG"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases",
+    "@MNT/cases/NTFS-SEC-001",
+    "@MNT/cases/NTFS-SEC-002"
+   ],
+   "case": [
+    "NTFS-VAL-SECURITY-001",
+    "NTFS-VAL-SECURITY-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,permissions",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-SEC-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-SEC-001/subject",
+    "--size",
+    "121"
+   ],
+   "case": [
+    "NTFS-VAL-SECURITY-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,permissions",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-SEC-001/same.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-SEC-001/same.bin",
+    "--size",
+    "122"
+   ],
+   "case": [
+    "NTFS-VAL-SECURITY-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,permissions",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-SEC-001/other.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-SEC-001/other.bin",
+    "--size",
+    "123"
+   ],
+   "case": [
+    "NTFS-VAL-SECURITY-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,permissions",
+    "$IMG",
+    "--",
+    "chmod",
+    "640",
+    "@MNT/cases/NTFS-SEC-001/subject",
+    "@MNT/cases/NTFS-SEC-001/same.bin"
+   ],
+   "case": [
+    "NTFS-VAL-SECURITY-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,permissions",
+    "$IMG",
+    "--",
+    "chmod",
+    "600",
+    "@MNT/cases/NTFS-SEC-001/other.bin"
+   ],
+   "case": [
+    "NTFS-VAL-SECURITY-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-SEC-002/plain.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-SEC-002/plain.bin",
+    "--size",
+    "124"
+   ],
+   "case": [
+    "NTFS-VAL-SECURITY-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-SEC-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-SEC-002/subject",
+    "--size",
+    "125"
+   ],
+   "case": [
+    "NTFS-VAL-SECURITY-002"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "NTFS-VAL-SECURITY-002"
+   ],
+   "argv": [
+    "ntfscp",
+    "-a",
+    "0x50",
+    "$IMG",
+    "catalog/ntfs/designs/ntfs-val-lnx-security.sd.bin",
+    "/cases/NTFS-SEC-002/subject"
+   ]
+  }
+ ],
+ "shows": {
+  "NTFS-VAL-SECURITY-001": "a reader that looks only for a SECURITY_DESCRIPTOR attribute, or takes the security id as a position in SDS, gives no descriptor or another file's: subject and same.bin (mode 640) must give one, other.bin (mode 600) another",
+  "NTFS-VAL-SECURITY-002": "a reader that looks only up a security id finds none; one that reads only resident attributes shows no or a cut descriptor for subject (100 access entries for S-1-5-21-1-2-3-1000 to 1099, owner S-1-5-32-544)"
+ }
+}

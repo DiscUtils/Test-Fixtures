@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-attrlist-split",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-attrlist-split-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 49283072,
+      "sha256": "3ef308011e954f36cdd76c8387d5f5479ae3c6f58003c0c1afc5230a8bec1175",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-attrlist-split-img0.vhdx.zst",
+        "bytes": 4407150,
+        "sha256": "0985a33cf26bf68b0c8e6856baa99e68b15f52e5fbb81227ee9daf1a9b551ec3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-attrlist-split.view.jsonl",
+      "bytes": 40249,
+      "sha256": "1bbbe02d80fbda06507a12425c23a4a136e93aad71930bdc9865d8ed2fd05eef",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-attrlist-split.view.jsonl.zst",
+        "bytes": 7508,
+        "sha256": "7bd280ce20deb319b96821d82e2927a1fd1047ad910a26982673a2fb892d6555"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-attrlist-split.dump.txt",
+      "bytes": 3605,
+      "sha256": "36deb837e44e33ab18584c5bd3f35ac5cb0c05795ac5c7429b5356d0f3e3cfd0",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-attrlist-split.dump.txt.zst",
+        "bytes": 1296,
+        "sha256": "c464b939e1ba93d192e46b3a49280cb45b027b88781b4bb780e090a6a73d5890"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-attrlist-split.tally.json",
+      "bytes": 130051,
+      "sha256": "2c77e85fd4b4d6dd46e80974a61ad878bab4eef7a47db9ef83135e21c780e920",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-attrlist-split.tally.json.zst",
+        "bytes": 6096,
+        "sha256": "92a873dd5e9dd8c164cbd8f983191805f26d965f5f261faf649327996064697c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-ATTRLIST-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LIST-003"
+        ],
+        "holds": "ntfs:list.split>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that reads only the first piece cuts the file short or returns zeros after it",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-ATTRLIST-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LIST-004"
+        ],
+        "holds": "ntfs:list.split>=2 & ntfs:data.compressed",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes sizes, flags or compression unit from a later piece returns a wrong size or raw compressed clusters",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}
