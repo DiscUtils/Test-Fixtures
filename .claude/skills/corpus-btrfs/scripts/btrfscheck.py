@@ -1,4 +1,5 @@
-"""The rules of catalog/btrfs/invariants.jsonl as checks over a volume that btrfsread.Vol has read: Check(images).broken is {rule without BTRFS-INV-: [where, ...]}.
+"""The format's rules as checks over a volume that btrfsread.Vol has read: Check(images).broken is {rule: [where, ...]}. A rule that a case of catalog/btrfs/cases.jsonl breaks
+bears the case's name, any other one plain words.
 
 leaf_faults, chunk_faults, and mount_faults are also what makes the strict reader refuse. Imported, not run (btrfsread.py --check)."""
 import collections
@@ -11,6 +12,8 @@ from btrfsread import (BACKREF, BLOCKGROUP, CHUNK, CSUM, CSUMOBJ, DATARELOC, DEV
 
 COUNT = {0: (1, 1), br.DUP: (2, 2), br.RAID1: (2, 2), br.RAID1C3: (3, 3), br.RAID1C4: (4, 4), br.RAID10: (2, 9999), br.RAID5: (2, 9999), br.RAID6: (3, 9999), br.RAID0: (1, 9999)}
 TYPES = br.DATA | br.SYSTEM | br.META
+# A wrong data checksum is the form of two cases, which differ in what the volume holds around it, not in what the check sees.
+DATA_SUMS = ("BTRFS-CHK-CSUM-010", "BTRFS-DMG-CSUM-011")
 ACLS = (b"system.posix_acl_access", b"system.posix_acl_default")
 is_file_tree = lambda t: t == 5 or 256 <= t < 1 << 48      # a level above 0 makes it no file tree  # noqa: E731
 
@@ -20,26 +23,26 @@ def chunk_faults(v, key, b):
     c, out, w = br.Chunk(key[2], b), [], f"chunk {key[2]}"
     many = bin(c.type & br.PROFILE).count("1") > 1
     if c.num == 0:
-        out.append(("CHUNK-001", f"{w}: no stripes"))
+        out.append(("chunk-no-stripes", f"{w}: no stripes"))
     if c.type & ~(TYPES | br.PROFILE | 1 << 11):
-        out.append(("CHUNK-006", f"{w}: type {c.type:#x}"))
+        out.append(("BTRFS-CHK-CHUNK-013", f"{w}: type {c.type:#x}"))
     if many:
-        out.append(("CHUNK-007", f"{w}: type {c.type:#x}"))
+        out.append(("chunk-two-profiles", f"{w}: type {c.type:#x}"))
     elif c.num:
         low, high = COUNT.get(c.profile, (1, 9999))
         if not low <= c.num <= high:
-            out.append(("CHUNK-002", f"{w}: {c.num} stripes of {br.PROFILES[c.profile]}"))
+            out.append(("chunk-stripes-for-profile", f"{w}: {c.num} stripes of {br.PROFILES[c.profile]}"))
         if c.profile & br.RAID10:
             if c.sub != 2:
-                out.append(("CHUNK-003", f"{w}: sub_stripes {c.sub}"))
+                out.append(("chunk-sub-stripes", f"{w}: sub_stripes {c.sub}"))
             if c.num % 2:
-                out.append(("RAID-001", f"{w}: {c.num} stripes of raid10"))
+                out.append(("BTRFS-VAL-RAID-022", f"{w}: {c.num} stripes of raid10"))
     if c.stripe_len != br.K64:
-        out.append(("CHUNK-004", f"{w}: stripe_len {c.stripe_len}"))
+        out.append(("chunk-stripe-length", f"{w}: stripe_len {c.stripe_len}"))
     if not c.length or c.length % v.ss or c.start % v.ss or c.length >= 4294967295 * br.K64 or c.end > M64:
-        out.append(("CHUNK-005", f"{w}: length {c.length}"))
+        out.append(("chunk-length", f"{w}: length {c.length}"))
     if c.num and len(b) != 48 + 32 * c.num:
-        out.append(("CHUNK-008", f"{w}: an item of {len(b)} bytes for {c.num} stripes"))
+        out.append(("chunk-item-size", f"{w}: an item of {len(b)} bytes for {c.num} stripes"))
     return out
 
 
@@ -47,39 +50,39 @@ def extent_faults(v, key, b):
     """[(rule, text)] of one EXTENT_DATA item, and whether its fields can be used."""
     w, ss = f"extent item {key}", v.ss
     if len(b) < 21:
-        return [("FILE-003", f"{w}: {len(b)} bytes")], False
+        return [("inline-length-differs", f"{w}: {len(b)} bytes")], False
     e, out = Extent(key[2], b), []
     if e.type > 2:
-        return [("FILE-004", f"{w}: type {e.type}")], False
+        return [("BTRFS-CHK-EXTENT-017", f"{w}: type {e.type}")], False
     if e.type and len(b) != 53:
-        return [("FILE-003", f"{w}: {len(b)} bytes")], False
+        return [("inline-length-differs", f"{w}: {len(b)} bytes")], False
     if e.off % ss:
-        out.append(("FILE-006", f"{w}: key offset"))
+        out.append(("extent-key-unaligned", f"{w}: key offset"))
     if e.comp > 3:
-        out.append(("COMP-001", f"{w}: compression {e.comp}"))
+        out.append(("BTRFS-CHK-EXTENT-017", f"{w}: compression {e.comp}"))
     if e.enc:
-        out.append(("FILE-005", f"{w}: encryption {e.enc}"))
+        out.append(("BTRFS-CHK-EXTENT-017", f"{w}: encryption {e.enc}"))
     if e.type == 0:
         if e.off:
-            out.append(("FILE-011", f"{w}: inline"))
+            out.append(("inline-not-at-0", f"{w}: inline"))
         if not e.comp and e.ram != len(b) - 21:
-            out.append(("FILE-002", f"{w}: ram_bytes {e.ram}, {len(b) - 21} in the item"))
+            out.append(("inline-length-differs", f"{w}: ram_bytes {e.ram}, {len(b) - 21} in the item"))
         if e.ram > ss or e.ram == ss and not e.comp:
-            out.append(("FILE-001", f"{w}: {e.ram} bytes inline"))
+            out.append(("BTRFS-DMG-EXTENT-015", f"{w}: {e.ram} bytes inline"))
         return out, True
     if any(x % ss for x in (e.ram, e.disk, e.disk_len, e.offset, e.len)):
-        out.append(("FILE-007", f"{w}: a field is not a multiple of the sector size"))
+        out.append(("extent-field-unaligned", f"{w}: a field is not a multiple of the sector size"))
     if e.len == 0:
-        out.append(("FILE-009", f"{w}: num_bytes 0"))
+        out.append(("extent-length-zero", f"{w}: num_bytes 0"))
     if e.off + e.len > M64:
-        out.append(("FILE-008", f"{w}: runs over 2^64"))
+        out.append(("extent-end-overflows", f"{w}: runs over 2^64"))
     if e.type == 2 and e.comp:
-        out.append(("COMP-002", f"{w}: a preallocated extent with compression {e.comp}"))
+        out.append(("prealloc-compressed", f"{w}: a preallocated extent with compression {e.comp}"))
     if e.disk:
         if e.comp and e.type == 1 and e.disk_len > 131072:
-            out.append(("COMP-006", f"{w}: disk_num_bytes {e.disk_len}"))
+            out.append(("compressed-extent-length", f"{w}: disk_num_bytes {e.disk_len}"))
         if e.offset + e.len > (e.ram if e.comp else e.disk_len):
-            out.append(("FILE-010", f"{w}: {e.offset}+{e.len} in {e.ram if e.comp else e.disk_len}"))
+            out.append(("extent-past-its-data", f"{w}: {e.offset}+{e.len} in {e.ram if e.comp else e.disk_len}"))
     return out, True
 
 
@@ -99,37 +102,37 @@ def dir_faults(v, key, b):
     recs, early = dir_records(b)
     if typ == XATTR:
         if early:
-            out.append(("XATTR-002", f"{w}: a {early} crosses the item's end"))
+            out.append(("attribute-value-past-the-item", f"{w}: a {early} crosses the item's end"))
         for r in recs:
             if r[6] > 255:
-                out.append(("XATTR-003", f"{w}: a name of {r[6]} bytes"))
+                out.append(("BTRFS-DMG-XATTR-012", f"{w}: a name of {r[6]} bytes"))
             if r[4] in ACLS and not early and (f := acl_fault(r[5])):
-                out.append(("XATTR-001", f"{w}: {r[4].decode()}: {f}"))
+                out.append(("BTRFS-CHK-XATTR-013" if f.startswith("tags") else "BTRFS-CHK-XATTR-010", f"{w}: {r[4].decode()}: {f}"))
         return out
     if not recs and not early:
-        return [("DIR-017", f"{w}: empty")]
+        return [("record-in-an-empty-item", f"{w}: empty")]
     if early:
-        out.append(("DIR-002", f"{w}: a {early} crosses the item's end"))
+        out.append(("name-past-the-item", f"{w}: a {early} crosses the item's end"))
     if typ == DIRINDEX:
         if len(recs) > 1:
-            out.append(("DIR-011", f"{w}: {len(recs)} records"))
+            out.append(("index-item-of-two-records", f"{w}: {len(recs)} records"))
         if key[2] < 2:
-            out.append(("DIR-012", f"{w}: index {key[2]}"))
+            out.append(("index-below-2", f"{w}: index {key[2]}"))
         if key[2] == M64:
-            out.append(("DIR-018", f"{w}: index 2^64-1"))
+            out.append(("index-at-the-end", f"{w}: index 2^64-1"))
     for o, loc, _, t, name, _, nl, _ in recs:
         if nl > 255:
-            out.append(("DIR-003", f"{w}: a name of {nl} bytes"))
+            out.append(("name-length-over-255", f"{w}: a name of {nl} bytes"))
         if nl == 0:
-            out.append(("DIR-004", f"{w}: an empty name"))
+            out.append(("empty-name", f"{w}: an empty name"))
         if name in (b".", b"..") or b"/" in name or b"\0" in name and not early:
-            out.append(("DIR-005", f"{w}: name {name!r}"))
+            out.append(("name-not-allowed", f"{w}: name {name!r}"))
         if not 1 <= t & 127 <= 7:
-            out.append(("DIR-006", f"{w}: type {t}"))
+            out.append(("BTRFS-CHK-DIR-016", f"{w}: type {t}"))
         if typ == DIRITEM and not early and name_hash(name) != key[2]:
-            out.append(("DIR-001", f"{w}: {name!r} hashes to {name_hash(name)}"))
+            out.append(("BTRFS-CHK-DIR-013", f"{w}: {name!r} hashes to {name_hash(name)}"))
         if not (loc[1] == INODE and 256 <= loc[0] <= RESERVED_LAST and loc[2] == 0 or loc[1] == ROOT and is_file_tree(loc[0]) or early):
-            out.append(("DIR-008", f"{w}: location {loc}" + (" of type 0" if loc[1] == 0 and 256 <= loc[0] <= RESERVED_LAST and loc[2] == 0 else "")))
+            out.append(("entry-location", f"{w}: location {loc}" + (" of type 0" if loc[1] == 0 and 256 <= loc[0] <= RESERVED_LAST and loc[2] == 0 else "")))
     return out
 
 
@@ -143,21 +146,21 @@ def leaf_faults(v, k):
         if not i and typ != INODE:
             seen_ino = key[0]                                  # its inode item may end the leaf before
         if own and typ in (REF, EXTREF, XATTR, DIRITEM, DIRINDEX, EXTENT) and i and key[0] != seen_ino:
-            out.append(("DIR-016", f"{w}: no inode item before it"))
+            out.append(("items-without-inode", f"{w}: no inode item before it"))
         if typ == INODE and is_file_tree(key[0] if key[0] != FREEINO else 5) or typ == INODE and own:
             seen_ino = key[0]
             if len(b) != 160:
-                out.append(("INODE-002", f"{w}: {len(b)} bytes"))
+                out.append(("inode-item-size", f"{w}: {len(b)} bytes"))
                 continue
             n = Inode(b)
             if n.flags & 0xFFFFFFFF & ~0x80000FFF:
-                out.append(("INODE-001", f"{w}: flags {n.flags:#x}"))
+                out.append(("BTRFS-CHK-INODE-016", f"{w}: flags {n.flags:#x}"))
             if n.kind == "unknown" or n.mode & ~0o177777:
-                out.append(("INODE-003", f"{w}: mode {n.mode:o}"))
+                out.append(("BTRFS-CHK-INODE-019", f"{w}: mode {n.mode:o}"))
         elif typ in (REF, EXTREF):
             recs, early = ref_records(b, typ == EXTREF)
             if early or any(not 1 <= r[4] <= 255 for r in recs):
-                out.append(("LINK-005" if typ == EXTREF else "LINK-004", f"{w}: name lengths {[r[4] for r in recs]}, {early or 'inside'}"))
+                out.append(("extended-reference-name-length" if typ == EXTREF else "reference-name-length", f"{w}: name lengths {[r[4] for r in recs]}, {early or 'inside'}"))
         elif typ in (DIRITEM, DIRINDEX, XATTR):
             out += dir_faults(v, key, b)
         elif typ == EXTENT:
@@ -167,37 +170,37 @@ def leaf_faults(v, k):
                 e = Extent(key[2], b)
                 end = e.off + ((e.ram + v.ss - 1) // v.ss * v.ss if e.type == 0 else e.len)
                 if last and last[0] == key[0] and last[1] > key[2]:
-                    out.append(("FILE-008", f"{w}: the item before ends at {last[1]}"))
+                    out.append(("extent-end-overflows", f"{w}: the item before ends at {last[1]}"))
                 last = (key[0], end)
         elif typ == CSUM and key[0] == CSUMOBJ:
             cw = br.CSUMS[v.csum_type][1]
             if len(b) % cw:
-                out.append(("CSUM-005", f"{w}: {len(b)} bytes"))
+                out.append(("checksum-items-place", f"{w}: {len(b)} bytes"))
             if key[2] % v.ss:
-                out.append(("CSUM-006", f"{w}: key offset"))
+                out.append(("checksum-key-unaligned", f"{w}: key offset"))
             if i and k.key(i - 1)[1] == CSUM and k.key(i - 1)[2] + len(k.data(i - 1)) // cw * v.ss > key[2]:
-                out.append(("CSUM-004", f"{w}: the item before runs into it"))
+                out.append(("checksum-items-overlap", f"{w}: the item before runs into it"))
         elif typ == ROOT:
             if len(b) not in (439, 239):
-                out.append(("SUBVOL-002", f"{w}: {len(b)} bytes"))
+                out.append(("root-item-size", f"{w}: {len(b)} bytes"))
             elif le(b, 208) & ~(1 | 1 << 48):
-                out.append(("SUBVOL-009", f"{w}: flags {le(b, 208):#x}"))
+                out.append(("BTRFS-CHK-SUBVOL-024", f"{w}: flags {le(b, 208):#x}"))
             if key[0] == RELOC and not is_file_tree(key[2]):
-                out.append(("SPACE-004", f"{w}: relocation tree of {key[2]}"))
+                out.append(("relocation-tree", f"{w}: relocation tree of {key[2]}"))
         elif typ in (ROOTREF, BACKREF):
             n = le(b, 16, 2)
             if len(b) < 19 or not 1 <= n <= 255 or n != len(b) - 18:
-                out.append(("SUBVOL-003", f"{w}: name_len {n}, item {len(b)}"))
+                out.append(("root-reference-name-length", f"{w}: name_len {n}, item {len(b)}"))
         elif typ == DEV and k.owner == 3:
             if key[0] != 1 or len(b) != 98 or le(b, 0) != key[2]:
-                out.append(("DEV-002", f"{w}: devid {le(b, 0)}, {len(b)} bytes"))
+                out.append(("device-item-id", f"{w}: devid {le(b, 0)}, {len(b)} bytes"))
         elif typ == CHUNK and k.owner == 3:
             out += chunk_faults(v, key, b)
         elif typ in (UUIDSUB, UUIDRECV) and k.owner == 9 and len(b) % 8:
-            out.append(("SUBVOL-001", f"{w}: {len(b)} bytes"))
+            out.append(("uuid-item-size", f"{w}: {len(b)} bytes"))
         elif typ == VDESC and key[2] == 0 and any(b[8:24]):
-            out.append(("VERITY-001", f"{w}: reserved words"))
-    return out if not log else [x for x in out if x[0] not in ("DIR-009",)]
+            out.append(("verity-descriptor-size", f"{w}: reserved words"))
+    return out if not log else [x for x in out if x[0] not in ("entry-without-inode",)]
 
 
 def block_groups(v):
@@ -212,31 +215,31 @@ def mount_faults(v):
     for start, c in v.chunks.items():
         j = getattr(c, "item", None)
         if j is not None and j.b != c.b:
-            out.append(("CHUNK-012", f"chunk {start}: the array's entry is not the tree's item"))
+            out.append(("array-not-the-item", f"chunk {start}: the array's entry is not the tree's item"))
         if len((j or c).stripes) < (j or c).num:
-            out.append(("DEV-001", f"chunk {start}: a stripe behind the item's end"))
+            out.append(("stripe-device-unknown", f"chunk {start}: a stripe behind the item's end"))
         for n, (devid, _, uuid) in enumerate((j or c).stripes):
             d = v.items_dev.get(devid)
             if d is None or d[0] != uuid:
-                out.append(("DEV-001", f"chunk {start} stripe {n}: device {devid} {uuid.hex()}"))
+                out.append(("stripe-device-unknown", f"chunk {start} stripe {n}: device {devid} {uuid.hex()}"))
     s = sorted(v.chunk_items, key=lambda it: it.key[2])
     for a, b in zip(s, s[1:]):
         if a.key[2] + le(a.data, 0) > b.key[2]:
-            out.append(("CHUNK-015", f"chunk {a.key[2]} runs into {b.key[2]}"))
+            out.append(("chunks-overlap", f"chunk {a.key[2]} runs into {b.key[2]}"))
     for devid, (uuid, fsid, it) in v.items_dev.items():
         d = v.device(devid, uuid)
         by_devid[devid] = d
         if d is None:
             continue
         if le(it.data, 8) > d.size:
-            out.append(("DEV-003", f"device {devid}: total_bytes {le(it.data, 8)}, the image has {d.size}"))
+            out.append(("BTRFS-DMG-DEVICE-021", f"device {devid}: total_bytes {le(it.data, 8)}, the image has {d.size}"))
         if fsid != v.sb.meta_fsid and d.sb.generation != le(it.data, 44):
-            out.append(("DEV-006", f"seed device {devid}: generation {d.sb.generation}, its item says {le(it.data, 44)}"))
+            out.append(("seed-generation", f"seed device {devid}: generation {d.sb.generation}, its item says {le(it.data, 44)}"))
     t = v.tree(4)
     if any(d.sb.devid == 0 for d in v.group):
         b = t.get(0, REPLACE, 0) if t else None
         if b is None or len(b) != 72 or le(b, 32) not in (1, 4):
-            out.append(("DEV-007", f"a device of devid 0, replace state {le(b, 32) if b else 'absent'}"))
+            out.append(("replace-target-left", f"a device of devid 0, replace state {le(b, 32) if b else 'absent'}"))
     if t and not t.lost:
         have = {(it.key[0], it.key[2]): it for it in t.items if it.key[1] == DEVEXTENT}
         for it in v.chunk_items:
@@ -246,24 +249,24 @@ def mount_faults(v):
             for n, (devid, off, _) in enumerate(c.stripes):
                 e = have.pop((devid, off), None)
                 if e is None or le(e.data, 24) != c.per_dev or le(e.data, 16) != c.start:
-                    out.append(("CHUNK-014", f"chunk {c.start} stripe {n}: device extent {le(e.data, 24) if e else 'absent'}, {c.per_dev} per device"))
-        out += [("CHUNK-014", f"device extent {k} belongs to no stripe") for k in have]
+                    out.append(("device-extent-mismatch", f"chunk {c.start} stripe {n}: device extent {le(e.data, 24) if e else 'absent'}, {c.per_dev} per device"))
+        out += [("device-extent-mismatch", f"device extent {k} belongs to no stripe") for k in have]
     groups = {(a, n): f for a, n, _, f in block_groups(v)}
     whole = not (v.tree(11) or v.tree(2)).lost if v.tree(11) or v.tree(2) else False
     for it in v.chunk_items if whole else ():
         c = br.Chunk(it.key[2], it.data)
         f = groups.pop((c.start, c.length), None)
         if f is None or (f ^ c.type) & (TYPES | br.PROFILE):
-            out.append(("SPACE-001", f"chunk {c.start}: block group {'absent' if f is None else f'flags {f:#x}, chunk {c.type:#x}'}"))
+            out.append(("block-groups-and-chunks", f"chunk {c.start}: block group {'absent' if f is None else f'flags {f:#x}, chunk {c.type:#x}'}"))
     if whole:
-        out += [("SPACE-001", f"block group {k} has no chunk") for k in groups]
+        out += [("block-groups-and-chunks", f"block group {k} has no chunk") for k in groups]
     return out
 
 
 # rules that chunk_faults or mount_faults finds and Linux reads past, at least while it only reads
-READS_PAST = {"CHUNK-015", "RAID-001"}
-# what only the driver looks at before it opens a volume: a reader that does not reads it right, so these are no rules of the catalog (pruned.tsv)
-DRIVER_ONLY = {"CHUNK-014", "DEV-005", "SPACE-001", "SPACE-004"}
+READS_PAST = {"chunks-overlap", "BTRFS-VAL-RAID-022"}
+# what only the driver looks at before it opens a volume: a reader that does not reads it right, so no case breaks them
+DRIVER_ONLY = {"device-extent-mismatch", "no-devices", "block-groups-and-chunks", "relocation-tree"}
 
 
 class Check:
@@ -289,7 +292,7 @@ class Check:
         n = len(v.dev_items)
         for d in v.group:
             if d.sb.num_devices != n and d is v.main:
-                v.fault("DEV-008", f"{d.name}: num_devices {d.sb.num_devices}, {n} device items")
+                v.fault("device-count", f"{d.name}: num_devices {d.sb.num_devices}, {n} device items")
         self.trees()
         self.subvolumes()
         self.data()
@@ -304,7 +307,7 @@ class Check:
                 continue
             t, r = v.tree(tid), v.root(tid)
             if t.blocks and t.blocks[0].n == 0 and t.blocks[0].level == 0 and not t.blocks[0].flags >> 1 & 1 and tid in (2, 4, 5, DATARELOC):
-                v.fault("TREE-010", f"tree {tid} is an empty leaf")
+                v.fault("empty-leaf", f"tree {tid} is an empty leaf")
                 t.lost = True
             if is_file_tree(tid) and (not r.refs or r.drop_progress != (0, 0, 0)):
                 t.lost = True
@@ -312,7 +315,7 @@ class Check:
             for k in t.blocks if t else ():
                 c = v.chunk(k.lg)
                 if c.profile & br.STRIPED and (k.lg - c.start) % br.K64 + v.ns > br.K64:
-                    v.fault("RAID-002", f"block {k.lg} crosses a unit of chunk {c.start}")
+                    v.fault("block-across-stripe-units", f"block {k.lg} crosses a unit of chunk {c.start}")
 
     def files(self):
         """The file trees that are whole."""
@@ -330,10 +333,10 @@ class Check:
         same = lambda a, b: a is not None and b is not None and le(a, 0) == le(b, 0) and a[16:] == b[16:]  # noqa: E731
         for k in refs.keys() | backs.keys():
             if not same(refs.get(k), backs.get(k)):
-                fault("SUBVOL-005", f"subvolume {k[1]} in {k[0]}: reference {refs.get(k)}, back reference {backs.get(k)}"[:200])
+                fault("reference-and-back-reference-differ", f"subvolume {k[1]} in {k[0]}: reference {refs.get(k)}, back reference {backs.get(k)}"[:200])
         for (parent, child), b in refs.items():
             if not v.root(child):
-                fault("SUBVOL-004", f"subvolume {child}, named in {parent}, has no root item")
+                fault("subvolume-without-root-item", f"subvolume {child}, named in {parent}, has no root item")
         up = collections.defaultdict(list)
         for p, c in backs:
             up[c].append(p)
@@ -341,7 +344,7 @@ class Check:
             at, seen = s, set()
             while at != 5:
                 if at in seen or at not in up:
-                    fault("SUBVOL-006", f"from subvolume {s} the back references {'come round' if at in seen else f'end at {at}'}")
+                    fault("back-reference-parent", f"from subvolume {s} the back references {'come round' if at in seen else f'end at {at}'}")
                     break
                 seen.add(at)
                 at = up[at][0]
@@ -357,7 +360,7 @@ class Check:
         def deeper(at, path):
             for c in down[at]:
                 if c in path:
-                    fault("SUBVOL-006", f"subvolume {c} lies in itself")
+                    fault("subvolume-in-itself", f"subvolume {c} lies in itself")
                 elif len(path) < 200:
                     deeper(c, path | {c})
         deeper(5, {5})
@@ -366,11 +369,11 @@ class Check:
                 for r in dir_records(it.data)[0]:
                     x = v.root(r[1][0])
                     if r[4] == b"default" and (x is None or not x.refs):
-                        fault("SUBVOL-007", f"the default subvolume {r[1][0]} {'has refs 0' if x else 'has no root item'}")
+                        fault("default-subvolume", f"the default subvolume {r[1][0]} {'has refs 0' if x else 'has no root item'}")
         for (_, child) in refs:
             r, t = v.root(child), v.tree(child)
             if r and t and not t.lost and not t.inode(r.dirid):
-                fault("SUBVOL-008", f"tree {child} has no inode {r.dirid}")
+                fault("subvolume-without-top-inode", f"tree {child} has no inode {r.dirid}")
 
     def names(self, t):
         """Entries, references and link counts of one file tree."""
@@ -388,15 +391,15 @@ class Check:
                     d = item if typ == DIRITEM else index
                     k = (o, r[4])
                     if k in d:
-                        fault("DIR-014", f"{w}{r[4]!r} twice in {o}")
+                        fault("BTRFS-DMG-DIR-017", f"{w}{r[4]!r} twice in {o}")
                     d.setdefault(k, []).append((r[1], r[3], x))
                     if r[1][1] == INODE:
                         targets[r[1][0]].add(k)
                         n = inodes.get(r[1][0])
                         if n is None and not t.at.get((r[1][0], INODE, 0)):
-                            fault("DIR-009", f"{w}{r[4]!r} in {o} names inode {r[1][0]}")
+                            fault("entry-without-inode", f"{w}{r[4]!r} in {o} names inode {r[1][0]}")
                         elif n and 1 <= r[3] & 127 <= 9 and KINDS.get(r[3] & 127) != n.kind:
-                            fault("DIR-007", f"{w}{r[4]!r} in {o}: type {r[3]}, mode {n.mode:o}")
+                            fault("entry-type-not-inode", f"{w}{r[4]!r} in {o}: type {r[3]}, mode {n.mode:o}")
             elif typ in (REF, EXTREF):
                 for _, p, i, name, n in ref_records(it.data, typ == EXTREF)[0]:
                     name = name.ljust(n, b"\0")
@@ -408,31 +411,31 @@ class Check:
         for d, e in ((item, index), (index, item)):
             for k, xs in d.items():
                 if k not in e or {(a, b) for a, b, _ in xs} != {(a, b) for a, b, _ in e[k]}:
-                    fault("DIR-010", f"{w}{k[1]!r} in {k[0]}: the two entries differ, or one is not there")
+                    fault("entries-differ", f"{w}{k[1]!r} in {k[0]}: the two entries differ, or one is not there")
         for k, xs in item.items():
             for loc, _, _ in xs:
                 if loc[1] == INODE and (*k, loc[0]) not in refs:
-                    fault("LINK-002", f"{w}{k[1]!r} in {k[0]}: no reference in inode {loc[0]}")
+                    fault("reference-and-entry-differ", f"{w}{k[1]!r} in {k[0]}: no reference in inode {loc[0]}")
         for k, xs in index.items():
             for loc, _, i in xs:
                 if loc[1] == INODE and i not in refs.get((*k, loc[0]), ()):
-                    fault("LINK-002", f"{w}{k[1]!r} in {k[0]} at index {i}: no such reference in inode {loc[0]}")
+                    fault("reference-and-entry-differ", f"{w}{k[1]!r} in {k[0]} at index {i}: no such reference in inode {loc[0]}")
         for (p, name, o), xs in refs.items():
             if not any(x == i for i in xs for _, _, x in index.get((p, name), ())) or (p, name) not in item:
-                fault("LINK-002", f"{w}inode {o} says {name!r} in {p}: no entry")
+                fault("reference-and-entry-differ", f"{w}inode {o} says {name!r} in {p}: no entry")
             n = inodes.get(p)
             if not 256 <= p <= RESERVED_LAST or n is None or n.kind != "dir" and p not in holders:
-                fault("LINK-006", f"{w}inode {o} names the parent {p}")
+                fault("parent-not-a-folder", f"{w}inode {o} names the parent {p}")
         for o, n in inodes.items():
             if n.kind == "dir":
                 if size[o] != n.size:
-                    fault("DIR-013", f"{w}folder {o}: size {n.size}, names {size[o]}")
+                    fault("folder-size", f"{w}folder {o}: size {n.size}, names {size[o]}")
                 if len(targets[o]) > 1 or n.nlink > 1:
-                    fault("LINK-001", f"{w}folder {o}: {len(targets[o])} entries, {n.nlink} links")
+                    fault("folder-in-itself", f"{w}folder {o}: {len(targets[o])} entries, {n.nlink} links")
             elif o in holders:
-                fault("DIR-015", f"{w}inode {o} of mode {n.mode:o} has entries")
+                fault("file-with-entries", f"{w}inode {o} of mode {n.mode:o} has entries")
             if o != FREEINO and n.nlink != n_refs[o]:
-                fault("LINK-003", f"{w}inode {o}: {n.nlink} links, {n_refs[o]} names")
+                fault("link-count", f"{w}inode {o}: {n.nlink} links, {n_refs[o]} names")
 
     def inodes(self, t):
         """Extents, targets and verity of one file tree; gathers the data extents."""
@@ -446,18 +449,18 @@ class Check:
                 elif it.key[1] == EXTENT and extent_faults(v, it.key, it.data)[1]:
                     ext.append(Extent(it.key[2], it.data))
             if not t.lost and its[0].key[1] != INODE and any(it.key[1] in (REF, EXTREF, XATTR, DIRITEM, DIRINDEX, EXTENT) for it in its):
-                fault("DIR-016", f"{w}no inode item {o}")
+                fault("items-without-inode", f"{w}no inode item {o}")
             bare = n is not None and bool(n.flags & NODATASUM)
             for a, b in zip(ext, ext[1:]):
                 if (a.end if a.type else a.off + (a.ram + v.ss - 1) // v.ss * v.ss) > b.off:
-                    fault("FILE-008", f"{w}inode {o}: the item at {a.off} runs into {b.off}")
+                    fault("extent-end-overflows", f"{w}inode {o}: the item at {a.off} runs into {b.off}")
             for e in ext:
                 if e.type == 0:
                     if e.comp in (1, 2, 3):
                         try:
                             got = inflate(e.comp, e.inline, v.ss, v.ss, True) if e.comp == 2 else self.loose(e.comp, e.inline, v.ss)
                             if len(got) < min(e.ram, v.ss):
-                                fault("COMP-007", f"{w}inode {o}: {len(got)} bytes for {e.ram}")
+                                fault("short-inline-stream", f"{w}inode {o}: {len(got)} bytes for {e.ram}")
                         except Bad as x:
                             fault(x.rule, f"{w}inode {o}: {x}")
                 elif e.disk and not any(y % v.ss for y in (e.disk, e.disk_len, e.offset, e.len)):
@@ -467,17 +470,17 @@ class Check:
                     if not bare and e.type == 1:
                         x["summed"].add((e.disk, e.disk_len) if e.comp else (e.disk + e.offset, e.len))
             if n and n.kind in ("char", "block", "fifo", "socket") and ext:
-                fault("INODE-004", f"{w}inode {o}, a {n.kind}, has an extent item")
+                fault("BTRFS-DMG-INODE-018", f"{w}inode {o}, a {n.kind}, has an extent item")
             if n and n.kind == "symlink" and not t.lost:
                 if ext and ext[0].type:
-                    fault("SYMLINK-001", f"{w}inode {o}: the target lies in a regular extent")
+                    fault("BTRFS-DMG-SYMLINK-007", f"{w}inode {o}: the target lies in a regular extent")
                 elif not ext or ext[0].off or (ext[0].ram if ext[0].comp else len(ext[0].inline)) < n.size:
-                    fault("SYMLINK-002", f"{w}inode {o}: size {n.size}, {len(ext)} extent items")
+                    fault("inline-length-differs", f"{w}inode {o}: size {n.size}, {len(ext)} extent items")
             for it in its:
                 if it.key[1:] == (VDESC, 0):
                     have = sum(len(x.data) for x in its if x.key[1] == VDESC and x.key[2] >= 1)
                     if le(it.data, 0) != have:
-                        fault("VERITY-001", f"{w}inode {o}: descriptor size {le(it.data, 0)}, {have} stored")
+                        fault("verity-descriptor-size", f"{w}inode {o}: descriptor size {le(it.data, 0)}, {have} stored")
 
     @staticmethod
     def loose(kind, b, want):
@@ -487,7 +490,7 @@ class Check:
         try:
             return zlib.decompressobj().decompress(b, want)
         except zlib.error as e:
-            raise Bad("COMP-005", f"zlib: {e}") from None
+            raise Bad("broken-stream", f"zlib: {e}") from None
 
     def data(self):
         """Each data extent: its addresses, the checksums of every copy, the streams."""
@@ -499,7 +502,7 @@ class Check:
                 sick = any(c.sick for c, _, _ in v.split(disk, n)) if n < 1 << 36 else True
             except Bad as e:
                 if disk + n > disk and not any(c.start <= disk < c.end for c in v.chunks.values()):
-                    v.fault("CHUNK-013", f"{x['at']}: {e}")
+                    v.fault("address-in-no-chunk", f"{x['at']}: {e}")
                 continue
             if sick:
                 continue
@@ -508,7 +511,7 @@ class Check:
                 want = v.sums(a, m // v.ss) if csums else [None] * (m // v.ss)
                 summed.update(range(a // v.ss, (a + m) // v.ss))
                 if csums and None in want:
-                    v.fault("CSUM-003", f"{x['at']}: sector {a + want.index(None) * v.ss} has no entry")
+                    v.fault("sector-without-checksum", f"{x['at']}: sector {a + want.index(None) * v.ss} has no entry")
                 at = a
                 for c, off, k in v.split(a, m) if any(want) else ():
                     for p in range(0, k, 1 << 20):
@@ -519,12 +522,13 @@ class Check:
                             for i in range(q // v.ss):
                                 s = want[(at + p - a) // v.ss + i]
                                 if s is not None and br.digest(v.csum_type, b[i * v.ss:(i + 1) * v.ss]) != s:
-                                    v.fault("CSUM-001", f"{x['at']}: sector {at + p + i * v.ss}, {way}")
+                                    for name in DATA_SUMS:
+                                        v.fault(name, f"{x['at']}: sector {at + p + i * v.ss}, {way}")
                                     ok = False
                     at += k
             if x["bare"] and not x["summed"]:
                 bare.append((disk, n, x))
-            if comp and comp <= 3 and x["type"] == 1 and ok and "COMP-006" not in v.faults:
+            if comp and comp <= 3 and x["type"] == 1 and ok and "compressed-extent-length" not in v.faults:
                 try:
                     inflate(comp, v.candidates(disk, n)[0][1], 131072, v.ss) if comp == 2 else self.whole(comp, v.candidates(disk, n)[0][1])
                 except Bad as e:
@@ -534,7 +538,7 @@ class Check:
         for disk, n, x in bare:
             s = v.sums(disk, n // v.ss)
             if any(a is not None and (disk // v.ss + i) not in summed for i, a in enumerate(s)):
-                v.fault("CSUM-009", f"{x['at']}: a file without checksums has entries")
+                v.fault("checksums-of-nodatasum-file", f"{x['at']}: a file without checksums has entries")
 
     @staticmethod
     def whole(comp, b):
@@ -544,9 +548,9 @@ class Check:
         try:
             d.decompress(b, 1 << 20)
         except zlib.error as e:
-            raise Bad("COMP-005", f"zlib: {e}") from None
+            raise Bad("broken-stream", f"zlib: {e}") from None
         if not d.eof:
-            raise Bad("COMP-005", "the zlib stream is cut short")
+            raise Bad("broken-stream", "the zlib stream is cut short")
 
     def space(self):
         """The accounting structures: one rule each."""
@@ -568,7 +572,7 @@ class Check:
                                 last = bit
                             end = x.key[0] + x.key[2]
                 if count != le(it.data, 0, 4) and not t.lost:
-                    v.fault("SPACE-002", f"block group {start}: {le(it.data, 0, 4)} free extents recorded, {count} found")
+                    v.fault("free-extent-count", f"block group {start}: {le(it.data, 0, 4)} free extents recorded, {count} found")
         t = v.tree(8)
         state = next((le(it.data, 16) for it in t.items if it.key[1] == QSTATUS), None) if t else None
         if state is not None and not state & (2 | 4 | 8):      # rescan, inconsistent; simple mode counts by owner
@@ -586,7 +590,7 @@ class Check:
             for it in t.items:
                 q = it.key[2]
                 if it.key[1] == QINFO and is_file_tree(q) and q in v.trees and not v.trees[q].lost and (le(it.data, 8), le(it.data, 24)) != (rfer[q], excl[q]):
-                    v.fault("SPACE-003", f"qgroup {q}: rfer {le(it.data, 8)}, excl {le(it.data, 24)}; found {rfer[q]}, {excl[q]}")
+                    v.fault("qgroup-counts", f"qgroup {q}: rfer {le(it.data, 8)}, excl {le(it.data, 24)}; found {rfer[q]}, {excl[q]}")
         ex = v.tree(2)
         used = sorted((it.key[0], it.key[2]) for it in ex.items if it.key[1] == EXTITEM) if ex else []
         root = Items(v)
@@ -600,7 +604,7 @@ class Check:
                     continue
                 for a, n in free:
                     if hit := next(((x, m) for x, m in used if x < a + n and a < x + m), None):
-                        v.fault("SPACE-005", f"block group {start}: free {a}+{n} overlaps the extent {hit}")
+                        v.fault("space-cache-overlap", f"block group {start}: free {a}+{n} overlaps the extent {hit}")
                         break
 
     def log(self):

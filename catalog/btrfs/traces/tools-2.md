@@ -119,6 +119,6 @@ Read from source; nothing was run. `P:` = btrfs-progs v7.3, `L:` = linux v7.3 `f
 
 ## Corrections to the stubs
 
-- BTRFS-FILE-013: unused ranges of `image` are holes without items on a default (no-holes) convert; the subvolume is `ext2_saved` for ext4 too.
-- BTRFS-FILE-002: a 4095-byte inline extent needs no raised `max_inline` when `mkfs.btrfs --rootdir` writes it.
-- BTRFS-INV-CSUM-008: `btrfstune --csum` exists only in an experimental build, so a normal build reaches the state by field edit.
+- BTRFS-VAL-EXTENT-013: unused ranges of `image` are holes without items on a default (no-holes) convert; the subvolume is `ext2_saved` for ext4 too.
+- BTRFS-VAL-EXTENT-002: a 4095-byte inline extent needs no raised `max_inline` when `mkfs.btrfs --rootdir` writes it.
+- BTRFS-DMG-CSUM-014: `btrfstune --csum` exists only in an experimental build, so a normal build reaches the state by field edit.

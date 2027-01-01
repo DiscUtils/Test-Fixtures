@@ -161,7 +161,7 @@ the gap and truncates. super `uuid_tree_generation` is written from the UUID roo
 |---|---|
 | kernels ≤ v3.5 have no generation_v2, uuid or time fields: `sizeof` root item = 239 | `@v3.5` has no `generation_v2`; `@v3.6:fs/btrfs/ctree.h:732` |
 | ≤ v3.5 subvolume create and snapshot insert 239-byte items (snapshot copies only 239 bytes of the source) | `@v3.5:fs/btrfs/root-tree.c:126`, `transaction.c:1009,1043` |
-| ≤ v3.5 update_root writes 239 bytes over a 439-byte item: generation moves, generation_v2 stays → stale (BTRFS-SUBVOL-013) | `@v3.5:fs/btrfs/root-tree.c:116` |
+| ≤ v3.5 update_root writes 239 bytes over a 439-byte item: generation moves, generation_v2 stays → stale (BTRFS-VAL-SUBVOL-013) | `@v3.5:fs/btrfs/root-tree.c:116` |
 | SET_RECEIVED_SUBVOL from v3.6 | `@v3.6:fs/btrfs/ioctl.h:441` |
 | UUID tree from v3.12 (v3.6 to v3.11 write UUIDs and no UUID tree) | `@v3.12:fs/btrfs/ctree.h:1954`; none at `@v3.11` |
 | set-default ioctl from v2.6.34 | `@v2.6.34:fs/btrfs/ioctl.h:178` |
@@ -169,8 +169,8 @@ the gap and truncates. super `uuid_tree_generation` is written from the UUID roo
 
 ## Corrections to the stubs
 
-- BTRFS-SUBVOL-002: the location offset is all ones only for a snapshot's first entry; see the offset table.
-- BTRFS-SUBVOL-006: inode 256 does have an INODE_REF: (256, 12, 256) named `..`; it just does not name the containing
+- BTRFS-VAL-SUBVOL-002: the location offset is all ones only for a snapshot's first entry; see the offset table.
+- BTRFS-VAL-SUBVOL-006: inode 256 does have an INODE_REF: (256, 12, 256) named `..`; it just does not name the containing
   directory.
-- BTRFS-SUBVOL-018: the DEAD flag is on disk together with refs 0, and the deletion is not durable until a commit.
-- BTRFS-SUBVOL-002: a snapshot's ctime and ctransid are inherited from the source; otime and otransid are its own.
+- BTRFS-VAL-SUBVOL-018: the DEAD flag is on disk together with refs 0, and the deletion is not durable until a commit.
+- BTRFS-VAL-SUBVOL-002: a snapshot's ctime and ctransid are inherited from the source; otime and otransid are its own.

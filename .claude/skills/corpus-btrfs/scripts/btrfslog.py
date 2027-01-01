@@ -21,8 +21,8 @@ class Log:
         try:
             k = v.block(s.log_root, s.log_root_level, s.generation + 1, None, None, True)
         except Bad as e:
-            v.fault("LOG-001", str(e))
-            raise Refused("LOG-001", f"log root: {e}") from None
+            v.fault("log-root-unsound", str(e))
+            raise Refused("log-root-unsound", f"log root: {e}") from None
         self.level = k.level
         try:
             for it in v.walk(s.log_root, s.log_root_level, s.generation + 1, None, visit=self.root_blocks.append):
@@ -172,7 +172,7 @@ class Log:
             if hi == M64:
                 break
             if hi + 1 <= at or len(found) > 1 << 16:
-                raise Refused("LOG-002", "the ranges of a logged folder come round")
+                raise Refused("log-range-end", "the ranges of a logged folder come round")
             at = hi + 1
         for it in list(t.of(ino, DIRINDEX)):
             if any(lo <= it.key[2] <= hi for lo, hi in found):
@@ -320,16 +320,16 @@ class Log:
 
 
 def faults(v):
-    """[(rule, text)] of LOG-001 and LOG-002, each once; the logs that can be read stay in v.log."""
+    """[(rule, text)] of log-root-unsound and log-range-end, each once; the logs that can be read stay in v.log."""
     out, s = [], v.sb
     try:
         b = [b for _, b in v.candidates(s.log_root, v.ns)]
     except Bad as e:
-        return [("CHUNK-013", f"log root: {e}")]
+        return [("address-in-no-chunk", f"log root: {e}")]
     good = [x for x in b if Block(x, s.log_root).gen == s.generation + 1 and x[100] == s.log_root_level
             and br.digest(v.csum_type, x[32:]) == x[:br.CSUMS[v.csum_type][1]]]
     if not good:
-        out.append(("LOG-001", f"the log root {s.log_root} of level {s.log_root_level}: no sound block of generation {s.generation + 1}"))
+        out.append(("log-root-unsound", f"the log root {s.log_root} of level {s.log_root_level}: no sound block of generation {s.generation + 1}"))
     try:
         v.log = Log(v)
     except Refused as e:
@@ -338,5 +338,5 @@ def faults(v):
     for sub, t in v.log.logs.items():
         for it in t.items:
             if it.key[1] == DLOGINDEX and le(it.data, 0) < it.key[2]:
-                out.append(("LOG-002", f"log of {sub}: the range {it.key} ends at {le(it.data, 0)}"))
+                out.append(("log-range-end", f"log of {sub}: the range {it.key} ends at {le(it.data, 0)}"))
     return out

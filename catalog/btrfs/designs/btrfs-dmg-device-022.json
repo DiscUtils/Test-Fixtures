@@ -1,0 +1,93 @@
+{
+ "slug": "btrfs-dmg-device-022",
+ "purpose": "The super block counts two devices and the volume has one: a device was being removed when the power went",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "c3f1b7a4-08d6-4b57-8a43-2f9ce5d06b22",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/BTRFS-DMG-DEVICE-022"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-022"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DMG-DEVICE-022/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DMG-DEVICE-022/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-022"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DMG-DEVICE-022/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DMG-DEVICE-022/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-022"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "num_devices@136",
+    "u64 2",
+    "super copy 1",
+    "num_devices@136",
+    "u64 2"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-022"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DMG-DEVICE-022": "Waits for a second device and refuses a volume that is whole. Right: every file."
+ },
+ "kernel_warnings_expected": true,
+ "accepted": [
+  {
+   "text": "\"fact\": \"num_devices\"",
+   "reason": "the case: Linux counts the device items, and the super block holds the number that is one too high"
+  }
+ ]
+}

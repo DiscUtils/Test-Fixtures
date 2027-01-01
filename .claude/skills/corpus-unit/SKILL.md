@@ -1,128 +1,108 @@
 ---
 name: corpus-unit
-description: The method for one worker unit of the disk-format conformance corpus: what every unit does, the reading order, and the table of unit kinds. Invoked by corpus-worker units from their brief; not for general use.
+description: "The method for one worker unit of the disk-format conformance corpus: reading order, the table of unit kinds, what every unit does, and the templates for briefs and run facts. Invoked by corpus-worker units from their brief, and read by whoever writes a brief; not for general use."
 ---
 
 # Corpus unit (worker)
 
-You are one worker unit of a disk-format conformance corpus. Your prompt names a brief and a unit folder. This skill is the method
-common to every unit; the kind file your brief names is the method for your kind of unit.
+You are one worker unit. Your prompt names a brief and a unit folder. This file is common to all units; the kind file is the method for yours.
+What a case is stands in [case-rules.md](../_shared/case-rules.md) (the rule book) and nowhere else; the fields stand in [record-format.md](../_shared/record-format.md).
 
-## Reading order
+## Reading order: all in your first turn, in parallel calls
 
-Read these in your first turn, in parallel calls, then start:
+1. **Your brief.** A unit that the driver made has none: its kind file is its brief, and its JSON line has `brief_was` (the brief of the step's root unit, whose `kind:` names the
+   method that wrote the records) and `step`.
+2. **`.corpus-work/<fs>/run-facts.md`**: shells, tool paths, sources, writers, vocabulary. It wins over any example here.
+3. **The kind file**, and in it only the common part and the part your brief or your unit's kind names. The driver's kinds `re-review`
+   and `settle` are in `review.md`, `xref` in `elaborate.md`, `repair` in `fix.md`. A kind that the table lacks is the run's own: `.corpus-work/<fs>/kinds/<kind>.md`.
+4. **`.corpus-work/<fs>/lessons/<kind>.md`**, if there: what reviews of this kind found most often. Check your output against it before you finish.
+5. **Your packet**, if you have one (`packet/`: `context.md` with the rules and trace sections, `packet-<n>.md` with your records, their list rows and source excerpts).
 
-1. Your brief (`.corpus-work/<fs>/briefs/<step>-<unit>.md`): `kind`, `fs`, goal, inputs, gates, notes. A brief is short; it
-   references this skill and the kind file for everything else. A driver-made unit (review, re-review, settle, rework) has no brief
-   of its own: its JSON line carries `brief_was` (the brief of the step's root unit, whose `kind:` names the kind file of the method
-   that wrote the records) and `step`; read that brief for the area and the check.
-2. `.corpus-work/<fs>/run-facts.md` (the driver hands out no worker before it exists): shells and tool paths for this machine, the source
-   cache and the sources and tags (written at step 1, before the fetch), then from pre-flight the rules and record-format versions,
-   writers and roles, the format's vocabulary. It overrides any example in this skill.
-3. The kind file named in the table below (`kinds/<kind>.md`); a kind the table lacks is the run's own,
-   `.corpus-work/<fs>/kinds/<kind>.md`. (A driver-made unit has its own kind file, `review`, `re-review`, `settle`, `fix` or `xref`, as its brief; the method that wrote the
-   records is the kind named by `brief_was`, else by the step name.)
-4. `.corpus-work/<fs>/lessons/<kind>.md`, if it exists: what earlier re-reviews of this kind found most often. Check your output
-   against it before you finish.
-5. Your packet (`packet/` in your folder: `context.md` and `packet-<n>.md`), if the unit has one.
+| Kind (`kinds/<kind>.md`) | Parts | Step |
+|---|---|---|
+| fetch | source, facts, keys-locators, other-writers | 1 |
+| lists | extractor, checks, writers, older-tags | 2 |
+| trace | tool, reader, run | 3, 5 |
+| enumerate | pass-1, pass-2, older, variation, interactions | 3 |
+| causes | | 3 |
+| map | | 3 |
+| judge | pairs, judge, decide | 4 |
+| elaborate | records, xref | 5 |
+| check | | 5 |
+| review | review, re-review, settle | any, made by the driver |
+| fix | fix, lint, repair | any |
+| gaps | read, skim; list, match, group, judge, sample | 3; 8 |
+| readme | | 8 |
 
-If the rules file (`catalog/<fs>/rules.md`) and the record format (`.claude/skills/_shared/record-format.md`) do not answer a
-question, do not decide it: write it in the record's `notes` and in your summary. An addendum to the rules file may arrive
-while you work; it applies from then on.
+## Rules for every unit
 
-**A refused action stays refused.** When a tool call is denied, do not reach the same result another way (a script, another tool,
-another folder that is copied over). Finish what you can without it, and name the refused action in your notes and summary; the session
-that started you decides.
+- **Do not decide what the texts leave open.** When the rule book, `catalog/<fs>/rules.md` and the record format do not answer, write the question in your summary (and in the
+  record's `notes`). An addendum to `rules.md` that arrives while you work applies from then on.
+- **A refused action stays refused.** Do not reach the same result by a script, another tool or a copied folder. Finish what you can and name the refused action in your summary.
+- **Read the packet, not whole files.** Read a source or trace by line range, a few hundred lines at a time, and only for what the packet lacks. Cap every search (`rg -m 20`,
+  `| head -50`, `Select-Object -First 50`). Never read a list, a trace, a rules file or a `.jsonl` whole; a `.jsonl` line can be longer than Read shows, so take it with `rg` or a
+  script.
+- **Few turns.** Every turn reads your whole context again, so cost is context times turns. Search several patterns in one call; note what you need in `tmp/notes.md` instead of
+  reading twice; write `out.jsonl` once at the end. Aim for at most 30 turns, 45 for a trace.
+- **Script what repeats**, in `tmp/`, or use the tool in `tools/corpus/common/` that does it. A script prints one line and puts details in a file, takes the source and repository
+  roots as arguments (no machine paths), says in its header how to run it, exits non-zero on what it cannot do (never an empty result), and counts its items a second way.
+- **Sources** are the trees under `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>`, pinned in `catalog/<fs>/sources.json`. Cite as `<source>:<path>:<line> <symbol>` or
+  `<source> <section>`. A file you need that is not there: name it in your summary. Spell writers as `sources.json` does.
+- **This machine is not a source.** Do not run or read the output of its own format, repair or disk tools, cmdlets, registry or SDK headers. Exceptions: the `run` part of trace
+  with the pinned builds that run-facts names, the unit that builds those from the pinned source, and the unit that dumps a closed writer's default images on the standard build
+  host.
+- **Install nothing**, and run nothing that triggers a prompt, an elevation or an interactive answer. Open no window. Start nothing that outlives the unit. No agents, no questions,
+  no web (a fetch unit downloads what its brief lists).
+- **Write only in your folder** `.corpus-work/<fs>/<step>/<unit>/`, temporary files in its `tmp/`, never `$TEMP` or `/tmp`. Delete nothing that you did not create. `catalog/` and
+  `tools/corpus/common/` change only where the kind file or brief names the file. You cannot write under `.claude/`: a script for a format's skill goes to `scripts/` in your
+  folder.
+- **A unit with a `fix-list.txt` changes only the records on it** (`check-fix-scope.py` rejects more). Name others with the same fault in your summary.
 
-## Kinds
+## Log, gates, end
 
-| Kind | File |
-|---|---|
-| fetch, anchors, writers, preflight, enumerate, dups, trace, elaborate, run, check, variation, interactions, map, coverage-skim, coverage-read, readme, lint-fix | `kinds/<kind>.md` (corpus-discover) |
-| inv-enumerate, inv-lists, inv-dups, rule-classes, inv-elaborate, inv-map | `kinds/<kind>.md` (corpus-invariants) |
-| version-extractors, version-read, version-decide | `kinds/<kind>.md` (corpus-version-survey) |
-| review, re-review, settle, fix, xref, repair | `kinds/<kind>.md` (review pipeline, conventions section 0) |
-| auditor | `.claude/skills/corpus-audit/auditor-brief.md` |
-| judge | `.claude/skills/corpus-audit/judge-brief.md` |
-| sample | `.claude/skills/corpus-audit/sample-brief.md` |
-| audit-fix | `.claude/skills/corpus-audit/fix-brief.md` |
+Append to `log.md` as you work, about once per 3 to 5 records, never from memory afterwards: `READ <source>:<path>` once per source file (`coverage.py` counts only these lines),
+`RUN <command>`, and last `RECORDS <n>`, the number of lines of `out.jsonl` (`merge.py` compares it).
+Run the gates that the brief or kind file names and fix what they report. Then write the empty file `DONE` in your folder and reply once with one line:
+`<unit> ok|partial|failed: <counts>; gates <passed|failed>; <what you could not do>`. The orchestrator reads only this line.
 
-A kind not in the table: do what the brief says, and say so in your summary.
+## Writing a brief (orchestrator)
 
-## Read your packet, not whole files
-
-Your inputs are in `packet/`: `context.md` (the rules and record-format sections and the trace sections this unit needs) and
-`packet-<n>.md` (your records, their anchor and variation rows, and the source excerpts they point to). Work from those. Do not
-read whole trace, rules, conventions or skill files. Read a source file, or a trace section the packet lacks, by line range, a few
-hundred lines at a time. Cap every search (`grep -m 20`, `rg -m 20`, `| head -50`, `Select-Object -First 50`). A unit without a
-packet reads only the rules and record-format sections and the inputs its brief names.
-
-## Work in few turns
-
-Each turn re-reads everything before it, so cost is your context times your turns. Read all your files in your first turn, in
-parallel calls. Search several patterns in one call (`rg -e A -e B -e C`). Never read the same file or range twice: note what you
-need in `tmp/notes.md`. Write `out.jsonl` once, when the records are done, not record by record. Append to `log.md` once per 3
-to 5 records. Aim for at most 30 turns (45 for a trace unit). `wave.py` lists the units that ran above 1.5 times the wave's
-median; their briefs are cut smaller next wave.
-
-## Script what repeats
-
-A check, count or listing you would do more than once is a script in your `tmp/` (or the tool in `tools/corpus/common/` that
-already does it). It prints one line; details go to a file you read only when needed. Scripts you write take the source root and
-the repository root as arguments (no machine paths), say in their header how to run them and what they need, exit non-zero on
-anything they cannot do (never print an empty result in place of an error), and have a self-check that counts the items a second
-way.
-
-## What you are doing
-
-Recall and buildability, not proof: Phase 2 builds every scenario and observes the official programs. A scenario you are unsure
-of is recorded with `confidence: hypothesis`, not left out. Field-edit offsets and sizes and option keys must be exact; reader
-behaviour and history may be approximate.
-
-## Sources
-
-Source trees are under `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>`, pinned in `catalog/<fs>/sources.json` (run-facts
-lists them). Read those, at the tags named there. Point at what you used: `[source:]path:line symbol`, or a spec section
-`<source> <section-number>`. A file you need that is not in the sources: name it in your summary. Writers are the entries of
-`writers` in `sources.json`, with the roles run-facts gives; spell each exactly as there.
-
-## This machine is not a source
-
-Do not run, query or read the output of the operating system's or vendor's programs on the machine you run on (format, repair or
-disk tools, cmdlets and their help, registry, installed SDK headers); the exceptions are the pre-flight unit that dumps a closed
-writer's default bases on the standard build host (record-format section 12), a `run` unit, which runs the pinned builds run-facts names, never the machine's own, and the script
-unit that builds those (corpus-discover 2c): from the pinned source, in the folder its brief names, with the compilers that are there. Do not install packages; if something you need is
-missing, say so in your summary. Never run anything that triggers a prompt, an elevation or an interactive answer. Shells and
-tool paths for this machine are in run-facts.
-
-## Where you write
-
-Only inside `.corpus-work/<fs>/<step>/<unit>/`: `out.jsonl`, `log.md`, and `tmp/` for any temporary file, and the other files your
-kind file names. Never use `$TEMP`, `/tmp` or another shared folder. Do not delete or rewrite anything you did not create in
-this unit. Do not edit `catalog/` or `tools/corpus/common/` unless the brief names the file; the merge does that.
-
-A fix or settle unit changes only the records it was given (`fix-list.txt`); `check-fix-scope.py` rejects any other change. Name
-other records that need the same fix in your summary.
-
-No process outlives the unit: start nothing in the background that keeps running after you finish.
-
-## Log as you go
-
-Append to `log.md` while you work, one line per event, never rebuilt from memory (your context may be compacted, and
-`coverage.py` counts a file as read only from these lines):
+`.corpus-work/<fs>/briefs/<step>-<unit>.md`, under 12 lines. It never repeats a method, a common rule, sources, shells or versions. One brief per step is enough where units differ
+only by what the driver's line carries (records, packet).
 
 ```
-READ <source>:<path>      each source file you read, once (source name from sources.json, path inside it)
-RUN <command>             each command you run
-RECORDS <n>               last: the number of records in out.jsonl (a unit that writes records)
+kind: enumerate
+part: pass-1                     (only for a kind with parts)
+fs: <fs>
+step / unit: enumerate / dir-1
+goal: one line
+inputs: what the kind file says the brief supplies
+gates: only if they differ from the step's in run-plan.json
+notes: only what is special to this unit
 ```
 
-## Gates before you finish
+- Units that the driver makes need no brief. `dispatch.py` looks for the plan's `briefs` entry, then `<work>/briefs/<step>-<kind>.md`, `<work>/kinds/<kind>.md`, then the kind file
+  here.
+- A fan-out that no kind covers: write its method once as `<work>/kinds/<kind>.md`, never into each brief. Move it here at the end of the run if another format can use it.
+- `<work>/lessons/<kind>.md`: after a review round, a few lines on the faults found most often and how to check for them. Drop a line once its fault stops.
 
-Run the gates the brief or the kind file names on your `out.jsonl` and log one line each (`RUN ...`). Fix what they report.
+## Run facts (orchestrator)
 
-## When you finish
+`.corpus-work/<fs>/run-facts.md` holds what is true of this run and machine, in short lines without history. The driver hands out no worker before it exists. Write host, shells and
+sources before the fetch, the rest at the end of step 1; correct a fact when it changes.
 
-Reply with one line: `<unit> ok|partial|failed: <counts>; gates <passed|failed>; <what you could not do>`. The orchestrator reads
-only this line; do not paste content. Then write an empty `DONE` file in your folder and stop. Do not send the summary twice.
-You use no agents and no web; ask nobody anything.
+```
+# Run facts: <fs>
+Format: what the catalog covers and excludes.
+Versions: rules.md version <n>; record-format version <n>.
+Sources: see catalog/<fs>/sources.json (names; the paths that matter).
+Git in the source cache: export GIT_NO_LAZY_FETCH=1 first, so that no missing contents are fetched; never fetch or download there.
+Writers and readers: each with its role, spelled as in sources.json; the outside readers and where each runs.
+Shells: which tool works here; Git Bash: & "C:\Program Files\Git\bin\bash.exe" -c "..."
+  WSL: $s | wsl -d Ubuntu -u root -- bash -c "tr -d '\r' | bash"   ($s a PowerShell here-string)
+  Python with libclang: <path> -I ; source cache: <path>
+Tools: each pinned build for `run` units: path, how to call it, scratch folder.
+Vocabulary: words of this format that a unit would misread.
+Gates: command lines, where a unit runs them itself.
+Standing decisions: one line each, with who decided.
+```

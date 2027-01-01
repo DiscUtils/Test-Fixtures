@@ -1,0 +1,235 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-val-one-file",
+  "catalog": "btrfs",
+  "built_as": "btrfs-one-file",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T17:27:21.024Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "128M",
+        "$WORK/btrfs-one-file-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:21.025Z"
+    },
+    {
+      "timestamp": "2026-12-28T17:27:21.129Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "13dc327d-0e62-4ab5-8d59-8d80a11ef114",
+        "--device-uuid",
+        "190a580b-4522-4886-ab6c-5ea9390c4cc5",
+        "$WORK/btrfs-one-file-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:21.221Z",
+      "cases_introduced": [
+        "BTRFS-TREE-002",
+        "BTRFS-TREE-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T17:27:21.288Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T17:27:21.347Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-one-file-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:27.701Z",
+      "cases_introduced": [
+        "BTRFS-TREE-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T17:27:23.916Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T17:27:24.142Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:24.194Z"
+    },
+    {
+      "timestamp": "2026-12-28T17:27:24.399Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:24.405Z"
+    },
+    {
+      "timestamp": "2026-12-28T17:27:24.620Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-TREE-002"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:24.624Z",
+      "cases_introduced": [
+        "BTRFS-TREE-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T17:27:24.833Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-TREE-002/a",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-TREE-002/a",
+        "--size",
+        "5",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:25.055Z",
+      "cases_introduced": [
+        "BTRFS-TREE-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T17:27:25.256Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:25.272Z"
+    },
+    {
+      "timestamp": "2026-12-28T17:27:25.487Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:25.496Z"
+    },
+    {
+      "timestamp": "2026-12-28T17:27:27.931Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T17:27:55.121Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 961a9b157d332b95544016cb3feee03d1dcd34f718683c011566fdb3c7618866, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T17:27:55.251Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-one-file-img0.dd",
+        "--",
+        "root block of tree 5",
+        "item[15] behind the count@476",
+        "from header of dir index of path /cases/BTRFS-TREE-002/a @0:25",
+        "root block of tree 5",
+        "item[15].key.offset@485",
+        "u64 3"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T17:27:55.407Z",
+      "cases_introduced": [
+        "BTRFS-TREE-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T17:27:55.515Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-one-file-img0.dd -- root block of tree 5 item[15] behind the count@476 from header of dir index of path /cases/BTRFS-TREE-002/a @0:25 root block of tree 5 item[15].key.offset@485 u64 3",
+      "cases_introduced": [
+        "BTRFS-TREE-003"
+      ]
+    }
+  ],
+  "design": "8c94cb1e0b90c54a342c20fc949fe77b6ee387d2c8f8a3b3a2e741d4792a4e9c"
+}

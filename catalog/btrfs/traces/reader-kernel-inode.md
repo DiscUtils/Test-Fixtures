@@ -29,7 +29,7 @@ section "check: what a refused leaf does": the whole leaf fails with **EIO**, on
 - Mode type differing from the dir entry type: EUCLEAN at lookup (inode.c:6108).
 - Type switch: REG, DIR, LNK; everything else `init_special_inode` with rdev. CHR/BLK: major = rdev >> 20, minor =
   rdev & 0xFFFFF (kernel dev_t; `rdev` is cut to u32). FIFO/SOCK: rdev ignored. Extent items of a special file are never
-  read (no read path); stat still reports the stored size and nbytes (BTRFS-INV-INODE-004).
+  read (no read path); stat still reports the stored size and nbytes (BTRFS-DMG-INODE-018).
 - `btrfs_getattr` (inode.c:8246): st_blocks = round_up(nbytes, sectorsize) / 512 (no delalloc on a fresh read); st_size =
   size; btime = otime with STATX_BTIME; `stat->subvol` = tree id. nbytes is not compared with size or extents.
 - st_ino is the objectid (64 bit).
@@ -61,7 +61,7 @@ lsattr = `btrfs_fileattr_get` (ioctl.c:273, :161); only directory and regular fi
 | NODATASUM 0x1, READONLY 0x4, PREALLOC 0x10 | not shown | - |
 
 - statx attributes_mask set by btrfs: APPEND, COMPRESSED, IMMUTABLE, NODUMP (inode.c:8246).
-- Flags come from the item (and the property below), never from the extents (BTRFS-INODE-011).
+- Flags come from the item (and the property below), never from the extents (BTRFS-VAL-INODE-011).
 - **The `btrfs.compression` xattr overrides the item's two compress flags in memory** (inode.c:4224-4235,
   props.c:314 `prop_compression_apply`): zlib/lzo/zstd (prefix match) → COMPRESS set, NOCOMPRESS cleared; "no"/"none" →
   NOCOMPRESS set, COMPRESS cleared; empty value → both cleared; anything else → warning `error applying prop`, flags stay.
@@ -106,7 +106,7 @@ NUL, at most min(size, 4095).
 | NUL inside the data | cut at the NUL |
 | no extent item (hole), size > 0 | empty string |
 | size 0 | empty string; extents not looked at |
-| regular or prealloc extent at offset 0 (BTRFS-INV-SYMLINK-001) | **EUCLEAN** `regular/prealloc extent found for non-regular inode` (inode.c:7329) |
+| regular or prealloc extent at offset 0 (BTRFS-DMG-SYMLINK-007) | **EUCLEAN** `regular/prealloc extent found for non-regular inode` (inode.c:7329) |
 
 - Longest target the driver writes: name_len < sectorsize and <= max inline data (inode.c:9071): 4095 at 4 KiB sectors.
 - stat of the link itself reports mode, size and times from the inode item whatever the extent holds.
@@ -120,7 +120,7 @@ NUL, at most min(size, 4095).
 - Location of a record: in an XATTR_ITEM it must be all zero (objectid, type, offset; tree-checker.c:438
   `check_inode_key`, refused without a message of its own).
 - Entry type: under XATTR_ITEM must be XATTR (8); type 8 under another key is refused.
-- name_len > 255 (BTRFS-INV-XATTR-003); name_len + data_len > max xattr size = nodesize - 101 - 25 - 30
+- name_len > 255 (BTRFS-DMG-XATTR-012); name_len + data_len > max xattr size = nodesize - 101 - 25 - 30
   (16228 at 16 KiB, 3940 at 4 KiB).
 - Header or header + name + data crosses the item end.
 - Key offset != name hash (crc32c seed ~1) of **every** record: colliding names share one item.

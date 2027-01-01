@@ -235,27 +235,27 @@ def unlzo(b, want, ss, inline):
     if inline:
         seg = le(b, 4, 4)
         if len(b) < 8 or total != len(b) or seg != total - 8:
-            raise Bad("COMP-003", f"inline LZO lengths {total} and {seg} in {len(b)} bytes", "EUCLEAN")
+            raise Bad("lzo-segment-length", f"inline LZO lengths {total} and {seg} in {len(b)} bytes", "EUCLEAN")
         try:
             return lzo1x(b[8:8 + seg], ss)
         except ValueError as e:
-            raise Bad("COMP-004" if isinstance(e, TooLong) else "COMP-005", f"LZO: {e}") from None
+            raise Bad("BTRFS-DMG-COMPRESS-014" if isinstance(e, TooLong) else "broken-stream", f"LZO: {e}") from None
     if total > min(K64 * 2, len(b)) or (total + ss - 1) // ss * ss < len(b):
-        raise Bad("COMP-003", f"LZO total length {total} in an extent of {len(b)} bytes", "EUCLEAN")
+        raise Bad("lzo-segment-length", f"LZO total length {total} in an extent of {len(b)} bytes", "EUCLEAN")
     at, out = 4, bytearray()
     while at < total:
         seg = le(b, at, 4)
         at += 4
         if seg > lzo_worst(ss):
-            raise Bad("COMP-003", f"LZO segment of {seg} bytes")
+            raise Bad("lzo-segment-length", f"LZO segment of {seg} bytes")
         if at + seg > len(b):
-            raise Bad("COMP-003", f"LZO segment ends at {at + seg} of {len(b)}", "EUCLEAN")
+            raise Bad("lzo-segment-length", f"LZO segment ends at {at + seg} of {len(b)}", "EUCLEAN")
         try:
             part = lzo1x(b[at:at + seg], lzo_worst(ss))
         except ValueError as e:
-            raise Bad("COMP-004" if isinstance(e, TooLong) else "COMP-005", f"LZO: {e}") from None
+            raise Bad("BTRFS-DMG-COMPRESS-014" if isinstance(e, TooLong) else "broken-stream", f"LZO: {e}") from None
         if len(part) > ss:
-            raise Bad("COMP-004", f"LZO segment of {len(part)} decompressed bytes")
+            raise Bad("BTRFS-DMG-COMPRESS-014", f"LZO segment of {len(part)} decompressed bytes")
         out += part
         at += seg
         if len(out) >= want:
@@ -273,9 +273,9 @@ def inflate(kind, b, want, ss=4096, inline=False):
         try:
             out = d.decompress(b, want)
         except zlib.error as e:
-            raise Bad("COMP-005", f"zlib: {e}") from None
+            raise Bad("broken-stream", f"zlib: {e}") from None
         if len(out) < want and not d.eof:
-            raise Bad("COMP-005", "the zlib stream is cut short")
+            raise Bad("broken-stream", "the zlib stream is cut short")
         return out
     if kind == 2:
         return unlzo(b, want, ss, inline)[:want]
@@ -285,8 +285,8 @@ def inflate(kind, b, want, ss=4096, inline=False):
             d = zstandard.ZstdDecompressor(max_window_size=1 << 18).decompressobj()
             return d.decompress(b)[:want]
         except zstandard.ZstdError as e:
-            raise Bad("COMP-005", f"zstd: {e}") from None
-    raise Bad("COMP-001", f"compression {kind}", "EUCLEAN")
+            raise Bad("broken-stream", f"zstd: {e}") from None
+    raise Bad("BTRFS-CHK-EXTENT-017", f"compression {kind}", "EUCLEAN")
 
 
 # ---- GF(2^8) of RAID6
@@ -421,7 +421,7 @@ class Chunk:
             return 0, 0, off
         nr, r = divmod(off, K64)
         if self.data < 1:
-            raise Bad("CHUNK-001" if not self.num else "CHUNK-002", f"chunk {self.start}: {self.num} stripes")
+            raise Bad("chunk-no-stripes" if not self.num else "chunk-stripes-for-profile", f"chunk {self.start}: {self.num} stripes")
         return nr // self.data, nr % self.data, r
 
     def copies(self, off):
@@ -528,14 +528,24 @@ class RootItem:
 
 
 # the faults of a leaf that Linux's tree checker refuses the block for; the others it reads past
-LINUX_LEAF = {"DIR-001", "DIR-002", "DIR-003", "DIR-006", "DIR-008", "DIR-016", "COMP-001", "FILE-002", "FILE-003", "FILE-004", "FILE-005", "FILE-006", "FILE-007", "FILE-008",
-              "FILE-011", "INODE-001", "INODE-002", "INODE-003", "LINK-004", "LINK-005", "CSUM-004", "CSUM-005", "CSUM-006", "SPACE-004", "SUBVOL-002", "SUBVOL-003", "SUBVOL-009",
-              "XATTR-002", "XATTR-003", "DEV-002", "TREE-008", "TREE-009", "CHUNK-001", "CHUNK-002", "CHUNK-003", "CHUNK-004", "CHUNK-005", "CHUNK-006", "CHUNK-007", "CHUNK-008"}
+LINUX_LEAF = {"BTRFS-CHK-DIR-013", "name-past-the-item", "name-length-over-255", "BTRFS-CHK-DIR-016", "entry-location", "items-without-inode", "BTRFS-CHK-EXTENT-017",
+              "inline-length-differs", "extent-key-unaligned", "extent-field-unaligned", "extent-end-overflows", "inline-not-at-0", "BTRFS-CHK-INODE-016", "BTRFS-CHK-INODE-019",
+              "inode-item-size", "reference-name-length", "extended-reference-name-length", "checksum-items-overlap", "checksum-items-place", "checksum-key-unaligned",
+              "relocation-tree", "root-item-size", "root-reference-name-length", "BTRFS-CHK-SUBVOL-024", "attribute-value-past-the-item", "BTRFS-DMG-XATTR-012", "device-item-id",
+              "keys-out-of-order", "item-data-place", "chunk-no-stripes", "chunk-stripes-for-profile", "chunk-sub-stripes", "chunk-stripe-length", "chunk-length",
+              "BTRFS-CHK-CHUNK-013", "chunk-two-profiles", "chunk-item-size"}
+
+
+# the faults of a tree block and of the checksums, all of which Linux refuses the block for
+BLOCK_FAULTS = {"level-not-as-the-parent-says", "BTRFS-DMG-TREE-012", "first-key-not-pointer", "block-address", "BTRFS-DMG-TREE-013", "block-owner", "item-count-too-high",
+                "keys-out-of-order", "item-data-place", "empty-leaf", "no-fs-root-item", "key-above-next-pointer", "BTRFS-CHK-CSUM-010", "BTRFS-CHK-CSUM-012",
+                "sector-without-checksum", "checksum-items-overlap", "checksum-items-place", "checksum-key-unaligned", "BTRFS-CHK-SUPER-014", "BTRFS-CHK-CSUM-015", "BTRFS-DMG-CSUM-014",
+                "checksums-of-nodatasum-file"}
 
 
 def refuses(fault):
     """Whether Linux refuses the block for a fault. The location key of type 0 is one that its leaf check lets pass."""
-    return fault[0][:4] in ("TREE", "CSUM") or fault[0] in LINUX_LEAF and not fault[1].endswith("of type 0")
+    return fault[0] in BLOCK_FAULTS or fault[0] in LINUX_LEAF and not fault[1].endswith("of type 0")
 
 
 class Vol:
@@ -558,51 +568,51 @@ class Vol:
         """[(rule, text, whether nothing behind it can be read)] of one device's primary super block."""
         s, out = d.sb, []
         if not d.magic:
-            return [("SB-001", "no magic in the primary super block", True)]
+            return [("BTRFS-CHK-SUPER-012", "no magic in the primary super block", True)]
         if s.csum_type not in CSUMS:
-            return [("CSUM-007", f"checksum type {s.csum_type}", True)]
+            return [("BTRFS-CHK-CSUM-015", f"checksum type {s.csum_type}", True)]
         w = CSUMS[s.csum_type][1]
         if digest(s.csum_type, d.raw[32:4096]) != s.csum[:w]:
-            out.append(("SB-002", "the super block does not match its checksum", False))
+            out.append(("BTRFS-CHK-SUPER-013", "the super block does not match its checksum", False))
         if s.bytenr != SUPER:
-            out.append(("SB-009", f"the primary super block says it lies at {s.bytenr}", False))
+            out.append(("super-address", f"the primary super block says it lies at {s.bytenr}", False))
         if bad := [n for n in range(64) if s.incompat_flags >> n & 1 and n not in INCOMPAT]:
-            out.append(("SB-003", f"unknown incompat bits {bad}", False))
+            out.append(("BTRFS-CHK-SUPER-014", f"unknown incompat bits {bad}", False))
         if bad := [n for n in range(64) if s.flags >> n & 1 and (n not in SFLAGS or n == 35)]:
-            out.append(("SB-004", f"super flags {bad}", False))
+            out.append(("BTRFS-CHK-SUPER-014", f"super flags {bad}", False))
         if s.flags >> 39 & 3:
-            out.append(("CSUM-008", "a checksum conversion under way", False))
+            out.append(("BTRFS-DMG-CSUM-014", "a checksum conversion under way", False))
         pow2 = lambda v: v and not v & (v - 1)  # noqa: E731
         if not pow2(s.sectorsize) or not 4096 <= s.sectorsize <= K64:
-            out.append(("SB-005", f"sector size {s.sectorsize}", True))
+            out.append(("sector-size-not-a-power", f"sector size {s.sectorsize}", True))
         if not pow2(s.nodesize) or not s.sectorsize <= s.nodesize <= K64:
-            out.append(("SB-006", f"node size {s.nodesize}", True))
+            out.append(("sector-size-not-a-power", f"node size {s.nodesize}", True))
         if s.leafsize != s.nodesize:
-            out.append(("SB-011", f"leaf size {s.leafsize}, node size {s.nodesize}", False))
+            out.append(("leaf-size", f"leaf size {s.leafsize}, node size {s.nodesize}", False))
         if any(x >= 8 for x in (s.root_level, s.chunk_root_level, s.log_root_level)):
-            out.append(("SB-007", f"levels {s.root_level}, {s.chunk_root_level}, {s.log_root_level}", True))
+            out.append(("root-level-too-high", f"levels {s.root_level}, {s.chunk_root_level}, {s.log_root_level}", True))
             if s.root_level >= 8 or s.chunk_root_level >= 8:
-                out.append(("SB-008", "a root's level", True))
+                out.append(("root-not-as-named", "a root's level", True))
         if s.sectorsize and any(x % s.sectorsize for x in (s.root, s.chunk_root, s.log_root)):
-            out.append(("SB-008", "a root address is not aligned", True))
+            out.append(("root-not-as-named", "a root address is not aligned", True))
         if b"\0" not in s.label:
-            out.append(("SB-010", "the label has no NUL", False))
+            out.append(("BTRFS-DMG-SUPER-017", "the label has no NUL", False))
         if s.dev_fsid != s.meta_fsid:
-            out.append(("DEV-004", "dev_item.fsid is not the volume's", False))
+            out.append(("device-item-fsid", "dev_item.fsid is not the volume's", False))
         if s.num_devices == 0:
-            out.append(("DEV-005", "num_devices is 0", False))
+            out.append(("no-devices", "num_devices is 0", False))
         if s.sys_chunk_array_size > 2048 or s.sys_chunk_array_size < 97:
-            out.append(("CHUNK-009", f"sys_chunk_array_size {s.sys_chunk_array_size}", False))
+            out.append(("chunk-array-size", f"sys_chunk_array_size {s.sys_chunk_array_size}", False))
         at = 811
         for o, key, c in s.array():
             at = o + 17 + len(c)
             if key[1] != CHUNK or not le(c, 24) & SYSTEM:
-                out.append(("CHUNK-011", f"array entry at {o - 811}: key type {key[1]}, chunk type {le(c, 24):#x}", False))
+                out.append(("array-entry-key", f"array entry at {o - 811}: key type {key[1]}, chunk type {le(c, 24):#x}", False))
                 if key[1] != CHUNK:
                     at = o
                     break
         if at > 811 + s.sys_chunk_array_size:
-            out.append(("CHUNK-010", f"the array's last entry ends {at - 811 - s.sys_chunk_array_size} bytes behind it", False))
+            out.append(("chunk-array-size", f"the array's last entry ends {at - 811 - s.sys_chunk_array_size} bytes behind it", False))
         return out
 
     def members(self):
@@ -638,7 +648,7 @@ class Vol:
         i = bisect_right(self.starts, lg) - 1
         c = self.chunks[self.starts[i]] if i >= 0 else None
         if c is None or lg >= c.end:
-            raise Bad("CHUNK-013", f"logical address {lg} lies in no chunk")
+            raise Bad("address-in-no-chunk", f"logical address {lg} lies in no chunk")
         return c
 
     def column(self, c, j, at, n):
@@ -684,28 +694,28 @@ class Vol:
         w = CSUMS[self.csum_type][1]
         out = []
         if digest(self.csum_type, b[32:]) != b[:w]:
-            out.append(("CSUM-002", "checksum"))
+            out.append(("BTRFS-CHK-CSUM-012", "checksum"))
         if k.bytenr != lg:
-            out.append(("TREE-004", f"says it lies at {k.bytenr}"))
+            out.append(("block-address", f"says it lies at {k.bytenr}"))
         if k.fsid not in self.fsids():
-            out.append(("TREE-005", f"fsid {k.fsid.hex()}"))
+            out.append(("BTRFS-DMG-TREE-013", f"fsid {k.fsid.hex()}"))
         if level is not None and k.level != level or k.level >= 8:
-            out.append(("TREE-001", f"level {k.level}, not {level}"))
+            out.append(("level-not-as-the-parent-says", f"level {k.level}, not {level}"))
         if gen is not None and k.gen != gen:
-            out.append(("TREE-002", f"generation {k.gen}, not {gen}"))
+            out.append(("BTRFS-DMG-TREE-012", f"generation {k.gen}, not {gen}"))
         if owner is not None:
             files = lambda x: x == 5 or 256 <= x <= RESERVED_LAST  # noqa: E731
             if k.owner != owner and (is_root or not (files(owner) and files(k.owner))):
-                out.append(("TREE-006", f"owner {k.owner}, not {owner}"))
+                out.append(("block-owner", f"owner {k.owner}, not {owner}"))
         lvl = level if level is not None and level < 8 else k.level
         if lvl and not 1 <= k.n <= (self.ns - 101) // 33:
-            out.append(("TREE-007", f"{k.n} key pointers"))
+            out.append(("item-count-too-high", f"{k.n} key pointers"))
         if lvl == 0 and k.n > (self.ns - 101) // 25:
-            out.append(("TREE-009", f"{k.n} items"))
+            out.append(("item-data-place", f"{k.n} items"))
         if first is not None and lvl == 0 and k.n == 0:
-            out.append(("TREE-010", "an empty leaf below a node"))
+            out.append(("empty-leaf", "an empty leaf below a node"))
         elif first is not None and not out and k.key(0) != first:
-            out.append(("TREE-003", f"first key {k.key(0)}, not {first}"))
+            out.append(("first-key-not-pointer", f"first key {k.key(0)}, not {first}"))
         return out
 
     def fsids(self):
@@ -720,14 +730,14 @@ class Vol:
         for i in range(k.n):
             key = k.key(i)
             if last is not None and key <= last:
-                out.append(("TREE-008", f"slot {i}: {key} behind {last}"))
+                out.append(("keys-out-of-order", f"slot {i}: {key} behind {last}"))
             last = key
         if k.level == 0:
             end = self.ns
             for i in range(k.n):
                 o, n = k.item(i)
                 if o + n != end or o < 101 + 25 * k.n:
-                    out.append(("TREE-009", f"slot {i}: data {o - 101}+{n}, the one before starts at {end - 101}"))
+                    out.append(("item-data-place", f"slot {i}: data {o - 101}+{n}, the one before starts at {end - 101}"))
                 end = o
         return out
 
@@ -742,8 +752,8 @@ class Vol:
             k = Block(b, lg)
             if level is not None and level < 8:
                 k.level = level
-            if not any(r in ("TREE-007", "TREE-009") for r, _ in f):
-                if not any(r == "CSUM-002" for r, _ in f) or not self.strict:
+            if not any(r in ("item-count-too-high", "item-data-place") for r, _ in f):
+                if not any(r == "BTRFS-CHK-CSUM-012" for r, _ in f) or not self.strict:
                     f += self.order_faults(k)
                     if k.level == 0 and not f:
                         f += self.leaf_faults(k)
@@ -760,7 +770,7 @@ class Vol:
         if not self.strict:
             for w, _, ff in found:
                 for r, t in ff:
-                    if w == way or r == "CSUM-002":
+                    if w == way or r == "BTRFS-CHK-CSUM-012":
                         self.fault(r, f"block {lg} ({w}): {t}")
         k.way, k.faults = way, f
         self.blocks[memo] = k
@@ -786,15 +796,15 @@ class Vol:
             return
         if visit:
             visit(k)
-        if any(r in ("TREE-006", "TREE-007") for r, _ in k.faults):
+        if any(r in ("block-owner", "item-count-too-high") for r, _ in k.faults):
             self.lost = True
             return
-        ordered = not any(r == "TREE-008" for r, _ in k.faults)
+        ordered = not any(r == "keys-out-of-order" for r, _ in k.faults)
         if k.level == 0:
             for i in range(k.n):
                 key = k.key(i)
                 if above is not None and key >= above:
-                    self.fault("TREE-012", f"block {lg} slot {i}: {key}, the next pointer says {above}")
+                    self.fault("key-above-next-pointer", f"block {lg} slot {i}: {key}, the next pointer says {above}")
                 yield Item(key, k.data(i), k, i)
             return
         for i in range(k.n):
@@ -836,12 +846,12 @@ class Vol:
         try:
             k = self.block(s.chunk_root, None, None, 3, None, True, (s.chunk_root_level, s.chunk_root_generation))
         except Bad as e:
-            if not self.array or e.rule == "CHUNK-013":
-                raise Refused("CHUNK-013" if self.array and self.array[0][1][1] == CHUNK else "CHUNK-011", f"chunk root: {e}") from None
+            if not self.array or e.rule == "address-in-no-chunk":
+                raise Refused("address-in-no-chunk" if self.array and self.array[0][1][1] == CHUNK else "array-entry-key", f"chunk root: {e}") from None
             raise Refused(e.rule, f"chunk root: {e}") from None
         if (k.level, k.gen) != (s.chunk_root_level, s.chunk_root_generation) or k.level != Block(k.b, k.lg).level:
-            self.fault("SB-008", f"chunk root of level {k.level}, generation {k.gen}")
-            raise Refused("SB-008", "the chunk root is not the block that the super block names")
+            self.fault("root-not-as-named", f"chunk root of level {k.level}, generation {k.gen}")
+            raise Refused("root-not-as-named", "the chunk root is not the block that the super block names")
         self.chunk_blocks = []
         try:
             for it in self.walk(s.chunk_root, s.chunk_root_level, s.chunk_root_generation, 3, visit=self.chunk_blocks.append):
@@ -871,8 +881,8 @@ class Vol:
             self.fault(e.rule, f"root tree: {e}")
             raise Refused(e.rule, f"root tree: {e}") from None
         if (k.level, k.gen) != (s.root_level, s.generation):
-            self.fault("SB-008", f"root tree root of level {k.level}, generation {k.gen}, the super block says {s.root_level}, {s.generation}")
-            raise Refused("SB-008", "the root tree's root is not the block that the super block names")
+            self.fault("root-not-as-named", f"root tree root of level {k.level}, generation {k.gen}, the super block says {s.root_level}, {s.generation}")
+            raise Refused("root-not-as-named", "the root tree's root is not the block that the super block names")
         self.roots, self.root_items, self.root_blocks = {}, [], []
         try:
             for it in self.walk(s.root, s.root_level, s.generation, 1, visit=self.root_blocks.append):
@@ -882,8 +892,8 @@ class Vol:
         except Bad as e:
             raise Refused(e.rule, f"root tree: {e}") from None
         if not any(k[0] == 5 for k in self.roots):
-            self.fault("TREE-011", "no root item 5")
-            raise Refused("TREE-011", "no root item of tree 5")
+            self.fault("no-fs-root-item", "no root item 5")
+            raise Refused("no-fs-root-item", "no root item of tree 5")
         self.opened = True
         if self.strict:
             for t in (2, 4, 5, 7, 11, DATARELOC):              # the trees that the mount reads: their root blocks
@@ -891,7 +901,7 @@ class Vol:
                     try:
                         k = self.block(r.bytenr, r.level, r.generation, t, None, True)
                         if k.n == 0 and t != 7:
-                            raise Bad("TREE-010", f"tree {t} is empty")
+                            raise Bad("empty-leaf", f"tree {t} is empty")
                     except Bad as e:
                         raise Refused(e.rule, f"tree {t}: {e}") from None
             for devid, (uuid, fsid, _) in self.items_dev.items():   # also with `degraded`: a seed is no device that may be missing
@@ -949,13 +959,13 @@ class Vol:
         for way, b in seen:
             if want is None or digest(self.csum_type, b) == want:
                 return b
-        raise Bad("CSUM-001", f"no copy of the sector at {a} matches its checksum")
+        raise Bad("BTRFS-CHK-CSUM-010", f"no copy of the sector at {a} matches its checksum")
 
     def data(self, a, n, summed=True):
         """Bytes of an extent. The whole run at once where it is sound, else sector by sector."""
         out, want = [], self.sums(a, n // self.ss) if summed else [None] * (n // self.ss)
         if summed and None in want:
-            raise Bad("CSUM-003", f"no checksum for the sector at {a + want.index(None) * self.ss}")
+            raise Bad("sector-without-checksum", f"no checksum for the sector at {a + want.index(None) * self.ss}")
         for i, w in enumerate(want):
             out.append(self.sector(a + i * self.ss, w))
         return b"".join(out)
@@ -1011,7 +1021,7 @@ class Tree:
         out = []
         for it in self.of(ino, DIRINDEX):
             if it.key[2] == M64:
-                raise Bad("DIR-018", "an index of 2^64-1", "EUCLEAN")
+                raise Bad("index-at-the-end", "an index of 2^64-1", "EUCLEAN")
             r = dir_records(it.data)[0]
             if it.key[2] >= 2 and r:
                 out.append((r[0][4], r[0][1], r[0][3] & 127))
@@ -1050,7 +1060,7 @@ class Tree:
             if e.type == 0:
                 b = inflate(e.comp, e.inline, min(ss, e.ram), ss, True) if e.comp else e.inline[:min(ss, e.ram)]
                 if e.comp and len(b) < min(e.ram, ss):
-                    raise Bad("COMP-007", f"an inline stream of {len(b)} bytes for {e.ram}")
+                    raise Bad("short-inline-stream", f"an inline stream of {len(b)} bytes for {e.ram}")
                 yield e.off, b[:n.size - e.off]
             elif e.type == 1 and e.disk or e.comp:
                 if e.comp:
@@ -1103,18 +1113,18 @@ def entries(v, top=5, most=1 << 20):
             t = v.tree(tid)
             n = t.inode(ino) if t else None
             if n is None:
-                raise Bad("DIR-009", "no inode item", "ENOENT")
+                raise Bad("entry-without-inode", "no inode item", "ENOENT")
             x.update(type=n.kind, inode=n)
             x["xattrs"] = t.xattrs(ino)
             for name in (b"system.posix_acl_access", b"system.posix_acl_default"):
                 from btrfscheck import acl_fault
                 if f := acl_fault(x["xattrs"].get(name)):
                     del x["xattrs"][name]
-                    x["error"] = Bad("XATTR-001", f, "EOPNOTSUPP" if f.startswith("version") else "EINVAL")
+                    x["error"] = Bad("BTRFS-CHK-XATTR-013" if f.startswith("tags") else "BTRFS-CHK-XATTR-010", f, "EOPNOTSUPP" if f.startswith("version") else "EINVAL")
             if n.kind == "symlink":
                 e = t.extents(ino)
                 if e and e[0].type != 0:
-                    raise Bad("SYMLINK-001", "a target in a regular extent", "EUCLEAN")
+                    raise Bad("BTRFS-DMG-SYMLINK-007", "a target in a regular extent", "EUCLEAN")
                 b = b"".join(b for _, b in t.read(ino))
                 x["target"] = b.split(b"\0")[0]
             elif n.kind == "file":
@@ -1125,16 +1135,16 @@ def entries(v, top=5, most=1 << 20):
                 for name, loc, kind in t.listing(ino):
                     p = path.rstrip(b"/") + b"/" + name
                     if b"/" in name or not name:
-                        raise Bad("DIR-005" if name else "DIR-004", "a name with a slash" if name else "an empty name")
+                        raise Bad("name-not-allowed" if name else "empty-name", "a name with a slash" if name else "an empty name")
                     if name in (b".", b".."):              # no program lists it beside the folder's own
                         continue
                     try:
                         hit = t.lookup(ino, name)
                         if hit is None:
-                            raise Bad("DIR-010", "listed and not found", "ENOENT")
+                            raise Bad("entries-differ", "listed and not found", "ENOENT")
                         to = resolve(v, t, tid, ino, p, name, hit, depth)
                         if to[1:3] in above and not to[3]:
-                            raise Bad("SUBVOL-006" if hit[0][1] == ROOT else "LINK-001", "a folder that lies in itself", "ELOOP")
+                            raise Bad("subvolume-in-itself" if hit[0][1] == ROOT else "folder-in-itself", "a folder that lies in itself", "ELOOP")
                         sub.append(to)
                     except Bad as e:
                         out.append({"path": p, "type": None, "error": e, "tree": tid, "ino": loc[0]})
@@ -1150,9 +1160,9 @@ def verity_fault(t, ino, n):
     if b is None:
         return None
     if any(b[8:24]):
-        return Bad("VERITY-001", "reserved words", "EUCLEAN")
+        return Bad("verity-descriptor-size", "reserved words", "EUCLEAN")
     have = sum(len(it.data) for it in t.of(ino, VDESC) if it.key[2] >= 1)
-    return Bad("VERITY-001", f"a descriptor of {le(b, 0)} bytes, {have} stored", "EIO") if le(b, 0) > have else None
+    return Bad("verity-descriptor-size", f"a descriptor of {le(b, 0)} bytes, {have} stored", "EIO") if le(b, 0) > have else None
 
 
 def resolve(v, t, tid, ino, path, name, hit, depth):
@@ -1161,20 +1171,20 @@ def resolve(v, t, tid, ino, path, name, hit, depth):
     if loc[1] == INODE:
         n = t.inode(loc[0])
         if n is None:
-            raise Bad("DIR-009", "no inode item", "ENOENT")
+            raise Bad("entry-without-inode", "no inode item", "ENOENT")
         if KINDS.get(kind) != n.kind:
-            raise Bad("DIR-007", f"the entry says {KINDS.get(kind)}, the inode {n.kind}", "EUCLEAN")
+            raise Bad("entry-type-not-inode", f"the entry says {KINDS.get(kind)}, the inode {n.kind}", "EUCLEAN")
         if depth > 200:
-            raise Bad("LINK-001", "a loop", "ELOOP")
+            raise Bad("folder-in-itself", "a loop", "ELOOP")
         return path, tid, loc[0], None, depth + 1
     if loc[1] != ROOT:
-        raise Bad("DIR-008", f"location {loc}", "EUCLEAN")
+        raise Bad("entry-location", f"location {loc}", "EUCLEAN")
     r = v.root(loc[0])
     ref = v.root_ref(tid, loc[0])
     if r is None or ref is None or ref[0] != ino or ref[2] != name or r.refs == 0:
         return path, tid, 2, True, depth                       # no root behind it: the empty folder that Linux makes up
     if depth > 200:
-        raise Bad("SUBVOL-006", "a loop", "ELOOP")
+        raise Bad("subvolume-in-itself", "a loop", "ELOOP")
     return path, loc[0], r.dirid, None, depth + 1
 
 

@@ -45,7 +45,7 @@ a file are `ntfs2btrfs:src/ntfs2btrfs.cpp`.
 
 Notes for the catalog:
 
-- Form 1 breaks BTRFS-INV-DIR-014 (names in one directory are unique), form 6 a rule that a segment expands to at most one sector.
+- Form 1 breaks BTRFS-DMG-DIR-017 (names in one directory are unique), form 6 a rule that a segment expands to at most one sector.
   Forms 1 and 4 are errors for the checker although the Linux reader accepts them.
 - Form 4: that WSL itself leaves a reparse point beside a device or FIFO mode is `unobserved`; the converter only needs both present.
 - Form 6: whether NTFS allows compressed files (attribute or WOF) with clusters above 4 KiB is `unobserved`; `-c lzo` also

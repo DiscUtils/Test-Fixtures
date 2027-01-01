@@ -1,0 +1,194 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-log-names",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-log-names-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "1ae9e54c193236c63b37a02ea0e2e5d88ec8cb76868843203c49903950c01392",
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-names-img0.vhdx.zst",
+        "bytes": 45785,
+        "sha256": "8845dbf2675c254d78dea7fb6bb0bd4c3dbb23881856c1e4cc69214365f62239"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-log-names.view.jsonl",
+      "bytes": 142787,
+      "sha256": "dcb4f03704fd55a5efd3020805ea8a3b962679b3160485316bf74a5edf5644e2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-names.view.jsonl.zst",
+        "bytes": 3410,
+        "sha256": "aea5a47e5f7458c90a6b5bd378654be2fd51c0dac83c4572ec98c0b48a7c1d17"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-log-names.dump.txt",
+      "bytes": 169098,
+      "sha256": "7ae37c98d4f3b4e9ccd8314b2cf4a905c0f8a1a13d5ad53aacf7688ad5e520ed",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-names.dump.txt.zst",
+        "bytes": 11775,
+        "sha256": "b2b923b31c023356933c6a955cd3f0eed63ebb937e2e3fb0cfca8741dbb963d3"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-log-names.tally.json",
+      "bytes": 164074,
+      "sha256": "8351dd1d6c987054b221302978d78e7d690356f8c6402c503ce08ff39132b700",
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-names.tally.json.zst",
+        "bytes": 3612,
+        "sha256": "596ff745d645351bc2902e3e750d143a2e32d14572d0ecc3f35a85ce74962d2a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-LOG-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-005"
+        ],
+        "holds": "btrfs:log.names>=2 & btrfs:dir.subdirs>=1 & btrfs:inode.type=dir & !btrfs:logs.old_types",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Shows the committed folder, or names that open nothing for want of the hashed entry. Right: `f1`, empty, and the folder `s`.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-007"
+        ],
+        "holds": "btrfs:log.gen0 & !btrfs:log.new",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Applies the logged inode whole: mode 0600; or skips it whole: `h` keeps 8192 bytes. Right: mode 0644; `f` 8192 bytes, `h` 5000; two links each; no `n`.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-015",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-015"
+        ],
+        "holds": "btrfs:log.moved | btrfs:log.renamed",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Adds the new name and keeps the old one, or shows the old one alone. Right: d/b and e/f, each once.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-016",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-016"
+        ],
+        "holds": "btrfs:log.name_taken",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Shows the old file under the name, or the name twice. Right: `x` and `p` with the new bytes, `x2` with the old ones and one link.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-017",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-017"
+        ],
+        "holds": "btrfs:log.ranges>=1 & btrfs:log.outside>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the logged entries for the whole folder, `g` alone. Right: seven of the old names and `g`.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-018",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-018"
+        ],
+        "holds": "btrfs:log.size_ignored & btrfs:log.ranges>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the folder's size from the log, 4, or leaves the committed one, 8. Right: 20.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-019",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-019"
+        ],
+        "holds": "btrfs:log.count_differs",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the link count of the committed or of the logged inode, or keeps a removed name. Right: as many as there are names: f 2, s 2, r 1, t 2, u 1, k 1, m/big 71.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-021",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-021"
+        ],
+        "holds": "btrfs:log.new & btrfs:log.parent_gen0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Looks for a parent in the committed tree alone: a/b/c/f is missing. Right: every folder of the chain, and n/o2.",
+        "proven": true
+      }
+    ]
+  }
+}

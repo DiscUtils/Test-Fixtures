@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-tree-010",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-tree-010-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "4d154191672ce63f991e36b6648affe15ee09911046704fb43d69c0449613646",
+      "published": {
+        "path": "btrfs-3/btrfs-val-tree-010-img0.vhdx.zst",
+        "bytes": 13519,
+        "sha256": "1ff7c6daa8c2977522f0e7c387bb6dd63711da78f42865581be34457dc5f99f5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-tree-010.view.jsonl",
+      "bytes": 27416,
+      "sha256": "7616667916f6a711af5e97b8bd2c4f16996eb01057bd8dda7b2df6b428a6d349",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-tree-010.view.jsonl.zst",
+        "bytes": 2476,
+        "sha256": "bcfebaf1a9ebf868c37a4ecb526284917e650ee28d8831f015cd1e587cd91b49"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-tree-010.dump.txt",
+      "bytes": 71162,
+      "sha256": "6f93183edb79c59e4d4de1ffba499fea84afd8c78f43dd37f2e0c264c4fbf10e",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-tree-010.dump.txt.zst",
+        "bytes": 7180,
+        "sha256": "421a1d21fc555453a4eff523a5357039050f1796de8e1deb03186a3b9ae706d5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-tree-010.tally.json",
+      "bytes": 25297,
+      "sha256": "4a4c6a26e9fecc6bb60e5cb6abf054b7f4675dd5f83bd1bc29fcafda71c73c72",
+      "published": {
+        "path": "btrfs-3/btrfs-val-tree-010.tally.json.zst",
+        "bytes": 1981,
+        "sha256": "fa00d057d1f226813ac8699ba837825ec6402d3d8ff2b10373fdbe9e5691c6b6"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-SUBVOL-019",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:roots.subvolumes>=1 & !btrfs:uuid.items",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Lists the subvolumes from the UUID tree, which this volume does not have: `ext2_saved` is missing. Right: by root items and references.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-TREE-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-TREE-010"
+        ],
+        "holds": "btrfs:tree.unaligned>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Wants every tree block at a multiple of the node size and refuses it, or reads the node around it. Right: every file.",
+        "proven": true
+      }
+    ]
+  }
+}

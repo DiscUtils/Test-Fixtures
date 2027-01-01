@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-balanced-high",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-balanced-high-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 52428800,
+      "sha256": "a70fd41a2ac4d89e64949aad00c14630f8a1e5dbaede9e9811af933eb6924526",
+      "published": {
+        "path": "btrfs-3/btrfs-val-balanced-high-img0.vhdx.zst",
+        "bytes": 365623,
+        "sha256": "72b97d5655568ee4bbf93a48f17b5fc5df483c06f8143e3b33d6a0b95a44eec2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-balanced-high.view.jsonl",
+      "bytes": 455541,
+      "sha256": "196d878a1af6c5fcdb46f31ff8b2394724dbca00b3152e0a3c7feb86f80a81a8",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-balanced-high.view.jsonl.zst",
+        "bytes": 3572,
+        "sha256": "11e276faba1956e3f7209f1caee32b0c65dd3d014c4f5c8fa1c15a795a7db5b7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-balanced-high.dump.txt",
+      "bytes": 581661,
+      "sha256": "aa2d4addec287922e6dab484e5aa74cf684c63e33ec0861561544be0d3fcaf2f",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-balanced-high.dump.txt.zst",
+        "bytes": 24818,
+        "sha256": "e1858f3946b0cbad250662a90931215aac3843dcd55a9abf0467dc5397e5da42"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-balanced-high.tally.json",
+      "bytes": 397644,
+      "sha256": "1cc6780814b28310df456a4009e6747ca0c1074b7b9dd3bb8291c2b6ad9ee8b1",
+      "published": {
+        "path": "btrfs-3/btrfs-val-balanced-high.tally.json.zst",
+        "bytes": 4549,
+        "sha256": "849d7673a8d9b5ef3e7e93d13846adbc422ea914f59f4eb7e6f0590589f61153"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-CHUNK-001",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:array.entries=1 & btrfs:array.root_entry=0 & btrfs:chunk.beyond",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the chunk tree's root at its address as if that were a place on the disk. Right: the one entry of the array maps it.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-CHUNK-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-CHUNK-004"
+        ],
+        "holds": "btrfs:chunk.beyond & btrfs:chunk.gaps>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Compares an address with the disk's length and refuses it, or expects chunks without gaps. Right: every file.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-TREE-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-TREE-008"
+        ],
+        "holds": "btrfs:tree.reloc_flag>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Compares the whole flags word with 1 and refuses tree blocks that a balance moved. Right: 500 empty files.",
+        "proven": true
+      }
+    ]
+  }
+}

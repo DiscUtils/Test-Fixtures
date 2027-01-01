@@ -1,0 +1,125 @@
+{
+ "slug": "btrfs-val-device-020",
+ "purpose": "a volume whose second device holds nothing and is not there",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "ee39b649-b463-46c1-816d-b47b63820ffa",
+   "--device-uuid",
+   "0a6e54c9-c79e-4347-b38a-37963dceca4a",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M",
+    "missing": true
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-020"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-020/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-020/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-020/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-020/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-020"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-020/d"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-020/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-020/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-020"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-020"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "add",
+    "$DEV1",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-020"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-DEVICE-020": "Refuses the volume because its profile allows no missing device. Right: every file, as no chunk lies on the missing one."
+ },
+ "kernel_warnings_expected": true
+}

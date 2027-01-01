@@ -1,0 +1,83 @@
+{
+ "slug": "btrfs-chk-inode-016",
+ "purpose": "The lower 32 bits of the inode item flags hold no bit outside BTRFS_INODE_FLAG_MASK (0x80000FFF): broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "63db390e-0994-40ad-b5fc-e980eb7e66af",
+   "--device-uuid",
+   "77551467-c31f-4415-98ef-8d92c42a96db",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "chmod",
+    "0640",
+    "$MOUNT/f"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "inode of path /f",
+    "flags@64",
+    "u64 0x1000"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-CHK-INODE-016"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-CHK-INODE-016": "Does not know the flag and returns the bytes of f all the same. A gate. Right: refused."
+ },
+ "refuses": true
+}

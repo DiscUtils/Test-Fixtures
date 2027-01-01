@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-raid0-one",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-raid0-one-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "3ad665075b7d56e9b7302402ee5542e0b1a99584a3117b6d56e09a12d24e3ff0",
+      "published": {
+        "path": "btrfs-3/btrfs-val-raid0-one-img0.vhdx.zst",
+        "bytes": 41908,
+        "sha256": "bca1da3e89d60980df56843d06ec7c78dbe38b12e3bcdf9fc1cedb62b9c4f9dc"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-raid0-one.view.jsonl",
+      "bytes": 6639,
+      "sha256": "b9b66ffcad73d6b0599816646c6b5148c0f1f8321a37dbe4f5654504663362a2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-raid0-one.view.jsonl.zst",
+        "bytes": 1262,
+        "sha256": "7c2b90be23e2330ad1a9ff49d5e27ff7a182fb12484859ffbe2067b3c82dac16"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-raid0-one.dump.txt",
+      "bytes": 27544,
+      "sha256": "6725795f0316245853f46b19a6099c351dfaa5206a79a9f606c8c903b4d5877d",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-raid0-one.dump.txt.zst",
+        "bytes": 4099,
+        "sha256": "3024ded7cdde8a718b78db5d9c4134ccdb3e5c2875100f66e3baacd139cc69d6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-raid0-one.tally.json",
+      "bytes": 9174,
+      "sha256": "07779219d3657975a3c9564de9216baab8b38c918b14f20f0bef8e5ad4cda888",
+      "published": {
+        "path": "btrfs-3/btrfs-val-raid0-one.tally.json.zst",
+        "bytes": 1543,
+        "sha256": "0d5bf072e4947ba656fc8ef4bc8cc90c6b5753ec169831845372c32270c36e74"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-CHUNK-008",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:chunk.sub_stripes~0 & !btrfs:chunk.profiles.metadata~dup",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Divides by the sub_stripes of a chunk item, or refuses 0: the chunk that holds the chunk tree has it, so the volume does not open. Right: the field counts for RAID10 only.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-RAID-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-RAID-004"
+        ],
+        "holds": "btrfs:on.layout~raid0x1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Asks for two stripes at least and refuses the volume. Right: 1000 bytes in the leaf, 1 MiB and 100 KiB, each line with its own offset.",
+        "proven": true
+      }
+    ]
+  }
+}

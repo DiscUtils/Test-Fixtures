@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-rootdir-lzo",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-rootdir-lzo-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "a37b57522d1ef361c164c39d3d3d7b17688ccbe0f731f67df936c23aa86f2365",
+      "published": {
+        "path": "btrfs-3/btrfs-val-rootdir-lzo-img0.vhdx.zst",
+        "bytes": 5658,
+        "sha256": "7ec3a8787025bfa4b9505c5c1b29914707a869838589a3acc6510a7a9060a571"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-rootdir-lzo.view.jsonl",
+      "bytes": 6371,
+      "sha256": "06e08a9688bb92f83f96cd3f641dbe04cecc01c6083c75db1e9d96cb95a9b27c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-rootdir-lzo.view.jsonl.zst",
+        "bytes": 1138,
+        "sha256": "6858433a0fb98798e32f5345fcb1a0d2bbaf8f087a5a18aaabc123edc8788698"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-rootdir-lzo.dump.txt",
+      "bytes": 26170,
+      "sha256": "96d4ad58e32b8daa1e4b31282ca7dd5cf362b63ac07e7e225d9e29ec87a3aafe",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-rootdir-lzo.dump.txt.zst",
+        "bytes": 3631,
+        "sha256": "8d55f911a9d2d914dc040fe2cfd754fb9f69c2219238b48b844f43737667a334"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-rootdir-lzo.tally.json",
+      "bytes": 8567,
+      "sha256": "39c33c06566088d70567bc66efbddfce10e5959051e3290b5e04a12168a293fd",
+      "published": {
+        "path": "btrfs-3/btrfs-val-rootdir-lzo.tally.json.zst",
+        "bytes": 1450,
+        "sha256": "442c1384ac2fa2e57ff22a4d5372d8a639c96db0dead4f800bff7d9a1be5bcae"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-COMPRESS-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-COMP-009"
+        ],
+        "holds": "btrfs:comp.inline=lzo & btrfs:comp.no_flag",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Chooses its decompressors by the feature bits, which do not name LZO here: the file is refused, or its stream returned. Right: 4000 bytes.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SYMLINK-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-SYMLINK-002"
+        ],
+        "holds": "btrfs:sym.nul",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the length from the inline item and returns the target with a NUL. Right: `target`.",
+        "proven": true
+      }
+    ]
+  }
+}

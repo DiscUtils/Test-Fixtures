@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""The designs of the Btrfs images: the valid ones of planned.py, whose steps the tables cases_*.py write, and one for each broken form of invariants.jsonl, whose edits breaks*.py write.
+"""The designs of the Btrfs images: the sound ones and the damaged volumes of planned.py, whose steps the tables cases_*.py write, and one for each broken form of an edit, which breaks*.py write.
 
-    make-designs.py try [SLUG|PREFIX* ...]   build each image in a VM boot, apply its edits, and hold it: a broken one breaks its rule and the record's
-                                             also_breaks and nothing else; a valid one breaks nothing, and each of its case rules holds on the case's own object.
-                                             Prints a line for each problem, and writes the design of each image without one
-    make-designs.py tables                   case-rules.tsv and rule-ok.tsv
+    make-designs.py try [SLUG|PREFIX* ...]   build each image in a VM boot, apply its edits, and hold it: a broken one breaks its case and what breaks.py's ALSO
+                                             names and nothing else; a planned one breaks nothing but what its table says, and each case's rule holds on the case's own
+                                             object. Prints a line for each problem, and writes the design of each image without one
+    make-designs.py tables                   rule-ok.tsv
     make-designs.py registry                 rules.md section 8 from phase2.py's REGISTRY
-    make-designs.py plan                     fixture-plan.tsv and .md: every case and break, its image, planned, designed or built
+    make-designs.py plan                     fixture-plan.tsv and .md: every case, its image, planned, designed or built
     make-designs.py readmes                  the purpose of each built image's readme that has none yet
     make-designs.py list                     slug, cases
+    make-designs.py --check                  writes nothing: the tables against the cases, the tally rules, the designs and the manifests of the catalog
 In WSL as root (try). Images stay in /root/btrfs-trial. Python 3.10+."""
 import collections
 import csv
@@ -34,19 +35,18 @@ CATALOG = dl.CATALOG
 WORK = Path(os.environ.get("CORPUS_WORK_ROOT", "/root")) / "btrfs-trial"
 VM, KERNEL = str(HERE.parents[1] / "corpus-base-setup" / "scripts" / "vm" / "vm-run.sh"), "7.3-btrfs"
 PATHS = "/opt/corpus/tools/btrfs-progs-7.3/bin"
+# designs of the catalog that are kept as built, though the tables would write them otherwise
+BY_HAND = {"btrfs-grd-dir-020": "one step for each edit, its own UUIDs and an accepted line"} | {s: "the UUIDs are those of the image's first build" for s in
+           ("btrfs-dmg-symlink-007", "btrfs-dmg-xattr-012", "btrfs-val-raid-011", "btrfs-val-dir-021", "btrfs-dmg-device-022")}
 
 
-def load(name):
-    return {r["id"]: r for r in map(json.loads, (CATALOG / name).read_text(encoding="utf-8").splitlines())}
-
-
-def broken_slug(cid, k):
-    return f"{cid.lower()}-b{k}"
+def records():
+    return {r["id"]: r for r in map(json.loads, (CATALOG / "cases.jsonl").read_text(encoding="utf-8").splitlines())}
 
 
 def breaks_of():
-    """BASES and BREAKS of breaks.py and of the two files of its kind beside it, where they are there; an entry stands in one of them."""
-    bases, out = {}, {}
+    """BASES, BREAKS and ALSO of breaks.py and of the two files of its kind beside it, where they are there; an entry stands in one of them."""
+    bases, out, also = {}, {}, {}
     for name in ("breaks", "breaks_volume", "breaks_tree"):
         if not (HERE / f"{name}.py").is_file():
             continue
@@ -55,33 +55,36 @@ def breaks_of():
             if two := [k for k in mine if k in all_ and mine[k] is not all_[k]]:
                 raise SystemExit(f"{name}.py: written twice: {two}")
             all_.update(mine)
-    return bases, out
+        also.update(getattr(m, "ALSO", {}))
+    return bases, out, also
+
+
+def broken_slugs():
+    return {c.lower() for c in breaks_of()[1]}
 
 
 def tables(slugs=()):
     """All images, or, when every one of `slugs` is a broken one or none is, only those of that kind: the files of the other kind may be half written."""
-    broken = {s.startswith("btrfs-inv-") for s in slugs}
+    broken = {s in broken_slugs() for s in slugs}
     for p in sorted(HERE.glob("cases_*.py")) if broken != {True} else ():
         importlib.import_module(p.stem)
     for s, im in dl.IMAGES.items():                            # a case may lie on several images; its own is the planned one
         im.also = set(im.breaks)
     if broken == {False}:
         return dl.IMAGES
-    recs = load("invariants.jsonl")
-    bases, breaks = breaks_of()
-    for (short, k), (base, edits, shows, *more) in breaks.items():
-        cid = "BTRFS-INV-" + short
-        b = recs[cid]["break"]
-        b = b[k] if isinstance(b, list) else b
-        im = bases[base](broken_slug(cid, k), purpose=f"{recs[cid]['rule']}: broken")
+    recs = records()
+    bases, breaks, also = breaks_of()
+    for cid, (base, edits, shows, *more) in breaks.items():
+        r = recs[cid]
+        im = bases[base](cid.lower(), purpose=r["scenario"])
         with im.case(cid, shows, root=True):
             im.ed(*[w for e in edits for w in e if w is not None])
         im.extra.update(*more)
-        if any(e.get("action") == "refuses" for e in recs[cid]["expected"]["reader"]):
+        if not im.extra.pop("driver_mounts", False) and r["expected"]["result"] == "refuses":     # driver_mounts: Linux opens what the record says to refuse
             im.extra["refuses"] = True
         else:                                                  # the driver names the damage at every read of it, with counters that differ by the boot
             im.extra["kernel_warnings_expected"] = True
-        im.also = {short} | {a.replace("BTRFS-INV-", "") for a in b.get("also_breaks") or []}
+        im.also = {cid, *also.get(cid, ())}
     return dl.IMAGES
 
 
@@ -173,7 +176,7 @@ def holds(im, imgs, rules):
     for c, x in im.cases.items():
         for rule in [rules[c], *x.forms]:
             at = own(c, rule)
-            if not at or not x.root and at != "volume" and not set(at) & tally_btrfs.own_paths(c, facts["objects"]):
+            if not at or not x.root and at != "volume" and not set(at) & tally_btrfs.own_paths(x.folder, facts["objects"]):
                 out.append(f"{c}: does not hold on its own object: {rule}: {at}")
     return out
 
@@ -214,7 +217,7 @@ def attempt(slugs):
             bad += bool(out)
             if out:
                 continue
-            if im.also and s.startswith("btrfs-inv-") and not im.extra.get("refuses") and (gone := hidden(base, imgs)):
+            if im.also and s in broken_slugs() and not im.extra.get("refuses") and (gone := hidden(base, imgs)):
                 im.extra["content"] = {**dict.fromkeys(gone), **(im.extra.get("content") or {})}
                 d = im.design()
         (CATALOG / "designs" / f"{s}.json").write_text(dl.dump(d), encoding="utf-8", newline="\n")
@@ -229,8 +232,9 @@ def rows(path):
 
 
 def case_rules():
+    """{case: rule}: the tally rules of the catalog, and planned.py's for a case that has none there yet."""
     out = {i: rule for _, _, cases in planned.plan().values() for i, rule in cases}
-    return {**out, **{i: f"btrfs:check.broken~{i.replace('BTRFS-INV-', '')}" for i, r in load("invariants.jsonl").items() if r.get("status") != "retired"}}
+    return {**out, **{r["id"]: r["rule"] for r in rows(CATALOG / "tally-rules.tsv")}}
 
 
 def write(path, head, lines):
@@ -238,7 +242,6 @@ def write(path, head, lines):
 
 
 def write_tables():
-    write(CATALOG / "case-rules.tsv", ["id", "rule", "note"], [[i, r, ""] for i, r in sorted(case_rules().items())])
     tables()
     write(CATALOG / "rule-ok.tsv", ["check", "id", "reason"], sorted(map(list, set(dl.OK))))
 
@@ -254,65 +257,114 @@ def registry():
 
 
 def plan():
-    ims, out = tables(), []
+    ims, out, recs = tables(), [], records()
     built = {p.name.split(".")[0] for p in (REPO / "images" / "btrfs").glob("*.manifest.json")}
     state = lambda s: "built" if s in built else "designed" if s in ims else "planned"  # noqa: E731
-    want = {}
+    want = collections.defaultdict(list)
     for s, (how, needs, cases) in planned.plan().items():
         for i, _ in cases:
-            want[i] = s
-            out.append([i, s, "valid", how + (f"; needs: {needs}" if needs else ""), state(s)])
-    for i, r in load("invariants.jsonl").items():
-        if r.get("status") == "retired":
-            continue
-        bs = r["break"] if isinstance(r["break"], list) else [r["break"]]
-        for k, b in enumerate(bs):
+            want[i].append(s)
+            out.append([i, s, "valid" if recs[i]["class"] == "VAL" else "broken", how + (f"; needs: {needs}" if needs else ""), state(s)])
+    planned_ids = set(want)
+    broken = breaks_of()[1]
+    for i, r in recs.items():
+        if i not in planned_ids and (r["class"] != "VAL" or i in broken):    # an image of the case's own name, and the record says how it is made
+            b = r["build"][0]
             what = "; ".join(f"{e.get('structure')} {e.get('field')} = {e.get('value')}" for e in b.get("edits") or [])[:240]
-            out.append([i, broken_slug(i, k), "broken", re.sub(r"\s+", " ", f"{b.get('base')}: {what}"), state(broken_slug(i, k))])
+            out.append([i, i.lower(), "broken", re.sub(r"\s+", " ", f"{b.get('base')}: {what}"), state(i.lower())])
+            want[i] = [i.lower()]
     for s, im in ims.items():
         for i in im.cases:
-            if want.get(i, s) != s:
-                print(f"{i}: planned on {want[i]}, designed on {s}")
-        for i in [i for i, x in want.items() if x == s and i not in im.cases]:
-            print(f"{i}: planned on {s}, not in its design")
-    recs = set(load("cases.jsonl")) | set(load("invariants.jsonl"))
+            if s not in want.get(i, [s]):
+                print(f"{i}: planned on {', '.join(want[i])}, designed on {s}")
+    for i, where in want.items():
+        for s in where:
+            if s in ims and i not in ims[s].cases:
+                print(f"{i}: planned on {s}, not in its design")
     have = {x[0] for x in out}
-    print(f"without an image: {' '.join(sorted(recs - have)) or 'none'}; unknown: {' '.join(sorted(have - recs)) or 'none'}")
+    print(f"without an image: {' '.join(sorted(set(recs) - have)) or 'none'}; unknown: {' '.join(sorted(have - set(recs))) or 'none'}")
     out.sort()
     write(CATALOG / "fixture-plan.tsv", ["id", "image", "form", "how", "state"], out)
     images = collections.defaultdict(list)
     for x in out:
         images[x[1]].append(x)
-    md = ["# Btrfs fixture plan", "", "Generated by `make-designs.py plan`; do not edit by hand. The valid forms are packed by what one volume can hold (`planned.py`); one image for each broken form.", ""]
+    md = ["# Btrfs fixture plan", "", "Generated by `make-designs.py plan`; do not edit by hand. Valid cases share images by what one volume can hold (`planned.py`); every broken image is one case.", ""]
     for form in ("valid", "broken"):
         some = {k: v for k, v in sorted(images.items()) if v[0][2] == form}
         md += [f"## {form.capitalize()}: {len(some)} images", "", "| Image | Cases | How | State |", "|---|---|---|---|"]
-        md += [f"| {k} | {', '.join(x[0].replace('BTRFS-', '') for x in v)} | {v[0][3].replace('|', '/')} | {v[0][4]} |" for k, v in some.items()] + [""]
+        md += [f"| {k} | {', '.join(x[0] for x in v)} | {v[0][3].replace('|', '/')} | {v[0][4]} |" for k, v in some.items()] + [""]
     (CATALOG / "fixture-plan.md").write_text("\n".join(md), encoding="utf-8", errors="backslashreplace", newline="\n")
     print(dict(collections.Counter(v[0][2] + " " + v[0][4] for v in images.values())))
 
 
 def readmes():
-    n = 0
+    n, recs = 0, records()
     for s, im in tables().items():
         p = REPO / "images" / "btrfs" / f"{s}.readme.md"
         text = p.read_text(encoding="utf-8") if p.is_file() else ""
         if "<fill" not in text:
             continue
         said = im.purpose[:1].upper() + im.purpose[1:].rstrip(".") + "."
-        if s.startswith("btrfs-inv-"):
-            said = f"This does not hold here: {load('invariants.jsonl')[next(iter(im.cases))]['rule'].rstrip('.')}."
+        if s in broken_slugs():
+            said = f"What is on this disk: {recs[next(iter(im.cases))]['scenario'].rstrip('.')}."
         if len(im.cases) == 1:
             said += f" What a careless reader does with it: {next(iter(im.cases.values())).shows.rstrip('.')}."
         else:
-            said += " Each form lies in a folder with the case's ID, or is a state of the volume; the build record's design says what a wrong reader shows of it."
+            said += " Each form lies in a folder of its own, or is a state of the volume; the build record's design says what a wrong reader shows of it."
         p.write_text(re.sub(r"<fill:[^>]*>", lambda m: said, text), encoding="utf-8", newline="\n")
         n += 1
     print(f"{n} readme(s) filled")
 
 
+def made_of(d):
+    """What of a design makes the volume: the rest (purpose, shows, content, the steps' cases) follows the records and the trial, also after the build."""
+    return {k: [{a: b for a, b in s.items() if a != "case"} for s in v] if k in ("steps", "source") else v
+            for k, v in d.items() if k not in ("purpose", "shows", "content")}
+
+
+def check():
+    ims, recs, planned_of = tables(), records(), planned.plan()
+    rules = {r["id"]: r["rule"] for r in rows(CATALOG / "tally-rules.tsv")}
+    home = {r["new"]: r["new_image"] for r in rows(CATALOG / "names.tsv")}
+    bad, notes = [], []
+    held = {c for im in ims.values() for c in im.cases} | set(breaks_of()[1]) | {i for _, _, cases in planned_of.values() for i, _ in cases}
+    bad += [f"{i}: in the tables, not in the catalog" for i in sorted(held - set(recs))]
+    bad += [f"{i}: in the catalog, on no image of the tables" for i in sorted(set(recs) - {c for im in ims.values() for c in im.cases})]
+    for s, (_, _, cases) in planned_of.items():
+        if s not in ims:
+            bad.append(f"{s}: planned, no design in the tables")
+            continue
+        bad += [f"{i}: planned on {s}, not in its design" for i, _ in cases if i not in ims[s].cases]
+        bad += [f"{i}: planned.py's rule {rule!r}, tally-rules.tsv's {rules[i]!r}" for i, rule in cases if i in rules and rules[i] != rule]
+    have = {p.stem: p for p in (CATALOG / "designs").glob("*.json")}
+    bad += [f"{s}: a design of the catalog that the tables do not write" for s in sorted(set(have) - set(ims))]
+    bad += [f"{s}: in the tables, no design in the catalog" for s in sorted(set(ims) - set(have))]
+    for s in sorted(set(ims) & set(have)):
+        a, b = made_of(json.loads(have[s].read_text(encoding="utf-8"))), made_of(json.loads(dl.dump(ims[s].design())))
+        if a != b:
+            what = f"{s}: the design differs in {', '.join(sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k)))}"
+            (notes if s in BY_HAND else bad).append(what + (f" (by hand: {BY_HAND[s]})" if s in BY_HAND else ""))
+    for p in sorted((REPO / "images" / "btrfs").glob("*.manifest.json")):
+        s = p.name.split(".")[0]
+        there = {c["id"] for c in json.loads(p.read_text(encoding="utf-8")).get("expect", {}).get("cases", [])}
+        mine = set(ims[s].cases) if s in ims else set()
+        # a case that names.tsv has moved to another image stays in the manifest of the disk whose build log introduced it
+        if moved := sorted(c for c in there - mine if home.get(c, s) != s):
+            notes.append(f"{s}: the manifest still lists {', '.join(moved)}, which names.tsv has on another image")
+            there -= set(moved)
+        if there != mine:
+            bad.append(f"{s}: cases of the manifest only {sorted(there - mine)}, of the tables only {sorted(mine - there)}")
+    for x in notes + bad:
+        print(x)
+    print(f"{len(bad)} problem(s)")
+    return 1 if bad else 0
+
+
 def main():
     a = sys.argv[1:] or ["-h"]
+    if a[0] == "--check":
+        sys.dont_write_bytecode = True
+        return check()
     if a[0] == "try":
         return attempt(a[1:])
     if a[0] in ("tables", "registry", "plan", "readmes"):

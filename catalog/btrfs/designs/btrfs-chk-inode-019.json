@@ -1,0 +1,71 @@
+{
+ "slug": "btrfs-chk-inode-019",
+ "purpose": "An inode mode is one of the seven S_IF* file types combined with permission bits 07777: no other S_IFMT value and no bit above 0177777: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "8a4d1b9f-0a02-4f19-a9de-d0ff2fce337c",
+   "--device-uuid",
+   "ed957741-b0fb-421f-908a-899aa6de7016",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/target",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/target",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "target",
+    "$MOUNT/link"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "inode of path /link",
+    "mode@52",
+    "u32 511"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-CHK-INODE-019"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-CHK-INODE-019": "Takes a mode without a kind for a file's, and shows the link as a file whose data is its target. Right: refused."
+ },
+ "refuses": true
+}

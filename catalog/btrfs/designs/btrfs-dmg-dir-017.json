@@ -1,0 +1,104 @@
+{
+ "slug": "btrfs-dmg-dir-017",
+ "purpose": "No two entries of one directory have the same name: not two records of one DIR_ITEM, nor two DIR_INDEX items: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "06c7d129-b22a-45d4-8db7-5eb16158e129",
+   "--device-uuid",
+   "3178d3e9-f60f-4ca4-a63a-2a6bdc30efff",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/@@@@@@@@",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/@@@@@@@@",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/XM[HUXA@",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/XM[HUXA@",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/CCGALCJ@",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/CCGALCJ@",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "dir item of path /d/XM[HUXA@",
+    "name@30",
+    "4040404040404040",
+    "dir index of path /d/XM[HUXA@",
+    "name@30",
+    "4040404040404040",
+    "ref of path /d/XM[HUXA@",
+    "name@10",
+    "4040404040404040"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-DMG-DIR-017"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DMG-DIR-017": "Fails on the name that comes twice while it builds a table of names, and loses the folder. Right: Linux lists the name twice, and both open the first file."
+ },
+ "kernel_warnings_expected": true,
+ "content": {
+  "/d/XM[HUXA@": null
+ }
+}

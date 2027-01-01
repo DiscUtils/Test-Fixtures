@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-log-large",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-log-large-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 34603008,
+      "sha256": "f8a13c0c861d28e1dff48cd3733cabc6b2ea8c0c6b8e4fbea0dd72424698e56b",
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-large-img0.vhdx.zst",
+        "bytes": 115124,
+        "sha256": "3f2d9a543e213bc4ef8ae0a758654138ce5180d17dfa7e4bbefb6cedf8dd46b1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-log-large.view.jsonl",
+      "bytes": 172450,
+      "sha256": "a758d9c7bcafb6d1d2c45ad9f4574da64c3acee6fc357cc7414ee4a7fd857427",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-large.view.jsonl.zst",
+        "bytes": 11544,
+        "sha256": "a08737fce3b3f76b5f9d6e4cd6489925ed0590ef10e966232d2d82c0d0c92557"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-log-large.dump.txt",
+      "bytes": 270841,
+      "sha256": "9f624f3521abdc8e077823fd7a4b5b25714de1091cce612f9f394076aac704e8",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-large.dump.txt.zst",
+        "bytes": 19222,
+        "sha256": "fc79a65071af9af17493648c7063fd2d98005cb64b3588902d7f6f7ae209a625"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-log-large.tally.json",
+      "bytes": 199549,
+      "sha256": "acb5a9adacaee00e04dc187e7c364529ac7dd3eadb860e2ce502d90254c555f8",
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-large.tally.json.zst",
+        "bytes": 3292,
+        "sha256": "f431b32b3d175da3da0a087d1ebb7595bc4ff1f5a8e0af0741ab2216b6154dd0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-LOG-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-002"
+        ],
+        "holds": "btrfs:logs.level>=1 & btrfs:logs.tree_level>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads a log's root block as a leaf, or its first leaf alone: files are missing. Right: 40 files s*/f and 100 files m/f*.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-003"
+        ],
+        "holds": "btrfs:logs.trees>=2 & btrfs:logs.shared_ids>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Applies the first log alone, or one subvolume's items to another. Right: a/f and b/f, both inode 257, each with its own bytes.",
+        "proven": true
+      }
+    ]
+  }
+}

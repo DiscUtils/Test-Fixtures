@@ -33,7 +33,7 @@ block checksum recomputed. "Original" is the default mode; lowmem differences ar
   A leaf that fails them stops the walk of that subvolume with EIO (check/main.c:2048). Repair of key order belongs to the tree
   area: not traced.
 
-## check: DIR_ITEM name hash (BTRFS-INV-DIR-001)
+## check: DIR_ITEM name hash (BTRFS-CHK-DIR-013)
 
 - `key.offset != btrfs_name_hash(name)` sets mismatch dir hash; the record is then skipped (not counted as a name)
   (check/main.c:1531). Prints `Dir items with mismatch hash:` and `name: S namelen: L wanted 0x... has 0x...`. Run 1: exit 1;
@@ -83,7 +83,7 @@ Run 1 exits 1 in all rows (check/main.c:997 `add_inode_backref`, 2405 `repair_in
   `no inode item` for the parent; repair creates a directory and moves it to `lost+found` (hypothesis).
 - lowmem: checks each ref against index and item (check/mode-lowmem.c:1120 `check_inode_ref`): same three-way repair.
 
-## check: entry type (BTRFS-INV-DIR-006, BTRFS-INV-DIR-007, BTRFS-DIR-007)
+## check: entry type (BTRFS-CHK-DIR-016, BTRFS-INV-DIR-007, BTRFS-VAL-DIR-007)
 
 - The stored type, with 0x80 masked (kernel-shared/uapi/btrfs_tree.h:414), is compared with the type of the inode's mode
   (check/main.c:837 `maybe_free_inode_rec`). Any other value, including 0, 8 and 9+, or a wrong kind: `filetype mismatch`.
@@ -92,14 +92,14 @@ Run 1 exits 1 in all rows (check/main.c:997 `add_inode_backref`, 2405 `repair_in
 - lowmem: `INODE_ITEM[n] ... mismath`; repair only rewrites an invalid imode, not the entry type (check/mode-lowmem.c:1603):
   problem left.
 
-## check: directory size (BTRFS-INV-DIR-013, BTRFS-DIR-001)
+## check: directory size (BTRFS-INV-DIR-013, BTRFS-VAL-DIR-001)
 
 - Expected size is the sum of the name lengths of all DIR_ITEM and DIR_INDEX records, so twice the names
   (check/main.c:1520). Wrong: `dir isize wrong`, exit 1. Repair `reset isize for dir` (check/main.c:2141): fixed.
 - lowmem: `root R DIR INODE [n] size X not equal to Y`; repaired the same way (check/mode-lowmem.c:2870-2890). Orphan
   directories are not compared.
 
-## check: link count, directory with two links (BTRFS-INV-LINK-003, BTRFS-INV-LINK-001)
+## check: link count, directory with two links (BTRFS-INV-LINK-003, BTRFS-GRD-LINK-007)
 
 - Names are counted from DIR_ITEM records. `nlink` differing: `link count wrong`; repair unlinks all names and re-adds the
   complete ones (check/main.c:2590 `reset_nlink`): fixed. `nlink` 0 without orphan item: `no orphan item`, added: fixed.
@@ -108,7 +108,7 @@ Run 1 exits 1 in all rows (check/main.c:997 `add_inode_backref`, 2405 `repair_in
 - lowmem: `nlink(a) not equal to inode_refs(b)`, `DIR INODE[n] shouldn't have more than one link`; a directory whose nlink or
   ref count is not 1 gets nlink set to the ref count, so two real entries remain an error (check/mode-lowmem.c:2858-2870).
 
-## check: duplicate names and records in one item (BTRFS-INV-DIR-011, BTRFS-INV-DIR-014)
+## check: duplicate names and records in one item (BTRFS-INV-DIR-011, BTRFS-DMG-DIR-017)
 
 - Two records in one DIR_INDEX item: `dup dir index` on the directory (check/main.c:1571). Not repairable by itself: problem
   left.
@@ -119,7 +119,7 @@ Run 1 exits 1 in all rows (check/main.c:997 `add_inode_backref`, 2405 `repair_in
 - Different names with the same hash in one DIR_ITEM: each record is judged alone; clean.
 - lowmem: `inode n dup filename S` (check/mode-lowmem.c:1665).
 
-## check: name content and length (BTRFS-INV-DIR-003, BTRFS-INV-DIR-004, BTRFS-INV-DIR-005, BTRFS-DIR-009, BTRFS-DIR-010)
+## check: name content and length (BTRFS-GRD-DIR-015, BTRFS-INV-DIR-004, BTRFS-INV-DIR-005, BTRFS-VAL-DIR-009, BTRFS-VAL-DIR-010)
 
 - No check of bytes: `/`, NUL, `.`, `..`, non-UTF-8, case pairs, and name_len 0 are clean when item, index, ref, hash and
   dir size agree (check/main.c:1483-1565).
@@ -129,7 +129,7 @@ Run 1 exits 1 in all rows (check/main.c:997 `add_inode_backref`, 2405 `repair_in
   walk): clean, although the kernel refuses the leaf. lowmem: `data_len shouldn't be N` is printed but sets no error bit
   (check/mode-lowmem.c:1785), so clean too.
 
-## check: record crossing the item end (BTRFS-INV-DIR-002, BTRFS-INV-LINK-004, BTRFS-INV-LINK-005)
+## check: record crossing the item end (BTRFS-GRD-DIR-014, BTRFS-GRD-LINK-008, BTRFS-GRD-LINK-009)
 
 - DIR_ITEM or INDEX: header past the end stops the loop silently; name past the end gives `name too long` on the truncated
   name (check/main.c:1505-1520). The raw name_len is added to the dir size, so `dir isize wrong` too.
@@ -146,7 +146,7 @@ Run 1 exits 1 in all rows (check/main.c:997 `add_inode_backref`, 2405 `repair_in
 - DIR_INDEX offset 0 or 1 with ref and item agreeing: no check on the value outside the root directory: clean (the kernel
   never lists it).
 
-## check: subvolume root directory (BTRFS-LINK-001)
+## check: subvolume root directory (BTRFS-VAL-LINK-001)
 
 - `check_root_dir` (check/main.c:2092) requires an inode item, nlink 1, no DIR_ITEM naming it, and an INODE_REF `..` with
   index 0 and no dir entry. Failures: `root R inode 256 errors X`. The function stores `REF_ERR_*` bits into the inode error
@@ -156,7 +156,7 @@ Run 1 exits 1 in all rows (check/main.c:997 `add_inode_backref`, 2405 `repair_in
 - lowmem: `check_fs_first_inode` looks up the `..` ref with index 0 (check/mode-lowmem.c:5487); a wrong one is
   `root dir shouldn't have INODE REF` (check/mode-lowmem.c:1046).
 
-## check: extended references and their hash (BTRFS-LINK-004, BTRFS-LINK-005, BTRFS-LINK-006, BTRFS-INV-LINK-006, a removed invariant (An INODE_EXTREF key offset equals crc32c ...))
+## check: extended references and their hash (BTRFS-VAL-LINK-004, BTRFS-VAL-LINK-005, BTRFS-VAL-LINK-006, BTRFS-INV-LINK-006, a removed invariant (An INODE_EXTREF key offset equals crc32c ...))
 
 - Original mode reads INODE_EXTREF records like INODE_REF (check/main.c:1675) and ignores the key offset: a mismatching hash is
   clean. Records are matched by parent and name, so valid extref names are clean.
@@ -166,7 +166,7 @@ Run 1 exits 1 in all rows (check/main.c:997 `add_inode_backref`, 2405 `repair_in
   `--mode=lowmem` is expected to fail on a valid volume with extrefs, with no repair for it (hypothesis: confirm in Phase 2).
   It also ignores the key hash, and checks that an index 0 extref is named `..`.
 
-## check: directory cycle (BTRFS-INV-LINK-001)
+## check: directory cycle (BTRFS-GRD-LINK-007)
 
 - Neither mode walks parents to the root: a directory pair entered below each other, with consistent items, refs, sizes and
   nlink, is reported clean (from the code of check/main.c:3200-3400; lowmem checks each inode alone). Hypothesis.
@@ -183,6 +183,6 @@ Run 1 exits 1 in all rows (check/main.c:997 `add_inode_backref`, 2405 `repair_in
 
 ## Corrections to the dir stubs
 
-- BTRFS-INV-DIR-002: `check` (both modes) does not fail on a non-zero data_len; only the kernel refuses it.
+- BTRFS-GRD-DIR-014: `check` (both modes) does not fail on a non-zero data_len; only the kernel refuses it.
 - BTRFS-INV-DIR-016 and the tree-checker-only rules: `check` applies none of them.
 - a removed invariant (An INODE_EXTREF key offset equals crc32c ...): the checker accepts a mismatching extref offset.

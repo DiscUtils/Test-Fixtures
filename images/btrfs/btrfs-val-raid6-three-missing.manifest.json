@@ -1,0 +1,130 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-raid6-three-missing",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-raid6-three-missing-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "7218decf43748840cef9c1233fa4c856547e047d3b7d354d0ac25fadd6c030f1",
+      "published": {
+        "path": "btrfs-3/btrfs-val-raid6-three-missing-img0.vhdx.zst",
+        "bytes": 42236,
+        "sha256": "b09e0734d4480877d23a4a9aa39534d7b7d56a8fdd9033cfe4ae6a34c8efb14f"
+      }
+    }
+  ],
+  "missing_devices": [
+    {
+      "device": 1,
+      "role": "device"
+    },
+    {
+      "device": 2,
+      "role": "device"
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-raid6-three-missing.view.jsonl",
+      "bytes": 6665,
+      "sha256": "908c4cf598bdb50405a63e97fc9167ea44e42017aecddb0722640b5070ce292e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5",
+        "degraded"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-raid6-three-missing.view.jsonl.zst",
+        "bytes": 1283,
+        "sha256": "d6322f15ea78636e382eaf5c75fd27a448b87df93a617265e21f1dd6d4fc9735"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-raid6-three-missing.dump.txt",
+      "bytes": 6952,
+      "sha256": "b9a557106899bab19b2120be4ee154ad643450362a528fa4287117ae40d1a872",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-raid6-three-missing.dump.txt.zst",
+        "bytes": 1341,
+        "sha256": "74071573aaf981697a62a97c7c28c16b6b83dcb060b6772782cb51c4b880a3df"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-raid6-three-missing.tally.json",
+      "bytes": 9463,
+      "sha256": "b3f449abc51db23e5c21cf211c9fbc6fd3f81a8d9c930825ad016292452e7a94",
+      "published": {
+        "path": "btrfs-3/btrfs-val-raid6-three-missing.tally.json.zst",
+        "bytes": 1587,
+        "sha256": "c0b6b012c040e7c499df5d4c630de325d1f3467ddc254b633439af08bc2887d6"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "BTRFS-VAL-RAID-019",
+        "path": "volume",
+        "field": "bytes",
+        "value": 805306368
+      }
+    ],
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-RAID-019",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-RAID-021"
+        ],
+        "holds": "btrfs:raid.missing.raid6=2 & btrfs:raid.missing_data>=1 & !btrfs:raid.lost",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Rebuilds one missing column at most: an error or wrong bytes. Right: every file, rebuilt with P and Q; rows of `big` lack both data columns, one data column and P, one data column and Q, or P and Q.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -3,7 +3,6 @@ the view (the whole tree from the top level subvolume; without log replay, or, o
 second oracle over the tally's facts, and the verdicts of `btrfs check` (catalog/btrfs/rules.md section 3). The host's part and the build VM's; imported, not run.
 `linux:` sources are v7.3."""
 import errno
-import fcntl
 import os
 import re
 import struct
@@ -125,6 +124,8 @@ def several(dev):
         return False
 
 
+# the cases whose right reader reads everything, a bad copy of something or not
+COPIES_SERVE = ("BTRFS-VAL-", "BTRFS-DMG-RAID-", "BTRFS-DMG-SUPER-001")
 OTHER_COPY = re.compile(r"checksum verify failed on logical|csum failed root|parent transid verify failed")
 
 
@@ -219,11 +220,13 @@ class Btrfs(formats.Format):
 
     @staticmethod
     def tree_of(fd):
+        import fcntl
         b = bytearray(struct.pack("<QQ4080x", 0, 256))
         fcntl.ioctl(fd, INO_LOOKUP, b)
         return struct.unpack_from("<Q", b)[0]
 
     def volume_values(self, vm):
+        import fcntl
         fd = os.open(vm.MNT, os.O_RDONLY)
         try:
             b = fcntl.ioctl(fd, FS_INFO, struct.pack("<QQ16sIIIHHQQ16s944x", 0, 0, b"", 0, 0, 0, 0, 0, 7, 0, b""))
@@ -236,11 +239,11 @@ class Btrfs(formats.Format):
 
     def read_case(self, vm, case):
         """rules.md section 3: everything in the case's folder, or, for a case without one (a state of the volume, an entry of the root), the whole tree."""
-        if os.path.lexists(f"{vm.MNT}/cases/{case}"):
+        if any(os.path.lexists(p) for p in vm.case_dirs(case)):          # the folder carries the name of the day the disk was built
             word = vm.read_subject(case)
         else:
             word = "error-on-access" if vm.read_objects([vm.MNT]) else "reads-as-valid"
-        if word == "reads-as-valid" and "-INV-" not in case and any(OTHER_COPY.search(x) for x in vm.kernel_log()):
+        if word == "reads-as-valid" and case.startswith(COPIES_SERVE) and any(OTHER_COPY.search(x) for x in vm.kernel_log()):
             return "uses-redundant-copy"                       # everything read, and a copy of something was bad (a broken form's records say warn-continue)
         return word
 

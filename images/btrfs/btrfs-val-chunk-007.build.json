@@ -1,0 +1,310 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-val-chunk-007",
+  "catalog": "btrfs",
+  "built_as": "btrfs-converting-raid0",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T15:44:47.090Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "512M",
+        "$WORK/btrfs-converting-raid0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:47.092Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:44:47.222Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "512M",
+        "$WORK/btrfs-converting-raid0-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:47.223Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:44:47.358Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "0867ee38-0863-4a35-8089-57783cb00886",
+        "-m",
+        "raid1",
+        "-d",
+        "single",
+        "$WORK/btrfs-converting-raid0-img0.dd",
+        "$WORK/btrfs-converting-raid0-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:47.595Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:44:47.703Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: btrfs-converting-raid0-img1.dd device"
+    },
+    {
+      "timestamp": "2026-12-28T15:44:47.768Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T15:44:47.856Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-converting-raid0-img0.dd",
+        "--disk",
+        "$WORK/btrfs-converting-raid0-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:45:02.638Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:44:53.160Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 2 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T15:44:53.681Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:53.787Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:44:54.269Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:54.313Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:44:54.744Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:54.756Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:44:55.257Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-CHUNK-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:55.275Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:44:55.773Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-CHUNK-007/a",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-CHUNK-007/a",
+        "--size",
+        "1048576",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:56.233Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:44:56.753Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:56.802Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:44:57.488Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-CHUNK-007/b",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-CHUNK-007/b",
+        "--size",
+        "131072",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:58.078Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:44:59.036Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:44:59.076Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:44:59.880Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "balance",
+        "start",
+        "-dconvert=raid0,limit=1",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:45:00.032Z",
+      "cases_introduced": [
+        "BTRFS-CHUNK-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:45:00.501Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:45:00.511Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:45:00.966Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:45:01.006Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:45:02.917Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T15:45:03.031Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 6987f8cabe7127db820b32982cce8f30e2f45d68b4258bed09a6a923b4318a8d, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "414b6a17e7deee66441437cbc7492536a518445af41b0ff89afd1fca94f27b66"
+}

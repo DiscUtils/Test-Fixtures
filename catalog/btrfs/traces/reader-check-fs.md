@@ -26,7 +26,7 @@ Set in `process_inode_item` (main.c:924), `maybe_free_inode_rec` (main.c:837), `
 | subvolume top directory (256) nlink != 1 or an entry naming it | root dir: errors printed by `check_root_dir` (main.c:2092); nlink 2 gives invalid nlink | nlink 2: none | problem left; other forms unobserved |
 | nlink differs from the names found (non-directory) | link count wrong (0x2000) | names unlinked and re-added; no name left: moved to `lost+found` (main.c:2645) | fixed |
 | items or names but no inode item | no inode item (0x1) | inode rebuilt, mode 0700, type from names or extents (main.c:2758) | fixed (inferred) |
-| objectid -12 (`inode_cache` inode, BTRFS-INODE-015) | deprecated free inode cache (0x800000); hint `btrfs rescue clear-ino-cache` (main.c:11246) | link count repaired, into lost+found (seen 2026-12-28 on an edited image without the extents) | fixed |
+| objectid -12 (`inode_cache` inode, BTRFS-VAL-INODE-015) | deprecated free inode cache (0x800000); hint `btrfs rescue clear-ino-cache` (main.c:11246) | link count repaired, into lost+found (seen 2026-12-28 on an edited image without the extents) | fixed |
 
 - Not checked: unknown flag bits (either half), item size other than 160, times (any value, nanoseconds >= 1e9), reserved, block_group,
   rdev, uid/gid, mode permission bits, compress/nocompress flags against extents, BTRFS_INODE_READONLY, inode numbers above 2^32
@@ -37,7 +37,7 @@ Set in `process_inode_item` (main.c:924), `maybe_free_inode_rec` (main.c:837), `
 
 - nlink 0 sets "no orphan item" (0x2), cleared when `(ORPHAN, ORPHAN_ITEM, ino)` exists (main.c:907 `check_orphan_item`, 3200). With the item: clean, nbytes not compared.
 - nlink 0 without the item: repair adds it (main.c:2182): fixed.
-- Orphan items are otherwise skipped (main.c:1854): an item for an inode with links (BTRFS-VERITY-002) or with no inode: clean, and repair leaves it.
+- Orphan items are otherwise skipped (main.c:1854): an item for an inode with links (BTRFS-VAL-VERITY-002) or with no inode: clean, and repair leaves it.
 - A nlink 0 directory's entries are ignored (main.c:1483 `process_dir_item`).
 - lowmem: "root R INODE[I] is orphan item" when nlink 0 without the item (mode-lowmem.c:2901).
 
@@ -62,12 +62,12 @@ Set in `process_inode_item` (main.c:924), `maybe_free_inode_rec` (main.c:837), `
 - Key offset below the previous item's end: "file extent overlap" (0x80), not repaired: problem left (main.c:1721).
 - "bad file extent" (0x40), none repaired (main.c:1721): type >= 3; num_bytes 0 or unaligned; offset + num_bytes > ram_bytes (also uncompressed with
   small ram_bytes); prealloc with compression or other encoding; compressed extent on a NODATASUM inode; empty inline (ram_bytes 0); any extent on a
-  directory, device, FIFO or socket (BTRFS-INV-INODE-004; directory also "odd file extent", 0x20). Problem left.
+  directory, device, FIFO or socket (BTRFS-DMG-INODE-018; directory also "odd file extent", 0x20). Problem left.
 - A data extent whose start is unaligned is recorded in [3/8] ("unaligned extent rec on [..]", main.c:8435) and --repair deletes the file
   extent item (main.c:3026); resulting hole handling and run 3: unobserved.
 - Not read by check: compression value 4 or more, encryption byte (except inline limits), a key offset that is unaligned by itself (only through
   overlap or hole), inline extent at key offset other than 0 (only through overlap or hole), key offset + num_bytes overflow (unobserved),
-  compressed stream content, LZO framing, zstd window: never decompressed. BTRFS-INV-COMP-001/BTRFS-INV-COMP-003/BTRFS-INV-COMP-004/BTRFS-INV-COMP-005 and compressed stream forms: clean
+  compressed stream content, LZO framing, zstd window: never decompressed. BTRFS-CHK-EXTENT-017/BTRFS-GRD-COMPRESS-013/BTRFS-DMG-COMPRESS-014/BTRFS-INV-COMP-005 and compressed stream forms: clean
   unless the data checksum is wrong.
 - Item size not 53 or under 21 bytes: tree-checker skipped; what `process_file_extent` then reads is out of the item: unobserved.
 - Reflinked, shared and partly used extents are legal; no file-level test.
@@ -86,7 +86,7 @@ Set in `process_inode_item` (main.c:924), `maybe_free_inode_rec` (main.c:837), `
 
 ## check: symlinks [BTRFS-SYMLINK BTRFS-INV-SYMLINK]
 
-- Regular or prealloc extent on a symlink: "inline file extent too large" (main.c:1721): problem left (ntfs2btrfs/WinBtrfs long targets, BTRFS-INV-SYMLINK-001).
+- Regular or prealloc extent on a symlink: "inline file extent too large" (main.c:1721): problem left (ntfs2btrfs/WinBtrfs long targets, BTRFS-DMG-SYMLINK-007).
   lowmem: "should not have regular/prealloc file extent" (mode-lowmem.c:2095).
 - Compressed inline target: allowed within the inline limits.
 - No extent item: nbytes 0 matches; NO_HOLES: clean. Without NO_HOLES and size > 0: hole discount; repair inserts a hole item, which on a symlink
@@ -97,9 +97,9 @@ Set in `process_inode_item` (main.c:924), `maybe_free_inode_rec` (main.c:837), `
 
 (main.c:1580 `process_xattr_item`.)
 
-- Only `name_len > 255`: "inode I has overlong xattr name ..." and "invalid xattr" (0x400000), not repaired: problem left (BTRFS-INV-XATTR-003).
-- Not checked: key offset against the name hash ((a dropped record)), ACL content (BTRFS-INV-XATTR-001), data_len or name_len (<= 255) running past the item
-  (BTRFS-INV-XATTR-002; loop just ends, clean expected), duplicates, collisions, empty values, location key, type byte.
+- Only `name_len > 255`: "inode I has overlong xattr name ..." and "invalid xattr" (0x400000), not repaired: problem left (BTRFS-DMG-XATTR-012).
+- Not checked: key offset against the name hash ((a dropped record)), ACL content (BTRFS-CHK-XATTR-010), data_len or name_len (<= 255) running past the item
+  (BTRFS-GRD-XATTR-011; loop just ends, clean expected), duplicates, collisions, empty values, location key, type byte.
 - lowmem: no xattr check read (mode-lowmem.c:2830 skips the key): unobserved.
 
 ## check: verity [BTRFS-VERITY BTRFS-INV-VERITY]
@@ -143,7 +143,7 @@ Per extent item (main.c:1721; lowmem mode-lowmem.c:2095), csum range = disk_byte
   `(ORPHAN, ORPHAN_ITEM, id)` in the root tree: clean.
 - refs 0, root item present, no orphan item: "fs tree N missing orphan item"; repair adds it (main.c:3549 `check_root_refs`,
   mode-common.c:1676 `repair_subvol_orphan_item`): fixed. lowmem: "missing orphan item for root N" (mode-lowmem.c:5604), also repaired.
-- A directory entry in a snapshot for a removed or moved-away child (BTRFS-SUBVOL-008, BTRFS-SUBVOL-009), with no root ref under this root: entry ignored when the
+- A directory entry in a snapshot for a removed or moved-away child (BTRFS-VAL-SUBVOL-008, BTRFS-VAL-SUBVOL-009), with no root ref under this root: entry ignored when the
   child has a back reference elsewhere (main.c:1372 `is_child_root`), else kept but unreachable: clean.
 
 ## check: root references and entry targets [BTRFS-SUBVOL BTRFS-INV-SUBVOL]
@@ -168,7 +168,7 @@ Per extent item (main.c:1721; lowmem mode-lowmem.c:2095), csum range = disk_byte
 ## check: default entry and UUID tree [BTRFS-SUBVOL BTRFS-INV-SUBVOL]
 
 - The root tree directory (objectid 6) is not walked (only fs roots, main.c:3990): a `default` entry that is missing or names a dead or absent
-  subvolume (INV-008, BTRFS-SUBVOL-017): clean.
+  subvolume (INV-008, BTRFS-VAL-SUBVOL-017): clean.
 - The UUID tree is only walked as a tree (extents phase); its items are never read or compared with root items: size not a multiple of 8
   (INV-001), missing, stale or wrong entries: clean (no UUID tree code under check/).
 

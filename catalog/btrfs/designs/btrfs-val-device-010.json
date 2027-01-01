@@ -1,0 +1,113 @@
+{
+ "slug": "btrfs-val-device-010",
+ "purpose": "a seed: the super block says that nothing may be written",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "b3833467-6146-4971-b607-53b553d82df9",
+   "--device-uuid",
+   "acd93846-9d7d-4c5c-b34e-dbe4df1b634c",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-010"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-010/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-010/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-010/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-010/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-010"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-010/d"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-010/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-010/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-010"
+   ]
+  },
+  {
+   "argv": [
+    "btrfstune",
+    "-S",
+    "1",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-VAL-DEVICE-010"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-DEVICE-010": "Refuses the volume for the super flag that it does not know. Right: every file, read only."
+ },
+ "accepted": [
+  {
+   "text": "reader word of BTRFS-VAL-DEVICE-010: reads-as-valid",
+   "reason": "the reader run opens every volume read only, so it cannot show that a read-write open comes up read only; a read-write open by hand did"
+  }
+ ]
+}

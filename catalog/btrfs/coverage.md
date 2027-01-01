@@ -1,268 +1,173 @@
 # btrfs coverage report
 
-Forms contained in a fixture against forms listed (catalog/btrfs/checklist.tsv, made by tools/corpus/common/checklist.py). `tally`: a fixture's image satisfies the form's case rule (catalog/btrfs/case-rules.tsv); `proven`: a per-case trigger and proof proved it in a fixture; `claimed`: only a build log introduces it.
+Forms contained in a fixture against forms listed (catalog/btrfs/checklist.tsv, made by tools/corpus/common/checklist.py). `tally`: a fixture's image satisfies the form's tally rule (catalog/btrfs/tally-rules.tsv); `claimed`: only a build log introduces it.
 
-**Total: 330 of 330 forms contained (100%).**
+**Total: 229 of 229 forms contained (100%).**
 
 ## By kind
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| case | 209 | 209 (100%) | 209 | 0 | 0 | 209 | 0 |
-| invariant | 121 | 121 (100%) | 121 | 0 | 0 | 121 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| check | 15 | 15 (100%) | 15 | 0 | 15 | 0 |
+| damage | 21 | 21 (100%) | 21 | 0 | 21 | 0 |
+| guard | 1 | 1 (100%) | 1 | 0 | 1 | 0 |
+| valid | 192 | 192 (100%) | 192 | 0 | 192 | 0 |
 
 ## By origin
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| broken | 121 | 121 (100%) | 121 | 0 | 0 | 121 | 0 |
-| field-edit | 29 | 29 (100%) | 29 | 0 | 0 | 29 | 0 |
-| old | 6 | 6 (100%) | 6 | 0 | 0 | 6 | 0 |
-| writer | 174 | 174 (100%) | 174 | 0 | 0 | 174 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| field-edit | 56 | 56 (100%) | 56 | 0 | 56 | 0 |
+| old | 5 | 5 (100%) | 5 | 0 | 5 | 0 |
+| writer | 168 | 168 (100%) | 168 | 0 | 168 | 0 |
 
 ## By scope
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| object | 128 | 128 (100%) | 128 | 0 | 0 | 128 | 0 |
-| volume | 202 | 202 (100%) | 202 | 0 | 0 | 202 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| object | 125 | 125 (100%) | 125 | 0 | 125 | 0 |
+| volume | 104 | 104 (100%) | 104 | 0 | 104 | 0 |
 
 ## By area
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| chunk | 78 | 78 (100%) | 78 | 0 | 0 | 78 | 0 |
-| csum | 18 | 18 (100%) | 18 | 0 | 0 | 18 | 0 |
-| dir | 42 | 42 (100%) | 42 | 0 | 0 | 42 | 0 |
-| file | 47 | 47 (100%) | 47 | 0 | 0 | 47 | 0 |
-| inode | 39 | 39 (100%) | 39 | 0 | 0 | 39 | 0 |
-| log | 25 | 25 (100%) | 25 | 0 | 0 | 25 | 0 |
-| space | 9 | 9 (100%) | 9 | 0 | 0 | 9 | 0 |
-| subvol | 28 | 28 (100%) | 28 | 0 | 0 | 28 | 0 |
-| tree | 22 | 22 (100%) | 22 | 0 | 0 | 22 | 0 |
-| volume | 22 | 22 (100%) | 22 | 0 | 0 | 22 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| CHUNK | 12 | 12 (100%) | 12 | 0 | 12 | 0 |
+| COMPRESS | 13 | 13 (100%) | 13 | 0 | 13 | 0 |
+| CSUM | 14 | 14 (100%) | 14 | 0 | 14 | 0 |
+| DEVICE | 21 | 21 (100%) | 21 | 0 | 21 | 0 |
+| DIR | 17 | 17 (100%) | 17 | 0 | 17 | 0 |
+| EXTENT | 16 | 16 (100%) | 16 | 0 | 16 | 0 |
+| INODE | 18 | 18 (100%) | 18 | 0 | 18 | 0 |
+| LINK | 6 | 6 (100%) | 6 | 0 | 6 | 0 |
+| LOG | 21 | 21 (100%) | 21 | 0 | 21 | 0 |
+| RAID | 22 | 22 (100%) | 22 | 0 | 22 | 0 |
+| SPACE | 4 | 4 (100%) | 4 | 0 | 4 | 0 |
+| SUBVOL | 16 | 16 (100%) | 16 | 0 | 16 | 0 |
+| SUPER | 15 | 15 (100%) | 15 | 0 | 15 | 0 |
+| SYMLINK | 7 | 7 (100%) | 7 | 0 | 7 | 0 |
+| TREE | 13 | 13 (100%) | 13 | 0 | 13 | 0 |
+| VERITY | 2 | 2 (100%) | 2 | 0 | 2 | 0 |
+| XATTR | 12 | 12 (100%) | 12 | 0 | 12 | 0 |
 
 ## Forms per fixture
 
 | fixture | forms |
 |---|---:|
-| btrfs-files-plain | 52 |
-| btrfs-forms-edited | 27 |
-| btrfs-subvolumes-nested | 27 |
-| btrfs-log-names | 25 |
-| btrfs-compressed-kinds | 21 |
-| btrfs-log-edited | 21 |
-| btrfs-convert-unaligned | 18 |
-| btrfs-log-files | 18 |
-| btrfs-subvolumes-edited | 17 |
-| btrfs-converted-ext4 | 15 |
-| btrfs-inv-comp-006-b0 | 14 |
-| btrfs-shared-extents | 14 |
-| btrfs-super-edited | 14 |
-| btrfs-inv-csum-001-b1 | 13 |
-| btrfs-nodes-4k | 13 |
-| btrfs-inv-comp-001-b0 | 12 |
-| btrfs-inv-comp-005-b0 | 12 |
-| btrfs-inv-file-010-b1 | 12 |
-| btrfs-large-items | 12 |
-| btrfs-quota-groups | 12 |
-| btrfs-balanced-high | 11 |
-| btrfs-device-sizes | 11 |
-| btrfs-inv-comp-004-b0 | 11 |
-| btrfs-inv-comp-005-b1 | 11 |
-| btrfs-inv-dev-002-b0 | 11 |
-| btrfs-inv-dev-007-b0 | 11 |
-| btrfs-inv-raid-002-b0 | 11 |
-| btrfs-inv-tree-002-b0 | 11 |
-| btrfs-inv-tree-004-b0 | 11 |
-| btrfs-inv-tree-005-b0 | 11 |
-| btrfs-inv-tree-006-b0 | 11 |
-| btrfs-raid0-files | 11 |
-| btrfs-raid1-damaged | 11 |
-| btrfs-raid5-damaged | 11 |
-| btrfs-raid6-damaged | 11 |
-| btrfs-replacing-no-source | 11 |
-| btrfs-sprout-chain | 11 |
-| btrfs-two-arrays | 11 |
-| btrfs-clone-two | 10 |
-| btrfs-high-addresses | 10 |
-| btrfs-holes-explicit | 10 |
-| btrfs-inv-chunk-005-b0 | 10 |
-| btrfs-inv-chunk-009-b0 | 10 |
-| btrfs-inv-comp-003-b0 | 10 |
-| btrfs-inv-comp-003-b1 | 10 |
-| btrfs-inv-csum-006-b0 | 10 |
-| btrfs-inv-dev-006-b0 | 10 |
-| btrfs-inv-dir-002-b0 | 10 |
-| btrfs-inv-dir-004-b0 | 10 |
-| btrfs-inv-dir-009-b0 | 10 |
-| btrfs-inv-dir-011-b0 | 10 |
-| btrfs-inv-dir-012-b0 | 10 |
-| btrfs-inv-raid-001-b0 | 10 |
-| btrfs-inv-subvol-002-b0 | 10 |
-| btrfs-inv-subvol-003-b0 | 10 |
-| btrfs-inv-subvol-004-b0 | 10 |
-| btrfs-inv-subvol-006-b0 | 10 |
-| btrfs-lost-data | 10 |
-| btrfs-raid1-missing | 10 |
-| btrfs-raid10-missing | 10 |
-| btrfs-raid1c3-damaged | 10 |
-| btrfs-raid5-missing | 10 |
-| btrfs-raid6-missing | 10 |
-| btrfs-raid6-missing-one | 10 |
-| btrfs-raid6-three-missing | 10 |
-| btrfs-replacing-no-target | 10 |
-| btrfs-replacing-stopped | 10 |
-| btrfs-stale-member | 10 |
-| btrfs-verity-files | 10 |
-| btrfs-58-devices | 9 |
-| btrfs-balance-stopped | 9 |
-| btrfs-changed-fsid | 9 |
-| btrfs-device-gap | 9 |
-| btrfs-duplicate-member | 9 |
-| btrfs-empty-device-missing | 9 |
-| btrfs-fsid-change-stopped | 9 |
-| btrfs-inv-chunk-006-b0 | 9 |
-| btrfs-inv-chunk-007-b0 | 9 |
-| btrfs-inv-chunk-010-b0 | 9 |
-| btrfs-inv-chunk-012-b0 | 9 |
-| btrfs-inv-chunk-015-b0 | 9 |
-| btrfs-inv-csum-001-b2 | 9 |
-| btrfs-inv-csum-004-b0 | 9 |
-| btrfs-inv-dev-001-b0 | 9 |
-| btrfs-inv-dev-003-b0 | 9 |
-| btrfs-inv-dev-008-b0 | 9 |
-| btrfs-inv-dir-003-b0 | 9 |
-| btrfs-inv-dir-005-b1 | 9 |
-| btrfs-inv-dir-008-b0 | 9 |
-| btrfs-inv-dir-016-b0 | 9 |
-| btrfs-inv-dir-018-b0 | 9 |
-| btrfs-inv-file-007-b0 | 9 |
-| btrfs-inv-file-011-b0 | 9 |
-| btrfs-inv-link-005-b0 | 9 |
-| btrfs-inv-sb-009-b0 | 9 |
-| btrfs-inv-space-005-b0 | 9 |
-| btrfs-inv-subvol-001-b0 | 9 |
-| btrfs-inv-subvol-005-b0 | 9 |
-| btrfs-inv-subvol-005-b1 | 9 |
-| btrfs-inv-subvol-007-b0 | 9 |
-| btrfs-inv-subvol-009-b0 | 9 |
-| btrfs-inv-verity-001-b0 | 9 |
-| btrfs-log-large | 9 |
-| btrfs-raid1-three | 9 |
-| btrfs-replaced-device | 9 |
-| btrfs-sectors-64k | 9 |
-| btrfs-seed-device | 9 |
-| btrfs-single-two | 9 |
-| btrfs-sprout-added | 9 |
-| btrfs-stray-device | 9 |
-| btrfs-uneven-sizes | 9 |
-| btrfs-converting-raid0 | 8 |
-| btrfs-inv-chunk-001-b0 | 8 |
-| btrfs-inv-comp-002-b0 | 8 |
-| btrfs-inv-csum-001-b0 | 8 |
-| btrfs-inv-csum-002-b0 | 8 |
-| btrfs-inv-csum-003-b0 | 8 |
-| btrfs-inv-csum-005-b0 | 8 |
-| btrfs-inv-csum-008-b0 | 8 |
-| btrfs-inv-csum-009-b0 | 8 |
-| btrfs-inv-dir-006-b0 | 8 |
-| btrfs-inv-dir-010-b0 | 8 |
-| btrfs-inv-dir-014-b0 | 8 |
-| btrfs-inv-file-006-b0 | 8 |
-| btrfs-inv-file-008-b0 | 8 |
-| btrfs-inv-file-008-b1 | 8 |
-| btrfs-inv-link-006-b0 | 8 |
-| btrfs-inv-log-001-b0 | 8 |
-| btrfs-inv-sb-002-b0 | 8 |
-| btrfs-inv-sb-003-b0 | 8 |
-| btrfs-inv-sb-004-b0 | 8 |
-| btrfs-inv-sb-011-b0 | 8 |
-| btrfs-inv-space-002-b0 | 8 |
-| btrfs-inv-space-003-b0 | 8 |
-| btrfs-inv-subvol-008-b0 | 8 |
-| btrfs-mixed-small | 8 |
-| btrfs-old-addresses | 8 |
-| btrfs-raid0-one | 8 |
-| btrfs-raid1-files | 8 |
-| btrfs-reused-devid | 8 |
-| btrfs-sprout-alone | 8 |
-| btrfs-thirty-devices | 8 |
-| btrfs-v1-cache | 8 |
-| btrfs-copies-newer | 7 |
-| btrfs-csum-blake2 | 7 |
-| btrfs-csum-sha256 | 7 |
-| btrfs-csum-xxhash | 7 |
-| btrfs-inv-chunk-002-b0 | 7 |
-| btrfs-inv-chunk-003-b0 | 7 |
-| btrfs-inv-chunk-004-b0 | 7 |
-| btrfs-inv-chunk-008-b0 | 7 |
-| btrfs-inv-chunk-013-b0 | 7 |
-| btrfs-inv-dir-001-b0 | 7 |
-| btrfs-inv-dir-005-b0 | 7 |
-| btrfs-inv-dir-007-b0 | 7 |
-| btrfs-inv-dir-013-b0 | 7 |
-| btrfs-inv-dir-017-b0 | 7 |
-| btrfs-inv-file-002-b0 | 7 |
-| btrfs-inv-file-005-b0 | 7 |
-| btrfs-inv-inode-001-b0 | 7 |
-| btrfs-inv-inode-003-b0 | 7 |
-| btrfs-inv-inode-004-b0 | 7 |
-| btrfs-inv-link-002-b0 | 7 |
-| btrfs-inv-subvol-006-b1 | 7 |
-| btrfs-inv-symlink-002-b0 | 7 |
-| btrfs-inv-tree-012-b0 | 7 |
-| btrfs-log-hashed | 7 |
-| btrfs-raid10-files | 7 |
-| btrfs-raid10-two | 7 |
-| btrfs-raid1c3-files | 7 |
-| btrfs-raid5-files | 7 |
-| btrfs-raid5-two | 7 |
-| btrfs-raid6-files | 7 |
-| btrfs-raid6-three | 7 |
-| btrfs-rootdir-lzo | 7 |
-| btrfs-rootdir-zlib | 7 |
-| btrfs-inv-comp-007-b0 | 6 |
-| btrfs-inv-file-003-b0 | 6 |
-| btrfs-inv-file-004-b0 | 6 |
-| btrfs-inv-file-009-b0 | 6 |
-| btrfs-inv-file-010-b0 | 6 |
-| btrfs-inv-link-003-b0 | 6 |
-| btrfs-inv-link-004-b0 | 6 |
-| btrfs-inv-sb-010-b0 | 6 |
-| btrfs-inv-symlink-001-b0 | 6 |
-| btrfs-inv-tree-008-b0 | 6 |
-| btrfs-inv-tree-009-b0 | 6 |
-| btrfs-inv-xattr-001-b0 | 6 |
-| btrfs-inv-xattr-002-b0 | 6 |
-| btrfs-inode-cache | 5 |
-| btrfs-inv-dir-015-b0 | 5 |
-| btrfs-inv-inode-002-b0 | 5 |
-| btrfs-inv-link-001-b0 | 5 |
-| btrfs-inv-tree-001-b0 | 5 |
-| btrfs-inv-tree-003-b0 | 5 |
-| btrfs-inv-tree-007-b0 | 5 |
-| btrfs-inv-xattr-003-b0 | 5 |
-| btrfs-inv-file-001-b0 | 4 |
-| btrfs-inv-log-002-b0 | 4 |
-| btrfs-inv-tree-010-b0 | 4 |
-| btrfs-one-file | 4 |
-| btrfs-inv-sb-005-b0 | 3 |
-| btrfs-inv-sb-007-b0 | 2 |
-| btrfs-inv-chunk-011-b0 | 1 |
-| btrfs-inv-csum-007-b0 | 1 |
-| btrfs-inv-dev-004-b0 | 1 |
-| btrfs-inv-sb-001-b0 | 1 |
-| btrfs-inv-sb-006-b0 | 1 |
-| btrfs-inv-sb-008-b0 | 1 |
-| btrfs-inv-tree-011-b0 | 1 |
+| btrfs-val-files-plain | 52 |
+| btrfs-val-forms-edited | 26 |
+| btrfs-val-log-names | 25 |
+| btrfs-val-subvolumes-nested | 24 |
+| btrfs-val-compressed-kinds | 21 |
+| btrfs-val-log-files | 18 |
+| btrfs-val-tree-010 | 18 |
+| btrfs-val-extent-013 | 15 |
+| btrfs-val-nodes-4k | 14 |
+| btrfs-val-subvolumes-edited | 14 |
+| btrfs-dmg-raid-012 | 12 |
+| btrfs-dmg-raid-013 | 12 |
+| btrfs-dmg-raid-014 | 12 |
+| btrfs-dmg-raid-015 | 12 |
+| btrfs-val-large-items | 12 |
+| btrfs-val-raid0-files | 12 |
+| btrfs-val-shared-extents | 12 |
+| btrfs-val-super-edited | 12 |
+| btrfs-dmg-compress-014 | 11 |
+| btrfs-dmg-device-017 | 11 |
+| btrfs-dmg-tree-012 | 11 |
+| btrfs-dmg-tree-013 | 11 |
+| btrfs-val-balanced-high | 11 |
+| btrfs-val-chunk-002 | 11 |
+| btrfs-val-space-004 | 11 |
+| btrfs-val-sprout-chain | 11 |
+| btrfs-dmg-csum-011 | 10 |
+| btrfs-dmg-device-021 | 10 |
+| btrfs-dmg-raid-020 | 10 |
+| btrfs-val-chunk-010 | 10 |
+| btrfs-val-device-003 | 10 |
+| btrfs-val-device-004 | 10 |
+| btrfs-val-device-006 | 10 |
+| btrfs-val-device-016 | 10 |
+| btrfs-val-device-018 | 10 |
+| btrfs-val-holes-explicit | 10 |
+| btrfs-val-raid-016 | 10 |
+| btrfs-val-raid-017 | 10 |
+| btrfs-val-raid-018 | 10 |
+| btrfs-val-raid-021 | 10 |
+| btrfs-val-raid-022 | 10 |
+| btrfs-val-raid6-missing | 10 |
+| btrfs-val-verity-files | 10 |
+| btrfs-chk-chunk-013 | 9 |
+| btrfs-chk-csum-010 | 9 |
+| btrfs-chk-subvol-024 | 9 |
+| btrfs-val-chunk-011 | 9 |
+| btrfs-val-device-005 | 9 |
+| btrfs-val-device-007 | 9 |
+| btrfs-val-device-010 | 9 |
+| btrfs-val-device-011 | 9 |
+| btrfs-val-device-015 | 9 |
+| btrfs-val-device-020 | 9 |
+| btrfs-val-dir-021 | 9 |
+| btrfs-val-log-edited | 9 |
+| btrfs-val-raid-001 | 9 |
+| btrfs-val-raid-006 | 9 |
+| btrfs-val-raid-011 | 9 |
+| btrfs-val-raid6-three-missing | 9 |
+| btrfs-val-super-003 | 9 |
+| btrfs-chk-csum-012 | 8 |
+| btrfs-chk-super-013 | 8 |
+| btrfs-chk-super-014 | 8 |
+| btrfs-dmg-csum-014 | 8 |
+| btrfs-dmg-device-014 | 8 |
+| btrfs-dmg-dir-017 | 8 |
+| btrfs-val-chunk-003 | 8 |
+| btrfs-val-chunk-005 | 8 |
+| btrfs-val-chunk-007 | 8 |
+| btrfs-val-device-002 | 8 |
+| btrfs-val-device-008 | 8 |
+| btrfs-val-device-019 | 8 |
+| btrfs-val-log-large | 8 |
+| btrfs-val-mixed-small | 8 |
+| btrfs-val-raid0-one | 8 |
+| btrfs-val-space-003 | 8 |
+| btrfs-val-space-005 | 8 |
+| btrfs-chk-dir-013 | 7 |
+| btrfs-chk-dir-016 | 7 |
+| btrfs-chk-inode-016 | 7 |
+| btrfs-chk-xattr-013 | 7 |
+| btrfs-dmg-device-022 | 7 |
+| btrfs-dmg-inode-018 | 7 |
+| btrfs-dmg-super-001 | 7 |
+| btrfs-grd-dir-020 | 7 |
+| btrfs-val-compress-012 | 7 |
+| btrfs-val-csum-002 | 7 |
+| btrfs-val-csum-003 | 7 |
+| btrfs-val-csum-004 | 7 |
+| btrfs-val-log-020 | 7 |
+| btrfs-val-raid-007 | 7 |
+| btrfs-val-raid-008 | 7 |
+| btrfs-val-raid-009 | 7 |
+| btrfs-val-raid-010 | 7 |
+| btrfs-val-raid1-files | 7 |
+| btrfs-val-rootdir-lzo | 7 |
+| btrfs-chk-extent-017 | 6 |
+| btrfs-chk-inode-019 | 6 |
+| btrfs-chk-xattr-010 | 6 |
+| btrfs-dmg-super-017 | 6 |
+| btrfs-dmg-symlink-007 | 6 |
+| btrfs-dmg-xattr-012 | 5 |
+| btrfs-val-inode-015 | 5 |
+| btrfs-dmg-extent-015 | 4 |
+| btrfs-val-one-file | 4 |
+| btrfs-chk-csum-015 | 1 |
+| btrfs-chk-super-012 | 1 |
 
-## Uncovered forms with a case rule (the next gap fixtures)
+## Uncovered forms with a tally rule (the next gap fixtures)
 
 Writer-produced first; each line: id, origin, scope, rule, form.
 
 
-## Uncovered forms without a case rule (0)
+## Uncovered forms without a tally rule (0)
 
 These need a fixture built for them whose log introduces them (or a richer tally).
 

@@ -1,0 +1,81 @@
+{
+ "slug": "btrfs-dmg-csum-014",
+ "purpose": "The super block flags hold neither CHANGING_DATA_CSUM nor CHANGING_META_CSUM: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "16b82e90-9c2e-45e0-87e5-1270a5f486b8",
+   "--device-uuid",
+   "27ce371b-f439-4129-a155-5c7255b3562f",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/data.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/data.bin",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/small.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "insert (-13, 248, 1) of the root tree",
+    "",
+    "super",
+    "flags@56",
+    "u64 +0x8000000000",
+    "super copy 1",
+    "flags@56",
+    "u64 +0x8000000000"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-DMG-CSUM-014"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DMG-CSUM-014": "Takes the checksums for those of the new type and gives an error for every file. Right: refused, or every file as written."
+ },
+ "refuses": true
+}

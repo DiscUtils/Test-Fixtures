@@ -1,0 +1,124 @@
+{
+ "slug": "btrfs-dmg-super-001",
+ "purpose": "two states of one volume: the primary super block names the older one, its copy at 64 MiB the newer",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "0f974ecf-5078-4518-b569-7d124fd568d4",
+   "--device-uuid",
+   "4a4b6f13-dbae-4bb4-b042-408f9c5be6ec",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "BTRFS-DMG-SUPER-001"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DMG-SUPER-001"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/a.txt"
+   ],
+   "case": [
+    "BTRFS-DMG-SUPER-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "BTRFS-DMG-SUPER-001"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DMG-SUPER-001"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "generation@72",
+    "from backup root -1 @8:8",
+    "super",
+    "root@80",
+    "from backup root -1 @0:8",
+    "super",
+    "root_level@198",
+    "from backup root -1 @152:1",
+    "super",
+    "bytes_used@120",
+    "from backup root -1 @104:8"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-DMG-SUPER-001"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-DMG-SUPER-001": "Compares the super blocks and does not open the volume because they differ. Right: the state of the primary, with a.txt, or the newer one of the copy, with b.txt."
+ },
+ "content": {
+  "/a.txt": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "identity": "/a.txt"
+   }
+  ],
+  "/b.txt": null
+ }
+}

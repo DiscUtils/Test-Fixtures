@@ -1,0 +1,72 @@
+{
+ "slug": "btrfs-val-one-file",
+ "purpose": "an empty root but for one inline file of five bytes: every tree is as small as it gets",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "13dc327d-0e62-4ab5-8d59-8d80a11ef114",
+   "--device-uuid",
+   "190a580b-4522-4886-ab6c-5ea9390c4cc5",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-TREE-002"
+   ],
+   "case": [
+    "BTRFS-VAL-TREE-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-TREE-002/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-TREE-002/a",
+    "--size",
+    "5"
+   ],
+   "case": [
+    "BTRFS-VAL-TREE-002"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "root block of tree 5",
+    "item[15] behind the count@476",
+    "from header of dir index of path /cases/BTRFS-TREE-002/a @0:25",
+    "root block of tree 5",
+    "item[15].key.offset@485",
+    "u64 3"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-VAL-TREE-003"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-TREE-002": "Takes an item's data offset from the start of the block and not from the end of its header: every item is read 101 bytes off, and names, sizes and contents are wrong. Right: one file `a` of 5 bytes.",
+  "BTRFS-VAL-TREE-003": "Scans a block past its item count, until zeros or to its end, and follows deleted items: `a` is listed twice. Right: only the counted items, `a` once."
+ }
+}

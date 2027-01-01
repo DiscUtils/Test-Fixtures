@@ -17,7 +17,6 @@
     ops.py resend SUBVOLUME FOLDER                    btrfs send of a read-only subvolume, received in that folder
 Python 3.9+, standard library only; also in the build VM."""
 import ctypes
-import fcntl
 import os
 import struct
 import sys
@@ -42,6 +41,7 @@ raw = lambda h: b"" if h == "-" else bytes.fromhex(h)  # noqa: E731
 
 
 def main():
+    import fcntl
     a = sys.argv[1:]
     seed, stream, root = option(a, "--seed"), int(option(a, "--stream", "2")), option(a, "--root")
     cmd, a = a[0], a[1:]

@@ -1,0 +1,76 @@
+{
+ "slug": "btrfs-chk-csum-010",
+ "purpose": "Each stored sector (in every copy) of a data extent referenced by a file without NODATASUM, the compressed sectors of a compressed extent included, matches its entry in the checksum tree: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "16b82e90-9c2e-45e0-87e5-1270a5f486b8",
+   "--device-uuid",
+   "27ce371b-f439-4129-a155-5c7255b3562f",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/data.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/data.bin",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/small.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "sum at 0 of path /data.bin",
+    "csum@0",
+    "flip"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-CHK-CSUM-010"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-CHK-CSUM-010": "Gives up the whole file or the volume over one bad sector. Right: an error for the first 4 KiB of data.bin alone, or its bytes from a reader that says so."
+ },
+ "kernel_warnings_expected": true
+}

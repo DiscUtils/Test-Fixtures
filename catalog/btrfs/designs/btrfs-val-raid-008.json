@@ -1,0 +1,114 @@
+{
+ "slug": "btrfs-val-raid-008",
+ "purpose": "RAID10 on four devices: two pairs",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "526f6822-3498-4c2b-b737-1b5c8ee342e5",
+   "-m",
+   "raid10",
+   "-d",
+   "raid10",
+   "$IMG",
+   "$IMG1",
+   "$IMG2",
+   "$IMG3"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-008"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-008/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-008/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-008/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-008/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-008"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-008/d"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-008/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-008/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-008"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-RAID-008": "Goes over all four stripes in turn, or pairs stripe 0 with 2: wrong bytes behind the first 64 KiB. Right: 1000 bytes in the leaf, 1 MiB and 100 KiB, each line with its own offset."
+ }
+}

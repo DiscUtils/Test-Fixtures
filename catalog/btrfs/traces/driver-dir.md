@@ -64,7 +64,7 @@ Record layouts, little-endian, packed (`linux:include/uapi/linux/btrfs_tree.h:86
 - RENAME_EXCHANGE (`inode.c:8292`): both entries get new indexes (`inode.c:8392-8397`), both refs are inserted before the old ones are removed (`inode.c:8407`, `8420`).
 - RENAME_WHITEOUT: also creates a char device (`inode.c:8562 new_whiteout_inode`, WHITEOUT_DEV) at the old name, with its own new index.
 
-## index allocation (BTRFS-DIR-005, BTRFS-DIR-012, BTRFS-INV-DIR-012)
+## index allocation (BTRFS-VAL-DIR-005, BTRFS-VAL-DIR-012, BTRFS-INV-DIR-012)
 
 - First index 2 (`BTRFS_DIR_START_INDEX`, `linux:fs/btrfs/btrfs_inode.h:41`). Indexes 0 and 1 are never written.
 - Next index = `dir->index_cnt++` (`inode.c:6511`), u64.
@@ -76,7 +76,7 @@ Record layouts, little-endian, packed (`linux:include/uapi/linux/btrfs_tree.h:86
 - Build for a gap that stays: create a, b, c; remove b. Or create a, b; rename a → a2 (leaves index 2 empty, a2 gets 4).
 - Large values: the driver only steps by 1, so an index above 2^32 needs over 4e9 additions. Practical route: field edit of the directory's highest DIR_INDEX key offset and of the `index` of that name's reference (recompute the leaf checksum); it stays in key order, and the driver continues from it for new names (by `btrfs_set_inode_index_count`; not run).
 
-## check: name hash and colliding names (BTRFS-DIR-002, BTRFS-DIR-003, BTRFS-INV-DIR-001, a removed invariant (An INODE_EXTREF key offset equals crc32c ...))
+## check: name hash and colliding names (BTRFS-VAL-DIR-002, BTRFS-VAL-DIR-003, BTRFS-CHK-DIR-013, a removed invariant (An INODE_EXTREF key offset equals crc32c ...))
 
 - DIR_ITEM offset = `crc32c((u32)~1, name, len)` (`linux:fs/btrfs/dir-item.h:52`; same in `btrfs-progs:kernel-shared/ctree.h:893`): Castagnoli, reflected polynomial 0x82F63B78, initial register 0xFFFFFFFE, no final XOR, zero-extended to u64. Independent of the volume's checksum type.
 - INODE_EXTREF offset = `crc32c(parent_objectid, name, len)` (`linux:fs/btrfs/inode-item.h:83`): same function, initial register = the parent inode number (truncated to 32 bits).
@@ -89,7 +89,7 @@ Record layouts, little-endian, packed (`linux:include/uapi/linux/btrfs_tree.h:86
   - three 8-byte names with hash 0xb1a6c9d9: `@@@@@@@@`, `XM[HUXA@`, `CCGALCJ@` (quote them in a shell);
   - parents 257 and 258: `a000000` under 257 and `b000000` under 258 both give extref offset 0xa6a465f3.
 
-## shared DIR_ITEM on collision (BTRFS-DIR-003)
+## shared DIR_ITEM on collision (BTRFS-VAL-DIR-003)
 
 - `dir-item.c:22 insert_with_overflow`: key exists → -EEXIST if the name is already in it (`dir-item.c:369`), else the item is extended and the record appended. Order in the item = creation order; DIR_INDEX items stay one per name.
 - Capacity: the item holds at most nodesize - 126 bytes (leaf data = nodesize - 101, minus one 25-byte item header; `linux:fs/btrfs/ctree.h:484`, `ctree.c:3690`), records of 30 + name_len.
@@ -104,7 +104,7 @@ Record layouts, little-endian, packed (`linux:include/uapi/linux/btrfs_tree.h:86
 
 - One more name is refused with -EOVERFLOW.
 
-## INODE_REF to INODE_EXTREF (BTRFS-LINK-002, BTRFS-LINK-003, BTRFS-LINK-004, BTRFS-LINK-005, BTRFS-LINK-006)
+## INODE_REF to INODE_EXTREF (BTRFS-VAL-LINK-002, BTRFS-VAL-LINK-003, BTRFS-VAL-LINK-004, BTRFS-VAL-LINK-005, BTRFS-VAL-LINK-006)
 
 - One INODE_REF item per (inode, parent); more names under one parent are appended (`inode-item.c:295`). Names in another directory start another item.
 - The item cannot exceed nodesize - 126 bytes: on extension `ctree.c:3690 split_leaf` returns -EOVERFLOW (the item header is deducted from `ins_len`, `ctree.c:1943`). Then, if the name is not already there, -EMLINK (`inode-item.c:341`), and with incompat EXTENDED_IREF the name is written as an INODE_EXTREF (`inode-item.c:355`, `242`); without the feature `ln`/rename fails with -EMLINK.
@@ -121,17 +121,17 @@ Record layouts, little-endian, packed (`linux:include/uapi/linux/btrfs_tree.h:86
 
 - The count includes the first name (the create). The slack can still take a later, shorter name (10 + L <= slack) into INODE_REF, so which names are where depends on order and length. At 4096 the slack of 260 does not take a 255-byte name (265).
 - INODE_EXTREF items: keyed by hash(parent, name), so different names are separate items; records with one hash (same or different parents) are appended to one item (`inode-item.c:242`). An extref item that would exceed nodesize - 126 gives -EOVERFLOW.
-- Build BTRFS-LINK-004 (default mkfs): in one directory, one file with 62 names of 255 bytes: 61 in INODE_REF, 1 in INODE_EXTREF (nodesize 4096: 15 names, 14 + 1).
-- Build BTRFS-LINK-006: then `unlink` the 61 (14) INODE_REF names; the INODE_REF item is deleted, the extref name remains, nlink 1.
-- Build BTRFS-LINK-005, two records in one extref item: after the INODE_REF item is full, link both names of a colliding pair of equal length (extref offset equal). Across parents 257 and 258: first fill the file's INODE_REF item in each parent with other names, then link a cross pair too long for either slack (the 7-byte example above would still fit INODE_REF). At 255 bytes: A = `a` x 255 under 257 and B = `b` + `a` x 254 under 258 (le32(257 XOR 258) = 03 00 00 00, and `a` XOR 03 = `b`).
+- Build BTRFS-VAL-LINK-004 (default mkfs): in one directory, one file with 62 names of 255 bytes: 61 in INODE_REF, 1 in INODE_EXTREF (nodesize 4096: 15 names, 14 + 1).
+- Build BTRFS-VAL-LINK-006: then `unlink` the 61 (14) INODE_REF names; the INODE_REF item is deleted, the extref name remains, nlink 1.
+- Build BTRFS-VAL-LINK-005, two records in one extref item: after the INODE_REF item is full, link both names of a colliding pair of equal length (extref offset equal). Across parents 257 and 258: first fill the file's INODE_REF item in each parent with other names, then link a cross pair too long for either slack (the 7-byte example above would still fit INODE_REF). At 255 bytes: A = `a` x 255 under 257 and B = `b` + `a` x 254 under 258 (le32(257 XOR 258) = 03 00 00 00, and `a` XOR 03 = `b`).
 
-## directory size (BTRFS-DIR-004, BTRFS-DIR-001, BTRFS-INV-DIR-013)
+## directory size (BTRFS-VAL-DIR-004, BTRFS-VAL-DIR-001, BTRFS-INV-DIR-013)
 
 - `i_size` = sum over entries of 2 * name_len: +2L at `inode.c:6954`, -2L at `inode.c:4523` (subvolume entry removal `inode.c:4694`). Empty directory: 0, no DIR_ITEM/DIR_INDEX.
 - Entries, not inodes, count: two hard links in one directory add both names.
 - A directory's nlink stays 1: `btrfs_add_link` does not touch the parent's link count (`inode.c:6914-6968`).
 
-## name length limits and what refuses (BTRFS-DIR-008, BTRFS-DIR-009, BTRFS-DIR-010)
+## name length limits and what refuses (BTRFS-VAL-DIR-008, BTRFS-VAL-DIR-009, BTRFS-VAL-DIR-010)
 
 - Names up to 255 bytes (`BTRFS_NAME_LEN`, `btrfs_tree.h:22`; statfs `f_namelen`, `linux:fs/btrfs/super.c:1815`). Lookup of a longer name → -ENAMETOOLONG (`inode.c:6094`), so create/link/rename never reach the writer with 256.
 - Names are copied as bytes (`write_extent_buffer`) and compared with length + memcmp (`dir-item.c:369`): no case folding, normalisation or encoding check. The ban on "/", NUL, "." and ".." comes from the VFS (unobserved in these sources).

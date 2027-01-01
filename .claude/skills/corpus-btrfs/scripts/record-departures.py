@@ -49,7 +49,7 @@ def equal(edit, value):
 
 def main():
     want, bad, n = sys.argv[1:], 0, 0
-    recs = {r["id"]: r for f in ("cases.jsonl", "invariants.jsonl") for r in map(json.loads, (CATALOG / f).read_text(encoding="utf-8").splitlines())}
+    recs = {r["id"]: r for r in map(json.loads, (CATALOG / "cases.jsonl").read_text(encoding="utf-8").splitlines())}
     p = CATALOG / "departures.tsv"
     settled = {(r["record"], r["image"]): r["why"] for r in csv.DictReader(p.open(encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE)} if p.is_file() else {}
     for m in sorted((REPO / "images" / "btrfs").glob("*.manifest.json")):
@@ -61,10 +61,7 @@ def main():
         words = " ".join([*cfg["format"], "-o", ",".join(cfg["mount"]), *[" ".join(s["argv"]) for s in design["steps"] if s.get("argv", [""])[0] == "mount"]])
         for c in design["shows"]:
             r = recs[c]
-            routes = r.get("break") or r.get("build") or []
-            routes = [routes] if isinstance(routes, dict) else routes
-            if k := re.search(r"-b(\d+)$", slug):
-                routes = [routes[int(k[1])]]
+            routes = r.get("build") or []
             said = []
             for x in routes:
                 if x.get("edits"):

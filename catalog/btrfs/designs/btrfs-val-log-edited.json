@@ -1,0 +1,134 @@
+{
+ "slug": "btrfs-val-log-edited",
+ "purpose": "a log of an unlinked inode, which a reader has to pass over",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "01d1bf4a-a83a-4fbb-a532-3b3dec9ceb00",
+   "--device-uuid",
+   "f4c10a06-99b6-4daa-be35-1df2667621a8",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-LOG-008"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-LOG-008/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-LOG-008/f",
+    "--size",
+    "65536"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-008"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "btrfs",
+    "-o",
+    "noatime,nodiscard,commit=300",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-LOG-008/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-LOG-008/f#2",
+    "--ranges",
+    "4096:4096"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-008"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/cases/BTRFS-LOG-008/f"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-008"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "BTRFS-VAL-LOG-008"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "data of (259, 1, 0) of the log of 5",
+    "nlink@40",
+    "u32 0"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-VAL-LOG-008"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-LOG-008": "Applies the items of an inode without links: other bytes behind 4 KiB. Right: `f` as it was committed, 64 KiB."
+ },
+ "content": {
+  "/cases/BTRFS-LOG-008/f": [
+   {
+    "offset": 0,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/cases/BTRFS-LOG-008/f"
+   }
+  ]
+ }
+}

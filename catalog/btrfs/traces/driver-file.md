@@ -39,7 +39,7 @@ Not owned: readers (`reader-kernel-file.md`), names (`driver-dir.md`), mkfs `--r
 - Regular: ram_bytes = num_bytes = input rounded to a sector, <= 131072 (tail past i_size zero); disk_num_bytes = compressed length rounded up to a sector, pad zero (`inode.c:865`, `inode.c:1029`), at most 124 KiB at 4 KiB sectors (follows from the one-sector saving). offset 0.
 - zlib: zlib stream with header (`zlib.c:163 zlib_deflateInit`). zstd: frame with windowLog <= 17 (`zstd.c:26-40`).
 - LZO (`lzo.c:260 lzo_compress_bio`): LE32 total (counts itself), then per input sector LE32 length + one LZO1X stream; data may cross a sector boundary; if fewer than 4 bytes remain in the sector after a segment they are zeros and the next header starts at the next sector (`lzo.c:216-256`).
-- Inline compressed: the compressor is given one whole sector (`len = blocksize`, `inode.c:2307`), but ram_bytes = i_size. So the stream or LZO segment decompresses to 4096 bytes, MORE than ram_bytes when i_size < 4096: normal driver output, not a damaged case (bears on BTRFS-COMP-008, BTRFS-COMP-008, BTRFS-COMP-008). LZO inline = total, one segment length, one segment.
+- Inline compressed: the compressor is given one whole sector (`len = blocksize`, `inode.c:2307`), but ram_bytes = i_size. So the stream or LZO segment decompresses to 4096 bytes, MORE than ram_bytes when i_size < 4096: normal driver output, not a damaged case (bears on BTRFS-VAL-COMPRESS-008, BTRFS-VAL-COMPRESS-008, BTRFS-VAL-COMPRESS-008). LZO inline = total, one segment length, one segment.
 
 ## operation: extent size limits and splitting [BTRFS-FILE]
 
@@ -80,4 +80,4 @@ Not owned: readers (`reader-kernel-file.md`), names (`driver-dir.md`), mkfs `--r
 ## operation: verity enable [BTRFS-VERITY]
 
 - Begin (`verity.c:583 btrfs_begin_enable_verity`): leftover verity items dropped, orphan item added (`verity.c:613`). Merkle tree written as VERITY_MERKLE items keyed by tree byte position, descriptor as VERITY_DESC offset 0 (descriptor item with size) and offset 1 onward; each item <= 2048 bytes (`verity.c:256`).
-- Finish (`verity.c:528`): inode ro_flags RO_VERITY, orphan removed, compat_ro VERITY set, one transaction. A crash before it leaves items plus orphan item (BTRFS-VERITY-002). File extents are unchanged.
+- Finish (`verity.c:528`): inode ro_flags RO_VERITY, orphan removed, compat_ro VERITY set, one transaction. A crash before it leaves items plus orphan item (BTRFS-VAL-VERITY-002). File extents are unchanged.

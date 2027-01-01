@@ -1,8 +1,8 @@
 """Btrfs's part of the image tally (tally.py): a volume's structures from the bytes of its disks, as facts.
 
 It reads the raw disks with the catalog's own parser (.claude/skills/corpus-btrfs/scripts/btrfsread.py, btrfscheck.py, btrfslog.py), with nothing from the build log, a Btrfs
-tool or a mount. The same parser holds every rule of the catalog as a check; the broken ones are the fact btrfs:check.broken, so the case rule of an invariant is
-`btrfs:check.broken~<rule>`. The other disks of a volume are given with it (SIBLING_FACTS).
+tool or a mount. The same parser holds every rule of the catalog as a check; the broken ones are the fact btrfs:check.broken, so the case rule of a broken rule is
+`btrfs:check.broken~<case>`. The other disks of a volume are given with it (SIBLING_FACTS).
 
 Facts are a volume dict and one dict per path of the tree that a mount with subvolid=5 shows, after the replay of a log. VOCABULARY lists every name; catalog/btrfs/facts.md is
 generated from it. Python 3.10+. Not run by itself."""
@@ -85,7 +85,7 @@ VOCABULARY = [("btrfs:" + n, scope, src, meaning) for scope, names in (
         ("uuid.items", "computed", "subvolume UUID items"), ("uuid.received", "computed", "received UUID items"), ("uuid.many", "computed", "items with more than one id"), ("uuid.stale", "computed", "ids of no such subvolume"),
         ("vol.orphans", "computed", "orphan items in the file trees"), ("vol.orphan_inodes", "computed", "of these, with an inode of link count 0"), ("vol.free_ino", "computed", "inode items of the old inode number cache"),
         ("vol.objects", "computed", "paths"), ("vol.refused", "computed", "why our reader stops before the trees"), ("vol.not_shown", "computed", "paths left out of the facts"),
-        ("check.broken", "computed", "the catalog's rules that the volume breaks, without BTRFS-INV-"), ("check.where", "computed", "where, a line each"),
+        ("check.broken", "computed", "the cases whose rule the volume breaks, by name; a broken rule that is no case stands in plain words"), ("check.where", "computed", "where, a line each"),
     ]),
     ("object", [
         ("inode.type", "read", "file, dir, symlink, char, block, fifo, socket"), ("inode.tree", "computed", "the tree it lies in"), ("inode.id", "read", "its number"),
@@ -94,7 +94,7 @@ VOCABULARY = [("btrfs:" + n, scope, src, meaning) for scope, names in (
         ("inode.top", "computed", "a subvolume's top folder"),
         ("time.", "read", "atime, mtime, ctime, otime: seconds, signed"), ("time.differ", "computed", "all four differ"), ("time.before_1970", "computed", "of these, below 0"),
         ("time.after_2038", "computed", "of these, from 2^31 on"), ("time.after_2106", "computed", "from 2^32 on"), ("time.wrapped", "computed", "far beyond any date: an unsigned wrap"), ("time.nsec_over", "computed", "nanoseconds of 10^9 or more"),
-        ("name.bytes", "computed", "length of its name"), ("name.non_utf8", "computed", "not UTF-8"), ("name.control", "computed", "a control byte"), ("name.special", "computed", "a backslash, a colon or a dot at the end"),
+        ("name.bytes", "computed", "length of its name"), ("name.non_utf8", "computed", "not UTF-8"), ("name.control", "computed", "a control byte"), ("name.special", "computed", "a backslash, a colon or a dot at the end"), ("name.dots", "computed", "the name is . or .., which the driver treats as no name"),
         ("name.case_twin", "computed", "another name in the folder differs only in case"), ("name.norm_twin", "computed", "only in normalisation"), ("name.shared_item", "computed", "records in its DIR_ITEM, when more than one"),
         ("name.encrypted", "read", "the type byte has bit 80h"), ("name.index", "read", "its DIR_INDEX offset"),
         ("link.per_item", "computed", "the most names in one INODE_REF item"), ("link.parents", "computed", "INODE_REF items"), ("link.ext", "computed", "names in INODE_EXTREF items"),
@@ -123,7 +123,7 @@ VOCABULARY = [("btrfs:" + n, scope, src, meaning) for scope, names in (
         ("xattr.count", "computed", "attributes"), ("xattr.leaves", "computed", "leaves of its attributes"), ("xattr.shared", "computed", "the most in one item"), ("xattr.empty", "computed", "of an empty value"), ("xattr.nul", "computed", "with a NUL in the value"),
         ("xattr.longest", "computed", "the longest value"), ("xattr.full_item", "computed", "name and value fill a leaf's one item"), ("xattr.name_bytes", "computed", "the longest name"), ("xattr.non_utf8", "computed", "a name that is not UTF-8"),
         ("xattr.multibyte", "computed", "a name with bytes above 7Fh"), ("xattr.names", "computed", "their names, at most 20"), ("xattr.acl", "computed", "an access ACL"), ("xattr.default_acl", "computed", "a default ACL"),
-        ("xattr.acl_named", "computed", "the ACL has a named user or group and a mask"), ("xattr.empty_acl", "computed", "an ACL of an empty value"),
+        ("xattr.acl_named", "computed", "the ACL has a named user or group and a mask"), ("xattr.acl_unknown_tag", "computed", "entries of a version 2 ACL whose tag is none of 1, 2, 4, 8, 16, 32"), ("xattr.empty_acl", "computed", "an ACL of an empty value"),
         ("verity.items", "computed", "verity items"), ("verity.flag", "computed", "the inode has the verity flag"), ("verity.orphan", "computed", "it has an orphan item"),
         ("sub.id", "read", "at a subvolume's top folder: its id"), ("sub.parent", "computed", "the tree that names it"), ("sub.depth", "computed", "subvolumes above it"), ("sub.in_folder", "computed", "it lies in a folder that is no top folder"),
         ("sub.readonly", "read", "flags bit 0"), ("sub.dead_flag", "read", "flags bit 48 with refs above 0"), ("sub.snapshot", "computed", "it has a parent UUID"), ("sub.source_gone", "computed", "of no subvolume"),
@@ -140,6 +140,15 @@ VOCABULARY = [("btrfs:" + n, scope, src, meaning) for scope, names in (
         ("log.outside", "computed", "committed names outside the ranges that the log lacks"), ("log.size_ignored", "computed", "a folder's size is not the logged one"), ("log.parent_gen0", "computed", "its folder is new and logged with generation 0 only"),
     ])) for n, src, meaning in names]
 
+
+
+ACL_TAGS = {1, 2, 4, 8, 16, 32}   # ACL_USER_OBJ, ACL_USER, ACL_GROUP_OBJ, ACL_GROUP, ACL_MASK, ACL_OTHER (linux:include/uapi/linux/posix_acl.h)
+
+
+def acl_unknown_tags(values):
+    """The number of entries, in the POSIX ACL values of version 2 with whole 8-byte entries, whose tag is not one of ACL_TAGS; 0 for none."""
+    return sum(int.from_bytes(b[i:i + 2], "little") not in ACL_TAGS for b in values
+               if len(b) >= 4 and int.from_bytes(b[:4], "little") == 2 and (len(b) - 4) % 8 == 0 for i in range(4, len(b), 8))
 
 def once(xs):
     return sorted(set(xs))
@@ -587,7 +596,7 @@ class Walk:
             norm = collections.Counter(unicodedata.normalize("NFC", text(a)) for a, *_ in names)
             shown = {a: n for n, (a, *_) in reversed(list(enumerate(names)))}   # a name that comes twice opens the first
             for n_, (a, loc, kind, x) in reversed(list(enumerate(names))):
-                if shown[a] != n_ or a in (b".", b".."):
+                if shown[a] != n_:
                     continue
                 p = path.rstrip(b"/") + b"/" + a
                 e = (t, ino, a, kind, x, low[text(a).casefold()] > 1, norm[unicodedata.normalize("NFC", text(a))] > 1)
@@ -611,7 +620,7 @@ class Walk:
         k = len(dir_records(s.data)[0]) if s else 0
         self.put(o, "name.bytes", len(a))
         self.put(o, "name.index", x)
-        self.some(o, "name.", {"non_utf8": not utf8(a), "control": any(c < 32 or c == 127 for c in a), "special": b"\\" in a or b":" in a or a.endswith(b"."), "case_twin": case, "norm_twin": norm,
+        self.some(o, "name.", {"non_utf8": not utf8(a), "control": any(c < 32 or c == 127 for c in a), "special": b"\\" in a or b":" in a or a.endswith(b"."), "dots": a in (b".", b".."), "case_twin": case, "norm_twin": norm,
                                "shared_item": k if k > 1 else 0, "encrypted": kind >> 7})
 
     def inode(self, o, t, ino, k):
@@ -669,7 +678,7 @@ class Walk:
             most = max(len(dir_records(it.data)[0]) for it in its)
             self.some(o, "xattr.", {"leaves": len({it.leaf.lg for it in its if it.leaf}), "shared": most if most > 1 else 0, "empty": sum(not b for _, b in rs), "nul": sum(b"\0" in b for _, b in rs),
                                     "full_item": max(len(it.data) for it in its) >= v.ns - 101 - 25, "non_utf8": sum(not utf8(a) for a, _ in rs), "multibyte": sum(any(c > 127 for c in a) for a, _ in rs),
-                                    "acl": b"system.posix_acl_access" in acl, "default_acl": b"system.posix_acl_default" in acl, "acl_named": bool(tags & {2, 8}) and 16 in tags, "empty_acl": sum(not b for b in acl.values())})
+                                    "acl": b"system.posix_acl_access" in acl, "default_acl": b"system.posix_acl_default" in acl, "acl_named": bool(tags & {2, 8}) and 16 in tags, "acl_unknown_tag": acl_unknown_tags(acl.values()), "empty_acl": sum(not b for b in acl.values())})
         ver = sum(it.key[1] in (br.VDESC, br.VMERKLE) for it in t.obj.get(ino, ()))
         self.some(o, "verity.", {"items": ver, "flag": k.flags >> 32 & 1, "orphan": ver and (br.ORPHANS, br.ORPHAN, ino) in t.at})
 
@@ -983,7 +992,7 @@ def facts_md():
     """catalog/btrfs/facts.md, generated from VOCABULARY (tally.py facts-md)."""
     rows = ["# Btrfs facts", "",
             "Generated by `tools/corpus/common/tally.py facts-md --fs btrfs` from `VOCABULARY` in `tools/corpus/common/tally_btrfs.py`; do not edit by hand.", "",
-            "Every fact of a Btrfs tally (fixture.md section 8) is `btrfs:<structure>.<field>`. The case rules (`case-rules.tsv`) are expressions over these facts. A name ending in `.` is a "
+            "Every fact of a Btrfs tally (fixture.md section 8) is `btrfs:<structure>.<field>`. The case rules (`tally-rules.tsv`) are expressions over these facts. A name ending in `.` is a "
             "family: any name with that prefix. Scope `volume`: a fact of the volume; `object`: a fact of one path of the tree that a mount with subvolid=5 shows, after the replay of a log. "
             "Source `read`: a field of the disk; `computed`: the tally derives it from fields. A fact that does not hold is left out.", "",
             "| Fact | Scope | Source | Meaning |", "|---|---|---|---|"]

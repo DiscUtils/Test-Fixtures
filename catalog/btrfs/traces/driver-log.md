@@ -74,57 +74,57 @@ Recipe (all stubs): mkfs; mount `-o commit=300`; setup; `sync` (and `umount`, mo
 - Also possible: btrfs `BTRFS_IOC_SHUTDOWN` with flag NOLOGFLUSH (2); LOGFLUSH and DEFAULT freeze first, which commits and drops the log (`ioctl.c:5163`). The pinned VM kernel config has DM_FLAKEY and DM_LOG_WRITES (`setup-vm-kernel.sh:75`); `dmsetup` in the VM unobserved. Copying the image while the VM runs is not needed.
 - Keep data small so no chunk is allocated (else full commit). After the run check `dump-super` `log_root != 0`; 0 means a fallback or a commit happened.
 
-## case: log forms, command sequences (BTRFS-LOG-001..BTRFS-LOG-007) [BTRFS-LOG]
+## case: log forms, command sequences (BTRFS-VAL-LOG-001..BTRFS-VAL-LOG-007) [BTRFS-LOG]
 
 `m`=mount point. "After" = content seen once mounted (replayed).
 
 | Stub | Sequence after baseline | After replay |
 |---|---|---|
-| BTRFS-LOG-001, BTRFS-LOG-001 | `sync`; write 64 KiB to new `m/new`; FSYNC it; crash | `new` with its data; log blocks generation = super + 1 |
-| BTRFS-LOG-001 | same as BTRFS-LOG-001, image >= 64 MiB | mirror at 64 MiB has `log_root` 0, same generation |
-| BTRFS-LOG-002 (log root level 1) | mkfs `-n 4096`; 12 subvolumes, `sync`; in each write a small file and FSYNC it; crash (log ROOT_ITEM ~464 bytes, 8 per 4 KiB leaf; 16 KiB nodes need > 35) | all 12 files |
-| BTRFS-LOG-002 (subvolume log level >= 1) | mkfs `-n 4096`; `sync`; create and FSYNC 100 files of 8 KiB; crash | 100 files |
-| BTRFS-LOG-003 | subvolumes `a`, `b`, `sync`; create first file in each (both inode 257), different data, FSYNC both; crash | each subvolume has its own file |
-| BTRFS-LOG-004 | not producible: a log's subvolume leaves the committed root tree only at a commit, which also drops the log. Field edit on BTRFS-LOG-001 or BTRFS-LOG-003: change the log ROOT_ITEM key offset to an unused subvolume id | log skipped (reader trace) |
-| BTRFS-LOG-001 | `mkdir m/d`; `sync`; write `m/d/new`; FSYNC `new` only; crash. Log: inode item, INODE_REF, extents; `d` not logged | `d/new` |
-| BTRFS-LOG-005 | `mkdir m/d`; `sync`; write `m/d/f1`, `mkdir m/d/s`; FSYNC `m/d`; crash. Log: DIR_INDEX only | `f1` present but empty (size 0, exists-only log), directory `s` |
-| BTRFS-LOG-006 | the driver writes no DIR_INDEX whose inode is in neither tree (it logs the inodes of new entries, and unlink removes the entry from the log). Field edit on BTRFS-LOG-005: change the child objectid of the DIR_INDEX | name not added |
-| BTRFS-LOG-007 | write 8 KiB `m/f`, `mkdir m/d`, `sync`; `chmod 600 m/f`; `ln m/f m/d/g`; FSYNC `m/d`; crash. Log: inode of `f` with generation 0, size 8192 | `d/g` and `f` with the committed mode and data, 2 links |
+| BTRFS-VAL-LOG-001, BTRFS-VAL-LOG-001 | `sync`; write 64 KiB to new `m/new`; FSYNC it; crash | `new` with its data; log blocks generation = super + 1 |
+| BTRFS-VAL-LOG-001 | same as BTRFS-VAL-LOG-001, image >= 64 MiB | mirror at 64 MiB has `log_root` 0, same generation |
+| BTRFS-VAL-LOG-002 (log root level 1) | mkfs `-n 4096`; 12 subvolumes, `sync`; in each write a small file and FSYNC it; crash (log ROOT_ITEM ~464 bytes, 8 per 4 KiB leaf; 16 KiB nodes need > 35) | all 12 files |
+| BTRFS-VAL-LOG-002 (subvolume log level >= 1) | mkfs `-n 4096`; `sync`; create and FSYNC 100 files of 8 KiB; crash | 100 files |
+| BTRFS-VAL-LOG-003 | subvolumes `a`, `b`, `sync`; create first file in each (both inode 257), different data, FSYNC both; crash | each subvolume has its own file |
+| BTRFS-VAL-LOG-004 | not producible: a log's subvolume leaves the committed root tree only at a commit, which also drops the log. Field edit on BTRFS-VAL-LOG-001 or BTRFS-VAL-LOG-003: change the log ROOT_ITEM key offset to an unused subvolume id | log skipped (reader trace) |
+| BTRFS-VAL-LOG-001 | `mkdir m/d`; `sync`; write `m/d/new`; FSYNC `new` only; crash. Log: inode item, INODE_REF, extents; `d` not logged | `d/new` |
+| BTRFS-VAL-LOG-005 | `mkdir m/d`; `sync`; write `m/d/f1`, `mkdir m/d/s`; FSYNC `m/d`; crash. Log: DIR_INDEX only | `f1` present but empty (size 0, exists-only log), directory `s` |
+| BTRFS-VAL-LOG-006 | the driver writes no DIR_INDEX whose inode is in neither tree (it logs the inodes of new entries, and unlink removes the entry from the log). Field edit on BTRFS-VAL-LOG-005: change the child objectid of the DIR_INDEX | name not added |
+| BTRFS-VAL-LOG-007 | write 8 KiB `m/f`, `mkdir m/d`, `sync`; `chmod 600 m/f`; `ln m/f m/d/g`; FSYNC `m/d`; crash. Log: inode of `f` with generation 0, size 8192 | `d/g` and `f` with the committed mode and data, 2 links |
 
-## case: inode and data forms (BTRFS-LOG-008..BTRFS-LOG-014) [BTRFS-LOG BTRFS-INODE BTRFS-FILE BTRFS-XATTR]
+## case: inode and data forms (BTRFS-VAL-LOG-008..BTRFS-VAL-LOG-014) [BTRFS-LOG BTRFS-INODE BTRFS-FILE BTRFS-XATTR]
 
 "old" = 64 KiB file written, `sync`, REMOUNT.
 
 | Stub | Sequence | After replay |
 |---|---|---|
-| BTRFS-LOG-008 | O_TMPFILE in `m`, write, fsync the descriptor; or open old file, `unlink`, write, fsync the descriptor; crash. Log inode item nlink 0 (`7120` commits the delayed inode first) | tmpfile form: nothing appears. Old-file form: the committed parent is logged and the name is gone |
-| BTRFS-LOG-009, BTRFS-LOG-009 | old `f`; `dd bs=4096 seek=1 count=1 conv=notrunc` new bytes; FSYNC `f`; crash. Log: one EXTENT_DATA at 4096 and its EXTENT_CSUM (BTRFS-LOG-009 and BTRFS-LOG-009 are one image) | middle 4 KiB new, rest old; committed extent split |
-| BTRFS-LOG-010 | old `f`; `truncate -s 10000`; FSYNC `f`; crash (full path: smaller size) | size 10000; old bytes of the last sector stay on disk past it |
-| BTRFS-LOG-011 (punch) | old `f`; `fallocate -p -o 4096 -l 8192`; FSYNC `f`; crash. Log: item with `disk_bytenr` 0 | zeros at 4096..12288 |
-| BTRFS-LOG-011 (truncate and extend) | old `f`; `truncate -s 4096`; `truncate -s 65536`; FSYNC `f`; crash | first 4 KiB old, rest zero |
-| BTRFS-LOG-010 | the image of BTRFS-LOG-009 or BTRFS-LOG-010 | `stat` blocks = committed value adjusted by the replayed extents |
-| BTRFS-LOG-012 | old `f`; `chmod 600`, `chown 1000:1000`, `touch -d` a fixed time; FSYNC `f`; crash (generation not 0) | new mode, owner, times; data unchanged |
-| BTRFS-LOG-013 | `f` with `user.a=1`, `sync`, REMOUNT; `setfattr -n user.a -v 2`, add `user.b`; FSYNC `f`; crash. Names sharing one hash item: use the colliding names of `driver-dir.md` "name hash" (collision for attribute names unobserved) | `user.a`=2, `user.b` present |
-| BTRFS-LOG-014 | `f` with `user.a`, `user.b`, `sync`, REMOUNT; `setfattr -x user.a`; FSYNC `f`; crash. Variant: remove the only attribute (log has no XATTR_ITEM) | removed attribute absent |
+| BTRFS-VAL-LOG-008 | O_TMPFILE in `m`, write, fsync the descriptor; or open old file, `unlink`, write, fsync the descriptor; crash. Log inode item nlink 0 (`7120` commits the delayed inode first) | tmpfile form: nothing appears. Old-file form: the committed parent is logged and the name is gone |
+| BTRFS-VAL-LOG-009, BTRFS-VAL-LOG-009 | old `f`; `dd bs=4096 seek=1 count=1 conv=notrunc` new bytes; FSYNC `f`; crash. Log: one EXTENT_DATA at 4096 and its EXTENT_CSUM (BTRFS-VAL-LOG-009 and BTRFS-VAL-LOG-009 are one image) | middle 4 KiB new, rest old; committed extent split |
+| BTRFS-VAL-LOG-010 | old `f`; `truncate -s 10000`; FSYNC `f`; crash (full path: smaller size) | size 10000; old bytes of the last sector stay on disk past it |
+| BTRFS-VAL-LOG-011 (punch) | old `f`; `fallocate -p -o 4096 -l 8192`; FSYNC `f`; crash. Log: item with `disk_bytenr` 0 | zeros at 4096..12288 |
+| BTRFS-VAL-LOG-011 (truncate and extend) | old `f`; `truncate -s 4096`; `truncate -s 65536`; FSYNC `f`; crash | first 4 KiB old, rest zero |
+| BTRFS-VAL-LOG-010 | the image of BTRFS-VAL-LOG-009 or BTRFS-VAL-LOG-010 | `stat` blocks = committed value adjusted by the replayed extents |
+| BTRFS-VAL-LOG-012 | old `f`; `chmod 600`, `chown 1000:1000`, `touch -d` a fixed time; FSYNC `f`; crash (generation not 0) | new mode, owner, times; data unchanged |
+| BTRFS-VAL-LOG-013 | `f` with `user.a=1`, `sync`, REMOUNT; `setfattr -n user.a -v 2`, add `user.b`; FSYNC `f`; crash. Names sharing one hash item: use the colliding names of `driver-dir.md` "name hash" (collision for attribute names unobserved) | `user.a`=2, `user.b` present |
+| BTRFS-VAL-LOG-014 | `f` with `user.a`, `user.b`, `sync`, REMOUNT; `setfattr -x user.a`; FSYNC `f`; crash. Variant: remove the only attribute (log has no XATTR_ITEM) | removed attribute absent |
 
-## case: names, directories and links (BTRFS-LOG-015..BTRFS-LOG-019) [BTRFS-LOG BTRFS-DIR BTRFS-LINK]
+## case: names, directories and links (BTRFS-VAL-LOG-015..BTRFS-VAL-LOG-019) [BTRFS-LOG BTRFS-DIR BTRFS-LINK]
 
 | Stub | Sequence | After replay |
 |---|---|---|
-| BTRFS-LOG-015 same directory | `d/a` old, `sync`; `mv d/a d/b`; FSYNC `d/b`; crash. Log: ref `b`, parent `d` logged with range over `a` | only `d/b` |
-| BTRFS-LOG-015 other directory | `d/a`, `e/`, `sync`; `chmod 600 d/a`; FSYNC `d/a`; `mv d/a e/b`; FSYNC `e/b`; crash | only `e/b`. Without the first fsync: full commit, no log. FSYNC of only the new directory `e`: effect unobserved |
-| BTRFS-LOG-016 rename over | `x`, `y` with different data, `sync`; write new `z`; `mv z x` (replace); FSYNC `x`; crash | `x` is the new inode; old `x` gone |
-| BTRFS-LOG-016 delete and create | `sync` with `x`; `rm x`; write new `x`; FSYNC; crash | new `x` |
-| BTRFS-LOG-017 | `d` with `a b c`, `sync`; `rm d/b`; FSYNC `d`; crash. Log: DIR_LOG_INDEX over `b`'s index | `b` gone, `a c` stay |
-| BTRFS-LOG-017 | `d` with `f01..f09`, `sync`; `rm d/f03 d/f07`; create `d/g`; FSYNC `d`; crash. Several ranges; `f01 f02 f04..` lie outside them | the two gone, others kept though not logged, `g` present |
-| BTRFS-LOG-017 | `d/s/{x,y}`, `sync`; `rm -r d/s`; FSYNC `d`; crash. The log covers `s`'s name in `d` | `d/s` and its files gone |
-| BTRFS-LOG-018 | the image of BTRFS-LOG-017 and BTRFS-LOG-017 with a new name of another length | size of `d` = 2 x sum of name lengths |
-| BTRFS-LOG-019 add | old `f`, `e/`, `sync`; `ln f e/g`; FSYNC `f`; crash (second form `ln f g` in the same directory) | both names, 2 links (counted) |
-| BTRFS-LOG-019 remove | `f`, `g` linked, `sync`; `rm g`; FSYNC `f`; crash | `f`, 1 link |
-| BTRFS-LOG-019 last name | `sync` with `d/f`; `rm d/f`; FSYNC `d`; crash | inode gone |
-| BTRFS-LOG-019 INODE_EXTREF | many long-named links until extrefs exist (`driver-dir.md` "INODE_REF to INODE_EXTREF"), `sync`, REMOUNT; `setfattr` on the file; FSYNC it; crash (no ancestors needed, so no -EMLINK; that the extref leaf is copied is a hypothesis). A new link/rename on such a file gives a full commit | names and link count unchanged |
+| BTRFS-VAL-LOG-015 same directory | `d/a` old, `sync`; `mv d/a d/b`; FSYNC `d/b`; crash. Log: ref `b`, parent `d` logged with range over `a` | only `d/b` |
+| BTRFS-VAL-LOG-015 other directory | `d/a`, `e/`, `sync`; `chmod 600 d/a`; FSYNC `d/a`; `mv d/a e/b`; FSYNC `e/b`; crash | only `e/b`. Without the first fsync: full commit, no log. FSYNC of only the new directory `e`: effect unobserved |
+| BTRFS-VAL-LOG-016 rename over | `x`, `y` with different data, `sync`; write new `z`; `mv z x` (replace); FSYNC `x`; crash | `x` is the new inode; old `x` gone |
+| BTRFS-VAL-LOG-016 delete and create | `sync` with `x`; `rm x`; write new `x`; FSYNC; crash | new `x` |
+| BTRFS-VAL-LOG-017 | `d` with `a b c`, `sync`; `rm d/b`; FSYNC `d`; crash. Log: DIR_LOG_INDEX over `b`'s index | `b` gone, `a c` stay |
+| BTRFS-VAL-LOG-017 | `d` with `f01..f09`, `sync`; `rm d/f03 d/f07`; create `d/g`; FSYNC `d`; crash. Several ranges; `f01 f02 f04..` lie outside them | the two gone, others kept though not logged, `g` present |
+| BTRFS-VAL-LOG-017 | `d/s/{x,y}`, `sync`; `rm -r d/s`; FSYNC `d`; crash. The log covers `s`'s name in `d` | `d/s` and its files gone |
+| BTRFS-VAL-LOG-018 | the image of BTRFS-VAL-LOG-017 and BTRFS-VAL-LOG-017 with a new name of another length | size of `d` = 2 x sum of name lengths |
+| BTRFS-VAL-LOG-019 add | old `f`, `e/`, `sync`; `ln f e/g`; FSYNC `f`; crash (second form `ln f g` in the same directory) | both names, 2 links (counted) |
+| BTRFS-VAL-LOG-019 remove | `f`, `g` linked, `sync`; `rm g`; FSYNC `f`; crash | `f`, 1 link |
+| BTRFS-VAL-LOG-019 last name | `sync` with `d/f`; `rm d/f`; FSYNC `d`; crash | inode gone |
+| BTRFS-VAL-LOG-019 INODE_EXTREF | many long-named links until extrefs exist (`driver-dir.md` "INODE_REF to INODE_EXTREF"), `sync`, REMOUNT; `setfattr` on the file; FSYNC it; crash (no ancestors needed, so no -EMLINK; that the extref leaf is copied is a hypothesis). A new link/rename on such a file gives a full commit | names and link count unchanged |
 
-## check: forms this driver does not write (BTRFS-LOG-020, BTRFS-INV-LOG) [BTRFS-LOG BTRFS-INV-LOG]
+## check: forms this driver does not write (BTRFS-VAL-LOG-020, BTRFS-INV-LOG) [BTRFS-LOG BTRFS-INV-LOG]
 
-- BTRFS-LOG-020 (DIR_ITEM copies, DIR_LOG_ITEM type 60): v7.3 logs neither. Which released kernel last wrote them: unobserved. Without that era, build by field edit (insert items into a log leaf) on BTRFS-LOG-017.
-- an unknown invariant, an unknown invariant: super edits on the BTRFS-LOG-001 image. BTRFS-INV-LOG-001: corrupt the log root block of BTRFS-LOG-001. an unknown invariant: edit the extent type of an EXTENT_DATA in the log tree of BTRFS-LOG-009. BTRFS-INV-LOG-002: edit `end` of the DIR_LOG_INDEX of BTRFS-LOG-017 below its key offset. All need the image frozen with a log; `btrfs check` handling in the reader trace and `preflight/facts/answers.md`.
+- BTRFS-VAL-LOG-020 (DIR_ITEM copies, DIR_LOG_ITEM type 60): v7.3 logs neither. Which released kernel last wrote them: unobserved. Without that era, build by field edit (insert items into a log leaf) on BTRFS-VAL-LOG-017.
+- an unknown invariant, an unknown invariant: super edits on the BTRFS-VAL-LOG-001 image. BTRFS-INV-LOG-001: corrupt the log root block of BTRFS-VAL-LOG-001. an unknown invariant: edit the extent type of an EXTENT_DATA in the log tree of BTRFS-VAL-LOG-009. BTRFS-GRD-LOG-024: edit `end` of the DIR_LOG_INDEX of BTRFS-VAL-LOG-017 below its key offset. All need the image frozen with a log; `btrfs check` handling in the reader trace and `preflight/facts/answers.md`.

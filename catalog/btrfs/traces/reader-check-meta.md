@@ -20,7 +20,7 @@ Phase order (main.c:11044-11360): open, early critical roots, log prompt (repair
 - Unknown compat_ro bit: read-only open goes on (run 1 clean); a writable open refuses `couldn't open RDWR because of unsupported option features` (disk-io.c:953-964), so `--repair` aborts. compat bits: not looked at.
 - Missing MIXED_BACKREF is set in memory (disk-io.c:944-948).
 - Flags: only `CHANGING_FSID` refuses (`Filesystem UUID change in progress`, disk-io.c:1632). `CHANGING_BG_TREE` additionally loads the block group tree (disk-io.c:1278). No test of `CHANGING_DATA_CSUM`/`CHANGING_META_CSUM`, `ERROR`, `SEEDING` in check or the open: check proceeds **(inf; a half-converted csum volume then fails on whichever blocks have the other type)**. `METADUMP` skips data verification.
-- Geometry: `total_bytes` is compared with the sum of the **dev items'** total_bytes, not the image size: smaller prints `super total bytes .. smaller than real device(s) size`, exit 1; other difference is a warning only (main.c:8784-8830 is_super_size_valid). So BTRFS-SB-004 (image larger than the filesystem) is clean.
+- Geometry: `total_bytes` is compared with the sum of the **dev items'** total_bytes, not the image size: smaller prints `super total bytes .. smaller than real device(s) size`, exit 1; other difference is a warning only (main.c:8784-8830 is_super_size_valid). So BTRFS-VAL-SUPER-004 (image larger than the filesystem) is clean.
 - Backup roots are not read unless `-b` is given (disk-io.c:1198-1225). Stale or odd values in them: clean.
 
 ## check: root pointers and opening the trees [BTRFS-SB BTRFS-TREE]
@@ -38,10 +38,10 @@ Phase order (main.c:11044-11360): open, early critical roots, log prompt (repair
 - Child checks in `[5/8]`: `Wrong key of child node/leaf`, `Wrong block of child node/leaf`, `Wrong generation of child node/leaf` (P:check/mode-common.c:554 check_child_node): exit 1.
 - Leaf rules in all walks (P:kernel-shared/tree-checker.c:1898-2062 __btrfs_check_leaf): level 0, strictly ascending keys (`bad key order`), item ends contiguous (`unexpected item end`), inside the leaf, no overlap with headers. Node: level, nritems, blockptr, key order (tree-checker.c:2076-2126). `[3/8]` prints `bad block N` (main.c:4784 check_block): exit 1.
 - `--repair` fixes only bad key order and bad item offsets (main.c:4709 try_to_fix_bad_block, fix_key_order 4579, fix_item_offset 4641), then rescans; any other status stays. Run 3 clean expected for one swapped key pair **(inf)**.
-- Empty leaf: check opens with SKIP_LEAF_ITEM_CHECKS, so `nritems 0` returns clean before the "must never be empty" rule (tree-checker.c:1920-1924). An emptied root or subvolume tree (BTRFS-INV-TREE-010) is found only through other checks (extent refs, missing root dir `root R root dir 256 not found`, main.c:3309) **(inf)**. An empty csum tree root is valid (BTRFS-TREE-002).
-- Header owner: no direct comparison for non-empty blocks. A wrong owner surfaces in `[3/8]` as `owner ref check failed` / `backpointer mismatch` / `ref mismatch` (main.c:4413 check_owner_ref, 8385-8465) **(inf)**. Blocks shared with a snapshot (BTRFS-SUBVOL-007) and RELOC/WRITTEN flag bits (BTRFS-TREE-008) are valid.
-- Unused bytes (BTRFS-TREE-003), zero-size items, blocks of different generations: not checked, clean. A block generation above super generation + 1 gives `invalid generation for extent`, exit 1, repaired by `--repair` (main.c:8395-8415).
-- Unknown key type (BTRFS-TREE-009) in a **subvolume** leaf: `unknown key (o t f) found in leaf B`, `errors found in fs roots`, exit 1; `--repair` leaves it, problem left (main.c:1914-1920, 4101). In root, csum, extent or device tree leaves it is ignored: clean. Key types of a known kind in the wrong tree: `Invalid key type(..) found in root(..)` in `[3/8]` (main.c check_type_with_root, ~6405-6450).
+- Empty leaf: check opens with SKIP_LEAF_ITEM_CHECKS, so `nritems 0` returns clean before the "must never be empty" rule (tree-checker.c:1920-1924). An emptied root or subvolume tree (BTRFS-INV-TREE-010) is found only through other checks (extent refs, missing root dir `root R root dir 256 not found`, main.c:3309) **(inf)**. An empty csum tree root is valid (BTRFS-VAL-TREE-002).
+- Header owner: no direct comparison for non-empty blocks. A wrong owner surfaces in `[3/8]` as `owner ref check failed` / `backpointer mismatch` / `ref mismatch` (main.c:4413 check_owner_ref, 8385-8465) **(inf)**. Blocks shared with a snapshot (BTRFS-VAL-SUBVOL-007) and RELOC/WRITTEN flag bits (BTRFS-VAL-TREE-008) are valid.
+- Unused bytes (BTRFS-VAL-TREE-003), zero-size items, blocks of different generations: not checked, clean. A block generation above super generation + 1 gives `invalid generation for extent`, exit 1, repaired by `--repair` (main.c:8395-8415).
+- Unknown key type (BTRFS-VAL-TREE-009) in a **subvolume** leaf: `unknown key (o t f) found in leaf B`, `errors found in fs roots`, exit 1; `--repair` leaves it, problem left (main.c:1914-1920, 4101). In root, csum, extent or device tree leaves it is ignored: clean. Key types of a known kind in the wrong tree: `Invalid key type(..) found in root(..)` in `[3/8]` (main.c check_type_with_root, ~6405-6450).
 
 ## check: root items and root refs [BTRFS-TREE BTRFS-SUBVOL]
 
@@ -58,7 +58,7 @@ Phase order (main.c:11044-11360): open, early critical roots, log prompt (repair
   - item with more entries than a leaf allows: `csum too large`;
   - sums for a range with no extent: `csum exists for A-B but there is no extent record` (the last run of the tree is not tested by this loop, main.c:6255-6275);
   - each gives `errors found in csum tree`, exit 1. No repair: problem left.
-  - Item size not a multiple of the width (BTRFS-INV-CSUM-005): entries are `size / width`, remainder ignored; unaligned key offset (BTRFS-INV-CSUM-006): no direct test. Leaf item checks are off. Outcome only through the two messages above or `some csum missing` **(inf: may be clean)**.
+  - Item size not a multiple of the width (BTRFS-GRD-CSUM-013): entries are `size / width`, remainder ignored; unaligned key offset (BTRFS-INV-CSUM-006): no direct test. Leaf item checks are off. Outcome only through the two messages above or `some csum missing` **(inf: may be clean)**.
 - Data mismatch, mirrors, RAID5/6 behaviour: chunk trace "data checksums over copies". NODATASUM data is not verified.
 - Item starting before the extent, split across leaves, partial extent references, one item per run: all valid.
 - Unreadable csum tree root: see root pointers (`No valid csum tree found` when reached, main.c:6180).
@@ -68,7 +68,7 @@ Phase order (main.c:11044-11360): open, early critical roots, log prompt (repair
 - `[3/8]` rebuilds references from all trees and compares (main.c:8306 check_extent_refs): `ref mismatch on [s l] extent item X, found Y`, `backpointer mismatch`, `owner ref check failed`, `metadata level mismatch`, `bad full backref`, `bad extent [..), type mismatch with chunk`, `bad metadata [..) crossing stripe boundary`, `unaligned extent rec`, `extent item B has multiple extent items`. Then `errors found in extent allocation tree or chunk allocation`, exit 1.
 - `--repair`: rebuilds refs, flags and accounting (fixed expected); crossing-stripe and type-mismatch have no repair; a failed repair calls exit(1) (`failed to repair damaged filesystem, aborting`: aborted).
 - Block group items against chunks and against `used`, super `bytes_used`: chunk trace.
-- A healthy extent tree with inline, keyed, shared and skinny refs: clean (BTRFS-SPACE-001). `[3/8]` also reads every tree block, so a corrupt block in any tree with a root item shows here.
+- A healthy extent tree with inline, keyed, shared and skinny refs: clean (BTRFS-VAL-SPACE-001). `[3/8]` also reads every tree block, so a corrupt block in any tree with a root item shows here.
 
 ## check: free space tree [BTRFS-SPACE]
 
@@ -97,9 +97,9 @@ Phase order (main.c:11044-11360): open, early critical roots, log prompt (repair
 
 - Log root read at open with `log_root`, `log_root_level`, generation = super generation + 1 (disk-io.c:558-585 find_and_setup_log_root). Unreadable (bad address, level, csum): `Couldn't setup log root tree`, run 1 aborted. Under `--repair` (partial) the open goes on and the log is then zeroed. A wrong block generation only: accepted and queued for recow → `transid errors in file system`, exit 1 (BTRFS-INV-LOG-001) **(inf)**.
 - `[1/8] checking log` (main.c:10254 check_log): for each log root ROOT_ITEM of a subvolume, load it (load failure → error) and check **only data checksums**: for every REG, non-hole extent of an inode item in that log without NODATASUM, sums must be in the log tree or the csum tree, else `csum missing in log (root R inode I offset O address A length L)`, then `errors found in log`, exit 1 (main.c:10117-10208 check_log_root).
-- Nothing else in the log is checked: not names, DIR_LOG_INDEX ranges, extent types ((a dropped record), BTRFS-INV-LOG-002), link counts, deleted subvolume, generation-0 or nlink-0 inodes, DIR_ITEM copies. Log blocks have no extent records. So BTRFS-LOG-001..BTRFS-LOG-020 are clean in run 1 (a fsynced extent with no sum at all excepted), with no replay.
+- Nothing else in the log is checked: not names, DIR_LOG_INDEX ranges, extent types ((a dropped record), BTRFS-GRD-LOG-024), link counts, deleted subvolume, generation-0 or nlink-0 inodes, DIR_ITEM copies. Log blocks have no extent records. So BTRFS-VAL-LOG-001..BTRFS-VAL-LOG-020 are clean in run 1 (a fsynced extent with no sum at all excepted), with no replay.
 - (a dropped record) (level >= 8), (a dropped record) (unaligned to 4096): super refusal, aborted.
-- Only the primary super is read, so mirrors without `log_root` (BTRFS-LOG-001) do not matter.
+- Only the primary super is read, so mirrors without `log_root` (BTRFS-VAL-LOG-001) do not matter.
 - `--repair` with `log_root != 0`: before any check asks `repair mode will force to clear out log tree, are you sure?`; `y` → `Clearing tree-log`, log_root zeroed, fsynced data discarded; anything else → exit 1, nothing done (main.c:11040-11060, 10034 zero_log_tree). So a "fixed" verdict on a log volume means the log was thrown away. This happens only when run 1 failed for some reason.
 
 ## check: repair run behaviour [BTRFS-SB]
@@ -116,6 +116,6 @@ Phase order (main.c:11044-11360): open, early critical roots, log prompt (repair
 
 ## Corrections for the stubs
 
-- BTRFS-INV-SB-001: refusal holds for a wiped (zero) magic or a stale csum; see super block validation for a recomputed non-zero magic.
-- BTRFS-INV-TREE-010, BTRFS-INV-CSUM-005/BTRFS-INV-CSUM-006: the checker may not report these although the kernel refuses; build and observe.
+- BTRFS-CHK-SUPER-012: refusal holds for a wiped (zero) magic or a stale csum; see super block validation for a recomputed non-zero magic.
+- BTRFS-INV-TREE-010, BTRFS-GRD-CSUM-013/BTRFS-INV-CSUM-006: the checker may not report these although the kernel refuses; build and observe.
 - BTRFS-INV-SPACE-005 reports through the verify pass; a v1 cache that only has too little free space is clean.

@@ -1,0 +1,117 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-dmg-tree-012",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-dmg-tree-012-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "681310a7186e9035d3e99f284618f217b870b6156bdd38704a9eca67ead0b62c",
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-tree-012-img0.vhdx.zst",
+        "bytes": 11736,
+        "sha256": "7720689c8c9123f7ab8fa0b4dc7ea8124f2919fe5e3aa63133dcec5ab0b96adf"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-dmg-tree-012.view.jsonl",
+      "bytes": 116060,
+      "sha256": "1321f41c7399b3889683e6dc6e78d26ec13a5d502a5907c5ef6a2a350006cf98",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-tree-012.view.jsonl.zst",
+        "bytes": 4005,
+        "sha256": "d1a172d762b80124e01acef7d7ac811c8fb250d2439bcf831d6b3520964dd82c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-dmg-tree-012.dump.txt",
+      "bytes": 127974,
+      "sha256": "7844549b3c558c2bcc5850d10f43add74de44778d52f6aa171e73f5c89d58997",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-tree-012.dump.txt.zst",
+        "bytes": 7117,
+        "sha256": "58477be04a8fa4f8390364ed9e3f082f566ccdbbd72e9a0f7df29a19f33c4f34"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-dmg-tree-012.tally.json",
+      "bytes": 101537,
+      "sha256": "4b92cae01dce3ba4b72ca8d12b7ea41d75ed4fc704346c5eab74731f24128e69",
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-tree-012.tally.json.zst",
+        "bytes": 2342,
+        "sha256": "eabbbae457051a54f7beff540a68854b0ddf05f498fccdf66c28cd9a954ce943"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-DMG-TREE-012",
+        "class": "DMG",
+        "paths": [
+          "/a"
+        ],
+        "edit": "block 2 of level 0 of tree 256 items and header@56 from block 2 of level 0 of tree 257 @56:16328",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the 13 files a/f09 to a/f21 that lie in the stale leaf (EIO at lstat, read and listxattr)",
+        "still_reads": "the other files of a (a/f00 to a/f08, a/f22 to a/f39) and every file of b and old",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "silently returns content from a stale block: a/f20 has its bytes from before the change.",
+        "proven": true
+      }
+    ]
+  }
+}

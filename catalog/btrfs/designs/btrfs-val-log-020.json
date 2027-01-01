@@ -1,0 +1,112 @@
+{
+ "slug": "btrfs-val-log-020",
+ "purpose": "a log that names the entries of a folder by their hash too, as kernels before 5.15 wrote it",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "54f595d4-0b38-4c09-9aab-d8e4c326f212",
+   "--device-uuid",
+   "d90d6e4d-e3c7-416d-b400-b1bc2459c782",
+   "-O",
+   "^block-group-tree",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-LOG-020"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-020"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-LOG-020/d"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-020"
+   ],
+   "kernel": "5.10-btrfs"
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/BTRFS-LOG-020/d/a",
+    "$MOUNT/cases/BTRFS-LOG-020/d/b",
+    "$MOUNT/cases/BTRFS-LOG-020/d/c"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-020"
+   ],
+   "kernel": "5.10-btrfs"
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-020"
+   ],
+   "kernel": "5.10-btrfs"
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/cases/BTRFS-LOG-020/d/b"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-020"
+   ],
+   "kernel": "5.10-btrfs"
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/BTRFS-LOG-020/d/e"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-020"
+   ],
+   "kernel": "5.10-btrfs"
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/cases/BTRFS-LOG-020/d"
+   ],
+   "case": [
+    "BTRFS-VAL-LOG-020"
+   ],
+   "kernel": "5.10-btrfs"
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "BTRFS-VAL-LOG-020"
+   ],
+   "kernel": "5.10-btrfs"
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-LOG-020": "Knows the entries by index only, and passes over the hashed ones or stops at them: `b` is still there, `e` is not. Right: `a`, `c` and `e`."
+ }
+}

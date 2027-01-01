@@ -2,136 +2,89 @@
 
 ## Format
 
-Btrfs, Linux's copy-on-write filesystem with its own volume management: trees of items, subvolumes and snapshots, checksums, compression, and data
-spread or copied over several devices. The authority is the Linux driver (`sources.json`); there is no published specification, so the driver and its
-checker decide what is valid. The cases are the forms a reader must handle; the rules are what every valid volume obeys, each with the edit that breaks it.
+Btrfs, Linux's copy-on-write filesystem with its own volume management: trees of items, subvolumes and snapshots, checksums, compression, and data spread or copied over several devices. The authority is the Linux driver (`sources.json`); there is no published specification, so the driver and its checker decide what is valid. Each case in `cases.jsonl` is one on-disk form that a reader meets.
 
 ## Current as of
 
-linux v7.3 and btrfs-progs v7.3, 2026-12-28, accepted at the wave limit; past forms back to linux v2.6.31 and btrfs-progs v0.19.
+linux v7.3 and btrfs-progs v7.3, as `sources.json` pins them; past forms back to linux v2.6.31 and btrfs-progs v0.19. IDs are permanent.
 
 ## State
 
-### Fixtures
+Every case has one class, which its ID names (`<SET>-<CLASS>-<AREA>-<NNN>`):
 
-- **Images:** 210 fixtures (80 valid, 130 broken), 376 disks, all built clean, 76 MB as stored in `images/btrfs` of the image store. `fixture-plan.md` lists them.
-- **Held:** all 209 cases and all 121 rules (`checklist.tsv`, `coverage.md`).
-- **Expected answers:** each manifest has its `expect` block, one answer for each case. Where Linux itself goes wrong, `linux-differs.tsv` says so and `expect.tsv` has the right answer; `not-covered.md` lists the places.
-- **Right reader:** `btrfsread.py` agrees with Linux on every image but for the rows of `linux-differs.tsv`.
-- **Wrong readers:** `mistakes.py` and `mistakes_valid.py`; of 341 pairs of image and case, 141 show other data and 108 catch a needless refusal. The rest is in `proof-kinds.tsv` and `not-covered.md`.
-- **Checks that need words:** `written.py` has one `differs`: BTRFS-DEV-006 writes the file `second` to the other of two cloned volumes, and the view is that of the first.
+- **VAL**, valid: a form the format allows, made by a writer or given its meaning by the defining source. A reader must return the data.
+- **DMG**, damage: a form the format forbids that a named cause leaves (an interrupted write, a lost sector, a cut-off image, an older second copy, a named program). The answer names the smallest part that fails and what still reads.
+- **GRD**, guard: a value a reader must not trust (a loop, a pointer outside, an impossible size, a length past its container) that makes a careless reader hang, crash, read outside or allocate without limit.
+- **CHK**, check: a wrong magic, an unknown version or required feature, or a wrong checksum over sound content, one per kind; with a strict and a lenient answer.
 
-### Records
+The expected answer of each image is the `expect` block of its manifest in `images/btrfs/`. It is decided by the first of these that says it: what the build wrote; what the Linux driver, the reference implementation, does; what several unrelated programs agree on. The reference reader is the Linux driver, the reference checker `btrfs check`; `btrfs restore` reads the stored bytes. Where it answers otherwise than the expected answer, the disk, the answer or the reader was checked, and the record says which. `expect.tsv` holds every answer that differs from what the reference reader shows, with its reason; `linux-differs.tsv` lists where Linux shows otherwise. What the outside readers and checkers did with each image is in `readers.tsv`; `proven` in a manifest says whether a reader with the case's mistake is caught by the image.
 
-- `rules.md` version 2 (2026-12-28): version 1 and the user's two answers before the audit.
-- 209 live cases and 121 live rules, all complete. Four rules are retired since their images were built, more records were left out before (`pruned.tsv`). The IDs are fixed.
-
-| Area | Cases | Rules |
-|---|---|---|
-| volume | 11 | 11 |
-| tree | 10 | 12 |
-| chunk | 55 | 23 |
-| dir | 18 | 24 |
-| inode | 30 | 9 |
-| file | 28 | 19 |
-| subvol | 19 | 9 |
-| csum | 9 | 9 |
-| log | 23 | 2 |
-| space | 6 | 3 |
-
-- Confidence of the cases: 206 `sourced`, 3 `hypothesis`.
-- Rules by what the reference reader does: it refuses in most, gives an error when the object is read in about a quarter, and notices nothing in 22 (in three more the result depends on the path).
-- `variation.tsv`: 16 objects, every class with a case or a rule. `map.tsv`: 708 anchor keys, 89 of them `not-relevant` with a reason.
-- `ledger.jsonl`: 23 changes over time; 12 past forms can be made with today's programs, 11 need an older writer.
-- The build lines of the cases were run on v7.3, and most volumes were mounted and read back: `traces/pilot-runs.md`, `traces/stage2-runs.md`. The breaks of all
-  rules were applied and read (`traces/break-runs.md`); the builds ran the repairs too.
-- Source coverage: every file is read or in `sources-skipped.tsv`; the last readings gave no new form.
-
-### Audit, 2026-12-28
-
-- Excess first: 48 cases retired before the first wave, since a kept case catches their mistake (each names it in `moved_to`). A second judge kept 3 of 51 candidates.
-- Waves over the whole catalog, each with a fix round and a targeted wave on what it changed:
-
-| Wave | Auditors | Confirmed, major | Confirmed, minor | Targeted wave after it: auditors, major |
-|---|---|---|---|---|
-| 1 | 14 | 4 | 2 | 4, 2 |
-| 2 | 16 | 7 | 3 | 2, 1 |
-| 3 | 14 | 3 | 2 | 2, 1 |
-
-- Twins of wave 1: one confirmed finding in their slices, by one twin only, too few for an estimate. The auditors named no further case as excess.
-- They read 74 of 354 slices of the sources (70,000 of 348,000 lines), and nearly every record once. The rest was read in Phase 1 only.
-- Sampled audit of the reduction and the fix rounds of the waves, 91 of 263 changes: 7.5% wrong (95% interval 1.5 to 13.4), 2.1% seriously (0 to 5.8). Rows of `variation.tsv` were the worst (3 of 15), so all 83 changed
-  rows were read again and 13 corrected.
-- Blind gap review, one round: 26 workers, 23 of them over 47,000 lines, 1,635 needs, 285 not plainly held, 188 groups; 27 confirmed (17 major, 10 minor): 26 made an existing record wider, one is a new case
-  (BTRFS-SB-011). 24 of the 27 were named by one or two workers only, so more of this kind is likely left. The new forms were made and read in the VM, except the one of mkfs.btrfs v4.14.
-- A last short review by another model, of the whole result: 11 findings, 9 of them led to corrections in 14 records and two traces.
-- A fault that came back three times, a break that names a file its base does not make, was searched for by script; the 17 rules found were checked and corrected where wrong.
+`coverage.md`, written by `checklist.py`, gives the counts: cases by class and area, images, and what each image proves. `gaps.tsv` has no open row. Forms that are not cases stay in `candidates.tsv`.
 
 ## Known gaps
 
-- `not-covered.md`: second values without an image, places where Linux goes wrong, and cases that no wrong reader proves.
+- `not-covered.md`: second values without an image, places where Linux goes wrong, and what the readers contradict.
 - Out by decision: zoned volumes, features that need an experimental kernel, volumes before linux v2.6.31, send streams, codec internals.
-- The volume with 64 KiB sectors (BTRFS-SB-003) is refused by the build host's kernel. An arm64 kernel read it by hand, so the build has no view of it.
-- That v7.3 mounts a volume written by v2.6.31 was not tried; no such image is at hand.
-- Volumes made by btrfs-convert: one form of today's tool (BTRFS-FILE-013) and one of an old release (BTRFS-TREE-010); no further reader mistake could be named.
-- Forms that need an old kernel or tool were read in the history, not run.
-- Structures that only a writer needs have at most one case and one rule each. The old inode cache of a real old kernel is refused by v7.3 (by its sources, not run); BTRFS-INODE-015 holds the part Linux reads. Device statistics and the old inode cache have a case and no rule: no break of theirs
-  can be named that a reader meets. Device extents have neither: every volume holds them, and no reader needs them.
-- The forms that only WinBtrfs or ntfs2btrfs write are cases where Linux and its checker accept them, else rules. Neither program was run.
+- The volume with 64 KiB sectors (BTRFS-VAL-SUPER-003) is refused by the build host's kernel; an arm64 kernel reads it.
+- Forms that need an old kernel or tool were read in the history, not run. The forms that only WinBtrfs or ntfs2btrfs write were not run either.
 
 ## For the next phase
 
-- Published as the releases `btrfs-1` and `btrfs-2` (`docs/using-the-sets.md` says how to fetch them).
-- Rebuild one image: `make-designs.py try SLUG`, then `tools/corpus/phase2/build-design.sh SLUG` (many: through `batch.py`); afterwards `make-designs.py readmes`, `against-linux.py`, `record-departures.py`, `wrongreaders.py` and `expect.py images/btrfs`.
-- A line of `accept.tsv` reaches a build only through the design, so `try` comes first.
-- BTRFS-INV-TREE-008, BTRFS-INV-TREE-012 and BTRFS-INV-LOG-002 take ten minutes and more: a repair or a mount in them never ends.
-- BTRFS-SB-003 is read with `corpus-host-setup/scripts/arm64-read.sh`; the older writers are the rows of `/opt/corpus/env-btrfs.tsv`, their designs are in `cases_old.py`.
-- A replace that is caught half way must not be followed by a sync: it would be finished by then.
-- The log root is lost when the driver commits in between. Such an image needs few steps and `commit=300`.
+- Build an image through its design: `tools/corpus/phase2/build-design.sh SLUG`.
+- BTRFS-VAL-TREE-008, BTRFS-VAL-TREE-012 and BTRFS-GRD-LOG-024 take ten minutes and more: a repair or a mount in them never ends.
+- BTRFS-VAL-SUPER-003 is read with `corpus-host-setup/scripts/arm64-read.sh`.
+- A replace caught half way must not be followed by a sync. The log root is lost when the driver commits in between: such an image needs few steps and `commit=300`.
 
 ## Features
 
-Case features (owning area from `rules.md` section 0):
-
-- `BTRFS-SB` (volume): super block, its copies, sizes, feature bits, flags, label, backup roots.
-- `BTRFS-TREE` (tree): tree blocks, levels, item order, the root tree, items to step over.
-- `BTRFS-CHUNK` (chunk): system chunk array, chunk items, address translation, block group types.
-- `BTRFS-RAID` (chunk): each profile's stripes, copies and parity, damaged and missing copies.
-- `BTRFS-DEV` (chunk): device items and the set of devices.
-- `BTRFS-DIR` (dir): directory entries by name and by index, names, types.
-- `BTRFS-LINK` (dir): inode references, extended references, hard links, parents.
-- `BTRFS-INODE` (inode): inode items, special files, times, flags, orphans.
-- `BTRFS-SYMLINK` (inode): targets.
-- `BTRFS-XATTR` (inode): attributes, ACLs, properties.
-- `BTRFS-FILE` (file): inline, regular and preallocated extents, holes, shared and partly used extents, converted volumes.
-- `BTRFS-COMP` (file): compressed extents per method and their framing.
-- `BTRFS-VERITY` (file): files with verity.
-- `BTRFS-SUBVOL` (subvol): root items, references, snapshots, default and deleted subvolumes.
-- `BTRFS-CSUM` (csum): checksum types, checksum items, data without checksums.
-- `BTRFS-LOG` (log): log trees and the content after their replay.
-- `BTRFS-SPACE` (space): accounting structures a reader steps over.
-
-Invariant areas:
-
-- `BTRFS-INV-SB` (volume): magic, sizes, levels, feature bits, flags, label, position of the super block.
-- `BTRFS-INV-TREE` (tree): header, item bounds, key order, levels, parent and child.
-- `BTRFS-INV-CHUNK` (chunk): chunk items and the system chunk array.
-- `BTRFS-INV-RAID` (chunk): stripe counts of a profile.
-- `BTRFS-INV-DEV` (chunk): device items and device membership.
-- `BTRFS-INV-DIR` (dir): directory entry items.
-- `BTRFS-INV-LINK` (dir): inode references and link counts.
-- `BTRFS-INV-INODE` (inode): mode, flags and size of the inode item.
-- `BTRFS-INV-SYMLINK` (inode): the target's extent and size.
-- `BTRFS-INV-XATTR` (inode): attribute items.
-- `BTRFS-INV-FILE` (file): extent items, their order and bounds.
-- `BTRFS-INV-COMP` (file): compressed lengths and streams.
-- `BTRFS-INV-VERITY` (file): descriptor and hash tree.
-- `BTRFS-INV-SUBVOL` (subvol): root items and root references.
-- `BTRFS-INV-CSUM` (csum): checksums of blocks and data.
-- `BTRFS-INV-LOG` (log): the log root.
-- `BTRFS-INV-SPACE` (space): one rule per accounting structure.
+- `LOG` (23 cases): log tree and its replay.
+- `SUBVOL` (16 cases): subvolumes, snapshots and their root items.
+- `RAID` (22 cases): stripe profiles, copies and rebuilding from parity.
+- `DEVICE` (22 cases): device items, several devices, seed and replace.
+- `EXTENT` (16 cases): file extent items: inline, regular, preallocated, holes.
+- `DIR` (17 cases): directory items and indexes.
+- `INODE` (18 cases): inode item: mode, owner, times, flags, device number.
+- `SUPER` (15 cases): superblock and its copies.
+- `CHUNK` (12 cases): chunk tree and system chunk array: logical to physical.
+- `COMPRESS` (13 cases): compressed extents: zlib, LZO, zstd.
+- `CSUM` (14 cases): checksums of tree blocks and data.
+- `TREE` (13 cases): tree blocks: nodes, leaves, keys, generations.
+- `XATTR` (12 cases): extended attribute items, also ACLs.
+- `LINK` (6 cases): inode references and hard links.
+- `SYMLINK` (7 cases): symlink targets.
+- `SPACE` (4 cases): block groups, extent tree, free space, quota and relocation trees.
+- `VERITY` (2 cases): fs-verity items.
 
 ## See also
 
-- [rules.md](rules.md)
-- [record format](../../.claude/skills/_shared/record-format.md), [glossary](../../.claude/skills/_shared/glossary.md), [conventions](../../.claude/skills/_shared/conventions.md)
+- [`rules.md`](rules.md): the scope and the rulings of this set.
+- [Case rules](../../.claude/skills/_shared/case-rules.md), [record format](../../.claude/skills/_shared/record-format.md), [glossary](../../.claude/skills/_shared/glossary.md) and [conventions](../../.claude/skills/_shared/conventions.md).
+- [Using the sets](../../docs/using-the-sets.md): how to fetch and read the images.
+
+Files in this folder:
+
+- `cases.jsonl`: the cases, one record per line.
+- `rules.md`: the scope and the rulings of this set.
+- `sources.json`: the pinned sources, the authority and the writers.
+- `areas.tsv`: the areas: the structure each case is about.
+- `causes.md`: how each damage case comes about.
+- `candidates.tsv`: forms that are not cases, with their state (`open`, `removed`) and the reason; `not-covered.md` is written from it.
+- `names.tsv`: earlier case and image names and what each is today.
+- `expect.tsv`: answers that differ from what the reference reader shows, with the reason.
+- `readers.tsv`: what each outside reader and checker did with each image (`readers-table.py`, from the observations).
+- `linux-differs.tsv`: where Linux shows other than the expected answer, and why.
+- `not-compared.tsv`: values of the view that are not compared, and why.
+- `proof-kinds.tsv`: per image and case, how a reader with the case's mistake is caught.
+- `checklist.tsv`: per case its home image and marks; `coverage.md` is the report with the counts (`checklist.py`).
+- `fixture-plan.tsv`: which image serves which case; `fixture-plan.md` says the same in prose.
+- `designs/`: the build design of each image.
+- `tally-rules.tsv`: when an image holds a case, over the tally's facts; `facts.md` lists the facts.
+- `keys.tsv`: the option keys of the writers; `locators.tsv`: the structures an edit can reach.
+- `traces/`: what a writer's or reader's code does per option.
+- `variation.tsv`: whether the list is complete: each object and dimension, and the case that holds it.
+- `map.tsv`: each item of the lists taken from the sources, with its case or the reason it has none.
+- `ledger.jsonl`: changes of the format over the releases, and the older writer each needs.
+- `dups-decided.tsv`: decisions a rerun must not ask again; so is `sources-skipped.tsv`, the source files set aside.
+- `rule-ok.tsv`: lint findings accepted, with the reason.
+- `gaps.tsv`: open gaps; only its header when there are none.
+- Work tables of the build and the proof, each with a header that names its columns: `accept.tsv`, `change-keys.json`, `departures.tsv`, `long-term.json`, `not-ids.tsv`.

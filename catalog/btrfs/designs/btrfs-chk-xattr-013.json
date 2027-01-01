@@ -1,0 +1,91 @@
+{
+ "slug": "btrfs-chk-xattr-013",
+ "purpose": "The entries of a version 2 system.posix_acl_access value have tags 1, 2, 4, 8, 16 or 32 (linux:include/uapi/linux/posix_acl.h): the first entry's tag is 64, a type no reader knows",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "42ed9b32-c400-428c-847e-6132f906fbf4",
+   "--device-uuid",
+   "0dac4d5a-de6f-400b-bd0e-28c0cedb779d",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/f"
+   ]
+  },
+  {
+   "argv": [
+    "setfacl",
+    "-m",
+    "u:1001:rw-,g:2002:r--",
+    "$MOUNT/f"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "xattr system.posix_acl_access of path /f",
+    "value@57",
+    "u16 64"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-CHK-XATTR-013"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-CHK-XATTR-013": "Takes the entry of unknown tag 64 for a known type or skips it, and returns an ACL of /f without its owner entry or with an invented one. Right: an error for the list (EINVAL), the file reads."
+ },
+ "kernel_warnings_expected": true
+}

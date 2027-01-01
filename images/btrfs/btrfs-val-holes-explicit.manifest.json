@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-holes-explicit",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-holes-explicit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "b320625c333beb099a6351eeb27fd4f7a59b895924e26073987635e90ef0fe14",
+      "published": {
+        "path": "btrfs-3/btrfs-val-holes-explicit-img0.vhdx.zst",
+        "bytes": 11993,
+        "sha256": "d83181771fc2224bdc5e74473b8b3b8193c6ea6260d0b1729ea71084b8a04107"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-holes-explicit.view.jsonl",
+      "bytes": 8118,
+      "sha256": "b5da97a1909583efd6b9008eedd57132a85192a67c60807f168d2c2f570a338b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-holes-explicit.view.jsonl.zst",
+        "bytes": 1442,
+        "sha256": "87e2eed2d2ba74dd07d03297f0be3d2279b4421272b69c729dec44e47d54fbf9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-holes-explicit.dump.txt",
+      "bytes": 29391,
+      "sha256": "c1889d93da149bcbd32b4670b8e6795df20379cce5a84360b12b5442bb8dd442",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-holes-explicit.dump.txt.zst",
+        "bytes": 4270,
+        "sha256": "8b3d04eb5799122758b6e7c7a6445b6e226cdf4073c7f4128c9bbc88c44a6e23"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-holes-explicit.tally.json",
+      "bytes": 10674,
+      "sha256": "5279665da6e1004171b6687ba210096bd82d4e02be25509dc9cc1576241f59ef",
+      "published": {
+        "path": "btrfs-3/btrfs-val-holes-explicit.tally.json.zst",
+        "bytes": 1570,
+        "sha256": "ed747314346026a1a9f6fe92c35b374c3f01678c28427df77afa97154e6a09d3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-EXTENT-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-FILE-009"
+        ],
+        "holds": "btrfs:ext.holes>=1 & !btrfs:ext.gaps",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Maps address 0 through the chunks: an error, as no chunk holds it. Right: zeros.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-EXTENT-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-FILE-014"
+        ],
+        "holds": "btrfs:ext.hole_offset>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Tests address plus offset for 0, or bounds the offset by the length on the disk, and returns foreign bytes or an error behind 68 KiB. Right: zeros.",
+        "proven": true
+      }
+    ]
+  }
+}

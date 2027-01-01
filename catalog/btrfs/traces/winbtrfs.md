@@ -48,7 +48,7 @@ Linux writes the same:
 
 - Inline extent beside PREALLOC or regular extents, size above the inline length (with NO_HOLES): `fallocate` over a small inline file leaves the
   same (`linux:fs/btrfs/file.c:3150 btrfs_wait_ordered_range` writes the inline extent, then the loop allocates after it). A form for area `file`, not alone WinBtrfs's.
-- sub_stripes 0: older mkfs.btrfs; held by BTRFS-CHUNK-008.
+- sub_stripes 0: older mkfs.btrfs; held by BTRFS-VAL-CHUNK-008.
 - Chunk addresses in gaps, chunks of other sizes: a reader maps through the chunk items either way.
 - Hash collisions, INODE_REF overflow to INODE_EXTREF, `..` with index 0, directory size 2 x name length.
 - Subvolume and snapshot root items, UUID items, received fields.

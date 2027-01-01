@@ -159,6 +159,6 @@ In every failing case `rescue=nologreplay` (ro) mounts the committed state. Ther
 
 ## Stubs
 
-an unknown invariant..(a dropped record): super fields. BTRFS-INV-LOG-001: log root block. (a dropped record): tree-checker, extent table. BTRFS-INV-LOG-002: end below offset. BTRFS-LOG-001..BTRFS-LOG-004: order, blocks, subvolumes. BTRFS-LOG-001..BTRFS-LOG-006: DIR_INDEX and refs. BTRFS-LOG-007, BTRFS-LOG-008, BTRFS-LOG-010, BTRFS-LOG-012: inode item. BTRFS-LOG-009..BTRFS-LOG-011: extents. BTRFS-LOG-013, BTRFS-LOG-014: attributes. BTRFS-LOG-015, BTRFS-LOG-016: refs and names. BTRFS-LOG-017, BTRFS-LOG-017: ranges. BTRFS-LOG-017, BTRFS-LOG-019: fixup. BTRFS-LOG-018: directory size. BTRFS-LOG-020: ignored item types.
+an unknown invariant..(a dropped record): super fields. BTRFS-INV-LOG-001: log root block. (a dropped record): tree-checker, extent table. BTRFS-GRD-LOG-024: end below offset. BTRFS-VAL-LOG-001..BTRFS-VAL-LOG-004: order, blocks, subvolumes. BTRFS-VAL-LOG-001..BTRFS-VAL-LOG-006: DIR_INDEX and refs. BTRFS-VAL-LOG-007, BTRFS-VAL-LOG-008, BTRFS-VAL-LOG-010, BTRFS-VAL-LOG-012: inode item. BTRFS-VAL-LOG-009..BTRFS-VAL-LOG-011: extents. BTRFS-VAL-LOG-013, BTRFS-VAL-LOG-014: attributes. BTRFS-VAL-LOG-015, BTRFS-VAL-LOG-016: refs and names. BTRFS-VAL-LOG-017, BTRFS-VAL-LOG-017: ranges. BTRFS-VAL-LOG-017, BTRFS-VAL-LOG-019: fixup. BTRFS-VAL-LOG-018: directory size. BTRFS-VAL-LOG-020: ignored item types.
 
-For BTRFS-LOG-001: the log tree blocks' generation is what is checked; their header owner is not.
+For BTRFS-VAL-LOG-001: the log tree blocks' generation is what is checked; their header owner is not.

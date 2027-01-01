@@ -1,6 +1,6 @@
 # Rules for `btrfs` records
 
-**Version:** 2, 2026-12-28; version 1 was frozen 2026-12-27 after the pilot (SI-132). **Record format:** version 5. **Changes:** 1: the scope answers, the defaults of section 4 and the rulings of section 7. 2: two answers of the user before the audit (volumes with unlike leaf and node sizes; `btrfs-convert`).
+**Version:** 2, 2026-12-28; version 1 was frozen 2026-12-27 after the pilot (SI-132). **Record format:** version 6. **Changes:** 1: the scope answers, the defaults of section 4 and the rulings of section 7. 2: two answers of the user before the audit (volumes with unlike leaf and node sizes; `btrfs-convert`).
 
 The record, its vocabulary, placement and the general rulings are in `.claude/skills/_shared/record-format.md`, at the version
 above. This file holds only what is specific to `btrfs`. A rule marked (user, date) is a user decision and is not reopened by a
@@ -59,10 +59,10 @@ Settled after the pilot (user, 2026-12-27, SI-132):
   space tree and the old free space cache, quota items, the UUID tree, balance and relocation items, device statistics, the old inode cache. A
   second rule on such a structure, or on an accounting field elsewhere, is dropped.
 - Sector sizes: 4 KiB everywhere, and one volume with 64 KiB sectors, observed on the arm64 kernel with 64 KiB pages.
-- In: verity (2 cases, 1 rule); volumes made by `btrfs-convert` (two cases, BTRFS-FILE-013 and BTRFS-TREE-010, which are enough (user, 2026-12-28): the layout it leaves, nothing on the source filesystem's content); forms that only
+- In: verity (2 cases, 1 rule); volumes made by `btrfs-convert` (two cases, BTRFS-VAL-EXTENT-013 and BTRFS-VAL-TREE-010, which are enough (user, 2026-12-28): the layout it leaves, nothing on the source filesystem's content); forms that only
   WinBtrfs or ntfs2btrfs write, where a reader mistake can be named (section 2).
 - Damage in a RAID layout: one case for each way of recovering (a copy, RAID5 parity, RAID6 parity), the layouts as its variants, each variant with its own disk.
-- The five cases of a set with a device that does not belong (BTRFS-DEV-004, BTRFS-DEV-005, BTRFS-DEV-006, BTRFS-DEV-007, BTRFS-DEV-019) stay; no further ones.
+- The five cases of a set with a device that does not belong (BTRFS-VAL-DEVICE-004, BTRFS-VAL-DEVICE-005, BTRFS-VAL-DEVICE-006, BTRFS-VAL-DEVICE-007, BTRFS-VAL-DEVICE-019) stay; no further ones.
 
 ## 2. Writers
 
@@ -157,8 +157,8 @@ All of 2026-12-27, by the user (SI-132).
 - **Reader test.** A rule stays only when a program that only reads can meet the break: it reads something wrong, reads outside a structure, or must stop at a
   value it does not know. A break that only the driver's own check refuses, or that only a writer meets, is no rule; the one rule for each writers' structure (section 1) is the exception. Of
   two rules that catch the same mistake one stays.
-- **Encryption bit** of the entry type (BTRFS-DIR-007): one case, no more.
-- **A tree block across a stripe boundary**: a rule for striped chunks (BTRFS-INV-RAID-002). `btrfs-convert` before v4.2 made such blocks in single and DUP
+- **Encryption bit** of the entry type (BTRFS-VAL-DIR-007): one case, no more.
+- **A tree block across a stripe boundary**: a rule for striped chunks (BTRFS-VAL-TREE-010). `btrfs-convert` before v4.2 made such blocks in single and DUP
   chunks, where they change nothing.
 - **Unlike leaf and node sizes** (`mkfs.btrfs -l`, about 2009 to 2014): a damage rule (BTRFS-INV-SB-011), though an old Linux wrote such volumes: Linux v7.3
   refuses them, and Linux decides (user, 2026-12-28).

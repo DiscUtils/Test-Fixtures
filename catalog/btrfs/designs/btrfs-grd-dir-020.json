@@ -1,0 +1,135 @@
+{
+ "slug": "btrfs-grd-dir-020",
+ "purpose": "A directory entry is named .. : broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "658bb46e-22a7-4978-98c8-eea5c65b7084",
+   "--device-uuid",
+   "118caf44-312b-4fd4-b593-82c781539227",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/zebra"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/ab"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/mango"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "dir index of path /d/ab",
+    "name@30",
+    "a \"..\""
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-GRD-DIR-020"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "ref of path /d/ab",
+    "name@10",
+    "a \"..\""
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-GRD-DIR-020"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "insert (259, 84, 447303723) of tree 5",
+    "from dir item of path /d/ab @0:30 a \"..\""
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-GRD-DIR-020"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "delete (259, 84, 251612862) of tree 5"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-GRD-DIR-020"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-GRD-DIR-020": "Takes the entry .. of d for the parent folder: a path through it leads up out of d, or the entry is dropped. Right: the volume is read as valid; the file named .. is stored and not reachable by that name."
+ },
+ "kernel_warnings_expected": true,
+ "accepted": [
+  {
+   "text": "/d/..",
+   "reason": "the driver lists no entry . or .. of a folder and a lookup of .. goes to the parent, so the file named .. is not reachable by name; the dump has it"
+  }
+ ],
+ "content": {
+  "/d/ab": null
+ }
+}

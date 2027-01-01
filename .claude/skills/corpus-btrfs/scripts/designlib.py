@@ -1,5 +1,6 @@
 """How the designs of the Btrfs images are written. An Image is one fixture: the options of mkfs.btrfs, its devices and its steps; `with im.case(ID, shows)` names
-the case that the steps after it belong to. In names `@` is the case's folder, /cases/<ID>; with root=True there is none and `@` is the root.
+the case that the steps after it belong to. In names `@` is the case's folder, /cases/<name>, with the name that the disks carry (names.tsv: the case's older name where it had one); with
+root=True there is none and `@` is the root.
 
 Contents are the generator's; the path of a file is its identity, `path#2` that of bytes written later. The volume's and the device's UUID follow from
 the configuration and the steps before the first edit, so volumes that lie beside each other in one VM never share one, and images of one base do. A crash step ends the steps on the
@@ -20,6 +21,7 @@ OK = []                                                        # (check, case, r
 class Case:
     def __init__(self, im, cid, shows, root):
         self.im, self.id, self.shows, self.root, self.forms = im, cid, shows, root, []
+        self.folder = FOLDERS.get(cid, cid)
 
     def __enter__(self):
         self.outer, self.im.now = self.im.now, self
@@ -27,6 +29,16 @@ class Case:
 
     def __exit__(self, *_):
         self.im.now = self.outer
+
+
+def _folders():
+    """{case: the name of its folder under /cases}: a disk keeps the names of the day it was built (catalog/btrfs/names.tsv)."""
+    p = CATALOG / "names.tsv"
+    rows = [x.split("\t") for x in p.read_text(encoding="utf-8").splitlines()[1:]] if p.is_file() else []
+    return {r[2]: r[0] for r in rows if r[0] and r[2] not in ("", "-") and not r[5].startswith(("merged", "back"))}
+
+
+FOLDERS = _folders()
 
 
 def _accept():
@@ -56,17 +68,26 @@ class Image:
         self.steps, self.cases, self.now, self.plain, self.source = [], {}, None, plain, None
         if plain:
             self.vm("rmdir", "$MOUNT/cases")
+        self.gone = {}
         IMAGES[slug] = self
 
     def case(self, cid, shows="", root=False, forms=()):
         """forms: rules that must each hold on an object of the case (make-designs.py try): a record that is about more than one object."""
-        cid = cid if cid.startswith("BTRFS-") else "BTRFS-" + cid
         c = self.cases.get(cid)
         if c is None:
             c = self.cases[cid] = Case(self, cid, shows, root)
             if not root:
-                self._add(["mkdir", f"$MOUNT/cases/{cid}"], [cid])
+                self._add(["mkdir", f"$MOUNT/cases/{c.folder}"], [cid])
         c.forms += [expand(x) for x in forms]
+        return c
+
+    def left(self, folder):
+        """What stays on the disk of a case that left the catalog: its steps under its folder, and no case."""
+        c = self.gone.get(folder)
+        if c is None:
+            c = self.gone[folder] = Case(self, None, "", False)
+            c.folder = folder
+            self._add(["mkdir", f"$MOUNT/cases/{folder}"])
         return c
 
     def tree(self):
@@ -80,7 +101,7 @@ class Image:
         self.steps.append({"argv": [str(a) for a in argv], **({"where": "host"} if host else {}), **({"case": case} if case else {})})
 
     def at(self, text):
-        top = "" if self.now is None or self.now.root else f"/cases/{self.now.id}"
+        top = "" if self.now is None or self.now.root else f"/cases/{self.now.folder}"
         return re.sub(r"^@(?=/|$)", "$MOUNT" + top, str(text))
 
     def vm(self, *argv):
@@ -135,7 +156,7 @@ class Image:
 
     def crash(self, *cases):
         """The power goes, with the volume mounted: what fsync wrote is in the log only."""
-        self.steps.append({"crash": "poweroff", **({"case": [c if c.startswith("BTRFS-") else "BTRFS-" + c for c in cases]} if cases else {})})
+        self.steps.append({"crash": "poweroff", **({"case": list(cases)} if cases else {})})
 
     def ed(self, *argv):
         self._add(["$BTRFSEDIT", "$IMG", "--", *argv], host=True)

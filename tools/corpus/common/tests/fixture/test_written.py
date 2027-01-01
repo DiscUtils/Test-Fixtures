@@ -3,6 +3,7 @@
 Run: python tools/corpus/common/tests/fixture/test_written.py   (exit 1 on a failed expectation; standard library only)"""
 import hashlib
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -11,12 +12,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import written  # noqa: E402
 import content  # noqa: E402
 
-if not (Path(__file__).resolve().parents[5] / ".claude/skills/corpus-ext4/scripts/phase2.py").is_file():
-    sys.exit(print("SKIPPED: its example format is ext4, whose corpus is not checked out here (run it on corpus-ext4)"))
-written.start("ext4")
+PLUGINS = tempfile.TemporaryDirectory()   # a made-up format, all defaults
+(Path(PLUGINS.name) / "corpus-t" / "scripts").mkdir(parents=True)
+(Path(PLUGINS.name) / "corpus-t" / "scripts" / "phase2.py").write_text("import formats\nclass T(formats.Format):\n    KERNEL_PROBLEMS = 'T error'\nFORMAT = T()\n", encoding="utf-8")
+os.environ["CORPUS_PLUGINS"] = PLUGINS.name
+written.start("t")
 checks = failures = 0
 S = "t-1k-a"
-C = "/cases/EXT4-A-001"
+C = "/cases/T-VAL-A-001"
 sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
 
 
@@ -36,7 +39,7 @@ def rows(folder, argvs, lines, entry=None, on="build-vm", edits=()):
     (folder / f"{S}.build.json").write_text(json.dumps({"log": log}), encoding="utf-8")
     (folder / f"{S}.manifest.json").write_text(json.dumps({
         "images": [{"file": f"{S}-img0.vhdx"}], "views": [{"file": f"{S}.view.jsonl", "bytes": len(text.encode()), "sha256": sha(text.encode())}],
-        "expect": {"open": "ok", "cases": [entry or {"id": "EXT4-A-001", "paths": [C], "result": "reads-as-valid"}]}}), encoding="utf-8")
+        "expect": {"open": "ok", "cases": [entry or {"id": "T-VAL-A-001", "paths": [C], "result": "reads-as-valid"}]}}), encoding="utf-8")
     return written.of_fixture(folder / f"{S}.manifest.json", [folder])
 
 
@@ -71,11 +74,11 @@ with tempfile.TemporaryDirectory(prefix="corpus-written-") as tmp:
     check("what an unknown program had is not compared", r[0][2] == "agrees", r)
     r = rows(d, MAKE, GOOD[:3], edits=[["debugfs", "-w", "-R", "rm f", f"$WORK/{S}-img0.dd"]])
     check("a disk that was edited afterwards", {x[2] for x in r} == {"edited"}, r)
-    r = rows(d, MAKE[:2], GOOD[:2], {"id": "EXT4-B-001", "paths": ["/other"], "result": "reads-as-valid"})
+    r = rows(d, MAKE[:2], GOOD[:2], {"id": "T-VAL-B-001", "paths": ["/other"], "result": "reads-as-valid"})
     check("an entry of which nothing was asked", r[0][2] == "unasked", r)
     r = rows(d, MAKE[:2], GOOD[:2])
     check("a folder of which only the name was asked", r[0][2] == "named", r)
-    r = rows(d, MAKE, GOOD, {"id": "EXT4-B-001", "volume": True, "result": "reads-as-valid"})
+    r = rows(d, MAKE, GOOD, {"id": "T-VAL-B-001", "volume": True, "result": "reads-as-valid"})
     check("an entry about the volume is not vouched for by its files", r[0][2] == "unasked" and "agree" in r[0][8], r)
     r = rows(d, [*MAKE, ["python3", "$REPO/x/unknown.py", "$MOUNT"]], GOOD)
     check("an unknown program at the root: nothing is known", r[0][2] == "unfollowed", r)

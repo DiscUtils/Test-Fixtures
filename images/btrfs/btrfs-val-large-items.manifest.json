@@ -1,0 +1,157 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-large-items",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-large-items-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "8434ef8d6339e6519d4739d79259fa38f275d3e5bcfa7e95ddf7289daaa65804",
+      "published": {
+        "path": "btrfs-3/btrfs-val-large-items-img0.vhdx.zst",
+        "bytes": 10169,
+        "sha256": "ca2d056855854e13b7cc1caa1a004c215932d29f3479c3b9602c9703e6842660"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-large-items.view.jsonl",
+      "bytes": 19028,
+      "sha256": "549208f5932af2bec0995d8aa56d662d0e8dd3fb6dc0eb5fa12a30f43e21f5c3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-large-items.view.jsonl.zst",
+        "bytes": 4739,
+        "sha256": "64af1e765f99684075abbb713c3083db162ecd04b9652b45438456541c1652e7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-large-items.dump.txt",
+      "bytes": 59022,
+      "sha256": "6b96cc6013a91b92dd8f76e8aeffb9ca541510cc5b6ba5894f13aa7b63b45463",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-large-items.dump.txt.zst",
+        "bytes": 5507,
+        "sha256": "1f1a56c9796f7f9a2ca9959fbc20eb1c68ae1742959b8205179120baae2a4f98"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-large-items.tally.json",
+      "bytes": 11817,
+      "sha256": "85a5f0de5adcef12f850572881bcbaf878e4aa1d49bac8e8a5a35f9824e91578",
+      "published": {
+        "path": "btrfs-3/btrfs-val-large-items.tally.json.zst",
+        "bytes": 1717,
+        "sha256": "13a1643a7deea15fe577dffe6e7bc6853f91cf73ccc7d860625190efe0303565"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-EXTENT-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-FILE-002"
+        ],
+        "holds": "btrfs:ext.inline_ram=4095 & !btrfs:comp.inline",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes 2048 for the limit of inline data and cuts or refuses the file. Right: 4095 bytes out of the leaf.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SUPER-008",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:super.label_non_utf8",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Decodes the label as UTF-8 and refuses the volume, or changes the byte. Right: the bytes 63 61 66 E9.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SYMLINK-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-SYMLINK-003"
+        ],
+        "holds": "btrfs:sym.bytes=4095",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Keeps a target in a buffer of 255 or 2048 bytes and cuts it. Right: 4095 bytes, of numbered pieces.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-XATTR-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-XATTR-002"
+        ],
+        "holds": "btrfs:xattr.leaves>=2 & btrfs:xattr.count>=50",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Stops at the end of the leaf that holds the inode: a part of the attributes. Right: 60, over several leaves.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-XATTR-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-XATTR-005"
+        ],
+        "holds": "btrfs:xattr.full_item",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Limits a value to a sector and cuts it, or gives an error. Right: 16220 bytes.",
+        "proven": true
+      }
+    ]
+  }
+}
