@@ -1,0 +1,347 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-val-vdo-written-3",
+  "catalog": "lvm",
+  "built_as": "lvm-vdo-written-3",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T14:14:56.364Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "12G",
+        "$WORK/lvm-vdo-written-3-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:14:56.365Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:14:56.483Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T14:14:56.584Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-vdo-written-3-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-vdo-written-3",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:17.877Z",
+      "cases_introduced": [
+        "LVM-VDO-003",
+        "LVM-VDO-291"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:14:59.978Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T14:15:00.304Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:00.429Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:15:01.584Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:01.678Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:15:02.225Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4m",
+        "main",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:02.293Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:15:02.759Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "vdo",
+        "--config",
+        "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"async\"",
+        "-L",
+        "3g",
+        "-V",
+        "1g",
+        "-n",
+        "vdo-012",
+        "main/vdo-012_pool"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:04.258Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:15:04.686Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/vdo-012",
+        "0:262144",
+        "--seed",
+        "lvm-vdo-written-3",
+        "--identity",
+        "/main/vdo-012",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:06.879Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:15:09.526Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "vdo",
+        "--config",
+        "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"async\"",
+        "-L",
+        "3g",
+        "-V",
+        "1g",
+        "-n",
+        "vdo-291",
+        "main/vdo-291_pool"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:10.997Z",
+      "cases_introduced": [
+        "LVM-VDO-291"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:15:11.428Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/vdo-291",
+        "0:262144",
+        "--seed",
+        "lvm-vdo-written-3",
+        "--identity",
+        "/main/vdo-291",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:11.836Z",
+      "cases_introduced": [
+        "LVM-VDO-291"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:15:12.143Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "vdo",
+        "--config",
+        "allocation/vdo_slab_size_mb=128",
+        "-L",
+        "3g",
+        "-V",
+        "1g",
+        "-n",
+        "vdo-014",
+        "main/vdo-014_pool"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:13.813Z",
+      "cases_introduced": [
+        "LVM-VDO-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:15:14.265Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/vdo-014",
+        "0:8388608",
+        "--seed",
+        "lvm-vdo-written-3",
+        "--identity",
+        "/main/vdo-014",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:15.067Z",
+      "cases_introduced": [
+        "LVM-VDO-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:15:15.447Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:16.122Z"
+    },
+    {
+      "timestamp": "2026-12-22T14:15:18.272Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T14:15:23.417Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-vdo-written-3-img0.dd",
+        "--",
+        "text:main/logical_volumes/vdo-291_pool/segment1: write_policy = \"async\" => write_policy = async"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:23.546Z",
+      "cases_introduced": [
+        "LVM-VDO-291"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:15:23.692Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-vdo-written-3-img0.dd",
+        "--",
+        "text:main/logical_volumes/vdo-014_pool/segment1: type = \"vdo-pool\" => type = \"vdo-pool\"\\nwrite_policy = \"auto\"",
+        "text:main/logical_volumes/vdo-014/segment1: vdo_offset = 0 => vdo_offset = 1",
+        "text:main/logical_volumes/vdo-014/segment1: extent_count = 256 => extent_count = 255"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T14:15:23.806Z",
+      "cases_introduced": [
+        "LVM-VDO-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T14:15:23.952Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-vdo-written-3-img0.dd -- text:main/logical_volumes/vdo-291_pool/segment1: write_policy = \"async\" => write_policy = async; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-vdo-written-3-img0.dd -- text:main/logical_volumes/vdo-014_pool/segment1: type = \"vdo-pool\" => type = \"vdo-pool\"\\nwrite_policy = \"auto\" text:main/logical_volumes/vdo-014/segment1: vdo_offset = 0 => vdo_offset = 1 text:main/logical_volumes/vdo-014/segment1: extent_count = 256 => extent_count = 255",
+      "cases_introduced": [
+        "LVM-VDO-003",
+        "LVM-VDO-291"
+      ]
+    }
+  ]
+}

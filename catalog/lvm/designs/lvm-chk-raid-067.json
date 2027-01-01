@@ -1,0 +1,109 @@
+{
+ "slug": "lvm-chk-raid-067",
+ "purpose": "The incompat_features of the dm_raid_superblock of each rmeta of a raid1, raid4, raid5, raid6 or raid10 set is zero",
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--regionsize",
+    "512k",
+    "-L",
+    "8M",
+    "-n",
+    "r",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-RAID-067"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "rsb:vg/r_rmeta_0:+144=le32:0x00000001",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-raid1",
+ "shows": {
+  "LVM-CHK-RAID-067": "Gives zeros for /vg/r without an error, or loses the group, because it does not know the feature flag."
+ },
+ "wrong": {
+  "LVM-CHK-RAID-067": "as-empty"
+ }
+}

@@ -1,0 +1,106 @@
+{
+ "slug": "lvm-val-vdo-069",
+ "purpose": "vdo-pool segment: use_kernel_format written as 2, where lvm2 writes 1; every nonzero number is on",
+ "configuration": {
+  "size": "4G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "-L",
+    "3G",
+    "-V",
+    "64M",
+    "--compression",
+    "n",
+    "--deduplication",
+    "n",
+    "--vdosettings",
+    "vdo_slab_size_mb=128 vdo_index_memory_size_mb=256",
+    "-n",
+    "vdov",
+    "vg/vpool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:262144",
+    "67043328:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/vdov",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/vdov#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-069"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/logical_volumes/vpool/segment1: use_kernel_format = 1 => use_kernel_format = 2"
+   ]
+  }
+ ],
+ "seed": "base-vdo-over",
+ "shows": {
+  "LVM-VAL-VDO-069": "A reader that takes only 0 and 1 for a boolean refuses the segment, or takes the value 2 for off."
+ }
+}

@@ -1,0 +1,148 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-writecache-start",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-writecache-start-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "f5da9f31d20d061c292e9daa641c5f2bf2f4c1c6a744ea364c1a34cccaf13457",
+      "published": {
+        "path": "lvm-6/lvm-val-writecache-start-img0.vhdx.zst",
+        "bytes": 33253,
+        "sha256": "e5389ef0e48c71f6c3f394c5820bbf19d7f12c88ddc1ef2539cc83dbe8d7792c"
+      }
+    },
+    {
+      "file": "lvm-val-writecache-start-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "a208610c144a6fd56fa82709b4cea866e7bb1787daa8e5810cadfbb7160388cf",
+      "published": {
+        "path": "lvm-6/lvm-val-writecache-start-img1.vhdx.zst",
+        "bytes": 12076,
+        "sha256": "9ca966f9203157b9f0c4c0df63e65f8f494c889926ea1ae0d254d6f7d158d7e2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-writecache-start.view.jsonl",
+      "bytes": 45841,
+      "sha256": "d6d9ec8d5da1d3b58f70ac61625786ab7f51493fdcf306ebc724feb6cb42db65",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-writecache-start.view.jsonl.zst",
+        "bytes": 2694,
+        "sha256": "a62fa426932235ee2bd2a39a026621b58c6a60f67019ec8ba51ab9ea2f70f6b3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-writecache-start.dump.txt",
+      "bytes": 10946,
+      "sha256": "d6cc48802ddc6d2335b57f2bdf867727af145e21130c36145e162aed05eea17c",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-writecache-start.dump.txt.zst",
+        "bytes": 2246,
+        "sha256": "ae0f443f689ec6be25da5fb3ae0fd4cbec24c569aa85f1844e4981014560957f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-writecache-start.tally.json",
+      "bytes": 29336,
+      "sha256": "4c9d6279e210577c03d317f4304b0582f6083bd2979e1792d00ff6a623dc8e40",
+      "published": {
+        "path": "lvm-6/lvm-val-writecache-start.tally.json.zst",
+        "bytes": 3630,
+        "sha256": "41218fbbb41d68ea39a04a912e3cd06e1355971f615f181e03345458a154e67c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-WRITECACHE-004",
+        "class": "VAL",
+        "paths": [
+          "/main/wcache-008"
+        ],
+        "holds": "lvm:wc.uncommitted>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that does not test whether an entry's seq_count is below the superblock's serves an uncommitted cache block instead of the origin data.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-WRITECACHE-006",
+        "class": "VAL",
+        "volume": true,
+        "form": "Table option start_sector nonzero: the writecache superblock sits at that sector offset on the cache device instead of at byte 0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks for the superblock at byte 0 finds none and returns the origin's older first block.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-WRITECACHE-011",
+        "class": "VAL",
+        "paths": [
+          "/wcache-064/wcache-064"
+        ],
+        "holds": "lvm:wc.n_blocks=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses a cache of one block; the data is whole.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

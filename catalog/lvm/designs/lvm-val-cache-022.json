@@ -1,0 +1,138 @@
+{
+ "slug": "lvm-val-cache-022",
+ "purpose": "Cache pools without the keys that later releases always write.",
+ "accepted": [
+  {
+   "text": "reader word of LVM-VAL-CACHE-022: warn-continue",
+   "reason": "lvm2 says that the PV header is an old one (lvm2:lib/metadata/metadata.c:80), as every release before the version-2 header wrote it"
+  }
+ ],
+ "writers": {
+  "lvm2": "2.02.111"
+ },
+ "configuration": {
+  "size": "200M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-022"
+   ],
+   "argv": [
+    "lvcreate",
+    "-l",
+    "16",
+    "-n",
+    "cache-171",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-022"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-171",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-171"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-022"
+   ],
+   "argv": [
+    "lvcreate",
+    "--type",
+    "cache-pool",
+    "-l",
+    "8",
+    "-n",
+    "cache-171_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-022"
+   ],
+   "argv": [
+    "lvconvert",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-171_fast",
+    "main/cache-171"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-l",
+    "16",
+    "-n",
+    "cache-187",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-187",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-187"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "--type",
+    "cache-pool",
+    "-l",
+    "8",
+    "-n",
+    "cache-187_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-187_fast",
+    "main/cache-187"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-CACHE-022": "Refuses a pool without the keys, or takes a missing metadata_format for 2: it then looks for a dirty bitset that version 1 has not."
+ }
+}

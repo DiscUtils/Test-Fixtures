@@ -3,7 +3,7 @@
 
     listing.py SLUG[:RULE,...] ... [--check] [--out DIR] [--store DIR ...]
 
-Reads the stored images with lvmcheck.Checked, which refuses what the driver refuses. RULE (`SEG-032` of LVM-INV-SEG-032): a check that this reader lacks, so
+Reads the stored images with lvmcheck.Checked, which refuses what the driver refuses. RULE (lvmcheck.py's number of a check, `SEG-032`): a check that this reader lacks, so
 that it reads on; the checks that find the same fault from another side (wrong.py's SAME) go with it. A line has the fields that follow from the
 bytes alone: names, ids, times, sizes and counts of the text and the headers, and the SHA-256 of each volume that a user sees. A volume that cannot be read
 has `errors` and in `why` the reason. --out writes SLUG.json ({"lines", "why", "refused", "changed": what the listing with every check has otherwise}).

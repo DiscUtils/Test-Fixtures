@@ -1,0 +1,838 @@
+{
+ "slug": "lvm-val-raid-edited-2",
+ "purpose": "RAID superblocks and bitmaps whose legs disagree or name another shape: device counts, positions, events, a resync part way, a new layout or stripe without a reshape, the superblock of an old kernel; count keys of the other family in the text.",
+ "size_note": "raid4 and raid5 need three PVs",
+ "accepted": [
+  {
+   "text": "bitmap file is out of date",
+   "reason": "RAID-075 gives the superblocks more events than the bitmaps have (linux:drivers/md/md-bitmap.c:927)"
+  }
+ ],
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-072",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-072"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-072",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-072"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-123",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-123"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-123",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-123"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid4",
+    "-i",
+    "2",
+    "-n",
+    "raid-129",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-129"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-129",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-129"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-130",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-130"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-130",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-130"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-295",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-295"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-295",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-295"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-301",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-301"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-301",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-301"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-302",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-302"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-302",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-302"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid0",
+    "-i",
+    "2",
+    "-n",
+    "raid-302.raid0",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-302.raid0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-302.raid0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-042"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-124",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-042"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-124"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-042"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-124",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-124"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-036"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-064",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-036"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-064"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-036"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-064",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-064"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-068",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-068"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-068",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-068"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-138",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-138"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-138",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-138"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-035"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-055",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-035"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-055"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-035"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-055",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-055"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-075",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-075"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-075",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-075"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-107",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-107"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-107",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-107"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "bitmap:main/raid-072_rmeta_0:state=le32:8",
+    "bitmap:main/raid-072_rmeta_1:state=le32:8"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-123_rmeta_0:num_devices=le32:3",
+    "rsb:main/raid-123_rmeta_0:delta_disks=le32:1"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-129_rmeta_0:new_layout=le32:5",
+    "rsb:main/raid-129_rmeta_1:new_layout=le32:5",
+    "rsb:main/raid-129_rmeta_2:new_layout=le32:5"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-130_rmeta_0:new_stripe_sectors=le32:256",
+    "rsb:main/raid-130_rmeta_1:new_stripe_sectors=le32:256",
+    "rsb:main/raid-130_rmeta_2:new_stripe_sectors=le32:256"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "bitmap:main/raid-295_rmeta_1:magic=le32:0"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:main/logical_volumes/raid-301/segment1: device_count = 2 => device_count = 2\\ndata_offset = \"abc\""
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:main/logical_volumes/raid-302/segment1: device_count = 2 => stripe_count = 2"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:main/logical_volumes/raid-302.raid0/segment1: stripe_count = 2 => device_count = 2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-042"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-124_rmeta_0:array_position=le32:1",
+    "rsb:main/raid-124_rmeta_1:array_position=le32:0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-036"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-064_rmeta_0:compat_features=le32:0",
+    "rsb:main/raid-064_rmeta_1:compat_features=le32:0",
+    "rsb:main/raid-064_rmeta_2:compat_features=le32:0",
+    "rsb:main/raid-064_rmeta_0:+60=zero:88",
+    "rsb:main/raid-064_rmeta_1:+60=zero:88",
+    "rsb:main/raid-064_rmeta_2:+60=zero:88"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "bitmap:main/raid-068_rmeta_0:version=le32:3",
+    "bitmap:main/raid-068_rmeta_1:version=le32:3"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "bitmap:main/raid-138_rmeta_0:chunksize=le32:512",
+    "bitmap:main/raid-138_rmeta_1:chunksize=le32:512"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-035"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-055_rmeta_0:array_resync_offset=le64:1024",
+    "rsb:main/raid-055_rmeta_1:array_resync_offset=le64:1024",
+    "lv:main/raid-055_rimage_1:+983040=old:65536*$SEED*/old/raid-055"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "rsb:main/raid-075_rmeta_0:events=le64:4096",
+    "rsb:main/raid-075_rmeta_1:events=le64:4096"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:main/logical_volumes/raid-107/segment1: device_count = 2 => device_count = 1",
+    "text:main/logical_volumes/raid-107/segment1: \"raid-107_rmeta_0\", \"raid-107_rimage_0\", => \"raid-107_rmeta_0\", \"raid-107_rimage_0\"",
+    "text:main/logical_volumes/raid-107/segment1: \"raid-107_rmeta_1\", \"raid-107_rimage_1\" =>"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-RAID-035": "Reads any leg although the resync stopped at 512 KiB: the second leg's last 64 KiB hold older data.",
+  "LVM-VAL-RAID-036": "Reads the fields that this kernel did not write (flags, reshape position), or refuses their absence: stripes come from the wrong places, or nothing.",
+  "LVM-VAL-RAID-042": "Orders or counts the legs by the superblock and not by the text, and refuses. The legs of a raid1 are the same, so nothing else can differ."
+ },
+ "wrong": {
+  "LVM-VAL-RAID-035": "last-leg",
+  "LVM-VAL-RAID-073": "new-geometry"
+ }
+}

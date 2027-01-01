@@ -1,0 +1,511 @@
+{
+ "slug": "lvm-val-refused-groups-2",
+ "purpose": "Groups that disagree about their PVs: an old text over PVs that went to other groups, a group split half way, a cloned PV.",
+ "size_note": "each needs a group of its own, and a disk takes 8 MiB in the store before its data",
+ "refuses": true,
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-104",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "vg-104",
+    "vg-104",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-104/vg-104",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-104/vg-104"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg-104"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$DEV",
+    "$DEV",
+    "1",
+    "64"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "vg-104/vg-104"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "vgreduce",
+    "-qq",
+    "-y",
+    "vg-104",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "vgremove",
+    "-qq",
+    "-y",
+    "vg-104"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-104.b",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-104.c",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv",
+    "vg-104.b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv",
+    "vg-104.c"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-088",
+    "$DEV3",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-088",
+    "mda-088",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-088/mda-088",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-088/mda-088"
+   ]
+  },
+  {
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "mda-088"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "copy",
+    "$DEV3",
+    "$DEV3",
+    "1",
+    "64"
+   ]
+  },
+  {
+   "argv": [
+    "vgsplit",
+    "-qq",
+    "-y",
+    "mda-088",
+    "mda-088.new",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "vgexport",
+    "-qq",
+    "-y",
+    "mda-088.new"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-011"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-011"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000007",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-011"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-035",
+    "$DEV5",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-011"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-035",
+    "pvhdr-035",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-011"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-035/pvhdr-035",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-035/pvhdr-035"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-011"
+   ],
+   "argv": [
+    "vgreduce",
+    "-qq",
+    "-y",
+    "pvhdr-035",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-011"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "pvhdr-035"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-011"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$DEV5",
+    "$DEV6",
+    "3",
+    "64"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-021"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:0:+0=from:67108864*1048576",
+    "disk:0:+67108864=zero:1048576"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:3:+0=from:67108864*1048576",
+    "disk:3:+67108864=zero:1048576"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-011"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:6:+0=from:67108864*3145728",
+    "disk:6:+67108864=zero:3145728"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-PVHEADER-011": "Lists the group twice, or mixes the two disks with one uuid.",
+  "LVM-VAL-VG-021": "Takes the old text on the returned PV, which lists PVs of other groups."
+ }
+}

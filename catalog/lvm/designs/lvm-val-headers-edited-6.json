@@ -1,0 +1,511 @@
+{
+ "slug": "lvm-val-headers-edited-6",
+ "purpose": "Three device sizes that differ, a metadata area inside the extents, two copies of the text with another seqno, partition tables that do not count before the label (empty, a bad boot flag, a protective one without its GPT).",
+ "size_note": "each case needs a PV and a group of its own, and a disk takes 8 MiB in the store before its data",
+ "configuration": {
+  "size": "110M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "--setphysicalvolumesize",
+    "100m",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-056",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-056",
+    "pvhdr-056"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-056/pvhdr-056",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-056/pvhdr-056"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "--pvmetadatacopies",
+    "2",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-058",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-058",
+    "pvhdr-058"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-058/pvhdr-058",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-058/pvhdr-058"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-012"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-012"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-012"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-037",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-037",
+    "mda-037"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-037/mda-037",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-037/mda-037"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-018"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-018"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-116",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-018"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-116",
+    "pvhdr-116"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-018"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-116/pvhdr-116",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-116/pvhdr-116"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-118",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-118",
+    "pvhdr-118"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-118/pvhdr-118",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-118/pvhdr-118"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-020"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000007",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-020"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-119",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-119",
+    "pvhdr-119"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-119/pvhdr-119",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-119/pvhdr-119"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "pvh:pv0:device_size=le64:52428800"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:1:+52428800=from:103809024*65536",
+    "disk:1:+52428824=le64:52428800",
+    "disk:1:+52428800=crc:52428804*508",
+    "pvh:pv1:+88=le64:52428800"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "slot:pv1:mda1.slot0=seqno:1",
+    "disk:1:+103809024=zero:1048576"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-012"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "slot:pv2:mda1.slot0=seqno:1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-018"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:4:+510=hex:55aa"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:5:+446=hex:6f",
+    "disk:5:+450=hex:83",
+    "disk:5:+454=le32:2048",
+    "disk:5:+458=le32:2048",
+    "disk:5:+510=hex:55aa"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-020"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:6:+447=hex:000200",
+    "disk:6:+450=hex:ee",
+    "disk:6:+451=hex:ffffff",
+    "disk:6:+454=le32:1",
+    "disk:6:+458=le32:204799",
+    "disk:6:+510=hex:55aa"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-MDA-012": "Takes the first PV's or the lowest seqno's text: the volume is missing.",
+  "LVM-VAL-PVHEADER-018": "Takes the other signature for what the disk is and shows no PV.",
+  "LVM-VAL-PVHEADER-020": "Takes the 0xEE entry for a partition or the disk for a GPT disk although no GPT header stands at sector 1: the group is not shown."
+ },
+ "wrong": {
+  "LVM-VAL-MDA-012": [
+   "first-area",
+   "lowest-seqno"
+  ]
+ }
+}

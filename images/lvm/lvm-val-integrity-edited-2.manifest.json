@@ -1,0 +1,202 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-integrity-edited-2",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-integrity-edited-2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 61865984,
+      "sha256": "35dc2722d73ba4a08ad789c187e90e3417c1bb6bb005cd34c63875b439a5c30a",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-edited-2-img0.vhdx.zst",
+        "bytes": 1764626,
+        "sha256": "9817230caeed344edd14b806a195a63de532d7a56ebdd104467306357bed1668"
+      }
+    },
+    {
+      "file": "lvm-val-integrity-edited-2-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 61865984,
+      "sha256": "d79fcfca82415b17c55501f7fa08c7cd6ec0814a4da7b494ef6859e30541d524",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-edited-2-img1.vhdx.zst",
+        "bytes": 1764498,
+        "sha256": "faf5a10648524c86946136650319d294a474ae76793749571d7847813f26f3a7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-integrity-edited-2.view.jsonl",
+      "bytes": 614253,
+      "sha256": "4655e290f10771124ba6dd99ef04f14e2fbf6737222308762b062b7ae17333f6",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-edited-2.view.jsonl.zst",
+        "bytes": 13256,
+        "sha256": "556e73c0c43db95d9107d3ffde0feae5f0f2e91535380f83fdbd3e4f12d6f12f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-integrity-edited-2.dump.txt",
+      "bytes": 147642,
+      "sha256": "5b32136bda5c0fdf1afe7e7c2e38d03450a6c21c0bd8a553348948ae65461957",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-edited-2.dump.txt.zst",
+        "bytes": 9842,
+        "sha256": "f6dc8f4ff9ddb7163cb5908b55a5ab759dc23141ce719b88d888b2f36ecd1b2a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-integrity-edited-2.tally.json",
+      "bytes": 413358,
+      "sha256": "79955b70d369ac211ecbe1b354bdf4f3fb8892568c188e626b0149d125786ac2",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-edited-2.tally.json.zst",
+        "bytes": 14297,
+        "sha256": "85f16f726fd65e8787313e10420b83d7954c61eff68abf599ed185ff55f30302"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-INTEGRITY-001",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-002_rimage_0"
+        ],
+        "holds": "lvm:isb.zero",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that refuses the all-zero superblock area as not a dm-integrity device refuses an LV that the kernel formats on first use and reads.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-007",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-016_rimage_0"
+        ],
+        "holds": "lvm:isb.integrity_tag_size=8",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that compares the whole sha256 digest instead of cutting it to the 8-byte tag size reports every block as a checksum error.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-008",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-018_rimage_0"
+        ],
+        "holds": "lvm:isb.integrity_tag_size=255",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that assumes a power-of-two tag size or no zero padding after the digest misplaces or miscompares the 255-byte tags and fails every read.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-012",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-042_rimage_0"
+        ],
+        "holds": "lvm:isb.flag_recalculating & lvm:isb.recalc_is=zero",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that verifies tags while RECALCULATING is set reports checksum errors on blocks the recalculation has not reached yet.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-013",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-050_rimage_0"
+        ],
+        "holds": "lvm:ij.used>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that ignores the committed journal returns the old sector 8 instead of the journaled block that replay writes there.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-018",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-090_rimage_0"
+        ],
+        "holds": "lvm:seg.type=integrity & lvm:seg.tag_size=20",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Assumes 4-byte tags: every checksum differs once the volume was opened for writing. The data is the same either way.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-027",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-137_rimage_0"
+        ],
+        "holds": "lvm:seg.type=integrity & lvm:seg.mode=B & lvm:ij.used>0 & !lvm:isb.flag_dirty_bitmap",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that trusts mode B and skips the journal left from mode J returns the old sectors 8 and 9 instead of the journaled blocks that replay writes there.",
+        "proven": true
+      }
+    ]
+  }
+}

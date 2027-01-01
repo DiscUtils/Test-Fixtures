@@ -1,0 +1,12 @@
+purpose: A PV made on a device with logical sectors of 4096 bytes: the label is still at byte 512, in the middle of the device's first sector.
+disks: 64G
+size: the disk is one hole but for the group's few structures; it is 64 GiB because the corpus tools read a VHDX with 4096-byte sectors only from that size on
+@ LVM-VAL-LABEL-003
+$OPS attach /dev/loop0 $DEV 4096
+pvcreate --config "devices/filter=[\"a|/dev/loop0|\",\"r|.*|\"] devices/global_filter=[\"a|/dev/loop0|\",\"r|.*|\"]" /dev/loop0
+vgcreate --config "devices/filter=[\"a|/dev/loop0|\",\"r|.*|\"] devices/global_filter=[\"a|/dev/loop0|\",\"r|.*|\"]" -s 64k label-008 /dev/loop0
+within label-008 64k
+lvcreate --config "devices/filter=[\"a|/dev/loop0|\",\"r|.*|\"] devices/global_filter=[\"a|/dev/loop0|\",\"r|.*|\"]" -L 512K -n % label-008
+fill % 512K
+vgchange --config "devices/filter=[\"a|/dev/loop0|\",\"r|.*|\"] devices/global_filter=[\"a|/dev/loop0|\",\"r|.*|\"]" -a n label-008
+$OPS detach /dev/loop0

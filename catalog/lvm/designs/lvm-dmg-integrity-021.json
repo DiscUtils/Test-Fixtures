@@ -1,0 +1,164 @@
+{
+ "slug": "lvm-dmg-integrity-021",
+ "purpose": "Returns the flipped byte 100 of the first leg: the tag tells it is bad, and the other leg holds the right one.",
+ "configuration": {
+  "size": "600M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "600M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ],
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ],
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ],
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-124",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-124"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-124",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-124"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/integ-124_rimage_0_iorig:+100=xor8:0xff"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-INTEGRITY-021": "Returns the flipped byte 100 of the first leg: the tag tells it is bad, and the other leg holds the right one."
+ },
+ "size_note": "dm-integrity writes a journal of 4 MiB or more on each leg when it formats",
+ "accepted": [
+  {
+   "text": "Checksum failed at sector 0x0",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/dm-integrity.c integrity_metadata)"
+  },
+  {
+   "text": "\"path\": \"/main\", \"fact\": \"seqno\"",
+   "reason": "activation starts the recalculation, takes the key recalculate out and writes the text again (lvm2:tools/toollib.c:852)"
+  },
+  {
+   "text": "\"path\": \"/main/integ-124\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py checks no tags and shows the first leg; the driver returns the other one's bytes"
+  },
+  {
+   "text": "rescheduling sector 0",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/raid1.c:427)"
+  },
+  {
+   "text": "redirecting sector 0 to other mirror",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021, read from the other leg (linux:drivers/md/raid1.c:1374)"
+  },
+  {
+   "text": "read error corrected (8 sectors at 0",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/raid1.c:2447)"
+  },
+  {
+   "text": "Error on tag mismatch when replaying journal",
+   "reason": "the journal copy of sector 8 of the first leg of LVM-DMG-INTEGRITY-020 does not match its entry's tag (linux:drivers/md/dm-integrity.c replay_journal)"
+  },
+  {
+   "text": "Disk failure on dm-",
+   "reason": "the first leg of LVM-DMG-INTEGRITY-020, whose integrity device failed at the replay; the other leg answers (linux:drivers/md/raid1.c raid1_error)"
+  },
+  {
+   "text": "\"path\": \"/main/integ-115\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py compares no journal entry's tag and shows the first leg; the driver returns the other one's bytes"
+  }
+ ],
+ "content": {},
+ "wrong": {
+  "LVM-DMG-INTEGRITY-021": "unchecked:INTEG-037"
+ }
+}

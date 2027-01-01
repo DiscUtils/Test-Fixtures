@@ -1,0 +1,121 @@
+{
+ "slug": "lvm-val-vdo-004",
+ "purpose": "VDO pools with the default and a middle slab size, block map era, cache, discard and minimum I/O size in the text.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "12G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-004"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=2048",
+    "-L",
+    "6g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-005.default",
+    "main/vdo-005.default_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-004"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-005.default",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-005.default"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-004"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-005.default"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-004"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=256",
+    "--vdosettings",
+    "block_map_era_length=8192 block_map_cache_size_mb=256 max_discard=4 minimum_io_size=512",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-005",
+    "main/vdo-005_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-004"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-005",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-005"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-VDO-004": "Takes minimum_io_size, 512 here and 4096 on every default pool, for the VDO block size and looks for all structures in the wrong places; or counts the slabs with the default slab size."
+ }
+}

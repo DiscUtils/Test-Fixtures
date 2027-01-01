@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-snap-written",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-snap-written-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 20971520,
+      "sha256": "1d74fe6b141153f5ad42bf3222ea9f78a2eb9a4643a30732d0f58e3a9a97a706",
+      "published": {
+        "path": "lvm-6/lvm-val-snap-written-img0.vhdx.zst",
+        "bytes": 198682,
+        "sha256": "f77c5447db64290cecc940c8a46efe3e8c4e0e7a050c200f6ecfbe218c966338"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-snap-written.view.jsonl",
+      "bytes": 68123,
+      "sha256": "d2f078d86a9364a499140cdba136bfb774595e981aa9cbf433acceb2bfdc9e45",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-snap-written.view.jsonl.zst",
+        "bytes": 3723,
+        "sha256": "313bb7d02dab7248c6d105451040d5c6af8baa43a30cfff190f1acdb7c9173c6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-snap-written.dump.txt",
+      "bytes": 15131,
+      "sha256": "71464fdaaeba39dd7f7afe79755f97433a817944d7af00749fea29417f773a6f",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-snap-written.dump.txt.zst",
+        "bytes": 3084,
+        "sha256": "7ebfe333da0a37d09fa0cc67d9de7d554d284ef3ded5f05752082648b569efa2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-snap-written.tally.json",
+      "bytes": 48805,
+      "sha256": "75b839b364f9be60f5da0c6f2a75a6b74d2f6edd9d90bc0475f2ce0860f94721",
+      "published": {
+        "path": "lvm-6/lvm-val-snap-written.tally.json.zst",
+        "bytes": 5013,
+        "sha256": "6f5c3beddeb3a0cea1c48c1b058ddee51837bf791c03f6c023da6f03f53a598a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-SNAPSHOT-001",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-001.snap"
+        ],
+        "holds": "lvm:snap.segment & lvm:snap.seg_chunk_size=8 & lvm:snap.origin_type=striped",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not build the snapshot from origin plus cow store shows the cow LV's raw bytes or omits the snapshot volume.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-SNAPSHOT-002",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-003.snap"
+        ],
+        "holds": "lvm:snap.segment & lvm:snap.seg_chunk_size=1024",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-SNAPSHOT-011",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-038.snap"
+        ],
+        "holds": "lvm:snap.exceptions>1 & !lvm:snap.old_sorted",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects exceptions sorted by old_chunk stops its search at the first higher entry: chunks stored in commit order are missed, and its user sees the origin's new bytes for them.",
+        "proven": true
+      }
+    ]
+  }
+}

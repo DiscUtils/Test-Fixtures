@@ -9,7 +9,7 @@ Usage (inside the VM; every command also takes --fs FS, --env FILE and --tools D
     vmjob.py prepare --opts O                         mount, mkdir /cases, sync, umount (each logged)
     vmjob.py build --opts O --seed S --case ID...     mount, each case's trigger (logged with --case), sync, umount
     vmjob.py view [--opts O] [--as-given] --seed S [--keys F] [--contents F]      mount with the format's view_options (--as-given: with O itself); one line per entry and the volume's driver values
-    vmjob.py read --opts O --case ID... [--keys F]    mount with O and the format's READER_OPTIONS; stat, read and getxattr all in each case's folder (rules.md section 3);
+    vmjob.py read --opts O --case ID... [--folders J] [--keys F]    mount with O and the format's READER_OPTIONS; stat, read and getxattr all in each case's folder (rules.md section 3);
                                                       when that read-write open is refused, once more with `ro` (open_reader)
                                                       --keys: right after the mount, add every key of the keys file F
                                                       (<slug>.keys.json) with fsop.add_keys, as fsop.py crypt-dir added them at
@@ -31,7 +31,8 @@ Usage (inside the VM; every command also takes --fs FS, --env FILE and --tools D
                                                       CONTENT set): one VM boot of a fixture's log (a logged crash step ends it
                                                       as above)
 
-A case whose object is the volume (a state of the superblock) has a folder /cases/<ID>/ and no `subject`: its read is the mount.
+A case whose object is the volume (a state of the superblock) has a folder /cases/<ID>/ and no `subject`: its read is the mount. `read` says in
+"used" how long it took from just before the open to the last read, and by how much the available memory fell.
 
 Every command is logged by fixture-log.py into /job/vm.build.json (the VM's partial record, merged by the host), its paths written
 with the placeholders $MOUNT (the mount point), $REPO and $TOOLS (fixture.md "Placeholders"). The result is one
@@ -55,6 +56,7 @@ import stat
 import struct
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -250,7 +252,7 @@ def by_writer(argv):
 
 def disk_name(n):
     """The VM's device of the fixture's disk <slug>-img<n>: /dev/vda, /dev/vdb, ..."""
-    return "/dev/vd" + chr(ord("a") + n)
+    return "/dev/vd" + formats.disk_letters(n)
 
 
 def mark_kernel_log(needed, mark=formats.KMSG_MARK):
@@ -287,7 +289,7 @@ def step_argv(argv, seed):
     """A step's argv with $MOUNT, $SEED, $DEV and $DEV<N> substituted and a leading word ($CONTENT, $FSOP, $OPS, one of the
     format's) expanded; ValueError when not allowed."""
     argv = formats.case_steps(FMT, argv, MTYPE)
-    argv = [re.sub(r"\$DEV([1-9])", lambda m: disk_name(int(m.group(1))), a) for a in argv]
+    argv = [re.sub(r"\$DEV([1-9][0-9]*)", lambda m: disk_name(int(m.group(1))), a) for a in argv]
     argv = [a.replace("$MOUNT", MNT).replace("$MNT", MNT).replace("$SEED", seed).replace("$DEV", DEV) for a in argv]
     if argv and argv[0].startswith("$"):
         if argv[0] in formats.WORDS:
@@ -326,6 +328,15 @@ def note(text):
                    stdout=subprocess.DEVNULL)
 
 
+def registered(mtype):
+    """Whether the kernel has the driver. mount(8) says "unknown filesystem type" for any ENODEV, and a driver that is there gives that too when a
+    disk of the volume is missing (XFS without its realtime disk): its own answer then, not the environment's."""
+    try:
+        return mtype in Path("/proc/filesystems").read_text().split()
+    except OSError:
+        return False
+
+
 def open_volume(opts, logged=True, case=()):
     """Open (mount) the volume with the format's commands: logged for a build, after the mark that starts the boot (replay.recipe),
     else quietly: when one of them fails, what the ones before it opened is closed again, and it is Refused, or Fatal when its
@@ -348,7 +359,7 @@ def open_volume(opts, logged=True, case=()):
             log = kernel_log()
             start = next((i for i, line in enumerate(log) if formats.KMSG_MARK in line), -1)
             why = [x for x in (r.stdout + r.stderr).splitlines() + log[start + 1:]
-                   if re.search("|".join(p for p in (CANNOT_RUN, FMT.CANNOT_RUN) if p), x)]
+                   if re.search("|".join(p for p in (CANNOT_RUN, FMT.CANNOT_RUN) if p), x) and not ("unknown filesystem type" in x and registered(MTYPE))]
             short = next((x for x in log[start + 1:] if SHORTAGE.search(x)), None)
             if short:
                 raise Fatal(f"this VM is out of memory, which says nothing about the volume: {short.strip()[:200]} ({said})")
@@ -387,7 +398,7 @@ SHUT_DOWN = re.compile(r"Shutting down filesystem|[Ff]ilesystem has been shut do
 
 def super_options():
     """The superblock options the driver reports for the mount, as bytes, from /proc/self/mountinfo; None when the mount is not there. Read
-    as bytes: a text read of procfs came back empty in the VM (twice, 2026-12-12)."""
+    as bytes: a text read of procfs can come back empty in the VM."""
     with open("/proc/self/mountinfo", "rb") as f:
         for line in f.read().split(b"\n"):
             left, _, right = line.partition(b" - ")
@@ -724,7 +735,7 @@ def ioctl_u(fd, req, size, fmt):
 
 
 FIEMAP_BATCH = 4096
-FIEMAP_MAX = 65536   # the observer's cap: a block map that loops maps 2^30 blocks, each its own extent (EXT4-INV-BLOCKMAP-003)
+FIEMAP_MAX = 65536   # the observer's cap: a block map that loops maps 2^30 blocks, each its own extent
 
 
 class TooManyExtents(Exception):
@@ -789,6 +800,32 @@ def data_ranges(holes, size):
     return out
 
 
+def preallocated(fd, size):
+    """The [offset, length] ranges of [0, size) that FIEMAP calls unwritten; [] where the driver has no FIEMAP of the file or refuses it (the view's FIEMAP
+    value says that)."""
+    try:
+        extents = fiemap(fd)
+    except (OSError, TooManyExtents):
+        return []
+    return [[e["logical"], min(e["length"], size - e["logical"])] for e in extents if "unwritten" in e["flags"] and e["logical"] < size]
+
+
+def within(ranges, others):
+    """The parts of the [offset, length] `ranges` that lie in one of `others`, in offset order."""
+    return sorted([max(a, c), min(a + b, c + d) - max(a, c)] for a, b in ranges for c, d in others if max(a, c) < min(a + b, c + d))
+
+
+def pieces(size, holes, skip, unwritten):
+    """What is read of a file, as (offset, length, in a hole) in offset order: the data ranges, and the preallocated parts of the holes, at most
+    PREFIX_MAX bytes of those. SEEK_HOLE calls a preallocated range a hole without reading it, and the driver may refuse it, or give other than zeros."""
+    quiet, left = [], PREFIX_MAX
+    for off, ln in within(within(holes, unwritten), data_ranges(sorted(skip), size)):
+        if left > 0:
+            quiet.append((off, min(ln, left), True))
+            left -= ln
+    return sorted([*((off, ln, False) for off, ln in data_ranges(sorted([*holes, *skip]), size)), *quiet])
+
+
 CONTENTS = {}   # view --contents: {"files": {path: {"size", "ranges"} or null}}, what each file must hold, null: no such file (contents.py); empty: not asked
 CONTENT_PROBLEMS = []   # what the files hold instead
 
@@ -820,21 +857,60 @@ def ranges_of(path, real, size, holes=()):
 def content_of(path, size, skip=()):
     """{"sha256", "holes"} (fixture.md section 4): the holes by SEEK_DATA/SEEK_HOLE, and the SHA-256 of the bytes of the data
     ranges, in offset order. A hole is never read, so a 16 TiB sparse file hashes as fast as its data; a file without holes hashes
-    its whole content. `skip`: more ranges to leave out (undefined). OSError when the driver refuses any of it, or ends the file before its
-    size (without a number: EUNKNOWN): a hash never stands for bytes that were not read."""
+    its whole content. A preallocated range is read all the same (pieces): what is not zeros there is data and no hole. `skip`: more
+    ranges to leave out (undefined). OSError when the driver refuses any of it, or ends the file before its size (without a number:
+    EUNKNOWN): a hash never stands for bytes that were not read."""
     holes = holes_of(path, size)
-    h = hashlib.sha256()
+    h, written = hashlib.sha256(), []
     with open(path, "rb") as f:
-        for off, ln in data_ranges(sorted([*holes, *skip]), size):
+        for off, ln, hole in pieces(size, holes, skip, preallocated(f.fileno(), size)):
             f.seek(off)
             while ln > 0:
                 chunk = f.read(min(1 << 20, ln))
                 if not chunk:
                     raise OSError(f"{path}: the file ends {ln} bytes before the end of its data at {off + ln}")
-                h.update(chunk)
+                if not hole or chunk.count(0) != len(chunk):
+                    h.update(chunk)
+                    if hole:
+                        written.append([off, len(chunk)])
+                off += len(chunk)
                 ln -= len(chunk)
                 tick()
-    return {"sha256": h.hexdigest(), "holes": holes}
+    return {"sha256": h.hexdigest(), "holes": within(holes, data_ranges(sorted(written), size))}
+
+
+PREFIX_MAX = 1 << 28   # the most that prefix_of reads of one file: a break can give a file a size that reading alone would not end
+
+
+def prefix_of(path, size, holes=(), skip=()):
+    """(the `content_prefix` of a view line (fixture.md section 4), the OSError that ended the reading or None): the file's bytes from offset 0,
+    one call after the other, up to the first error, the first range of `skip` (undefined) or PREFIX_MAX. `holes`: those that SEEK_HOLE named,
+    none when the seek was refused; they are not read."""
+    end = min([size, PREFIX_MAX, *(off for off, ln in skip if ln)])
+    holes = [[off, min(ln, end - off)] for off, ln in holes if off < end]
+    h, at, error, written = hashlib.sha256(), 0, None, []
+    try:
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            for off, ln, hole in pieces(end, holes, (), preallocated(fd, end)):
+                at = off
+                while at < off + ln:
+                    chunk = os.pread(fd, min(1 << 20, off + ln - at), at)
+                    if not chunk:
+                        raise OSError(f"{path}: the file ends at {at}")
+                    if not hole or chunk.count(0) != len(chunk):
+                        h.update(chunk)
+                        if hole:
+                            written.append([at, len(chunk)])
+                    at += len(chunk)
+                    tick()
+            at = end
+        finally:
+            os.close(fd)
+    except OSError as e:
+        error = e
+    holes = within(holes, data_ranges(sorted(written), end))
+    return {"bytes": at, "sha256": h.hexdigest(), "holes": [[off, min(ln, at - off)] for off, ln in holes if off < at]}, error
 
 
 def errno_name(e):
@@ -878,13 +954,17 @@ def object_type(st):
             stat.S_IFIFO: "fifo", stat.S_IFSOCK: "socket"}.get(stat.S_IFMT(st.st_mode), "other")
 
 
+OPENED_BY = ("seek", "read", "open")   # the calls of entry that open the object: their ENOKEY is the open's
+
+
 def entry(rel, errors=None, looked=None, kind=0):
     """One view line. `looked`: what the walk's lstat of the object gave (looked_at), None when it made none; `kind`: the d_type of its
     folder's entry. `errors` ({operation: errno name}, from the walk: `readdir`) collects every call the driver refused
     for this object: the key is the operation (`lstat`, `statx`, `listxattr`, `getxattr:<name>`, `readlink`, `open`, `read`,
     `seek`, `readdir`, the ioctl's name, `FS_IOC_FIEMAP:xattr`), the values that call would give stay null, and the walk goes
-    on. ENOKEY is not an error here: an encrypted inode whose key is not loaded fails open and readlink with it (fs/crypto),
-    and its target, content and ioctl fields are null, the rest (statx, xattr names) what the driver shows without the key."""
+    on. An encrypted file whose key is not loaded cannot be opened (fs/crypto/hooks.c fscrypt_file_open): its `open` is ENOKEY,
+    whichever call opened it first (the seek, the read or the open for the ioctls), and its content and ioctl fields are null. ENOKEY
+    from any other call is no error: the rest (statx, xattr names, a link's target, a folder's names) is what the driver shows without the key."""
     errors = dict(errors or {})
 
     shown = text_raw(rel)[0]
@@ -895,6 +975,8 @@ def entry(rel, errors=None, looked=None, kind=0):
         except OSError as e:
             if e.errno != errno.ENOKEY:
                 errors[op] = errno_name(e)
+            elif op in OPENED_BY:
+                errors.setdefault("open", "ENOKEY")
             return None
         except TooManyExtents:   # not the driver's refusal: the observer stops past FIEMAP_MAX extents
             errors[op] = f"OVER_{FIEMAP_MAX}_EXTENTS"
@@ -932,7 +1014,14 @@ def entry(rel, errors=None, looked=None, kind=0):
         if holes is not None:
             line["content"] = guard("read", lambda: content_of(p, st.st_size, undefined(line["path"], st.st_size)))
             if line["content"]:
-                line["content"].update(guard("read", lambda: ranges_of(line["path"], p, st.st_size, holes)) or {})
+                line["content"].update(guard("read", lambda: ranges_of(line["path"], p, st.st_size, line["content"]["holes"])) or {})
+        refused = {errors.get("seek"), errors.get("read")} - {None, "HANGS", "CRASHES"}   # not where the driver did not come back
+        if line["content"] is None and refused:   # read on: "a prefix, then an error" is another answer than "nothing"
+            got = guard("read", lambda: prefix_of(p, st.st_size, holes or (), undefined(line["path"], st.st_size)))
+            if got:
+                line["content_prefix"] = got[0]
+                if got[1] is not None and got[1].errno != errno.ENOKEY:
+                    errors.setdefault("read", errno_name(got[1]))
     line["category"] = "driver-created" if line["path"] in FMT.DRIVER_CREATED else "ordinary"
     pre, want = FMT.fs + ":", FMT.ENTRY_VALUES
     sc = {}
@@ -1049,12 +1138,16 @@ def volume_ioctl(fd, req, size):
 
 def volume():
     """The mounted volume's record: label and uuid (the generic ioctls; null where the driver has none), statfs, the mount options
-    the driver reports, then the format's volume_values (which may also give a label or uuid)."""
+    the driver reports, then the format's volume_values (which may also give a label or uuid). A label that the driver refuses to give
+    is null, with the errno name under `<fs>:label_error`."""
     step("access", "volume", "statfs")
     s = os.statvfs(MNT)
     fd = os.open(MNT, os.O_RDONLY)
     try:
-        b = volume_ioctl(fd, FS_IOC_GETFSLABEL, 256)
+        try:
+            b, label_error = volume_ioctl(fd, FS_IOC_GETFSLABEL, 256), None
+        except OSError as e:   # the driver's refusal of the label it found on the disk: an answer about the volume, not the end of its view
+            b, label_error = None, errno_name(e)
         label, label_raw = text_raw(b.split(b"\0")[0]) if b is not None else (None, None)
         u = volume_ioctl(fd, FS_IOC_GETFSUUID, 17)
         raw = u[1:1 + u[0]].hex() if u is not None else None
@@ -1063,6 +1156,8 @@ def volume():
         os.close(fd)
     pre = FMT.fs + ":"
     v = {"label": label or None, **({"label_raw": label_raw} if label_raw else {}), "uuid": uuid}
+    if label_error:
+        v[pre + "label_error"] = label_error
     v.update({pre + "statfs_" + k: x for k, x in (
         ("bsize", s.f_bsize), ("frsize", s.f_frsize), ("blocks", s.f_blocks), ("bfree", s.f_bfree), ("bavail", s.f_bavail),
         ("files", s.f_files), ("ffree", s.f_ffree), ("namemax", s.f_namemax), ("flags", names(s.f_flag, ST_FLAGS)))})
@@ -1081,6 +1176,7 @@ def volume():
 
 
 READ = set()     # the path of every object the reader run took up, in the view's form; with a "/" behind it a folder that holds itself, not entered again
+FOLDERS = {}     # {case: the names that its folders under /cases can have, --folders}
 CONTEXT = {}     # {case: [names in its folder]}: read last, their errors are not the case's (a design's "context")
 LATER = []       # (case, path) of what read_subject left for the end
 LIMIT = 60       # seconds for the read of one case
@@ -1124,23 +1220,44 @@ def read_objects(todo, elsewhere=(), subject=None):
     return errors
 
 
+def use_folders(folders):
+    """--folders of a reader run: {case: the names that its folders can have}. FMT.case_folder then gives the name that the open volume has,
+    so that a plug-in's read_case that looks for /cases/<case_folder> finds a folder that still has an older name of the case (a disk's bytes
+    never change, names.tsv has the new ID); without such a folder on the volume the plug-in's own name."""
+    FOLDERS.update(folders)
+    own = getattr(FMT.case_folder, "own", FMT.case_folder)
+
+    def case_folder(case, mtype):
+        here = [n for n in FOLDERS.get(case) or () if os.path.lexists(f"{MNT}/cases/{n}")]
+        return here[0] if here else own(case, mtype)
+    case_folder.own = own
+    FMT.case_folder = case_folder
+
+
+def case_dirs(case):
+    """The case's folders on the open volume, as paths; when it has none, the one that a case named today would have."""
+    dirs = [f"{MNT}/cases/{n}" for n in FOLDERS.get(case) or [FMT.case_folder(case, MTYPE)]]
+    return [d for d in dirs if os.path.lexists(d)] or dirs[:1]
+
+
 def read_subject(case):
-    """Read everything in a case's folder, `subject` first (also one that the folder does not list); without a subject the volume is the object, and the mount
+    """Read everything in a case's folders, each `subject` first (also one that the folder does not list); without a subject the volume is the object, and the mount
     was its read. OSError, the first one, when the driver refuses any of it; the rest is read all the same. What the design calls the
     case's context waits for read_context."""
-    folder = f"{MNT}/cases/{FMT.case_folder(case, MTYPE)}"
-    if not stat.S_ISDIR(os.lstat(folder).st_mode):
-        raise NotADirectoryError(errno.ENOTDIR, "the case's folder is none", folder)
-    context, subject = [f"{folder}/{n}" for n in CONTEXT.get(case, [])], f"{folder}/subject"
-    LATER.extend((case, p) for p in context)
-    try:
-        os.lstat(subject)
-        first = [subject]
-    except FileNotFoundError:
-        first = []
-    except OSError:   # read_objects meets it again
-        first = [subject]
-    errors = read_objects(first, context, subject) + read_objects([folder], [*first, *context])
+    errors = []
+    for folder in case_dirs(case):
+        if not stat.S_ISDIR(os.lstat(folder).st_mode):
+            raise NotADirectoryError(errno.ENOTDIR, "the case's folder is none", folder)
+        context, subject = [f"{folder}/{n}" for n in CONTEXT.get(case, [])], f"{folder}/subject"
+        LATER.extend((case, p) for p in context)
+        try:
+            os.lstat(subject)
+            first = [subject]
+        except FileNotFoundError:
+            first = []
+        except OSError:   # read_objects meets it again
+            first = [subject]
+        errors += read_objects(first, context, subject) + read_objects([folder], [*first, *context])
     if errors:
         raise errors[0]
     return "reads-as-valid"
@@ -1152,6 +1269,35 @@ def read_context():
         mark_kernel_log(True, formats.CONTEXT_MARK)
     for case, p in LATER:
         limited(case, read_objects, [p])
+
+
+class Used:
+    """What a run takes from its start on: the time, and the largest fall of the machine's available memory."""
+
+    def __init__(self, every=0.02):
+        self.least = self.at_first = self.available()
+        self.start, self.over = time.monotonic(), threading.Event()
+        self.look = threading.Thread(target=self.watch, args=(every,), daemon=True)
+        self.look.start()
+
+    @staticmethod
+    def available():
+        """/proc/meminfo's MemAvailable in KiB, None for a kernel without it."""
+        m = re.search(r"^MemAvailable:\s*(\d+)", Path("/proc/meminfo").read_text(), re.M)
+        return int(m[1]) if m else None
+
+    def watch(self, every):
+        while self.least is not None and not self.over.wait(every):
+            self.least = min(self.least, self.available())
+
+    def end(self):
+        """{"seconds", "memory_mb"} up to now."""
+        took = time.monotonic() - self.start
+        self.over.set()
+        self.look.join()
+        if self.least is None:
+            return {"seconds": round(took, 2)}
+        return {"seconds": round(took, 2), "memory_mb": round((self.at_first - min(self.least, self.available())) / 1024, 1)}
 
 
 def limited(case, fn, *a):
@@ -1190,11 +1336,13 @@ def arguments():
     ap.add_argument("--type")
     ap.add_argument("--writer", action="append", default=[], help="PACKAGE=VERSION: an older writer of a build")
     ap.add_argument("--opts", default="")
+    ap.add_argument("--missing", default="", help="Format.missing, comma-separated")
     ap.add_argument("--as-given", action="store_true", help="view: open with --opts as they are, not with the format's view_options of them")
     ap.add_argument("--seed", default="")
     ap.add_argument("--case", action="append", default=[])
     ap.add_argument("--file")
     ap.add_argument("--context", type=json.loads, default={}, help='read: {"<case>": ["<name in its folder>"]}, read last, without a say in its word')
+    ap.add_argument("--folders", type=json.loads, default={}, help='read: {"<case>": [the names that its folder under /cases can have]}')
     ap.add_argument("--case-limit", type=int, default=LIMIT, help="read: seconds for one case")
     ap.add_argument("--tool-limit", type=int, default=TOOL_LIMIT, help="hook: seconds for one run of a tool")
     ap.add_argument("--folder-limit", type=int, default=FOLDER_LIMIT, help="view, read: a folder with more entries has no end")
@@ -1233,7 +1381,7 @@ def job(a):
     FOLDER_LIMIT, TOOL_LIMIT, DIED, REFUSAL = a.folder_limit, a.tool_limit, tainted(), a.refusal
     SKIP.update({(x["object"], x["op"]): x["word"].upper() for x in a.skip})
     unwatch = watch() if a.watch else None
-    res = {"uname": os.uname().release, "record": None, "view": None, "volume": None, "words": None, "volume_word": None, "read_write": None, "also": {}, "read": [], "missing": [], "refused": False, "crash": None, "stuck": None, "endless": {}, "over": {}, "result": None,
+    res = {"uname": os.uname().release, "record": None, "view": None, "volume": None, "words": None, "volume_word": None, "read_write": None, "also": {}, "read": [], "missing": [], "used": None, "refused": False, "crash": None, "stuck": None, "endless": {}, "over": {}, "result": None,
            "error": None}
     opts = options(a.opts)
     try:
@@ -1242,6 +1390,7 @@ def job(a):
         device_nodes()
         setup(a.fs, a.env, a.tools, a.type)
         WRITERS.update(w.split("=", 1) for w in a.writer)
+        FMT.missing = tuple(int(n) for n in a.missing.split(",") if n)
         triggers = REPO / "catalog" / a.fs / "triggers"   # case data
         mark_kernel_log(a.cmd in ("view", "read", "hook"))
         if a.cmd == "prepare":
@@ -1296,12 +1445,14 @@ def job(a):
         elif a.cmd == "read":
             words, LIMIT = {}, a.case_limit
             CONTEXT.update(a.context)
+            use_folders(a.folders)
+            used = Used()
             try:
                 step("open")
-                writable, only, res["read_write"] = open_reader(opts + [o for o in FMT.READER_OPTIONS if o not in opts])
+                writable, only, res["read_write"] = open_reader(FMT.reader_options(opts))
             except Refused:
                 words = {c: "refuses" for c in a.case}
-                res["volume_word"] = "refuses"
+                res["volume_word"], res["used"] = "refuses", used.end()
             else:
                 try:
                     if a.keys:
@@ -1315,13 +1466,13 @@ def job(a):
                                 words[c], res["also"][c] = words[c][0], list(words[c][1])
                         except OSError:
                             words[c] = "error-on-access"
-                            if not FMT.NO_MOUNT and not os.path.lexists(f"{MNT}/cases/{FMT.case_folder(c, MTYPE)}"):
+                            if not FMT.NO_MOUNT and not os.path.lexists(case_dirs(c)[0]):
                                 res["missing"].append(c)   # observe tells the volume's loss from a folder the build never made
                         rounds = [at for at, said in ENDLESS.items() if said == "ENTRIES_REPEAT"]
                         if rounds and words[c] == "error-on-access":   # no error of the driver's: its list goes round
                             words[c], res["endless"][c] = "hangs", {"at": "access", "object": rounds[0], "op": "readdir", "said": "ENTRIES_REPEAT"}
                         res["over"].update({at: said for at, said in ENDLESS.items() if said != "ENTRIES_REPEAT"})   # our limit: nobody knows whether the list ends
-                    res["volume_word"] = "reads-as-valid"
+                    res["used"], res["volume_word"] = used.end(), "reads-as-valid"
                     word = None
                     if not FMT.NO_MOUNT and shut_down():
                         word = "error-on-access"

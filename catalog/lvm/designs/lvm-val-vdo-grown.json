@@ -1,0 +1,132 @@
+{
+ "slug": "lvm-val-vdo-grown",
+ "purpose": "A grown VDO pool.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "12G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-042"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-333",
+    "main/vdo-333_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-042"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-333",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-333"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-042"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-L",
+    "+1g",
+    "main/vdo-333_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-022",
+    "LVM-VAL-VDO-002",
+    "LVM-VAL-VDO-033"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "20t",
+    "-n",
+    "vdo-055.large",
+    "main/vdo-055.large_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-022",
+    "LVM-VAL-VDO-002",
+    "LVM-VAL-VDO-033"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-055.large",
+    "0:262144",
+    "21990232293376:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-055.large"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-VDO-002": "Shows the pool's data volume in place of the volume: VDO structures, not the data.",
+  "LVM-VAL-VDO-022": "Walks a tree of another height: takes interior pages for data and shows block map pages.",
+  "LVM-VAL-VDO-033": "Takes the length of the volume from another field or keeps a block number in 32 bits: the end of the volume is missing or shows the data of its start.",
+  "LVM-VAL-VDO-042": "Looks for the recovery journal and slab summary at the old end and reads stale blocks."
+ },
+ "wrong": {
+  "LVM-VAL-VDO-022": "short-tree",
+  "LVM-VAL-VDO-033": "size-32"
+ }
+}

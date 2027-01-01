@@ -19,6 +19,7 @@ mkdir -p "$OLDSRC"
 
 url_of() {
   case "$1" in
+    btrfs-progs) echo https://git.kernel.org/pub/scm/linux/kernel/git/kdave/btrfs-progs.git ;;
     dosfstools) echo https://github.com/dosfstools/dosfstools ;;
     squashfs-tools) echo https://github.com/plougher/squashfs-tools.git ;;
     udftools) echo https://github.com/pali/udftools ;;
@@ -80,6 +81,19 @@ build_xfs3() {
   mkdir -p "$STAGE$P/sbin"
   ./libtool --mode=install install -m 755 mkfs/mkfs.xfs "$STAGE$P/sbin/mkfs.xfs"
   ./libtool --mode=install install -m 755 db/xfs_db "$STAGE$P/sbin/xfs_db"
+}
+
+# btrfs-progs: the writers (mkfs.btrfs, btrfs-convert) and `btrfs` of the same release. Images are read with the pinned ones.
+build_btrfs4() {
+  ./autogen.sh
+  # btrfs-convert reads the ext attribute entry's field that libext2fs now calls e_value_inum: the same four bytes.
+  f="$OLD_CFLAGS $HDRS -De_value_block=e_value_inum"
+  # btrfs-convert 4.1 sets no transid and no sequence in an inode item it takes from the stack; today's compiler leaves noise there, which
+  # the v7.3 driver refuses. Zeroed stack variables give the items the zeros that the fields left unset stand for.
+  [ "$V" != 4.1 ] || f="$f -ftrivial-auto-var-init=zero"
+  CFLAGS="$f" ./configure --prefix="$P" --disable-documentation
+  $M btrfs mkfs.btrfs btrfs-convert
+  mkdir -p "$STAGE$P/bin"; install -m 755 btrfs mkfs.btrfs btrfs-convert "$STAGE$P/bin/"
 }
 
 # vdo: the UDS library and vdoformat alone; other programs of these releases need libdevmapper or do not link today.

@@ -134,7 +134,7 @@ Every integer is written in decimal: `%u` or FMTu64 for unsigned, `%d` for `majo
 `text_read_metadata_file` (lib/format_text/import.c:209, stub pointer) reads a backup or archive file, which is the header-first form. Its checks are `unobserved`.
 
 ## reader items named by the stubs (see the reader-text trace)
-These are LVM-TEXT-008, LVM-TEXT-015, LVM-TEXT-026, and LVM-INV-TEXT-001 to LVM-INV-TEXT-008. All are `unobserved` in this unit; the pointers are the stubs' own:
+These are LVM-VAL-TEXT-004, LVM-VAL-TEXT-006, LVM-VAL-TEXT-007, and LVM-INV-TEXT-001 to LVM-CHK-TEXT-011. All are `unobserved` in this unit; the pointers are the stubs' own:
 - grammar: libdm/libdm-config.c
 - MAX_SECTION_DEPTH 128 (:44)
 - duplicate key warning (:591)

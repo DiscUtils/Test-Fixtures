@@ -1,0 +1,180 @@
+{
+ "slug": "lvm-dmg-raid-038",
+ "purpose": "A raid1 with one leg on a lost PV, whose remaining superblock lists that leg as failed.",
+ "accepted": [
+  {
+   "text": "active with 1 out of 2 mirrors",
+   "reason": "the PV of the second leg is a blank disk: the case"
+  },
+  {
+   "text": "Failed to read superblock of device at position",
+   "reason": "the PV of the second leg is a blank disk: the case"
+  },
+  {
+   "text": "kernel (checked):",
+   "reason": "the checker's copy: pvck --repair writes the blank disk's headers again, so the lost leg comes back empty, without a superblock (linux:drivers/md/dm-raid.c super_init_validation)"
+  }
+ ],
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "raid-078",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "16",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-078",
+    "raid-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "raid-078/raid-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "raid-078/raid-078",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/raid-078/raid-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-Wn",
+    "-n",
+    "spare",
+    "raid-078",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "disk:1:+0=zero:104857600"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "raid-078/raid-078",
+    "1048576:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/raid-078/raid-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-038"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "raid-078/spare"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-RAID-038": "Gives the blank disk (zeros) of the lost leg as the content, or refuses the volume."
+ },
+ "wrong": {
+  "LVM-DMG-RAID-038": "as-empty"
+ }
+}

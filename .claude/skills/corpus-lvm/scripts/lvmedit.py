@@ -11,7 +11,7 @@ the one before left them. EDIT is one argument:
     text:VG:max_pv = 0 => max_pv = 1     in the current text of VG, in the section or key named by the path after VG/ (none: the VG
     text:VG/logical_volumes/lv0/segment1: OLD => NEW      section; `text:VG/`: the whole text), replace OLD, found exactly once there,
                                          by NEW; \\n, \\t, \\r, \\\\ and \\xNN are escapes; an empty OLD puts NEW at the section's start,
-                                         and `*` stands for the whole section or `key = value`
+                                         and `*` stands for the whole section or `key = value`; OLD `re:PATTERN` is a regular expression (bytes) that matches once
     text@pv1.mda1:VG...: OLD => NEW      the same in one metadata area only (without @: every area that holds this text as slot 0)
     rsb:VG/lv_rmeta_0:events=le64:9      a target's structure on the LV that holds it: rsb, bitmap, thin, cache, wc, integrity, snap,
                                          mlog, geo, vsb (all at their fixed place in that LV)
@@ -663,6 +663,11 @@ class Editor:
                 if not inside:
                     raise Fail("`*` needs a section or a key")
                 at, old = lo, raw[lo:hi]
+            elif old.startswith(b"re:"):
+                hits = list(re.finditer(old[3:], raw[lo:hi]))      # a regular expression that matches once: the line of a key whose value varies
+                if len(hits) != 1:
+                    raise Fail(f"{old!r} matches {len(hits)} times in {path}")
+                at, old = lo + hits[0].start(), hits[0][0]
             elif old:
                 n = raw.count(old, lo, hi)
                 if n != 1:

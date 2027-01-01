@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-chk-integrity-030",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-chk-integrity-030-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "c98de17850752f50460b53b59051c6085d8287433c565e1c4686ae18713f945b",
+      "published": {
+        "path": "lvm-5/lvm-chk-integrity-030-img0.vhdx.zst",
+        "bytes": 98200,
+        "sha256": "698ad7d1184aa6f7ab9f87b3ec9e6500e420301c0a6a023c5422fd0401568609"
+      }
+    },
+    {
+      "file": "lvm-chk-integrity-030-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "3a2ce0a7c17a6ca33c75f4b38e70e5ebc2159a844dbde156b864df25ed47c149",
+      "published": {
+        "path": "lvm-5/lvm-chk-integrity-030-img1.vhdx.zst",
+        "bytes": 98174,
+        "sha256": "21428e22e34be36160e550d3e115f3a015bc84106f9581cce3b3f9a8a983270a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-chk-integrity-030.view.jsonl",
+      "bytes": 32670,
+      "sha256": "5d44c247af4e63c8d06313abe73e4c0f7fbbedf843fc687ea33197eb76b87246",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-chk-integrity-030.view.jsonl.zst",
+        "bytes": 2059,
+        "sha256": "a4be270a92843f3e21e7a6859987e7c27511feb9248cdce5f336701fbff2da10"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-chk-integrity-030.dump.txt",
+      "bytes": 13105,
+      "sha256": "a1cac54ae467cbda02d20f4f3c264a042fd593fae4856e37ea1c973aa8314dc4",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-chk-integrity-030.dump.txt.zst",
+        "bytes": 1884,
+        "sha256": "23fd64178a316df76f05012c4dd5a8ea8816eee7ea589975aa0631e57d2ad93b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-chk-integrity-030.tally.json",
+      "bytes": 29393,
+      "sha256": "cf3e561c226a210df24e606f6dd63b860666cfb37c53fd5b7617860dfa6fb385",
+      "published": {
+        "path": "lvm-5/lvm-chk-integrity-030.tally.json.zst",
+        "bytes": 3790,
+        "sha256": "3e98c2f14a8999da02032fb114469f62e6708fae07a62ba47deb6ca23b6476b4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-CHK-INTEGRITY-030",
+        "path": "/vg/r",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CHK-INTEGRITY-030",
+        "class": "CHK",
+        "paths": [
+          "/vg/r"
+        ],
+        "edit": "integrity_superblock of the integrity image of LV r_rimage_0 (sector 0 of r_rimage_0_imeta): magic = hex:586e746567727400 (\"Xntegrt\\0\": first byte i->X)",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/r",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/r",
+            "field": "content",
+            "value": {
+              "sha256": "50d5916b0e745d8247320abe50820951f6ab34ad19d81f1861c1972446924fd2",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the content of /vg/r",
+        "still_reads": "none: the view of the disk gives content for no other volume",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Takes leg 0 for one without a journal and reads it: the first 32 KiB of /vg/r are the older bytes (7a8e1b96), with no error.",
+        "proven": true
+      }
+    ]
+  }
+}

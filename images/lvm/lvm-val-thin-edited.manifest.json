@@ -1,0 +1,140 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-thin-edited",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-thin-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 24117248,
+      "sha256": "5087c6b8712fe34688214df457d086eeac710512cabe8cdae6c9a329037da853",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-edited-img0.vhdx.zst",
+        "bytes": 76818,
+        "sha256": "e1ca907b5df8d21ea35452d001232726127043962fa7d1f75ec93dae63d11786"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-thin-edited.view.jsonl",
+      "bytes": 90743,
+      "sha256": "f821630c3e359f06d12d15cafeb30ec4e8fe09e87893e7fcc06e852983c76801",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-thin-edited.view.jsonl.zst",
+        "bytes": 3672,
+        "sha256": "289c94d33ffec6f1773faf3481b60791980b9738abb5d4cde3d462deeb2bc9b2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-thin-edited.dump.txt",
+      "bytes": 17942,
+      "sha256": "8c9fa8a82d76ad6f415a7e2aebb00ff8f5bbb0e8a5d742c5fa892c6a4d57b18a",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-edited.dump.txt.zst",
+        "bytes": 3241,
+        "sha256": "792ebd6c2b7abb65ecb965d6d421fcb78b4812ce2ce451704cfa7c524acba4c2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-thin-edited.tally.json",
+      "bytes": 67078,
+      "sha256": "c26ffe5d5d8549b2d9a9c1d941bf51b3a94c06f652879d4c47a6f8106e817fde",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-edited.tally.json.zst",
+        "bytes": 5117,
+        "sha256": "53fc93edb1e1d91761a0aad3b9c36b6f5e345e2fe3fb2927c852fb9a90fc0d77"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-THIN-002",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-011_pool"
+        ],
+        "holds": "lvm:tsb.compat_flags!=0 & lvm:tsb.incompat_flags=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses the pool because compat_flags has a bit set, though no program checks it: the user loses the thin volumes",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-THIN-028",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-144_pool"
+        ],
+        "holds": "lvm:tsb.metadata_block_size=4096",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Sizes metadata blocks from metadata_block_size 4096 read as sectors instead of the fixed 4096 bytes: every node read is wrong",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-THIN-029",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-152_pool"
+        ],
+        "holds": "lvm:tsb.version=1 & lvm:tsb.metadata_block_size=8",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses the pool because the superblock version is 1, which older kernels wrote: the user loses the thin volumes",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-writecache-020",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-writecache-020-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "1adb2e125b59f8b648b13731e3ed585cf37be9b8117c7eca6b565551fbac730c",
+      "published": {
+        "path": "lvm-6/lvm-val-writecache-020-img0.vhdx.zst",
+        "bytes": 11893,
+        "sha256": "cc593410dbbae9ad71e9bca340fe12443c730475f6d9194ae1c52a5e1dd16dec"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-writecache-020.view.jsonl",
+      "bytes": 14255,
+      "sha256": "cdd388879f797bba7eb97270ca524c104faf03c756bcb21c227d7698b57f5db1",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-writecache-020.view.jsonl.zst",
+        "bytes": 1733,
+        "sha256": "98718f63f5242983976016395c519bde5d3ef0e826f29e998e37acb13771db53"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-writecache-020.dump.txt",
+      "bytes": 4174,
+      "sha256": "0765d8abe80d0c79d3e4e4663ad99c241d5b61db8f4fc933b36abe3221d346d7",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-writecache-020.dump.txt.zst",
+        "bytes": 1467,
+        "sha256": "9a382bba4152703c4b1bab9cd8b3041d66e063aa32a92efa7aaa375f299a0675"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-writecache-020.tally.json",
+      "bytes": 13364,
+      "sha256": "8e45d1f21fa0a03e22cb53583ca4a02a2945c949fe176d750215cbf66757fc14",
+      "published": {
+        "path": "lvm-6/lvm-val-writecache-020.tally.json.zst",
+        "bytes": 2648,
+        "sha256": "d328dbf519422f2b4683e406fb12b6341a7a4aecb9fb093e617bcd3fced608af"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-WRITECACHE-020",
+        "class": "VAL",
+        "paths": [
+          "/main/wcache-020"
+        ],
+        "holds": "lvm:wc.seq_count>9223372036854775807 & lvm:wc.seq_count<9223372041149743104 & lvm:wc.committed>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that compares seq_count as signed 64-bit (entry positive, superblock negative) or as the low 32 bits (0xFFFFFFFF above 0x00000100) takes the committed entry as uncommitted and reads the origin's own bytes at 4096..8191 instead of cache block 0.",
+        "proven": true
+      }
+    ]
+  }
+}

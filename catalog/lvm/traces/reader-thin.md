@@ -12,7 +12,7 @@ Tags: linux v7.3 (`linux:` = `drivers/md/`), thin-provisioning-tools v1.3.5 (`tp
 
 ## check: superblock validator (sb_check)
 - `linux:dm-thin-metadata.c:265 sb_check`, in this order: (1) `blocknr` field != block location (0) -> `-ENOTBLK`; (2) `magic` != 27022010 (`:80`) -> `-EILSEQ`; (3) csum != crc32c over `block_size - 4` bytes from `&flags` (bytes 4..4095) xor `SUPERBLOCK_CSUM_XOR` 160774 (`:251`) -> `-EILSEQ`.
-- The checksum covers the whole 4096-byte block; stub LVM-INV-THIN-005 says "4..512", the code says 4..4095.
+- The checksum covers the whole 4096-byte block; stub LVM-CHK-CACHE-035 says "4..512", the code says 4..4095.
 - A failure makes `__open_metadata` return the error ("couldn't read superblock", `:697`): refuse.
 - Not tested here: version, uuid, time, trans_id, held_root, flags, sizes (next sections).
 

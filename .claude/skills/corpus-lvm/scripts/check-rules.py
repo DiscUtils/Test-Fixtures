@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The checks of catalog/lvm/case-rules.tsv that tally.py check-rules cannot make, because they need the cases and the images.
+"""The checks of catalog/lvm/tally-rules.tsv that tally.py check-rules cannot make, because they need the cases and the images.
 
 Usage: check-rules.py [--catalog DIR] [--forms]
   --catalog  the folder with cases.jsonl (default: catalog/lvm of this repository; the rules and designs are always this repository's)
@@ -9,14 +9,13 @@ Problems (exit 1):
   alternatives   a rule with ` | ` whose note starts with neither `same` (the alternatives are one form of the case in several places or
                  spellings) nor `partial` (one of them is not the whole case)
   equal          two cases with one rule, unless the note of one says `duplicate of LVM-...`
-  unedited       a case that only an edit makes, or that a reader refuses or warns about, held without aim by an image no edit was made on
+  unedited       a case that only an edit makes, or that does not read as valid, held without aim by an image no edit was made on
   no case        a rule of a case the catalog does not have
   elsewhere      a case with a volume or group named after it whose rule holds on other objects only (tally.py elsewhere knows the
-                 /cases/<ID>/subject files of a file system only); a line `elsewhere<TAB>LVM-...<TAB>reason` of catalog/lvm/rule-ok.tsv accepts it
+                 /cases/<name>/subject files of a file system only); a line `elsewhere<TAB>LVM-...<TAB>reason` of catalog/lvm/rule-ok.tsv accepts it
   shared         a case without a volume, group or PV of its own in a fixture whose design says `refuses`: its reader word would be that of
                  every volume there; a line `shared<TAB>LVM-...<TAB>reason`
                  of rule-ok.tsv accepts it
-Listed, not a problem: cases of the reader word `unobserved` that a writer makes and an image not aiming at them holds.
 Python 3.9+, standard library.
 """
 import argparse
@@ -36,12 +35,11 @@ a = ap.parse_args()
 cases = {}
 for line in (a.catalog / "cases.jsonl").read_text(encoding="utf-8").splitlines():
     c = json.loads(line)
-    if c.get("status") != "retired":
-        cases[c["id"]] = c
+    cases[c["id"]] = c
 rules = tally.load_rules("lvm")
 prefixes = tally.plugin("lvm").VOLUME_PREFIXES
 accepted = tally.rules_ok("lvm")
-bad, seen, unobserved = [], {}, set()
+bad, seen = [], {}
 for cid, (rule, note) in rules.items():
     if cid not in cases:
         bad.append(f"no case: {cid}")
@@ -73,19 +71,15 @@ for p in sorted((REPO / "images" / "lvm").glob("*.tally.json")):
     for cid in sorted(held & set(cases)):
         c = cases[cid]
         routes = c["build"] if isinstance(c["build"], list) else [c["build"]]
-        reader = c["expected"].get("reader")
-        if cid not in aimed and "lvmedit" not in log and (all(x["by"] != "writer" for x in routes) or reader not in ("reads-as-valid", "unobserved")):
-            bad.append(f"unedited: {t['fixture']} holds {cid} ({reader}): {rules[cid][0]}")
-        elif reader == "unobserved" and cid not in aimed:
-            unobserved.add(cid)
+        result = c["expected"]["result"]
+        if cid not in aimed and "lvmedit" not in log and (all(x["by"] != "writer" for x in routes) or result != "reads-as-valid"):
+            bad.append(f"unedited: {t['fixture']} holds {cid} ({result}): {rules[cid][0]}")
         if cid in forms:
             for i, alt in enumerate(rules[cid][0].split(" | ")):
                 if tally.evaluate_all(tally.parse(alt), facts, prefixes):
                     forms[cid][i] = t["fixture"]
 for x in bad:
     print(x)
-if unobserved:
-    print(f"held without aim, reader word unobserved ({len(unobserved)}): " + ", ".join(sorted(unobserved)))
 if a.forms:
     for cid, got in forms.items():
         missing = [alt for alt, x in zip(rules[cid][0].split(" | "), got) if x is None]

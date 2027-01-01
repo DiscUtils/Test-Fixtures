@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What every wrong reader makes of a broken form, before the form is built: which mistakes the disk catches, and with what.
 
-    probe-breaks.py [NAME...] [--all-readers] [-v]     NAME: a break of etc/breaks.txt (`MDA-014`, `SNAP-014#1`); none: every one
+    probe-breaks.py [NAME...] [--all-readers] [-v]     NAME: a case of etc/breaks.txt; none: every one
     probe-breaks.py --recipes BASE [NAME...]           breaks of catalog/lvm/break-recipes.json on the base etc/bases/BASE.txt, before they
                                                        have a block of their own
 
@@ -188,17 +188,17 @@ def edited(design, name, work, tmp):
 
 
 def live():
-    return {r["id"]: r for r in map(json.loads, (md.CAT / "invariants.jsonl").read_text(encoding="utf-8").splitlines()) if r["status"] != "retired"}
+    return {r["id"]: r for r in map(json.loads, (md.CAT / "cases.jsonl").read_text(encoding="utf-8").splitlines())}
 
 
 def title(r):
-    return r["id"][8:] + (f"#{r['n']}" if r["n"] else "") + (f"~{r['trial']}" if r.get("trial") else "")
+    return r["id"] + (f"~{r['trial']}" if r.get("trial") else "")
 
 
 def wanted(names, base=None):
     """The breaks of these names (all: none given), of etc/breaks.txt or, with a base, of break-recipes.json."""
     recs = md.read_breaks() if not base else [
-        {"id": r["id"], "n": r["n"], "base": base, "edits": r["edits"], "checksum": r.get("checksum", "recompute"), "lines": [], "shows": "-", "template": "none"}
+        {"id": r["id"], "base": base, "edits": r["edits"], "checksum": r.get("checksum", "recompute"), "lines": [], "shows": "-", "template": "none"}
         for r in json.loads((md.CAT / "break-recipes.json").read_text(encoding="utf-8"))]
     lost = set(names) - {title(r) for r in recs}
     if lost:
@@ -251,7 +251,7 @@ def keep(name, word):
 
 
 def contents(name, holds):
-    """right-content.json: {break: {path: ranges or null}}, from which a design without `holds` or `gone` lines has its content."""
+    """right-content.json: {case: {path: ranges or null}}, from which a design without `holds` or `gone` lines has its content."""
     p = md.RIGHT
     all_ = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     all_.pop(name, None)
@@ -274,15 +274,15 @@ def main():
     a = ap.parse_args()
     if a.save:
         PROOFS = md.BREAKS.with_name("proofs.tsv")
-    inv, recs = live(), wanted(a.names, a.recipes)
+    cases, recs = live(), wanted(a.names, a.recipes)
     good, seen = True, {}
     every = [h for h in wrong.READERS if h != "no-wrap"]
     for rec in recs:
         named = [h for h in rec.get("wrong") or [] if h != "harmless"]
         try:
-            full = lambda h: f"{h}:{rec['id'][8:]}" if h in wrong.RULED else h  # noqa: B023,E731
+            full = lambda h: f"{h}:{wrong.tn.old_rule(rec['id'])}" if h in wrong.RULED else h  # noqa: B023,E731
             named = [full(h) for h in named]
-            rows = probe(md.broken(rec, inv), rec["base"], a.work, [full(h) for h in every] if a.all_readers or not named else named, seen, rec.get("right"), title(rec))
+            rows = probe(md.broken(rec, cases), rec["base"], a.work, [full(h) for h in every] if a.all_readers or not named else named, seen, rec.get("right"), title(rec))
         except (md.Fatal, subprocess.CalledProcessError, OSError) as e:
             print(f"{title(rec)}\tFAILED\t{str(e)[-500:]}", flush=True)
             good = False

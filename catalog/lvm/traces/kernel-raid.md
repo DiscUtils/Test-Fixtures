@@ -21,16 +21,16 @@ Pointers are `linux:drivers/md/<file>:<line> <symbol>`. Field offsets of the dm-
 - A zeroed rmeta: `super_load` builds the superblock in memory only; the ctr starts the array read-only, `in_sync` 1 (dm-raid.c:3095-3260 `raid_ctr`). Nothing is on disk until the first resume, so an rmeta that was never resumed stays zero.
 - `rs_setup_recovery(rs, 0)` + `rs_set_new`: `array_resync_offset` = 0 (raid6 and default), MaxSector for raid0 and for `nosync` (dm-raid.c:1694). `rs_set_new`: level, layout, chunk := the new_* values, delta_disks 0 (dm-raid.c:725).
 - `raid_preresume` order: (1) `rs_update_sbs` (forced `md_update_sb`: bitmap superblock page, then dm-raid superblocks); (2) `bitmap_load`; (3) resize; (4) resync request / reshape start (dm-raid.c:4042).
-- `events` of a new array: `super_init_validation` sets mddev events to 1 (stored value 0), so the first commit writes 2 (derived; unobserved on disk). With the table option `sync` no superblock is read and the first commit writes 1. A written superblock never holds 0 (LVM-RAID-052 "events 0 on a fresh array" is the zeroed, never-resumed rmeta at most).
+- `events` of a new array: `super_init_validation` sets mddev events to 1 (stored value 0), so the first commit writes 2 (derived; unobserved on disk). With the table option `sync` no superblock is read and the first commit writes 1. A written superblock never holds 0 (LVM-VAL-RAID-033 "events 0 on a fresh array" is the zeroed, never-resumed rmeta at most).
 
 **Per field at each update** (`super_sync` dm-raid.c:2110): magic, compat_features 1, num_devices, array_position, events, disk_recovery_offset (per member), array_resync_offset, level, layout, stripe_sectors, new_level, new_layout, new_stripe_sectors, delta_disks, reshape_position, array_sectors, data_offset, new_data_offset, sectors, incompat_features 0 are all rewritten from memory; `flags` only has bits 0x1/0x2 set or cleared (other loaded bits survive); bytes 148..sb_size are zeroed.
 - `failed_devices` / extended words: the loaded words are read, a bit is ORed for every slot without data device or Faulty, and the words are stored back only when at least one such slot exists (`sb_retrieve_failed_devices`, `sb_update_failed_devices`, `super_sync`). Bit i = word i/64: word 0 at offset 24, words 1..3 at 120, 128, 136. There is no `sb_add_failed_devices` function in v7.3.
   - At load `super_init_validation` takes the freshest member's words, then zeroes the in-memory words of **all** members (dm-raid.c:2405-2420) and marks those slots Faulty; `super_validate` turns a present Faulty member into a rebuild (recovery_offset 0). So a bit persists only while the slot is still missing or failed; a returned device is rewritten with the bit clear.
-  - 64-device array: word 0 can use bit 63, extended words stay 0 (LVM-RAID-154). lvm2 cannot exceed 64.
+  - 64-device array: word 0 can use bit 63, extended words stay 0 (LVM-VAL-RAID-044). lvm2 cannot exceed 64.
 
 **During sync.**
 - Resync (all members): `array_resync_offset` = last checkpoint. `md_do_sync` checkpoints every 5 min (`UPDATE_FREQUENCY`, md.c:9726), or after more than 1/16 of the device, or near `resync_max` (md.c:9890-9912); the personalities also call `bitmap_cond_end_sync`, every `daemon_sleep`, which sets `curr_resync_completed` and `MD_SB_CHANGE_CLEAN` (md-bitmap.c:1889).
-- Recovery / rebuild: `disk_recovery_offset` of the rebuilt member = 0 at start, then the checkpoint; members In_sync hold MaxSector. `array_resync_offset` stays MaxSector (LVM-RAID-054).
+- Recovery / rebuild: `disk_recovery_offset` of the rebuilt member = 0 at start, then the checkpoint; members In_sync hold MaxSector. `array_resync_offset` stays MaxSector (LVM-VAL-RAID-034).
 - Completion (`md_finish_sync`): resync/repair sets `resync_offset` = MaxSector; recovery sets `recovery_offset` = MaxSector; interrupted: the reached position. `md_reap_sync_thread` then `spare_active` and a forced `md_update_sb`.
 
 **Writes and idle.**
@@ -58,7 +58,7 @@ Pointers are `linux:drivers/md/<file>:<line> <symbol>`. Field offsets of the dm-
 ## check: raid10 placement (__raid10_find_phys, raid10_find_phys)
 - raid10.c:595: chunk c = sector >> chunk_shift; t = c*near; stripe = t / disks, dev = t % disks; if offset: stripe *= far. Device sector = stripe*chunk + offset-in-chunk. Near copy n: dev+n, wrapping to device 0 with sector + one chunk.
 - Far copy f (from each near copy d): d += near, wrapped inside its far set of `far_set_size` (the last set takes the remainder `disks % far_set_size`); sector += f*`stride`. Offset layouts use a stride of one chunk; plain far a stride of dev_size/far (set in `setup_conf`/`raid10_set_array_sectors`, not read: unobserved).
-- Reshape: `raid10_find_phys` raid10.c:658 uses `prev` geometry when `(sector >= reshape_progress) != reshape_backwards`, else `geo`. `setup_geo` old = layout, chunk, `raid_disks - delta_disks`; new = new_layout, new chunk, `raid_disks` (LVM-RAID-168).
+- Reshape: `raid10_find_phys` raid10.c:658 uses `prev` geometry when `(sector >= reshape_progress) != reshape_backwards`, else `geo`. `setup_geo` old = layout, chunk, `raid_disks - delta_disks`; new = new_layout, new chunk, `raid_disks` (LVM-VAL-RAID-047).
 
 ## check: raid5/6 placement (raid5_compute_sector, rotating forms)
 - raid5.c:2959: off = sector % chunk; c = sector / chunk; stripe = c / data_disks; d = c % data_disks; member sector = stripe*chunk + off. N = raid_disks. `previous` picks the old geometry for blocks on the not-yet-reshaped side of `reshape_position`. dm-raid raid4 is **level 5, layout 4 (PARITY_0)** (dm-raid.c:300), not level 4.
@@ -88,7 +88,7 @@ Pointers are `linux:drivers/md/<file>:<line> <symbol>`. Field offsets of the dm-
 - Removed-disk case: raid5 finish clears In_sync on the dropped slots; their removal is a later lvm2 table.
 
 ## check: bitmap superblock writes (bitmap_super_s, bitmap_update_sb)
-- There is no `md_bitmap_update_sb` in v7.3; the writer is `bitmap_update_sb` md-bitmap.c:681 (LVM-RAID-067). It rewrites events, events_cleared, state (flags without WRITE_ERROR), daemon_sleep (jiffies/HZ), write_behind, sync_size (= resync_max_sectors), chunksize, nodes, sectors_reserved; it never writes magic, version, uuid. Unknown state bits read from disk are OR-ed into flags and written back (a removed case; bits above 15 have no defined meaning).
+- There is no `md_bitmap_update_sb` in v7.3; the writer is `bitmap_update_sb` md-bitmap.c:681 (LVM-VAL-RAID-037). It rewrites events, events_cleared, state (flags without WRITE_ERROR), daemon_sleep (jiffies/HZ), write_behind, sync_size (= resync_max_sectors), chunksize, nodes, sectors_reserved; it never writes magic, version, uuid. Unknown state bits read from disk are OR-ed into flags and written back (a removed case; bits above 15 have no defined meaning).
 - Called from: every `md_update_sb`, the end of `bitmap_load`, `bitmap_flush`, and the error kick (sets STALE).
 - New bitmap (`__bitmap_create` md-bitmap.c:2114): if `MD_ARRAY_FIRST_USE` (new set, `sync`, takeover with rebuild) `md_bitmap_new_disk_sb` builds version 4, uuid = mddev uuid (dm-raid never assigns it: 16 zero bytes), state STALE (0x2), write_behind capped at 8191; else the on-disk sb is read (bad magic refuses). The new page reaches disk through `rs_update_sbs` before `bitmap_load` reads it back. Written daemon_sleep = 5 (default 5*HZ) and sectors_reserved 0 (dm-raid sets no `space`; unobserved).
 - dm-raid uses the classic bitmap (`mddev_init` default `ID_BITMAP`, md.c:741); llbitmap (v6) is taken only if classic creation fails and the disk already says version 6 (md.c:6559 `md_bitmap_create_nosysfs`). So dm-raid never creates llbitmap.
@@ -123,7 +123,7 @@ Pointers are `linux:drivers/md/<file>:<line> <symbol>`. Field offsets of the dm-
 - `ppl_write_empty_header` :1037: zeroes the whole PPL area, writes a header with 0 entries, generation 0, FUA. Each I/O unit: header then partial-parity pages (no pp for full-stripe writes); generation increments per unit (:232 `ppl_new_iounit`); multi-PPL rewinds to the start of the area when full. No write at clean stop beyond the last unit (unobserved).
 
 ## Items without a writer
-- `dm-raid1.c parse_features`: reads the mirror table's `handle_errors` / `keep_log` words only; writes nothing (LVM-MIRROR-024; reader traces).
+- `dm-raid1.c parse_features`: reads the mirror table's `handle_errors` / `keep_log` words only; writes nothing (LVM-DMG-MIRROR-012; reader traces).
 - `dm-raid.c journal_dev`, `raid10_copies`: struct field / table argument, covered in the journal and layout sections.
 
 ## Variants and lvm2 defaults
@@ -136,4 +136,4 @@ Pointers are `linux:drivers/md/<file>:<line> <symbol>`. Field offsets of the dm-
 - Both: "llbitmap selection by dm-raid unobserved": settled above. "mddev->uuid unobserved": zero (dm-raid.c never assigns it), so bitmap uuid is 16 zero bytes and the UUID compare is against zeros.
 - lvm2-raid "dm-raid superblock": extended_failed_devices split is word i+1 = `extended_failed_devices[i]`; `sb_update_failed_devices` stores only when some slot is currently failed.
 - reader-raid "super_init_validation": the failed_devices words of all members, the freshest included, are zeroed in memory (not only "the other devices'").
-- reader-raid "kernel raid type table": raid4 is level 5 / layout 4 on disk (PARITY_0); md does not rewrite it to 4 (case stubs saying `level` 4 apply only to the v4.8 past form, LVM-RAID-206).
+- reader-raid "kernel raid type table": raid4 is level 5 / layout 4 on disk (PARITY_0); md does not rewrite it to 4 (case stubs saying `level` 4 apply only to the v4.8 past form, LVM-VAL-RAID-049).

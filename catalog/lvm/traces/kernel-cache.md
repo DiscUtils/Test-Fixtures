@@ -5,7 +5,7 @@ Pointers are `linux:` at v7.3 unless another tag is named. Layouts, format, open
 ## cache: variants and what the defaults select
 
 - Metadata version 1 (dirty bit in the mapping value) or 2 (separate dirty bitset). The kernel table default is 1; feature `metadata2` gives 2: linux:drivers/md/dm-cache-target.c:2184 init_features. lvm2 picks 2 when the kernel offers it (lvm2-cache.md `## --cachemetadataformat`).
-- IO mode defaults to writeback in the kernel (`CM_IO_WRITEBACK`): linux:drivers/md/dm-cache-target.c:2184, :447 writeback_mode. The mode is a table argument only; it is not stored in the dm-cache metadata. So a pool segment with neither `policy` nor `cache_mode` (LVM-CACHE-171) has no kernel-side trace of a mode.
+- IO mode defaults to writeback in the kernel (`CM_IO_WRITEBACK`): linux:drivers/md/dm-cache-target.c:2184, :447 writeback_mode. The mode is a table argument only; it is not stored in the dm-cache metadata. So a pool segment with neither `policy` nor `cache_mode` (LVM-VAL-CACHE-022) has no kernel-side trace of a mode.
 - The version used at run time is the one on disk: `metadata_open` sets the fields from the table and then `__begin_transaction_flags` -> `read_superblock_fields` overwrites them from the superblock: linux:drivers/md/dm-cache-metadata.c:775-790, :620-637, :588-615.
 - A device whose first 4096 bytes are all zero is formatted; otherwise it is opened: linux:drivers/md/dm-cache-metadata.c:262-289 __superblock_all_zeroes, :518-532 __open_or_format_metadata.
 

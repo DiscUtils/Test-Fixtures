@@ -130,7 +130,7 @@ def main():
                 return 0 if all(r.returncode in (0, 5) for r in codes) else 2
         foreign(None, limit)
         r = run(*argv)
-        # A group with the tag `partial_open` is also opened the way its owner would save what is left of it (LVM-MIRROR-120)
+        # A group with the tag `partial_open` is also opened the way its owner would save what is left of it (LVM-DMG-MIRROR-017)
         for line in run("vgs", "--noheadings", "--separator", "|", "-o", "vg_name,vg_tags").stdout.splitlines():
             vg, _, tags = line.strip().partition("|")
             if "partial_open" in tags.split(","):

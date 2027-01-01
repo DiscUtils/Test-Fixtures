@@ -1,0 +1,16 @@
+purpose: VDO pools with the write policy async without quotes as older releases wrote it, the policy auto written out, and a volume that starts one extent into its pool.
+disks: 12G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+group main 0 -s 4m
+@ -VDO-012
+lvcreate --type vdo --config "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"async\"" -L 3g -V 1g -n % main/%_pool
+fill % 256K
+@ LVM-VAL-VDO-036
+lvcreate --type vdo --config "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"async\"" -L 3g -V 1g -n % main/%_pool
+fill % 256K
+edit text:main/logical_volumes/%_pool/segment1: write_policy = "async" => write_policy = async
+@ -VDO-014 LVM-VAL-VDO-003
+lvcreate --type vdo --config allocation/vdo_slab_size_mb=128 -L 3g -V 1g -n % main/%_pool
+fill % 8M
+edit text:main/logical_volumes/%_pool/segment1: type = "vdo-pool" => type = "vdo-pool"\nwrite_policy = "auto" ;; text:main/logical_volumes/%/segment1: vdo_offset = 0 => vdo_offset = 1 ;; text:main/logical_volumes/%/segment1: extent_count = 256 => extent_count = 255
+holds % 0+4M=%@4M

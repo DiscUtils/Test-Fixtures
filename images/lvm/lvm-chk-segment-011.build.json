@@ -1,0 +1,321 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-chk-segment-011",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-30T20:44:54.137Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "100M",
+        "$WORK/lvm-chk-segment-011-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:54.138Z"
+    },
+    {
+      "timestamp": "2026-12-30T20:44:54.274Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "100M",
+        "$WORK/lvm-chk-segment-011-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:54.275Z"
+    },
+    {
+      "timestamp": "2026-12-30T20:44:54.380Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "100M",
+        "$WORK/lvm-chk-segment-011-img2.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:54.381Z"
+    },
+    {
+      "timestamp": "2026-12-30T20:44:54.498Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-chk-segment-011-img1.dd pv, lvm-chk-segment-011-img2.dd pv"
+    },
+    {
+      "timestamp": "2026-12-30T20:44:54.597Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-30T20:44:54.704Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-chk-segment-011-img0.dd",
+        "--disk",
+        "$WORK/lvm-chk-segment-011-img1.dd",
+        "--disk",
+        "$WORK/lvm-chk-segment-011-img2.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-chk-segment-011",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:59.135Z",
+      "cases_introduced": [
+        "LVM-CHK-SEGMENT-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T20:44:57.146Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-30T20:44:57.314Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:57.363Z"
+    },
+    {
+      "timestamp": "2026-12-30T20:44:57.532Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:57.561Z",
+      "cases_introduced": [
+        "LVM-CHK-SEGMENT-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T20:44:57.722Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "64k",
+        "seg-057",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:57.751Z",
+      "cases_introduced": [
+        "LVM-CHK-SEGMENT-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T20:44:57.905Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "8",
+        "-n",
+        "seg-057",
+        "seg-057",
+        "/dev/vda:16-19",
+        "/dev/vda:24-27"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:57.930Z",
+      "cases_introduced": [
+        "LVM-CHK-SEGMENT-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T20:44:58.083Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "seg-057/seg-057",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-chk-segment-011",
+        "--identity",
+        "/seg-057/seg-057",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:58.289Z",
+      "cases_introduced": [
+        "LVM-CHK-SEGMENT-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T20:44:58.446Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "8",
+        "-n",
+        "seg-057.plain",
+        "seg-057",
+        "/dev/vda:40-47"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:58.473Z",
+      "cases_introduced": [
+        "LVM-CHK-SEGMENT-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T20:44:58.617Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "seg-057/seg-057.plain",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-chk-segment-011",
+        "--identity",
+        "/seg-057/seg-057.plain",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:58.806Z",
+      "cases_introduced": [
+        "LVM-CHK-SEGMENT-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T20:44:58.959Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:58.990Z"
+    },
+    {
+      "timestamp": "2026-12-30T20:44:59.331Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-30T20:44:59.445Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-chk-segment-011-img0.dd",
+        "$WORK/lvm-chk-segment-011-img1.dd",
+        "$WORK/lvm-chk-segment-011-img2.dd",
+        "--",
+        "text:seg-057/logical_volumes/seg-057/segment1: type = \"striped\" => type = \"corpusx\"\\nx_array = [1, \"two\"]\\nx_sub {\\nx_key = 7\\n}",
+        "text:seg-057/logical_volumes/seg-057/segment2: type = \"striped\" => type = \"corpusx\""
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T20:44:59.563Z",
+      "cases_introduced": [
+        "LVM-CHK-SEGMENT-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T20:44:59.663Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-chk-segment-011-img0.dd $WORK/lvm-chk-segment-011-img1.dd $WORK/lvm-chk-segment-011-img2.dd -- text:seg-057/logical_volumes/seg-057/segment1: type = \"striped\" => type = \"corpusx\"\\nx_array = [1, \"two\"]\\nx_sub {\\nx_key = 7\\n} text:seg-057/logical_volumes/seg-057/segment2: type = \"striped\" => type = \"corpusx\"",
+      "cases_introduced": [
+        "LVM-CHK-SEGMENT-011"
+      ]
+    }
+  ],
+  "design": "88fccd6b42fab059ac076b0598249bf2b3cf7df81a27455e148bd09b2c093243"
+}

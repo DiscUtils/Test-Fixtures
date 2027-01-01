@@ -48,7 +48,7 @@ Pointers are `lvm2:<path>:<line> <symbol>` at tag v2_03_44. `lvmcache.c` is NOT 
 ## check: ring bounds, wrap and text read
 - vg_read bounds: `offset >= mdah->size` OR `size > mdah->size - 512` OR `size > UINT32_MAX` -> error "Metadata location out of bounds", no VG from this area; this path does not save a bad mda: lvm2:lib/format_text/format-text.c:454-464 _vg_read_raw_area. An offset below 512 passes (only the upper end is tested).
 - Scan has the same three tests but warns and returns 0: lvm2:lib/format_text/format-text.c:1551-1561. That counts as a text failure: one retry ("Retrying metadata scan", `dev_invalidate`, clean summary), then BAD_MDA_TEXT, mda saved bad: lvm2:lib/format_text/text_label.c:390-436; :680-694.
-- Wrap: `wrap = offset+size-mdah->size` if positive; first part (size-wrap) at area.start+offset, second part `wrap` bytes at area.start+512: lvm2:lib/format_text/format-text.c:466-476. offset+size == size of area: no wrap; one more: wrap 1. A wrap running past the old text start is not checked by the reader; the checksum decides (LVM-INV-MDA-012).
+- Wrap: `wrap = offset+size-mdah->size` if positive; first part (size-wrap) at area.start+offset, second part `wrap` bytes at area.start+512: lvm2:lib/format_text/format-text.c:466-476. offset+size == size of area: no wrap; one more: wrap 1. A wrap running past the old text start is not checked by the reader; the checksum decides (LVM-GRD-MDA-027).
 - Text read: buffer size+size2+1, both parts read: lvm2:lib/config/config.c:532-565 config_file_read_fd. 
 - On block devices the text must begin with a valid name before the first space or `{`, else "begins with invalid name" (checked after the checksum): lvm2:lib/config/config.c:570-586,601-602.
 - Checksum: raw_locn.checksum against crc32 chained over part 1 then part 2; mismatch -> "Checksum error", read fails: lvm2:lib/config/config.c:594-599.
@@ -67,7 +67,7 @@ Pointers are `lvm2:<path>:<line> <symbol>` at tag v2_03_44. `lvmcache.c` is NOT 
 - Commit and revert touch only mdas of PVs in the VG: lvm2:lib/format_text/format-text.c:1070-1078.
 
 ## check: writer states a reader meets
-- Order: vg_write writes text into the ring and keeps rlocn in memory; vg_precommit writes slot 1; vg_commit writes slot 0 and zeroes slot 1; revert (size 0) zeroes slot 1: lvm2:lib/format_text/format-text.c:1119-1150 _vg_commit_raw_rlocn. Crash after vg_write: both slots old. Crash between precommit and commit: slot 0 old, slot 1 new (LVM-MDA-027). A normal reader reads slot 0.
+- Order: vg_write writes text into the ring and keeps rlocn in memory; vg_precommit writes slot 1; vg_commit writes slot 0 and zeroes slot 1; revert (size 0) zeroes slot 1: lvm2:lib/format_text/format-text.c:1119-1150 _vg_commit_raw_rlocn. Crash after vg_write: both slots old. Crash between precommit and commit: slot 0 old, slot 1 new (LVM-VAL-MDA-008). A normal reader reads slot 0.
 - Ring offset: first write at 512; later at the next 512-aligned offset after the old end; restart at 512 if `mdah->size - old_last < 512` or `new_start > mdah->size - 512`: lvm2:lib/format_text/format-text.c:381-424 _next_rlocn_offset.
 - Writer refuses text larger than ((mdah->size-512)/2)-512: lvm2:lib/format_text/format-text.c:726-734. Overlap rules (both wrap = overlap; four disjoint shapes): :851-885.
 - vgremove: header read failing only warns; slot 0 offset/size/checksum zeroed with the ignored flag kept; slot 1 zeroed; header rewritten; old text stays in the ring: lvm2:lib/format_text/format-text.c:1252-1273 _vg_remove_raw.

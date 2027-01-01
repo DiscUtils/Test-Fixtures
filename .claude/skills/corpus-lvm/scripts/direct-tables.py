@@ -22,7 +22,7 @@ import content  # noqa: E402
 import fixturelib as fl  # noqa: E402
 import lvmdisk as ld  # noqa: E402
 
-SLUGS = ("lvm-integrity-internal", "lvm-integrity-refused", "lvm-integrity-inline", "lvm-inv-integ-010", "lvm-integrity-large")
+SLUGS = ("lvm-val-integrity-internal", "lvm-val-integrity-005", "lvm-val-integrity-006")
 OUT = REPO / "catalog" / "lvm" / "direct-tables.tsv"
 HEAD = "fixture\tvolume\ttable\tanswer\tkernel\n"
 

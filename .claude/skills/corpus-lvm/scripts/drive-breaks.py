@@ -111,13 +111,13 @@ def main():
     spec = importlib.util.spec_from_file_location("probe_breaks", HERE / "probe-breaks.py")
     pb = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pb)
-    inv = pb.live()
+    cases = pb.live()
     todo, results, good = [], {}, True
     room = a.work / "drive"
     shutil.rmtree(room, ignore_errors=True)
     for k, rec in enumerate(pb.wanted(a.names, a.recipes)):
         try:
-            todo.append((pb.title(rec), pb.edited(pb.md.broken(rec, inv), rec["base"], a.work, room / f"b{k}")))
+            todo.append((pb.title(rec), pb.edited(pb.md.broken(rec, cases), rec["base"], a.work, room / f"b{k}")))
         except (pb.md.Fatal, subprocess.CalledProcessError, OSError) as e:
             print(f"{pb.title(rec)}\tFAILED\t{str(e)[-300:]}", flush=True)
             good = False

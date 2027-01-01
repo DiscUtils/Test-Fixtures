@@ -1,0 +1,163 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-chk-thin-041",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-chk-thin-041-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "8c7aad632aa77d1bcbbad519cf3f5a482cf84d3b1d31bc74b20c8b87e69ea7ba",
+      "published": {
+        "path": "lvm-5/lvm-chk-thin-041-img0.vhdx.zst",
+        "bytes": 25696,
+        "sha256": "15d3f617fdb89e055391bbf9e6d7a2e472f23eba0d10224c81e8629031bbd79a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-chk-thin-041.view.jsonl",
+      "bytes": 24415,
+      "sha256": "60eba15d39e4da9a93aa22f356a105edeefdd06b49a058795fc94e1e5249dc79",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-chk-thin-041.view.jsonl.zst",
+        "bytes": 1860,
+        "sha256": "e13fab8bb6848e92a522c6b46b8e084839df03d01f44cc5dead7a8089a03541e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-chk-thin-041.dump.txt",
+      "bytes": 6630,
+      "sha256": "4f692d9acda4e530395dedef6ab67959d5272ce9301cce996a97274be0794f4e",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-chk-thin-041.dump.txt.zst",
+        "bytes": 1968,
+        "sha256": "9a09126e2e3e8bc23fc6c4abae3ed936aafc4dab9ddc69736f0b43e5d7b6cfac"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-chk-thin-041.tally.json",
+      "bytes": 23466,
+      "sha256": "8ca21c99f183f5af19655fe9fb8a8b736f14ccc03f8bdec18a458078f5ffb6e6",
+      "published": {
+        "path": "lvm-5/lvm-chk-thin-041.tally.json.zst",
+        "bytes": 3814,
+        "sha256": "3bad47e87f2da3f49de67d871b89be61ac48ebbadbdf7788326b27b4b953a0ba"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CHK-THIN-041",
+        "class": "CHK",
+        "paths": [
+          "/vg/origin",
+          "/vg/snap",
+          "/vg/thin1"
+        ],
+        "edit": "block:vg/pool_tmeta:0+360=le32:0x1:thin_super",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/origin",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/origin",
+            "field": "content",
+            "value": {
+              "sha256": "52746bc52e34c61be21a78b2c79ca189254956ef9f676efb97769aced55169c5",
+              "holes": []
+            }
+          },
+          {
+            "path": "/vg/snap",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/snap",
+            "field": "content",
+            "value": {
+              "sha256": "75ace4eeb1abaff679298d8aa20d40be8e30d6d39647d7e8e8e1b933041c97be",
+              "holes": []
+            }
+          },
+          {
+            "path": "/vg/thin1",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/thin1",
+            "field": "content",
+            "value": {
+              "sha256": "16c4350e596543503be9c306368117b2490d69188296059fb3711186b72a0b53",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the content of /vg/origin, /vg/snap, /vg/thin1",
+        "still_reads": "none: the view of the disk gives content for no other volume",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Gives zeros for origin, snap and thin1 without an error, or loses the group, because it does not know the feature bit.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

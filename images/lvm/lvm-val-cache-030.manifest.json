@@ -1,0 +1,150 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-cache-030",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-cache-030-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "aa6e7b9953887f96038e6321eb5a63fee0d691d672da7cd0332e03fd9dfc1723",
+      "published": {
+        "path": "lvm-5/lvm-val-cache-030-img0.vhdx.zst",
+        "bytes": 14631,
+        "sha256": "60ac6749e9d73fd4996132a141941d0c5e2f74fa9b7ab85141361108c3150f63"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-cache-030.view.jsonl",
+      "bytes": 22111,
+      "sha256": "adf637532fe085f89216d25394a60d33df6098bee6a3377181b3bce6da545eef",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-val-cache-030.view.jsonl.zst",
+        "bytes": 1929,
+        "sha256": "e5f0f6aec0535a34af4a620a11bc5927e8f6bf7f3396956aa2446082798e4932"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-cache-030.dump.txt",
+      "bytes": 5708,
+      "sha256": "f763ee712261002b0a7c98d0b08827bbfdb5164ad30380c37e1e6f4c247b11c1",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-val-cache-030.dump.txt.zst",
+        "bytes": 1847,
+        "sha256": "d69872c8c3c6c36bac4836ed280d8e97f96528b83dae79653827e72189c31612"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-cache-030.tally.json",
+      "bytes": 23737,
+      "sha256": "adf12338c1d6ee27a86bfc76b06cea809596cde51a72c6fee0c37d528cbc421b",
+      "published": {
+        "path": "lvm-5/lvm-val-cache-030.tally.json.zst",
+        "bytes": 3599,
+        "sha256": "3f80640479a63ae5335f6b70f5d6a2ed662966cab6de22d4faf57d11f19918ca"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-VAL-CACHE-030",
+        "path": "/main/cache-252",
+        "field": "lvm:cache_used_blocks",
+        "value": 1
+      },
+      {
+        "case": "LVM-VAL-CACHE-030",
+        "path": "/main/cache-252",
+        "field": "lvm:data_percent",
+        "value": "1.56"
+      },
+      {
+        "case": "LVM-VAL-CACHE-030",
+        "path": "/main/cache-252",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-CACHE-030",
+        "class": "VAL",
+        "paths": [
+          "/main/cache-252"
+        ],
+        "holds": "lvm:seg.type=cache & lvm:csb.formatted & !lvm:csb.clean_shutdown & lvm:seg.cache_mode=passthrough | lvm:seg.type=cache & lvm:csb.formatted & !lvm:csb.clean_shutdown & lvm:seg.pool.cache_mode=passthrough",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/main/cache-252",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/main/cache-252",
+            "field": "content",
+            "value": {
+              "sha256": "7181f410ca2d522221ed73ad95140cdf8500c5493e4460410f912915d9b38c11",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "mistake": "Takes the mapped blocks from the cache, as after a crash in writeback mode: they are older than the origin, which holds all the data in passthrough mode. Or loses the whole group.",
+        "proven": true
+      }
+    ]
+  }
+}

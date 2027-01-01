@@ -1,0 +1,93 @@
+{
+ "slug": "lvm-val-segment-009",
+ "purpose": "Error segments, alone and before data that still reads: what lvm2 puts in place of extents that are gone.",
+ "configuration": {
+  "size": "200M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SEGMENT-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "error",
+    "-l",
+    "8",
+    "-n",
+    "seg-023",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "error",
+    "-l",
+    "4",
+    "-n",
+    "seg-024",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "--type",
+    "striped",
+    "-l",
+    "+8",
+    "main/seg-024"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/seg-024",
+    "262144:262144",
+    "720896:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/seg-024"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-SEGMENT-009": "Shows zeros for an error segment instead of an error."
+ },
+ "wrong": {
+  "LVM-VAL-SEGMENT-009": "as-empty"
+ }
+}

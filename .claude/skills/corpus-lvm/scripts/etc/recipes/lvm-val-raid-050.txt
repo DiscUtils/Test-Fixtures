@@ -1,0 +1,21 @@
+purpose: States that lvm2 2.02.171 writes as words in a volume's status list: a cache pool with metadata format 2, images that a reshape takes away.
+accept: "path": "/main/raid-279", "fact": "size" => the reshape is not finished: the kernel shows the size of before, the text has that of after
+accept: "path": "/main/raid-279", "fact": "content" => lvmdisk.py follows no reshape under way; the ranges of the view say whose bytes the driver returns
+disks: 6*100M
+size: a reshape needs six PVs and volumes large enough to stay unfinished
+writer: lvm2=2.02.171
+group main 0-5 -s 64k
+@ -CACHE-195
+lv -L 16M
+mk %_fast -L 8M
+lvconvert --type cache-pool --cachemetadataformat 2 main/%_fast
+lvconvert --type cache --cachepool main/%_fast ^
+@ LVM-VAL-RAID-050
+mk -L 32M --type raid5 -i 4 -I 64k
+sync %
+fill % 4M
+lvchange --maxrecoveryrate 4k ^
+lvchange --minrecoveryrate 4k ^
+lvconvert --force --stripes 3 ^
+sleep 3
+lvchange -an ^

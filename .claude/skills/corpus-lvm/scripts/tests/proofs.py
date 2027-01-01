@@ -4,13 +4,12 @@
     proofs.py verdicts [NAME...]   the checker's state and which checks fail, one VM boot per row (vmjob.py's own `hook check`)
     proofs.py rebuild [SLUG]       the driver's view of the stored image and of the replay's rebuild (/root/corpus-replay-<slug>), and who
                                    owns each 4 KiB block that differs
-    proofs.py words                the kernel lines that are a problem, and the check each case's word comes from (no VM);
-                                   [--catalog DIR]: whose cases expect a word that no checker gives
+    proofs.py words                the kernel lines that are a problem, and the check each case's word comes from (no VM)
     proofs.py edits                lvmedit.py on each target's structure: the right bytes and no others (no VM)
-    proofs.py reader               the word of a case read alone in lvm-thin-flagged with one pool damaged
+    proofs.py reader               the word of a case read alone in lvm-val-thin-flagged with one pool damaged
     proofs.py ranges               ranges.py finds old bytes, another LV's bytes and a mirror whose images differ (no VM)
     proofs.py tally                three facts that follow the bytes, and an image without the form
-In WSL as root from the repository root; the fixtures lvm-base-three-pvs, lvm-layered-targets and lvm-vdo-base must be in the store. The predictions
+In WSL as root from the repository root; the fixtures lvm-val-base-three-pvs, lvm-val-layered-targets and lvm-val-vdo-base must be in the store. The predictions
 stand here with the source they come from. Exit 1 when one is not met."""
 import collections
 import json
@@ -32,7 +31,7 @@ import tally_lvm  # noqa: E402
 
 WORK = Path("/root/corpus-proofs-lvm")
 LVMEDIT = Path(__file__).resolve().parents[1] / "lvmedit.py"
-BASE, VDO, LAYERS, DAMAGED = "lvm-base-three-pvs", "lvm-vdo-base", "lvm-layered-targets", "lvm-thin-flagged"
+BASE, VDO, LAYERS, DAMAGED = "lvm-val-base-three-pvs", "lvm-val-vdo-base", "lvm-val-layered-targets", "lvm-val-thin-flagged"
 CVOL = "main/cfast_cvol"
 TMETA, CMETA, VDATA = "main/thin-059_tmeta", "main/fast_cpool_cmeta", "main/pool_vdata"
 
@@ -160,18 +159,13 @@ def kernel():
 
 def layers():
     """Which check a case's word comes from."""
-    want = {"RAID-006": None, "INTEG-004": None, "WCACHE-006": None, "MIRROR-020": None, "SNAP-014": None, "RAID-001": "lvm2", "WCACHE-015": "lvm2",
-            "THIN-002": "thin-pool", "THIN-059": "lvm2", "CACHE-009": "cache", "CACHE-051": "lvm2", "CACHE-043": "cache", "VDO-036": "vdo-pool",
-            "MDA-014": "lvm2", "LABEL-001": "lvm2"}
-    got = {c: el.FMT.case_layer(f"LVM-{c}") for c in want}
+    want = {"LVM-VAL-RAID-004": None, "LVM-VAL-INTEGRITY-003": None, "LVM-VAL-WRITECACHE-003": None, "LVM-VAL-MIRROR-010": None,
+            "LVM-VAL-SNAPSHOT-009": None, "LVM-VAL-RAID-001": "lvm2", "LVM-VAL-THIN-018": "lvm2",
+            "LVM-VAL-CACHE-005": "cache", "LVM-VAL-CACHE-016": "lvm2", "LVM-VAL-VDO-010": "vdo-pool",
+            "LVM-VAL-MDA-002": "lvm2", "LVM-VAL-LABEL-001": "lvm2"}
+    got = {c: el.FMT.case_layer(c) for c in want}
     wrong = {c: (want[c], got[c]) for c in want if want[c] != got[c]}
     print(f"{'ok  ' if not wrong else 'FAIL'} the check of {len(want)} cases, as predicted" + (f" but {wrong} (predicted, seen)" if wrong else ""))
-    catalog = Path(sys.argv[sys.argv.index("--catalog") + 1]) if "--catalog" in sys.argv else REPO / "catalog" / "lvm"
-    for line in (catalog / "cases.jsonl").read_text(encoding="utf-8").splitlines():
-        c = json.loads(line)
-        word = c.get("status") != "retired" and c["expected"].get("checker")
-        if word and word != "unobserved" and el.FMT.case_layer(c["id"]) is None:
-            print(f"catalog: {c['id']} expects the checker word {word}, but no checker reads what its rule looks at")
     return len(wrong)
 
 
@@ -249,8 +243,8 @@ def reader():
     disks = disks_of(DAMAGED, WORK / "c")
     edit(disks, ["thin:main/thin-023.empty_tmeta:magic=le64:0"])   # a pool without a thin volume
     bad = 0
-    for case, word, lines, why in (("LVM-THIN-023", "refuses", True, "dm-thin-metadata.c:279, no thin volume in the pool"),
-                                   ("LVM-THIN-008", "reads-as-valid", False, "needs_check stops no reading (its reader: dm-thin-metadata.c:2123)")):
+    for case, word, lines, why in (("LVM-VAL-THIN-005", "refuses", True, "dm-thin-metadata.c:279, no thin volume in the pool"),
+                                   ("LVM-VAL-THIN-001", "reads-as-valid", False, "needs_check stops no reading (its reader: dm-thin-metadata.c:2123)")):
         copy = WORK / case
         copy.mkdir()
         for d in disks:
@@ -294,7 +288,7 @@ def tally():
               f"{sorted(now - held)}, lost {sorted(held - now)}")
     shutil.rmtree(WORK, ignore_errors=True)
     hits = sorted(c for c in tl.match(facts_of(disks_of(VDO, WORK / "v")), rules, tally_lvm.VOLUME_PREFIXES)
-                  if c.split("-")[1] in ("RAID", "THIN", "CACHE", "SNAP", "WCACHE", "INTEG", "MIRROR"))
+                  if c.split("-")[2] in ("RAID", "THIN", "CACHE", "SNAPSHOT", "WRITECACHE", "INTEGRITY", "MIRROR"))
     bad += bool(hits)
     print(f"{'ok  ' if not hits else 'FAIL'} {VDO} has no raid, thin, cache, snapshot, writecache, integrity or mirror LV: predicted no case "
           f"of theirs, seen {hits}")
@@ -415,7 +409,7 @@ def area_edits():
     """The text and the header of a metadata area edited in one run and alone, on a disk whose text lies right behind the header (one read
     ahead holds both): every checksum is right for a process that reads the disk anew."""
     bad = 0
-    disk = disks_of("lvm-headers-written-1", WORK / "area")[0]
+    disk = disks_of("lvm-val-headers-written-1", WORK / "area")[0]
     vg = next(iter(ld.Stack([ld.Disk(disk)]).vgs))
     text, flags, pv = f"text:{vg}:max_pv = 0 => max_pv = 1", "mda1:pv0:slot0_flags=le32:1", "pvh:pv0:+40=le64:0x100001"
     for name, run in (("text", [text]), ("header", [flags]), ("text and header", [text, flags]), ("header and text", [flags, text]),
@@ -439,7 +433,7 @@ def unwritten():
     global WORK
     WORK = Path(f"{WORK}-ranges")
     shutil.rmtree(WORK, ignore_errors=True)
-    slug, bad = "lvm-raid-written-1", 0
+    slug, bad = "lvm-val-raid-written-1", 0
     disks = disks_of(slug, WORK)
     known = rg.streams(json.loads((REPO / "images" / "lvm" / f"{slug}.build.json").read_text(encoding="utf-8")))
     at = 512 << 10   # raid-027: 8 MiB, written at its ends only

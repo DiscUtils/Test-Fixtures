@@ -1,0 +1,154 @@
+{
+ "slug": "lvm-val-writecache-020",
+ "purpose": "A writecache whose superblock seq_count is just above 2^63 and whose entry 0 is committed with seq_count 2^63-1: committed by the kernel's unsigned compare, not by a signed or 32-bit one.",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-020",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-020",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-020"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-020_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-020"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-020_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "main/wcache-020"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-020"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "wc:main/wcache-020_fast_cvol:seq_count=le64:0x8000000000000100",
+    "lv:main/wcache-020_fast_cvol:+64=le64:8",
+    "lv:main/wcache-020_fast_cvol:+72=le64:0x7fffffffffffffff",
+    "lv:main/wcache-020_fast_cvol:+16384=copy:main/wcache-020_wcorig+0*4096"
+   ]
+  }
+ ],
+ "content": {
+  "/main/wcache-020": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/wcache-020",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/wcache-020",
+    "at": 0
+   },
+   {
+    "offset": 8192,
+    "length": 253952,
+    "kind": "content",
+    "identity": "/main/wcache-020",
+    "at": 8192
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/wcache-020",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-WRITECACHE-020": "Compares seq_count as signed (entry 2^63-1 positive, superblock negative) or as 32 bits (0xFFFFFFFF above 0x00000100): entry 0 looks uncommitted and LV bytes 4096..8191 show the origin's own bytes, not cache block 0's copy of bytes 0..4095."
+ },
+ "wrong": {
+  "LVM-VAL-WRITECACHE-020": "origin-only"
+ }
+}

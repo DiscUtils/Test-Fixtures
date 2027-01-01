@@ -1,0 +1,143 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-dmg-mirror-017",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-dmg-mirror-017-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "6d806c8cbeb69d251a919072c379611e27352f6c75f89539af1628afe3d58d6e",
+      "published": {
+        "path": "lvm-5/lvm-dmg-mirror-017-img0.vhdx.zst",
+        "bytes": 42931,
+        "sha256": "5fee813b18d3c4b7d578ff9b3d7b34fde547dd597e12002ba054c38c9237b9d4"
+      }
+    },
+    {
+      "file": "lvm-dmg-mirror-017-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 8388608,
+      "sha256": "9024495febedc615fdb8387c6e94a12dcc7a8c7884c007fa81042a0df25fa325",
+      "published": {
+        "path": "lvm-5/lvm-dmg-mirror-017-img1.vhdx.zst",
+        "bytes": 696,
+        "sha256": "5c8dcb608fbfa4f197b82260e92b87df2cc96e75a7d6ffa6a1842bff59d343d4"
+      }
+    },
+    {
+      "file": "lvm-dmg-mirror-017-img2.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "d655f446fcb930ebcf97baf137f47b3829cf13315d5354759fbc5e383325e70d",
+      "published": {
+        "path": "lvm-5/lvm-dmg-mirror-017-img2.vhdx.zst",
+        "bytes": 2207,
+        "sha256": "004e4f14ceb1409d11f65d67e445d3d568efec551ac37aad4af6d9edab9d7331"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-dmg-mirror-017.view.jsonl",
+      "bytes": 24616,
+      "sha256": "491dc152cf874d31b3ed8a0ad0c3d7b854bbc562d52d2b6eeae3333dc66487d4",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-dmg-mirror-017.view.jsonl.zst",
+        "bytes": 2152,
+        "sha256": "21d5ca9ea104ff98551220c0223ba06491ae5ddfcc08e02d0ce6e1a1faacf4cb"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-dmg-mirror-017.dump.txt",
+      "bytes": 12353,
+      "sha256": "c70d03c35697645adbb8767bd9d4aba100d47a5cc9bba14bebd306b46ee664af",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-dmg-mirror-017.dump.txt.zst",
+        "bytes": 1834,
+        "sha256": "0112312f2eca4bed5a530c45d488cb5b69027d9a911b51111b14bac73c87ac76"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-dmg-mirror-017.tally.json",
+      "bytes": 18513,
+      "sha256": "d90fb063f97e6897cd02bb5b531a45245a5cbb06e36d1952d6529cb42b91d836",
+      "published": {
+        "path": "lvm-5/lvm-dmg-mirror-017.tally.json.zst",
+        "bytes": 2917,
+        "sha256": "351a5734bdae9eca4746a9e7227e4e4b7f005821520e264cb72030aac9d0572c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-DMG-MIRROR-017",
+        "class": "DMG",
+        "paths": [
+          "/main/mirror-120"
+        ],
+        "edit": "lv:main/mirror-120_mlog:+1024=hex:3502 lv:main/mirror-120_mimage_1:+131072=old:131072*$SEED*/old/mirror-120 lv:main/mirror-120_mimage_1:+393216=old:131072*$SEED*/old/mirror-120 lv:main/mirror-120_mimage_1:+786432=old:393216*$SEED*/old/mirror-120 disk:1:+0=zero:104857600",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the content of /main/mirror-120",
+        "still_reads": "the other volumes: /main/mirror-120.spacer",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that reads out-of-sync regions from the surviving leg returns stale bytes, where the kernel fails those reads once the first leg is gone.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-dmg-integrity-020",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-dmg-integrity-020-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "2cb242c5c01f4bc2bec91c595195f7614233a4135c8250f70646c1510e119470",
+      "published": {
+        "path": "lvm-5/lvm-dmg-integrity-020-img0.vhdx.zst",
+        "bytes": 21207,
+        "sha256": "4a07d6c83215c20df5526a3afca44c7f8e9242e3f8277d78253c458c9dc0ab94"
+      }
+    },
+    {
+      "file": "lvm-dmg-integrity-020-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "78aa5575ed63bce3642b0f875b5dc306a955c805259718489edfb5b920024e0f",
+      "published": {
+        "path": "lvm-5/lvm-dmg-integrity-020-img1.vhdx.zst",
+        "bytes": 21202,
+        "sha256": "42f80c8904883607d85eb2a181f5a6234b55c0d8c5664972d33c9d4c0e87c100"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-dmg-integrity-020.view.jsonl",
+      "bytes": 34144,
+      "sha256": "51406d4e9fb4527777be4cbf13408c3bbd20aba81c1dd58a5dd2bf5fb3d10e42",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-dmg-integrity-020.view.jsonl.zst",
+        "bytes": 2307,
+        "sha256": "94d702442adab25689f8d59b29db7fbc63a0b5e150c340a723bb71e4ce17f285"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-dmg-integrity-020.dump.txt",
+      "bytes": 13289,
+      "sha256": "dd0b4a2a3f3eab0c7789f1af80333380e288227cbc123e030d6b8d62d1c1f050",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-dmg-integrity-020.dump.txt.zst",
+        "bytes": 1871,
+        "sha256": "c67501b7c08ff06d523c2526100b52da3e4996675215b6d721c58c21ee77c283"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-dmg-integrity-020.tally.json",
+      "bytes": 30640,
+      "sha256": "e914ebd05e9e795c64a07ce41e7398dd69e54dcfd33335ed7cf79ade3c8d3675",
+      "published": {
+        "path": "lvm-5/lvm-dmg-integrity-020.tally.json.zst",
+        "bytes": 3821,
+        "sha256": "c26b3e5f381b97c0238323cf6d19e8e5daadbd55b0d29968544680d15030237c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-DMG-INTEGRITY-020",
+        "class": "DMG",
+        "paths": [
+          "/main/integ-115"
+        ],
+        "edit": "jent:main/integ-115_rimage_0_imeta:0=8*$SEED*/main/integ-115#2 jent:main/integ-115_rimage_0_imeta:1=9*$SEED*/main/integ-115#2 lv:main/integ-115_rimage_0_imeta:+8292=xor8:0xff jent:main/integ-115_rimage_1_imeta:0=8*$SEED*/main/integ-115#2 jent:main/integ-115_rimage_1_imeta:1=9*$SEED*/main/integ-115#2",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "fails": "none: /main/integ-115 reads the written data from leg 1",
+        "still_reads": "/main/integ-115 and the other volumes of the group",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that replays the journal without checking each entry's tag returns the flipped byte in LV sector 8 of /main/integ-115 instead of leg 1's data.",
+        "proven": true
+      }
+    ]
+  }
+}

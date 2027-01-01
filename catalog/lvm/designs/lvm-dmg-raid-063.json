@@ -1,0 +1,247 @@
+{
+ "slug": "lvm-dmg-raid-063",
+ "purpose": "Does not see that the text still asks for the reshape that is under way: one part of the volume comes out in the wrong geometry. The driver refuses the table.",
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ],
+   "case": [
+    "LVM-DMG-RAID-063"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ],
+   "case": [
+    "LVM-DMG-RAID-063"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ],
+   "case": [
+    "LVM-DMG-RAID-063"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ],
+   "case": [
+    "LVM-DMG-RAID-063"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ],
+   "case": [
+    "LVM-DMG-RAID-063"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4"
+   ],
+   "case": [
+    "LVM-DMG-RAID-063"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-063"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "--type",
+    "raid5",
+    "-i",
+    "4",
+    "-I",
+    "64k",
+    "-n",
+    "raid-309",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-063"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-309"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-063"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-309",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-309"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-063"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--maxrecoveryrate",
+    "4k",
+    "main/raid-309"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-063"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--minrecoveryrate",
+    "4k",
+    "main/raid-309"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-063"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--force",
+    "--stripes",
+    "3",
+    "main/raid-309"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-063"
+   ],
+   "argv": [
+    "sleep",
+    "3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-063"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-309"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-063"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "py:import re; b=open(disks[0], \"rb\").read(1 << 20); i=b.rindex(b\"RESHAPE_DELTA_DISKS_MINUS\"); t=b[b.rindex(b\"\\nseqno = \", 0, i):b.index(b\"\\0\", i)].decode(); now=stack().vgs[\"main\"].source[\"raw\"].decode(); f=lambda x, n: re.search(r\"\\n\" + n + r\" \\{(?s:.*?)(type = \\S+)\", x)[1]; [edit(f\"text:main/logical_volumes/{n}/segment1: {f(now, n)} => {f(t, n)}\") for n in dict.fromkeys(re.findall(r\"\\n(raid-309\\w*) \\{\", now)) if f(now, n) != f(t, n)]"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-RAID-063": "A careless reader ignores the reshape recorded in the superblocks and reads the LV in the text's geometry, returning chunks from the wrong places; the driver refuses."
+ },
+ "size_note": "reshape needs five PVs with free extents",
+ "refuses": true,
+ "kernel_warnings_expected": true,
+ "wrong": {
+  "LVM-DMG-RAID-063": "no-superblock"
+ }
+}

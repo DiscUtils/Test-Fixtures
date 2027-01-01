@@ -1,0 +1,160 @@
+{
+ "slug": "lvm-dmg-pv-007",
+ "purpose": "Refuses the whole group, or shows zeros for the LV on the absent PV.",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-DMG-PV-007"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000009",
+    "$DEV8"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PV-007"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000010",
+    "$DEV9"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PV-007"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pv-018",
+    "$DEV8",
+    "$DEV9"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PV-007"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pv-018",
+    "pv-018",
+    "$DEV9"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PV-007"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pv-018/pv-018",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pv-018/pv-018"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PV-007"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "$IMG7",
+    "$IMG8",
+    "$IMG9",
+    "--",
+    "disk:9:+0=zero:104857600"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-PV-007": "A reader that refuses the whole VG, or returns zeros, when a PV named in the text is absent; lvm2 marks it missing and reads the LV on it only as partial."
+ },
+ "accepted": [
+  {
+   "text": "checker word of LVM-DMG-PV-007: fix-discards-data",
+   "reason": "vgck only reports; the write is pvck --repair, which gives the blank disk that stands in for the missing one its label back, empty"
+  },
+  {
+   "text": "checker word of LVM-DMG-PV-007: fix-discards-data",
+   "reason": "vgck only reports; the write is pvck --repair, which gives the blank disk that stands in for the missing one its label back, empty"
+  }
+ ],
+ "refuses": true,
+ "wrong": {
+  "LVM-DMG-PV-007": "missing-zeros"
+ }
+}

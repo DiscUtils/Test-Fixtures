@@ -1,0 +1,71 @@
+{
+ "slug": "lvm-val-text-024",
+ "purpose": "lvm2_text_metadata of VG vg: the status of PV pv0 written as one string, status = \"ALLOCATABLE\", where lvm2 reads a list",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-024"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/physical_volumes/pv0: status = [\"ALLOCATABLE\"] => status = \"ALLOCATABLE\""
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-TEXT-024": "A reader that needs brackets for a list refuses the section or reads no flags: its user sees the PV missing."
+ }
+}

@@ -1,0 +1,45 @@
+purpose: Thin pools with every chunk size class and discard mode, space maps over one bitmap and with counts of three, a pool on stripes, a pool with gaps in its device ids.
+disks: 2*3G
+size: a pool on stripes needs two PVs
+group main 0-1
+@ -THIN-041
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+lvcreate -s -n %.snap -kn ^
+w % 0:65536
+@ -THIN-049
+mk %_pool --type thin-pool -L 16M --poolmetadatasize 2M -c 64k main
+lv % -V 4M --thinpool %_pool main
+lvcreate -s -n %.snap1 -kn ^
+w % 0:65536
+lvcreate -s -n %.snap2 -kn ^
+w % 65536:65536
+lvcreate -s -n %.snap3 -kn ^
+w % 131072:65536
+@ -THIN-046
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 80M -c 64k main
+@ -THIN-048
+mk %_pool --type thin-pool -L 1200M --poolmetadatasize 2M -c 64k main
+mk % -V 1040M --thinpool %_pool main
+map % 1040M
+@ LVM-VAL-THIN-017
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k -an main
+@ LVM-VAL-THIN-019
+mk %.min_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+mk %.odd_pool --type thin-pool -L 12M --poolmetadatasize 2M -c 192k main
+mk %.max_pool --type thin-pool -L 2G --poolmetadatasize 2M -c 1g main
+@ -THIN-061
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k --discards passdown main
+@ -THIN-062
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k --discards nopassdown main
+@ -THIN-063
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k --discards ignore main
+@ LVM-VAL-THIN-022
+mk %_pool --type thin-pool -L 8M -i 2 -I 64k --poolmetadatasize 2M -c 256k main
+lv % -V 4M --thinpool %_pool main
+@ -THIN-079
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k main
+lv %.first -V 4M --thinpool %_pool main
+mk %.second -V 4M --thinpool %_pool main
+lv %.third -V 4M --thinpool %_pool main
+lvremove ^.second

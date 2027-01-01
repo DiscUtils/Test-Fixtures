@@ -1,0 +1,151 @@
+{
+ "slug": "lvm-dmg-vg-023",
+ "purpose": "Takes the old name, or the two texts for two groups with a copy of the volume each.",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-DMG-VG-023"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VG-023"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VG-023"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-108",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VG-023"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "vg-108",
+    "vg-108"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VG-023"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-108/vg-108",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-108/vg-108"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VG-023"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg-108"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VG-023"
+   ],
+   "argv": [
+    "vgrename",
+    "-qq",
+    "-y",
+    "vg-108",
+    "vg-108n"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VG-023"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "mda1:pv3:+64=from:4136*24",
+    "slot:pv3:mda1.slot0=seqno:2"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-VG-023": "Shows only the old name vg-108, uses the precommitted slot 1 as if it were committed, or returns wrong bytes for the volume without an error."
+ },
+ "accepted": [],
+ "refuses": true,
+ "content": {},
+ "wrong": {
+  "LVM-DMG-VG-023": "slot-1"
+ }
+}

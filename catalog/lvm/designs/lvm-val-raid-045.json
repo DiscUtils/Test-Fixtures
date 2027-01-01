@@ -1,0 +1,134 @@
+{
+ "slug": "lvm-val-raid-045",
+ "purpose": "A raid10 segment as lvm2 before 2.02.169 writes it, without data_copies.",
+ "size_note": "raid10 needs four PVs",
+ "accepted": [
+  {
+   "text": "reader word of LVM-VAL-RAID-045: warn-continue",
+   "reason": "lvm2 says that the PV header is an old one (lvm2:lib/metadata/metadata.c:80), as every release before the version-2 header wrote it"
+  }
+ ],
+ "writers": {
+  "lvm2": "2.02.117"
+ },
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-045"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16M",
+    "--type",
+    "raid10",
+    "-i",
+    "2",
+    "-m",
+    "1",
+    "-n",
+    "raid-157",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-045"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-157",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-157"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-RAID-045": "Takes data_copies for 1 or refuses without it: a wrong size or chunk order."
+ },
+ "wrong": {
+  "LVM-VAL-RAID-045": "wrong-layout"
+ }
+}

@@ -1,0 +1,47 @@
+purpose: RAID volumes stopped in the middle of a reshape at a throttled rate: stripes added and removed, a new stripe size, raid10.
+accept: disagreement: {"path": "/main/raid-037", "fact": "size" => the reshape is not finished: the kernel shows the size of before, the text has that of after
+accept: disagreement: {"path": "/main/raid-038", "fact": "size" => the kernel shows the size without the image that goes (linux:drivers/md/dm-raid.c:2911), the text has that of before
+accept: disagreement: {"path": "/main/raid-037", "fact": "content" => lvmdisk.py follows no reshape under way; the ranges of the view say whose bytes the driver returns
+accept: disagreement: {"path": "/main/raid-038", "fact": "content" => lvmdisk.py follows no reshape under way; the ranges of the view say whose bytes the driver returns
+accept: disagreement: {"path": "/main/raid-039", "fact": "content" => lvmdisk.py follows no reshape under way; the ranges of the view say whose bytes the driver returns
+accept: disagreement: {"path": "/main/raid-168", "fact": "content" => lvmdisk.py follows no reshape under way; the ranges of the view say whose bytes the driver returns
+disks: 6*100M
+size: reshapes need volumes large enough to stay unfinished, on six PVs
+flags: kernel_warnings_expected
+group main 0-5 -s 64k
+@ LVM-VAL-RAID-031
+mk raid-037 -L 24M --type raid5 -i 3 -I 64k
+sync raid-037
+fill raid-037 4M
+lvchange --maxrecoveryrate 4k main/raid-037
+lvchange --minrecoveryrate 4k main/raid-037
+lvconvert --stripes 4 main/raid-037
+sleep 3
+lvchange -an main/raid-037
+@ LVM-VAL-RAID-029
+mk -L 32M --type raid5 -i 4 -I 64k
+sync %
+fill % 4M
+lvchange --maxrecoveryrate 4k ^
+lvchange --minrecoveryrate 4k ^
+lvconvert --force --stripes 3 ^
+sleep 3
+lvchange -an ^
+@ LVM-VAL-RAID-030
+mk -L 24M --type raid5 -i 3 -I 64k
+sync %
+fill % 4M
+lvchange --maxrecoveryrate 4k ^
+lvchange --minrecoveryrate 4k ^
+lvconvert --stripesize 32k ^
+sleep 3
+lvchange -an ^
+@ LVM-VAL-RAID-047
+mk -L 16M --type raid10 -i 2 -m 1 -I 64k
+sync %
+fill % 4M
+lvchange --maxrecoveryrate 4k ^
+lvchange --minrecoveryrate 4k ^
+lvconvert --stripes 3 ^
+sleep 3
+lvchange -an ^

@@ -1,0 +1,116 @@
+{
+ "slug": "lvm-val-vdo-base",
+ "purpose": "A VDO pool and volume with unique, repeated, compressible and zero blocks, stopped cleanly.",
+ "configuration": {
+  "size": "6G",
+  "devices": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000000",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "5g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-083",
+    "main/pool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-083",
+    "0:262144",
+    "1073737728:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-083"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-083",
+    "1048576:65536",
+    "--stream",
+    "1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-083"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fill",
+    "main/vdo-083",
+    "8388608:65536",
+    "--byte",
+    "0x5a"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-083",
+    "33554432:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-083"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-021"
+   ],
+   "argv": [
+    "$OPS",
+    "fill",
+    "main/vdo-083",
+    "16777216:65536",
+    "--byte",
+    "0"
+   ]
+  }
+ ],
+ "wrong": {
+  "LVM-VAL-VDO-021": "unmapped-raw"
+ }
+}

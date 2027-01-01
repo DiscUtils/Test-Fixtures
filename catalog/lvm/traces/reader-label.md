@@ -2,7 +2,7 @@
 
 Pointers are `lvm2:<path>:<line> <symbol>` at tag v2_03_44. A `~` marks an approximate line (read by range); functions are exact. Linux, thin-provisioning-tools and vdo are not used by this area.
 
-## check: label scan window (LVM-LABEL-001, LVM-LABEL-004, LVM-LABEL-008, LVM-INV-LABEL-001)
+## check: label scan window (LVM-VAL-LABEL-001, LVM-VAL-LABEL-002, LVM-VAL-LABEL-003, LVM-INV-LABEL-001)
 - `_find_lvm_header` loops `sector` from start_sector while `sector < start_sector + LABEL_SCAN_SECTORS` (4), step one 512-byte sector: lvm2:lib/label/label.c:285 _find_lvm_header; sizes lvm2:lib/label/label.h:27 LABEL_SIZE (512), LABEL_SCAN_SIZE 2048, LABEL_SCAN_SECTORS 4.
 - Sectors 0, 1, 2, 3 are scanned. A label at sector 4 is never looked at: not found, the device is not a PV, no error: lvm2:lib/label/label.c:285 loop bound.
 - Guard: `if (sector*512 >= headers_buf_size) break` ends the loop early on a short buffer: lvm2:lib/label/label.c:288 headers_buf_size break. The scan buffer size for an image shorter than 2048 bytes is `unobserved`.
@@ -11,18 +11,18 @@ Pointers are `lvm2:<path>:<line> <symbol>` at tag v2_03_44. A `~` marks an appro
 - Default writer sector is 1: lvm2:lib/metadata/metadata.c:1444 DEFAULT_LABELSECTOR. label_write sets `sector_xl = sector`, `offset_xl = sizeof(label_header) = 32`, and crc over offset_xl to the end of the 512 bytes: lvm2:lib/label/label.c:199-206 label_write.
 - The rest of the label sector after pv_header, lists and extension is zero (buffer memset 0, `_text_write` fills only the headers): lvm2:lib/label/label.c:~197 memset; lvm2:lib/format_text/text_label.c:104 _text_write.
 
-## check: label header validation per sector (LVM-INV-LABEL-002, LVM-INV-LABEL-003, LVM-INV-LABEL-005, LVM-INV-LABEL-007, LVM-LABEL-017, LVM-LABEL-018)
+## check: label header validation per sector (LVM-INV-LABEL-002, LVM-CHK-MDA-022, LVM-CHK-LABEL-005, LVM-CHK-LABEL-006, LVM-VAL-LABEL-004, LVM-LABEL-018)
 Per scanned sector, in order: lvm2:lib/label/label.c:293-335 _find_lvm_header.
 - id equals "LABELONE" (8 bytes)? If so:
   - a label already `found`: error "Ignoring additional label on %s at sector %llu" (logged before the other checks).
   - `sector_xl != sector`: warning "Label for sector N found at sector M - ignoring", `continue`, not counted as found: lvm2:lib/label/label.c:298.
-  - crc32(INITIAL_CRC) over offset_xl to the end of the 512 bytes != crc_xl: very-verbose "Label checksum incorrect on %s - ignoring", `continue`: lvm2:lib/label/label.c:304-305. A flipped byte in the unused tail takes this path (LVM-INV-LABEL-003).
+  - crc32(INITIAL_CRC) over offset_xl to the end of the 512 bytes != crc_xl: very-verbose "Label checksum incorrect on %s - ignoring", `continue`: lvm2:lib/label/label.c:304-305. A flipped byte in the unused tail takes this path (LVM-CHK-MDA-022).
   - `found` already: `continue` (first label wins).
 - Then, for the sector (also when the id did NOT match), each labeller's `can_handle` is called. `_text_can_handle` is only `memcmp(lh->type, "LVM2 001", 8)`: it checks neither id, sector nor crc: lvm2:lib/format_text/text_label.c:27 _text_can_handle. Consequences:
-  - id changed by one byte, type intact (LVM-INV-LABEL-005): the id branch is skipped, can_handle accepts, the sector IS found and read by `_text_read`; sector_xl and crc are not checked. Only with the type also wrong is it not a label.
-  - id, sector and crc good, type not "LVM2 001" (LVM1 001, zeros): no labeller handles it, sector not a label, PV not recognised (LVM-INV-LABEL-007): lvm2:lib/label/label.c:322 labeller loop.
+  - id changed by one byte, type intact (LVM-CHK-LABEL-005): the id branch is skipped, can_handle accepts, the sector IS found and read by `_text_read`; sector_xl and crc are not checked. Only with the type also wrong is it not a label.
+  - id, sector and crc good, type not "LVM2 001" (LVM1 001, zeros): no labeller handles it, sector not a label, PV not recognised (LVM-CHK-LABEL-006): lvm2:lib/label/label.c:322 labeller loop.
   - id good, sector_xl or crc bad, type good: rejected, because the `continue` skips the labeller loop.
-  - a second sector accepted by can_handle when `found`: error "Ignoring additional label", `continue`, first stays (LVM-LABEL-017): lvm2:lib/label/label.c:322-330.
+  - a second sector accepted by can_handle when `found`: error "Ignoring additional label", `continue`, first stays (LVM-VAL-LABEL-004): lvm2:lib/label/label.c:322-330.
 - Stale label with bad sector_xl followed by a valid one in a later sector: the stale one is skipped uncounted, the later one is found, no "additional label" error for it (LVM-LABEL-018, LVM-INV-LABEL-002).
 - The found sector is returned in `*label_sector`: lvm2:lib/label/label.c:~333.
 - No label found: `is_lvm_device=0`, cached pvid cleared, no error: lvm2:lib/label/label.c:393-414 _process_block. Found: `_text_read` is called: lvm2:lib/label/label.c:429.
@@ -32,7 +32,7 @@ Per scanned sector, in order: lvm2:lib/label/label.c:293-335 _find_lvm_header.
 - id != LABELONE, or type != "LVM2 001" (wipefs -a clears only the type): "Not an lvm device", `has_pvid` 0, returns 1 (not an error): lvm2:lib/label/label.c:1527 label_read_pvid.
 - A label in sector 0, 2 or 3 gives no pvid here; the full scan still finds it. The code after the type check is `unobserved`.
 
-## check: pv_header layout, label_check_pv_layout (LVM-INV-LABEL-008, LVM-INV-LABEL-009)
+## check: pv_header layout, label_check_pv_layout (LVM-GRD-LABEL-007, LVM-VAL-LABEL-008)
 - `pv_offset = offset_xl`; `pv_offset > LABEL_SIZE - sizeof(pv_header)` (512-40 = 472): error "Invalid pv_header offset %u on %s.", return 0: lvm2:lib/format_text/text_label.c:449-463 label_check_pv_layout. 472 passes, 473 fails.
 - No lower bound: offset_xl 0..31 passes and lvm2 reads the pv_header at that offset (overlapping the label header). pvck reports "label_header.offset expected 32": lvm2:tools/pvck.c:690 _check_label_header.
 - Data-area list: disk_locn entries (16 bytes) until a zero offset or the sector end; past label_end: error "Disk areas overflow label on %s.", return 0. Metadata-area list likewise: "Metadata areas overflow label on %s.": lvm2:lib/format_text/text_label.c:~470-489 label_check_pv_layout.
@@ -60,7 +60,7 @@ pvck reads exactly one sector, `labelsector*512` (`_read_bytes`); failure prints
 - id != "LABELONE": "CHECK: label_header.id expected LABELONE" (:668).
 - sector_xl != labelsector: "CHECK: label_header.sector expected N" (:677).
 - crc over offset_xl to byte 512 differs: "CHECK: label_header.crc expected 0x%x" (the computed value) (:682).
-- offset_xl != 32: "CHECK: label_header.offset expected 32" (:690). Offsets 33..472 are valid for lvm2 but flagged by pvck (LVM-INV-LABEL-009).
+- offset_xl != 32: "CHECK: label_header.offset expected 32" (:690). Offsets 33..472 are valid for lvm2 but flagged by pvck (LVM-VAL-LABEL-008).
 - type != "LVM2 001": "CHECK: label_header.type expected LVM2 001" (:~697).
 - `found_label` is set when id and type are both good; any failure returns 0 and the caller counts `bad++`. The pv_header is then read at the fixed `labelsector*512 + 32`, not at offset_xl: lvm2:tools/pvck.c:1100-1115 _dump_label_and_pv_header.
 - `_check_pv_header`: pv_uuid not in id format (`id_read_format_try`): "CHECK: pv_header.pv_uuid invalid format": lvm2:tools/pvck.c:~719-735.

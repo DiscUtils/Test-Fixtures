@@ -1,0 +1,460 @@
+{
+ "slug": "lvm-val-vdo-journal-edited",
+ "purpose": "VDO volumes after a crash whose recovery journal has a hole below its newest block, a torn newest block, or a block in the old format.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "accepted": [
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "lvmdisk.py does no recovery; the ranges of the view say whose bytes the driver returns"
+  },
+  {
+   "text": "Rebuilding reference counts to clear read-only mode",
+   "reason": "the state force_rebuild of the case (linux:drivers/md/dm-vdo/repair.c:1709)"
+  }
+ ],
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "16G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-040"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-330",
+    "main/vdo-330_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-040"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-330",
+    "0:3145728",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-330",
+    "--one-by-one"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-040"
+   ],
+   "argv": [
+    "$OPS",
+    "crash-copy",
+    "main/vdo-330",
+    "main/vdo-330_pool_vdata"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-032"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-109",
+    "main/vdo-109_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-032"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-109",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-109",
+    "--one-by-one"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-032"
+   ],
+   "argv": [
+    "$OPS",
+    "crash-copy",
+    "main/vdo-109",
+    "main/vdo-109_pool_vdata"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-039"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--deduplication",
+    "n",
+    "--compression",
+    "n",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-329",
+    "main/vdo-329_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-039"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-329",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-329"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-039"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-329"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-039"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "main/vdo-329"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-039"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-329",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-329x232",
+    "--fsync"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-039"
+   ],
+   "argv": [
+    "$OPS",
+    "crash-copy",
+    "main/vdo-329",
+    "main/vdo-329_pool_vdata"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-041"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-331.hole",
+    "main/vdo-331.hole_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-041"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-331.hole",
+    "0:3145728",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-331.hole",
+    "--one-by-one"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-041"
+   ],
+   "argv": [
+    "$OPS",
+    "crash-copy",
+    "main/vdo-331.hole",
+    "main/vdo-331.hole_pool_vdata"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-040"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-330_pool_vdata\").hole()"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-032"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-109_pool_vdata\").torn(3)"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-039"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "vsb:main/vdo-329_pool_vdata:state=le32:4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-039"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-329_pool_vdata\").old_entries()"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-041"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-331.hole_pool_vdata\").bad_entry()"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-041"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-331.hole_pool_vdata\").torn(4, back=2)"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-041"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:import vdoedit as v; v.Volume(lv, edit, \"main/vdo-331.hole_pool_vdata\").hole()"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-041"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "vsb:main/vdo-331.hole_pool_vdata:state=le32:4"
+   ]
+  }
+ ],
+ "content": {
+  "/main/vdo-330": [
+   {
+    "offset": 0,
+    "length": 1761280,
+    "kind": "content",
+    "identity": "/main/vdo-330",
+    "at": 0
+   },
+   {
+    "offset": 1761280,
+    "length": 1384448,
+    "kind": "zero"
+   }
+  ],
+  "/main/vdo-109": [
+   {
+    "offset": 0,
+    "length": 237568,
+    "kind": "content",
+    "identity": "/main/vdo-109",
+    "at": 0
+   },
+   {
+    "offset": 237568,
+    "length": 24576,
+    "kind": "zero"
+   }
+  ],
+  "/main/vdo-331.hole": [
+   {
+    "offset": 0,
+    "length": 872448,
+    "kind": "content",
+    "identity": "/main/vdo-331.hole",
+    "at": 0
+   },
+   {
+    "offset": 872448,
+    "length": 4096,
+    "kind": "zero"
+   },
+   {
+    "offset": 876544,
+    "length": 376832,
+    "kind": "content",
+    "identity": "/main/vdo-331.hole",
+    "at": 876544
+   },
+   {
+    "offset": 1253376,
+    "length": 126976,
+    "kind": "zero"
+   },
+   {
+    "offset": 1380352,
+    "length": 380928,
+    "kind": "content",
+    "identity": "/main/vdo-331.hole",
+    "at": 1380352
+   },
+   {
+    "offset": 1761280,
+    "length": 888832,
+    "kind": "zero"
+   },
+   {
+    "offset": 2650112,
+    "length": 495616,
+    "kind": "content",
+    "identity": "/main/vdo-331.hole",
+    "at": 2650112
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-VDO-032": "Replays the torn sector too: shows data at 232 KiB that the driver returns as zeros.",
+  "LVM-VAL-VDO-039": "Reads the 11-byte entries as 16-byte ones: the blocks map to wrong places or stay zeros.",
+  "LVM-VAL-VDO-040": "Jumps over the hole and replays the newest block: shows data at 1720 KiB that the driver returns as zeros.",
+  "LVM-VAL-VDO-041": "Reads the volume by its block map alone: the newest writes are in the recovery journal."
+ },
+ "wrong": {
+  "LVM-VAL-VDO-032": "torn-sectors",
+  "LVM-VAL-VDO-039": "journal-ignored",
+  "LVM-VAL-VDO-041": "replay-always"
+ }
+}

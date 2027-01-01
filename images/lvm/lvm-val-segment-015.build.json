@@ -1,0 +1,254 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-val-segment-015",
+  "catalog": "lvm",
+  "built_as": "lvm-seg-far",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T13:01:26.358Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "2200G",
+        "$WORK/lvm-seg-far-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:26.359Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:01:26.464Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-24T13:01:26.552Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-seg-far-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-seg-far",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:31.384Z",
+      "cases_introduced": [
+        "LVM-SEG-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:01:29.095Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T13:01:29.271Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:29.366Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:01:29.538Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:29.569Z",
+      "cases_introduced": [
+        "LVM-SEG-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:01:29.749Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4m",
+        "seg-081",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:29.784Z",
+      "cases_introduced": [
+        "LVM-SEG-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:01:29.963Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "1",
+        "-n",
+        "seg-081.near",
+        "seg-081",
+        "/dev/vda:10-10"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:29.994Z",
+      "cases_introduced": [
+        "LVM-SEG-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:01:30.168Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "seg-081/seg-081.near",
+        "0:4194304",
+        "--seed",
+        "lvm-seg-far",
+        "--identity",
+        "/seg-081/seg-081.near",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:30.506Z",
+      "cases_introduced": [
+        "LVM-SEG-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:01:30.689Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "1",
+        "-n",
+        "seg-081",
+        "seg-081",
+        "/dev/vda:524298-524298"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:30.723Z",
+      "cases_introduced": [
+        "LVM-SEG-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:01:30.939Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "seg-081/seg-081",
+        "0:4194304",
+        "--seed",
+        "lvm-seg-far",
+        "--identity",
+        "/seg-081/seg-081",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:31.214Z",
+      "cases_introduced": [
+        "LVM-SEG-081"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:01:31.401Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:01:31.443Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:01:31.597Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "694a3886718869288a271c4853ea2d161215eda4f91d56259effe9c30f4c72a6"
+}

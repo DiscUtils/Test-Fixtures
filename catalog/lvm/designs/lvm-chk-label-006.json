@@ -1,0 +1,108 @@
+{
+ "slug": "lvm-chk-label-006",
+ "purpose": "label_header.type is the 8 bytes 'LVM2 001'",
+ "accepted": [
+  {
+   "text": "reader word of LVM-CHK-LABEL-006:",
+   "reason": "lvm2 passes over the sector and takes the good label in the next one (lvm2:lib/label/label.c _find_lvm_header)"
+  }
+ ],
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "--bootloaderareasize",
+    "1m",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "lv1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv1",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-LABEL-006"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:s=lambda t: t.replace('lv0 {', 'lvX {').replace('lv1 {', 'lv0 {').replace('lvX {', 'lv1 {'); p=stack().pvs[0]; at,room=p.bootloader[0]; newer(0, 0, s, seqno=-1, area=(at, room)); b=bytearray(p.label['raw']); q=b.index(struct.pack('<QQ', p.mdas[0].offset, p.mdas[0].locn_size)); b[q:q+16]=struct.pack('<QQ', at, room); b[8:16]=bytes(8); b[24:32]=b'LVM1 001'; b[16:20]=struct.pack('<I', ld.lvm_crc(bytes(b[20:]))); edit('disk:0:+0=hex:'+b.hex())"
+   ]
+  }
+ ],
+ "seed": "base-linear-boot",
+ "shows": {
+  "LVM-CHK-LABEL-006": "Takes the first label it meets, in sector 0, without a look at its type: it leads to an older text where lv0 and lv1 have each other's extents. The driver goes on to the label in sector 1."
+ },
+ "wrong": {
+  "LVM-CHK-LABEL-006": "unchecked"
+ }
+}

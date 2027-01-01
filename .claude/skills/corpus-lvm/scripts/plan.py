@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes the LVM2 fixture plan from the catalog: catalog/lvm/fixture-plan.tsv (case, fixture, route) and fixture-plan.md. Run it again
-after the catalog changes. A case that a design of catalog/lvm/designs tags stays there; every other live case is placed by the rules
+after the catalog changes. A case that a design of catalog/lvm/designs tags stays there; every other case is placed by the rules
 below, by its area, scope and route, and by its tags in etc/plan-tags.tsv:
     group N        a group of its own on N disks
     fixture NAME   not in a fixture with cases of another NAME (lvm-<area>-NAME)
@@ -34,7 +34,9 @@ TAGS = Path(__file__).resolve().parent / "etc" / "plan-tags.tsv"
 LV_PER_IMAGE = 24     # LVs of a few MiB in one group; a rest of up to 3 more goes with them
 VDO_PER_IMAGE = 5     # VDO volumes in one image: each takes some hundred MiB of the VM's memory
 DISKS = 9             # PVs with a group of their own: $IMG and $IMG1..$IMG8; a rest of up to 3 more goes with them
-SCOPE = {"LABEL": "disk", "PVHDR": "disk", "PV": "disk", "MDA": "disk", "VG": "group", "TEXT": "group"}
+SCOPE = {"LABEL": "disk", "PVHEADER": "disk", "PV": "disk", "MDA": "disk", "VG": "group", "TEXT": "group", "VDO": "vdo"}
+# the word of a fixture's name for the area of its cases
+WORDS = {"PVHEADER": "headers", "PV": "headers", "VG": "text", "LV": "text", "SEGMENT": "seg", "SNAPSHOT": "snap"}
 AREAS = {"headers": "PV labels, headers and metadata areas", "text": "text metadata", "seg": "segments", "mirror": "mirrors",
          "snap": "old snapshots", "raid": "RAID", "thin": "thin pools and volumes", "cache": "cache pools and cachevols",
          "writecache": "writecache", "integrity": "integrity", "vdo": "VDO",
@@ -61,9 +63,8 @@ def routes(case):
     return kinds
 
 
-KINDS = {"damaged": "that are refused, or read with kernel warnings; no sound volume beside them", "large": "that need large sparse disks",
-         "flagged": "with a flag that a check clears before the kernel looks, and others that read as sound",
-         "unsettled": "made by editing fields, how they read not seen yet; split after the first run"}
+KINDS = {"damaged": "that a reader does not read as sound; no sound volume beside them", "large": "that need large sparse disks",
+         "flagged": "with a flag that a check clears before the kernel looks, and others that read as sound"}
 
 
 def version(era):
@@ -111,10 +112,10 @@ def main():
     ap.add_argument("--catalog", type=Path, default=CAT)
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
-    cases = [r for r in map(json.loads, (a.catalog / "cases.jsonl").read_text(encoding="utf-8").splitlines()) if r["status"] != "retired"]
+    cases = [json.loads(x) for x in (a.catalog / "cases.jsonl").read_text(encoding="utf-8").splitlines()]
     tagged, left, stale, writer, home = tags(cases)
     shown = set()     # what an unchanged VDO volume shows needs no volume of its own
-    tally = REPO / "images" / "lvm" / "lvm-vdo-base.tally.json"
+    tally = REPO / "images" / "lvm" / "lvm-val-vdo-base.tally.json"
     if tally.is_file():
         shown = {c for c, x in json.loads(tally.read_text(encoding="utf-8"))["cases"].items() if x.get("count")}
     placed, how = {}, {}
@@ -141,28 +142,25 @@ def main():
             continue
         kinds = dict(reversed(routes(r)))    # the first route of a kind
         text = json.dumps(r["build"])
-        feature = i.split("-")[1]
-        scope = SCOPE.get(feature, "vdo" if r["area"] == "vdo" else "lv")
-        word = str(r["expected"].get("reader", "") if isinstance(r["expected"], dict) else [e.get("reader") for e in r["expected"]])
+        scope = SCOPE.get(r["area"], "lv")
+        sound = r["expected"]["result"] == "reads-as-valid"
         route = "latest" if "latest" in kinds else "edit" if "edit" in kinds else "older"
         # an edit of the text that the reader may refuse takes its whole group with it: a group of its own
-        if scope == "lv" and route == "edit" and "lvm2_text_metadata" in text and "reads-as-valid" not in word:
+        if scope == "lv" and route == "edit" and "lvm2_text_metadata" in text and not sound:
             scope = "group"
         group, name = tagged.get(i, (None, ""))
         if group and scope in ("lv", "vdo"):
             scope = "group"
-        if scope in ("lv", "vdo") and not name and word in ("refuses", "warn-continue", "read-only-only"):
+        if scope in ("lv", "vdo") and not name and not sound:
             name = "damaged"   # its kernel lines and its repair stay away from the sound volumes
-        if scope in ("lv", "vdo") and not name and route == "edit" and word == "unobserved":
-            name = "unsettled"   # nobody has seen how it reads: apart from both until its first run says which it is
         how[i] = route
         if route == "older":
             buckets[(r["area"], scope, "older", version(f"lvm2 v{writer[i]}" if i in writer else kinds["older"]))].append(r)
         else:
-            area = "headers" if scope == "disk" and r["area"] in ("label", "mda") else r["area"]
-            if area in ("seg", "mirror", "snap", "raid", "writecache", "integrity") and (scope == "group" or name in ("damaged", "unsettled")):
+            area = "headers" if scope == "disk" else WORDS.get(r["area"], r["area"].lower())
+            if area in ("seg", "mirror", "snap", "raid", "writecache", "integrity") and (scope == "group" or name == "damaged"):
                 area = "layers"   # few of each kind: together
-                name = name or ("damaged" if word in ("refuses", "warn-continue", "read-only-only") else "unsettled" if route == "edit" and word == "unobserved" else "")
+                name = name or ("" if sound else "damaged")
             elif name == "large" or route == "edit" and not name and area in ("mirror", "snap", "writecache"):
                 area, scope = "sparse" if name else "layers", "lv"   # a few cases each
             buckets[(area, scope, "" if name else route, name or "")].append(r)
@@ -205,17 +203,16 @@ def main():
     rows = ["case\tfixture\troute"] + [f"{r['id']}\t{placed.get(r['id'], '-')}\t{how.get(r['id'], skipped.get(r['id'], ''))}" for r in cases]
     if not a.dry:
         (CAT / "fixture-plan.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
-    ranges = lambda ids: ", ".join(x[4:] for x in ids)
+    ranges = lambda ids: ", ".join(ids)
     n = len(placed.keys() & {r["id"] for r in cases})
     out = ["# LVM2 fixture plan (draft)", "", "Generated by `.claude/skills/corpus-lvm/scripts/plan.py` from the catalog and the designs; do not edit by hand. "
            "`fixture-plan.tsv` has one row per case.", "",
-           f"{len(fixtures)} fixtures hold {n} of {len(cases)} live cases; {len(skipped)} are left out. Each holds far less than 1 GiB of data: "
+           f"{len(fixtures)} fixtures hold {n} of {len(cases)} cases; {len(skipped)} are left out. Each holds far less than 1 GiB of data: "
            "large disks are sparse.", "",
            "- `written`: made by the current lvm2, the thin and vdo tools or the kernel. `edited`: made with `$LVMEDIT`. A case with both routes "
            "takes the writer's.",
            "- A case whose form can stop a group from reading has a group of its own (`group`). A refused volume, or one with kernel warnings, is "
-           "in a `damaged` fixture that holds no sound volume whose silence matters: most kernel lines name no volume. A target edit that "
-           "nobody has seen read is in an `unsettled` fixture; after its first run a tag of `etc/plan-tags.tsv` moves it. In `damaged` fixtures each case is read in a boot that starts its own volumes only, and its checker "
+           "in a `damaged` fixture that holds no sound volume whose silence matters: most kernel lines name no volume. In `damaged` fixtures each case is read in a boot that starts its own volumes only, and its checker "
            "word is that of its own pool, group or disk. The tags and their reasons: `.claude/skills/corpus-lvm/scripts/etc/plan-tags.tsv`.",
            "- No case needs Windows, macOS, DOS or NetBSD as the writer.", "", "## Fixtures", "",
            "| Fixture | Cases | Purpose | Settings |", "|---|---|---|---|"]

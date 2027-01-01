@@ -1,0 +1,139 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-integrity-keys",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-integrity-keys-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 19922944,
+      "sha256": "001e6086a9abca4b15ae92dcc2a188b7a900837467ac092a6f6a8b0bb538b105",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-keys-img0.vhdx.zst",
+        "bytes": 77282,
+        "sha256": "c02c6d44c303e306c6c06fe2c52afde4c157dc0163761817b9496aff672a973f"
+      }
+    },
+    {
+      "file": "lvm-val-integrity-keys-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 19922944,
+      "sha256": "2d477e14eb775057e0b6715ba46224f3805f52df85f033a3815a2f55e8592665",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-keys-img1.vhdx.zst",
+        "bytes": 77280,
+        "sha256": "4dd310dbcbbb763b625c106248ae10e095d493f6867cd302e52599be681bb984"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-integrity-keys.view.jsonl",
+      "bytes": 86528,
+      "sha256": "acc5606f5b1a6e67f72f1c394623abd2c5727e3ba3bc299ad355c5264a2f3043",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-keys.view.jsonl.zst",
+        "bytes": 3336,
+        "sha256": "2ba85f8b4448139bf432163a745e4300e15ce79edfc1d104ec59645f5bb34b2f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-integrity-keys.dump.txt",
+      "bytes": 28241,
+      "sha256": "049af1880a390eff97554f9d2c9d844688a8a0743a8da05d7e34a02b3ec4a561",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-keys.dump.txt.zst",
+        "bytes": 2900,
+        "sha256": "febce411a86d829a1ea49db36a657fb3501e488f19b25973d9fe8afa38c5b992"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-integrity-keys.tally.json",
+      "bytes": 64168,
+      "sha256": "6139ad748e42c417b37b345b2cf283288f096d42b3a2ac26646f8c88e3ce2e63",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-keys.tally.json.zst",
+        "bytes": 4882,
+        "sha256": "f9685ac3c2230d6568e49d44ea6b2537e09c63d13176e039c06f392765fa6ad3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-INTEGRITY-017",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-065_rimage_0"
+        ],
+        "holds": "lvm:seg.type=integrity & lvm:seg.journal_sectors & lvm:seg.journal_watermark & lvm:seg.commit_time",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses the segment for its optional keys, or puts the tags at the default journal's end: its check of the data then fails.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-018",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-074_rimage_0"
+        ],
+        "holds": "lvm:seg.type=integrity & lvm:seg.internal_hash!=crc32c",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that hardcodes crc32c with 4-byte tags reports checksum errors on every block of a volume with another internal_hash.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

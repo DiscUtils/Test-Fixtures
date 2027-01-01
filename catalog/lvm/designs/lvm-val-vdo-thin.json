@@ -1,0 +1,97 @@
+{
+ "slug": "lvm-val-vdo-thin",
+ "purpose": "A thin pool whose data volume is a VDO volume.",
+ "size_note": "a VDO pool takes 3 GiB with 128 MiB slabs",
+ "configuration": {
+  "size": "5G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-031",
+    "LVM-VAL-VDO-034"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "--pooldatavdo",
+    "y",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-n",
+    "thin-305_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-031",
+    "LVM-VAL-VDO-034"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "1g",
+    "--thinpool",
+    "thin-305_pool",
+    "-n",
+    "thin-305",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-031",
+    "LVM-VAL-VDO-034"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-305",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-305"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-THIN-031": "A reader that reads the data volume's extents as plain blocks, not through the VDO map, returns wrong data.",
+  "LVM-VAL-VDO-034": "Skips the usual 512 KiB in front of the volume, whatever header_size says: the data that belongs at 512 KiB comes out at 0."
+ },
+ "wrong": {
+  "LVM-VAL-THIN-031": "vdo-raw",
+  "LVM-VAL-VDO-034": "vdo-head"
+ }
+}

@@ -1,0 +1,155 @@
+{
+ "slug": "lvm-val-vdo-layout",
+ "purpose": "VDO volumes with two index sizes, and one formatted and never started.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "24G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-034",
+    "main/vdo-034_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-034",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-034"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-009"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-034"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--vdosettings",
+    "index_memory_size_mb=512",
+    "-L",
+    "8g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-034.large",
+    "main/vdo-034.large_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-034.large",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-034.large"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-009"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-034.large"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-an",
+    "-Zn",
+    "-n",
+    "vdo-080",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_use_kernel_format=0",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "main/vdo-080_pool"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-VDO-009": "Takes the data region to start where the default index ends: finds no super block behind the larger index."
+ }
+}

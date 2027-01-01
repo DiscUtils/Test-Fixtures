@@ -1,0 +1,429 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-dmg-raid-038",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-31T13:59:31.702Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "100M",
+        "$WORK/lvm-dmg-raid-038-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:31.703Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:31.770Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "100M",
+        "$WORK/lvm-dmg-raid-038-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:31.771Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:31.878Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-dmg-raid-038-img1.dd pv"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:31.938Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:32.013Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-dmg-raid-038-img0.dd",
+        "--disk",
+        "$WORK/lvm-dmg-raid-038-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-dmg-raid-038",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:36.776Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:34.408Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:34.564Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:34.609Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:34.772Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:34.803Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:34.969Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000002",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:34.996Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:35.160Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "1m",
+        "raid-078",
+        "/dev/vda",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:35.198Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:35.362Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "16",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "-n",
+        "raid-078",
+        "raid-078"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:35.458Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:35.644Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "raid-078/raid-078"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:35.889Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:36.061Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "raid-078/raid-078",
+        "0:262144",
+        "16711680:65536",
+        "--seed",
+        "lvm-dmg-raid-038",
+        "--identity",
+        "/raid-078/raid-078",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:36.288Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:36.463Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "1",
+        "-Wn",
+        "-n",
+        "spare",
+        "raid-078",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:36.495Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:36.674Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:36.733Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:37.005Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:37.172Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-dmg-raid-038-img0.dd",
+        "$WORK/lvm-dmg-raid-038-img1.dd",
+        "--",
+        "disk:1:+0=zero:104857600"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:37.440Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:37.539Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-dmg-raid-038-img0.dd $WORK/lvm-dmg-raid-038-img1.dd -- disk:1:+0=zero:104857600",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:37.608Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-dmg-raid-038-img0.dd",
+        "--disk",
+        "$WORK/lvm-dmg-raid-038-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-dmg-raid-038",
+        "--file",
+        "$WORK/steps-2.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:40.956Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:40.009Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:40.162Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:40.241Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:40.393Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "raid-078/raid-078",
+        "1048576:65536",
+        "--seed",
+        "lvm-dmg-raid-038",
+        "--identity",
+        "/raid-078/raid-078",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:40.595Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:40.741Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvremove",
+        "-qq",
+        "-y",
+        "raid-078/spare"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:40.767Z",
+      "cases_introduced": [
+        "LVM-DMG-RAID-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:59:40.938Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:59:40.989Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:59:41.127Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 2): linux 7.3.0; 2 lvm warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "deda8c9872cb4e48b724f5425f35002809bc7a54be9e8f603711ab4a244dccf7"
+}

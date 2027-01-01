@@ -1,0 +1,148 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-thin-written-2",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-thin-written-2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "f2a5ee21bbc51ddd054e01a3b78ffb24fe3c2c12699213b24240ee0eaa0d6e23",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-2-img0.vhdx.zst",
+        "bytes": 68810,
+        "sha256": "739cbf99967e24192acea258ccb6152dca5d9b1341cac014a54683fa54a4b37c"
+      }
+    },
+    {
+      "file": "lvm-val-thin-written-2-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 22020096,
+      "sha256": "d65cf80762e3a3a9f844b7b5ad9274f7ef91e6acefda0f151caa02da4c3d12af",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-2-img1.vhdx.zst",
+        "bytes": 36330,
+        "sha256": "37667aead05b65b3d5e79a929901159a05af744ab0b8ca5ba86efcfd924655e5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-thin-written-2.view.jsonl",
+      "bytes": 156283,
+      "sha256": "df5eaa826a0a40cda9a3c33d3fccc59d68dd0309cade4072aa821b1f349ea6c7",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-2.view.jsonl.zst",
+        "bytes": 5838,
+        "sha256": "1dc0fc87514830f229efa686a6de66561e292fbcfc98e4f03cde6d2250966130"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-thin-written-2.dump.txt",
+      "bytes": 54284,
+      "sha256": "e0212124cbbb706403a433bf17b61821e7b23576a26c655e7f39a67151cd3d5e",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-2.dump.txt.zst",
+        "bytes": 4846,
+        "sha256": "7cb09da4721f362ef9d58e0642d7bcad892a7096cbfa5b0e65c775aad7d3db82"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-thin-written-2.tally.json",
+      "bytes": 112342,
+      "sha256": "5d7319540a207bda53e90e42f4894541a2cba53a8f354fa4faef7f210c75ee15",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-2.tally.json.zst",
+        "bytes": 7851,
+        "sha256": "0ce5cc155d3cd38007e42b549ef9883462f359f7984a7267ba82d67f04bf87bb"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-THIN-017",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-052_pool"
+        ],
+        "holds": "lvm:tsb.zero",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Takes the all-zero metadata of a never started pool for damage and refuses the pool.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-THIN-019",
+        "class": "VAL",
+        "volume": true,
+        "holds": "lvm:set.seg.thin-pool.chunk_size.128 & lvm:set.seg.thin-pool.chunk_size.2097152 & lvm:set.seg.thin-pool.chunk_odd",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Assumes or caps the chunk size and shows a wrong one for the pool with the largest chunk.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-022",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-071_pool"
+        ],
+        "holds": "lvm:seg.type=thin-pool & lvm:seg.part.pool.segments>=2 | lvm:seg.type=thin-pool & lvm:seg.part.pool.stripes>=2 | lvm:seg.type=thin-pool & lvm:seg.part.pool.raid1 | lvm:seg.type=thin-pool & lvm:seg.part.metadata.raid1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Maps the start of a chunk through the striped data volume and reads the whole 256 KiB chunk from that one place on one disk. Only the first 65536 bytes of each chunk are then right. Bytes 65536 to 131071 come from the same chunk's third 64 KiB piece, and from byte 131072 on they come from the chunks that follow.",
+        "proven": true
+      }
+    ]
+  }
+}

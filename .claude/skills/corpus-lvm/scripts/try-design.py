@@ -82,7 +82,7 @@ def attempt(path, work, verbose):
     cases = sorted({c for s in fx["steps"] for c in s.get("case") or []})
     for c in cases:
         rule = rules.get(c, ("-", ""))[0]
-        if "-INV-" in c:
+        if wrong.tn.old_rule(c):
             continue        # a rule's break: its edit asserts the form, and the wrong readers show it
         if rule == "-":
             found.append(f"no rule    {c}")

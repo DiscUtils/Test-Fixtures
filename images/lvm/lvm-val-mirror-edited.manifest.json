@@ -1,0 +1,176 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-mirror-edited",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-mirror-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "d744c2c660ffc4bff0b8de15d10c50e779c59398ac345b81a2ffa3e48e88676c",
+      "published": {
+        "path": "lvm-5/lvm-val-mirror-edited-img0.vhdx.zst",
+        "bytes": 91622,
+        "sha256": "2092f5d137322c916bddceb3536fbda0f77c104d56a0d76fc60c008b84417a15"
+      }
+    },
+    {
+      "file": "lvm-val-mirror-edited-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "a17b7f038b6453c567ab18533bcaca131311635d0e445074b9ca952727b2a9e7",
+      "published": {
+        "path": "lvm-5/lvm-val-mirror-edited-img1.vhdx.zst",
+        "bytes": 83977,
+        "sha256": "69c1c32db7865166583622f3662164c2107ad02ac5d6b1e158cf7d7ecab52f22"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-mirror-edited.view.jsonl",
+      "bytes": 115079,
+      "sha256": "98feec8b5eb01e2e007c48662401cbbe97fb64b82685dba27d06811ad37a97a3",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-val-mirror-edited.view.jsonl.zst",
+        "bytes": 4555,
+        "sha256": "297d2567d6f385062ad05822d2511d9f2a3002f0c4eb39d4eb78766dd87f93fd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-mirror-edited.dump.txt",
+      "bytes": 34638,
+      "sha256": "d7fcd056eafe19f4dfce1806ad08fbb3d194663b56510b9e955f5489c28e8186",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-val-mirror-edited.dump.txt.zst",
+        "bytes": 3226,
+        "sha256": "ba2fe670682fe1a0711630f60356f39de6768b8e2e75462b706ea62520db68fd"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-mirror-edited.tally.json",
+      "bytes": 61525,
+      "sha256": "04b7382d1cc360a311974d2a90553f85569ae22da3ea67205675569c0fd00b07",
+      "published": {
+        "path": "lvm-5/lvm-val-mirror-edited.tally.json.zst",
+        "bytes": 5317,
+        "sha256": "ee6e85cca5a35b5327c8dc85070f97623ef7a477ef8fc335d6f5a62d94e24cfa"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-MIRROR-002",
+        "class": "VAL",
+        "paths": [
+          "/main/mirror-003"
+        ],
+        "holds": "lvm:seg.type=mirror & !lvm:seg.mirror_log & lvm:seg.region_size & !lvm:lv.status.PVMOVE",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks for the log LV named by mirror_log fails on a core-log mirror, which has no such key: its user sees the mirror refused or shown without its legs.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-MIRROR-006",
+        "class": "VAL",
+        "paths": [
+          "/main/mirror-021.65"
+        ],
+        "holds": "lvm:seg.type=mirror & lvm:mirror.differs_in_clear",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Assumes the default 2 MiB region size: on /main/mirror-021.65 byte 4194304 falls in set bit 2 instead of cleared region 64, and the older bytes of the second leg come out.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-MIRROR-010",
+        "class": "VAL",
+        "paths": [
+          "/main/mirror-020"
+        ],
+        "holds": "lvm:mlog.set>0 & lvm:mlog.clear>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores the clear bits of the disk log and reads the second leg returns older bytes for regions the kernel resyncs from the first leg.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-MIRROR-011",
+        "class": "VAL",
+        "paths": [
+          "/main/mirror-021.1",
+          "/main/mirror-021.64",
+          "/main/mirror-021.65"
+        ],
+        "holds": "lvm:set.has.mlog.regions.1 & lvm:set.has.mlog.regions.64 & lvm:set.has.mlog.regions.65 | lvm:seg.type=mirror & lvm:mlog.regions=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes one word of the region bitmap only: the 65th region, which is out of sync, comes from the second leg with older data.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-MIRROR-013",
+        "class": "VAL",
+        "paths": [
+          "/main/mirror-029"
+        ],
+        "holds": "lvm:seg.type=mirror & lvm:seg.mirror_count=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that requires at least two images refuses a mirror segment with mirror_count 1, which lvm2 activates as linear on its one leg with a warning.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

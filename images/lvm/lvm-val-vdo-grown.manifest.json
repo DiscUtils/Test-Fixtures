@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-vdo-grown",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-vdo-grown-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 36700160,
+      "sha256": "4eb3810a8215da6b16a4a914624f8f2b533675993c9575fd285fdf3a97903033",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-grown-img0.vhdx.zst",
+        "bytes": 29236,
+        "sha256": "bbaa30ce00850310fafa9000259ab80221b837d87613c10d972116671a268de9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-vdo-grown.view.jsonl",
+      "bytes": 25210,
+      "sha256": "0ca63dbb995ae915eea0da5d12ce9b4187b14822204b1452a4b2f04eb540a106",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-grown.view.jsonl.zst",
+        "bytes": 2564,
+        "sha256": "dd1a63dd9262661b792f6658ef02b9f71a1e046e4146cb0f520e6bf323e9c0b9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-vdo-grown.dump.txt",
+      "bytes": 7772,
+      "sha256": "1f8e65763eff3f29cce8eb3d58e3de2134db80c143175d81ab1b5e1a4f334139",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-grown.dump.txt.zst",
+        "bytes": 2271,
+        "sha256": "33d79ca27c895128fbd2f906b6cad13dd64d215ba6e99795fb4fee3f14748131"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-vdo-grown.tally.json",
+      "bytes": 28046,
+      "sha256": "6f643836c6abb34a9dd0526af9f356d0ba466efb034e036336f446cee92ca63c",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-grown.tally.json.zst",
+        "bytes": 4349,
+        "sha256": "cd2fef04a9a40b272f93dc16d094d9eb0bd7a114aa46018c6ee74b634bb94ade"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-VDO-022",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-055.large_pool"
+        ],
+        "holds": "lvm:vmap.leaves>0 & lvm:vmap.interior>0 & lvm:vmap.roots<60",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Walks a tree of another height: takes interior pages for data and shows block map pages.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-VDO-033",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-055.large_pool"
+        ],
+        "holds": "lvm:seg.type=vdo-pool & lvm:seg.header_size & lvm:seg.virtual_extents",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the length of the volume from another field or keeps a block number in 32 bits: the end of the volume is missing or shows the data of its start.",
+        "proven": true
+      }
+    ]
+  }
+}

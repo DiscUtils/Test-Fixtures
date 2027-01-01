@@ -1,0 +1,1808 @@
+{
+ "slug": "lvm-val-integrity-edited-2",
+ "purpose": "dm-integrity under a raid1 as a crash or an edit leaves it: committed journal entries not yet in place, a bad leg, other tags and hashes, a mode that does not match the superblock, a superblock not yet written.",
+ "size_note": "dm-integrity writes a journal of 4 MiB or more on each leg when it formats",
+ "accepted": [
+  {
+   "text": "Checksum failed at sector 0x0",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/dm-integrity.c integrity_metadata)"
+  },
+  {
+   "text": "\"path\": \"/main\", \"fact\": \"seqno\"",
+   "reason": "activation starts the recalculation, takes the key recalculate out and writes the text again (lvm2:tools/toollib.c:852)"
+  },
+  {
+   "text": "\"path\": \"/main/integ-124\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py checks no tags and shows the first leg; the driver returns the other one's bytes"
+  },
+  {
+   "text": "rescheduling sector 0",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/raid1.c:427)"
+  },
+  {
+   "text": "redirecting sector 0 to other mirror",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021, read from the other leg (linux:drivers/md/raid1.c:1374)"
+  },
+  {
+   "text": "read error corrected (8 sectors at 0",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/raid1.c:2447)"
+  },
+  {
+   "text": "Error on tag mismatch when replaying journal",
+   "reason": "the journal copy of sector 8 of the first leg of LVM-DMG-INTEGRITY-020 does not match its entry's tag (linux:drivers/md/dm-integrity.c replay_journal)"
+  },
+  {
+   "text": "Disk failure on dm-",
+   "reason": "the first leg of LVM-DMG-INTEGRITY-020, whose integrity device failed at the replay; the other leg answers (linux:drivers/md/raid1.c raid1_error)"
+  },
+  {
+   "text": "\"path\": \"/main/integ-115\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py compares no journal entry's tag and shows the first leg; the driver returns the other one's bytes"
+  }
+ ],
+ "configuration": {
+  "size": "600M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "600M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-050",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-013"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-050"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-050",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-050"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "72M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-052",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-052"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-052",
+    "0:262144",
+    "75431936:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-052"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "72M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-053",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-053"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-053",
+    "0:262144",
+    "75431936:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-053"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-027"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-137",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-027"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-137"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-027"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-137",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-137"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-051",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-051"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-051",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-051"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-002",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-001"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-002"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-001"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-002",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-002"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-124",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-124"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-124",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-124"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "-n",
+    "integ-045",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-045"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-045",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-045"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "-n",
+    "integ-125",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-125"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-125",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-125"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "-n",
+    "integ-033",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-033"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-033",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-033"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "-n",
+    "integ-027",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-027"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-027",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-027"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "-n",
+    "integ-136",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-136"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-136",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-136"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-042",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-012"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-042"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-042",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-042"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-043",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-043"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-043",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-043"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-032",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-032"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-032",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-032"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-064",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-064"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-064",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-064"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-067",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-067"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-067",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-067"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-071",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-071"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-071",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-071"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-007"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-016",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-007"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-007"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-016",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-007"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/integ-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-007"
+   ],
+   "argv": [
+    "$OPS",
+    "edit",
+    "$DEV",
+    "$DEV1",
+    "--",
+    "text:main/logical_volumes/integ-016_rimage_0/segment1: tag_size = 4 => tag_size = 8",
+    "text:main/logical_volumes/integ-016_rimage_0/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha256\"\\nrecalculate = 1",
+    "lv:main/integ-016_rimage_0_imeta:+0=zero:4096",
+    "text:main/logical_volumes/integ-016_rimage_1/segment1: tag_size = 4 => tag_size = 8",
+    "text:main/logical_volumes/integ-016_rimage_1/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha256\"\\nrecalculate = 1",
+    "lv:main/integ-016_rimage_1_imeta:+0=zero:4096"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-007"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "main/integ-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-007"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-007"
+   ],
+   "argv": [
+    "sleep",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-007"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/integ-016"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-017",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-017"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-017",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-017"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/integ-017"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "edit",
+    "$DEV",
+    "$DEV1",
+    "--",
+    "text:main/logical_volumes/integ-017_rimage_0/segment1: tag_size = 4 => tag_size = 32",
+    "text:main/logical_volumes/integ-017_rimage_0/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha256\"\\nrecalculate = 1",
+    "lv:main/integ-017_rimage_0_imeta:+0=zero:4096",
+    "text:main/logical_volumes/integ-017_rimage_1/segment1: tag_size = 4 => tag_size = 32",
+    "text:main/logical_volumes/integ-017_rimage_1/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha256\"\\nrecalculate = 1",
+    "lv:main/integ-017_rimage_1_imeta:+0=zero:4096"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "main/integ-017"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-017"
+   ]
+  },
+  {
+   "argv": [
+    "sleep",
+    "2"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/integ-017"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-018",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-008"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-018"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-018",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-018"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-008"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/integ-018"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-008"
+   ],
+   "argv": [
+    "$OPS",
+    "edit",
+    "$DEV",
+    "$DEV1",
+    "--",
+    "text:main/logical_volumes/integ-018_rimage_0/segment1: tag_size = 4 => tag_size = 255",
+    "text:main/logical_volumes/integ-018_rimage_0/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha256\"\\nrecalculate = 1",
+    "lv:main/integ-018_rimage_0_imeta:+0=zero:4096",
+    "text:main/logical_volumes/integ-018_rimage_1/segment1: tag_size = 4 => tag_size = 255",
+    "text:main/logical_volumes/integ-018_rimage_1/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha256\"\\nrecalculate = 1",
+    "lv:main/integ-018_rimage_1_imeta:+0=zero:4096"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-008"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "main/integ-018"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-008"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-018"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-008"
+   ],
+   "argv": [
+    "sleep",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-008"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/integ-018"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-090",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-090"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-090",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-090"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/integ-090"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "$OPS",
+    "edit",
+    "$DEV",
+    "$DEV1",
+    "--",
+    "text:main/logical_volumes/integ-090_rimage_0/segment1: tag_size = 4 => tag_size = 20",
+    "text:main/logical_volumes/integ-090_rimage_0/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha1\"\\nrecalculate = 1",
+    "lv:main/integ-090_rimage_0_imeta:+0=zero:4096",
+    "text:main/logical_volumes/integ-090_rimage_1/segment1: tag_size = 4 => tag_size = 20",
+    "text:main/logical_volumes/integ-090_rimage_1/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha1\"\\nrecalculate = 1",
+    "lv:main/integ-090_rimage_1_imeta:+0=zero:4096"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "main/integ-090"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-090"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "sleep",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/integ-090"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-115",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-115"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-115",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-115"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-013"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jent:main/integ-050_rimage_0_imeta:0=8*$SEED*/main/integ-050#2",
+    "jent:main/integ-050_rimage_0_imeta:1=9*$SEED*/main/integ-050#2",
+    "jent:main/integ-050_rimage_1_imeta:0=8*$SEED*/main/integ-050#2",
+    "jent:main/integ-050_rimage_1_imeta:1=9*$SEED*/main/integ-050#2"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jent:main/integ-052_rimage_0_imeta:0=8*$SEED*/main/integ-052#2",
+    "jent:main/integ-052_rimage_0_imeta:1=9*$SEED*/main/integ-052#2",
+    "jent:main/integ-052_rimage_1_imeta:0=8*$SEED*/main/integ-052#2",
+    "jent:main/integ-052_rimage_1_imeta:1=9*$SEED*/main/integ-052#2"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jent:main/integ-053_rimage_0_imeta:0@2=8*$SEED*/main/integ-053#2",
+    "jent:main/integ-053_rimage_0_imeta:1@2=9*$SEED*/main/integ-053#2",
+    "jsec:main/integ-053_rimage_0_imeta:0-1=2",
+    "jsec:main/integ-053_rimage_0_imeta:2-3=1",
+    "jsec:main/integ-053_rimage_0_imeta:4-5=0",
+    "jent:main/integ-053_rimage_1_imeta:0@2=8*$SEED*/main/integ-053#2",
+    "jent:main/integ-053_rimage_1_imeta:1@2=9*$SEED*/main/integ-053#2",
+    "jsec:main/integ-053_rimage_1_imeta:0-1=2",
+    "jsec:main/integ-053_rimage_1_imeta:2-3=1",
+    "jsec:main/integ-053_rimage_1_imeta:4-5=0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-027"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jent:main/integ-137_rimage_0_imeta:0=8*$SEED*/main/integ-137#2",
+    "jent:main/integ-137_rimage_0_imeta:1=9*$SEED*/main/integ-137#2",
+    "text:main/logical_volumes/integ-137_rimage_0/segment1: mode = \"J\" => mode = \"B\"",
+    "jent:main/integ-137_rimage_1_imeta:0=8*$SEED*/main/integ-137#2",
+    "jent:main/integ-137_rimage_1_imeta:1=9*$SEED*/main/integ-137#2",
+    "text:main/logical_volumes/integ-137_rimage_1/segment1: mode = \"J\" => mode = \"B\""
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/integ-051_rimage_0_imeta:+4100=le32:0xfffffffe",
+    "lv:main/integ-051_rimage_1_imeta:+4100=le32:0xfffffffe"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-001"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/integ-002_rimage_0_imeta:+0=zero:4096",
+    "lv:main/integ-002_rimage_1_imeta:+0=zero:4096"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-021"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/integ-124_rimage_0_iorig:+100=xor8:0xff"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "integrity:main/integ-045_rimage_0_imeta:recalc_sector=le64:3",
+    "integrity:main/integ-045_rimage_1_imeta:recalc_sector=le64:3"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "integrity:main/integ-125_rimage_0_imeta:flags=le32:6",
+    "integrity:main/integ-125_rimage_0_imeta:+29=le8:16",
+    "integrity:main/integ-125_rimage_1_imeta:flags=le32:6",
+    "integrity:main/integ-125_rimage_1_imeta:+29=le8:16"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "integrity:main/integ-033_rimage_0_imeta:flags=le32:6",
+    "integrity:main/integ-033_rimage_1_imeta:flags=le32:6"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "integrity:main/integ-027_rimage_0_imeta:flags=le32:4",
+    "integrity:main/integ-027_rimage_1_imeta:flags=le32:4"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/integ-136_rimage_0/segment1: mode = \"B\" => mode = \"J\"",
+    "integrity:main/integ-136_rimage_0_imeta:flags=le32:6",
+    "lv:main/integ-136_rimage_0_imeta:+4096=hex:01",
+    "text:main/logical_volumes/integ-136_rimage_1/segment1: mode = \"B\" => mode = \"J\"",
+    "integrity:main/integ-136_rimage_1_imeta:flags=le32:6",
+    "lv:main/integ-136_rimage_1_imeta:+4096=hex:01"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-012"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "integrity:main/integ-042_rimage_0_imeta:recalc_sector=le64:0",
+    "integrity:main/integ-042_rimage_1_imeta:recalc_sector=le64:0",
+    "py:edit('lv:main/integ-042_rimage_0_imeta:+'+str(ld.Integrity(lv('main/integ-042_rimage_0_imeta')).tags_at)+'=zero:8192')",
+    "py:edit('lv:main/integ-042_rimage_1_imeta:+'+str(ld.Integrity(lv('main/integ-042_rimage_1_imeta')).tags_at)+'=zero:8192')"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "integrity:main/integ-043_rimage_0_imeta:recalc_sector=le64:1024",
+    "integrity:main/integ-043_rimage_1_imeta:recalc_sector=le64:1024",
+    "py:edit('lv:main/integ-043_rimage_0_iorig:+524288=hex:'+'5a'*512)",
+    "py:edit('lv:main/integ-043_rimage_0_imeta:+'+str(ld.Integrity(lv('main/integ-043_rimage_0_imeta')).tags_at+4096)+'=zero:4096')",
+    "py:edit('lv:main/integ-043_rimage_1_iorig:+524288=hex:'+'5a'*512)",
+    "py:edit('lv:main/integ-043_rimage_1_imeta:+'+str(ld.Integrity(lv('main/integ-043_rimage_1_imeta')).tags_at+4096)+'=zero:4096')"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "integrity:main/integ-032_rimage_0_imeta:flags=le32:0",
+    "integrity:main/integ-032_rimage_1_imeta:flags=le32:0"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/integ-064_rimage_0/segment1: internal_hash = \"crc32c\" => internal_hash = \"crc32c\"\\nrecalculate = 1",
+    "text:main/logical_volumes/integ-064_rimage_1/segment1: internal_hash = \"crc32c\" => internal_hash = \"crc32c\"\\nrecalculate = 1"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/integ-067_rimage_0/segment1: internal_hash = \"crc32c\" => internal_hash = \"crc32c\"\\nbuffer_sectors = 128"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/integ-071_rimage_0/segment1: internal_hash = \"crc32c\" => internal_hash = \"crc32c\"\\nsectors_per_bit = 32768"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jent:main/integ-115_rimage_0_imeta:0=8*$SEED*/main/integ-115#2",
+    "jent:main/integ-115_rimage_0_imeta:1=9*$SEED*/main/integ-115#2",
+    "lv:main/integ-115_rimage_0_imeta:+8292=xor8:0xff",
+    "jent:main/integ-115_rimage_1_imeta:0=8*$SEED*/main/integ-115#2",
+    "jent:main/integ-115_rimage_1_imeta:1=9*$SEED*/main/integ-115#2"
+   ]
+  }
+ ],
+ "content": {
+  "/main/integ-050": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-050",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 1024,
+    "kind": "content",
+    "identity": "/main/integ-050#2",
+    "at": 4096
+   },
+   {
+    "offset": 5120,
+    "length": 257024,
+    "kind": "content",
+    "identity": "/main/integ-050",
+    "at": 5120
+   },
+   {
+    "offset": 262144,
+    "length": 720896,
+    "kind": "zero"
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/integ-050",
+    "at": 983040
+   }
+  ],
+  "/main/integ-052": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-052",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 1024,
+    "kind": "content",
+    "identity": "/main/integ-052#2",
+    "at": 4096
+   },
+   {
+    "offset": 5120,
+    "length": 257024,
+    "kind": "content",
+    "identity": "/main/integ-052",
+    "at": 5120
+   },
+   {
+    "offset": 262144,
+    "length": 75169792,
+    "kind": "zero"
+   },
+   {
+    "offset": 75431936,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/integ-052",
+    "at": 75431936
+   }
+  ],
+  "/main/integ-053": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-053",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 1024,
+    "kind": "content",
+    "identity": "/main/integ-053#2",
+    "at": 4096
+   },
+   {
+    "offset": 5120,
+    "length": 257024,
+    "kind": "content",
+    "identity": "/main/integ-053",
+    "at": 5120
+   },
+   {
+    "offset": 262144,
+    "length": 75169792,
+    "kind": "zero"
+   },
+   {
+    "offset": 75431936,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/integ-053",
+    "at": 75431936
+   }
+  ],
+  "/main/integ-137": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-137",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 1024,
+    "kind": "content",
+    "identity": "/main/integ-137#2",
+    "at": 4096
+   },
+   {
+    "offset": 5120,
+    "length": 257024,
+    "kind": "content",
+    "identity": "/main/integ-137",
+    "at": 5120
+   },
+   {
+    "offset": 262144,
+    "length": 720896,
+    "kind": "zero"
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/integ-137",
+    "at": 983040
+   }
+  ],
+  "/main/integ-043": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/integ-043",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 262144,
+    "kind": "zero"
+   },
+   {
+    "offset": 524288,
+    "length": 512,
+    "kind": "other",
+    "what": "the byte 0x5a, repeated",
+    "byte": 90
+   },
+   {
+    "offset": 524800,
+    "length": 458240,
+    "kind": "zero"
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/integ-043",
+    "at": 983040
+   }
+  ],
+  "/main/integ-115": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-115",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 1024,
+    "kind": "content",
+    "identity": "/main/integ-115#2",
+    "at": 4096
+   },
+   {
+    "offset": 5120,
+    "length": 257024,
+    "kind": "content",
+    "identity": "/main/integ-115",
+    "at": 5120
+   },
+   {
+    "offset": 262144,
+    "length": 720896,
+    "kind": "zero"
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/integ-115",
+    "at": 983040
+   }
+  ]
+ },
+ "shows": {
+  "LVM-DMG-INTEGRITY-020": "A reader that replays an entry without comparing its tag returns sector 8 of the first leg with a byte flipped.",
+  "LVM-DMG-INTEGRITY-021": "Returns the flipped byte 100 of the first leg: the tag tells it is bad, and the other leg holds the right one.",
+  "LVM-VAL-INTEGRITY-001": "Refuses the leg for want of an integrity superblock. The data is in the origin volume and the same either way.",
+  "LVM-VAL-INTEGRITY-007": "Assumes 4-byte tags: every checksum differs once the volume was opened for writing. The data is the same either way.",
+  "LVM-VAL-INTEGRITY-008": "Assumes 4-byte tags: every checksum differs once the volume was opened for writing. The data is the same either way.",
+  "LVM-VAL-INTEGRITY-012": "Takes position 0 for \"no recalculation\" and checks the tags, which are all zero and were never computed: every read of the volume is reported as damaged.",
+  "LVM-VAL-INTEGRITY-013": "Does not replay the journal: sectors 8 and 9 come back as the older data under the committed entries. In the volume with 4096-byte blocks, one that takes a block or an entry for 512-byte ones gets old data or the journal's commit ids.",
+  "LVM-VAL-INTEGRITY-018": "Knows only crc32c and its 4-byte tags: refuses the leg, or takes every sector for damaged.",
+  "LVM-VAL-INTEGRITY-027": "Takes the journal for a bitmap because the text says mode B: the committed entries for sectors 8 and 9 are lost."
+ },
+ "wrong": {
+  "LVM-DMG-INTEGRITY-021": "unchecked:INTEG-037",
+  "LVM-VAL-INTEGRITY-013": "journal-ignored",
+  "LVM-VAL-INTEGRITY-027": "journal-ignored"
+ }
+}

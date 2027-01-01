@@ -1,0 +1,135 @@
+{
+ "slug": "lvm-chk-integrity-036",
+ "purpose": "The stored SB_FLAG_INLINE bit (flags 0x20) is set exactly when the device-mapper table mode is I; every lvm2 table has mode J or B, so there the bit is clear",
+ "configuration": {
+  "size": "128M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "128M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "journal_sectors=8192",
+    "-Zn",
+    "-L",
+    "8M",
+    "-n",
+    "r",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/r",
+    "0:32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/r#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/r"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-INTEGRITY-036"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:unreplayed()",
+    "py:d=lv('vg/r_rimage_0_imeta'); b=d.read(0,4096); assert b[:8]==b'integrt\\0'\nassert struct.unpack_from('<I',b,24)[0]&0x20==0, b[:64].hex()\nedit('integrity:vg/r_rimage_0_imeta:flags=le32:32')",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-integrity-dirty",
+ "shows": {
+  "LVM-CHK-INTEGRITY-036": "Follows the INLINE flag against the journal-mode table and takes the tags from inside the sectors' area: the bytes of /vg/r come out shifted, with no error."
+ },
+ "wrong": {
+  "LVM-CHK-INTEGRITY-036": "inline-by-flag"
+ },
+ "refuses": true
+}

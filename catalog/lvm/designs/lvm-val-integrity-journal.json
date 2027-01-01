@@ -1,0 +1,650 @@
+{
+ "slug": "lvm-val-integrity-journal",
+ "purpose": "dm-integrity after unclean stops: one sector journalled twice out of section order, once with the sequence wrapped from 3 to 0, a partly written commit, a set bitmap bit over a stale tag, one bit of 8 sectors in an area that would also pass for a journal, a dirty journal of 4096-byte blocks.",
+ "size_note": "a journal of 4 MiB or more on each leg when dm-integrity formats",
+ "accepted": [
+  {
+   "text": "\"path\": \"/main/integ-134\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py replays no torn journal; the ranges of the view say whose bytes the driver returns"
+  }
+ ],
+ "configuration": {
+  "size": "600M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "600M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-024"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "journal_sectors=8192",
+    "-n",
+    "integ-133",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-024"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-133"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-024"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-133",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-133"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-025"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "journal_sectors=8192",
+    "-n",
+    "integ-134",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-025"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-134"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-025"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-134",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-134"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-023"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "-n",
+    "integ-132",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-023"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-132"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-023"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-132",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-132"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-024"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "journal_sectors=8192",
+    "-n",
+    "integ-133.wrap",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-024"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-133.wrap"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-024"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-133.wrap",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-133.wrap"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-023"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegritymode",
+    "bitmap",
+    "-n",
+    "integ-132.fine",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-023"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-132.fine"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-023"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-132.fine",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-132.fine"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--raidintegrityblocksize",
+    "4096",
+    "-n",
+    "integ-050.blk",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-013"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-050.blk"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-050.blk",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-050.blk"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-024"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jsec:main/integ-133_rimage_0_imeta:0-45=0",
+    "jsec:main/integ-133_rimage_0_imeta:0-0=1",
+    "lv:main/integ-133_rimage_0_imeta:+724992=hex:0800000000000000aaaaaaaaaaaaaaaa6a7d8042",
+    "lv:main/integ-133_rimage_0_imeta:+729088=hex:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "lv:main/integ-133_rimage_0_imeta:+4096=hex:0800000000000000bbbbbbbbbbbbbbbb038ae049",
+    "lv:main/integ-133_rimage_0_imeta:+8192=hex:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "jsec:main/integ-133_rimage_1_imeta:0-45=0",
+    "jsec:main/integ-133_rimage_1_imeta:0-0=1",
+    "lv:main/integ-133_rimage_1_imeta:+724992=hex:0800000000000000aaaaaaaaaaaaaaaa6a7d8042",
+    "lv:main/integ-133_rimage_1_imeta:+729088=hex:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "lv:main/integ-133_rimage_1_imeta:+4096=hex:0800000000000000bbbbbbbbbbbbbbbb038ae049",
+    "lv:main/integ-133_rimage_1_imeta:+8192=hex:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-025"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jsec:main/integ-134_rimage_0_imeta:0-45=0",
+    "jsec:main/integ-134_rimage_0_imeta:0-0=1",
+    "lv:main/integ-134_rimage_0_imeta:+94712=le64:0x2222222322222222",
+    "lv:main/integ-134_rimage_0_imeta:+95224=le64:0x2222222322222223",
+    "lv:main/integ-134_rimage_0_imeta:+95736=le64:0x2222222322222220",
+    "lv:main/integ-134_rimage_0_imeta:+96248=le64:0x2222222322222221",
+    "lv:main/integ-134_rimage_0_imeta:+96760=le64:0x2222222322222226",
+    "lv:main/integ-134_rimage_0_imeta:+97272=le64:0x2222222322222227",
+    "lv:main/integ-134_rimage_0_imeta:+97784=le64:0x2222222322222224",
+    "lv:main/integ-134_rimage_0_imeta:+98296=le64:0x2222222322222225",
+    "lv:main/integ-134_rimage_0_imeta:+4096=hex:0800000000000000bbbbbbbbbbbbbbbb038ae049",
+    "lv:main/integ-134_rimage_0_imeta:+8192=hex:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "lv:main/integ-134_rimage_0_imeta:+94208=hex:1000000000000000dddddddddddddddddd77bce1",
+    "lv:main/integ-134_rimage_0_imeta:+98304=hex:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "jsec:main/integ-134_rimage_1_imeta:0-45=0",
+    "jsec:main/integ-134_rimage_1_imeta:0-0=1",
+    "lv:main/integ-134_rimage_1_imeta:+94712=le64:0x2222222322222222",
+    "lv:main/integ-134_rimage_1_imeta:+95224=le64:0x2222222322222223",
+    "lv:main/integ-134_rimage_1_imeta:+95736=le64:0x2222222322222220",
+    "lv:main/integ-134_rimage_1_imeta:+96248=le64:0x2222222322222221",
+    "lv:main/integ-134_rimage_1_imeta:+96760=le64:0x2222222322222226",
+    "lv:main/integ-134_rimage_1_imeta:+97272=le64:0x2222222322222227",
+    "lv:main/integ-134_rimage_1_imeta:+97784=le64:0x2222222322222224",
+    "lv:main/integ-134_rimage_1_imeta:+98296=le64:0x2222222322222225",
+    "lv:main/integ-134_rimage_1_imeta:+4096=hex:0800000000000000bbbbbbbbbbbbbbbb038ae049",
+    "lv:main/integ-134_rimage_1_imeta:+8192=hex:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "lv:main/integ-134_rimage_1_imeta:+94208=hex:1000000000000000dddddddddddddddddd77bce1",
+    "lv:main/integ-134_rimage_1_imeta:+98304=hex:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-023"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "integrity:main/integ-132_rimage_0_imeta:flags=le32:6",
+    "lv:main/integ-132_rimage_0_imeta:+4096=hex:01",
+    "lv:main/integ-132_rimage_0_iorig:+0=hex:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "integrity:main/integ-132_rimage_1_imeta:flags=le32:6",
+    "lv:main/integ-132_rimage_1_imeta:+4096=hex:01",
+    "lv:main/integ-132_rimage_1_iorig:+0=hex:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-024"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jsec:main/integ-133.wrap_rimage_0_imeta:0-45=3",
+    "jsec:main/integ-133.wrap_rimage_0_imeta:0-0=0",
+    "lv:main/integ-133.wrap_rimage_0_imeta:+724992=hex:0800000000000000aaaaaaaaaaaaaaaa6a7d8042",
+    "lv:main/integ-133.wrap_rimage_0_imeta:+729088=hex:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "lv:main/integ-133.wrap_rimage_0_imeta:+4096=hex:0800000000000000bbbbbbbbbbbbbbbb038ae049",
+    "lv:main/integ-133.wrap_rimage_0_imeta:+8192=hex:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "jsec:main/integ-133.wrap_rimage_1_imeta:0-45=3",
+    "jsec:main/integ-133.wrap_rimage_1_imeta:0-0=0",
+    "lv:main/integ-133.wrap_rimage_1_imeta:+724992=hex:0800000000000000aaaaaaaaaaaaaaaa6a7d8042",
+    "lv:main/integ-133.wrap_rimage_1_imeta:+729088=hex:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "lv:main/integ-133.wrap_rimage_1_imeta:+4096=hex:0800000000000000bbbbbbbbbbbbbbbb038ae049",
+    "lv:main/integ-133.wrap_rimage_1_imeta:+8192=hex:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-023"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/integ-132.fine_rimage_0/segment1: mode = \"B\" => mode = \"B\"\\nsectors_per_bit = 8",
+    "integrity:main/integ-132.fine_rimage_0_imeta:+29=le8:3",
+    "integrity:main/integ-132.fine_rimage_0_imeta:flags=le32:6",
+    "lv:main/integ-132.fine_rimage_0_imeta:+4096=hex:0800000000000000000000000000000000000000000000000000000000000000",
+    "py:edit('lv:main/integ-132.fine_rimage_0_iorig:+12288=hex:'+'5a'*4096)",
+    "text:main/logical_volumes/integ-132.fine_rimage_1/segment1: mode = \"B\" => mode = \"B\"\\nsectors_per_bit = 8",
+    "integrity:main/integ-132.fine_rimage_1_imeta:+29=le8:3",
+    "integrity:main/integ-132.fine_rimage_1_imeta:flags=le32:6",
+    "lv:main/integ-132.fine_rimage_1_imeta:+4096=hex:0800000000000000000000000000000000000000000000000000000000000000",
+    "py:edit('lv:main/integ-132.fine_rimage_1_iorig:+12288=hex:'+'5a'*4096)"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-013"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jsec:main/integ-050.blk_rimage_0_imeta:0-end=0",
+    "jent:main/integ-050.blk_rimage_0_imeta:0=8*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_0_imeta:1=16*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_0_imeta:2=24*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_0_imeta:3=32*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_0_imeta:4=40*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_0_imeta:5=48*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_0_imeta:6=56*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_0_imeta:7=64*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_0_imeta:8=72*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_0_imeta:9=80*$SEED*/main/integ-050.blk#2",
+    "jsec:main/integ-050.blk_rimage_1_imeta:0-end=0",
+    "jent:main/integ-050.blk_rimage_1_imeta:0=8*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_1_imeta:1=16*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_1_imeta:2=24*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_1_imeta:3=32*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_1_imeta:4=40*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_1_imeta:5=48*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_1_imeta:6=56*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_1_imeta:7=64*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_1_imeta:8=72*$SEED*/main/integ-050.blk#2",
+    "jent:main/integ-050.blk_rimage_1_imeta:9=80*$SEED*/main/integ-050.blk#2"
+   ]
+  }
+ ],
+ "content": {
+  "/main/integ-133": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-133",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 512,
+    "kind": "other",
+    "what": "the byte 0xbb, repeated",
+    "byte": 187
+   },
+   {
+    "offset": 4608,
+    "length": 1043968,
+    "kind": "content",
+    "identity": "/main/integ-133",
+    "at": 4608
+   }
+  ],
+  "/main/integ-134": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-134",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 512,
+    "kind": "other",
+    "what": "the byte 0xbb, repeated",
+    "byte": 187
+   },
+   {
+    "offset": 4608,
+    "length": 1043968,
+    "kind": "content",
+    "identity": "/main/integ-134",
+    "at": 4608
+   }
+  ],
+  "/main/integ-132": [
+   {
+    "offset": 0,
+    "length": 512,
+    "kind": "other",
+    "what": "the byte 0x5a, repeated",
+    "byte": 90
+   },
+   {
+    "offset": 512,
+    "length": 1048064,
+    "kind": "content",
+    "identity": "/main/integ-132",
+    "at": 512
+   }
+  ],
+  "/main/integ-133.wrap": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-133.wrap",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 512,
+    "kind": "other",
+    "what": "the byte 0xbb, repeated",
+    "byte": 187
+   },
+   {
+    "offset": 4608,
+    "length": 1043968,
+    "kind": "content",
+    "identity": "/main/integ-133.wrap",
+    "at": 4608
+   }
+  ],
+  "/main/integ-132.fine": [
+   {
+    "offset": 0,
+    "length": 12288,
+    "kind": "content",
+    "identity": "/main/integ-132.fine",
+    "at": 0
+   },
+   {
+    "offset": 12288,
+    "length": 4096,
+    "kind": "other",
+    "what": "the byte 0x5a, repeated",
+    "byte": 90
+   },
+   {
+    "offset": 16384,
+    "length": 1032192,
+    "kind": "content",
+    "identity": "/main/integ-132.fine",
+    "at": 16384
+   }
+  ],
+  "/main/integ-050.blk": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-050.blk",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 40960,
+    "kind": "content",
+    "identity": "/main/integ-050.blk#2",
+    "at": 4096
+   },
+   {
+    "offset": 45056,
+    "length": 1003520,
+    "kind": "content",
+    "identity": "/main/integ-050.blk",
+    "at": 45056
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-INTEGRITY-013": "Does not replay the journal: sectors 8 and 9 come back as the older data under the committed entries. In the volume with 4096-byte blocks, one that takes a block or an entry for 512-byte ones gets old data or the journal's commit ids.",
+  "LVM-VAL-INTEGRITY-023": "A reader that checks the stored tag without reading the bitmap rejects block 0; with a fixed 32768 sectors per bit it rejects sectors 24..31; one that takes the area for a journal writes zeros over sectors 0 and 8.",
+  "LVM-VAL-INTEGRITY-024": "A reader that replays sections in number order, or takes the largest sequence for the newest, ends with the older bytes in sector 8 instead of 0xbb.",
+  "LVM-VAL-INTEGRITY-025": "A reader that replays the partly written section changes sector 16; one that drops the whole journal loses the 0xbb of sector 8."
+ },
+ "wrong": {
+  "LVM-VAL-INTEGRITY-013": "journal-ignored",
+  "LVM-VAL-INTEGRITY-024": "replay-by-number",
+  "LVM-VAL-INTEGRITY-025": "replay-torn"
+ }
+}

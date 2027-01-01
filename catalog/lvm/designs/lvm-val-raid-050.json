@@ -1,0 +1,301 @@
+{
+ "slug": "lvm-val-raid-050",
+ "purpose": "States that lvm2 2.02.171 writes as words in a volume's status list: a cache pool with metadata format 2, images that a reshape takes away.",
+ "size_note": "a reshape needs six PVs and volumes large enough to stay unfinished",
+ "accepted": [
+  {
+   "text": "\"path\": \"/main/raid-279\", \"fact\": \"size\"",
+   "reason": "the reshape is not finished: the kernel shows the size of before, the text has that of after"
+  },
+  {
+   "text": "\"path\": \"/main/raid-279\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py follows no reshape under way; the ranges of the view say whose bytes the driver returns"
+  }
+ ],
+ "writers": {
+  "lvm2": "2.02.171"
+ },
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "16M",
+    "-n",
+    "cache-195",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-195",
+    "0:262144",
+    "16711680:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-195"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "cache-195_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--cachemetadataformat",
+    "2",
+    "main/cache-195_fast"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-195_fast",
+    "main/cache-195"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-050"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "--type",
+    "raid5",
+    "-i",
+    "4",
+    "-I",
+    "64k",
+    "-n",
+    "raid-279",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-050"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-279"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-050"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-279",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-279"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-050"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--maxrecoveryrate",
+    "4k",
+    "main/raid-279"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-050"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--minrecoveryrate",
+    "4k",
+    "main/raid-279"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-050"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--force",
+    "--stripes",
+    "3",
+    "main/raid-279"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-050"
+   ],
+   "argv": [
+    "sleep",
+    "3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-050"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/raid-279"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-RAID-050": "Does not take the words of the leaving images, or reads the whole volume with the new number of stripes."
+ },
+ "wrong": {
+  "LVM-VAL-RAID-050": "no-superblock"
+ }
+}

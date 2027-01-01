@@ -3,7 +3,7 @@
 
     sector-4k.py FILE.vhdx...     changes each file in place; a file that has 4096-byte sectors already is left as it is
 
-For lvm-label-4k-sectors: run it on the stored image after build-design.sh, then put its new size and SHA-256 into the manifest. The block
+For lvm-val-label-003: run it on the stored image after build-design.sh, then put its new size and SHA-256 into the manifest. The block
 table has a sector bitmap entry after every 2^23 * sector / block entries, so its entries move, too. fixturelib.unpack_image reads such a
 file when the disk has 64 GiB or more; build-design.sh ends in `qemu-img info`, which does not. Python 3.9+, standard library only."""
 import sys

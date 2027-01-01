@@ -2,9 +2,11 @@
 """Writes catalog/lvm/designs/<slug>.json from the recipes in etc/recipes/<slug>.txt, and lists the designs whose records have changed.
 
     make-designs.py [SLUG...] [--catalog DIR] [--dry]    write the designs (default: of every recipe) and their rows of design-sources.tsv
-    make-designs.py --check [SLUG...] [--catalog DIR]    write nothing: name each case whose record or rule is not what its design was made
-                                                         from, or is gone. Exit 1 when there is one
-    make-designs.py --breaks [SLUG...]                   write the design lvm-inv-<area>-<number>[-<n>] of each break in etc/breaks.txt: the base of its name in
+    make-designs.py --check [SLUG...] [--catalog DIR]    write nothing: make every design of a recipe or a break again in memory and compare. Exit 1
+                                                         when one can not be made, is missing, or has other disks or commands than the file. Listed without
+                                                         failing: designs that differ only in text and case tags, and cases whose record or rule changed
+                                                         after their design-sources.tsv row, or are gone
+    make-designs.py --breaks [SLUG...]                   write the design of each break in etc/breaks.txt, named as its case in small letters: the base of its name in
                                                          etc/bases, made once for all designs on it (`seed`), then its edits
     make-designs.py --adopt FACTS SLUG                   add to a recipe the cases the plan has for it, or for others of
                                                          its numbered family that no design has yet, whose rule holds in the facts of a dry
@@ -20,12 +22,13 @@ A recipe is one line per step; `#` starts a comment. The head:
     size: TEXT             why the image stays above about 20 MB
     accept: TEXT => REASON       a line of the observation that is right, with its source
     also: CASES            cases the image holds as a whole: tagged on the first group's steps
-The body (CASES: `SEG-001 SEG-002`; `-SEG-003`: the name of a case that is gone from the catalog, for a volume that keeps its name on the disk):
+The body (CASES: case names, `LVM-VAL-SEGMENT-001 ...`; `-SEG-003`: a name that stands on the disk and is no case's). A volume is named on the disk
+after the first of the line, by the name that the case had when the image was built (catalog/lvm/names.tsv), else by its own:
     group NAME DISKS [ARGS]      pvcreate of the disks (`0-4`, `0,2`) with fixed UUIDs, then vgcreate -s 1m ARGS
     within NAME EXTENT           the group that plain pvcreate and vgcreate lines made, for the steps that follow
-    own CASES [N] [pv: ARGS] [vg: ARGS]     a group of its own named after the first case, on the next N disks (1);
+    own CASES [N] [pv: ARGS] [vg: ARGS]     a group of its own named after the first of them, on the next N disks (1);
                                  `pv1: ARGS` in place of `pv:` for its second disk
-    @ CASES                      the cases of the steps that follow; `%` is the first one's name (seg-001), `^` that name in the group
+    @ CASES                      the cases of the steps that follow; `%` is that name on the disk (seg-001), `^` it in the group
     + CASES                      more cases of the steps since the last `@` or `own`
     lv [NAME] ARGS               lvcreate -n NAME (default %) ARGS in the group, then generated content in its first 256 KiB and its last 64 KiB
     raid [NAME] ARGS             the same with a wait for the sync before the content
@@ -48,8 +51,9 @@ The body (CASES: `SEG-001 SEG-002`; `-SEG-003`: the name of a case that is gone 
     gone NAME                    an LV that no reader shows after the edits: `content` null
     record [LV]                  the field edits of the first case's record; LV: the volume that stands for the record's
     PROGRAM ARGS                 any other step; lvm2's programs get -qq -y; \\n and \\x23 in an argument are a newline and a '#'
-etc/breaks.txt, a block per break:
-    @ AREA-NUMBER[#N][~X] BASE   the rule and which of its breaks (0); ~X: a trial, its design ends in -X. Its edits and their checksums are those of catalog/lvm/break-recipes.json
+etc/breaks.txt, a block per broken case:
+    @ CASE[~X] BASE              the case and the base of its image; ~X: a trial, its design ends in -X. Its edits and their checksum are the case's entry
+                                 of catalog/lvm/break-recipes.json
     shows: TEXT                  what a wrong reader does and what differs then (needed)       wrong: READER...
     template: WORD               how the form leads a reader that skips the check to other data (needed):
                                  second-copy      the copy that it takes first or takes for the newest is the bad one and says something else; the driver takes the good one
@@ -57,7 +61,7 @@ etc/breaks.txt, a block per break:
                                  stale-checksum   a field that moves the reads is changed, and the checksum over it is that of before
                                  contradiction    two fields disagree, or a number is out of range: by the one that the reader goes by it reads elsewhere
                                  gate             a version or feature nobody knows: no reader can go wrong but by reading on; the driver refuses
-                                 none             no reader can go wrong: a rule to retire
+                                 none             no reader can go wrong: no case
     right: REASON                the driver itself reads other data than on the base, and why: readers are held against that then
     newest: EDIT ;; EDIT...      a second copy: the first area gets a newer text in which the volumes a and b have changed places, then these edits, `PATH: OLD => NEW` as in lvmedit.py's
                                  text: (`lv/` and `pv/` for the two long names, `/` the whole text; empty: none). The other area keeps the good text. Needs no `template`,
@@ -82,8 +86,10 @@ from pathlib import Path
 
 REPO = next(p for p in Path(__file__).resolve().parents if (p / "tools" / "corpus").is_dir())
 sys.path.insert(0, str(REPO / "tools" / "corpus" / "common"))
+import casebook  # noqa: E402
 import lvmdisk as ld  # noqa: E402
 import tally as tl  # noqa: E402
+import tally_lvm as tn  # noqa: E402
 
 CAT = REPO / "catalog" / "lvm"
 HEAD, TAIL = 256 << 10, 64 << 10      # what `lv` and `raid` write at the ends of a volume
@@ -93,9 +99,8 @@ RECIPES = Path(__file__).resolve().parent / "etc" / "recipes"
 BASES = Path(__file__).resolve().parent / "etc" / "bases"
 BREAKS = Path(__file__).resolve().parent / "etc" / "breaks.txt"
 SOURCES = CAT / "design-sources.tsv"
-RETIRE = BREAKS.with_name("retire.tsv")      # breaks that get no image: break, reason, covered by
 RIGHT = BREAKS.with_name("right-content.json")      # probe-breaks.py --save
-RAN = {}      # {(rule, n): the edits of break-recipes.json}, read once
+RAN = {}      # read_recipes(), read once
 FORMS = CAT / "break-forms.tsv"
 IMAGES = REPO / "images" / "lvm"
 UNIT = {"": 1, "K": 1 << 10, "M": 1 << 20, "G": 1 << 30, "T": 1 << 40}
@@ -115,6 +120,11 @@ def size_of(text):
 def source_hash(rec, rule):
     what = [rec.get(k) for k in ("scenario", "build", "requires", "excludes", "expected")] + [rule]
     return hashlib.sha256(json.dumps(what, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
+def on_disk(word):
+    """The name on the disks of the volume of a recipe's word: a case, or `-NAME`."""
+    return ld.disk_name(f"LVM-{word[1:]}") if word.startswith("-") else tn.disk_names(word)[0]
 
 
 def numbers(text):
@@ -205,7 +215,7 @@ class Recipe:
                 raise Fatal(f"{slug}.txt:{n}: {line}: {type(e).__name__}: {e}") from e
 
     def ids(self, words):
-        out = [f"LVM-{w}" for w in words if not w.startswith("-")]
+        out = [w for w in words if not w.startswith("-")]
         for c in out:
             if c not in self.records:
                 raise Fatal(f"{c} is not in the catalog")
@@ -255,7 +265,7 @@ class Recipe:
         if word in ("@", "+"):
             if word == "@":
                 self.tags = self.ids(a)
-                self.name = ld.disk_name(f"LVM-{a[0].lstrip('-')}")
+                self.name = on_disk(a[0])
             else:
                 self.tags += [c for c in self.ids(a) if c not in self.tags]
             return
@@ -271,7 +281,7 @@ class Recipe:
             head, opts = a[:cut[0]], {a[i]: a[i + 1:j] for i, j in zip(cut, cut[1:])}
             count = int(head.pop()) if head[-1].isdigit() else 1
             self.tags = self.ids(head)
-            self.name = ld.disk_name(f"LVM-{head[0].lstrip('-')}")
+            self.name = on_disk(head[0])
             self.make_group(self.name, range(self.used, self.used + count), opts.get("pv:", []), opts.get("vg:", []),
                             {int(k[2]): v for k, v in opts.items() if re.fullmatch(r"pv\d:", k)})
             return
@@ -446,17 +456,27 @@ def told(design):
     return {**({"shows": {c: x for c, (x, _) in mine.items()}} if mine else {}), **({"wrong": wrong} if wrong else {})}
 
 
+def read_recipes():
+    """{case: its entry} of catalog/lvm/break-recipes.json."""
+    out = {}
+    for r in json.loads((CAT / "break-recipes.json").read_text(encoding="utf-8")):
+        if r["id"] in out:
+            raise Fatal(f"break-recipes.json has more than one entry of {r['id']}")
+        out[r["id"]] = r
+    return out
+
+
 def broken(rec, records):
     """The design of one break: a base and one host step."""
-    area, number = rec["id"].split("-")[2:]
-    slug = f"lvm-inv-{area.lower()}-{number}" + (f"-{rec['n']}" if rec["n"] else "") + (f"-{rec['trial']}" if rec.get("trial") else "")
+    case, area = rec["id"], records[rec["id"]]["area"]
+    slug = case.lower() + (f"-{rec['trial']}" if rec.get("trial") else "")
     base = BASES / f"{rec['base']}.txt"
     if not base.is_file():
         raise Fatal(f"{slug}: no base {rec['base']}")
     odd = [e for e in rec["edits"] if not isinstance(e, str) and set(e) != {"py"}]
     if odd:
         raise Fatal(f"{slug}: an edit is no edit of lvmedit.py")
-    d = Recipe(slug, records, base.read_text(encoding="utf-8") + f"purpose: {records[rec['id']]['rule']}\n" + "".join(x + "\n" for x in rec["lines"])).design()
+    d = Recipe(slug, records, base.read_text(encoding="utf-8") + f"purpose: {records[case]['scenario']}\n" + "".join(x + "\n" for x in rec["lines"])).design()
     if rec.get("refused"):
         d["content"] = {i: None for i in re.findall(r"--identity (/vg/[^\s#]+)", " ".join(x for s in d["steps"] for x in s["argv"]))}
         for argv in (s["argv"] for s in d["steps"]):      # a snapshot holds the files of its origin
@@ -474,10 +494,10 @@ def broken(rec, records):
             {"text": "Could not create VDO device. (VDO error", "reason": "how the driver refuses the volume over this break (linux:drivers/md/dm-vdo/dm-vdo-target.c:1602)"},
             {"text": "Could not start VDO device. (VDO error", "reason": "how the driver refuses the volume over this break (linux:drivers/md/dm-vdo/dm-vdo-target.c:1614)"},
             {"text": "VDO Status:", "reason": "what the driver says as it refuses, with the status of the check that fails; nothing else is wrong with the volume (linux:drivers/md/dm-vdo/encodings.c)"}])
-    ran = RAN or RAN.update({(r["id"], r["n"]): r["edits"] for r in json.loads((CAT / "break-recipes.json").read_text(encoding="utf-8"))}) or RAN
-    if rec["edits"] != ran.get((rec["id"], rec["n"])) and not any(x["text"].startswith("reader word") for x in d.get("accepted", [])):
-        d.setdefault("accepted", []).append({"text": f"reader word of {rec['id']}:", "reason": "the record's word belongs to the record's recipe, and this form has another: both are in catalog/lvm/break-changes.jsonl"})
-    if "content" not in d and not rec.get("listed") and RIGHT.is_file() and (known := json.loads(RIGHT.read_text(encoding="utf-8")).get(name_of((rec["id"], rec["n"])))):
+    ran = RAN or RAN.update(read_recipes()) or RAN
+    if rec["edits"] != ran.get(case, {}).get("edits") and not any(x["text"].startswith("reader word") for x in d.get("accepted", [])):
+        d.setdefault("accepted", []).append({"text": f"reader word of {rec['id']}:", "reason": "the record's answer belongs to the record's own route, and this form has another"})
+    if "content" not in d and not rec.get("listed") and RIGHT.is_file() and (known := json.loads(RIGHT.read_text(encoding="utf-8")).get(case)):
         d["content"] = known
     if area == "VDO":
         d.setdefault("accepted", []).extend([
@@ -488,19 +508,16 @@ def broken(rec, records):
     if not rec.get("shows") or not rec.get("template"):
         raise Fatal(f"{slug}: no `shows` or `template` line")
     wrong = rec.get("wrong", [])
-    if wrong == ["harmless"] or read_proofs().get(name_of((rec["id"], rec["n"]))) in ("error", "nothing", "too strict"):
+    if wrong == ["harmless"] or read_proofs().get(case) in ("error", "nothing", "too strict"):
         wrong = []      # the reader without the check shows nothing, as the driver: `shows` tells the difference, and no reader can
-    if (both := import_module("wrong").SAME.get(f"{area}-{number}")) and "unchecked" in wrong:
-        rec = {**rec, "shows": f"{rec['shows']} The reader also leaves out the check of {' and '.join('LVM-INV-' + x for x in both)}, which this break fails too."}
+    if (both := import_module("wrong").SAME.get(tn.old_rule(case))) and "unchecked" in wrong:
+        rec = {**rec, "shows": f"{rec['shows']} The reader also leaves out the check that finds the same fault from another side (lvmcheck.py {' and '.join(both)})."}
     return {**d, "shows": {rec["id"]: rec["shows"]}, **({"wrong": {rec["id"]: wrong[0] if len(wrong) == 1 else wrong}} if wrong else {})}
-
-
-EXTRA = ("LVM-INV-INTEG-010",)      # live rules whose recipe is only here: the catalog's break-recipes.json has none
 
 
 def read_breaks():
     """The records of etc/breaks.txt, for broken()."""
-    ran = {(r["id"], r["n"]): r for r in json.loads((CAT / "break-recipes.json").read_text(encoding="utf-8"))}
+    ran = read_recipes()
     out = []
     for line in BREAKS.read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.startswith("#"):
@@ -509,13 +526,9 @@ def read_breaks():
         if word == "@":
             name, base = rest.split()
             name, _, trial = name.partition("~")
-            name, _, n = name.partition("#")
-            key = (f"LVM-INV-{name}", int(n or 0))
-            if key not in ran and key[0] in EXTRA:
-                ran[key] = {"edits": []}
-            if key not in ran:
+            if name not in ran:
                 raise Fatal(f"{name}: no such break in break-recipes.json")
-            out.append({"id": key[0], "n": key[1], "trial": trial, "base": base, "edits": list(ran[key]["edits"]), "checksum": ran[key].get("checksum", "recompute"), "lines": []})
+            out.append({"id": name, "trial": trial, "base": base, "edits": list(ran[name]["edits"]), "checksum": ran[name].get("checksum", "recompute"), "lines": []})
         elif word in ("newest:", "change:"):
             path = lambda e: re.sub(r"^pv/", "physical_volumes/", re.sub(r"^lv/", "logical_volumes/", e))  # noqa: E731
             before = out[-1]["edits"] if out[-1].get("own") else []      # what the block's `do:` lines above do
@@ -553,46 +566,27 @@ def read_breaks():
     return out
 
 
-def name_of(key):
-    return key[0][8:] + (f"#{key[1]}" if key[1] else "")
-
-
 def read_proofs():
     """{break: what a reader without the check gets}, as probe-breaks.py --save found it."""
     p = BREAKS.with_name("proofs.tsv")
     return dict(x.split("\t") for x in p.read_text(encoding="utf-8").splitlines()[1:]) if p.is_file() else {}
 
 
-def table(records, designs, number):
-    """break-forms.tsv: every break of the catalog in one row, so that every count comes from here. designs: {(rule, n): design}."""
-    ran = {(r["id"], r["n"]): r["edits"] for r in json.loads((CAT / "break-recipes.json").read_text(encoding="utf-8"))}
-    order = {}
-    for x in (CAT / "break-order.tsv").read_text(encoding="utf-8").splitlines()[1:]:
-        r, n, _, kind = x.split("\t")[:4]
-        order[(r, int(n))] = kind
-    proofs, out = read_proofs(), {}
-    for x in RETIRE.read_text(encoding="utf-8").splitlines()[1:] if RETIRE.is_file() else ():
-        name, reason, instead = (x.split("\t") + ["", ""])[:3]
-        rule, _, n = name.partition("#")
-        out[(f"LVM-INV-{rule}", int(n or 0))] = (reason, instead)
-    rows = ["rule\tn\ttemplate\tproof\tbuilt\trecipe\tbase\tslug\tretire\tcovered by"]
-    for key in sorted({k for k in ran if order.get(k, "first") != "variant"} | set(designs), key=lambda k: (k[0], k[1])):
-        d, r = designs.get(key), number.get(key)
-        if key in designs and key in out:
-            raise Fatal(f"{key[0]}#{key[1]} has a form and is in retire.tsv")
-        if not d:
-            why = out.get(key, ("open: no form yet", ""))
-            rows.append("\t".join([key[0], str(key[1]), "none" if key in out else "-", "-", "no", "-", "-", "-", *why]))
-            continue
+def table(designs, number):
+    """break-forms.tsv: every break in one row. designs and number: {case: design} and {case: its record of breaks.txt}."""
+    ran, proofs = read_recipes(), read_proofs()
+    names = casebook.names(CAT)
+    rows = ["case\ttemplate\tproof\tbuilt\trecipe\tbase\tslug"]
+    for case, d in sorted(designs.items()):
+        r = number[case]
         log = IMAGES / f"{d['slug']}.build.json"
-        text = [x["text"] for x in json.loads(log.read_text(encoding="utf-8"))["log"] if key[0] in x.get("cases_introduced", ()) and " -- " in x.get("text", "")] if log.is_file() else []
+        then = set(casebook.folders(None, case, names))      # a log keeps the names of the day of the build
+        text = [x["text"] for x in json.loads(log.read_text(encoding="utf-8"))["log"] if then & set(x.get("cases_introduced", ())) and " -- " in x.get("text", "")] if log.is_file() else []
         edits = " ".join(d["steps"][-1]["argv"][d["steps"][-1]["argv"].index("--") + 1:]).replace("$SEED", d["seed"])
         built = "no" if not log.is_file() else "yes" if text and text[-1].split(" -- ", 1)[1].strip() == edits.strip() else "old form"
-        tm = r["template"]
-        word = proofs.get(name_of(key), "not probed")
-        why = ("right data without the check", "") if tm == "refusal" and word == "right data" else ("", "")
-        rows.append("\t".join([key[0], str(key[1]), tm, "driver refuses only" if tm == "gate" else {"zeros": "silent zeros", "nothing": "silently nothing", "error": "an error, too", "judged": "judged: ends, loops or fails"}.get(word, word), built,
-                               "catalog" if r["edits"] == ran.get(key) else "own", r["base"], d["slug"], *why]))
+        tm, word = r["template"], proofs.get(case, "not probed")
+        rows.append("\t".join([case, tm, "driver refuses only" if tm == "gate" else {"zeros": "silent zeros", "nothing": "silently nothing", "error": "an error, too", "judged": "judged: ends, loops or fails"}.get(word, word), built,
+                               "catalog" if r["edits"] == ran[case]["edits"] else "own", r["base"], d["slug"]]))
     FORMS.write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -623,9 +617,9 @@ def adopt(facts_file, slug, cases, rules):
             continue      # its kernel lines have no place beside sound volumes
         where = tl.evaluate_all(tl.parse(rules[c][0]), facts, tl.plugin("lvm").VOLUME_PREFIXES)
         if where == "volume":
-            whole.append(c[4:])
+            whole.append(c)
         elif where:
-            at.setdefault(where[0].split("#")[0], []).append(c[4:])
+            at.setdefault(where[0].split("#")[0], []).append(c)
     path = RECIPES / f"{slug}.txt"
     lines = path.read_text(encoding="utf-8").splitlines()
     group, name, ends = "", "", []      # (the line after which a volume's steps end, its name)
@@ -636,7 +630,7 @@ def adopt(facts_file, slug, cases, rules):
             if w[0] == "group":
                 group = w[1]
             else:
-                name = ld.disk_name(f"LVM-{w[1].lstrip('-')}")
+                name = on_disk(w[1])
                 group = name if w[0] == "own" else group
             ends[-1][1:] = [group, name if w[0] != "group" else ""]
     add = {}
@@ -656,8 +650,70 @@ def adopt(facts_file, slug, cases, rules):
         else:
             lines[k] += " " + " ".join(sorted(whole))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    left = [c[4:] for c in planned if c not in have and c[4:] not in whole and c[4:] not in sum(add.values(), [])]
+    left = [c for c in planned if c not in have and c not in whole and c not in sum(add.values(), [])]
     print(f"{slug}: {len(whole) + sum(map(len, add.values()))} case(s) added; of the plan's still without a volume: {' '.join(left) or 'none'}")
+
+
+def remade(cases):
+    """({slug: design} of every recipe and break, {slug: why it can not be made})."""
+    made, bad = {}, {}
+    for path in sorted(RECIPES.glob("*.txt")):
+        try:
+            made[path.stem] = Recipe(path.stem, cases).design()
+        except Fatal as e:
+            bad[path.stem] = str(e)
+    for rec in read_breaks():
+        if rec["trial"]:
+            continue
+        try:
+            if rec["id"] not in cases:
+                raise Fatal(f"{rec['id']} is not in the catalog")
+            made[rec["id"].lower()] = broken(rec, cases)
+        except Fatal as e:
+            bad[rec["id"].lower()] = str(e)
+    return made, bad
+
+
+def built(d):
+    """What of a design decides the image: all but its texts and its case tags."""
+    out = {k: v for k, v in d.items() if k not in ("purpose", "size_note", "accepted", "shows", "wrong")}
+    return {**out, "steps": [{k: v for k, v in s.items() if k != "case"} for s in d["steps"]]}
+
+
+def check(cases, rules, slugs):
+    """Prints what differs and returns the exit code (the head of this file)."""
+    made, bad = remade(cases)
+    hard, text = [f"can not be made: {s}: {why}" for s, why in bad.items() if not slugs or s in slugs], []
+    for slug, d in sorted(made.items()):
+        if slugs and slug not in slugs:
+            continue
+        path = CAT / "designs" / f"{slug}.json"
+        if not path.is_file():
+            hard.append(f"no design file: {slug}")
+            continue
+        have, d = json.loads(path.read_text(encoding="utf-8")), json.loads(json.dumps(d))
+        if built(have) != built(d):
+            hard.append(f"other disks or commands: {slug}")
+        elif have != d:
+            keys = sorted("case tags" if k == "steps" else k for k in have.keys() | d.keys() if have.get(k) != d.get(k))
+            text.append(f"text differs: {slug}: {', '.join(keys)}")
+    changed, gone = {}, {}
+    rows = [(s, c, h) for (s, c), h in read_sources().items() if not slugs or s in slugs]
+    for s, c, h in rows:
+        if c not in cases:
+            gone.setdefault(s, []).append(c)
+        elif source_hash(cases[c], rules.get(c, ("-",))[0]) != h:
+            changed.setdefault(s, []).append(c)
+    for line in (hard + text + [f"record or rule changed: {s}{'' if s in made else ' (written by hand)'}: {', '.join(x)}" for s, x in changed.items()]
+                 + [f"case gone: {s}: {', '.join(x)}" for s, x in gone.items()]):
+        print(line)
+    print(f"make-designs: {len(made)} design(s) made again, {len(hard)} failure(s), {len(text)} with other text, "
+          f"{sum(map(len, changed.values()))} changed and {sum(map(len, gone.values()))} gone case(s) of {len(rows)} in design-sources.tsv")
+    return 1 if hard else 0
+
+
+def broken_slugs():
+    return {w[1].partition("~")[0].lower() for w in (x.split() for x in BREAKS.read_text(encoding="utf-8").splitlines()) if w[:1] == ["@"]}
 
 
 def main():
@@ -673,16 +729,15 @@ def main():
     if a.recipes:
         global RECIPES
         RECIPES, a.dry = a.recipes, True
-    cases = {r["id"]: r for r in map(json.loads, (a.catalog / "cases.jsonl").read_text(encoding="utf-8").splitlines()) if r["status"] != "retired"}
+    cases = {r["id"]: r for r in map(json.loads, (a.catalog / "cases.jsonl").read_text(encoding="utf-8").splitlines())}
     if a.breaks:
-        inv = {r["id"]: r for r in map(json.loads, (a.catalog / "invariants.jsonl").read_text(encoding="utf-8").splitlines()) if r["status"] != "retired"}
         good = bad = 0
         designs, number, proofs = {}, {}, read_proofs()
         for rec in read_breaks():
             try:
-                if rec["id"] not in inv:
+                if rec["id"] not in cases:
                     raise Fatal(f"{rec['id']} is not in the catalog")
-                d = broken(rec, inv)
+                d = broken(rec, cases)
             except Fatal as e:
                 print(f"error: {e}")
                 bad += 1
@@ -691,32 +746,21 @@ def main():
                 continue
             good += 1
             if not rec.get("trial"):
-                designs[(rec["id"], rec["n"])], number[(rec["id"], rec["n"])] = d, rec
-            harmless = rec["template"] == "refusal" and proofs.get(name_of((rec["id"], rec["n"]))) == "right data" and not (IMAGES / f"{d['slug']}.build.json").is_file()
-            if harmless and not a.dry:      # the right data without the check: no image
-                (CAT / "designs" / f"{d['slug']}.json").unlink(missing_ok=True)
-            elif not a.dry:
+                designs[rec["id"]], number[rec["id"]] = d, rec
+            if not a.dry:
                 (CAT / "designs" / f"{d['slug']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         if not a.dry and not a.slugs and not bad:
-            table(inv, designs, number)
+            table(designs, number)
         print(f"make-designs: {good} break(s)" + (f", {bad} not made" if bad else ""))
         return 1 if bad else 0
     rules = tl.load_rules("lvm")
     if a.adopt:
         adopt(a.adopt, a.slugs[0], cases, rules)
         return 0
+    if a.check:
+        return check(cases, rules, a.slugs)
     now = lambda c: source_hash(cases[c], rules.get(c, ("-",))[0]) if c in cases else "gone"  # noqa: E731
     have = read_sources()
-    if a.check:
-        rows = [(s, c, h) for (s, c), h in have.items() if not a.slugs or s in a.slugs]
-        changed = {}
-        for s, c, h in rows:
-            if now(c) != h:
-                changed.setdefault(s, []).append(c[4:] + (" (gone)" if c not in cases else ""))
-        for s, ids in changed.items():
-            print(f"{s}: {', '.join(ids)}")
-        print(f"make-designs: {len({s for s, _, _ in rows})} design(s), {len(rows)} case(s), {sum(map(len, changed.values()))} changed in {len(changed)} design(s)")
-        return 1 if changed else 0
     slugs = a.slugs or sorted(p.stem for p in RECIPES.glob("*.txt"))
     total, bad = 0, 0
     for slug in slugs:
@@ -732,7 +776,7 @@ def main():
         if not a.dry:
             (CAT / "designs" / f"{slug}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     for path in [] if a.dry or a.slugs else (CAT / "designs").glob("*.json"):
-        if not path.stem.startswith("lvm-inv-") and not (RECIPES / f"{path.stem}.txt").is_file():      # written by hand: only its `shows` and `wrong` follow the table
+        if path.stem not in broken_slugs() and not (RECIPES / f"{path.stem}.txt").is_file():      # written by hand: only its `shows` and `wrong` follow the table
             d = json.loads(path.read_text(encoding="utf-8"))
             new = {**{k: v for k, v in d.items() if k not in ("shows", "wrong")}, **told(d)}
             if new != d:

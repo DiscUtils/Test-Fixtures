@@ -6,9 +6,10 @@ Usage:
     default output: one summary line on stderr; the problems go to --report (default .corpus-work/citation-problems.txt) or to stdout with --verbose
     e.g. catalog/<fs> .corpus-work/<fs>/lists --sources catalog/<fs>/sources.json
 
-Needs Python 3.8 or later and git. FILE is a .jsonl catalog file (the `pointers` list of each record: cases, invariants,
-writer-recipes, ledger), a .tsv list (the `ref` column of an anchor or invariant list) or sources.json (the `pointer` of each entry
-of its top-level `writers`); a folder stands for its .jsonl, .tsv and sources.json files, recursively. --sources defaults to
+Needs Python 3.8 or later and git. FILE is a .jsonl catalog file (the `pointers` list of each record: cases,
+writer-recipes, ledger, candidate lines), a .tsv with a column `ref` (the extracted lists) or `pointer` (candidates, whose cell may hold
+several with `; ` between them or none; keys, locators) or sources.json (the `pointer` of each entry of its top-level `writers`); a folder
+stands for its .jsonl, .tsv and sources.json files, recursively, without the tables that have no such column. --sources defaults to
 sources.json in the first file's folder or a parent (the lists in .corpus-work/<fs>/lists/ need --sources).
 Source trees are read from ${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>/ (as fetched by tools/corpus/common/fetch-sources.sh --fs <fs>);
 a tag with no folder of its own is read from any checkout of the same source with `git cat-file`. Each checkout is read through one
@@ -22,7 +23,7 @@ A pointer is its first word, then free text (the symbol). Recognised:
   <source> <section>                           a spec section (`MS-VHDX 2.2.2`): a numbered heading of that source's text files
   catalog/...:<line>                           a file of the repository (a committed observation)
   <hex commit>, `commit <hex>`, <a|b|c> keys   a commit or an anchor key (`item|group|value`): accepted, not checked
---sites (invariants: a pointer names the check site) also fails a code pointer (.c .h .cc .cpp .rs .go .py) whose single cited
+--sites (broken images: a pointer names the check site) also fails a code pointer (.c .h .cc .cpp .rs .go .py) whose single cited
 line is blank, a comment or only a brace, a function definition (cite the `if` or the error call inside it), or the middle of a
 statement (cite the line it starts on; a line inside a multi-line `if` or `while` condition, or one holding an error call or
 the quoted message, passes), and one whose symbol text quotes a message (8+ characters in double quotes) that is not in the cited
@@ -355,12 +356,18 @@ def site_problems(lines, first, last, symbol, ext):
     return problems
 
 
+def has_pointers(path):
+    """whether the first line of the table names a column `ref` or `pointer`"""
+    with path.open(encoding="utf-8-sig") as f:
+        return bool({"ref", "pointer"} & set(f.readline().rstrip("\r\n").split("\t")))
+
+
 def collect(paths):
     files = []
     for p in paths:
         p = Path(p)
         if p.is_dir():
-            files += sorted(list(p.rglob("*.jsonl")) + list(p.rglob("*.tsv")) + list(p.rglob("sources.json")))
+            files += sorted(list(p.rglob("*.jsonl")) + [t for t in p.rglob("*.tsv") if has_pointers(t)] + list(p.rglob("sources.json")))
         elif p.is_file():
             files.append(p)
         else:
@@ -389,8 +396,11 @@ def pointers_of(path, problems):
         if col is None:
             problems.append(f"{path.name}:1: no ref or pointer column in the header")
             return
+        several = path.name == "candidates.tsv"
         for n, cells in rows[1:]:
-            yield n, cells[0] if cells else "?", f"{header[col]}", cells[col] if len(cells) > col else ""
+            cell = cells[col] if len(cells) > col else ""
+            for pointer in [x for x in cell.split("; ") if x.strip()] if several else [cell]:
+                yield n, cells[0], header[col], pointer
         return
     for n, raw in enumerate(text.split("\n"), 1):
         if not raw.strip():

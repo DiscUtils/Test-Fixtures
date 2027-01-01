@@ -1,0 +1,171 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-thin-written-4",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-thin-written-4-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 33554432,
+      "sha256": "7bfe4a9a12e83ca693ba8f30c9e2ee73b2ca0a295692602a1fd60500b97e1bac",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-4-img0.vhdx.zst",
+        "bytes": 115576,
+        "sha256": "b7753af1f6c3d2959f780df389b87c5543b82d148124e2074b0a92a7da0396c3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-thin-written-4.view.jsonl",
+      "bytes": 132370,
+      "sha256": "252eedbfde184e183a5f7592ce2c3af7bfb9ec25f2b8c0b51a0b4436da6185c9",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-4.view.jsonl.zst",
+        "bytes": 5490,
+        "sha256": "b4bceb3c43830511525c0d68fbcaefdfbe77d9cbcf881d33c883ea4a5fb03137"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-thin-written-4.dump.txt",
+      "bytes": 25720,
+      "sha256": "6e8d2129e056246f1693631e04424996ac5240d83092cb5faf7e35b74728f67a",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-4.dump.txt.zst",
+        "bytes": 4493,
+        "sha256": "fc57cc1a233228ac7c16a2365e745a118b5cb14059405529b17c46055f048421"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-thin-written-4.tally.json",
+      "bytes": 92849,
+      "sha256": "af7ce9577119af67154e045533bee4509f9e16c25f57083728ac52ddd7cdfe79",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-4.tally.json.zst",
+        "bytes": 7268,
+        "sha256": "e49443b3a7090c492a74d0b9c7e195b96910fc4566115ecc9de215e3458fee56"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-THIN-006",
+        "class": "VAL",
+        "volume": true,
+        "holds": "lvm:set.has.tbt.empty_root & lvm:set.has.tbt.full",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses an empty or a completely full root leaf, and the pool or volume is missing.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-THIN-013",
+        "class": "VAL",
+        "volume": true,
+        "holds": "lvm:set.seg.thin.device_id.0 & lvm:set.seg.thin.device_id.16777215",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses a thin volume whose device_id is 0 or 16777215, or cuts the id, and finds no mapping tree: the volume is missing",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-THIN-023",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-043.last"
+        ],
+        "holds": "lvm:seg.type=thin & lvm:seg.thin_pool & lvm:seg.device_id>1 & lvm:seg.transaction_id",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Maps a thin volume without a look at its device_id: it takes the first mapping tree of the pool and shows the blocks of the pool's other volume.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-030",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-304"
+        ],
+        "holds": "lvm:seg.type=thin & lvm:seg.origin & lvm:seg.external_origin",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that follows only origin or only external_origin of a thin snapshot of a thin LV with an external origin reads blocks unmapped in both as zeros: its user sees zeros where the external origin has data.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-035",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-311"
+        ],
+        "holds": "lvm:seg.type=thin & lvm:tdev.ext_shorter & lvm:tdev.ext_cut",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads past the external origin's end: the part behind it must be zeros.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-038",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-314"
+        ],
+        "holds": "lvm:seg.type=thin & lvm:seg.external_origin & lvm:lv.used_as.external_origin",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that follows an external_origin one level only reads blocks unmapped in the first thin LV as zeros: its user sees zeros where the second external origin has data.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,11 +1,12 @@
 # Rules for `lvm` records
 
-**Version:** 2, 2026-12-22 (version 1 frozen 2026-12-19). **Record format:** version 5. **Changes** (one line per later version:
+**Version:** 3, 2026-12-30 (version 1 frozen 2026-12-19). **Record format:** version 6. **Changes** (one line per later version:
 number, date, the decision, the migration):
 
 - 2, 2026-12-22, corrections of fact from the sources and the first runs, open to the user's review: section 3 (exit 64 of
   `thin_check` and `cache_check`, `--file` of `pvck --repair`, read-only mode before `vdoforcerebuild`) and section 4 (`--yes`
   is implied). Records with the old values are changed with the fixes of audit wave 1.
+- 3, 2026-12-30, the records follow record format 6 and the renaming of SI-144 (names, class limits); no ruling changes.
 
 The record, its vocabulary, placement and the general rulings are in `.claude/skills/_shared/record-format.md`, at the version
 above. This file holds only what is specific to `lvm`. A rule marked (user, date) is a user decision and is not reopened by a

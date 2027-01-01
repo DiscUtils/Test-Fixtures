@@ -1,0 +1,208 @@
+{
+ "slug": "lvm-dmg-raid-061",
+ "purpose": "Rebuilds the missing image from parity that was never synced, or refuses a volume the driver rejects as dirty degraded.",
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ],
+   "case": [
+    "LVM-DMG-RAID-061"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ],
+   "case": [
+    "LVM-DMG-RAID-061"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "gone",
+    "$DEV",
+    "$DEV1"
+   ],
+   "case": [
+    "LVM-DMG-RAID-061"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ],
+   "case": [
+    "LVM-DMG-RAID-061"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ],
+   "case": [
+    "LVM-DMG-RAID-061"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ],
+   "case": [
+    "LVM-DMG-RAID-061"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "dirty",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4"
+   ],
+   "case": [
+    "LVM-DMG-RAID-061"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-061"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-300",
+    "dirty"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "dirty/raid-300"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-061"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "dirty/raid-300",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/dirty/raid-300"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-061"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "rsb:dirty/raid-300_rmeta_0:array_resync_offset=le64:0",
+    "rsb:dirty/raid-300_rmeta_1:array_resync_offset=le64:0",
+    "rsb:dirty/raid-300_rmeta_2:array_resync_offset=le64:0",
+    "disk:3:+0=zero:209715200"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-RAID-061": "A careless reader that takes the absent image for zeros returns zeros for its chunks of /dirty/raid-300 without an error."
+ },
+ "size_note": "each case loses a disk and has its own group",
+ "accepted": [
+  {
+   "text": "kernel (checked):",
+   "reason": "the checker's copy: pvck --repair writes the blank disks' headers again, so the lost legs come back empty, without superblocks (linux:drivers/md/dm-raid.c super_init_validation)"
+  }
+ ],
+ "refuses": true,
+ "wrong": {
+  "LVM-DMG-RAID-061": "no-parity"
+ }
+}

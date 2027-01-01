@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the breaks of LVM2 invariants to copies of base images, run reader and checker before and after, record what each did.
+"""Apply the breaks of broken forms to copies of base images, run reader and checker before and after, record what each did.
 
   (WSL, root)  nice -n 19 python3 runcheck.py DATA.jsonl... --out DIR [--bases bases.json] [--tools DIR] [--work DIR]
                [--only ID[.n],...] [--timeout 90] [--keep]

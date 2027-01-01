@@ -212,12 +212,21 @@ class Node:
         n = self.get(key)
         return default if n is None or n.children is not None else n.value
 
+    def first(self, key, default=None):
+        """As val; of a list its first value, as lvm2's getters of one value take it (libdm-config.c)."""
+        v = self.val(key, default)
+        return (v[0] if v else default) if isinstance(v, list) else v
+
     def sections(self):
         return [c for c in self.children or [] if c.children is not None]
 
 
 _SPACE = b" \t\n\v\f\r"
 _BARE_END = set(b" \t\n\v\f\r\0#{}[]=,\"'")
+
+
+_VDO_BOOLS = ("use_compression", "use_deduplication", "use_metadata_hints", "use_sparse_index", "use_kernel_format")
+_SEGMENT_TYPES = frozenset("striped zero error free snapshot mirror raid1 raid4 raid5 raid5_la raid5_ra raid5_ls raid5_rs raid6 raid6_zr raid6_nr raid6_nc raid10 raid0 raid0_meta raid4_n raid5_n raid6_n_6 raid6_ls_6 raid6_rs_6 raid6_la_6 raid6_ra_6 thin thin-pool cache cache-pool writecache integrity vdo vdo-pool".split())
 
 
 class Text:
@@ -227,7 +236,7 @@ class Text:
     def __init__(self, data, skip=()):
         self.data, self.skip = data, skip      # skip: as Stack
         self.p = 0
-        self.count = dict.fromkeys(("comments", "tabs", "crlf", "single_quoted", "bare", "octal", "hex", "negative", "float", "blank_lines"), 0)
+        self.count = dict.fromkeys(("comments", "tabs", "crlf", "single_quoted", "bare", "octal", "hex", "negative", "float", "blank_lines", "plus", "trailing_comma", "array_comment", "no_space", "missing_comma", "backslash", "scalar_list", "uuid_dashes", "format_caps", "discards_caps", "segment_type_unknown", "vdo_bool_other", "raids_no_rmeta"), 0)
         self.depth = 0
         self.max_depth = 0
         self.root = Node("", 0)
@@ -272,6 +281,7 @@ class Text:
         self.p = i + 1
         raw = d[s:i]
         if q == 34 and b"\\" in raw:
+            self.count["backslash"] += 1
             raw = re.sub(rb"\\([\"\\])", rb"\1", raw)
         return raw.decode("utf-8", "surrogateescape")
 
@@ -309,9 +319,25 @@ class Text:
                 self.section(node)
             self.depth -= 1
         elif c == 61:
+            self.count["no_space"] += d[self.p - 1] not in _SPACE and d[self.p + 1:self.p + 2] not in (b"", b" ", b"\t", b"\n", b"\r")
             self.p += 1
             self.value(node)
             many = node.value if node.kind == "array" else [node.value]
+            k, v = node.key, node.value
+            self.count["scalar_list"] += k in ("status", "flags") and node.kind != "array"
+            self.count["uuid_dashes"] += k == "id" and isinstance(v, str) and not re.fullmatch(r"[0-9A-Za-z]{6}(-[0-9A-Za-z]{4}){5}-[0-9A-Za-z]{6}", v)
+            self.count["format_caps"] += k == "format" and isinstance(v, str) and v != v.lower()
+            self.count["discards_caps"] += k == "discards" and isinstance(v, str) and v != v.lower()
+            self.count["segment_type_unknown"] += k == "type" and isinstance(v, str) and v not in _SEGMENT_TYPES
+            self.count["vdo_bool_other"] += k in _VDO_BOOLS and isinstance(v, int) and v not in (0, 1)
+            if k == "raids" and node.kind == "array":
+                prev = False
+                for x in v:
+                    if isinstance(x, str) and "_rmeta_" in x:
+                        prev = True
+                    else:
+                        self.count["raids_no_rmeta"] += not prev
+                        prev = False
             if node.key != "creation_time" and any(isinstance(v, int) and not -1 << 63 <= v < 1 << 63 for v in many):
                 if "TEXT-005" not in self.skip:
                     raise Bad(f"{node.key} is no 64-bit number")      # lvm2:libdm/libdm-config.c:762 _type
@@ -329,6 +355,7 @@ class Text:
         if c == 91:
             self.p += 1
             node.kind, node.value = "array", []
+            comments, comma = self.count["comments"], False
             while True:
                 c = self.peek()
                 if c == 61 and node.value and "TEXT-017" in self.skip:      # the word before belongs to the next key
@@ -339,10 +366,15 @@ class Text:
                     raise Bad(f"array {node.key} does not end")
                 if c == 93:
                     self.p += 1
+                    self.count["trailing_comma"] += comma
+                    self.count["array_comment"] += self.count["comments"] > comments
                     return
                 if c == 44:
                     self.p += 1
+                    comma = True
                     continue
+                self.count["missing_comma"] += bool(node.value) and not comma
+                comma = False
                 last = self.p
                 node.value.append(self.scalar()[1])
         node.kind, node.value = self.scalar()
@@ -364,6 +396,7 @@ class Text:
             raise Bad(f"no value at byte {s}")
         if re.fullmatch(r"[+-]?(0[xX][0-9a-fA-F]+|[0-9]+)", t):
             self.count["negative"] += t[0] == "-"
+            self.count["plus"] += t[0] == "+"
             body = t.lstrip("+-")
             sign = -1 if t[0] == "-" else 1
             if body[:2] in ("0x", "0X"):
@@ -685,7 +718,7 @@ class Stack:
         pv = self.by_uuid.get(node.val("id"))
         if pv is None:
             return Broken(size, f"PV {name} is missing")
-        at = node.val("pe_start") * SECTOR
+        at = node.first("pe_start") * SECTOR
         if at + extent * vg.extent < 0 and "PV-021" not in self.skip or at + extent * vg.extent + size > pv.disk.size and "PV-024" not in self.skip and self.STRICT:
             return Broken(size, f"PV {name} has no extents {extent} to {extent + extents - 1}")      # the kernel refuses the table
         return Slice(pv.disk, at + extent * vg.extent, size)

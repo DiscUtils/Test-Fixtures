@@ -1,0 +1,24 @@
+purpose: Metadata areas at the limits of what the reader accepts: no text, no room, a third slot, a text that wraps by one byte or fills the area, slot flags.
+disks: 7*100M
+size: each case needs a PV and a group of its own, and a disk takes 8 MiB in the store before its data
+own -MDA-006
+vgremove mda-006
+edit mda1:$PV:slot1_offset=le64:0x200 ;; mda1:$PV:slot1_size=le64:0x100
+own -MDA-010
+vgremove mda-010
+edit mda1:$PV:size=le64:512 ;; pvh:$PV:+80=le64:512
+own -MDA-015
+lv -l 1
+edit mda1:$PV:+64=from:4136*24 ;; mda1:$PV:slot2_offset=le64:1024 ;; mda1:$PV:slot2_size=le64:512 ;; mda1:$PV:slot2_checksum=le32:0xdeadbeef
+own -MDA-020
+lv -l 1
+edit ring:$PV:mda1=end+1
+own LVM-VAL-MDA-006
+lv -l 1
+edit pad:$PV:mda1=1043968
+own -MDA-032
+lv -l 1
+edit mda1:$PV:slot1_flags=le32:1
+own -MDA-033
+lv -l 1
+edit mda1:$PV:slot0_flags=le32:2

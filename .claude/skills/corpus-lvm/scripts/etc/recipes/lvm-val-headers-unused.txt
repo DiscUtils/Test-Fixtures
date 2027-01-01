@@ -1,0 +1,20 @@
+purpose: PVs no group lists: marked in use with an empty area or with a text only a precommit slot names, never used, and with a bootloader area up to the disk's end.
+disks: 5*100M 2560K
+size: each case needs a PV and a group of its own, and a disk takes 8 MiB in the store before its data
+own -MDA-044
+mk lv -l 1
+edit mda1:$PV:+64=from:4136*24 ;; mda1:$PV:+40=zero:24
+own -PVHDR-110
+mk lv -l 1
+edit mda1:$PV:+40=zero:24
+own -PV-032
+vgremove pv-032
+own LVM-DMG-PVHEADER-017 2
+vgreduce pvhdr-115 $P1
+pvcreate --norestorefile --uuid 000000-0000-0000-0000-0000-0000-000005 --pvmetadatacopies 0 $P1
+vgextend pvhdr-115 $P1
+lv -l 1 pvhdr-115 $P1
+edit disk:$PD:+0=zero:104857600
+gone %
+@ LVM-VAL-PVHEADER-007
+pvcreate --norestorefile --uuid 000000-0000-0000-0000-0000-0000-000006 --bootloaderareasize 1536k $DEV5

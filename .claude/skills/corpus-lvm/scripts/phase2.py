@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE))
 import lvmctl  # noqa: E402
 sys.path.append(str(HERE.parents[3] / "tools" / "corpus" / "common"))
 import lvmdisk  # noqa: E402
+import tally_lvm  # noqa: E402
 ETC = HERE / "etc"
 CTL = [sys.executable, str(HERE / "lvmctl.py")]
 HASH_LIMIT = 4 << 30        # an LV larger than this is not hashed whole: `lvm:samples`
@@ -228,14 +229,13 @@ def view_path(path):
 
 # ---- names ---------------------------------------------------------------------------------------------------------------------------
 
-def tail(case):
-    return lvmdisk.disk_name(case)
+def tails(case):
+    return tally_lvm.disk_names(case)
 
 
 def names_case(name, case):
     """Whether an LV or VG name is `case`'s own: `snap-014`, or it with a suffix after `.` or `_`."""
-    t = tail(case)
-    return name == t or name.startswith((t + ".", t + "_"))
+    return any(name == t or name.startswith((t + ".", t + "_")) for t in tails(case))
 
 
 def disk_paths(text):
@@ -277,6 +277,7 @@ NOT_OURS = re.compile(r"Volume group \S+ is exported|Cannot access VG \S+ (?:wit
 class Lvm(formats.Format):
     PACKAGES = ("lvm2", "thin-provisioning-tools", "vdo")
     TAGS = {"lvm2": "v{}"}
+    READERS = {"pvck": {"reader": "lvm2"}}                  # named by its package: PACKAGES has more than one
     NO_MOUNT = True
     CONTENT_STREAM = 2
     READER_OPTIONS = ("reader",)     # no option of lvm2: it tells open_commands the run apart from a build's
@@ -387,7 +388,7 @@ class Lvm(formats.Format):
         if "ro" in options or "reader" in options:
             argv = sys.argv
             cases = [b for a, b in zip(argv, argv[1:]) if a == "--case"] if "read" in argv else []
-            return [CTL + ["open", "--reader"] + (["--ro"] if "ro" in options else []) + (["--only", tail(cases[0])] if len(cases) == 1 else [])]
+            return [CTL + ["open", "--reader"] + (["--ro"] if "ro" in options else []) + (["--only", tails(cases[0])[0]] if len(cases) == 1 else [])]
         return [CTL + ["open"]] if self.old_writer() else [["vgchange", "-qq", "-a", "y"]]
 
     def close_commands(self, dev, mnt):
@@ -579,7 +580,7 @@ class Lvm(formats.Format):
         if own and not shown:
             shown = {k: r for k, r in lvs.items() if k[0] in {g for g, _ in own} and not r[0]["lv_name"].startswith("[")}
         # whose state is the case's: its volume of exactly that name, else all it has; without one of its own, every volume must be read-only
-        name = tail(case)
+        name = tails(case)[0]
         main = [k for k in shown if own and k[1] == name] or list(shown)
         first, last = [], []
         for (vg, lv), rows in sorted(shown.items()):
@@ -634,7 +635,7 @@ class Lvm(formats.Format):
             nodes = sorted(str(p) for p in Path("/dev").glob("vd?"))
             self.facts = tally.file_facts(tally.plugin("lvm"), nodes[0], [(p, "pv") for p in nodes[1:]])
         orphans = {p for p in self.rule_paths(case) if p.startswith("/@")} if not groups else set()   # the case is about PVs without a group
-        if "-INV-" in case and not vgs:
+        if case.split("-")[1] != "VAL" and not vgs:
             orphans = {disk_paths(x["pv_name"]) for x in pvs}      # the break hides the group: what pvs says of its disks is the word
         elif self.groups_of(orphans):
             orphans = set()
@@ -888,23 +889,24 @@ class Lvm(formats.Format):
                   **dict.fromkeys(("tsb", "tbt", "tdev", "dsm"), "thin-pool"), **dict.fromkeys(("csb", "cmap"), "cache"),
                   **dict.fromkeys(("geo", "vsb", "vmap", "vslab", "vjrn", "uds"), "vdo-pool")}
     UNCHECKED = {"rsb", "raid", "rbm", "wc", "isb", "ij", "mlog", "mirror", "snap"}
-    BY_FEATURE = {"THIN": "thin-pool", "CACHE": "cache", "VDO": "vdo-pool", **dict.fromkeys(("RAID", "INTEG", "WCACHE", "MIRROR", "SNAP"), None)}
+    BY_AREA = {"THIN": "thin-pool", "CACHE": "cache", "VDO": "vdo-pool", **dict.fromkeys(("RAID", "INTEGRITY", "WRITECACHE", "MIRROR", "SNAPSHOT"), None)}
 
     def case_layer(self, case):
         """lvm2, thin-pool, cache, vdo-pool: the check that reads what the case is about, by the facts of its tally rule; None when no
-        checker reads it. A pool's text keys beside its metadata's facts: the metadata's check. No rule: by the case's feature."""
+        checker reads it. A pool's text keys beside its metadata's facts: the metadata's check. No rule: by the case's area."""
         import tally
         rule = tally.load_rules("lvm").get(case, ("-", ""))[0]
         names = set() if rule == "-" else {a[1][4:] for alt in tally.parse(rule) for a in alt}
-        if case.split("-")[1] in ("LABEL", "PVHDR", "PV", "MDA", "TEXT", "VG", "LV"):   # about the text also where a target's fact shows it
+        area = case.split("-")[2]
+        if area in ("LABEL", "PVHEADER", "PV", "MDA", "TEXT", "VG", "LV"):   # about the text also where a target's fact shows it
             return "lvm2"
         families = {(n.split(".")[2] if n.startswith("set.has.") else "seg" if n.startswith("set.seg.") else n.split(".")[0]) for n in names}
         if families & self.UNCHECKED:
             return None
         layers = {self.CHECKED_BY.get(f) for f in families} - {None}
         if not layers and "msm" in families:
-            return self.BY_FEATURE.get(case.split("-")[1], "lvm2")
-        return next(iter(layers - {"lvm2"}), "lvm2") if layers else self.BY_FEATURE.get(case.split("-")[1], "lvm2")
+            return self.BY_AREA.get(area, "lvm2")
+        return next(iter(layers - {"lvm2"}), "lvm2") if layers else self.BY_AREA.get(area, "lvm2")
 
     def case_state(self, case, checked):
         """The checks' verdict on what the case is about: of its own disks, group or pool, by its name or else where its rule holds. A finding that may be another case's is an
@@ -942,7 +944,7 @@ class Lvm(formats.Format):
             at = k.split(" ", 1)[1].strip("/").split("/")
             group = at[0] if not at[0].startswith("@") else next(iter(self.groups_of({"/" + at[0]})), None)
             others = {m[0] for parts in objects if parts[0] == group and (len(at) == 1 or len(parts) > 1 and parts[1] == at[1])
-                      for part in parts for m in [re.match(r"[a-z]+-\d{3}(?![0-9])", part)] if m} - {tail(case)}
+                      for part in parts for m in [re.match(r"(?:(?:val|dmg|grd|chk)-)?[a-z]+-\d{3}(?![0-9])", part)] if m} - set(tails(case))
             alone = group is None and at[0].startswith("@") and own == {"/" + at[0]}      # a PV without a group, and the rule holds nowhere else
             if others or not (named or alone):
                 raise envlib.Fatal(f"`{k}` finds something, and it may be about {', '.join(sorted(others)[:4]) or 'another case'} instead of "

@@ -1,0 +1,133 @@
+{
+ "slug": "lvm-val-vdo-superblock",
+ "purpose": "VDO volumes with one slab of the default size and with several small slabs, for the fields of the geometry and the super block.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "16G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-007",
+    "LVM-VAL-VDO-010"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "-L",
+    "6g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-047",
+    "main/vdo-047_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-007",
+    "LVM-VAL-VDO-010"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-047",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-047"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-007",
+    "LVM-VAL-VDO-010"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-047"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-016",
+    "LVM-VAL-VDO-017",
+    "LVM-VAL-VDO-026"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "4g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-067",
+    "main/vdo-067_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-016",
+    "LVM-VAL-VDO-017",
+    "LVM-VAL-VDO-026"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-067",
+    "0:262144",
+    "1073676288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-067"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-VDO-007": "Refuses geometry version 5.0 and its bio_offset field; the data is whole.",
+  "LVM-VAL-VDO-010": "Refuses super block version 12.0; the data is whole.",
+  "LVM-VAL-VDO-016": "Refuses the four partitions; the data is whole.",
+  "LVM-VAL-VDO-017": "Takes the block map roots from the start of the volume, not from root_origin: reads zeros.",
+  "LVM-VAL-VDO-026": "Refuses a zone count of 0 or 1; the data is whole."
+ },
+ "wrong": {
+  "LVM-VAL-VDO-016": "partitions-by-place"
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "slug": "lvm-val-text-021",
+ "purpose": "lvm2_text_metadata of VG vg: pe_start written as pe_start=2048 with no space around the equals sign; lvm2 reads it as the key and its number",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-021"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/physical_volumes/pv0: pe_start = 2048 => pe_start=2048"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-TEXT-021": "A reader that splits the line at whitespace sees the word pe_start=2048 and no value, and refuses the text: its user sees the group missing."
+ }
+}

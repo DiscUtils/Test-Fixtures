@@ -1,6 +1,6 @@
 # runcheck
 
-Applies the breaks of LVM2 invariants to copies of base images, runs reader and checker on the unbroken and edited copy.
+Applies the breaks of broken forms to copies of base images, runs reader and checker on the unbroken and edited copy.
 
     wsl -d Ubuntu -u root -- sh -c 'cd <this folder> && nice -n 19 python3 -B runcheck.py DATA.jsonl... --out DIR'
 
@@ -14,14 +14,14 @@ pinned copy: `git archive <commit> .claude/skills/corpus-lvm/scripts tools/corpu
 
 ## Data file: one JSON object per line per broken state
 
-`id`, `n` (element of `break`), `base` (name in `bases.json`), `edits`, `checksum` (`recompute`; `stale`/`leave-stale`/`none`
+`id`, `n` (which break of the case), `base` (name in `bases.json`), `edits`, `checksum` (`recompute`; `stale`/`leave-stale`/`none`
 leave them), `expect` (the record's `expected`), `note`; optional `steps`, `timeout` (s), `conf` (extra lvm.conf text).
 `edits`: lvmedit EDIT strings, `{"sh": ...}` (host; `$IMG $IMG1`), `{"py": ...}` (host; `lv(name)`, `edit(str)`, `stack()`,
 `disks`, `struct`, `ld`). Every edit set must change bytes; an edit that writes what is there already fails the experiment.
 
 Example:
 
-    {"id":"LVM-INV-LV-001","n":0,"base":"linear","checksum":"recompute","note":"","edits":["text:vg/logical_volumes/lv0: segment_count = 1 => segment_count = 2"],"expect":{"reader":[{"path":"attach","action":"refuses"}],"checker":[{"tool":"vgck","action":"report-only"}]}}
+    {"id":"LVM-GRD-LV-NNN","n":0,"base":"linear","checksum":"recompute","note":"","edits":["text:vg/logical_volumes/lv0: segment_count = 1 => segment_count = 2"],"expect":{"reader":[{"path":"attach","action":"refuses"}],"checker":[{"tool":"vgck","action":"report-only"}]}}
 
 ## Actions (default: scan, attach, status, read, [write], check)
 
@@ -58,13 +58,9 @@ About 8 s per experiment or base run plus one boot (pilot: 34 runs in 300 s). Ba
 
 ## The recipes that ran
 
-`catalog/lvm/break-recipes.json` holds, for every live break that can be made here, the last data line that ran (a JSON array, one line
-each; the fields of a data line without `expect`, plus `run`: `ok`, or how the guest ended). To run some again, write the wanted objects
-to a `.jsonl` file, one per line. They need the editor of commit `b0980248` or later. `catalog/lvm/break-order.tsv` says which break of a rule
-is the first choice (`first`), which others are really different failures (`different`) and which are not worth an image (`variant`);
-a rule with one break has no row. Three recipes hang or crash the guest: LVM-INV-INTEG-059/0, LVM-INV-THIN-022/0 and LVM-INV-VDO-114/1.
-A base may name `sector` (the loops' logical block size), and `conf` lines that start `global/` go into the one `global` section.
+`catalog/lvm/break-recipes.json` holds, for every broken case that is edited on a base, the data line that ran (a JSON array, one line each; the
+fields of a data line without `expect` and `n`, `id` the case). To run some again, write the wanted objects to a `.jsonl` file, one per line, with
+`n` 0. A base may name `sector` (the loops' logical block size), and `conf` lines that start `global/` go into the one `global` section.
 
-A recipe with an `image` key is the image builder's own: `base` is one of its bases (`etc/bases/` beside this folder on the builder's
-branch), and its `py` edits use the builder's helpers, so runcheck does not run it. It replaced the recipe that ran here before; the
-older one is in the history of `break-recipes.json`.
+A recipe with an `image` key is the image builder's own: `base` is one of its bases (`etc/bases/` beside this folder), and its `py` edits use the
+builder's helpers, so runcheck does not run it.

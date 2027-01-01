@@ -4,11 +4,11 @@
     wrong.py SLUG... [--all]    reads the stored images; prints a line per claim. Exit 1 and `SLUG: NOT CLEAN` when a claimed reader gets the
                                 right bytes everywhere the case is. --all: every reader on every case, to find claims
 
-A design's `"wrong"`: {case: reader or [readers]}. The right content is the view's (its sha256 of each LV), where there is one, else that of
+A design's `"wrong"`: {case: reader or [readers]}. FORGETS, RULED and SAME name checks by lvmcheck.py's numbers. The right content is the view's (its sha256 of each LV), where there is one, else that of
 lvmdisk.py. A claim holds when that reader differs on at least one LV of the case (the LVs named after it, else those its rule holds on), or,
 for a reader of texts, on the case's group. Every reader is lvmcheck.py's Checked with one mistake, so with all its checks but at most one.
 
-For a broken form (LVM-INV-...) the claim holds when the reader returns data of an LV where the driver returns none or other data, and when
+For a broken form (the break of a rule) the claim holds when the reader returns data of an LV where the driver returns none or other data, and when
 Checked itself, without the mistake, gives what the driver gives: the same bytes, the same volumes that don't start, the same reads that fail
 (`lvm:readable`, 64 KiB at a time). Else the difference could come from anything, and the line says `the right reader`. The readers:"""
 import argparse
@@ -27,6 +27,7 @@ import fixturelib as fl  # noqa: E402
 import lvmcheck as lc  # noqa: E402
 import lvmdisk as ld  # noqa: E402
 import tally as tl  # noqa: E402
+import tally_lvm as tn  # noqa: E402
 
 READERS = {
     "origin-only": "reads the origin of a cache or writecache and never the cache",
@@ -43,7 +44,7 @@ READERS = {
     "ignored-areas": "takes the highest seqno, areas marked ignored included",
     "unmapped-raw": "reads an unmapped thin or VDO block from block 0 of the pool",
     "snapshot-ignored": "reads a snapshot as its origin",
-    "same-number": "takes the origin's block number for the cache block of a cached block",
+    "same-number": "takes the origin's block number for the cache block of a cached block, in a writecache of every block, whatever the entries say",
     "in-order": "takes a snapshot's saved chunks for lying in the order of its exceptions",
     "first-segment": "knows the first segment of each LV only, and reads on behind it on the same PVs",
     "wrong-layout": "reads a RAID4/5/6 with the neighbouring parity layout, a RAID10 as stripes without copies",
@@ -100,12 +101,72 @@ READERS = {
     "size-count": "works out the number of writecache entries from the size of the cache volume",
     "chunk-once": "maps the start of a thin chunk through the data volume and reads the whole chunk from that one place on the PV",
     "leaf-only": "finds the next mapped block of a thin volume only in the leaf that the separators name, and takes the rest for unmapped",
+    "as-empty": "takes what it cannot start for something that was never written: the origin alone of a cache, writecache or snapshot, zeros for all else",
+    "origin-bare": "does not check the rule that the form breaks, and reads the origin of an integrity volume as it is, without a journal",
+    "inline-by-flag": "does not check the rule that the form breaks, and takes the superblock's flag for tags inside the sectors, with the data behind the superblock",
+    "interleaved": "takes the origin of an integrity volume with a metadata device for one with the tags between the data",
+    "provided-size": "takes the size of an integrity volume from its superblock",
+    "replay-untagged": "replays an integrity journal without a look at the entries' tags, and does not check the data either",
+    "replay-by-number": "replays the journal sections in the order of their commit numbers",
+    "replay-torn": "replays a journal section whose sectors do not all have one commit sequence",
+    "no-superblock": "reads a RAID set by the text alone, without its superblocks",
+    "no-offset": "reads every RAID image from its start, whatever data offset the superblock or the text says",
+    "old-geometry": "does not check the rule that the form breaks, and reads a set in a reshape in its old geometry throughout",
+    "new-geometry": "takes the geometry of the fields for a reshape, whether one runs or not",
+    "far-one-set": "rotates the far copies of a RAID10 over all images, whatever the sets of the layout",
+    "legs-joined": "puts the legs of a mirror or RAID1 behind each other",
+    "by-rimage-number": "takes the place of a RAID image from the number in its name",
+    "stripes-sorted": "sorts the stripes by the names of their PVs",
+    "extent-stripes": "maps one extent after the other to the stripes",
+    "sector-32": "keeps the low 32 bits of a sector number on a PV",
+    "size-32": "keeps the low 32 bits of the number of sectors of a volume",
+    "by-name": "puts the segments behind each other in the order of their names as text",
+    "pvmove-source": "reads every segment of a pvmove volume from its first area",
+    "region-default": "reads the last leg where the mirror log has the region in sync, counted in regions of 2 MiB",
+    "any-leg": "reads the first leg that is there, in sync or not",
+    "pv-by-place": "takes a PV whose id is on no disk by its place in the text",
+    "no-octal": "reads a number with a leading 0 as decimal",
+    "plus-is-zero": "reads 0 for a number with a plus sign",
+    "list-is-zero": "reads 0 where a list with one number stands for a number",
+    "slot-1": "takes the text of the precommitted slot 1",
+    "ring-start": "takes the text at the start of the metadata area's ring",
+    "swap-pool": "swaps the data and the metadata volume of a thin pool",
+    "first-tree": "takes the first mapping tree of a thin pool for every volume",
+    "ext-past-end": "reads on past the end of an external origin",
+    "ext-one-level": "follows an external origin one level only",
+    "ext-ignored-below": "gives zeros where the external origin itself is not mapped",
+    "shift-chunks": "takes the thin chunk size for the next lower power of 2",
+    "whole-chunks": "takes the size of a volume as whole chunks and drops the rest",
+    "text-chunk": "takes the chunk size of a thin pool or snapshot from the text",
+    "no-merge": "shows an origin with a merge under way as it is, without the merge",
+    "vdo-raw": "reads the data volume of a VDO pool as plain blocks",
+    "bitset-only": "looks for the dirty bits of every cache version in the bitset, and reads what is not dirty from the origin",
+    "invalid-ignored": "reads the exceptions of a snapshot whose header says that it is not valid",
+    "origin-size": "takes the size of a snapshot from its origin",
+    "first-cow": "takes the store of an origin's first snapshot for each of its snapshots",
+    "no-vdo-offset": "maps a VDO volume from the start of the pool",
+    "vdo-head": "takes 512 KiB for the header of every VDO pool",
+    "replay-always": "replays the recovery journal of a VDO volume in any state",
+    "partitions-by-place": "takes the partitions of a VDO volume by their place in the table",
+    "same-block": "takes a VDO volume's logical block from the data block with the same number",
+    "short-tree": "takes the last tree page of a VDO block map for the data",
+    "raw-fragments": "gives a compressed VDO block as it is stored",
+    "torn-sectors": "does not look at the check byte and recovery count of a journal sector",
+    "journal-no-wrap": "ends the replay of a VDO journal at the last block of its area",
+    "top-tree": "looks a virtual block up in the tree of the thin devices, without the device id",
+    "size-by-map": "takes the size of a thin volume from its highest mapping",
+    "vdo-size-sb": "takes the size of a VDO volume from the super block's logical_blocks",
+    "vdo-size-pool": "takes the size of a VDO volume from its pool",
+    "extent-4m": "takes 4 MiB for the extent size of every group",
+    "extent-power-of-2": "rounds the extent size up to a power of 2",
+    "by-lv-id": "knows a volume by its LV id alone, whatever the group",
 }
 __doc__ += "".join(f"\n    {n:18}{t}" for n, t in READERS.items())
 FORGETS = {"int-wraps": ("TEXT-005", "wrap"), "by-id": ("LV-015",), "by-start": ("LV-003", "LV-004"), "section-order": ("LV-003", "LV-004"), "by-position": ("RAID-049",), "entry-floor": ("WCACHE-050",),
+           "replay-untagged": ("INTEG-115", "INTEG-037"), "no-merge": ("THIN-041",), "provided-size": ("RAID-063",), "any-leg": ("RAID-050",), "text-chunk": ("SNAP-018", "THIN-072"), "far-one-set": ("RAID-117",), "slot-1": (), "ring-start": (),
            "dirty-by-version": ("CACHE-001",), "behind-journal": ("INTEG-010",)}      # the checks that a reader with this mistake cannot have
 RULED = {"unchecked": (), "own-stride": (), "any-place": ("CACHE-008",), "own-room": (), "own-count": (), "not-inner-is-leaf": (), "no-counts": ("THIN-105", "THIN-024"), "no-tags": ("INTEG-037",), "by-dirty": (), "dirty-is-mapped": (), "any-entry": (), "by-number": ("order",), "label-size": ("MDA-020",), "text-offset": ("RAID-068",), "by-descent": (),
-         "low-32": (), "as-told": ("PV-024",), "missing-zeros": ("RAID-050",)}      # the readers that also lack the check of the rule, and what else they lack
+         "low-32": (), "origin-bare": ("INTEG-037",), "inline-by-flag": ("INTEG-037",), "old-geometry": (), "as-told": ("PV-024",), "missing-zeros": ("RAID-050",)}      # the readers that also lack the check of the rule, and what else they lack
 SAME = {"VDO-016": ("VDO-012",), "VDO-007": ("VDO-005",), "INTEG-022": ("INTEG-011",), "CACHE-039": ("CACHE-009",), "CACHE-049": ("CACHE-044", "CACHE-045"), "CACHE-064": ("CACHE-009", "CACHE-045", "CACHE-081"), "CACHE-083": ("CACHE-045",),
         "MDA-009": ("MDA-003",), "THIN-011": ("THIN-027", "THIN-029"), "THIN-016": ("THIN-027",), "THIN-059": ("THIN-027",), "THIN-108": ("THIN-027",),
         "WCACHE-005": ("WCACHE-006",), "WCACHE-009": ("WCACHE-008",), "THIN-121": ("SEG-058",)}      # the checks that find the same fault from another side: who forgets one has none of them
@@ -230,6 +291,10 @@ class Wrong(lc.Checked):
         origin = self.dev(vg, s.val("origin"))
         if self.how == "origin-only" or self.how == "cleaner-is-clean" and s.val("cleaner"):
             return ld.Slice(origin, 0, size)
+        if self.how == "same-number":
+            w = ld.Writecache(self.writecache_store(vg, s))
+            bs = w.sb["block_size"]
+            return ld.Mapped(size, bs, lambda i: (w.dev, w.data_start + i * bs) if i < w.sb["n_blocks"] else (origin, i * bs))
         if self.how in ("last-entry", "seq-before-commit", "size-count"):
             w = ld.Writecache(self.writecache_store(vg, s))
             bs, top = w.sb["block_size"], w.sb["seq_count"]
@@ -524,6 +589,279 @@ def HeldRoot(meta, raw):
     return other
 
 
+RAW = {"no-octal": (rb"(= )0+([1-9]\d*)", rb"\1\2"), "plus-is-zero": (rb"(= )\+\d+", rb"\g<1>0"), "list-is-zero": (rb"(pe_start ?= ?)\[ ?\d+ ?\]", rb"\g<1>0")}
+
+
+def cut(dev, size):
+    return ld.Slice(dev, 0, size)
+
+
+class More(Wrong):
+    """The readers that need no part of lvmcheck.py but the one that they get wrong."""
+
+    def __init__(self, disks, how):
+        super().__init__(disks, how)
+        how = self.how
+        if how in RAW:
+            for name, vg in list(self.vgs.items()):
+                raw = re.sub(*RAW[how], vg.source["raw"])
+                t = ld.Text(raw, self.skip)
+                e = {**vg.source, "raw": raw, "text": t, "vg": next(c for c in t.root.children if c.children is not None)}
+                self.vgs[name] = ld.Vg(name, e["vg"], t, e)
+        if how == "slot-1":
+            for e in self.texts:
+                if e["slot"] == 1 and e["vg"] is not None:
+                    self.vgs[e["vg"].key] = ld.Vg(e["vg"].key, e["vg"], e["text"], e)
+        if how == "ring-start":
+            for name, vg in list(self.vgs.items()):
+                m = vg.source["pv"].mdas[vg.source["mda"]]
+                raw = m.disk.read(m.offset + 512, 1 << 16).split(b"\0")[0]
+                t = ld.Text(raw, self.skip)
+                node = next((c for c in t.root.children if c.children is not None), None)
+                if node is not None:
+                    self.vgs[name] = ld.Vg(name, node, t, {**vg.source, "raw": raw, "text": t, "vg": node})
+        if how in ("extent-4m", "extent-power-of-2"):
+            for vg in self.vgs.values():
+                vg.extent = 4 << 20 if how == "extent-4m" else 1 << (vg.extent - 1).bit_length()
+        if how == "by-name":
+            for vg in self.vgs.values():
+                for lv in vg.lvs.values():
+                    lv.segments.sort(key=lambda s: s.key)
+        if how == "no-offset":
+            for c in (c for vg in self.vgs.values() for lv in vg.lvs.values() for s in lv.segments for c in s.children if c.key == "data_offset"):
+                c.value = 0
+        if how in ("replay-by-number", "replay-torn"):
+            self.INTEGRITY = type("Integrity", (self.INTEGRITY,), {"pending": lambda x: replay(x, how)})
+
+    def bad(self, rule, wrong, why, s=None):
+        return super().bad(rule, wrong, why, None if self.how == "as-empty" else s)
+
+    def pv_area(self, vg, name, extent, extents):
+        if self.how == "pv-by-place" and vg.pvs[name].val("id") not in self.by_uuid:
+            pv = self.pvs[list(vg.pvs).index(name)]
+            return ld.Slice(pv.disk, vg.pvs[name].first("pe_start") * ld.SECTOR + extent * vg.extent, extents * vg.extent)
+        d = super().pv_area(vg, name, extent, extents)
+        if self.how == "sector-32" and isinstance(d, ld.Slice):
+            return ld.Slice(d.dev, d.start % (ld.SECTOR << 32), d.size)
+        return d
+
+    def dev(self, vg, name):
+        if self.how == "by-lv-id":
+            for g in sorted(self.vgs):
+                n = next((n for n, lv in self.vgs[g].lvs.items() if lv.node.val("id") == vg.lvs[name].node.val("id")), None)
+                if n:
+                    return super().dev(self.vgs[g], n)
+        return super().dev(vg, name)
+
+    def plain(self, vg, name):
+        d = super().plain(vg, name)
+        return cut(d, d.size % (ld.SECTOR << 32)) if self.how == "size-32" else d
+
+    def segment(self, vg, s):
+        t, a = ld.seg_type(s)[0], ld.areas(s)[0]
+        n = s.val("extent_count") or 0
+        if t == "striped" and len(a) > 1 and self.how in ("stripes-sorted", "extent-stripes"):
+            a = sorted(a) if self.how == "stripes-sorted" else a
+            return ld.stripe([self.area(vg, x, e, n // len(a)) for x, e in a], vg.extent if self.how == "extent-stripes" else s.val("stripe_size") * ld.SECTOR, n * vg.extent)
+        if t == "mirror":
+            legs = [self.area(vg, x, e, n) for x, e in a]
+            if self.how == "pvmove-source":
+                return legs[0]
+            if self.how == "any-leg":
+                return next((x for x in legs if not ld.broken(x)), legs[0])
+            if self.how == "legs-joined":
+                return ld.Concat(legs)
+            if self.how == "region-default" and s.val("mirror_log"):
+                bits = self.dev(vg, s.val("mirror_log")).read(1024, 4096)
+                step = s.val("region_size") * ld.SECTOR
+                return ld.Mapped(n * vg.extent, step, lambda i: (legs[-1] if bits[(k := i * step >> 21) // 8] >> k % 8 & 1 else legs[0], i * step))
+        d = super().segment(vg, s)
+        if self.how == "as-empty" and isinstance(d, ld.Broken):
+            return cut(self.dev(vg, s.val("origin")), d.size) if t in ("cache", "writecache") else ld.Zero(n * vg.extent)
+        if self.how == "whole-chunks" and isinstance(d, ld.Mapped) and t in ("thin", "cache"):
+            return cut(d, d.size // d.bs * d.bs)
+        return d
+
+    def raid(self, vg, s, t, size):
+        images, _ = ld.areas(s)
+        if self.how == "legs-joined" and t == "raid1":
+            return ld.Concat([self.dev(vg, x) for x, _ in images])
+        if self.how == "by-rimage-number":
+            return super().raid(vg, Reordered(s, {int(re.search(r"_(\d+)$", x)[1]): i for i, (x, _) in enumerate(images)}), t, size)
+        change = {"no-superblock": lambda sb: None, "no-offset": lambda sb: {**sb, "data_offset": 0, "flags": sb["flags"] & ~1}, "far-one-set": lambda sb: {**sb, "layout": sb["layout"] & 0x1FFFF},
+                  "old-geometry": lambda sb: {**sb, "flags": sb["flags"] & ~1, "incompat_features": 0},
+                  "new-geometry": lambda sb: {**sb, "flags": sb["flags"] & ~1, "layout": sb["new_layout"], "stripe_sectors": sb["new_stripe_sectors"], "level": sb["new_level"]}}.get(self.how)
+        if change:
+            with lc.Patched(change):
+                return super().raid(vg, s, t, size)
+        return super().raid(vg, s, t, size)
+
+    def integrity(self, vg, s, size, **more):
+        origin = self.dev(vg, s.val("origin"))
+        if self.how == "origin-bare":
+            return cut(origin, size)
+        if s.val("meta_dev"):
+            meta = ld.Integrity(self.plain(vg, s.val("meta_dev")))
+            if self.how == "inline-by-flag" and meta.sb["flags"] & 32:
+                return ld.Slice(origin, 4096, size)
+            if self.how == "interleaved":
+                run = max(-(-(meta.sb["integrity_tag_size"] << 15) // 131072), 1) * 131072
+                return ld.Mapped(size, ld.SECTOR << 15, lambda i: (origin, meta.tags_at + i * (ld.SECTOR << 15) + (i + 1) * run))
+        d = super().integrity(vg, s, size, **more)
+        if self.how == "provided-size":
+            here = self.plain(vg, s.val("meta_dev")) if s.val("meta_dev") else origin
+            return cut(d, ld.Integrity(here).sb["provided_data_sectors"] * ld.SECTOR)
+        return d
+
+    def thin_pool(self, vg, name):
+        meta, data = super().thin_pool(vg, name)
+        p = vg.lvs[name].segments[0]
+        if self.how == "swap-pool":
+            return meta, self.plain(vg, p.val("metadata"))
+        if self.how == "vdo-raw":
+            for x in vg.lvs[p.val("pool")].segments:
+                if ld.seg_type(x)[0] == "vdo":
+                    return meta, self.plain(vg, vg.lvs[x.val("vdo_pool")].segments[0].val("data"))
+        return meta, data
+
+    def thin(self, vg, s, size):
+        d = super().thin(vg, s, size)
+        if self.how == "size-by-map":
+            meta = self.thin_pool(vg, s.val("thin_pool"))[0]
+            bs = meta.sb["data_block_size"] * ld.SECTOR
+            return super().thin(vg, s, (max(meta.mappings(s.val("device_id")), default=-1) + 1) * bs)
+        if self.how not in ("top-tree", "first-tree", "ext-past-end", "ext-one-level", "ext-ignored-below", "shift-chunks", "text-chunk"):
+            return d
+        meta, data = self.thin_pool(vg, s.val("thin_pool"))
+        bs, maps = meta.sb["data_block_size"] * ld.SECTOR, meta.mappings(s.val("device_id"))
+        if self.how == "first-tree":
+            maps = meta.mappings(min(meta.tops()))
+        if self.how == "top-tree":
+            maps = {k: (v >> 24, 0) for k, v in meta.tops().items()}
+        step = bs
+        if self.how == "shift-chunks":
+            step = 1 << bs.bit_length() - 1
+        if self.how == "text-chunk":
+            step = vg.lvs[s.val("thin_pool")].segments[0].val("chunk_size") * ld.SECTOR
+        name = s.val("external_origin")
+        ext = self.dev(vg, name) if name else None
+        if ext and self.how == "ext-past-end":
+            x = vg.lvs[name].segments[-1]
+            if ld.seg_type(x)[0] in ("striped", "linear") and len(ld.areas(x)[0]) == 1:
+                (pv, first), = ld.areas(x)[0]
+                here = self.pv_area(vg, pv, first + x.val("extent_count"), 0)
+                ext = ld.Concat([ext, ld.Slice(here.dev, here.start, size)])
+        if ext and self.how in ("ext-one-level", "ext-ignored-below"):
+            x = vg.lvs[name].segments[0]
+            if ld.seg_type(x)[0] == "thin":
+                m2, d2 = self.thin_pool(vg, x.val("thin_pool"))
+                b2, at = m2.sb["data_block_size"] * ld.SECTOR, m2.mappings(x.val("device_id"))
+                ext = ld.Mapped(ext.size, b2, lambda i: (d2, at[i][0] * b2) if i in at else None)
+        return ld.Mapped(size, step, lambda i: (data, maps[i][0] * step) if i in maps else (ld.Padded(ext), i * step) if ext and i * step < ext.size else None)
+
+    def cache(self, vg, s, size):
+        d = super().cache(vg, s, size)
+        return self.mapped_cache(vg, s, size, self.dev(vg, s.val("origin")), lambda meta, c: meta.sb["version"] > 1 and c in meta.dirty) if self.how == "bitset-only" else d
+
+    def STORE(self, cow, s):
+        st = super().STORE(cow, s)
+        if self.how == "invalid-ignored" and st.formatted:
+            st.header["valid"] = 1
+        return st
+
+    def snapshot(self, vg, name, s):
+        if self.how == "first-cow":
+            name = min(x.val("cow_store") for lv in vg.lvs.values() for x in lv.segments if x.val("cow_store") and x.val("origin") == s.val("origin"))
+        d = super().snapshot(vg, name, s)
+        if self.how == "as-empty" and isinstance(d, ld.Broken):
+            self.down.discard((vg.name, name))
+            return cut(self.plain(vg, s.val("origin")), d.size)
+        if self.how == "origin-size":
+            o, cow, st = self.plain(vg, s.val("origin")), self.plain(vg, name), self.STORE(self.plain(vg, name), s)
+            at, bs = dict(st.exceptions), st.header["chunk_size"] * ld.SECTOR
+            return ld.Mapped(o.size, bs, lambda i: (cow, at[i] * bs) if i in at else (o, i * bs))
+        return d
+
+    def vdo_volume(self, vg, pool):
+        new = (vg.name, pool, "vdo") not in self._devs
+        v = super().vdo_volume(vg, pool)
+        if not new or not v.formatted:
+            return v
+        sb = v.sb
+        if self.how == "replay-always":
+            sb["state"] = 0
+        if self.how == "partitions-by-place":
+            order = [v.raw_sb[145 + 25 * i] for i in range(4)]
+            ids = dict(zip(range(4), (v.partitions[p] for p in order)))
+            sb["root_origin"] += ids[0][0] - v.partitions[0][0]
+            v.partitions = ids
+        if self.how == "same-block":
+            v.lookup = lambda i: (sb["first_block"] + i, 1)
+        if self.how == "short-tree":
+            pages, whole = {}, v.page
+
+            def page(pbn, leaf=True):
+                pages["last"] = pbn
+                return whole(pbn, leaf)
+            v.page, look = page, v.lookup
+            v.lookup = lambda i: look(i) and (pages["last"], 1)
+        if self.how == "raw-fragments":
+            v.fragment = lambda pbn, slot: v.dev.read(pbn * 4096, 4096)
+        if self.how in ("torn-sectors", "journal-no-wrap") and 2 in v.partitions:
+            v.dev = Journal(v.dev, *v.partitions[2], sb, self.how)
+        return v
+
+    def vdo(self, vg, s, size):
+        pool = vg.lvs[s.val("vdo_pool")].segments[0]
+        if self.how == "no-vdo-offset":
+            next(c for c in s.children if c.key == "vdo_offset").value = 0
+        if self.how == "vdo-head":
+            for c in pool.children:
+                if c.key == "header_size":
+                    c.value = 1024
+        if self.how == "vdo-size-sb":
+            size = self.vdo_volume(vg, s.val("vdo_pool")).sb["logical_blocks"] * 4096
+        if self.how == "vdo-size-pool":
+            size = pool.val("virtual_extents", pool.val("extent_count")) * vg.extent
+        return super().vdo(vg, s, size)
+
+
+def replay(x, how):
+    """The blocks that a reader with a mistake about the order or the wholeness of the sections takes from an integrity journal."""
+    out, js = {}, x.journal()
+    order = sorted(range(len(js)), key=lambda i: js[i]["seq"] if js[i]["seq"] is not None else -1) if how == "replay-by-number" else range(len(js))
+    for i in order:
+        r = js[i]["raw"]
+        for sector, n, at in js[i]["entries"]:
+            out[sector] = b"".join(r[(8 + n * x.spb + k) * 512:][:504] + r[at + 8 + 8 * k:at + 16 + 8 * k] for k in range(x.spb))
+    return out
+
+
+class Journal(ld.Dev):
+    """A VDO volume whose recovery journal looks as a careless reader takes it."""
+    def __init__(self, dev, start, count, sb, how):
+        self.dev, self.size, self.blocks = dev, dev.size, {}
+        got = {i: dev.read((start + i) * 4096, 4096) for i in range(count)}
+        head = {i: struct.unpack_from("<QQQQBHQQBB", b, 0) for i, b in got.items() if any(b[:53])}
+        head_ok = [h[2] for i, h in head.items() if h[3] == sb["nonce"] and h[2] % count == i and h[2] < 1 << 40]
+        last = max(head_ok, default=0)
+        tail = last % count
+        for i, b in got.items():
+            if how == "journal-no-wrap" and i <= tail and last >= count and any(q % count > tail and q > last - count for q in head_ok):
+                self.blocks[start + i] = bytes(4096)
+            elif how == "torn-sectors" and i in head:
+                b = bytearray(b)
+                for j in range(1, 8):
+                    if any(b[j * 512:j * 512 + 512]):
+                        b[j * 512:j * 512 + 2] = bytes(head[i][8:10])
+                self.blocks[start + i] = bytes(b)
+
+    def read(self, off, n):
+        if n == 4096 and not off % 4096 and off // 4096 in self.blocks:
+            return self.blocks[off // 4096]
+        return self.dev.read(off, n)
+
+
 def digest(dev):
     h = hashlib.sha256()
     for at in range(0, dev.size, 1 << 20):
@@ -540,7 +878,7 @@ def differs(bad, right, line):
             got = digest(bad)
         else:
             got = None
-    except (ld.Unsupported, ld.Bad, struct.error, IndexError, KeyError, TypeError) as e:
+    except (ld.Unsupported, ld.Bad, struct.error, IndexError, KeyError, TypeError, ZeroDivisionError) as e:
         return f"the wrong reader stops: {type(e).__name__} {e}"
     want = ((line or {}).get("content") or {}).get("sha256")
     if got and want:
@@ -548,20 +886,20 @@ def differs(bad, right, line):
     try:
         if bad.size != right.size:
             return True
-        ends = [(r["offset"], min(r["length"], 1 << 20)) for r in ((line or {}).get("content") or {}).get("ranges") or []] or [(0, min(right.size, WHOLE))]
+        ends = [(r["offset"], min(r["length"], 1 << 24)) for r in ((line or {}).get("content") or {}).get("ranges") or []] or [(0, min(right.size, WHOLE))]
         return any(bad.read(at + k, min(65536, n - k)) != right.read(at + k, min(65536, n - k)) for at, n in ends for k in range(0, n, 65536))
-    except (ld.Unsupported, ld.Bad, struct.error, IndexError, KeyError, TypeError) as e:
+    except (ld.Unsupported, ld.Bad, struct.error, IndexError, KeyError, TypeError, ZeroDivisionError) as e:
         return f"no right content here: {type(e).__name__} {e}"
 
 
 def lvs_of(case, stack, facts, design):
     """The (group, LV) a case is about: the shown ones named after it, else those the case's steps name, else those its rule
     holds on, else (a form of the whole set) all."""
-    name = ld.disk_name(case)
+    names = "|".join(map(re.escape, tn.disk_names(case)))
     lvs = [(g, n) for g, vg in stack.vgs.items() for n, lv in vg.lvs.items()]
     seen = [(g, n) for g, n in lvs if "VISIBLE" in (stack.vgs[g].lvs[n].node.val("status") or [])
             or any(role == "cow_store" for _, _, role in stack.vgs[g].parents.get(n, []))]      # a snapshot is hidden in the text and shown
-    own = [x for x in seen if re.match(re.escape(name) + r"(?![0-9])", x[1])] or [x for x in seen if re.match(re.escape(name) + r"(?![0-9])", x[0])]
+    own = [x for x in seen if re.match(rf"(?:{names})(?![0-9])", x[1])] or [x for x in seen if re.match(rf"(?:{names})(?![0-9])", x[0])]
     if own:
         return own
     rule = tl.load_rules("lvm").get(case, ("-", ""))[0]
@@ -633,50 +971,62 @@ def driver(line):
     return (sha, None) if sha else (None, some) if some.get("ranges") else None
 
 
-def judge_break(bad, right, view):
+def judge_break(bad, right, view, lenient=None):
     """(LVs of which the wrong reader returns what the driver does not, why the right reader is not the driver's) of a rule's claim."""
     good, wrong = {p: summary(d) for p, d in shown(right).items()}, {p: summary(d) for p, d in shown(bad).items()}
     off = [] if view is None else [f"{p}: the right reader: {good.get(p) or 'nothing'}, the driver: {driver(view.get(p)) or 'nothing'}"
                                    for p in sorted(set(good) | set(wrong)) if good.get(p) != driver(view.get(p))]
-    return [p for p, w in wrong.items() if w is not None and w != good.get(p)], off
+    return [p for p, w in wrong.items() if w is not None and w != good.get(p) and (w[0] is None or w[0] != (lenient or {}).get(p))], off
 
 
-def judge(disks, claims, design, facts=None, view=None):
-    """[(case, reader, result)] of claims [(case, reader)]: result `proven: /VG/LV...`, `not proven`, or `cannot tell: why`."""
+def judge(disks, claims, design, facts=None, view=None, lenient=None):
+    """[(case, reader, result)] of claims [(case, reader)]: result `proven: /VG/LV...`, `not proven`, or `cannot tell: why`. lenient: {case: {/VG/LV: the sha256 of
+    its lenient answer}}: a reader that gives it is right."""
     opened = [ld.Disk(str(d)) for d in disks]
     try:
         right = lc.Checked(opened)
         stacks, out = {}, []
         for case, how in claims:
             word = how
-            how = f"{how}:{case[8:]}" if how in RULED else how
+            how = f"{how}:{tn.old_rule(case)}" if how in RULED else how
             if how not in stacks:
-                stacks[how] = Wrong(opened, how)
+                stacks[how] = More(opened, how)
             bad, hits, unsure = stacks[how], [], []
-            if "-INV-" in case:
-                hits, off = judge_break(bad, right, view)
+            if tn.old_rule(case):      # a rule's break
+                hits, off = judge_break(bad, right, view, (lenient or {}).get(case))
                 out.append((case, word, f"not proven: {'; '.join(off)}" if off else f"proven: {' '.join(hits)}" if hits else "not proven"))
                 continue
             targets = lvs_of(case, right, facts, design)
-            if how in TEXT:
-                name = ld.disk_name(case)
-                groups = [g for g in right.vgs if re.match(re.escape(name) + r"(?![0-9])", g)] or sorted({g for g, _ in targets}) or list(right.vgs)
+            if how in ("slot-1", "ring-start"):
+                hits = [f"/{g}" for g in sorted(set(right.vgs) | set(bad.vgs)) if g not in right.vgs or g not in bad.vgs or bad.vgs[g].source["raw"].rstrip(b"\0") != right.vgs[g].source["raw"].rstrip(b"\0")]
+            elif how in TEXT:
+                names = "|".join(map(re.escape, tn.disk_names(case)))
+                groups = [g for g in right.vgs if re.match(rf"(?:{names})(?![0-9])", g)] or sorted({g for g, _ in targets}) or list(right.vgs)
                 hits = [f"/{g}" for g in groups if (not unwrapped(right, g) if how == "no-wrap" else bad.vgs[g].source["raw"] != right.vgs[g].source["raw"])]
             else:
                 for g, n in targets:
                     try:
                         a = bad.dev(bad.vgs[g], n)
-                    except (ld.Unsupported, ld.Bad, struct.error, IndexError, KeyError, TypeError) as e:
+                    except FAILS as e:
                         unsure.append(f"/{g}/{n}: {type(e).__name__} {e}")
                         continue
                     try:
                         b = right.dev(right.vgs[g], n)
-                    except (ld.Unsupported, ld.Bad, struct.error, IndexError, KeyError, TypeError) as e:
+                    except (ld.Unsupported, ld.Bad, struct.error, IndexError, KeyError, TypeError, ZeroDivisionError) as e:
                         b = f"no right content here: {type(e).__name__} {e}"
                     if view is None and any(x.startswith(f"{n}_rimage_0_imeta") for x in right.vgs[g].lvs):
                         unsure.append(f"/{g}/{n}: lvmdisk.py checks no integrity tag, so the driver may read another leg")
                         continue
-                    d = differs(a, b, (view or {}).get(f"/{g}/{n}"))
+                    line = (view or {}).get(f"/{g}/{n}")
+                    if line and not line.get("content") and (isinstance(b, (str, ld.Broken)) or b.size <= WHOLE and None in reads(b).values()):
+                        d = driver(line) != (got := summary(a)) and got is not None      # an error is right: a reader that shows data there is wrong
+                    elif how in ("journal-ignored", "replay-always") and (line or {}).get("content") and (isinstance(b, str) or summary(b) is None):
+                        d = driver(line) != (got := summary(a)) and got is not None      # lvmdisk.py replays in two states only: the driver's answer is the right one
+                    else:
+                        d = differs(a, b, line)
+                    good = ((lenient or {}).get(case) or {}).get(f"/{g}/{n}")
+                    if d is True and good and a.size <= WHOLE and summary(a) == (good, None):
+                        continue
                     (hits if d is True else unsure if d else []).append(f"/{g}/{n}" + ("" if d is True else f": {d}"))
             out.append((case, how, f"proven: {' '.join(hits)}" if hits else f"cannot tell: {'; '.join(unsure)}" if unsure else "not proven"))
         return out
@@ -695,10 +1045,10 @@ def problems(design, disks, facts=None, view=None):
             if not r.startswith("proven") and (view is not None or not r.startswith("cannot tell: ") or "wrong reader stops" in r)]
 
 
-def stored(slug, work, every=False):
+def stored(slug, work, every=False, claims=None):
     """(claims judged, problems) of the stored images against their view, unpacked under `work`."""
     design = json.loads((REPO / "catalog" / "lvm" / "designs" / f"{slug}.json").read_text(encoding="utf-8"))
-    claims = claims_of(design)
+    claims = claims or claims_of(design)
     if every:
         cases = sorted({c for s in design["steps"] for c in s.get("case") or []})
         claims = [(c, h) for c in cases for h in READERS]
@@ -709,6 +1059,8 @@ def stored(slug, work, every=False):
         e = json.loads(x)
         if "path" in e:
             view[e["path"]] = e
+    entries = json.loads((REPO / "images" / "lvm" / f"{slug}.manifest.json").read_text(encoding="utf-8")).get("expect", {}).get("cases") or []
+    lenient = {e["id"]: {x["path"]: (x.get("value") or {}).get("sha256") for x in e["lenient"] if x.get("field") == "content"} for e in entries if e.get("lenient")}
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     try:
@@ -717,7 +1069,7 @@ def stored(slug, work, every=False):
             disks.append(work / f"{n}.dd")
             fl.unpack_image(fl.image_dir("lvm") / f"{slug}-img{n}.vhdx", disks[-1])
         facts = tl.file_facts(tl.plugin("lvm"), disks[0], [(d, "pv") for d in disks[1:]])
-        return judge(disks, claims, design, facts, view)
+        return judge(disks, claims, design, facts, view, lenient)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

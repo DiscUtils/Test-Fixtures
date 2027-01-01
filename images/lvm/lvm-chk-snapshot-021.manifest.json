@@ -1,0 +1,153 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-chk-snapshot-021",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-chk-snapshot-021-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "3c4a4606c7c3e7a78224e882a09c691dbf069218041fa38bb49df2bfa697ad6a",
+      "published": {
+        "path": "lvm-5/lvm-chk-snapshot-021-img0.vhdx.zst",
+        "bytes": 12724,
+        "sha256": "12b031ecec60fb26d2e492afc272cbbd79e04aa259f0e7b87606ff89f77b4fd1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-chk-snapshot-021.view.jsonl",
+      "bytes": 10588,
+      "sha256": "305457d5bf40fb16510476d43462fca9ce6593753e5d782c310597506790a7c7",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-chk-snapshot-021.view.jsonl.zst",
+        "bytes": 1368,
+        "sha256": "148a62adfd5e2f3b5bf7872697354a85e98e3c823cdecffe31bae69c0708f03e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-chk-snapshot-021.dump.txt",
+      "bytes": 4029,
+      "sha256": "5f86311243ec5458cafbec827b367b0f25c4fc3228a20227a90d2d6e36d26994",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-chk-snapshot-021.dump.txt.zst",
+        "bytes": 1427,
+        "sha256": "477f19fd99c6d53b3ce7e2675a8b2a13f396f4299df360447be361a68d94f286"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-chk-snapshot-021.tally.json",
+      "bytes": 12779,
+      "sha256": "16b0d0f816ba633989456951d2240f2ffe12f65471d7c5a7ab613bb4e2543b65",
+      "published": {
+        "path": "lvm-5/lvm-chk-snapshot-021.tally.json.zst",
+        "bytes": 2575,
+        "sha256": "83be0b2794c18e1f4a1e22cfbe0837a601cf46a800dd6bbf0c9517753a38bd39"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-CHK-SNAPSHOT-021",
+        "path": "/vg/snap1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "LVM-CHK-SNAPSHOT-021",
+        "path": "/vg/origin",
+        "field": "content",
+        "value": {
+          "sha256": "b746843b4cf0f7c46608a539e0fb0480dda6c7deeacb0d3156041f06ad752941",
+          "holes": []
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CHK-SNAPSHOT-021",
+        "class": "CHK",
+        "paths": [
+          "/vg/snap1"
+        ],
+        "edit": "snapshot_disk_header of the snapshot LV snap1: version = le32:0x00000000",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/snap1",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/snap1",
+            "field": "content",
+            "value": {
+              "sha256": "cf10c08b183b289779ac6d01da85d75e187f33baced03729556085326651679c",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the content of /vg/snap1",
+        "still_reads": "/vg/origin, through its own linear extents (Linux did not return it on this disk)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Takes the store for empty, so the first 16 KiB of snap1 come out as the origin's new bytes.",
+        "proven": true
+      }
+    ]
+  }
+}

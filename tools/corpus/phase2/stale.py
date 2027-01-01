@@ -16,9 +16,10 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "common")]
 import envlib as el  # noqa: E402
 import fixturelib as fl  # noqa: E402
 import formats  # noqa: E402
+import fromstore  # noqa: E402
 import replay as rp  # noqa: E402
 
-DECIDES = ("seed", "configuration", "source", "steps", "writers", "content_stream")
+DECIDES = ("seed", "configuration", "source", "steps", "writers", "content_stream", "closed", "base_fixture")
 TAGS = ("case", "may_fail")
 DISK = re.compile(r"\$WORK/[^/]+-img\d+\.dd$")
 SCRIPTS = {"$CONTENT": "content.py", "$FSOP": "fsop.py", "$OPS": "ops.py", "$POKE": "poke.py", "$LOOPDEV": "loopdev.py"}
@@ -33,11 +34,26 @@ def design_hash(design):
     return hashlib.sha256(json.dumps(part, sort_keys=True).encode()).hexdigest()
 
 
-def changed(design, build, fmt):
-    """What of the design is not what the image was built from, one text each; [] when nothing is. fmt: the format's plug-in."""
+def changed(design, build, fmt, repo=el.REPO):
+    """What of the design is not what the image was built from, one text each; [] when nothing is. fmt: the format's plug-in.
+    Of a closed build also its job file, of a build on a stored base also the base's images in its manifest."""
+    other = []
+    if build.get("closed"):
+        job = build["closed"]["job"]
+        try:
+            if fromstore.job_text(repo, job)[1] != build["closed"]["job_sha256"]:
+                other.append(f"the job file {job} is not the one the image was made with")
+        except el.Fatal as e:
+            other.append(str(e))
+    base = build.get("base_fixture")
+    if base:
+        manifest = repo / "images" / base["slug"].split("-")[0] / f"{base['slug']}.manifest.json"
+        now = json.loads(manifest.read_text(encoding="utf-8")).get("images") if manifest.is_file() else []
+        if [e.get("sha256") for e in now or []] != [e["sha256"] for e in base["images"]]:
+            other.append(f"the images of the base {base['slug']} are not those of the build")
     if build.get("design"):
-        return [] if build["design"] == design_hash(design) else ["the design's steps or configuration are not those of the build (its hash in the build record)"]
-    return against_log(design, build, fmt)
+        return other + ([] if build["design"] == design_hash(design) else ["the design's steps or configuration are not those of the build (its hash in the build record)"])
+    return other + against_log(design, build, fmt)
 
 
 def plain(argv):
@@ -46,13 +62,13 @@ def plain(argv):
     return [a for n, a in enumerate(argv) if a != "--stream" and argv[n - 1:n] != ["--stream"]]
 
 
-def filled(argv, design, fmt):
-    """A design's command with its placeholders as the log writes them; its first word stays."""
-    slug, mtype = design["slug"], design["configuration"].get("mount_type")
+def filled(argv, design, fmt, slug):
+    """A design's command with its placeholders as the log writes them, for a build under the name `slug`; its first word stays."""
+    mtype = design["configuration"].get("mount_type")
     disk = lambda n: f"$WORK/{slug}-img{n}.dd"  # noqa: E731
-    names = [("$SEED", design.get("seed", slug)), *((f"$IMG{n}", disk(n)) for n in range(1, 10)), *((k, disk(n)) for k, n in fmt.IMG_ALIASES.items()),
+    names = [("$SEED", design.get("seed", slug)), *((f"$IMG{n}", disk(n)) for n in range(255, 0, -1)), *((k, disk(n)) for k, n in fmt.IMG_ALIASES.items()),
              ("$IMG", disk(0)), ("$OTHER", "$WORK/other-volume.dd"), ("$SRC", "$WORK/source"), ("$MNT", "$MOUNT"), ("/opt/corpus/", "$TOOLS/"),
-             *((f"$DEV{n}", "/dev/vd" + chr(97 + n)) for n in range(1, 10)), ("$DEV", "/dev/vda")]
+             *((f"$DEV{n}", "/dev/vd" + formats.disk_letters(n)) for n in range(255, 0, -1)), ("$DEV", "/dev/vda")]
     out = []
     for a in formats.case_steps(fmt, argv, mtype):
         for k, v in names:
@@ -81,7 +97,7 @@ def is_step(want, got, env=()):
 
 def against_log(design, build, fmt):
     """changed() for a build record without the design's hash."""
-    cfg, out = design["configuration"], []
+    cfg, out, slug = design["configuration"], [], fl.log_slug(build)
     try:
         _, recipe = rp.recipe(build)
     except rp.Fatal as e:
@@ -104,9 +120,12 @@ def against_log(design, build, fmt):
         if d.get("format"):
             tool, *args = d["format"]
             wanted.append(fmt.device_format_argv(tool, args, f"$IMG{n}", str(d["size"])))
+    gone = tuple(n for n, d in enumerate(fmt.devices(cfg), 1) if d.get("missing"))
+    if gone != fl.missing_devices(build):
+        out.append(f"the missing devices: {gone}, built with {fl.missing_devices(build)}")
     used = set()
     for argv in wanted:
-        argv = filled(argv, design, fmt)
+        argv = filled(argv, design, fmt, slug)
         at = next((n for n, (_, a) in enumerate(log) if n not in used and is_step(argv, a)), None)
         if at is None:
             out.append(f"not in the log: {' '.join(argv)[:200]}")
@@ -123,7 +142,7 @@ def against_log(design, build, fmt):
         return out or ["not told: a 2.6 kernel's boot logs its steps as one script"]
     pos = 0
     for s in steps:
-        want = ["$FSOP", "crash", s["crash"]] if "crash" in s else filled(s["argv"], design, fmt)
+        want = ["$FSOP", "crash", s["crash"]] if "crash" in s else filled(s["argv"], design, fmt, slug)
         env = [f"{k}={v}" for k, v in (s.get("env") or {}).items()]
         fits = (lambda a: a[-len(want) - 1:-1] and is_step(want, a[:-1])) if "crash" in s else lambda a: is_step(want, a, env)   # noqa: B023
         at = next((n for n in range(pos, len(log)) if n not in used and fits(log[n][1])), None)
@@ -153,7 +172,7 @@ def stale(fs, repo):
         if not build["log"]:   # begun, not built
             continue
         n += 1
-        said = changed(design, build, fmt)
+        said = changed(design, build, fmt, repo)
         if said:
             out[p.stem] = said
     return n, out

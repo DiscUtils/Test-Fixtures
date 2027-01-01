@@ -1,0 +1,21 @@
+purpose: Cache superblocks that say needs_check, alone and with a clean shutdown, and hint and discard fields that leave out what the root names.
+disks: 200M
+accept: reader word of LVM-VAL-CACHE-005: reads-as-valid, and the catalog expects refuses => the record's word is for cache_check_options=["-q"]; with lvm2's defaults cache_check clears the flag before the load (lvm2:lib/config/defaults.h)
+accept: space map common: unable to decrement block => the hint array of this cache, freed before by cache_check (linux:drivers/md/dm-cache-metadata.c:1701)
+group main 0 -s 64k
+@ LVM-VAL-CACHE-005
+lv -L 512K
+cached % 2 64K 4M 5=0
+edit cache:^_fast_cpool_cmeta:flags=le32:2
+@ -CACHE-010
+lv -L 512K
+cached % 2 64K 4M 5=0
+edit cache:^_fast_cpool_cmeta:flags=le32:3
+@ -CACHE-015
+lv -L 512K
+cached % 2 64K 4M 5=0
+edit cache:^_fast_cpool_cmeta:policy_hint_size=le32:0
+@ -CACHE-019
+lv -L 512K
+cached % 2 64K 4M 5=0
+edit cache:^_fast_cpool_cmeta:discard_block_size=le64:128

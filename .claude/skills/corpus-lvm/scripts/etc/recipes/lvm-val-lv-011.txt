@@ -1,0 +1,11 @@
+purpose: The flags of lvm2's that stand in the segment type or in a list: a cachevol, a cache pool's metadata format, thin metadata cropped to the kernel's limit.
+disks: 40G
+size: the CROP_METADATA suffix needs pool metadata above 15.81 GiB; only its start is written
+group main 0
+@ LVM-VAL-LV-011
+lv -L 1M
+mk %_fast -L 16M -an -Zn
+lvconvert --type cache --cachevol %_fast ^
+mk %_cp --type cache-pool -L 8M --cachemetadataformat 2
+mk %_pool --type thin-pool -L 4M --poolmetadatasize 15.85g --poolmetadataspare n --config allocation/thin_pool_crop_metadata=0
+lv %.thin -V 1M --thinpool %_pool main

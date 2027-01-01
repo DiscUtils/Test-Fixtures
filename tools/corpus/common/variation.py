@@ -6,12 +6,12 @@ Usage, from the repository root:
 Output is the lint's one summary line; its problems go to <work>/lint-report.txt (and --check's to variation-check.txt), or to stdout with --verbose.
 
 Reads every <work>/variation/<object>/rows.tsv (header `object<TAB>dimension<TAB>class<TAB>kind<TAB>basis<TAB>ids`, the columns of
-record-format section 11). Identical rows are kept once; a row whose object, dimension and class repeat with other content stops the
+record-format section 10). Identical rows are kept once; a row whose object, dimension and class repeat with other content stops the
 assembly. Writes catalog/<fs>/variation.tsv sorted by object, dimension (members first, then the slugs in their fixed order) and class,
-then runs lint-catalog.py on it, which reports objects missing a dimension row, `n/a` rows without a reason, classes without IDs or
-with IDs that do not resolve, and dimensions without exactly one `typical:` class; with --done also the on-disk structs that are not a
+then runs lint-catalog.py on it, which reports objects missing a dimension row, `n/a` rows without a reason, classes without a case or
+candidate, or with one that does not exist, and dimensions without exactly one `typical:` class; with --done also the on-disk structs that are not a
 member of exactly one object. Exit: the lint's exit code; 2 on bad input. Python 3.9+, stdlib only.
---check (SI-095): check the committed catalog/<fs>/variation.tsv as it is, without the row files and without rewriting it: the same
+--check: check the committed catalog/<fs>/variation.tsv as it is, without the row files and without rewriting it: the same
 lint, plus what the assembly would refuse or change (header, column count, an object/dimension/class given twice, row order).
 Exit 1 on any problem.
 """
@@ -21,7 +21,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-HEADER = ["object", "dimension", "class", "kind", "basis", "ids"]
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+sys.path.insert(0, str(HERE))
+import casebook  # noqa: E402
+HEADER = list(casebook.VARIATION_COLUMNS)
 ORDER = ["members", "length-count", "encoding-case", "representation", "nesting-depth", "ordering", "holes-sparse",
          "version-feature", "redundancy", "damage-interrupted"]
 
@@ -44,7 +47,7 @@ def main():
             print(f"error: no {out}", file=sys.stderr)
             return 2
         bad = check_rows(out, work, a.verbose)
-        rc = subprocess.run(lint).returncode
+        rc = subprocess.run(lint, stdout=sys.stdout, stderr=sys.stderr, creationflags=NO_WINDOW).returncode
         return max(rc, 1 if bad else 0)
     files = sorted((work / "variation").glob("*/rows.tsv"))
     if not files:
@@ -68,11 +71,23 @@ def main():
                 print(f"error: {f}:{n}: {' / '.join(key)} given twice with different content", file=sys.stderr)
                 return 2
             rows[key] = cells
+    lost = not_given(out, rows)
+    if lost:   # edited in the catalog's table and not in a row file: said, and kept beside the work files
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "variation-lost.tsv").write_text("".join(x + "\n" for x in lost), encoding="utf-8", newline="\n")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\t".join(HEADER) + "\n" + "".join("\t".join(c) + "\n" for c in sorted(rows.values(), key=rank)),
                    encoding="utf-8", newline="\n")
-    print(f"{len(rows)} row(s) of {len({k[0] for k in rows})} object(s) from {len(files)} file(s) -> {out}", file=sys.stderr)
-    return subprocess.run(lint).returncode
+    note = f"; {len(lost)} line(s) of the old table that no row file gives are dropped, kept in {work / 'variation-lost.tsv'}" if lost else ""
+    print(f"{len(rows)} row(s) of {len({k[0] for k in rows})} object(s) from {len(files)} file(s) -> {out}{note}", file=sys.stderr)
+    return subprocess.run(lint, stdout=sys.stdout, stderr=sys.stderr, creationflags=NO_WINDOW).returncode
+
+
+def not_given(path, rows):
+    """the lines of the table as it is that the assembly of `rows` does not hold"""
+    old = path.read_text(encoding="utf-8").splitlines()[1:] if path.is_file() else []
+    new = {"\t".join(c) for c in rows.values()}
+    return [x for x in old if x.strip() and "\t".join(c.strip() for c in x.split("\t")) not in new]
 
 
 def rank(c):

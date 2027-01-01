@@ -1,0 +1,116 @@
+{
+ "slug": "lvm-dmg-mda-019",
+ "purpose": "Matches the PV by position and reads mda-210, which has no disk under the text's id.",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-DMG-MDA-019"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MDA-019"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-210",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MDA-019"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-210",
+    "mda-210"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MDA-019"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-210/mda-210",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-210/mda-210"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MDA-019"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "--",
+    "pvh:pv4:+0=str:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-MDA-019": "A reader that takes the PV by its place in the set or by the device hint of the VG text, without matching its uuid, returns the bytes of /mda-210/mda-210 where lvm2 reports the PV missing."
+ },
+ "accepted": [
+  {
+   "text": "checker word of LVM-DMG-MDA-019: report-only",
+   "reason": "vgck says that the group misses a PV, whose uuid in the text no disk has"
+  }
+ ],
+ "refuses": true,
+ "content": {},
+ "wrong": {
+  "LVM-DMG-MDA-019": "pv-by-place"
+ }
+}

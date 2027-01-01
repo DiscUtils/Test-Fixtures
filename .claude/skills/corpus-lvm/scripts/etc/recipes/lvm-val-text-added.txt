@@ -1,0 +1,33 @@
+purpose: Forms of the group, LV and segment sections that had no image: a fixed device number, absent or quoted segment keys, a left-over pvmove0, a stripe larger than the extent, two stripes on one LV, a path as a section name, the lock type none, a scaled extent count.
+accept: Buffer I/O error on dev dm-6 => the pvmove0 of LVM-VAL-LV-020, whose one segment is of type error: every read of it fails, as the record says (LVM-VAL-LV-020)
+disks: 10*100M
+size: each case needs a PV and a group of its own, and a disk takes 8 MiB in the store before its data
+own -LV-006
+lv -l 1 --persistent y --major 253 --minor 200
+own -LV-059
+lv -l 4
+lv %.q -l 4
+beside text:lv-059/logical_volumes/lv-059.q/segment1: extent_count = 4 => extent_count = 4\nreshape_count = "1"\ndata_copies = "2"
+own LVM-VAL-LV-020
+lv -l 8
+mk xvmove0 --type error -C y -l 8
+edit text:lv-113/logical_volumes: xvmove0 { => pvmove0 {
+own LVM-VAL-SEGMENT-014 2
+lv -i 2 -I 512k -L 8M
+fill % 2M
+vgchange -an %
+vgchange -s 128k %
+own -SEG-080 2
+lv lv0 -l 5 $P0
+lv -i 2 -I 64k -l 10 $P0 $P1
+edit text:seg-080/logical_volumes/seg-080/segment1: "pv0", 5 => "lv0", 0 ;; text:seg-080/logical_volumes/seg-080/segment1: "pv1", 0 => "lv0", 0
+holds % 0+64K=lv0@0 64K+64K=lv0@0 128K+64K=lv0@64K 192K+64K=lv0@64K 256K+64K=lv0@128K 320K+64K=lv0@128K 384K+64K=lv0@192K 448K+64K=lv0@192K 10112K+64K=lv0@5056K 10176K+64K=lv0@5056K
+own -TEXT-080
+edit py:import re; t=stack().vgs["text-080"].source["raw"].decode(); m=re.search(r"physical_volumes \{\n\n(pv0 \{\n(?s:.*?)\n\})\n\}\n", t); edit("text:text-080/: " + m[0] + " => physical_volumes/" + m[1] + "\n")
+own LVM-VAL-VG-020
+lv -l 1
+edit text:vg-103: status = ["RESIZEABLE", "READ", "WRITE"]\nflags = [] => status = ["RESIZEABLE", "READ", "WRITE"]\nflags = []\nlock_type = "none"
+own LVM-VAL-PV-011 vg: -s 4m
+lv -L 4M
+vgchange -an %
+vgchange -s 4k %

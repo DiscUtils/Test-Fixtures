@@ -1,0 +1,21 @@
+purpose: A raid5 of three stripes that lvconvert was adding a fourth to, cut after the metadata text was written and before the kernel began: the text has the new image, the superblocks do not.
+accept: disagreement: {"path": "/main/raid-037", "fact": "size" => the reshape has not begun: the text has the size of after
+accept: disagreement: {"path": "/main/raid-037", "fact": "content" => the same: lvmdisk.py measures by the text, past the end of the array as its superblocks have it
+disks: 5*100M
+size: five images on five PVs, and a disk takes 8 MiB in the store before its data
+group main 0-4 -s 64k
+@ LVM-VAL-RAID-028
+mk -L 6M --type raid5 -i 3 -I 64k
+sync %
+fill % 1536K
+lvchange --maxrecoveryrate 4k ^
+lvchange --minrecoveryrate 4k ^
+lvconvert --stripes 4 ^
+lvchange -an ^
+# the superblocks as they are when lvconvert has written its text and the kernel has not loaded it yet: the values of before the command
+beside rsb:^_rmeta_0:num_devices=le32:4 ;; rsb:^_rmeta_0:flags=le32:0 ;; rsb:^_rmeta_0:reshape_position=le64:18446744073709551615 ;; rsb:^_rmeta_0:delta_disks=le32:0 ;; rsb:^_rmeta_0:data_offset=le64:0 ;; rsb:^_rmeta_0:sectors=le64:4096 ;; rsb:^_rmeta_1:num_devices=le32:4 ;; rsb:^_rmeta_1:flags=le32:0 ;; rsb:^_rmeta_1:reshape_position=le64:18446744073709551615 ;; rsb:^_rmeta_1:delta_disks=le32:0 ;; rsb:^_rmeta_1:data_offset=le64:0 ;; rsb:^_rmeta_1:sectors=le64:4096 ;; rsb:^_rmeta_2:num_devices=le32:4 ;; rsb:^_rmeta_2:flags=le32:0 ;; rsb:^_rmeta_2:reshape_position=le64:18446744073709551615 ;; rsb:^_rmeta_2:delta_disks=le32:0 ;; rsb:^_rmeta_2:data_offset=le64:0 ;; rsb:^_rmeta_2:sectors=le64:4096 ;; rsb:^_rmeta_3:num_devices=le32:4 ;; rsb:^_rmeta_3:flags=le32:0 ;; rsb:^_rmeta_3:reshape_position=le64:18446744073709551615 ;; rsb:^_rmeta_3:delta_disks=le32:0 ;; rsb:^_rmeta_3:data_offset=le64:0 ;; rsb:^_rmeta_3:sectors=le64:4096
+# nothing on the new image yet, nor what the reshape wrote into the free space
+beside disk:$PD:+3211264=zero:1048576 ;; disk:$PD@1:+3211264=zero:1048576 ;; disk:$PD@2:+3211264=zero:1048576 ;; disk:$PD@3:+3211264=zero:1048576 ;; disk:$PD@4:+1048576=zero:3211264
+# the text of that moment, which is still in the area, and nothing that was written after it
+edit slot:$PV:mda1.slot0=seqno:8 ;; slot:$PV@1:mda1.slot0=seqno:8 ;; slot:$PV@2:mda1.slot0=seqno:8 ;; slot:$PV@3:mda1.slot0=seqno:8 ;; slot:$PV@4:mda1.slot0=seqno:8 ;; py:[edit('disk:'+str(e['pv'].number)+':+'+str((e['pv'].mdas[0].offset+e['pv'].mdas[0].slots[0]['offset']+len(e['raw'])+511)//512*512)+'=zero:65536') for e in list(stack().texts) if e['slot']==0]
+holds % 0+1536K=%

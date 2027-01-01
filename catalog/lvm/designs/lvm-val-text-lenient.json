@@ -1,0 +1,213 @@
+{
+ "slug": "lvm-val-text-lenient",
+ "purpose": "Three groups on three disks, each with one spelling in the text that no writer of lvm2 uses and that lvm2 reads without a word: a section named by its path, a list where a number is read, a number where a text is read.",
+ "accepted": [
+  {
+   "text": "\"path\": \"/vg-path/lv0\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py does not split a section name at the slash: the case; lvm2 does"
+  }
+ ],
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   },
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-path",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg-path"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-path/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-path/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-list",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg-list"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-list/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-list/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-number",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg-number"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-number/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-number/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-031"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "py:import re; t=stack().vgs[\"vg-path\"].source[\"raw\"].decode(); m=re.search(r\"physical_volumes \\{\\n\\n(pv0 \\{\\n(?s:.*?)\\n\\})\\n\\}\\n\", t); edit(\"text:vg-path/: \" + m[0] + \" => physical_volumes/\" + m[1] + \"\\n\")"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-032"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:vg-list/physical_volumes/pv0: pe_start = 2048 => pe_start = [2048]"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-033"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:vg-number/: format = \"lvm2\" => format = \"lvm2\"\\nsystem_id = 5"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-TEXT-031": "Does not split the name at the slash and finds no section physical_volumes: the group or its volume is missing.",
+  "LVM-VAL-TEXT-032": "Wants a number for pe_start and refuses the text, or takes 0: the group is missing, or its volume reads from the start of the disk.",
+  "LVM-VAL-TEXT-033": "Takes 5 for the owner of the group and refuses it as foreign, or refuses the text: the group is missing."
+ }
+}

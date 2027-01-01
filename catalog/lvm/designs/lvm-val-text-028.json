@@ -1,0 +1,85 @@
+{
+ "slug": "lvm-val-text-028",
+ "purpose": "lvm2_text_metadata of VG vg: the discards setting of a thin pool written in capitals, discards = \"PASSDOWN\"",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8m",
+    "-n",
+    "tp",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4m",
+    "--thinpool",
+    "vg/tp",
+    "-n",
+    "t0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/t0",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/t0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-028"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/logical_volumes/tp/segment1: discards = \"passdown\" => discards = \"PASSDOWN\""
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-TEXT-028": "A reader that compares the word case-sensitively refuses the pool or takes it for an unknown mode."
+ }
+}

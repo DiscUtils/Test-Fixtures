@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What the edits of a broken form write over, sector by sector against its base: does a planted decoy replace sound data (SI-117)?
 
-    planted.py [NAME...] > TABLE     NAME: a break of etc/breaks.txt; none: every one. In WSL as root; the bases are probe-breaks.py's
+    planted.py [NAME...] > TABLE     NAME: a case of etc/breaks.txt; none: every one. In WSL as root; the bases are probe-breaks.py's
 
 One row per break, sectors of 512 bytes: `free` held zeros; `shown` held content that the right reader shows on the sound base; `hidden` held
 content that no volume shows; `text` held text of a metadata area; `field` held metadata of which at most 48 bytes change; `whole` held
@@ -34,10 +34,10 @@ def changed(a, b):
 
 
 def main():
-    work, inv, shown = Path("/root/probe-lvm"), pb.live(), {}
+    work, cases, shown = Path("/root/probe-lvm"), pb.live(), {}
     print("\t".join(["break", "template", *KINDS, "whole at"]))
     for rec in pb.wanted(sys.argv[1:]):
-        design, base = pb.md.broken(rec, inv), rec["base"]
+        design, base = pb.md.broken(rec, cases), rec["base"]
         disks = pb.base_disks(design, base, work)
         if base not in shown:
             blocks = (b for v in pb.read(disks, None).values() if v for b in v[1] if b and any(b))

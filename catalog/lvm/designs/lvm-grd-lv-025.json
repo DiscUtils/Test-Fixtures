@@ -1,0 +1,81 @@
+{
+  "slug": "lvm-grd-lv-025",
+  "purpose": "An LV section named .. in a text that lvm2 reads without validating the name",
+  "configuration": {
+    "size": "64M"
+  },
+  "steps": [
+    {
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "$DEV"
+      ]
+    },
+    {
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "1m",
+        "vg",
+        "$DEV"
+      ]
+    },
+    {
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "1",
+        "-n",
+        "lv0",
+        "vg"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "write",
+        "vg/lv0",
+        "0:262144",
+        "983040:65536",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/vg/.."
+      ]
+    },
+    {
+      "case": [
+        "LVM-GRD-LV-025"
+      ],
+      "where": "host",
+      "argv": [
+        "$LVMEDIT",
+        "$IMG",
+        "--",
+        "text:vg/logical_volumes: lv0 { => \"..\" {"
+      ]
+    }
+  ],
+  "shows": {
+    "LVM-GRD-LV-025": "A reader that makes the node of a volume from the LV section name puts it at /vg/.. outside its group folder."
+  },
+  "accepted": [
+    {
+      "reason": "the engine resolves the name .. as a path and compares the wrong file; the view lists /vg/.. with its own content hash",
+      "text": "content of /vg/.. at 0:"
+    },
+    {
+      "reason": "the engine quotes the name .. in the build log and does not find it in the view; the view has the line /vg/..",
+      "text": "content of /vg/\"..\": the build made this file"
+    }
+  ]
+}

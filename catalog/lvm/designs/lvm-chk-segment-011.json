@@ -1,0 +1,133 @@
+{
+ "slug": "lvm-chk-segment-011",
+ "purpose": "Shows an LV for a segment type it does not know, or refuses the whole group.",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-CHK-SEGMENT-011"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-SEGMENT-011"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "seg-057",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-SEGMENT-011"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "-n",
+    "seg-057",
+    "seg-057",
+    "$DEV:16-19",
+    "$DEV:24-27"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-SEGMENT-011"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "seg-057/seg-057",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/seg-057/seg-057"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-SEGMENT-011"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "-n",
+    "seg-057.plain",
+    "seg-057",
+    "$DEV:40-47"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-SEGMENT-011"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "seg-057/seg-057.plain",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/seg-057/seg-057.plain"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-SEGMENT-011"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:seg-057/logical_volumes/seg-057/segment1: type = \"striped\" => type = \"corpusx\"\\nx_array = [1, \"two\"]\\nx_sub {\\nx_key = 7\\n}",
+    "text:seg-057/logical_volumes/seg-057/segment2: type = \"striped\" => type = \"corpusx\""
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-CHK-SEGMENT-011": "Shows an LV for a segment type it does not know, or refuses the whole group."
+ },
+ "size_note": "vgck names no volume, so each type that it does not know has a group of its own",
+ "refuses": true,
+ "wrong": {}
+}

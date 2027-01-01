@@ -1,0 +1,139 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-snap-sizes",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-snap-sizes-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "9f8af435be19840ff2a368b3885d483f7905be2fe88f490c07a358ffee603d20",
+      "published": {
+        "path": "lvm-6/lvm-val-snap-sizes-img0.vhdx.zst",
+        "bytes": 33227,
+        "sha256": "234bd1c2b2a68a508020a50e3655a05b4f6ad374d4016bfb94616af410b25e8c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-snap-sizes.view.jsonl",
+      "bytes": 30773,
+      "sha256": "5d4b5a894a7bc1dad6b986ee1b262897a9b192ba66c79bca3355f5ecb9927991",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-snap-sizes.view.jsonl.zst",
+        "bytes": 2468,
+        "sha256": "d9d4e4127c5a674239a351a856a4fdddc165ec49734f45ee5d96f8bc2c09f090"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-snap-sizes.dump.txt",
+      "bytes": 7869,
+      "sha256": "83374d8f397bebca40daec53f7112df7948ffb3ac2205758de95e9de1450e6d9",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-snap-sizes.dump.txt.zst",
+        "bytes": 2058,
+        "sha256": "661c7a397062e470e8d725ff8096f1ab0b01a47e2a6cb6f1e66c7d0c23315df8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-snap-sizes.tally.json",
+      "bytes": 27712,
+      "sha256": "8d3aa5610ffbb03c52bc754809d07f115e6d17f73fe9bc5307f1764c62ad2272",
+      "published": {
+        "path": "lvm-6/lvm-val-snap-sizes.tally.json.zst",
+        "bytes": 3713,
+        "sha256": "0d36da9a87109f8e7658f248f637f5edba7735201dd498e3857be479b6c9b75d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-SNAPSHOT-013",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-095.snap"
+        ],
+        "holds": "lvm:lv.used_as.cow_store & lvm:lv.store_size=8192",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses a cow with no data chunk; the data is whole.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-SNAPSHOT-014",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-096.snap"
+        ],
+        "holds": "lvm:snap.seg_extents_is=fewer",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the snapshot's size from the origin, which has grown since: a longer snapshot, with bytes past its end.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-SNAPSHOT-015",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-097"
+        ],
+        "holds": "lvm:lv.tail=_vorigin & lvm:seg.type=zero",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses a virtual origin of type zero; the data is whole.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

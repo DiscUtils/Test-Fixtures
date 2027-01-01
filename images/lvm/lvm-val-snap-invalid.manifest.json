@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-snap-invalid",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-snap-invalid-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "acae182d112744b235b34abb7657c3d093519ca43d4f9d20ca1f3070ddb033a2",
+      "published": {
+        "path": "lvm-6/lvm-val-snap-invalid-img0.vhdx.zst",
+        "bytes": 47809,
+        "sha256": "b47756530e53294de3e862f1ab61da1153593878b613bb861a4865f0e064b67e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-snap-invalid.view.jsonl",
+      "bytes": 31260,
+      "sha256": "5ce91333c236593001719c9006291e8f5081a1c2cc57198727d46aceca379687",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-snap-invalid.view.jsonl.zst",
+        "bytes": 2513,
+        "sha256": "348e00fc9521c91e6179ee773a67b6615e09665b0b9199919c1687213822976f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-snap-invalid.dump.txt",
+      "bytes": 7771,
+      "sha256": "5c9f1b6b6dcc875abdac77b5fe4db4f257961d209e09b58b7ff1d4b69c262c00",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-snap-invalid.dump.txt.zst",
+        "bytes": 2014,
+        "sha256": "dc2514ddd73b7b88b307fca6b5dec65de1d411eba5f12334335e99af3b1bcd7b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-snap-invalid.tally.json",
+      "bytes": 25202,
+      "sha256": "7b617d7dc11cdae0d3b086be7f20099bd36683709bd25c2034e93f2273df4d96",
+      "published": {
+        "path": "lvm-6/lvm-val-snap-invalid.tally.json.zst",
+        "bytes": 3430,
+        "sha256": "3d29239fdb4a6ffd58656108506e4984098f56d40944e08f2580a3ae24607ac7"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-SNAPSHOT-001",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-011"
+        ],
+        "holds": "lvm:snap.segment & lvm:snap.seg_chunk_size=8 & lvm:snap.origin_type=striped",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses the disk or fails the origin along with its invalid snapshot: the origin is whole.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-SNAPSHOT-007",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-011.snap"
+        ],
+        "holds": "lvm:snap.magic_ok & lvm:snap.valid=0",
+        "result": "error-on-access",
+        "basis": "defined",
+        "mistake": "A reader that ignores valid 0 shows the snapshot's stale exceptions instead of failing every read with an I/O error.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-SNAPSHOT-017",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-101"
+        ],
+        "holds": "lvm:snap.merging & lvm:snap.valid=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that lays the store's exceptions over a merging origin whatever the valid word says returns the older bytes of the chunks written after the snapshot was taken.",
+        "proven": true
+      }
+    ]
+  }
+}

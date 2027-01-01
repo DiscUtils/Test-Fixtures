@@ -1,0 +1,149 @@
+{
+ "slug": "lvm-chk-label-005",
+ "purpose": "label_header.id is the 8 bytes LABELONE",
+ "accepted": [
+  {
+   "text": "reader word of LVM-CHK-LABEL-005:",
+   "reason": "lvm2 says that it passes over the label in sector 1 (lvm2:lib/label/label.c _find_lvm_header)"
+  }
+ ],
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "--bootloaderareasize",
+    "1m",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "lv1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv1",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-LABEL-005"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:s=lambda t: t.replace('lv0 {', 'lvX {').replace('lv1 {', 'lv0 {').replace('lvX {', 'lv1 {'); p=stack().pvs[0]; at,room=p.bootloader[0]; newer(0, 0, s, seqno=-1, area=(at, room)); b=bytearray(p.label['raw']); q=b.index(struct.pack('<QQ', p.mdas[0].offset, p.mdas[0].locn_size)); b[q:q+16]=struct.pack('<QQ', at, room); b[8:16]=bytes(8); b[:8]=b'LABELOFF'; b[16:20]=struct.pack('<I', ld.lvm_crc(bytes(b[20:]))); edit('disk:0:+0=hex:'+b.hex())"
+   ]
+  }
+ ],
+ "seed": "base-linear-boot",
+ "content": {
+  "/vg/lv0": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg/lv1",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 3866624,
+    "kind": "zero"
+   },
+   {
+    "offset": 4128768,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/lv1",
+    "at": 4128768
+   }
+  ],
+  "/vg/lv1": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg/lv0",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 3866624,
+    "kind": "zero"
+   },
+   {
+    "offset": 4128768,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/lv0",
+    "at": 4128768
+   }
+  ]
+ },
+ "shows": {
+  "LVM-CHK-LABEL-005": "Refuses the disk, or finds no group, although both labels lead to a whole text."
+ }
+}
