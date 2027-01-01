@@ -1,0 +1,140 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-windows-pulled",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-windows-pulled-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "7094d834a9cfa54b877139cc8df9e62bf59e57a72e85d304a283dd07115f6870",
+      "published": {
+        "path": "exfat-2/exfat-val-windows-pulled-img0.vhdx.zst",
+        "bytes": 35904,
+        "sha256": "d771d20f4e589832995534a2000f51b97b521ebc73ff240822aeeb5d8436f1cf"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-windows-pulled.view.jsonl",
+      "bytes": 5980,
+      "sha256": "af411ce4e71c670ab31150def801db97fd84acfd7a62de2811fe25e99633d60a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-windows-pulled.view.jsonl.zst",
+        "bytes": 1086,
+        "sha256": "90cb20463813956eda86cb50474ec029a2b123411384e8fe9ade1311b1d4021b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-windows-pulled.dump.txt",
+      "bytes": 1249,
+      "sha256": "f49b52e1084fdf58c0b3d0086f229ea15c2c879beaf4976621bb534b5207be9f",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-windows-pulled.dump.txt.zst",
+        "bytes": 469,
+        "sha256": "deb60f293ae8038afad6f6396abcd257e137398954a9d2a2fa91b1e94d943194"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-windows-pulled.tally.json",
+      "bytes": 12558,
+      "sha256": "4d13275950b888129bcfb7667ddbd59a168eae0b6677442664057195dd116c76",
+      "published": {
+        "path": "exfat-2/exfat-val-windows-pulled.tally.json.zst",
+        "bytes": 1704,
+        "sha256": "94880f579f5a755fe6e44e51200c6a19152c9dc75a72b269b78d95a5e98134c0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-BOOT-019",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:boot.dirty",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Refuses a dirty volume and returns nothing, or reports it as clean.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-FILE-001",
+        "class": "VAL",
+        "paths": [
+          "/valid shorter.bin"
+        ],
+        "holds": "exfat:stream.valid_short & exfat:stream.valid_in_sector & exfat:stream.stale",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Ignores ValidDataLength, or rounds it up to a sector or cluster, and returns the stale 'V' or 'S' bytes beyond byte 600 where zeros are due.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-FILE-002",
+        "class": "VAL",
+        "paths": [
+          "/growing.bin"
+        ],
+        "holds": "exfat:entry.type=file & exfat:stream.valid_none & exfat:stream.stale",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes 0 as 'field not filled in' and falls back to DataLength, returning the stale 'S' bytes, or takes it as the size and returns an empty file. Right: DataLength zero bytes. truncate -s on a new file gives the same form (linux-exfat-file.md:57-72). Linux still walks the chain, so a short chain would fail the read; here it is sound. fsck.exfat does not read file data.",
+        "proven": true
+      }
+    ]
+  }
+}

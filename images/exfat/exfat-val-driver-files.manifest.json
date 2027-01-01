@@ -1,0 +1,466 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-driver-files",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-driver-files-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "b16e89da5c32610cb5ca44d97b796d7d85c856f7192aef7edee5481588b6847a",
+      "published": {
+        "path": "exfat-2/exfat-val-driver-files-img0.vhdx.zst",
+        "bytes": 67691,
+        "sha256": "8314bf0f11c482c0e74dee1751ab83bee313e62811315b293afb0850e7c2dec6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-driver-files.view.jsonl",
+      "bytes": 208684,
+      "sha256": "2c9ce3f643f859107cd9f280af38d545433acab4d887bc60de8105eae2ab131c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-driver-files.view.jsonl.zst",
+        "bytes": 5555,
+        "sha256": "5d67018a54e21a9dc8f51787b090a90216ebfb9c55c0bc5a856e9b2984703e55"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-driver-files.dump.txt",
+      "bytes": 1250,
+      "sha256": "7dd507a4154538f83513e9e853b02203b2b686c8c7288e1b02314df72cafd7c9",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-driver-files.dump.txt.zst",
+        "bytes": 469,
+        "sha256": "5481bd5cfebf157d472c5ea96df78547f8444877167fa6b23e40abf8ebe57e2d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-driver-files.tally.json",
+      "bytes": 346043,
+      "sha256": "ac521b569465546878b1f83a75873572a643a4cc9a419630a571b49083881603",
+      "published": {
+        "path": "exfat-2/exfat-val-driver-files.tally.json.zst",
+        "bytes": 7886,
+        "sha256": "304b73c3fd5b37ca9eb2321c50b016ceed61b8118bf2ecce4c7539b5b6e85dd9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "EXFAT-VAL-BOOT-009",
+        "path": "volume",
+        "field": "exfat:serial",
+        "value": "89abcdef"
+      },
+      {
+        "case": "EXFAT-VAL-ENTRY-001",
+        "path": "/cases/EXFAT-ATTR-001/all",
+        "field": "exfat:attributes",
+        "value": [
+          "ro",
+          "hidden",
+          "dir",
+          "arch"
+        ]
+      },
+      {
+        "case": "EXFAT-VAL-ENTRY-001",
+        "path": "/cases/EXFAT-ATTR-001/readonly",
+        "field": "exfat:attributes",
+        "value": [
+          "ro",
+          "dir"
+        ]
+      }
+    ],
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-BITMAP-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-BITMAP-001"
+        ],
+        "holds": "exfat:fat.used_zero>0 & exfat:fat.stale>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Counts zero FAT entries as free clusters (the FAT12/16/32 way) instead of the bits of the Allocation Bitmap, and shows a wrong free count: big.bin's NoFatChain clusters as free and a.bin's old clusters as used.",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "EXFAT-VAL-BOOT-006",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:layout.fat_gap>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Assumes the FAT starts at sector 24 and reads zeros there, so /cases/EXFAT-CHAIN-001/a is cut short or fails, or, assuming contiguous clusters, comes back with b's bytes in its second cluster.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-BOOT-007",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:layout.heap_gap>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Computes the heap start as the end of the FATs instead of reading ClusterHeapOffset, so it reads root cluster 5 at sector 2102 inside the gap, finds zeros and lists an empty root without cases and reuse.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-BOOT-009",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:boot.serial=2309737967",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads it byte-swapped, signed, 16-bit or at the FAT32 offset: prints a wrong serial number. The spec says all values are valid. mkfs.exfat -i is new in 1.4.5; without it the serial is time-derived. A tune.exfat -I or exfatlabel -i route also sets it.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-BOOT-020",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:boot.percent=255",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Treats the sentinel as a percentage and shows 255% used or a negative free count.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-CHAIN-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-CHAIN-001"
+        ],
+        "holds": "exfat:entry.type=file & !exfat:stream.nofat & exfat:alloc.runs>1 & !exfat:alloc.backward",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads DataLength bytes contiguously from FirstCluster and returns b's bytes after a's first cluster.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-CHAIN-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-CHAIN-003"
+        ],
+        "holds": "exfat:entry.type=file & exfat:stream.nofat & exfat:alloc.clusters>1 & exfat:alloc.partial & exfat:alloc.fat=stale",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Follows the FAT although the flag says that it does not count: an error for zero, whose entries are 0, and for subject, whose entries are the links of a deleted file, every second cluster and then the end, so the file is cut or has bytes of others.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-CHAIN-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-CHAIN-007"
+        ],
+        "holds": "exfat:entry.type=file & exfat:alloc.fat_sectors>1 & exfat:alloc.runs>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Keeps using one FAT sector, or indexes the sector wrongly, and returns wrong content or an error from the link on that lies in the next FAT sector.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-DIR-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-DIR-001"
+        ],
+        "holds": "exfat:entry.type=dir & exfat:dir.full & exfat:dir.level>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads on past the directory's DataLength looking for a 00h entry, takes cluster 65 (the directory e) as part of d and lists g1, g2 and g3 under d.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-DIR-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-DIR-002"
+        ],
+        "holds": "exfat:dir.level>0 & exfat:dir.empty & exfat:dir.clusters>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects FAT dot entries skips the first two entries or sets and misses files, or errors on an empty directory. mkdir writes no '.' or '..' (linux-exfat.md:29-42).",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "EXFAT-VAL-DIR-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-DIR-003"
+        ],
+        "holds": "exfat:entry.type=dir & exfat:dir.none",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader reads cluster 0 or the root in its place, or errors instead of returning an empty listing. fsck counts it and does not read it (fsck.exfat-set.md:30-41). Spec 7.6.7 allows DataLength 0.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-DIR-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-DIR-004"
+        ],
+        "holds": "exfat:dir.runs>1 & exfat:dir.level>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads only the first cluster or the physically next ones and misses or invents files, or parses each cluster or sector buffer on its own and drops or cuts f43 or f06.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-DIR-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-DIR-005"
+        ],
+        "holds": "exfat:entry.type=dir & exfat:stream.nofat & exfat:dir.clusters>1 & exfat:alloc.fat=zero",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader follows the FAT and lists only the first cluster's files or garbage. NoFatChain kept without FAT writes when the next cluster is free: linux-exfat.md:83-108; fsck never reads FAT entries of a NoFatChain run (fsck.exfat-set.md:200). Stale non-zero FAT entries under the flag are a further state this route does not make. The NoFatChain run of a file is EXFAT-VAL-CHAIN-003.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-DIR-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-DIR-006"
+        ],
+        "holds": "exfat:dir.path_chars>260",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader applies a host path or depth limit (260 characters) and fails or omits the deep objects. Neither Linux nor fsck.exfat has a depth limit (linux-exfat-reader-set.md:183; fsck.exfat-set.md:30-41).",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-ENTRY-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-ATTR-001"
+        ],
+        "holds": "exfat:entry.type=file & exfat:entry.attr=39",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Maps the attribute bits wrongly, hides Hidden or System entries, or tests the attribute word for equality with 10h, so the entries show wrong attributes or are missing, and the read-only directory is returned as a file.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-ENTRY-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-SET-001"
+        ],
+        "holds": "exfat:entry.type=file & exfat:set.secondaries=2 & !exfat:set.extra",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes fields from the wrong entry or computes the checksum including bytes 2-3; it returns a wrong name or size, or rejects every file. Linux never verifies SetChecksum on a read path (linux-exfat-reader-set.md:58-63); fsck.exfat does (fsck.exfat-set.md:63-72), and the spec (6.3.3) requires it.",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "EXFAT-VAL-ENTRY-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-SET-002"
+        ],
+        "holds": "exfat:set.deleted_before>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader ignores the InUse bit and lists deleted files, or stops at the first unused entry and misses the files after it. Deleted entries are skipped by Linux (linux-exfat-reader-set.md:28-34) and by fsck (fsck.exfat-set.md:226-236). Unlink clears only InUse; the other bytes and the old SetChecksum stay (linux-exfat.md:204-210).",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-FILE-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-FILE-001"
+        ],
+        "holds": "exfat:stream.valid_short & exfat:stream.valid_in_sector & exfat:stream.stale",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Ignores ValidDataLength, or rounds it up to a sector or cluster, and returns the stale 'V' or 'S' bytes beyond byte 600 where zeros are due.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-FILE-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-FILE-002"
+        ],
+        "holds": "exfat:entry.type=file & exfat:stream.valid_none & exfat:stream.stale",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes 0 as 'field not filled in' and falls back to DataLength, returning the stale 'S' bytes, or takes it as the size and returns an empty file. Right: DataLength zero bytes. truncate -s on a new file gives the same form (linux-exfat-file.md:57-72). Linux still walks the chain, so a short chain would fail the read; here it is sound. fsck.exfat does not read file data.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-FILE-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-FILE-004"
+        ],
+        "holds": "exfat:entry.type=file & exfat:stream.size=0 & exfat:stream.first=0 & !exfat:stream.nofat",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Follows FirstCluster 0 as a cluster number (reads a FAT entry or a sector before the cluster heap) or rejects it as invalid, failing the listing or returning garbage instead of 0 bytes. fsck.exfat accepts it silently (fsck.exfat-rest.md:45-55). Truncating a file to 0 with Linux or relan leaves the same form.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-NAME-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-NAME-002"
+        ],
+        "holds": "exfat:name.pair_split",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Decodes each File Name entry by itself, so the pair that lies over two entries becomes two replacement characters.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-NAME-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-NAME-005"
+        ],
+        "holds": "exfat:name.cased_wide",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Compares the names as they are, or turns ASCII letters only, and does not find the file by its name in another case; or shows a name of three-byte characters wrong.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-NAME-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-NAME-007"
+        ],
+        "holds": "exfat:name.hash_twin",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the first set with the right hash and length without comparing the names, and returns the content of the other file.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-NAME-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-NAME-008"
+        ],
+        "holds": "exfat:name.prefix_twin & exfat:name.full",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Compares only as many characters as the looked-up name has, or File Name entries, and opens the longer file that comes first.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-NAME-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-NAME-010"
+        ],
+        "holds": "exfat:name.del",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Counts U+007F among the forbidden control characters, so a file that is listed cannot be opened by its name (FatFs create_name returns FR_INVALID_NAME, read from the code, not run). Table 35 forbids only 0000h-001Fh and nine punctuation marks. Linux 7.3 creates, lists and opens the name, and fsck.exfat 1.4.5 -y exits 0 (run 2026-12-28).",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-TIME-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-TIME-002"
+        ],
+        "holds": "exfat:time.after_2038",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Converts the times into a signed 32-bit time or masks the year short, or counts 2100 as a leap year, so it shows a date in 1901 or decades early, or the 2100-03-01 and 2107 times a day off.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-TIME-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-TIME-005"
+        ],
+        "holds": "exfat:time.utc",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Treats a zero offset as 'none' and applies the machine's own time zone: every time shifted by that zone. The mistake shows only when the reader under test runs in a time zone other than UTC. Linux applies the stored offset whatever time_offset= or sys_tz say.",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "EXFAT-VAL-UPCASE-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-UPCASE-001"
+        ],
+        "holds": "exfat:upcase.recommended",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the stored words as a flat table without expanding FFFFh runs, so mappings after the first run (byte 2830 of the table) are wrong and a name with such a character opened in another case is not found. ａ (FF41) is stored at byte 5454, beyond a flat read's reach; é (00E9) lies before the first run.",
+        "proven": true
+      }
+    ]
+  }
+}

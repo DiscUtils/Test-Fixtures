@@ -1,0 +1,118 @@
+{
+ "slug": "exfat-val-upcase-002",
+ "purpose": "the up-case table: a table without runs",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "UPC",
+   "--upcase=$UPCASE/literal.bin",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ],
+   "case": [
+    "EXFAT-VAL-UPCASE-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/\u00e9.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/\u00e9.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/\uff41.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/\uff41.txt",
+    "--size",
+    "100"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-UPCASE-002": "Takes the final FFFFh as a run marker and reads past the end of the table, or limits the table to the compressed size, so the volume is refused with an error or look-ups of non-ASCII names in another case fail. Linux compares a word with its index before testing for the marker; fsck.exfat accepts up to 131072 bytes."
+ }
+}

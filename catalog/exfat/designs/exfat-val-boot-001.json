@@ -1,0 +1,181 @@
+{
+ "slug": "exfat-val-boot-001",
+ "purpose": "sectors of 4096 bytes",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-s",
+   "4096",
+   "-c",
+   "4096",
+   "-L",
+   "SECTOR",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "fallocate",
+    "-l",
+    "819200",
+    "$MOUNT/filler"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f1.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f1.txt",
+    "--size",
+    "10"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f2.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f2.txt",
+    "--size",
+    "20"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f3.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f3.txt",
+    "--size",
+    "30"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f4.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f4.txt",
+    "--size",
+    "40"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f5.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f5.txt",
+    "--size",
+    "50"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/f6.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/f6.txt",
+    "--size",
+    "60"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-BOOT-001": "A reader assumes 512-byte sectors, or looks for the signature at the sector end, and rejects the volume or computes wrong offsets; or scales the sector positions but keeps 128 FAT entries or 16 directory entries per sector: the entry of cluster 206 is then read from the wrong FAT sector (/a.bin cut short or failing) and only the files in the first 512 bytes of the root sector are listed. Linux switches its block size to the volume's sector size (refused only when that is smaller than the device's logical block size). With a sector above 512 bytes mkfs leaves bytes 512 to the end of the boot sector zero. Run at 1024, 2048 and 4096 with these files: Linux 7.3 read them all, fsck.exfat -y exit 0."
+ }
+}

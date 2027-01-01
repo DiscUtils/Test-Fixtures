@@ -2,7 +2,7 @@
 
 It reads the raw disk with the catalog's own parser (.claude/skills/corpus-exfat/scripts/exfatread.py: the specification's structures), with nothing
 from the build log, an exFAT tool or a mount. The same parser holds every rule of the catalog as a check; the broken ones are the fact
-exfat:check.broken, so the case rule of an invariant is `exfat:check.broken~<rule>`.
+exfat:check.broken, so the tally rule of a case for a broken form is `exfat:check.broken~<case>`.
 
 Facts are a volume dict and one dict per entry set, the root as `/`. VOCABULARY lists every name; catalog/exfat/facts.md is generated from it.
 A path is made of the names the sets store (a / within a name is U+2215); of two with one path in a folder the second has `~<entry>` behind it. A
@@ -19,8 +19,6 @@ CATALOG = "exfat"
 STRUCTS = ("boot", "backup", "region", "layout", "fat", "bitmap", "upcase", "label", "guid", "root", "check", "vol")
 VOLUME_PREFIXES = tuple(f"exfat:{x}." for x in STRUCTS)
 WRONG_CHECKSUMS = ("exfat:region.main_sum_wrong", "exfat:region.backup_sum_wrong", "exfat:upcase.sum_wrong", "exfat:guid.sum_wrong", "exfat:set.sum_wrong")
-CHECKSUM_CASES = ("EXFAT-INV-SET-001", "EXFAT-INV-REGION-001", "EXFAT-INV-REGION-002", "EXFAT-INV-REGION-004", "EXFAT-INV-BOOT-008", "EXFAT-INV-GUID-002",
-                  "EXFAT-INV-UPCASE-001", "EXFAT-INV-UPCASE-006", "EXFAT-INV-UPCASE-009")
 MOST_OBJECTS = 30000
 ATTRS = {0: "ro", 1: "hidden", 2: "sys", 3: "bit3", 4: "dir", 5: "arch"}
 
@@ -35,7 +33,7 @@ VOCABULARY = [("exfat:" + n, scope, src, meaning) for scope, names in (
         ("backup.flags", "read", "VolumeFlags of the backup boot sector"), ("backup.percent", "read", "PercentInUse of the backup boot sector"),
         ("backup.state_differs", "computed", "one of these two is not that of the main boot sector"),
         ("region.main_sum_wrong", "computed", "the main boot region does not match its checksum sector"), ("region.backup_sum_wrong", "computed", "the backup boot region does not match its own"),
-        ("region.main_forbidden", "computed", "the rules that the main boot sector's fields break"), ("region.backup_forbidden", "computed", "the same of the backup"),
+        ("region.main_forbidden", "computed", "the fields of the main boot sector with a forbidden value"), ("region.backup_forbidden", "computed", "the same of the backup"),
         ("region.oem", "computed", "the OEM parameters that are not zero, by number"), ("region.oem_flash", "computed", "the first is the Flash Parameters structure"),
         ("layout.sector_bytes", "computed", "bytes of a sector"), ("layout.cluster_bytes", "computed", "bytes of a cluster"), ("layout.bytes", "computed", "bytes of the volume"),
         ("layout.disk_tail", "computed", "sectors of the disk behind the volume, negative: missing ones"), ("layout.fat_gap", "computed", "sectors between the backup boot region and the FAT"),
@@ -56,7 +54,7 @@ VOCABULARY = [("exfat:" + n, scope, src, meaning) for scope, names in (
         ("upcase.clusters", "computed", "clusters of its chain"), ("upcase.empty_run", "computed", "a run of no characters"), ("upcase.first_run", "computed", "it begins with a run"),
         ("upcase.split_run", "computed", "a run's marker is the last word of a sector"), ("upcase.long", "computed", "bytes behind the word that completes the table"),
         ("upcase.last_literal", "computed", "the last word is FFFFh and maps FFFFh"), ("upcase.reserved", "read", "a reserved byte of the entry is not 0"),
-        ("upcase.default_used", "computed", "the rule for which a reader takes the recommended table instead"), ("upcase.differs", "computed", "characters that it maps otherwise than the recommended table, at most 8, hex"),
+        ("upcase.default_used", "computed", "why a reader takes the recommended table instead"), ("upcase.differs", "computed", "characters that it maps otherwise than the recommended table, at most 8, hex"),
         ("label.count", "computed", "label entries in use"), ("label.slot", "computed", "the first one's place in the root"), ("label.chars", "read", "its CharacterCount"), ("label.text", "read", "its first CharacterCount characters"),
         ("label.units", "read", "the same as hex words"), ("label.behind", "computed", "a character behind them is not 0"), ("label.reserved", "read", "its reserved bytes are not all 0"),
         ("label.deleted", "computed", "label entries not in use (03h)"), ("label.deleted_named", "computed", "one of these keeps a name"), ("label.deleted_before", "computed", "one lies ahead of the live one"), ("label.nonascii", "computed", "a character above 127"), ("label.pair", "computed", "a surrogate pair"),
@@ -66,14 +64,14 @@ VOCABULARY = [("exfat:" + n, scope, src, meaning) for scope, names in (
         ("root.first", "read", "its first cluster"), ("root.clusters", "computed", "its clusters"), ("root.runs", "computed", "runs of clusters in a row"), ("root.order", "computed", "the kinds of its system entries in use, in order"),
         ("root.system_behind_file", "computed", "the kinds of system entries that lie behind an entry set"), ("root.system_late", "computed", "the kinds that lie in a later cluster"),
         ("root.unknown_benign", "computed", "unknown benign primary entries (A1h to BFh)"), ("root.unknown_before", "computed", "one lies ahead of the bitmap entry"),
-        ("check.broken", "computed", "the rules of the catalog that the volume breaks, without EXFAT-INV-"), ("check.where", "computed", "each with its path and what is there, at most 60"),
+        ("check.broken", "computed", "the cases whose forbidden form the volume holds"), ("check.where", "computed", "each with its path and what is there, at most 60"),
         ("vol.objects", "computed", "entry sets found"), ("vol.dirs", "computed", "directories below the root"), ("vol.depth", "computed", "how deep they go"), ("vol.refused", "computed", "why a right reader does not open the volume"),
         ("vol.not_shown", "computed", "objects left out of this tally, being too many"),
     ]),
     ("object", [
         ("entry.type", "computed", "file or dir"), ("entry.slot", "computed", "its place in the folder"), ("entry.attr", "read", "FileAttributes"), ("entry.attr.", "read", "an attribute bit that is set: " + ", ".join(ATTRS.values())),
         ("entry.attr_reserved", "read", "bit 3 or a bit above 5 is set"), ("entry.reserved", "read", "a reserved byte of the File entry is not 0"),
-        ("set.secondaries", "read", "SecondaryCount"), ("set.sum_wrong", "computed", "the SetChecksum is wrong"), ("set.fault", "computed", "why the set is no file: a rule, or critical for an unknown critical secondary"),
+        ("set.secondaries", "read", "SecondaryCount"), ("set.sum_wrong", "computed", "the SetChecksum is wrong"), ("set.fault", "computed", "why the set is no file: a word, or critical for an unknown critical secondary"),
         ("set.extra", "computed", "the types of the entries behind the name, hex, each once"), ("set.vendor_extension", "computed", "Vendor Extension entries"), ("set.vendor_allocation", "computed", "Vendor Allocation entries"),
         ("set.unknown_benign", "computed", "unknown benign secondary entries"), ("set.unknown_critical", "computed", "unknown critical secondary entries"),
         ("set.sectors", "computed", "sectors it lies in"), ("set.clusters", "computed", "clusters it lies in"), ("set.over_gap", "computed", "two clusters of it are not adjacent"), ("set.deleted_before", "computed", "deleted entries right before it"),
@@ -128,6 +126,13 @@ class Walk:
         P = lambda n, x: self.put(self.vol, n, x)  # noqa: E731
         self.boot(P)
         broken = v.check()
+        # a FatOffset + FatLength * NumberOfFats that passes 32 bits is the case of the wrap (EXFAT-GRD-BOOT-033), not that of a short FAT
+        m = v.main
+        if m.fat_offset + m.fat_length * m.fats >= 1 << 32:
+            broken = [("EXFAT-GRD-BOOT-033", p, w) if r == "EXFAT-GRD-BOOT-024" and "heap" in w else (r, p, w) for r, p, w in broken]
+        # an image shorter than VolumeLength: a cut-off image (EXFAT-DMG-BOOT-034); the parser pads a short read with zeros
+        if v.boot.length and v.bytes < v.boot.length * v.ss:
+            broken.append(("EXFAT-DMG-BOOT-034", "/", f"the image ends at byte {v.bytes}, VolumeLength {v.boot.length} sectors of {v.ss}"))
         P("check.broken", sorted({r for r, _, _ in broken}))
         P("check.where", [" ".join(str(y) for y in x if y != "") for x in broken[:60]])
         P("vol.refused", v.refusal)
@@ -508,7 +513,7 @@ def facts_md():
     """catalog/exfat/facts.md, generated from VOCABULARY (tally.py facts-md)."""
     rows = ["# exFAT facts", "",
             "Generated by `tools/corpus/common/tally.py facts-md --fs exfat` from `VOCABULARY` in `tools/corpus/common/tally_exfat.py`; do not edit by hand.", "",
-            "Every fact of an exFAT tally (fixture.md section 8) is `exfat:<structure>.<field>`. The case rules (`case-rules.tsv`) are expressions over these "
+            "Every fact of an exFAT tally (fixture.md section 8) is `exfat:<structure>.<field>`. The case rules (`tally-rules.tsv`) are expressions over these "
             "facts. A name ending in `.` is a family: any name with that prefix. Scope `volume`: a fact of the volume; `object`: a fact of one "
             "entry set, the root as `/`. Source `read`: a field of the disk; `computed`: the tally derives it from fields. A fact that does not "
             "hold is left out.", "",

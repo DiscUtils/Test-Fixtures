@@ -1,0 +1,116 @@
+{
+ "slug": "exfat-val-dir-011",
+ "purpose": "the label, up-case and bitmap entries lie behind the files, the old ones are deleted",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "ORDER",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "directory entry 10 of the directory of path /",
+    "label entry copy@0",
+    "83054f0052004400450052000000000000000000000000000000000000000000",
+    "directory entry 11 of the directory of path /",
+    "up-case entry copy@0",
+    "820000000dd319e600000000000000000000000003000000cc16000000000000",
+    "directory entry 12 of the directory of path /",
+    "bitmap entry copy@0",
+    "810000000000000000000000000000000000000002000000c007000000000000",
+    "directory entry 0 of the directory of path /",
+    "EntryType (InUse cleared: old label)@0",
+    "03",
+    "directory entry 2 of the directory of path /",
+    "EntryType (InUse cleared: old bitmap)@0",
+    "01",
+    "directory entry 3 of the directory of path /",
+    "EntryType (InUse cleared: old up-case)@0",
+    "02"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-VAL-DIR-011"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-DIR-011": "Expects them in fixed slots or stops at the first file or deleted entry, so it loses the label or GUID, or cannot find the bitmap or up-case table and refuses the volume. No writer puts the label, bitmap and up-case entries behind the file sets, so the default route (field edit) is the one that shows all of the mistake; the writer routes show a different order and a GUID after files and deleted entries. Linux scans the whole root for each entry by type; fsck.exfat accepts any order (exit 0); relan reads them too. The GUID is not exposed by Linux."
+ }
+}

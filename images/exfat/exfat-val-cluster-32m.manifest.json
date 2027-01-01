@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-cluster-32m",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-cluster-32m-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "a9b00b757b3355af3bd33adb4f71934be06f58b7d3706ad9c3a776ff68484ff1",
+      "published": {
+        "path": "exfat-2/exfat-val-cluster-32m-img0.vhdx.zst",
+        "bytes": 7100,
+        "sha256": "e3a4b5fbe528ff41e9bf1db1de004b4e0ab31dcb7e8a61771ca49742acf12330"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-cluster-32m.view.jsonl",
+      "bytes": 5117,
+      "sha256": "2ae9ea53b2103ac1450c5fd80dd14fbe95e8ce8351a421b52dafc7930a8248c6",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-cluster-32m.view.jsonl.zst",
+        "bytes": 925,
+        "sha256": "5490df46a7f38bcf7c1f3e3f6c4750a309b4ff8ed57d5ba53bc4f7bcdd6f8ec0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-cluster-32m.dump.txt",
+      "bytes": 1245,
+      "sha256": "e86801ca1cec3e1053e0679c0987951bc8ec41f38c7bc27f04b139e3175712be",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-cluster-32m.dump.txt.zst",
+        "bytes": 459,
+        "sha256": "841b5bc73b6f679b80451eb4c629769150a62be2ee871364eb2c9fd74a902616"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-cluster-32m.tally.json",
+      "bytes": 9975,
+      "sha256": "496974ee6d114aa38b3b68a3cbe3f283bb056fb614307760c51a028a4a5aa177",
+      "published": {
+        "path": "exfat-2/exfat-val-cluster-32m.tally.json.zst",
+        "bytes": 1477,
+        "sha256": "e7bc82e7a9931487c3ef530eec73a7968ffcb9be28cc2ef390c95390a25b907d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-BOOT-002",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:layout.cluster_bytes=33554432",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader caps the cluster size at a FAT habit such as 64 KiB, or overflows a narrow byte-offset type, and refuses the volume or returns wrong bytes. 25 is the largest BytesPerSectorShift + SectorsPerClusterShift; Linux, fsck.exfat and relan's libexfat accept it.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-DIR-009",
+        "class": "VAL",
+        "paths": [
+          "/d"
+        ],
+        "holds": "exfat:entry.type=dir & exfat:stream.size=268435456",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Rejects a directory whose DataLength is exactly 256 MB and returns an error or an empty listing instead of the files.",
+        "proven": true
+      }
+    ]
+  }
+}

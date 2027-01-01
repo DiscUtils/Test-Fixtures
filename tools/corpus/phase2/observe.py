@@ -12,7 +12,7 @@ Reads <slug>-img0.vhdx from the image store (fixturelib.image_dir) and images/<f
 and the options and type of its first mount). The disk is unpacked sparsely from its VHDX once (fixturelib.unpack_image, under --work:
 on XFS for a disk above 16 TiB) and every run works on its own sparse copy of that raw disk; the store file is hashed before and
 after. The fixture's other disks (<slug>-img1.vhdx, ...) go with it into every copy, each with its role (tally.sibling_role). The
-fixture's content seed is its slug, or the word of its shared base (build.py).
+fixture's content seed is fixturelib.content_seed: the slug it was built under, or the word of its shared base (build.py).
 A fixture that shares another fixture's image (its manifest, from new-fixture.py --shares, names the owner's file) reads that
 image; the content seed is then the owner's, the owner's log gives the mount options, and proofs run only where the owner's did.
 When images/<fs>/<slug>.keys.json exists, every VM mount (view, reader run, the view after the checker) adds its keys right after
@@ -33,8 +33,8 @@ mounting (vmjob.py --keys, fsop.add_keys), and the manifest's view entry names t
   proofs   catalog/<fs>/proofs/<CASE-ID>.sh on copy a, for `subject` and `control`. A volume case (no `subject` in the view: the
            volume carries the form) has no control object; when the checker repaired copy c, the proof's run on copy c is its control
            (`proof.control_from: "checked"`), so the proof must tell the state the checker undid from the subject's.
-  reader   copy b, in the build VM (vmjob.py read): opened with the build's mount options; everything in each case's folder read
-           (vmjob.read_subject); the VM's kernel log
+  reader   copy b, in the build VM (vmjob.py read): opened with the build's mount options; everything in each case's folders read
+           (fixturelib.case_folder gives their names, vmjob.read_subject); `reader_run` is what that took; the VM's kernel log
            decides warn-continue (rules.md section 3). A case without a /cases/<ID>: when the build made one, the volume lost it
            (error-on-access); when it never did, an error of ours, or with CASE_FOLDERS False a state of the volume, whose word is
            the mount's own. When a word of several cases is not reads-as-valid, or the kernel log has a problem line, one case may
@@ -43,17 +43,18 @@ mounting (vmjob.py --keys, fsop.add_keys), and the manifest's view entry names t
            word is read-only-only (goes-read-only: read-only only after the access, ext4's emergency state too). A volume the driver shut
            down during the read (XFS) is error-on-access: nothing after it can be read. A case's own worse word stands, and a warning
            is kept: `also` names the other words that hold. `read_write_open` says what refused, kernel_log.read_write its lines.
-           An open refused both ways stops observe unless the design (`"refuses": true`) or a case's `expected` says so
+           An open refused both ways stops observe unless the design (`"refuses": true`) or a case's record says so
            (refusal_expected). What the design's `"context"` names in a case's folder ({case: {name: reason}}) is read last and has no say
            in the case's word; its kernel lines are kernel_log.context. An object of the view in a case's folder that the run did not
            read is `unread`, and unexpected. One case has 60 seconds, or $CORPUS_CASE_LIMIT.
            When the kernel does not come back from the open or an access, or crashes in it, the word is `hangs` or `crashes`
            (envlib.run_watched), and the case's `stuck` says where. A folder whose list goes round is `hangs` too (`kind`: `without-end`). The view goes on without
            such an access (an error of the object: HANGS, CRASHES); at the open, the view is the volume line alone, its `state` the word. The
-           observation's `stuck` has each of them. Such a word needs the catalog's own (`unexpected`), and of a case (no invariant: a valid
-           form) the design's `accepted` with its reason too.
+           observation's `stuck` has each of them. Such a word needs the design's
+           `accepted` with its reason (`unexpected`).
   checker  copy c: the format's `check` on the host (rules.md section 3), and the reader keys of the view after it (in the VM) diffed
-           with the view before on the case's lines (case_lines: under /cases/<CASE-ID>/). A format without a checker gives no `checker` word.
+           with the view before on the case's lines (case_lines: under the case's folders). A format without a checker gives no `checker` word.
+           The word is kept, and no record or design has to expect it.
   others   the format's `other_readers` on copy a: their exit and output, ungraded, in the observation (`other_readers`).
            dump, check and other_readers run in the build VM instead when the format's IN_VM names them: check on copy c, the two
            others on copies of their own (d, o), each boot's driver warnings in the observation's kernel_log.
@@ -88,10 +89,12 @@ import exposes  # noqa: E402
 import undamaged  # noqa: E402
 import formats  # noqa: E402
 sys.path.insert(0, str(el.COMMON))
+import casebook  # noqa: E402
 import compare as cmp  # noqa: E402
 import expect  # noqa: E402
 import fixturelib as fl  # noqa: E402
 import replay as rp  # noqa: E402
+import space  # noqa: E402
 import tally as tl  # noqa: E402
 
 KEY_ORDER = ["path", "name_raw", "type", "entry_type", "size", "mode_octal", "owner", "nlink", "object", "mtime", "atime", "ctime",
@@ -144,7 +147,9 @@ def git_blob(path):
 def volume_record(fs, given, size):
     """The view's volume record of what the VM gave: the common keys first."""
     first = {"format": fs, "label": given["label"], **{k: given[k] for k in ("label_raw",) if k in given}, "uuid": given["uuid"], "bytes": size}
-    return {**first, **{k: v for k, v in given.items() if k not in ("label", "label_raw", "uuid")}}
+    sector = {"sector_size": fl.SECTOR} if fl.SECTOR != 512 else {}
+    record = {**first, **sector, **{k: v for k, v in given.items() if k not in ("label", "label_raw", "uuid")}}
+    return space.with_space(record, space.space_of(record))
 
 
 def ordered(line):
@@ -216,14 +221,20 @@ def made_objects(argvs, folder):
     return list(dict.fromkeys(out))
 
 
-def built_in(made, folder):
-    """made_objects of the build record; none for a case without a folder, and for a format whose view is no mounted tree."""
-    return () if el.FMT.NO_MOUNT else made_objects([e["argv"] for e in fl.log_runs(made)], folder)
+def built_in(made, folders):
+    """made_objects of the build record in the case's folders; none for a case without a folder, and for a format whose view is no mounted tree."""
+    argvs = [] if el.FMT.NO_MOUNT else [e["argv"] for e in fl.log_runs(made)]
+    return [p for f in folders for p in made_objects(argvs, f)]
 
 
-def checker_word(state, before, after, case, mtype=None, refused=False, lies=(), cases=(), made=(), reference=None, partial=None, volumes=None):
-    """The case's checker word from the format's verdict (formats.Format.check) and the view lines of the case (the format's
-    case_lines) before and after the repair. A case without a line in either is judged by the whole view, without what is under the
+def lines_in(lines, case, folders):
+    """The view lines of a case: what the format's case_lines gives for each of its folders."""
+    return list({x["path"]: x for f in folders for x in el.FMT.case_lines(lines, case, f)}.values())
+
+
+def checker_word(state, before, after, case, folders=None, refused=False, lies=(), cases=(), made=(), reference=None, partial=None, volumes=None):
+    """The case's checker word from the format's verdict (formats.Format.check) and the view lines of the case (lines_in;
+    `folders`: {case: the names of its folders}, without it one of its own name) before and after the repair. A case without a line in either is judged by the whole view, without what is under the
     folders of the fixture's other `cases`: a state of the volume (CASE_FOLDERS False), or a case that only the view of the volume as it `lies`
     shows, which the volume's own recovery removes from `before`. When the driver refused the volume before the repair, the word is
     `reference`'s, that of the comparison with the volume before its damage (undamaged.py). Without one: `unobserved`, unless one of the
@@ -234,14 +245,14 @@ def checker_word(state, before, after, case, mtype=None, refused=False, lies=(),
     if state == "clean":
         return "no-change"
     if state == "fixed":
-        folder = el.FMT.case_folder(case, mtype or el.FMT.MOUNT_TYPE)
-        pick = lambda ls: list(el.FMT.case_lines(ls, case, folder))  # noqa: E731
+        of = lambda c: (folders or {}).get(c) or fl.stored_folders(el.FMT, None, c, ())  # noqa: E731
+        pick = lambda ls: lines_in(ls, case, of(case))  # noqa: E731
         before = undamaged.types_corrected(before, after)
         old, new = pick(before), pick(after)
         if not old and refused:
             return reference or "fix-discards-data" if reference or set(made) - {x["path"] for x in after} else "unobserved"
         if not old and not new and (not el.FMT.CASE_FOLDERS or pick(lies)):
-            others = tuple(f"/cases/{el.FMT.case_folder(c, mtype or el.FMT.MOUNT_TYPE)}/" for c in cases if c != case)
+            others = tuple(f"/cases/{f}/" for c in cases if c != case for f in of(c))
             old, new = ([x for x in ls if not (x["path"] + "/").startswith(others)] for ls in (before, after))
         if not old:
             raise el.Fatal(f"the view has no line of {case} to compare after the checker's repair: the plug-in's case_lines names them")
@@ -278,13 +289,13 @@ def some(xs):
     return xs[:LISTED] + ([f"... {len(xs) - LISTED} more"] if len(xs) > LISTED else [])
 
 
-def undamaged_volume(build, owner, wdir, view, mount, siblings, ran, design, seed):
+def undamaged_volume(build, wdir, view, mount, siblings, ran, design, seed):
     """What the volume held before its damage (undamaged.py): {"base": its view lines or None, "volume", "window", "steps": undamaged.lacks_steps's
     first arguments or None, "from": which of them it is, "passed_over": why the volume before the edits is no reference}. view(disk, options,
     whether they are those of a replay): the view job; ran: the log's commands, None without content ranges."""
     base, refused = None, None
     try:
-        made = undamaged.base_disks(build, owner, wdir)
+        made = undamaged.base_disks(build, wdir)
         if made:
             disk, kept = made
             facts = tl.file_facts(tl.plugin(el.FS), disk, [(p, role) for p, (_, role) in zip(el.sibling_disks(disk), siblings)])
@@ -327,25 +338,9 @@ def no_replay(dmesg, boot):
                        "and replayed_options says when it has a log to replay")
 
 
-QUIET = {"reads-as-valid", "unobserved"}   # reader words that go with no kernel line; every other one explains some
-
-
-def catalog_records(ids):
-    """{id: the catalog's record} of the cases and invariants among `ids`."""
-    recs = {}
-    for name in ("cases.jsonl", "invariants.jsonl"):
-        p = el.CATALOG / name
-        for line in p.read_text(encoding="utf-8").splitlines() if p.is_file() else []:
-            r = json.loads(line) if line.strip() else {}
-            if r.get("id") in ids:
-                recs[r["id"]] = r
-    return recs
-
-
-def expected_words(ids):
-    """{id: the reader words the catalog expects of the case or invariant: `expected.reader` and `expected.observed.reader`}."""
-    exp = {c: r.get("expected") or {} for c, r in catalog_records(ids).items()}
-    return {c: cmp.words(e.get("reader")) | cmp.words((e.get("observed") or {}).get("reader")) for c, e in exp.items()}
+def loud(case, rec):
+    """Whether a kernel line may be about the case: its image is broken, or its record says that the reader does not take it."""
+    return casebook.is_broken(case) or cmp.expected_result(rec) != "reads-as-valid"
 
 
 def bare_line(line):
@@ -363,26 +358,26 @@ def case_context(design):
     return out
 
 
-def not_read(read, lines, folder):
-    """The view's paths in the case's folder that the reader run did not take up. `read`: the run's `read` (vmjob.READ), or None in it when
+def not_read(read, lines, folders):
+    """The view's paths in the case's folders that the reader run did not take up. `read`: the run's `read` (vmjob.READ), or None in it when
     the driver refused the volume or the case."""
-    inside = lambda p: p == f"/cases/{folder}" or p.startswith(f"/cases/{folder}/")  # noqa: E731
+    inside = lambda p: p.startswith("/cases/") and p.split("/")[2] in folders  # noqa: E731
     again = tuple(p for p in read if p and p.endswith("/"))
     return [] if None in read else [x["path"] for x in lines if inside(x["path"]) and x["path"] not in read and not x["path"].startswith(again)]
 
 
 def unexpected(obs, design, refused=False, unbroken=None):
     """What an observation shows that nobody said it would, one text each: a disagreement of view and dump, a dump that contradicts
-    itself, an object of a case's folder that the reader run did not read, a file whose bytes are not what the build wrote, a reader or checker word that is none of those the catalog states
-    (compare.word_difference; `refuses` in the design states that word for all), a kernel line of any boot. A loud case is one the catalog expects a word of that is not QUIET. A kernel line is expected in a
+    itself, an object of a case's folder that the reader run did not read, a file whose bytes are not what the build wrote, a reader word that is not as the case's record says
+    (compare.word_fits; `refuses` in the design says that word for all), a kernel line of any boot. A kernel line is expected in a
     loud case's own boot (reader_alone; the reader run too when every case is loud); in any other boot of the whole volume when a loud
     case's own boot shows the same line (bare_line); or when the design says `"kernel_warnings_expected"`. The lines of a refused
-    read-write open (`read_write`) are expected only when the catalog expects `read-only-only` or `refuses` of a case of the volume.
+    read-write open (`read_write`) are expected only when a record says `refuses`, or `read-only-only` or `refuses` fits a case of the volume.
     `"refuses"` in the design expects them all when the driver refused the volume, or every case of it. Where it refused a part (an LVM
-    pool among sound ones), a line is expected only when it is about a case that was refused, or that the catalog expects such a word
-    of, by the format's line_case. A line that line_case names a case for is that case's in any fixture.
-    `read-only-only` where the catalog expects `not-detected` is no doing of the break when the volume before it gives that word too
-    (`unbroken`: {id: word}): accepted, and the entry in `disagreements` says so.
+    pool among sound ones), a line is expected only when it is about a case that was refused, or that is loud,
+    by the format's line_case. A line that line_case names a case for is that case's in any fixture.
+    `read-only-only` of a broken case that reads as valid is no doing of the break when the volume before it gives that word too
+    (`unbroken`: {case: word}): accepted, and the entry in `disagreements` says so.
     When the driver `refused` the view, which may_refuse let pass, there was nothing to compare: no disagreement counts.
     The rest is accepted by the design only: `"accepted": [{"text", "reason"}]`, `text` a part of what is named here. What it accepts goes
     into the `disagreements` of `obs` too: `accepted`, the reason, on an entry that is there, else {"what", "accepted"}."""
@@ -395,42 +390,36 @@ def unexpected(obs, design, refused=False, unbroken=None):
     out += [f"the list of {p} is longer than our limit ({said}), which says nothing about the driver" for p, said in obs.get("over_limit", {}).items()]
     out += [f"dump contradicts itself: {json.dumps(d, ensure_ascii=False)}" for d in obs["dump_self_inconsistent"]]
     out += [f"not read: {len(ps)} object(s) of {c}, the first {ps[0]}" for c, ps in obs.get("unread", {}).items()]
-    words = expected_words(set(obs["cases"]))
-    loud = {c for c, w in words.items() if w - QUIET}
-    never_back = {c: x["reader"] for c, x in obs["cases"].items() if x.get("reader") in cmp.NO_RETURN}
-    for c, got in never_back.items():
-        if words.get(c) == {"unobserved"}:
-            out.append(f"reader word of {c}: {got}, which the catalog has to expect")
-        elif got in words.get(c, ()) and "-INV-" not in c:
-            out.append(f"reader word of {c}: {got}, of a valid form")
-    if not any(got in words.get(c, ()) for c, got in never_back.items()):
-        out += [f"{boot}: {x['word']} at {x['at']} of {x.get('object') or 'the volume'}" for boot, xs in obs.get("stuck", {}).items() for x in xs]
-    refuses = design.get("refuses") is True
-    recs = catalog_records(set(obs["cases"]))
+    recs = casebook.cases(el.CATALOG)
+    noisy = {c for c in obs["cases"] if loud(c, recs.get(c))}
+    reason = lambda text: next((a["reason"] for a in accepted if a["text"] in text), None)  # noqa: E731
+    refuses, no_return = design.get("refuses") is True, []
     for c, x in obs["cases"].items():
-        for role in ("reader", "checker"):
-            got = x.get(role)
-            want = got not in (None, "unobserved") and not (refuses and got == "refuses") and cmp.word_difference(recs.get(c, {}), role, got)
-            if want:
-                also = x.get("also") if role == "reader" else None
-                said = (f"{role} word of {c}: {got}" + (f" (also {', '.join(also)})" if also else "") + f", and the catalog expects {' or '.join(want)}"
-                        + (", which holds beside it" if set(also or ()) & set(want) else ""))
-                if role == "reader" and got == "read-only-only" and "not-detected" in want and not also and (unbroken or {}).get(c) == got:
-                    obs["disagreements"].append({"what": said, "accepted": "the volume before the break gives the same word"})
-                else:
-                    out.append(said)
+        got, also = x.get("reader"), x.get("also")
+        if got is None or refuses and got == "refuses" or cmp.word_fits(c, recs.get(c), got):
+            continue
+        said = f"reader word of {c}: {got}" + (f" (also {', '.join(also)})" if also else "") + \
+            (f", and the record says {cmp.expected_result(recs[c])}" if c in recs else ", and the catalog has no record of it")
+        no_return += [said] if got in cmp.NO_RETURN else []
+        if got == "read-only-only" and c in recs and casebook.is_broken(c) and cmp.expected_result(recs[c]) == "reads-as-valid" and not also and (unbroken or {}).get(c) == got:
+            obs["disagreements"].append({"what": said, "accepted": "the volume before the break gives the same word"})
+        else:
+            out.append(said)
+    if not no_return or None in map(reason, no_return):   # an accepted word of a case says why the view stopped too
+        out += [f"{boot}: {x['word']} at {x['at']} of {x.get('object') or 'the volume'}" for boot, xs in obs.get("stuck", {}).items() for x in xs]
     out_of_use = {c for c, x in obs["cases"].items() if x.get("reader") == "refuses"}
     whole = refused or out_of_use == set(obs["cases"])
     if not (design.get("kernel_warnings_expected") or refuses and whole):
-        loud |= out_of_use if refuses else set()
+        noisy |= out_of_use if refuses else set()
         log = obs["kernel_log"]
-        own = [x for c, ls in log.get("reader_alone", {}).items() if c in loud for x in ls] + (log.get("reader", []) if loud >= set(obs["cases"]) else [])
-        opens = any(w & {"read-only-only", "refuses"} for w in words.values())
+        own = [x for c, ls in log.get("reader_alone", {}).items() if c in noisy for x in ls] + (log.get("reader", []) if noisy >= set(obs["cases"]) else [])
+        opens = any(cmp.expected_result(recs.get(c)) == "refuses" or x.get("reader") == "read-only-only" and cmp.word_fits(c, recs.get(c), "read-only-only")
+                    for c, x in obs["cases"].items())
         own = set() if refuses else set(map(bare_line, own))
 
         def expected(line, alone=None):
             about = el.FMT.line_case(line, sorted(obs["cases"])) or alone
-            return about in loud if about else bare_line(line) in own
+            return about in noisy if about else bare_line(line) in own
         for boot, lines in log.items():
             if boot == "context" or boot == "read_write" and opens:   # a design's reason stands for the first
                 continue
@@ -438,7 +427,7 @@ def unexpected(obs, design, refused=False, unbroken=None):
                 out += [f"kernel ({'reader, ' + c if c else boot}): {x}" for x in ls if not expected(x, c)]
     left = []
     for x in dict.fromkeys(out):
-        why = next((a["reason"] for a in accepted if a["text"] in x), None)
+        why = reason(x)
         if why is None:
             left.append(x)
         elif x in differs:
@@ -448,23 +437,10 @@ def unexpected(obs, design, refused=False, unbroken=None):
     return left
 
 
-def refusal_expected(ids, design, once=False):
-    """True when the design (`"refuses": true`) or one of the cases or invariants `ids` says that the driver refuses the volume:
-    `refuses` as a case's `expected.reader` or an action of an invariant's list; also `read-only-only` when the volume was opened
-    `once`, the way the format's commands do, and no read-only open was tried (NO_MOUNT)."""
-    if design.get("refuses") is True:
-        return True
-    says = {"refuses", "read-only-only"} if once else {"refuses"}
-    for name in ("cases.jsonl", "invariants.jsonl"):
-        p = el.CATALOG / name
-        for line in p.read_text(encoding="utf-8").splitlines() if p.is_file() else []:
-            r = json.loads(line) if line.strip() else {}
-            if r.get("id") in ids:
-                reader = (r.get("expected") or {}).get("reader")
-                words = [reader] if isinstance(reader, str) else [e.get("action") for e in reader or [] if isinstance(e, dict)]
-                if says & set(words):
-                    return True
-    return False
+def refusal_expected(ids, design):
+    """True when the design (`"refuses": true`) or the record of one of the cases `ids` says that the driver refuses the volume."""
+    recs = casebook.cases(el.CATALOG)
+    return design.get("refuses") is True or any(cmp.expected_result(recs.get(c)) == "refuses" for c in ids)
 
 
 def registry_rows(keys):
@@ -496,13 +472,14 @@ def observe(slug, packing, work, validate=True):
     img = fixture_image(folder, slug)
     if not fl.is_kept(img):
         raise el.Fatal(f"image not found: {img}")
-    owner = fl.image_owner(img.name)   # the fixture that made the image: its slug is the keys' seed, and the content seed when no shared base says another
+    owner = fl.image_owner(img.name)   # the fixture that made the image
     shared = owner != slug
     keys_file = folder / f"{slug}.keys.json"
     keys_args = ["--keys", str(keys_file)] if keys_file.is_file() else []
     build = json.loads((folder / f"{slug}.build.json").read_text(encoding="utf-8"))
     made = json.loads((folder / f"{owner}.build.json").read_text(encoding="utf-8")) if shared else build
     seed = fl.content_seed(made, owner)
+    fl.use_drives(made, img)   # the sector size: the log's note, else the stored VHDX's
     cases = fl.aimed_cases(build) or fl.aimed_cases(made)   # a shared image's fixture reads the cases its owner aimed at
     mount, mtype = fl.log_mount(made)
     how = ["--opts", ",".join(mount)] + (["--type", mtype] if mtype not in (None, fmt.MOUNT_TYPE) else [])
@@ -562,14 +539,15 @@ def observe(slug, packing, work, validate=True):
     if fl.log_notes(made, contents.MARK):   # what each file must hold
         ran = [e["argv"] for _, x in rp.recipe(made)[1] for e in (x if isinstance(x, list) else [x])]
         want, content_problems = contents.expected(ran, design_file, seed)
-        (wdir / "contents.json").write_text(json.dumps({"files": want}, ensure_ascii=False), encoding="utf-8")
+        (wdir / "contents.json").write_text(json.dumps({"files": want}, ensure_ascii=False), encoding="utf-8", errors="backslashreplace")
         how_view = ["--contents", wdir / "contents.json"]
-    folder_of = lambda c: fmt.case_folder(c, mtype or fmt.MOUNT_TYPE)  # noqa: E731
+    names = casebook.names(el.CATALOG)
+    folders = {c: fl.case_folder(made, c, names) for c in cases}
     logged = [str(a) for e in fl.log_runs(made) for a in e["argv"]]
     others_of = lambda k: [(copies[k].parent / fl.work_name(p.name), role) for p, role in siblings]  # noqa: E731
     if refusal and (siblings or gone):
         raise el.Fatal('"refusal" is for a volume of one disk: the volume before the break is the second')
-    before_break = undamaged.unbroken_disk(made, owner, undamaged.empty(wdir / "unbroken"), breaks) if refusal else None
+    before_break = undamaged.unbroken_disk(made, undamaged.empty(wdir / "unbroken"), breaks) if refusal else None
     how += ["--refusal", refusal] if refusal else []
     el.UNBROKEN = (refusal, before_break) if refusal else None
 
@@ -589,9 +567,9 @@ def observe(slug, packing, work, validate=True):
         copies[k] = wdir / k / copies["a"].name
         beside_unbroken(k)
 
-    def may_refuse(ids, why, once=False):
-        if not refusal_expected(ids, design_file, once):
-            raise el.Fatal(f"the driver refuses the volume ({why}), which neither the design (\"refuses\": true) nor the `expected` of "
+    def may_refuse(ids, why):
+        if not refusal_expected(ids, design_file):
+            raise el.Fatal(f"the driver refuses the volume ({why}), which neither the design (\"refuses\": true) nor the record of "
                            f"{', '.join(ids)} says: a wrong kernel, option or device looks the same")
 
     def read_boot(k, ids, label):
@@ -599,7 +577,7 @@ def observe(slug, packing, work, validate=True):
         hold beside them, its problem lines without those of a refused read-write open, which go to the kernel log's `read_write`."""
         about = {c: list(context[c]) for c in ids if c in context}
         try:
-            read = el.vm_job(copies[k], ["read", *how] + [x for c in ids for x in ("--case", c)] + (["--context", json.dumps(about)] if about else [])
+            read = el.vm_job(copies[k], ["read", *how, "--folders", json.dumps({c: folders[c] for c in ids})] + [x for c in ids for x in ("--case", c)] + (["--context", json.dumps(about)] if about else [])
                              + (["--case-limit", os.environ["CORPUS_CASE_LIMIT"]] if os.environ.get("CORPUS_CASE_LIMIT") else []) + keys_args,
                              work=wdir, label=label, known=places)
         except el.Stuck as e:
@@ -609,19 +587,21 @@ def observe(slug, packing, work, validate=True):
             return {c: e.word for c in ids}, {}, []
         stuck_at.update({c: {"word": "hangs", "kind": "without-end", **x} for c, x in read["endless"].items()})
         over.update(read["over"])
+        if k == "b" and read["used"]:
+            opened["reader_run"] = read["used"]
         if again is None:
             no_replay(read["dmesg"], "reader run")
         # a folder the build made (a step names it, or the case's trigger ran) and the reader does not find is the volume's doing:
         # error-on-access
         never = [c for c in read["missing"]
-                 if not any(re.search(rf"/cases/{re.escape(folder_of(c))}(/|$)|/triggers/{c}\.sh$", a) for a in logged)]
+                 if not any(re.search(rf"/cases/({'|'.join(map(re.escape, folders[c]))})(/|$)|/triggers/({'|'.join(casebook.folders(None, c, names))})\.sh$", a) for a in logged)]
         if never and fmt.CASE_FOLDERS:
             raise el.Fatal(f"the build makes no /cases/<ID> for {', '.join(never)}: a design's mistake, not a reader's word")
         if read["volume_word"] == "refuses":
-            may_refuse(ids, "the reader run", fmt.NO_MOUNT)
+            may_refuse(ids, "the reader run")
         words = {c: (read["volume_word"] if c in never else w) for c, w in read["words"].items()}
         for c in [c for c, w in words.items() if w == "refuses" and read["volume_word"] != "refuses"]:   # a read_case hook's word
-            may_refuse([c], f"the read of {c}", fmt.NO_MOUNT)
+            may_refuse([c], f"the read of {c}")
         for c in ids:
             was_read.setdefault(c, set()).update(read["read"] if words[c] != "refuses" else [None])
         refused_lines, own_lines = el.read_write_lines(read["dmesg"])
@@ -684,13 +664,14 @@ def observe(slug, packing, work, validate=True):
                                           fmt.dump(el, copies["a"], others_of("a"), numbers, wdir / "a" / "dump.cmds"))
     vol = volume_record(fs, vdrv, copies["a"].stat().st_size)
     kept_volume = observed_volume(vol)
-    lines.sort(key=lambda d: d["path"].encode("utf-8"))
+    lines.sort(key=lambda d: d["path"].encode("utf-8", "surrogatepass"))
 
     paths = {x["path"] for x in lines}
+    home = {c: next((f"/cases/{n}" for n in folders[c] if f"/cases/{n}" in paths), f"/cases/{folders[c][0]}") for c in cases}   # where its objects are
     obs_cases, proofs = {}, {}
     view_name, dump_name = f"{slug}.view.jsonl", f"{slug}.dump.txt"
     for c in cases:
-        subj, ctrl = f"/cases/{folder_of(c)}/subject", f"/cases/{folder_of(c)}/control"
+        subj, ctrl = f"{home[c]}/subject", f"{home[c]}/control"
         if design:
             continue
         rc, out = run_proof(c, copies["a"], subj)
@@ -736,7 +717,7 @@ def observe(slug, packing, work, validate=True):
             second = dict(e.result, view=[], volume={"label": None, "uuid": None, "state": "refused"})
         kernel_log["replayed"] = el.kernel_problems(second["dmesg"])
         rvol = volume_record(fs, second["volume"], vol["bytes"])
-        rlines = sorted(second["view"], key=lambda d: d["path"].encode("utf-8"))
+        rlines = sorted(second["view"], key=lambda d: d["path"].encode("utf-8", "surrogatepass"))
         shown_volume, shown_lines = fmt.without_run_values(rvol, rlines, since, time.time(), fmt.built_at(made))
         replayed = None if rvol.get("state") in fl.UNOPENED else rlines
         shutil.rmtree(wdir / "p")
@@ -761,9 +742,10 @@ def observe(slug, packing, work, validate=True):
             if lines_of:
                 kernel_log.setdefault("reader_alone", {})[c] = lines_of
         shutil.rmtree(wdir / "r")
-    unread = {c: left for c in cases if (left := not_read(was_read[c], lines if replayed is None else replayed, folder_of(c)))}
-    absent = [f"{c}: {n}" for c, names in context.items() for n in names if c in cases and vol.get("state") not in fl.UNOPENED
-              and f"/cases/{folder_of(c)}/{n}" not in {x["path"] for x in (lines if replayed is None else replayed)}]
+    unread = {c: left for c in cases if (left := not_read(was_read[c], lines if replayed is None else replayed, folders[c]))}
+    shown_paths = {x["path"] for x in (lines if replayed is None else replayed)}
+    absent = [f"{c}: {n}" for c, inside in context.items() for n in inside if c in cases and vol.get("state") not in fl.UNOPENED
+              and not any(f"/cases/{f}/{n}" in shown_paths for f in folders[c])]
     if absent:
         raise el.Fatal(f"the design's \"context\" names what the volume does not have: {', '.join(absent)}")
     unchecked = copies["c"].with_name(copies["c"].name + ".unchecked")   # what the checker started from, to see what it changed
@@ -775,9 +757,9 @@ def observe(slug, packing, work, validate=True):
         # Only a repair makes it one: a forced check of a clean volume (e2fsck) rewrites s_mnt_count and s_lastcheck, which changes
         # the hash but undoes no case.
         for c in cases:
-            if c in obs_cases and f"/cases/{folder_of(c)}/subject" not in paths and obs_cases[c]["proof"]["control"] is None \
+            if c in obs_cases and f"{home[c]}/subject" not in paths and obs_cases[c]["proof"]["control"] is None \
                     and obs_cases[c]["proof"]["subject"] is not None:
-                obs_cases[c]["proof"]["control"] = run_proof(c, copies["c"], f"/cases/{folder_of(c)}/subject")[0]
+                obs_cases[c]["proof"]["control"] = run_proof(c, copies["c"], f"{home[c]}/subject")[0]
                 obs_cases[c]["proof"]["control_from"] = "checked"
     after, after_error, after_log = [], None, []
     try:
@@ -803,7 +785,7 @@ def observe(slug, packing, work, validate=True):
     whole = replayed is None and vol.get("state") in fl.UNOPENED
     in_part = undamaged.unreadable(unrepaired)
     if checked and "fixed" in states.values() and after_error is None and (whole or in_part or undamaged.volume_added(*volumes)):
-        partial = undamaged_volume(made, owner, undamaged.empty(wdir / "base"), lambda disk, opts, given: el.vm_job(
+        partial = undamaged_volume(made, undamaged.empty(wdir / "base"), lambda disk, opts, given: el.vm_job(
             disk, ["view", *(["--as-given", "--opts", ",".join(opts)] if given else how[:2]), *how[2:], *how_view, "--seed", seed] + keys_args,
             work=wdir, label="vm-undamaged"), mount, siblings, ran if how_view else None, design_file, seed)
         if not whole and not in_part:   # the view before the repair says all but what a value was that it had none of
@@ -820,8 +802,8 @@ def observe(slug, packing, work, validate=True):
         if checked and states[c] is None:
             obs_cases[c]["unchecked"] = True   # said, so that a word lost some other way shows (schema, compare.py)
         elif checked:
-            obs_cases[c]["checker"] = checker_word(states[c], unrepaired, after, c, mtype, whole, () if replayed is None else lines, cases,
-                                                   built_in(made, folder_of(c)), reference.get("word"), partial, volumes) \
+            obs_cases[c]["checker"] = checker_word(states[c], unrepaired, after, c, folders, whole, () if replayed is None else lines, cases,
+                                                   built_in(made, folders[c]), reference.get("word"), partial, volumes) \
                 if not lost_by_repair(states[c], whole, after_error is not None, checked["repaired"]) else "fix-discards-data"
     if partial.get("cases"):
         reference = {"from": "the view before the repair", **{k: partial[k] for k in ("from", "passed_over", "cases") if partial.get(k)}}
@@ -859,11 +841,10 @@ def observe(slug, packing, work, validate=True):
     over.update({x["path"]: said for x in [*lines, *(replayed or [])] if (said := (x.get("errors") or {}).get("readdir", "")).startswith("OVER_")})
     if over:
         observation["over_limit"] = over
-    unbroken = {}
-    if breaks and any(obs_cases[c]["reader"] == "read-only-only" and "not-detected" in (cmp.word_difference(r, "reader", "read-only-only") or ())
-                      for c, r in catalog_records(set(cases)).items()):
-        disk = before_break or undamaged.unbroken_disk(made, owner, undamaged.empty(wdir / "unbroken"), breaks)
-        unbroken = el.vm_job(disk, ["read", *how] + [x for c in cases for x in ("--case", c)] + keys_args, work=wdir, label="vm-unbroken")["words"]
+    unbroken, recs = {}, casebook.cases(el.CATALOG)
+    if breaks and any(obs_cases[c]["reader"] == "read-only-only" and casebook.is_broken(c) and cmp.expected_result(recs.get(c)) == "reads-as-valid" for c in cases):
+        disk = before_break or undamaged.unbroken_disk(made, undamaged.empty(wdir / "unbroken"), breaks)
+        unbroken = el.vm_job(disk, ["read", *how, "--folders", json.dumps(folders)] + [x for c in cases for x in ("--case", c)] + keys_args, work=wdir, label="vm-unbroken")["words"]
     odd = unexpected(observation, design_file, vol.get("state") in fl.UNOPENED, unbroken)
     if odd:
         observation["unexpected"] = odd   # build-design.sh ends NOT CLEAN on them
@@ -872,6 +853,7 @@ def observe(slug, packing, work, validate=True):
         view_entry["keys"] = keys_file.name   # the view was read with the keys file's keys added
     fl.write_lines(folder / dump_name, [dump_text])   # a new file renamed over the old (a dump may be hundreds of MB)
     manifest = {"$schema": fl.schema_ref("manifest"), "fixture": slug, "catalog": fs,
+                **({"sector_size": fl.SECTOR} if fl.SECTOR != 512 else {}),
                 "images": [{"file": img.name, "role": "image", "container": fl.CONTAINER, "bytes": fl.kept_bytes(img),
                             "sha256": after_hash}]
                 + [{"file": p.name, "role": role, "container": fl.CONTAINER, "bytes": fl.kept_bytes(p), "sha256": sha256_file(p)}
@@ -917,7 +899,7 @@ def main():
     ap.add_argument("--packing")
     ap.add_argument("--work", default="/root/corpus-observe")
     ap.add_argument("--unexpected", action="store_true", help="observe nothing: print what the last observation of the fixture shows that "
-                    "neither a case nor the design expects, one line each, and exit 1 when there is any")
+                    "neither a record nor the design expects, one line each, and exit 1 when there is any")
     ap.add_argument("--no-validate", action="store_true", help="leave the validation of the files written to the caller")
     a = ap.parse_args()
     if len(a.slug) == 1 or a.unexpected or os.environ.get("CORPUS_VM_SERVER"):
@@ -927,12 +909,11 @@ def main():
 
 
 def alone(slug):
-    """Whether the fixture's boots are its own: its design says so (`"alone": true`: an image known to end or stain a boot), or the catalog expects one of
-    its cases to hang or crash the kernel."""
+    """Whether the fixture's boots are its own: its design says so (`"alone": true`: an image known to end or stain a boot), or
+    accepts that a case hangs or crashes the kernel."""
     p = el.CATALOG / "designs" / f"{slug}.json"
     design = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
-    aimed = {c for s in design.get("steps") or [] if isinstance(s, dict) for c in s.get("case") or []}
-    return design.get("alone") is True or any(w & set(cmp.NO_RETURN) for w in expected_words(aimed).values())
+    return design.get("alone") is True or any(w in a["text"] for a in tl.accepted(design) for w in cmp.NO_RETURN)
 
 
 def one(slug, a):

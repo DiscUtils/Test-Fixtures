@@ -5,7 +5,7 @@ Read from code only; nothing was run. A claim the code cannot settle is `unobser
 Sets, directory growth, unlink, VolumeDirty and the allocation pointer are in `linux-exfat.md`; how sizes, chains and times are
 read back is in `linux-exfat-reader-alloc.md`.
 
-## operation: allocation for file data (EXFAT-CHAIN-001, EXFAT-CHAIN-004, EXFAT-CHAIN-006, an unknown case, EXFAT-BITMAP-001, EXFAT-BITMAP-002)
+## operation: allocation for file data (EXFAT-VAL-CHAIN-001, EXFAT-VAL-CHAIN-004, EXFAT-VAL-CHAIN-006, an unknown case, EXFAT-VAL-BITMAP-001, EXFAT-BITMAP-002)
 
 Path: write → `linux:fs/exfat/iomap.c:41 __exfat_iomap_begin` → `linux:fs/exfat/inode.c:137 exfat_map_cluster` →
 `linux:fs/exfat/fatent.c:421 exfat_alloc_cluster`. Extension without data goes through `linux:fs/exfat/file.c:25 exfat_cont_expand`.
@@ -22,21 +22,21 @@ Path: write → `linux:fs/exfat/iomap.c:41 __exfat_iomap_begin` → `linux:fs/ex
   `fatent.c:187 exfat_chain_cont_cluster` writes FAT entries c→c+1 for the old clusters, and the old last entry is linked to the
   new run (`inode.c:137 exfat_map_cluster`, `file.c:75 exfat_cont_expand`). It never returns to 1 while the file has clusters.
 - A hint past the last heap cluster wraps to cluster 2 and forces a FAT chain (`fatent.c:459-466`), as does a run that reaches the
-  end of the heap. A next cluster with a lower number than the current one (EXFAT-CHAIN-002) therefore needs the heap's end, or a
+  end of the heap. A next cluster with a lower number than the current one (EXFAT-VAL-CHAIN-002) therefore needs the heap's end, or a
   search that wraps: fill the volume to its last cluster, delete an earlier file, append.
 - `write` allocates with `contig` set: it returns at the first gap and is called again for the rest (`fatent.c:483`). Truncate-up,
   fallocate and the gap before a write past the end take all clusters in one call (`contig` false) and chain the fragments.
 - Only the bitmap decides what is free. A bad cluster whose bit is set is never taken; a clear-bit cluster is taken whatever its
   FAT entry holds, and a NoFatChain allocation leaves that entry (including FFFFFFF7h) in place. The bits past ClusterCount + 1
   are never chosen (`linux:fs/exfat/balloc.c:246 exfat_find_free_bitmap`).
-- **Surplus clusters** (chain longer than DataLength, EXFAT-CHAIN-008): the file's cluster count after mount comes from DataLength
+- **Surplus clusters** (chain longer than DataLength, EXFAT-VAL-FILE-005): the file's cluster count after mount comes from DataLength
   (`inode.c:408`), so an append follows the chain, finds the surplus cluster and reuses it without allocating. Truncate-up or
   fallocate that needs more clusters fails with `EIO` and a file system error (remount read-only by default)
   (`fatent.c:351 exfat_find_last_cluster`, count check at `:372`). Truncate-down frees the whole rest of the chain.
-- A file with DataLength 0 but a FirstCluster (EXFAT-FILE-005) is treated as unallocated (`namei.c:672`): a write allocates anew and
+- A file with DataLength 0 but a FirstCluster (EXFAT-VAL-FILE-005) is treated as unallocated (`namei.c:672`): a write allocates anew and
   replaces FirstCluster; the old clusters stay marked used.
 
-## operation: write past the end, sparse write (EXFAT-FILE-001, EXFAT-CHAIN-003)
+## operation: write past the end, sparse write (EXFAT-VAL-FILE-001, EXFAT-VAL-CHAIN-003)
 
 `linux:fs/exfat/file.c:851 exfat_file_write_iter`.
 
@@ -54,7 +54,7 @@ Path: write → `linux:fs/exfat/iomap.c:41 __exfat_iomap_begin` → `linux:fs/ex
   keeps it clear until a truncate-down or rename. It sets modification time (`linux:fs/inode.c:2547 file_modified`).
 - `O_DIRECT` writes use the same allocation and VDL rules (`file.c:828 exfat_dio_write_iter`); details `unobserved`.
 
-## operation: truncate up and fallocate (EXFAT-FILE-002, EXFAT-FILE-003)
+## operation: truncate up and fallocate (EXFAT-VAL-FILE-002, EXFAT-VAL-FILE-003)
 
 Path: `ftruncate`/`truncate` → `linux:fs/exfat/file.c:350 exfat_setattr` → `file.c:25 exfat_cont_expand`;
 `fallocate` → `file.c:114 exfat_fallocate` → the same function.
@@ -70,7 +70,7 @@ Path: `ftruncate`/`truncate` → `linux:fs/exfat/file.c:350 exfat_setattr` → `
   There is no way to allocate clusters beyond DataLength.
 - No 4 GiB limit: sizes are 64-bit, bounded by the free clusters and the VFS maximum (`linux:fs/exfat/super.c:540`).
 
-## operation: mmap store (EXFAT-FILE-001)
+## operation: mmap store (EXFAT-VAL-FILE-001)
 
 `linux:fs/exfat/file.c:943 exfat_page_mkwrite`.
 
@@ -80,7 +80,7 @@ Path: `ftruncate`/`truncate` → `linux:fs/exfat/file.c:350 exfat_setattr` → `
   not change VDL. A store does not extend the file or allocate beyond what truncate or fallocate gave.
 - Sets modification time (`file_update_time`). Which bytes reach disk, and when, is `unobserved`.
 
-## operation: truncate down, to part of a cluster and to 0 (an unknown case, EXFAT-FILE-004, EXFAT-CHAIN-008)
+## operation: truncate down, to part of a cluster and to 0 (an unknown case, EXFAT-VAL-FILE-004, EXFAT-VAL-FILE-005)
 
 `linux:fs/exfat/file.c:350 exfat_setattr` → `file.c:297 exfat_truncate` → `file.c:200 __exfat_truncate`. The same path runs for any
 size not larger than the current one, including the same size.
@@ -106,7 +106,7 @@ size not larger than the current one, including the same size.
   what the freed sectors then read as depends on the device (`unobserved`).
 - `FITRIM` (`file.c:517 exfat_ioctl_fitrim`, `balloc.c:321 exfat_trim_fs`): discards free runs; writes nothing.
 
-## operation: timestamps written (EXFAT-TIME-001, EXFAT-TIME-004, EXFAT-TIME-005, EXFAT-TIME-006, EXFAT-TIME-007, EXFAT-INV-TIME-001, EXFAT-INV-TIME-002, EXFAT-INV-TIME-003)
+## operation: timestamps written (EXFAT-VAL-TIME-001, EXFAT-VAL-TIME-004, EXFAT-VAL-TIME-005, EXFAT-VAL-TIME-006, EXFAT-VAL-TIME-007, EXFAT-VAL-TIME-008, EXFAT-VAL-TIME-009, EXFAT-INV-TIME-003)
 
 `linux:fs/exfat/misc.c:93 exfat_set_entry_time`, called for all three times at every inode writeback (`inode.c:22`).
 
@@ -123,7 +123,7 @@ size not larger than the current one, including the same size.
 - Creation time is set at create and is changed by no later call (a rename sets the new parent's, `linux-exfat.md` "rename").
   Differing offsets, 00h or a non-zero offset are not producible by this writer.
 
-## operation: utimensat (EXFAT-TIME-002, EXFAT-TIME-004, EXFAT-TIME-003)
+## operation: utimensat (EXFAT-VAL-TIME-002, EXFAT-VAL-TIME-004, EXFAT-VAL-TIME-003)
 
 `linux:fs/attr.c:427 notify_change` → `linux:fs/inode.c:2846 timestamp_truncate` → `exfat_setattr`.
 
@@ -146,7 +146,7 @@ size not larger than the current one, including the same size.
 - Directory access times are never updated (`SB_NODIRATIME`, `super.c:679`).
 - Stored granularity is 2 s; the displayed value is rounded down to even seconds (`file.c:322 exfat_getattr`).
 
-## operation: FS_IOC_SETFSLABEL, set and remove (EXFAT-LABEL-001, EXFAT-LABEL-002, EXFAT-LABEL-004, EXFAT-LABEL-005, EXFAT-LABEL-006, EXFAT-LABEL-007, EXFAT-INV-LABEL-003, EXFAT-ROOT-001, EXFAT-ROOT-002, EXFAT-INV-LABEL-001, EXFAT-INV-LABEL-002, EXFAT-INV-LABEL-003, EXFAT-LABEL-003)
+## operation: FS_IOC_SETFSLABEL, set and remove (EXFAT-VAL-LABEL-003, EXFAT-VAL-LABEL-004, EXFAT-VAL-LABEL-006, EXFAT-VAL-LABEL-007, EXFAT-VAL-LABEL-008, EXFAT-VAL-LABEL-009, EXFAT-DMG-LABEL-013, EXFAT-VAL-DIR-011, EXFAT-VAL-DIR-012, EXFAT-VAL-LABEL-011, EXFAT-VAL-LABEL-012, EXFAT-DMG-LABEL-013, EXFAT-VAL-LABEL-005)
 
 `linux:fs/exfat/file.c:577 exfat_ioctl_set_volume_label` → `linux:fs/exfat/dir.c:1329 exfat_write_volume_label`.
 
@@ -164,12 +164,12 @@ size not larger than the current one, including the same size.
   and `namei.c` operations). `linux-exfat.md` "VolumeDirty set and clear" lists the label among them; the code does not.
 - The label entry has no checksum; no boot sector field changes. Without `DIRSYNC` it reaches disk with block writeback.
 
-## recipes: contiguous, fragmented, VDL below DataLength (EXFAT-CHAIN-001, EXFAT-CHAIN-003, an unknown case, EXFAT-FILE-001, EXFAT-FILE-002)
+## recipes: contiguous, fragmented, VDL below DataLength (EXFAT-VAL-CHAIN-001, EXFAT-VAL-CHAIN-003, an unknown case, EXFAT-VAL-FILE-001, EXFAT-VAL-FILE-002)
 
 Fresh `mkfs.exfat` volume, default mount, one process, nothing else allocating (no new directory, no root growth in between).
 
 - **Contiguous, n clusters:** write n*C bytes to one new file, e.g. `dd if=src of=a bs=C count=n`. Result: flags 03h, one run,
-  FAT entries untouched (zero on a fresh volume), VDL = DataLength = n*C. A length that is not a multiple of C gives EXFAT-CHAIN-003.
+  FAT entries untouched (zero on a fresh volume), VDL = DataLength = n*C. A length that is not a multiple of C gives EXFAT-VAL-CHAIN-003.
 - **Not contiguous, n clusters:** repeat n times: append C bytes to `a`, then C bytes to `b` (`>>`). Result: `a` holds clusters
   c, c+2, ... on a FAT chain (flags 01h), `b` the ones between; VDL = DataLength = n*C. With n = 1 each file stays NoFatChain,
   so n >= 2.
@@ -185,24 +185,24 @@ Fresh `mkfs.exfat` volume, default mount, one process, nothing else allocating (
 
 Stubs of areas alloc, system and file not named in a heading above.
 
-- EXFAT-BITMAP-001: NoFatChain files leave FAT entries zero or stale; freed clusters keep links ("allocation", "truncate down").
+- EXFAT-VAL-BITMAP-001: NoFatChain files leave FAT entries zero or stale; freed clusters keep links ("allocation", "truncate down").
   EXFAT-BITMAP-002: the unused bits are preserved, never allocated.
-- EXFAT-BITMAP-003 to EXFAT-BITMAP-007, EXFAT-ROOT-002, EXFAT-INV-BITMAP-001 to EXFAT-INV-BITMAP-003, (a dropped record): the driver never writes the bitmap entry, its size, position
-  or chain; only bits of its clusters. EXFAT-INV-BITMAP-004, EXFAT-INV-BITMAP-005: every allocation sets the bit; a clear bit met on a used cluster can
+- EXFAT-VAL-BITMAP-002 to EXFAT-VAL-BITMAP-006, EXFAT-VAL-DIR-012, EXFAT-INV-BITMAP-001 to EXFAT-INV-BITMAP-003, (a dropped record): the driver never writes the bitmap entry, its size, position
+  or chain; only bits of its clusters. EXFAT-DMG-BITMAP-008, EXFAT-INV-BITMAP-005: every allocation sets the bit; a clear bit met on a used cluster can
   be allocated again (cross-link).
-- EXFAT-CHAIN-004: the last cluster is used when the volume fills. EXFAT-CHAIN-005, EXFAT-CHAIN-006, EXFAT-CHAIN-007: no special writer path; a chain crosses
+- EXFAT-VAL-CHAIN-004: the last cluster is used when the volume fills. EXFAT-VAL-CHAIN-005, EXFAT-VAL-CHAIN-006, EXFAT-VAL-CHAIN-007: no special writer path; a chain crosses
   FAT sectors when its cluster numbers do; FFFFFFF7h is never written. (a dropped record): defrag.exfat, not this program.
-- EXFAT-INV-CHAIN-001 to EXFAT-INV-CHAIN-008, EXFAT-INV-CHAIN-009, (a dropped record), EXFAT-INV-FILE-001 to EXFAT-INV-FILE-003, EXFAT-INV-FAT-001, EXFAT-FAT-001: the writer produces only
+- EXFAT-GRD-CHAIN-010 to EXFAT-GRD-CHAIN-018, EXFAT-DMG-CHAIN-019, (a dropped record), EXFAT-VAL-FILE-006, EXFAT-GRD-FILE-007 to EXFAT-GRD-FILE-009, EXFAT-INV-FAT-001, EXFAT-VAL-CHAIN-008: the writer produces only
   sound values (FFFFFFFFh ends, VDL <= DataLength, empty file = flags 01h, FirstCluster 0); FAT entries 0 and 1 are never written.
   The breaks are field edits.
-- EXFAT-GUID-001, EXFAT-INV-GUID-001 to EXFAT-INV-GUID-004, EXFAT-UPCASE-001 to EXFAT-UPCASE-005, EXFAT-INV-UPCASE-001 to EXFAT-INV-UPCASE-009, EXFAT-INV-ROOT-001 to (a dropped record),
-  EXFAT-ROOT-003: the driver writes no GUID, up-case or unknown primary entry and no up-case table; it cannot produce these. A label
+- EXFAT-VAL-LABEL-001, EXFAT-INV-GUID-001 to EXFAT-INV-GUID-004, EXFAT-VAL-UPCASE-001 to EXFAT-VAL-UPCASE-004, EXFAT-CHK-UPCASE-008 to EXFAT-GRD-UPCASE-015, EXFAT-CHK-DIR-019 to (a dropped record),
+  EXFAT-VAL-DIR-013: the driver writes no GUID, up-case or unknown primary entry and no up-case table; it cannot produce these. A label
   set may take a deleted 20h slot.
-- EXFAT-LABEL-003: Linux leaves no stale characters. EXFAT-LABEL-006: it makes no 03h entry. EXFAT-INV-LABEL-003: refused (`EINVAL`).
-  EXFAT-INV-LABEL-001 to EXFAT-INV-LABEL-003: not producible; an existing second label stays.
-- EXFAT-ROOT-001, EXFAT-ROOT-002: label added after file sets or in a later root cluster.
-- EXFAT-TIME-003: not producible by utimensat (values are clamped as UTC, offset 80h). EXFAT-TIME-001 to EXFAT-TIME-007: read, then rewritten
+- EXFAT-VAL-LABEL-005: Linux leaves no stale characters. EXFAT-VAL-LABEL-008: it makes no 03h entry. EXFAT-DMG-LABEL-013: refused (`EINVAL`).
+  EXFAT-VAL-LABEL-011 to EXFAT-DMG-LABEL-013: not producible; an existing second label stays.
+- EXFAT-VAL-DIR-011, EXFAT-VAL-DIR-012: label added after file sets or in a later root cluster.
+- EXFAT-VAL-TIME-003: not producible by utimensat (values are clamped as UTC, offset 80h). EXFAT-VAL-TIME-001 to EXFAT-VAL-TIME-007: read, then rewritten
   as 80h; never written.
-- EXFAT-INV-TIME-001, EXFAT-INV-TIME-002, EXFAT-INV-TIME-003: written values are always in range with 80h.
-- EXFAT-FILE-003: a write or truncate above 4 GiB. EXFAT-CHAIN-003: any unaligned length. EXFAT-FILE-004: a new file, or truncate to 0.
-  EXFAT-FILE-005: not made by this writer.
+- EXFAT-VAL-TIME-008, EXFAT-VAL-TIME-009, EXFAT-INV-TIME-003: written values are always in range with 80h.
+- EXFAT-VAL-FILE-003: a write or truncate above 4 GiB. EXFAT-VAL-CHAIN-003: any unaligned length. EXFAT-VAL-FILE-004: a new file, or truncate to 0.
+  EXFAT-VAL-FILE-005: not made by this writer.

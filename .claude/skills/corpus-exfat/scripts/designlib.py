@@ -4,6 +4,7 @@ after it belong to. In names `@` is the case's folder, /cases/<ID>; with root=Tr
 plain=True takes the engine's /cases away again before anything else and opens the volume anew, so that the first file gets the root entries and clusters
 that the catalog's records count with. Every edit of a record then holds as it is written there: records.py's edits() turns them into one command of the
 field editor. Contents are the generator's; the path of a file is its identity. Python 3.9+, standard library only."""
+import csv
 import json
 import re
 from pathlib import Path
@@ -11,13 +12,27 @@ from pathlib import Path
 SEED = "exfat"
 SERIAL = ["-i", "0x12345678"]
 IMAGES = {}          # slug -> Image, in the order of the tables
-RULES = {}           # case -> (rule, note)
-OK = []              # (check, case, reason) for rule-ok.tsv
+
+
+def _folders():
+    """catalog/exfat/names.tsv: case -> the name its folder /cases/<name> was built with. A merged case's folder is the survivor's no more."""
+    p = Path(__file__).resolve().parents[4] / "catalog" / "exfat" / "names.tsv"
+    with p.open(encoding="utf-8", newline="") as f:
+        return {r["new"]: r["old"] for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if r["old"] and r["new"] not in ("", "-") and not r["reason"].startswith("merged")}
+
+
+FOLDERS = _folders()
+
+
+def folder(cid):
+    """The name of a case's folder on the disk."""
+    return FOLDERS.get(cid, cid)
 
 
 class Case:
     def __init__(self, im, cid, shows, root):
         self.im, self.id, self.shows, self.root, self.forms = im, cid, shows, root, []
+        self.folder = folder(cid)
 
     def __enter__(self):
         self.outer, self.im.now = self.im.now, self
@@ -42,39 +57,37 @@ class Image:
             raise ValueError(f"two images are named {slug}")
         self.slug, self.size, self.mount, self.purpose, self.extra = slug, size, list(mount), purpose, extra
         self.format = [fmt[0], *([] if fmt[0] != "mkfs.exfat" or "-i" in fmt else SERIAL), *fmt[1:], "$IMG"]
-        self.steps, self.cases, self.now = [], {}, None
+        self.steps, self.cases, self.bares, self.now = [], {}, {}, None
         if plain:
             self.vm("rmdir", "$MOUNT/cases")
             self.reopen()
         IMAGES[slug] = self
 
-    def case(self, cid, rule=None, shows="", root=False, note="", held=None, elsewhere=None, forms=()):
+    def case(self, cid, shows="", root=False, forms=()):
         """forms: rules that must each hold on an object of the case (make-designs.py try): a record that is about more than one object."""
-        cid = cid if cid.startswith("EXFAT-") else "EXFAT-" + cid
-        if rule is not None and RULES.setdefault(cid, (expand(rule), note))[0] != expand(rule):
-            raise ValueError(f"{cid}: two rules")
-        for check, reason in (("held-before", held), ("elsewhere", elsewhere)):
-            if reason:
-                OK.append((check, cid, reason))
         c = self.cases.get(cid)
         if c is None:
             c = self.cases[cid] = Case(self, cid, shows, root)
             if not root:
-                self._add(["mkdir", f"$MOUNT/cases/{cid}"], [cid])
+                self._add(["mkdir", f"$MOUNT/cases/{folder(cid)}"], [cid])
         c.forms += [expand(x) for x in forms]
         return c
 
-    def folders(self, *cases):
-        """The cases' folders ahead of their files, each of which takes a cluster: arguments of case(), one tuple each."""
-        for c in cases:
-            self.case(*c[:3], **(c[3] if len(c) > 3 else {}))
+    def bare(self, name):
+        """A folder /cases/<name> on the disk that no case has: its files are part of the image, and no step names a case."""
+        c = self.bares.get(name)
+        if c is None:
+            c = self.bares[name] = Case(self, None, "", False)
+            c.folder = name
+            self._add(["mkdir", f"$MOUNT/cases/{name}"])
+        return c
 
     def _add(self, argv, case=None, host=False):
-        case = case or ([self.now.id] if self.now else None)
+        case = case or ([self.now.id] if self.now and self.now.id else None)
         self.steps.append({"argv": [str(a) for a in argv], **({"where": "host"} if host else {}), **({"case": case} if case else {})})
 
     def at(self, text):
-        top = "" if self.now is None or self.now.root else f"/cases/{self.now.id}"
+        top = "" if self.now is None or self.now.root else f"/cases/{self.now.folder}"
         return re.sub(r"^@(?=/|$)", "$MOUNT" + top, str(text))
 
     def vm(self, *argv):

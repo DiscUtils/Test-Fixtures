@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-heap-unaligned",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-heap-unaligned-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a59a626f589af91711d01e4919373adc70dd403f995cc83e4a65bdd0f10d2802",
+      "published": {
+        "path": "exfat-2/exfat-val-heap-unaligned-img0.vhdx.zst",
+        "bytes": 9127,
+        "sha256": "80ee98a8d1c9d1b7911df7f03f71ac38b94c70175b38b519f3c3555e6a384e15"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-heap-unaligned.view.jsonl",
+      "bytes": 2473,
+      "sha256": "b28408eaab00bf8399b9637f7e20561384dccc1454b78a2f17c90819b61f646c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-heap-unaligned.view.jsonl.zst",
+        "bytes": 797,
+        "sha256": "f59faf8a30f1cd17bf43d7a1f57206f0cd32c5251fb62af5d0c2f8d8aa8f1f4a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-heap-unaligned.dump.txt",
+      "bytes": 1249,
+      "sha256": "bf47a0598b09a7102ff892e0fb312452979733015c778e3e6ccd9cfda21004d5",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-heap-unaligned.dump.txt.zst",
+        "bytes": 463,
+        "sha256": "45ad7ccefa980dd05a688db8d5ab66df204a93324aee56dc607a9b362619218b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-heap-unaligned.tally.json",
+      "bytes": 5473,
+      "sha256": "b5ae548916009d480bd89643d80ff92cc82b4eee3de5c800f1e7bc6aa7346d1c",
+      "published": {
+        "path": "exfat-2/exfat-val-heap-unaligned.tally.json.zst",
+        "bytes": 1337,
+        "sha256": "ebe9ac3a5fb9a0d1ec18eb7a928f75a366a1a2171db15fbdcc2976e5de67ed46"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-BOOT-012",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:layout.heap_unaligned",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Addresses clusters in cluster-sized units from the volume start (rounding ClusterHeapOffset) and returns shifted, wrong bytes for the root directory and every file. This image also has FatOffset exactly 24 and the heap directly after the FAT. Neither Linux nor fsck.exfat checks the alignment of the heap.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-LABEL-009",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:label.first_space & exfat:label.last_space",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Trims spaces as for a FAT label and reports MY DISK, a shorter label than the stored one.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""exFAT's designs, from the catalog's records (records.py: every broken form, and valid ones that are an edit of a plain volume) and the tables cases_*.py.
+"""exFAT's designs, from the catalog's records (records.py: every case that is an edit of a plain volume) and the tables cases_*.py.
 
-    make-designs.py try [SLUG|PREFIX* ...]   build each image in one VM boot per few images, apply its edits, and hold it: a broken one breaks its rule
-                                             and the record's also_breaks and nothing else; a valid one breaks nothing, and each of its case rules holds.
-                                             Prints a line for each problem, and writes the design of each image without one
-    make-designs.py tables                   case-rules.tsv: the lines of the invariants; rule-ok.tsv
+    make-designs.py try [SLUG|PREFIX* ...]   build each image in one VM boot per few images, apply its edits, and hold it: what exfatread.py finds broken
+                                             are the image's cases for broken forms and nothing else, and each case's tally rule holds. Prints a line
+                                             for each problem, and writes the design of each image without one
+    make-designs.py --check                  compare the tables with the catalog's designs, fixture plan and cases, and write nothing
     make-designs.py registry                 rules.md section 8 from phase2.py's REGISTRY
-    make-designs.py plan                     fixture-plan.tsv and .md: every case and break, its image, designed and built or not
+    make-designs.py plan                     fixture-plan.tsv and .md: every case, its image, designed and built or not
     make-designs.py readmes                  the purpose of each built image's readme that has none yet: what the image is, and what a careless reader does with it
     make-designs.py list                     slug, cases
 In WSL as root (try). Images stay in /root/exfat-trial. Python 3.10+, standard library only."""
@@ -35,49 +35,57 @@ CATALOG = records.CATALOG
 WORK = Path(os.environ.get("CORPUS_WORK_ROOT", "/root")) / "exfat-trial"
 VM, KERNEL = "/opt/corpus/vm/vm-run.sh", "7.3-btrfs"
 PATHS = "/opt/corpus/tools/exfatprogs-1.4.5/sbin:/opt/corpus/tools/exfatprogs-1.4.5/bin:/opt/corpus/tools/exfat-1.4.0/sbin"
-# the invariants whose broken form may leave a checksum wrong, and the structures whose checksum it is: their rule names the fact
-SUMS = {c: ("exfat:region",) if "-REGION-" in c or "-BOOT-" in c else ("exfat:set",) if "-SET-" in c else ("exfat:upcase",) if "-UPCASE-" in c else ("exfat:guid",) for c in tally_exfat.CHECKSUM_CASES}
 AT_ONCE = 4                                                    # the disks that vm-run.sh has nodes for
 
 
 def shows(rec):
-    wrong, right = records.mistake(rec)
-    return re.sub(r"\s+", " ", f"{wrong[:1].upper()}{wrong[1:].rstrip(';')}" + (f" Right: {right}" if right else ""))[:900]
+    return re.sub(r"\s+", " ", rec["mistake"])[:900]
 
 
 def break_shows():
-    """break-shows.tsv: of a rule with two images, what each one shows. The other rules say it in their notes."""
-    return {r["break"]: f"{r['wrong']} Right: {r['right']}" for r in rows(CATALOG / "break-shows.tsv")}
+    """break-shows.tsv: of a case whose record says it shortly, what a reader does and what is right."""
+    out = {}
+    for r in rows(CATALOG / "break-shows.tsv"):
+        out.setdefault(r["break"], f"{r['wrong']} Right: {r['right']}")
+    return out
 
 
-def from_record(slug, base, *parts, purpose="", **extra):
-    """An image of a plain base with the edits of routes: parts are (case, number of its route)."""
+def from_record(slug, base, *cases, purpose="", **extra):
+    """An image of a plain base with the edits of the cases' records."""
     recs, own = records.load(), break_shows()
     fmt, size, fill = records.BASES[base]
-    told = records.CONTENT.get(slug.replace("exfat-", "", 1))
-    im = dl.Image(slug, fmt, size, plain=True, purpose=purpose, **({"content": told} if told else {}), **extra)
+    if told := records.CONTENT.get(slug):
+        extra["content"] = told
+    im = dl.Image(slug, fmt, size, plain=True, purpose=purpose, **extra)
     fill(im)
-    for cid, k in parts:
-        r = recs["EXFAT-" + cid]
-        with im.case(cid, shows=own.get(f"{cid}-b{k}") or shows(r), root=True):
-            im.ed(*records.edits(cid, k, records.routes(r)[k]))
+    for cid in cases:
+        with im.case(cid, shows=own.get(cid) or shows(recs[cid]), root=True):
+            im.ed(*records.edits(cid, records.routes(recs[cid])[0]))
     return im
 
 
-def breaks():
+def edit_images():
+    """An image for each case that is one edit of a plain base: the broken ones, and the forms the specification forbids that a reader reads."""
+    names = rows(CATALOG / "names.tsv")                      # an image built from a broken form keeps the edit of one route
+    images = {r["new"]: r["new_image"] for r in reversed(names) if "-INV-" in r["old"] and r["new_image"] and not r["reason"].startswith("merged")}
     for cid, r in records.load().items():
-        if "-INV-" not in cid:
+        if r["class"] == "VAL" and cid not in images:
             continue
-        for k, route in enumerate(records.routes(r)):
-            short = cid.replace("EXFAT-", "")
-            base = "INV-NAME-006" if short == "INV-NAME-006" else route["base"].replace("EXFAT-", "")
-            base = records.OTHERS.get((short, k), {}).get("base", base)
-            im = from_record(f"exfat-{short.lower()}-b{k}", base, (short, k), purpose=f"{r['rule' if 'rule' in r else 'title']}: broken")
-            im.also = {short[4:]} | {a.replace("EXFAT-INV-", "") for a in route.get("also_breaks") or []}
+        route = records.routes(r)[0]
+        if str(route["edits"][0]["value"]).startswith("truncate:"):      # a cut of the image, no edit of the field editor: cases_edited.py makes it
+            continue
+        base = cid if cid == "EXFAT-GRD-NAME-014" else route["base"]
+        base = records.OTHERS.get(cid, {}).get("base", base)
+        from_record(images.get(cid, cid.lower()), base, cid, purpose=f"{r['scenario']}: broken" if r["class"] != "VAL" else r["scenario"])
+    # the second image of the date case: another of the three timestamps
+    im = dl.Image("exfat-val-shared-2", *records.BASES["EXFAT-VAL-BOOT-006"][:2], plain=True, purpose="a timestamp with no real date")
+    records.BASES["EXFAT-VAL-BOOT-006"][2](im)
+    with im.case("EXFAT-VAL-TIME-009", shows=shows(records.load()["EXFAT-VAL-TIME-009"]), root=True):
+        im.ed("File entry of path /a.bin", "LastAccessedTimestamp@16", "u32le 0x00000000", "--sums", "set of path /a.bin")
 
 
 def tables():
-    breaks()
+    edit_images()
     for p in sorted(HERE.glob("cases_*.py")):
         importlib.import_module(p.stem).images(sys.modules[__name__])
     return dl.IMAGES
@@ -154,18 +162,19 @@ def holds(im, img, rules):
     import tally_exfat
     facts = tally_exfat.facts(img)
     broken = set(facts["volume"].get("exfat:check.broken") or [])
-    want = getattr(im, "also", set())
-    out = [f"breaks {x} too" for x in sorted(broken - want)] + [f"does not break {x}" for x in sorted(want - broken)]
-    if broken ^ want:
+    recs = records.load()
+    want = {c for c in im.cases if recs[c]["class"] != "VAL"}
+    out = [f"breaks {x} too" for x in sorted(broken - want) if recs.get(x, {}).get("class") != "VAL"] + [f"does not break {x}" for x in sorted(want - broken)]
+    if out:
         out.append("where: " + "; ".join(facts["volume"].get("exfat:check.where") or []))
     got = tally.found_all(facts, {c: (rules[c], "") for c in im.cases if c in rules}, tally_exfat.VOLUME_PREFIXES)
     for c, x in im.cases.items():
         for form in x.forms:
             at = tally.found_all(facts, {c: (form, "")}, tally_exfat.VOLUME_PREFIXES).get(c)
-            if not at or not x.root and at != "volume" and not set(at) & tally_exfat.own_paths(c, facts["objects"]):
+            if not at or not x.root and at != "volume" and not set(at) & tally_exfat.own_paths(dl.folder(c), facts["objects"]):
                 out.append(f"{c}: no object of its own has the form {form}")
         at = got.get(c)
-        if not at or not im.cases[c].root and at != "volume" and not set(at) & tally_exfat.own_paths(c, facts["objects"]):
+        if not at or not im.cases[c].root and at != "volume" and not set(at) & tally_exfat.own_paths(dl.folder(c), facts["objects"]):
             out.append(f"{c}: its rule does not hold on its own object: {rules.get(c)}: {at}")
     return out
 
@@ -201,32 +210,11 @@ def rows(path):
 
 
 def case_rules():
-    return {r["id"]: r["rule"] for r in rows(CATALOG / "case-rules.tsv")}
+    return {r["id"]: r["rule"] for r in rows(CATALOG / "tally-rules.tsv")}
 
 
 def write(path, head, lines):
     path.write_text("\n".join("\t".join(x) for x in [head, *lines]) + "\n", encoding="utf-8", errors="backslashreplace", newline="\n")
-
-
-def write_tables():
-    recs, old = records.load(), {r["id"]: r for r in rows(CATALOG / "case-rules.tsv")}
-    out = []
-    for c in sorted(recs):
-        if "-INV-" in c:
-            rule = f"exfat:check.broken~{c.replace('EXFAT-INV-', '')}"
-            alts = [f"{rule} & {w}" for w in tally_exfat.WRONG_CHECKSUMS if w.split(".")[0] in SUMS.get(c, ())] if c in SUMS else []
-            out.append([c, " | ".join([*alts, rule]), "partial: the first forms name the wrong checksum that they explain" if alts else ""])
-            if alts:                                           # rule-check.py: the last form alone is the rule
-                dl.OK.append(("always", c, "the last form is the rule, the others name the wrong checksum for tally.py checksums"))
-        elif c in old:
-            out.append([c, dl.expand(old[c]["rule"]), old[c].get("note") or ""])
-        else:
-            print(f"{c}: no rule")
-    write(CATALOG / "case-rules.tsv", ["id", "rule", "note"], out)
-    tables()
-    dl.OK += [("unbuilt", "EXFAT-STATE-003", "ClearToZero alone shows the mistake that the reserved bits show (pruned.tsv)"),
-              ("unbuilt", "EXFAT-INV-REGION-004", "the break wants a sound main region; the form is there for a volume that breaks more")]
-    write(CATALOG / "rule-ok.tsv", ["check", "id", "reason"], sorted(map(list, set(dl.OK))))
 
 
 def registry():
@@ -239,19 +227,56 @@ def registry():
     p.write_text(head + "\n".join(body) + "\n", encoding="utf-8", newline="\n")
 
 
-def plan():
-    """What is designed comes from the tables, what is not from planned.tsv (image, cases, how): an image leaves that file when its design is there."""
-    ims, recs, out = tables(), records.load(), []
+def plan_rows(ims):
+    recs, out = records.load(), []
     built = {p.name.split(".")[0] for p in (REPO / "images" / "exfat").glob("*.manifest.json")}
     for s, im in ims.items():
         for c in im.cases:
-            out.append([c, s, "broken" if "-INV-" in c else "valid", " ".join(im.format[:-1]) + f" on {im.size}", "built" if s in built else "designed"])
-    for r in rows(CATALOG / "planned.tsv"):
-        if r["image"] in ims:
-            print(f"{r['image']}: designed, still in planned.tsv")
-        for c in r["cases"].split():
-            out.append(["EXFAT-" + c, r["image"], "valid", r["how"], "planned"])
-    out.sort()
+            out.append([c, s, "valid" if recs[c]["class"] == "VAL" else "broken", " ".join(im.format[:-1]) + f" on {im.size}", "built" if s in built else "designed"])
+    return sorted(out)
+
+
+def check():
+    """What of the catalog is not what the tables here say, a line each; nothing is written. Of a design only what decides its image and names its cases
+    is compared (stale.py DECIDES). A closed build's design is written by hand and no table has it (the disks that another system wrote)."""
+    import stale
+    ims, recs, out = tables(), records.load(), []
+    tags = lambda d: {c for s in d["steps"] for c in s.get("case") or []}  # noqa: E731
+    closed = {}
+    for p in sorted((CATALOG / "designs").glob("*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if d.get("closed"):
+            closed[p.stem] = set(d.get("shows") or {})
+        elif p.stem not in ims:
+            out.append(f"designs: {p.stem}: no image in the tables")
+    for slug, im in ims.items():
+        d, p = json.loads(dl.dump(im.design())), CATALOG / "designs" / f"{slug}.json"
+        if not p.is_file():
+            out.append(f"designs: {slug}: no design in the catalog")
+            continue
+        have = json.loads(p.read_text(encoding="utf-8"))
+        differ = [k for k in stale.DECIDES if stale.design_hash({k: have[k]} if k in have else {}) != stale.design_hash({k: d[k]} if k in d else {})]
+        if differ:
+            out.append(f"designs: {slug}: {', '.join(differ)} differ(s)")
+        if tags(have) != tags(d):
+            out.append(f"designs: {slug}: the steps name {' '.join(sorted(tags(have))) or 'no case'}, the tables {' '.join(sorted(tags(d))) or 'none'}")
+        if set(have.get("shows") or {}) != set(im.cases):
+            out.append(f"designs: {slug}: shows is of {' '.join(sorted(have.get('shows') or {})) or 'no case'}, the tables' cases are {' '.join(sorted(im.cases))}")
+    planned = {(r["id"], r["image"]) for r in rows(CATALOG / "fixture-plan.tsv") if r["image"] not in closed}
+    ours = {(x[0], x[1]) for x in plan_rows(ims)}
+    out += [f"fixture-plan.tsv: {c} {s}: not in the catalog" for c, s in sorted(ours - planned)]
+    out += [f"fixture-plan.tsv: {c} {s}: not in the tables" for c, s in sorted(planned - ours)]
+    named = {c for im in ims.values() for c in im.cases}
+    out += [f"cases: {c}: no image in the tables" for c in sorted(set(recs) - named)]
+    out += [f"cases: {c}: in the tables, not in the catalog" for c in sorted((named.union(*closed.values())) - set(recs))]
+    print("\n".join(out + [f"{len(out)} difference(s)"]))
+    return 1 if out else 0
+
+
+def plan():
+    """fixture-plan.tsv and .md from the tables: which image serves which case."""
+    ims, recs = tables(), records.load()
+    out = plan_rows(ims)
     missing = sorted(set(recs) - {x[0] for x in out})
     print(f"without an image: {' '.join(missing) or 'none'}; unknown: {' '.join(sorted({x[0] for x in out} - set(recs))) or 'none'}")
     write(CATALOG / "fixture-plan.tsv", ["id", "image", "form", "how", "state"], out)
@@ -275,13 +300,8 @@ def readmes():
         if "<fill" not in text:
             continue
         said = im.purpose[:1].upper() + im.purpose[1:].rstrip(".") + "."
-        if getattr(im, "also", None):
-            c = next(iter(im.cases))
-            said = f"This does not hold here: {recs[c]['rule'].rstrip('.')}."
         if len(im.cases) == 1:
-            own = {r["break"]: r["wrong"] for r in rows(CATALOG / "break-shows.tsv")}.get(next(iter(im.cases)).replace("EXFAT-", "", 1) + s[s.rfind("-b"):])
-            wrong = (own[:1].lower() + own[1:] if own else records.mistake(recs[next(iter(im.cases))])[0]).strip().rstrip(".;")
-            said += f" What a careless reader does with it: {wrong}." if wrong else ""
+            said += " What a careless reader does with it: " + recs[next(iter(im.cases))]["mistake"].strip().rstrip(".;") + "."
         else:
             said += " Each form lies in a folder with the case's ID, or is a state of the volume; the build record's design says what a wrong reader shows of it."
         p.write_text(re.sub(r"<fill:[^>]*>", lambda m: said, text), encoding="utf-8", newline="\n")
@@ -291,10 +311,12 @@ def readmes():
 
 def main():
     a = sys.argv[1:] or ["-h"]
+    if a[0] == "--check":
+        return check()
     if a[0] == "try":
         return attempt(a[1:])
-    if a[0] in ("tables", "registry", "plan", "readmes"):
-        return {"tables": write_tables, "registry": registry, "plan": plan, "readmes": readmes}[a[0]]()
+    if a[0] in ("registry", "plan", "readmes"):
+        return {"registry": registry, "plan": plan, "readmes": readmes}[a[0]]()
     if a[0] == "list":
         for s, im in tables().items():
             print(s, *im.cases)

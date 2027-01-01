@@ -1,0 +1,356 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "exfat-dmg-boot-034",
+  "catalog": "exfat",
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5 (git e48d5ef75e88)",
+      "role": "format-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0 (git 0372fdeab2b8)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-30T21:57:24.702Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/exfat-dmg-boot-034-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:24.703Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:24.819Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.exfat",
+        "-i",
+        "0x12345678",
+        "-c",
+        "4096",
+        "-L",
+        "GAP",
+        "$WORK/exfat-dmg-boot-034-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:24.829Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:24.930Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:25.035Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/exfat-dmg-boot-034-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "exfat",
+        "steps",
+        "--opts",
+        "iocharset=utf8",
+        "--seed",
+        "exfat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:33.663Z",
+      "cases_introduced": [
+        "EXFAT-DMG-BOOT-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T21:57:27.520Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:27.734Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:27.810Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:28.001Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:28.009Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:28.195Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rmdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:28.200Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:28.383Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:28.402Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:28.604Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:28.619Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:28.826Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/a.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/a.bin",
+        "--ranges",
+        "0:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:29.029Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:29.226Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/b.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/b.bin",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:29.396Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:29.596Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/a.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/a.bin",
+        "--ranges",
+        "4096:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:29.786Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:29.991Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/c.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/c.bin",
+        "--size",
+        "13926400",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:30.292Z",
+      "cases_introduced": [
+        "EXFAT-DMG-BOOT-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T21:57:30.507Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:30.515Z",
+      "cases_introduced": [
+        "EXFAT-DMG-BOOT-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T21:57:30.774Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/d/e.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/d/e.bin",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:31.023Z",
+      "cases_introduced": [
+        "EXFAT-DMG-BOOT-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T21:57:31.218Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:31.240Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:31.400Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:31.421Z"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:33.921Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 exfat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:34.021Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 5eac98000306945d81d0480109ffffb007355c1464f28469ff8fae49d9e1c562, content seed exfat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-30T21:57:34.198Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "15728640",
+        "$WORK/exfat-dmg-boot-034-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-30T21:57:34.199Z",
+      "cases_introduced": [
+        "EXFAT-DMG-BOOT-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T21:57:34.304Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: truncate --size 15728640 $WORK/exfat-dmg-boot-034-img0.dd",
+      "cases_introduced": [
+        "EXFAT-DMG-BOOT-034"
+      ]
+    }
+  ],
+  "design": "bd394dc5fb066f92af394989f1086fde4554f73e0415c963c9626d32525272b4"
+}

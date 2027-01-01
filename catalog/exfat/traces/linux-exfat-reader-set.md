@@ -14,7 +14,7 @@ checks, so a set can be one and not the other.
 - `keep_last_dots` is off by default. `linux:fs/exfat/super.c:313 exfat_parse_param`
 - `fmask`/`dmask` default to the mounting process's umask. `linux:fs/exfat/super.c:844 exfat_init_fs_context`
 
-## check: entry type classes (EXFAT-INV-DIR-001, EXFAT-INV-SET-007, EXFAT-DIR-010)
+## check: entry type classes (EXFAT-INV-DIR-001, EXFAT-CHK-ENTRY-011, EXFAT-VAL-DIR-010)
 
 `linux:fs/exfat/dir.c:323 exfat_get_entry_type`, `linux:fs/exfat/exfat_raw.h:40-60`.
 
@@ -25,43 +25,43 @@ checks, so a set can be one and not the other.
 - Listing and lookup act only on File entries. Every other primary, known or unknown, critical or benign, in any directory, is skipped without error or log: `81h/82h/83h` in a subdirectory, an unknown critical primary (the driver does not refuse the volume or directory), `80h`, a Padding entry. `linux:fs/exfat/dir.c:123-126 exfat_readdir`, `:1114-1123 exfat_find_dir_entry`
 - The secondaries of a skipped primary are skipped too: listing ignores every non-File entry, and lookup only accepts a Stream Extension directly after a File entry. `linux:fs/exfat/dir.c:1054-1061`
 
-## check: end-of-directory marker and deleted entries (EXFAT-DIR-001, EXFAT-SET-002, EXFAT-INV-DIR-006)
+## check: end-of-directory marker and deleted entries (EXFAT-VAL-DIR-001, EXFAT-VAL-ENTRY-003, EXFAT-DMG-DIR-017)
 
 - The first `00h` ends both listing and lookup. Entries after it are never seen, and no error is raised. `linux:fs/exfat/dir.c:118-122 exfat_readdir`, `:1028-1038 exfat_find_dir_entry`
 - Deleted entries (`05h`, `40h`, `41h`, any `01h-7Fh`) are skipped; their bytes, names and clusters are not read. In lookup they reset the set-matching state. `linux:fs/exfat/dir.c:123`, `:1028-1040`
 - A directory with no `00h` ends where its chain ends (FAT end of chain, or the last cluster of a NoFatChain run), with no error. `linux:fs/exfat/dir.c:109`, `:1013`; `linux:fs/exfat/exfat_fs.h:622 exfat_chain_advance`
 - On a NoFatChain directory, a readdir position at or past the size ends at once. `linux:fs/exfat/dir.c:228`
 
-## check: set validation in readdir (EXFAT-INV-SET-003, EXFAT-INV-SET-004, EXFAT-INV-SET-005, EXFAT-INV-SET-006, EXFAT-SET-009, EXFAT-INV-SET-008, EXFAT-INV-NAME-003)
+## check: set validation in readdir (EXFAT-GRD-ENTRY-009, EXFAT-INV-SET-004, EXFAT-INV-SET-005, EXFAT-DMG-ENTRY-010, EXFAT-CHK-DIR-019, EXFAT-INV-SET-008, EXFAT-GRD-NAME-012)
 
 `linux:fs/exfat/dir.c:745-847 __exfat_get_dentry_set, exfat_get_dentry_set`, `:681 exfat_validate_entry`.
 
 - For each File entry the driver loads SecondaryCount + 1 entries and requires, in this order: Stream Extension; at least one File Name (if SecondaryCount is 2 or more); more File Names; then only benign secondaries. Anything else fails the set.
 - A failing set is **silently left out of the listing** (no log, no error); scanning goes on at the next entry. `linux:fs/exfat/dir.c:132-137 exfat_readdir`. This covers:
-  - SecondaryCount reaching into `00h`, a deleted entry or the next primary (EXFAT-SET-003);
-  - a File Name or second File entry where the Stream Extension belongs (EXFAT-SET-004);
+  - SecondaryCount reaching into `00h`, a deleted entry or the next primary (EXFAT-VAL-ENTRY-004);
+  - a File Name or second File entry where the Stream Extension belongs (EXFAT-VAL-ENTRY-005);
   - a secondary with InUse clear inside the set (EXFAT-SET-005);
-  - an unknown critical secondary or `C2h` after the names (EXFAT-SET-009);
+  - an unknown critical secondary or `C2h` after the names (EXFAT-CHK-DIR-019);
   - a benign secondary before the Stream Extension or among the File Names, or a missing File Name followed by something else (EXFAT-INV-SET-008).
-- A secondary with no primary before it is skipped like any non-File entry (EXFAT-INV-SET-006). `linux:fs/exfat/dir.c:123`
+- A secondary with no primary before it is skipped like any non-File entry (EXFAT-DMG-ENTRY-010). `linux:fs/exfat/dir.c:123`
 - SecondaryCount too small is not detected: the extra secondaries are outside the set, and the name is cut to what the counted File Name entries hold.
 - A valid set advances the readdir position by 1 + SecondaryCount entries. `linux:fs/exfat/dir.c:153`
 - Write operations (unlink, rename, inode write-back) load the whole set the same way, so a set that lookup found but that fails here returns `-EIO` there. `linux:fs/exfat/namei.c:795-798 exfat_unlink`
 
-## check: benign secondaries (EXFAT-SET-007, EXFAT-SET-003, EXFAT-SET-004, EXFAT-SET-007)
+## check: benign secondaries (EXFAT-VAL-ENTRY-006, EXFAT-VAL-ENTRY-004, EXFAT-VAL-ENTRY-005, EXFAT-VAL-ENTRY-006)
 
 - Vendor Extension, Vendor Allocation and unknown benign secondaries (`E2h`) after the names are accepted by listing and lookup and otherwise ignored. A Vendor Allocation's FirstCluster and DataLength are not read or checked. `linux:fs/exfat/dir.c:704-708`, `:1115-1122`
 - SecondaryCount up to 255 is accepted; a set spanning many sectors gets a dynamically sized buffer list. `linux:fs/exfat/dir.c:789-797`
 - Sector-to-sector steps of a set follow the directory's cluster chain (FAT or NoFatChain). `linux:fs/exfat/dir.c:799-815`
 - They are freed only when the file is removed (write path, not traced here). `linux:fs/exfat/dir.c:460 exfat_free_benign_secondary_clusters`
 
-## check: SetChecksum (EXFAT-INV-SET-001, EXFAT-SET-001)
+## check: SetChecksum (EXFAT-CHK-ENTRY-008, EXFAT-VAL-ENTRY-002)
 
 - **Never verified** on any read path: listing, lookup and open behave as for a correct checksum. The only checksum code for sets computes and stores it on write. `linux:fs/exfat/dir.c:560 exfat_update_dir_chksum` (callers `dir.c:538`, `linux:fs/exfat/inode.c:108`)
 - A later write-back of that inode recomputes it over whatever the set holds. `linux:fs/exfat/inode.c:108 __exfat_write_inode`
 - Coverage of the computation: all bytes of all entries except bytes 2-3 of the File entry. `linux:fs/exfat/misc.c:137 exfat_calc_chksum16`
 
-## check: reserved fields and GeneralSecondaryFlags (EXFAT-SET-005, EXFAT-SET-006, EXFAT-INV-SET-009, EXFAT-DIR-005, EXFAT-SET-008, EXFAT-INV-SET-009)
+## check: reserved fields and GeneralSecondaryFlags (EXFAT-SET-005, EXFAT-SET-006, EXFAT-INV-SET-009, EXFAT-VAL-DIR-005, EXFAT-VAL-ENTRY-007, EXFAT-INV-SET-009)
 
 - Reserved fields and CustomDefined bytes of File, Stream Extension and File Name entries are not read. `linux:fs/exfat/namei.c:650-692 exfat_find`
 - The Stream Extension flags byte is taken whole (`info->flags`). Only the exact value `03h` means contiguous; **every other value means follow the FAT**: `01h`, `00h`, `02h`, and `07h` or any reserved bit beside `03h`. `linux:fs/exfat/namei.c:675-676`; `linux:fs/exfat/exfat_fs.h:525-541 exfat_cluster_walk`; `linux:fs/exfat/exfat_raw.h:31-33`
@@ -69,7 +69,7 @@ checks, so a set can be one and not the other.
 - So a contiguous file with `07h` or `02h` walks FAT entries its writer never set: a free or bad entry gives `-EIO` (fs error) once a second cluster is needed. A single-cluster file reads normally. `linux:fs/exfat/fatent.c:129-141 exfat_ent_get`; `linux:fs/exfat/cache.c:293-295 exfat_get_cluster`
 - When DataLength is 0, flags are ignored and the object is treated as unallocated (FirstCluster replaced by end of chain). `linux:fs/exfat/namei.c:672-674`
 
-## check: names in listing and NameLength against NUL (EXFAT-NAME-008, EXFAT-NAME-001, EXFAT-NAME-009, EXFAT-INV-NAME-002, EXFAT-NAME-009, EXFAT-INV-NAME-004, EXFAT-NAME-009, EXFAT-INV-SET-002)
+## check: names in listing and NameLength against NUL (EXFAT-VAL-NAME-007, EXFAT-VAL-NAME-001, EXFAT-VAL-NAME-008, EXFAT-GRD-NAME-011, EXFAT-VAL-NAME-008, EXFAT-INV-NAME-004, EXFAT-VAL-NAME-008, EXFAT-INV-SET-002)
 
 `linux:fs/exfat/dir.c:15 exfat_extract_uni_name`, `:33 exfat_get_uniname_from_ext_entry`.
 
@@ -80,7 +80,7 @@ checks, so a set can be one and not the other.
 - **Empty name** (SecondaryCount 0 or 1, or first name character `0000h`): the set passes validation with no name, and `exfat_iterate` takes an empty name as end of directory. `linux:fs/exfat/dir.c:246-247`. The position has already moved past the set (`dir.c:153`), so: if the same getdents call had already returned entries (the dots count), the next call resumes after it and only that set is missing; if it is the first set a call meets, that call returns 0 and userspace stops, hiding every later entry. Which happens depends on the caller's buffer boundaries (unobserved).
 - NameLength 0 cannot be found by lookup: a looked-up name is never empty. `linux:fs/exfat/namei.c:439`
 
-## check: lookup by hash, length and name (EXFAT-NAME-005, EXFAT-NAME-007, EXFAT-NAME-008, EXFAT-INV-NAME-001, EXFAT-INV-NAME-003, EXFAT-NAME-009, EXFAT-INV-NAME-004)
+## check: lookup by hash, length and name (EXFAT-VAL-NAME-004, EXFAT-VAL-NAME-006, EXFAT-VAL-NAME-007, EXFAT-CHK-NAME-010, EXFAT-GRD-NAME-012, EXFAT-VAL-NAME-008, EXFAT-INV-NAME-004)
 
 `linux:fs/exfat/dir.c:977 exfat_find_dir_entry`.
 
@@ -92,13 +92,13 @@ checks, so a set can be one and not the other.
 - A deleted entry, `00h`, primary or `80h` before the count is reached: not found. A benign secondary before the names are complete: not found. `dir.c:1028-1040`, `:1114-1123`
 - A prefix name at a multiple of 15 does not match the longer one: the hash/length test rejects it first.
 
-## check: lookup order and duplicate names (EXFAT-INV-NAME-007, EXFAT-NAME-007)
+## check: lookup order and duplicate names (EXFAT-DMG-NAME-015, EXFAT-VAL-NAME-006)
 
 - Both of two names equal after up-casing are listed. Lookup returns one of them: the first match from a per-directory cursor left after the previous successful lookup, wrapping to the start; so the winner can depend on earlier lookups. The cursor is reset when the directory changes. `linux:fs/exfat/dir.c:1000-1004`, `:1134-1144`, `:1176-1177`; `linux:fs/exfat/namei.c:626-631`
 - Once one is cached, the dentry cache compares case-insensitively and returns it for either spelling. `linux:fs/exfat/namei.c:162 exfat_utf8_d_cmp`
 - The cursor restart sets the chain's start cluster without shortening its size, so on a NoFatChain directory with no `00h` a search for a missing name can read clusters past the directory's end before wrapping (a free cluster there gives `-EIO`). From the code; effect unobserved. `linux:fs/exfat/dir.c:1000-1004`, `:619-622`
 
-## check: case folding and surrogate pairs (EXFAT-NAME-005, EXFAT-NAME-002, EXFAT-NAME-006)
+## check: case folding and surrogate pairs (EXFAT-VAL-NAME-004, EXFAT-VAL-NAME-002, EXFAT-VAL-NAME-005)
 
 - Lookup is case-insensitive through the volume's up-case table (a 0 mapping means identity), not the host's Unicode rules. `linux:fs/exfat/nls.c:452 exfat_toupper`
 - utf8: the dentry hash and compare up-case only code points up to U+FFFF; supplementary characters compare exactly. `linux:fs/exfat/namei.c:146-156`, `:184-190`
@@ -111,26 +111,26 @@ checks, so a set can be one and not the other.
 - utf8 lookup: input cannot encode a surrogate (`-EILSEQ`), so the file cannot be opened by any name; the shortened listed name fails the length test. `linux:fs/nls/nls_base.c:68-70`; `linux:fs/exfat/namei.c:147-149`; `linux:fs/namei.c:3107-3109`
 - Other iocharset listing: each lone surrogate shows as `_`. `linux:fs/exfat/nls.c:553-574`. Looking up that name searches for a literal `_`, which does not match the surrogate: not openable unless another `_` file exists.
 
-## check: characters outside the iocharset (EXFAT-NAME-005)
+## check: characters outside the iocharset (EXFAT-VAL-NAME-004)
 
 - Non-utf8: a character the table cannot encode is listed as `_`, so the listed name does not find it. `linux:fs/exfat/nls.c:441-448 exfat_convert_ucs2_to_char`
 - Input bytes the table cannot decode fail in the dentry hash before the driver is reached. `linux:fs/exfat/namei.c:90-93`
 - Non-utf8 input longer than 255 characters is cut to 255 and matched; utf8 returns `-ENAMETOOLONG`. `linux:fs/exfat/nls.c:606`, `:511-515`; both refuse more than 1530 bytes. `linux:fs/exfat/namei.c:422-423`
 
-## check: invalid characters and dot names (EXFAT-INV-NAME-005, EXFAT-INV-NAME-005, EXFAT-INV-NAME-006)
+## check: invalid characters and dot names (EXFAT-VAL-NAME-013, EXFAT-VAL-NAME-013, EXFAT-GRD-NAME-014)
 
 - Listing does not filter anything. `"*:<>?|\` and control codes are passed through. `linux:fs/exfat/dir.c:138-140`
 - Lookup marks them lossy but lookups accept lossy names (only creation refuses), so such names can be opened. `linux:fs/exfat/namei.c:439`; `linux:fs/exfat/nls.c:517-521`
 - `/`: the VFS rejects the name while filling the getdents buffer with `-EIO`; entries before it are returned, and listing cannot get past it. `linux:fs/readdir.c:155-162 verify_dirent_name`, `:359-361 filldir64`; `linux:fs/exfat/dir.c:259-261`. It cannot be looked up (path separator).
 - Stored `.` or `..`: listed as further entries beside the VFS's own dots (not filtered, `linux:fs/readdir.c:155`); a path component `.`/`..` is handled by the VFS and never reaches the set. `linux:fs/namei.c:2227 handle_dots`
 
-## check: leading spaces and trailing dots (EXFAT-NAME-004)
+## check: leading spaces and trailing dots (EXFAT-VAL-NAME-003)
 
 - Leading and trailing spaces are kept and significant. `linux:fs/exfat/namei.c:425-429`
 - Default: trailing dots are stripped from the looked-up name (and from hash and compare). `linux:fs/exfat/namei.c:63-72`, `:410`. So `foo.` and `foo...` open `foo`; a stored name ending in a dot is listed with it but cannot be opened (`-ENOENT`, or opens the undotted sibling); a name of dots only gives `-ENOENT`. `namei.c:420-421`
 - `keep_last_dots`: nothing is stripped, so dotted names open; creating one is refused (`-EINVAL`). `linux:fs/exfat/namei.c:411-419`
 
-## check: sizes and first cluster at lookup (EXFAT-INV-DIR-005, EXFAT-INV-DIR-007, EXFAT-DIR-003, EXFAT-INV-SET-009)
+## check: sizes and first cluster at lookup (EXFAT-INV-DIR-005, EXFAT-GRD-DIR-018, EXFAT-VAL-DIR-003, EXFAT-INV-SET-009)
 
 In order, `linux:fs/exfat/namei.c:648-710 exfat_find`:
 
@@ -149,7 +149,7 @@ In order, `linux:fs/exfat/namei.c:648-710 exfat_find`:
 - FAT chain shorter than DataLength: the read reaches the end of chain, sets VolumeDirty, raises `broken FAT chain` and returns `-EIO`. `linux:fs/exfat/inode.c:183-193`
 - A chain longer than DataLength: the surplus is not read. `linux:fs/exfat/inode.c:144-150`
 
-## check: directory size and chain walking, subdirectories (EXFAT-DIR-004, EXFAT-DIR-005, EXFAT-DIR-007, EXFAT-INV-DIR-003, EXFAT-INV-DIR-004)
+## check: directory size and chain walking, subdirectories (EXFAT-VAL-DIR-004, EXFAT-VAL-DIR-005, EXFAT-VAL-DIR-007, EXFAT-GRD-DIR-015, EXFAT-GRD-DIR-016)
 
 - A subdirectory's size is its DataLength; its cluster count is DataLength / cluster size, **rounded down**. `linux:fs/exfat/dir.c:86-87`, `linux:fs/exfat/namei.c:622-623`
 - NoFatChain: that many adjacent clusters; FAT entries are not read. FAT chain: followed cluster by cluster, adjacent or not, any order. `linux:fs/exfat/exfat_fs.h:526-541`, `:622-641`
@@ -163,18 +163,18 @@ In order, `linux:fs/exfat/namei.c:648-710 exfat_find`:
 - Size limit: readdir stops after min(8388608, ClusterCount+2 clusters' worth of) entries; a DataLength above 256 MB is not itself refused. More than 65536 entries need nothing special. `linux:fs/exfat/dir.c:90-91`, `:109`
 - A set straddling sectors or non-adjacent clusters is read through the chain. `linux:fs/exfat/dir.c:799-815`
 
-## check: root directory size and chain (EXFAT-DIR-008)
+## check: root directory size and chain (EXFAT-VAL-DIR-008)
 
 - The root has no Stream Extension: it is always a FAT chain, its size the number of clusters counted to end of chain. `linux:fs/exfat/super.c:618-619`, `:360-371 exfat_read_root`
 - A loop (no end after ClusterCount steps) or a free/bad/out-of-range link: the mount fails. `linux:fs/exfat/fatent.c:562-582 exfat_count_num_clusters`
 - The root's first cluster not marked in the bitmap is warned and marked in memory. Later root clusters that are unmarked give `-EIO` on access. `linux:fs/exfat/super.c:637-646`, `linux:fs/exfat/dir.c:619`
 
-## check: empty directory and dot entries (EXFAT-DIR-002, EXFAT-DIR-003)
+## check: empty directory and dot entries (EXFAT-VAL-DIR-002, EXFAT-VAL-DIR-003)
 
 - `.` and `..` come from the VFS, not from disk. `linux:fs/exfat/dir.c:211 exfat_iterate`
 - An allocated directory of zeros lists only the dots. A directory with DataLength 0 and no cluster (zero_size_dir form) lists only the dots and finds nothing, with or without the mount option (the option affects creation). `linux:fs/exfat/dir.c:228`, `:1013`; `linux:fs/exfat/namei.c:672-674`
 
-## check: loops and shared clusters (EXFAT-INV-DIR-002, EXFAT-DIR-006)
+## check: loops and shared clusters (EXFAT-GRD-DIR-014, EXFAT-VAL-DIR-006)
 
 - No ancestor or FirstCluster check anywhere at lookup. `linux:fs/exfat/namei.c:648-723`
 - A subdirectory whose FirstCluster is its parent's or an ancestor's or the root's lists that directory's entries again. Inodes are keyed by the File entry's position (cluster and index). `linux:fs/exfat/namei.c:457-460`, `linux:fs/exfat/inode.c:340 exfat_iget`
@@ -183,14 +183,14 @@ In order, `linux:fs/exfat/namei.c:648-710 exfat_find`:
 - No depth limit in the driver for deep trees; path length limits are the VFS's. `linux:fs/exfat/namei.c:600`
 - Two sets sharing clusters are two independent files; nothing detects it on read. `linux:fs/exfat/namei.c:650-692`
 
-## check: attributes through mode and link count (EXFAT-ATTR-001)
+## check: attributes through mode and link count (EXFAT-VAL-ENTRY-001)
 
 - The Directory bit alone decides directory or file. `linux:fs/exfat/dir.c:338-341`, `:260`
 - Mode is `0777` masked by dmask or fmask; ReadOnly removes write bits **on files only**. Hidden, System and Archive do not affect mode or listing: hidden files are listed. `linux:fs/exfat/exfat_fs.h:341-351 exfat_make_mode`
 - uid and gid come from mount options. `linux:fs/exfat/inode.c:384-385`
 - Directory link count is 2 + the number of File entries with the Directory bit before the first `00h`, counted without validating sets. `linux:fs/exfat/namei.c:720`, `linux:fs/exfat/dir.c:1196-1210`
 
-## check: attributes through ioctl (EXFAT-ATTR-001, EXFAT-ATTR-002)
+## check: attributes through ioctl (EXFAT-VAL-ENTRY-001, EXFAT-ATTR-002)
 
 - `FAT_IOCTL_GET_ATTRIBUTES` returns the saved attribute, plus Directory for directories, plus ReadOnly for a file with no write bit. `linux:fs/exfat/file.c:433`, `:606-615`; `linux:fs/exfat/exfat_fs.h:354-371`
 - Saved bits are Hidden, System, `08h`, Directory, Archive, and ReadOnly only for files whose fmask leaves a write bit. So bit 3 is returned, bits 6-15 are dropped, **ReadOnly on a directory is not reported**, and ReadOnly on a file is lost when fmask clears all write bits. `linux:fs/exfat/exfat_raw.h:75-77`, `linux:fs/exfat/exfat_fs.h:328-338`, `:365-371`

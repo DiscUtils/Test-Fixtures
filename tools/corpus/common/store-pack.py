@@ -154,18 +154,18 @@ def main():
     only = {a.slug} if a.slug else None
     if a.list:
         only = {x.strip() for x in Path(a.list).read_text(encoding="utf-8").splitlines() if x.strip()}
-        there = {fl.image_owner(p.name.split(".")[0] + f".{fl.CONTAINER}") for p in store.glob(f"*.{fl.CONTAINER}*")}
+        there = {fl.image_owner(p.name.split(".")[0] + f".{fl.CONTAINER}") for x in fl.STORED for p in store.glob(f"*.{x}*")}
         if only - there:
             print(f"store-pack: no image of {', '.join(sorted(only - there)[:5])} ({len(only - there)} of {len(only)}) in {store}", file=sys.stderr)
             return 2
     told, count, before, after = described(folders), {}, 0, 0
-    for p in store.glob(f"*.{fl.CONTAINER}.packed"):   # a run stopped between take_away's two steps: a plain file again, for this run to compare
+    for p in [p for x in fl.STORED for p in store.glob(f"*.{x}.packed")]:   # a run stopped between take_away's two steps: a plain file again, for this run to compare
         plain = p.with_name(p.name.removesuffix(".packed"))
         if plain.exists():
             print(f"left {p.name}: a newer {plain.name} is there")
         elif not a.dry_run:
             os.rename(p, plain)
-    for p in sorted(store.glob(f"*.{fl.CONTAINER}")):
+    for p in sorted(p for x in fl.STORED for p in store.glob(f"*.{x}")):
         if only is not None and fl.image_owner(p.name) not in only:
             continue
         size = p.stat().st_size
@@ -177,7 +177,7 @@ def main():
         if a.verbose or state in ("failed", "differs"):
             print(f"{state} {p.name}" + (f": {note}" if note else ""), flush=True)
     left = [f"{k} {count[k]}" for k in ("manifest", "differs", "young", "open", "failed") if count.get(k)]
-    done = sum(1 for _ in store.glob(f"*.{fl.CONTAINER}{fl.PACKED}"))
+    done = sum(1 for x in fl.STORED for _ in store.glob(f"*.{x}{fl.PACKED}"))
     print(f"store-pack {a.catalog}: {count.get('packed', 0)} {'to pack' if a.dry_run else 'packed'}, {before / 1e9:.2f} GB"
           + ("" if a.dry_run else f" -> {after / 1e9:.3f} GB") + f"; {done} .zst in the folder" + (f"; left: {', '.join(left)}" if left else ""))
     return 1 if count.get("failed") or count.get("differs") else 0

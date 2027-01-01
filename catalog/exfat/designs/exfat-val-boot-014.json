@@ -1,0 +1,173 @@
+{
+ "slug": "exfat-val-boot-014",
+ "purpose": "two FATs and bitmaps, the first in use, the second stale",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "main boot sector (sector 0 of the main boot region)",
+    "NumberOfFats@110",
+    "u8 2",
+    "backup boot sector (sector 0 of the backup boot region)",
+    "NumberOfFats@110",
+    "u8 2",
+    "FAT entry of cluster 6 in FAT 0",
+    "entry@0",
+    "u32le 8",
+    "FAT entry of cluster 7 in FAT 0",
+    "entry@0",
+    "u32le 0",
+    "FAT entry of cluster 8 in FAT 0",
+    "entry@0",
+    "u32le 0xFFFFFFFF",
+    "FAT entry of cluster 9 in FAT 0",
+    "entry@0",
+    "u32le 0xFFFFFFFF",
+    "FAT entry of cluster 0 in FAT 1",
+    "entry@0",
+    "u32le 0xFFFFFFF8",
+    "FAT entry of cluster 1 in FAT 1",
+    "entry@0",
+    "u32le 0xFFFFFFFF",
+    "FAT entry of cluster 2 in FAT 1",
+    "entry@0",
+    "u32le 0xFFFFFFFF",
+    "FAT entry of cluster 3 in FAT 1",
+    "entry@0",
+    "u32le 4",
+    "FAT entry of cluster 4 in FAT 1",
+    "entry@0",
+    "u32le 0xFFFFFFFF",
+    "FAT entry of cluster 5 in FAT 1",
+    "entry@0",
+    "u32le 0xFFFFFFFF",
+    "FAT entry of cluster 6 in FAT 1",
+    "entry@0",
+    "u32le 7",
+    "FAT entry of cluster 7 in FAT 1",
+    "entry@0",
+    "u32le 0xFFFFFFFF",
+    "FAT entry of cluster 8 in FAT 1",
+    "entry@0",
+    "u32le 0",
+    "FAT entry of cluster 9 in FAT 1",
+    "entry@0",
+    "u32le 0xFFFFFFFF",
+    "cluster 9 (data cluster 9)",
+    "Second Allocation Bitmap@0",
+    "BF 00 x 447",
+    "cluster 2 (data cluster 2)",
+    "First Allocation Bitmap, byte 0@0",
+    "u8 0xFF",
+    "directory entry 10 of the directory of path /",
+    "EntryType@0",
+    "u8 0x81",
+    "directory entry 10 of the directory of path /",
+    "BitmapFlags@1",
+    "u8 0x01",
+    "directory entry 10 of the directory of path /",
+    "Reserved@2",
+    "00 x 18",
+    "directory entry 10 of the directory of path /",
+    "FirstCluster@20",
+    "u32le 9",
+    "directory entry 10 of the directory of path /",
+    "DataLength@24",
+    "u64le 448",
+    "--sums",
+    "main",
+    "--sums",
+    "backup"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-VAL-BOOT-014"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-BOOT-014": "Takes the last FAT or bitmap it finds, or refuses two FATs and returns the bytes of /b.bin as the second half of /a.bin, or no volume. The specification has every implementation use the active copy (3.1.13.1). Linux reads it right; fsck.exfat, relan and FatFs refuse two FATs. fsck.exfat -y ends with exit 4, as the backup region says the same. No open writer makes a TexFAT volume."
+ }
+}

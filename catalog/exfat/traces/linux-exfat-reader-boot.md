@@ -10,28 +10,28 @@ NLS and root inode (`super.c:718`, `super.c:353 exfat_read_root`). Read from sta
 - After the field checks, block size is set to the volume's sector size; a sector size smaller than the device's logical block size
   fails with -EIO "logical sector size too small for device" (`linux:fs/exfat/super.c:395 exfat_calibrate_blocksize`). A larger one
   is applied with `sb_set_blocksize` and sector 0 is re-read (same function). All later sector numbers are in the volume's sector size.
-  (EXFAT-BOOT-001)
+  (EXFAT-VAL-BOOT-001)
 
 ## check: BootSignature
 - `signature` (bytes 510..511) != AA55h: -EINVAL "invalid boot record signature", the first check (`linux:fs/exfat/super.c:449 exfat_read_boot_sector`).
-  The offset is 510 for every sector size (the struct field). (EXFAT-INV-BOOT-003, EXFAT-BOOT-001)
+  The offset is 510 for every sector size (the struct field). (EXFAT-CHK-BOOT-021, EXFAT-VAL-BOOT-001)
 
 ## check: FileSystemName
-- `fs_name` != "EXFAT   " (8 bytes): -EINVAL (`linux:fs/exfat/super.c:454 exfat_read_boot_sector`). (EXFAT-INV-BOOT-001)
+- `fs_name` != "EXFAT   " (8 bytes): -EINVAL (`linux:fs/exfat/super.c:454 exfat_read_boot_sector`). (EXFAT-CHK-BOOT-021)
 
 ## check: MustBeZero
 - Any non-zero byte in 11..63: -EINVAL with no message of its own, only "failed to read boot sector" (`linux:fs/exfat/super.c:463 exfat_read_boot_sector`,
-  `super.c:595 __exfat_fill_super`). (EXFAT-INV-BOOT-002)
+  `super.c:595 __exfat_fill_super`). (EXFAT-CHK-BOOT-021)
 
 ## check: JumpBoot, BootCode, PartitionOffset, DriveSelect, VolumeSerialNumber
 - No code reads JumpBoot or BootCode: a mount does not depend on them (the whole check list is `linux:fs/exfat/super.c:429 exfat_read_boot_sector`);
-  they count only in the boot checksum. (EXFAT-INV-BOOT-012, EXFAT-BOOT-010)
+  they count only in the boot checksum. (EXFAT-INV-BOOT-012, EXFAT-VAL-BOOT-010)
 - `partition_offset`, `vol_serial` are declared (`linux:fs/exfat/exfat_raw.h:95 boot_sector`) and never used by the driver; statfs `f_fsid`
-  comes from the device number, not the serial (`linux:fs/exfat/super.c:55 exfat_statfs`). (EXFAT-BOOT-003, EXFAT-BOOT-009)
+  comes from the device number, not the serial (`linux:fs/exfat/super.c:55 exfat_statfs`). (EXFAT-VAL-BOOT-003, EXFAT-VAL-BOOT-009)
 
 ## check: FileSystemRevision
 - `fs_revision` is never read (declared `linux:fs/exfat/exfat_raw.h:103 boot_sector`): 1.01, 2.00 and 0.00 mount alike. The specification
-  says a different major revision shall not be mounted. (EXFAT-INV-BOOT-010, EXFAT-BOOT-013)
+  says a different major revision shall not be mounted. (EXFAT-CHK-BOOT-026, EXFAT-VAL-BOOT-013)
 
 ## check: NumberOfFats
 - Not 1 and not 2: -EINVAL "bogus number of FAT structure" (`linux:fs/exfat/super.c:466 exfat_read_boot_sector`). (EXFAT-INV-BOOT-011)
@@ -39,60 +39,60 @@ NLS and root inode (`super.c:718`, `super.c:353 exfat_read_root`). Read from sta
   only (`linux:fs/exfat/fatent.c:46 __exfat_ent_get`); FAT writes are mirrored to FAT 2 (`linux:fs/exfat/fatent.c:14 exfat_mirror_bh`).
   ActiveFat is never tested; the bitmap loaded is the first 0x81 entry with BitmapFlags 0 (`linux:fs/exfat/balloc.c:131 exfat_load_bitmap`).
   So a volume with ActiveFat 1 is read from the stale first FAT and bitmap. With NumberOfFats 1 and ActiveFat set the bit is
-  likewise ignored. (EXFAT-BOOT-014, EXFAT-BOOT-015, EXFAT-INV-BOOT-013)
+  likewise ignored. (EXFAT-VAL-BOOT-014, EXFAT-VAL-BOOT-015, EXFAT-GRD-BOOT-027)
 
 ## check: BytesPerSectorShift and SectorsPerClusterShift
 - BytesPerSectorShift outside 9..12: -EINVAL "bogus sector size bits" (`linux:fs/exfat/super.c:474 exfat_read_boot_sector`,
-  `exfat_raw.h:86`). (EXFAT-INV-BOOT-004)
+  `exfat_raw.h:86`). (EXFAT-GRD-BOOT-022)
 - SectorsPerClusterShift > 25 - BytesPerSectorShift: -EINVAL "bogus sectors bits per cluster" (`super.c:484`, `exfat_raw.h:88`).
-  The maximum (32 MB cluster) is accepted. (EXFAT-INV-BOOT-005, EXFAT-BOOT-002)
-- All offsets, the checksum span and entries per cluster scale from these two shifts (`super.c:490` onward). (EXFAT-BOOT-001)
+  The maximum (32 MB cluster) is accepted. (EXFAT-GRD-BOOT-022, EXFAT-VAL-BOOT-002)
+- All offsets, the checksum span and entries per cluster scale from these two shifts (`super.c:490` onward). (EXFAT-VAL-BOOT-001)
 
 ## check: FatOffset, FatLength, ClusterHeapOffset, ClusterCount, VolumeLength
 - FatLength * sector size < (ClusterCount + 2) * 4: -EINVAL "bogus fat length" (`linux:fs/exfat/super.c:516 exfat_read_boot_sector`). A longer
-  FAT is accepted. (EXFAT-INV-BOOT-007, EXFAT-BOOT-005)
+  FAT is accepted. (EXFAT-GRD-BOOT-024, EXFAT-VAL-BOOT-005)
 - ClusterHeapOffset < FatOffset + FatLength * NumberOfFats: -EINVAL "bogus data start sector" (`super.c:521`). A gap is accepted.
-  (EXFAT-INV-BOOT-008, EXFAT-BOOT-007)
+  (EXFAT-GRD-BOOT-024, EXFAT-VAL-BOOT-007)
 - FatOffset has no check of its own: a gap after the backup region (> 24) is accepted, and a value below 24 is accepted by the field
-  checks (the FAT then overlaps the boot regions; what is read is whatever lies there). (EXFAT-BOOT-006, EXFAT-INV-BOOT-008)
+  checks (the FAT then overlaps the boot regions; what is read is whatever lies there). (EXFAT-VAL-BOOT-006, EXFAT-GRD-BOOT-024)
 - ClusterCount has no upper check against VolumeLength, device size, 2^24-2 or 2^32-11 (the comparisons are only the two above).
   num_clusters is a 32-bit `ClusterCount + 2` (`super.c:504`, `exfat_fs.h:221 exfat_sb_info`), so ClusterCount >= FFFFFFFEh wraps;
-  the outcome of the wrapped case is `unobserved`. (EXFAT-INV-BOOT-006)
+  the outcome of the wrapped case is `unobserved`. (EXFAT-GRD-BOOT-023)
 - VolumeLength is stored (`super.c:502`) and not compared with the device or heap; its use is a range check on a discard/zeroing path
   (`linux:fs/exfat/fatent.c:393`). A truncated image mounts if the structures needed at mount lie inside it; a later read beyond
-  the end fails at `sb_bread`/block I/O. The exact errno per path is `unobserved`. (a removed invariant (VolumeLength is at most the number ...), EXFAT-BOOT-004, EXFAT-BOOT-005)
+  the end fails at `sb_bread`/block I/O. The exact errno per path is `unobserved`. (a removed invariant (VolumeLength is at most the number ...), EXFAT-VAL-BOOT-004, EXFAT-VAL-BOOT-005)
 - Sector numbers and byte positions of the heap are 64-bit (`exfat_fs.h:217 exfat_sb_info`, `exfat_fs.h:380 exfat_cluster_to_sector`),
-  so data past 4 GiB or 2^32 sectors is addressed. (EXFAT-BOOT-004)
+  so data past 4 GiB or 2^32 sectors is addressed. (EXFAT-VAL-BOOT-004)
 
 ## check: VolumeFlags
 - Read at `linux:fs/exfat/super.c:511 exfat_read_boot_sector`; VolumeDirty gives a warning "Volume was not properly unmounted", MediaFailure a
-  warning "Medium has reported failures"; neither refuses or forces read-only (`super.c:529`). (EXFAT-STATE-001, EXFAT-STATE-002)
+  warning "Medium has reported failures"; neither refuses or forces read-only (`super.c:529`). (EXFAT-VAL-BOOT-019, EXFAT-VAL-BOOT-019)
 - ActiveFat, ClearToZero and reserved bits 4..15 are not tested; they are carried in `vol_flags` (`super.c:511`). (EXFAT-STATE-003)
 - Writes (read-write mount only; ro returns before writing) happen through `exfat_set_vol_flags` (`super.c:72`). VolumeDirty and
   MediaFailure found at mount are "persistent": Linux never clears them (`super.c:512`, `super.c:72`). Nothing is written at mount itself.
 
 ## check: PercentInUse
 - The field is never read or written by the driver (no reference outside the struct, `linux:fs/exfat/exfat_raw.h:109 boot_sector`);
-  statfs counts the bitmap. Any value (stale, 101..254, FFh) has no effect. (EXFAT-STATE-004, EXFAT-STATE-005)
+  statfs counts the bitmap. Any value (stale, 101..254, FFh) has no effect. (EXFAT-STATE-004, EXFAT-VAL-BOOT-020)
 
 ## check: extended boot sectors
 - Sectors 1..8: last 4 bytes of each sector != AA550000h gives the warning "Invalid exboot-signature" only, and the mount goes on
-  (`linux:fs/exfat/super.c:566 exfat_verify_boot_region`). (EXFAT-INV-REGION-003)
+  (`linux:fs/exfat/super.c:566 exfat_verify_boot_region`). (EXFAT-VAL-BOOT-031)
 - OEM parameters (sector 9) and the reserved sector (10) are only summed into the checksum (same function).
 
 ## check: boot checksum
 - Sectors 0..10 summed with bytes 106, 107, 112 of sector 0 skipped (`CS_BOOT_SECTOR`) (`linux:fs/exfat/super.c:550 exfat_verify_boot_region`),
-  so changed VolumeFlags or PercentInUse with the old checksum still mount. (EXFAT-REGION-001)
+  so changed VolumeFlags or PercentInUse with the old checksum still mount. (EXFAT-VAL-BOOT-016)
 - Every 32-bit word of sector 11 must equal the sum; the first mismatch gives -EINVAL "Invalid boot checksum" then "invalid boot
-  region" (`super.c:578`, `super.c:607`). No fallback to the backup. (EXFAT-INV-REGION-001)
+  region" (`super.c:578`, `super.c:607`). No fallback to the backup. (EXFAT-DMG-BOOT-028, EXFAT-DMG-BOOT-029)
 
 ## check: backup boot region
 - Never read: the mount path reads sectors 0..11 only (`linux:fs/exfat/super.c:550 exfat_verify_boot_region`). A differing, stale or
-  zeroed backup has no effect; a damaged main region with a sound backup fails to mount. (EXFAT-REGION-002)
+  zeroed backup has no effect; a damaged main region with a sound backup fails to mount. (EXFAT-VAL-BOOT-017)
 
 ## check: FirstClusterOfRootDirectory and the root chain
 - Walked through the FAT from that cluster, never as a contiguous run; no DataLength (`linux:fs/exfat/super.c:619 __exfat_fill_super`,
-  `linux:fs/exfat/fatent.c:544 exfat_count_num_clusters`). Any position in the heap works, fragmented too. (EXFAT-BOOT-008, EXFAT-DIR-008)
+  `linux:fs/exfat/fatent.c:544 exfat_count_num_clusters`). Any position in the heap works, fragmented too. (EXFAT-VAL-BOOT-008, EXFAT-VAL-DIR-008)
 - Each step: a cluster outside 2..ClusterCount+1, a FAT entry of 0 (free), FFFFFFF7h (bad) or an out-of-range value gives -EIO and the
   mount fails "failed to count the number of clusters in root"; entries FFFFFFF8h..FFFFFFFFh all mean end of chain
   (`fatent.c:46 __exfat_ent_get`, `fatent.c:110 exfat_ent_get`).
@@ -100,7 +100,7 @@ NLS and root inode (`super.c:718`, `super.c:353 exfat_read_root`). Read from sta
 - Root cluster 0 or FFFFFFFFh: the count returns 0 without reading the FAT (`fatent.c:552`). With FFFFFFFFh the default up-case table is
   loaded and the bitmap search finds nothing: -EINVAL (`nls.c:738 exfat_create_upcase_table`, `balloc.c:131 exfat_load_bitmap`). With 0
   the directory read computes a sector far outside the volume (`exfat_fs.h:380 exfat_cluster_to_sector`): mount fails; errno
-  `unobserved`. Root cluster 1 or > ClusterCount+1 fails in `exfat_ent_get`. (EXFAT-INV-BOOT-009)
+  `unobserved`. Root cluster 1 or > ClusterCount+1 fails in `exfat_ent_get`. (EXFAT-GRD-BOOT-025)
 
 ## check: up-case table entry at mount
 - First 0x82 entry of the root before the first 00h entry (`linux:fs/exfat/nls.c:738 exfat_create_upcase_table`). The table is read as contiguous
@@ -125,13 +125,13 @@ NLS and root inode (`super.c:718`, `super.c:353 exfat_read_root`). Read from sta
   (`dir.c:619 exfat_find_location`), and more clusters than the used-cluster count gives -EIO "FAT or bitmap is corrupted"
   (`dir.c:1181 exfat_count_dir_entries`). A read error fails the mount "failed to initialize root inode" (`super.c:353 exfat_read_root`).
 - A root with no 00h entry is read to the end of its chain (same function). Root size = clusters of the chain * cluster size
-  (`super.c:353`). (EXFAT-DIR-008)
+  (`super.c:353`). (EXFAT-VAL-DIR-008)
 
 ## check: statfs
 - `f_bsize` cluster size; `f_blocks` = ClusterCount; `f_bfree` = `f_bavail` = ClusterCount - set bits among the first ClusterCount bits
   of the bitmap (`linux:fs/exfat/super.c:55 exfat_statfs`, `balloc.c:291 exfat_count_used_clusters`); `f_namelen` = 255 * NLS_MAX_CHARSET_SIZE;
   `f_type` 2011BAB0h (`super.c:55`, magic.h). PercentInUse, VolumeLength and bits past ClusterCount are ignored. (EXFAT-STATE-004,
-  EXFAT-BOOT-005)
+  EXFAT-VAL-BOOT-005)
 
 ## check: volume label (FS_IOC_GETFSLABEL)
 - First 0x83 entry of the root before the first 00h entry (`linux:fs/exfat/dir.c:1223 exfat_get_volume_label_dentry`); a deleted 0x03
@@ -140,6 +140,6 @@ NLS and root inode (`super.c:718`, `super.c:353 exfat_read_root`). Read from sta
   (`linux:fs/exfat/file.c:557 exfat_ioctl_get_volume_label`, `nls.c:629 exfat_utf16_to_nls`). The mount itself never reads the label.
 
 ## check: stubs that are not decided on the boot path
-- The set, name and directory stubs (EXFAT-SET-*, NAME-*, ATTR-*, the DIR-* other than EXFAT-DIR-008) are outside this trace: they are
+- The set, name and directory stubs (EXFAT-SET-*, NAME-*, ATTR-*, the DIR-* other than EXFAT-VAL-DIR-008) are outside this trace: they are
   decided by readdir and lookup, not by mounting (`linux:fs/exfat/super.c:595 __exfat_fill_super` reads only 0x81, 0x82 and counts
   directory entries). See the reader-set trace.

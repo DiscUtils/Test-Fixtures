@@ -1,0 +1,34 @@
+{
+ "slug": "exfat-val-windows-pulled",
+ "purpose": "An exFAT volume that Windows Server 2025 was writing when its disk was pulled about 0.5 s after the last write, handles open: VolumeDirty set, files whose valid data length is shorter than their size over old non-zero data. The second image of the valid-length and dirty-flag cases.",
+ "cases": [
+  "EXFAT-VAL-BOOT-019",
+  "EXFAT-VAL-FILE-001",
+  "EXFAT-VAL-FILE-002"
+ ],
+ "shows": {
+  "EXFAT-VAL-BOOT-019": "Refuses a volume whose VolumeDirty bit is set (the main boot sector says 0002h): no listing at all, where Windows and Linux read all 8 objects.",
+  "EXFAT-VAL-FILE-001": "Ignores ValidDataLength and returns the old non-zero bytes of the clusters behind byte 5000 of /valid shorter.bin, where Windows and Linux return zeros.",
+  "EXFAT-VAL-FILE-002": "Ignores a ValidDataLength of 0 and returns the old non-zero bytes of the clusters of /growing.bin, where Windows and Linux return 40000 zeros."
+ },
+ "configuration": {
+  "sector_size": 512,
+  "mount": [
+   "iocharset=utf8"
+  ]
+ },
+ "closed": {
+  "writer": "windows-server-2025",
+  "build": "10.0.26100",
+  "job": "catalog/exfat/jobs/exfat-val-windows-pulled.job",
+  "log": "D:\\DiscUtils-Test-Fixtures\\worktrees\\new-shared\\.corpus-work\\edits\\r11\\windows\\disks\\win-exfat-pulled\\server.txt",
+  "image": "D:\\DiscUtils-Test-Fixtures\\worktrees\\exfat\\.corpus-work\\exfat\\r11\\win-exfat-pulled.img"
+ },
+ "steps": [],
+ "accepted": [
+  {
+   "text": "Volume was not properly unmounted",
+   "reason": "the disk was pulled while Windows had it mounted, so VolumeDirty is set: the form of EXFAT-VAL-BOOT-019, which the driver reports at every mount"
+  }
+ ]
+}

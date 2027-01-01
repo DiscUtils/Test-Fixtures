@@ -1,0 +1,88 @@
+{
+ "slug": "exfat-val-large-sectors",
+ "purpose": "files whose clusters lie past sector 2^32 of the volume",
+ "seed": "exfat",
+ "configuration": {
+  "size": "3T",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "CORPUS",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXFAT-BOOT-004"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXFAT-BOOT-004/old",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXFAT-BOOT-004/old",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-004"
+   ]
+  },
+  {
+   "argv": [
+    "truncate",
+    "-s",
+    "2199022206976",
+    "$MOUNT/cases/EXFAT-BOOT-004/filler"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-004"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "2",
+    "131072",
+    "$MOUNT/cases/EXFAT-BOOT-004/behind",
+    "$MOUNT/cases/EXFAT-BOOT-004/between",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-004"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/cases/EXFAT-BOOT-004/filler"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-004"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-BOOT-004": "A reader truncates a sector number or byte offset to 32 bits and returns wrong content, wrong size or an I/O error. Linux keeps sector numbers and byte positions 64-bit, and fsck.exfat likewise. The exact cluster of the small file is for Phase 2 to read from the dump."
+ }
+}

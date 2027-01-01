@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-grd-name-014",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-grd-name-014-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "67c0f79c9d9995b9c1ec35a9cb0c4c957853143cf1879cfc5cf5ad912f04f482",
+      "published": {
+        "path": "exfat-2/exfat-grd-name-014-img0.vhdx.zst",
+        "bytes": 6784,
+        "sha256": "9bfff1f6b8e9b82e5f5109918f526b87f31401e3bcebc15066a43a9c870277d9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-grd-name-014.view.jsonl",
+      "bytes": 3724,
+      "sha256": "5d6d4ad5d83a06c36fbebd0bb3921f05cf551f7ac24b37029c159361a46708bf",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-grd-name-014.view.jsonl.zst",
+        "bytes": 894,
+        "sha256": "efc2b8512b68a1937981ccf6518d040f1c482835d42001bfbdb9af173db759a3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-grd-name-014.dump.txt",
+      "bytes": 1239,
+      "sha256": "97b4d52307f3bc9ec8d2da5828c0e943b247bc1676ae548f7ad1a829ce42f390",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-grd-name-014.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "2aa1ddd7e8666a453622a174c5e8cf5d2dd16245aa35af8279c077381b701892"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-grd-name-014.tally.json",
+      "bytes": 10025,
+      "sha256": "57f1cef4c79194a0d3b0b179c76221c371a7196fc924b441e6b302e91afbfe9c",
+      "published": {
+        "path": "exfat-2/exfat-grd-name-014.tally.json.zst",
+        "bytes": 1518,
+        "sha256": "338be0927e99f5db30d0c41921f403fd55cb5ee62427391a754839dae092ec94"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-GRD-NAME-014",
+        "class": "GRD",
+        "volume": true,
+        "edit": "File Name entry 1 of path /d/ee FileName@2 2E 00 2E 00 Stream Extension entry of path /d/ee NameHash@4 u16le 49180 --sums set of path /d/ee",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "fails": "the folder named .. in /d and x.txt inside it (the path /d/.. leads to the root, so no path reaches them)",
+        "still_reads": "/a.bin, /b.bin and /d/keep.txt",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader or unpacker that takes the set named '..' as a path part resolves /d/.. to the root and writes x.txt one level above its target, or walks back to the parent without end.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-upcase-002",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-upcase-002-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "7c83c9a40e4170246506bdd8ec64035de9c6dfd8116e722a993c2cf829c70965",
+      "published": {
+        "path": "exfat-2/exfat-val-upcase-002-img0.vhdx.zst",
+        "bytes": 132067,
+        "sha256": "2142f2d14299ddfc639f6d827f43f652ae9e4752d2245bd1143ad08cae97429e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-upcase-002.view.jsonl",
+      "bytes": 3931,
+      "sha256": "adb118f41e4d96ce61b1bef7111aa0cd93b6484c0bc738af9c054d9a88e78d53",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-upcase-002.view.jsonl.zst",
+        "bytes": 938,
+        "sha256": "d27ab0676bbb8ef4f415ed0d1850f37162cb4e0455acc8e8ba8544d1af418732"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-upcase-002.dump.txt",
+      "bytes": 1252,
+      "sha256": "b2cab8c65c3ec8782972aa225e8f0f272747221c9db36c03a993ef7b2ee0197f",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-upcase-002.dump.txt.zst",
+        "bytes": 470,
+        "sha256": "78a890cfcb3ebf2b4e6ffe964b4279503154ebd380628df510d30691513920d2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-upcase-002.tally.json",
+      "bytes": 7649,
+      "sha256": "49e7ef3065202d2c972f8d64ac00273a5a43d93434bd2ea52607ad0b1c7f68b0",
+      "published": {
+        "path": "exfat-2/exfat-val-upcase-002.tally.json.zst",
+        "bytes": 1431,
+        "sha256": "0d50e56d0252281e3259e4bbd3c9fae3063de72de99418e335c4c70fef8edf04"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-UPCASE-002",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:upcase.last_literal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the final FFFFh as a run marker and reads past the end of the table, or limits the table to the compressed size, so the volume is refused with an error or look-ups of non-ASCII names in another case fail. Linux compares a word with its index before testing for the marker; fsck.exfat accepts up to 131072 bytes.",
+        "proven": true
+      }
+    ]
+  }
+}

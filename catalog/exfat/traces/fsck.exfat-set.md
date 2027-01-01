@@ -27,7 +27,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
 - A directory entry that cannot be read (-EIO) aborts the walk: exit 8, the bitmap is not written, VolumeDirty stays set
   (`fsck/fsck.c:1519 read_children`, `fsck/fsck.c:2249 main`).
 
-## check: walk order, sets that pass unchanged (EXFAT-SET-001, EXFAT-DIR-003, EXFAT-DIR-006, EXFAT-DIR-007, EXFAT-DIR-008)
+## check: walk order, sets that pass unchanged (EXFAT-VAL-ENTRY-002, EXFAT-VAL-DIR-003, EXFAT-VAL-DIR-006, EXFAT-VAL-DIR-007, EXFAT-VAL-DIR-008)
 
 - Directories are queued as found and read in turn; no depth limit and no entry-count or 256 MB limit is tested
   (`fsck/fsck.c:1641 exfat_filesystem_check`, `fsck/fsck.c:1493 read_children`).
@@ -39,7 +39,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
   exfat_calc_dentry_checksum`, `fsck/fsck.c:626 file_calc_checksum`).
 - A valid file set or tree: no message, exit 1 (`-s`).
 
-## check: names and listing that pass (EXFAT-NAME-008, EXFAT-NAME-001, EXFAT-NAME-005, EXFAT-NAME-002, EXFAT-NAME-003, EXFAT-NAME-004, EXFAT-NAME-006, EXFAT-NAME-007, EXFAT-NAME-009)
+## check: names and listing that pass (EXFAT-VAL-NAME-007, EXFAT-VAL-NAME-001, EXFAT-VAL-NAME-004, EXFAT-VAL-NAME-002, EXFAT-NAME-003, EXFAT-VAL-NAME-003, EXFAT-VAL-NAME-005, EXFAT-VAL-NAME-006, EXFAT-VAL-NAME-008)
 
 - ceil(NameLength / 15) File Name entries are copied into a zeroed buffer; the name ends at the first 0000h
   (`fsck/fsck.c:869 read_file_dentry_set`, `lib/libexfat.c:1010 exfat_utf16_len`, `lib/exfat_fs.c:19 exfat_alloc_inode`). So
@@ -52,7 +52,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
   filter_lookup_file`).
 - fsck makes no look-up by a user's case. All: exit 1 (`-s`), names unchanged.
 
-## check: attributes, reserved fields, stream flags (EXFAT-ATTR-001, EXFAT-ATTR-002, EXFAT-SET-005, EXFAT-SET-006, EXFAT-INV-SET-009, EXFAT-SET-008, EXFAT-INV-SET-009)
+## check: attributes, reserved fields, stream flags (EXFAT-VAL-ENTRY-001, EXFAT-ATTR-002, EXFAT-SET-005, EXFAT-SET-006, EXFAT-INV-SET-009, EXFAT-VAL-ENTRY-007, EXFAT-INV-SET-009)
 
 - FileAttributes is only tested for the Directory bit; reserved attribute bits, Reserved1/2/3 and CustomDefined are never looked at
   and are kept (`fsck/fsck.c:821 read_file_dentry_set`, `fsck/fsck.c:650 check_inode`).
@@ -60,7 +60,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
   read_file_dentry_set`). With flags 00h or 02h and a valid FirstCluster the clusters are followed and claimed as usual.
 - All: no message, exit 1 (`-s`), data kept, given a valid SetChecksum.
 
-## check: SetChecksum (EXFAT-INV-SET-001)
+## check: SetChecksum (EXFAT-CHK-ENTRY-008)
 
 - Tested first, before any other set check (`fsck/fsck.c:836 read_file_dentry_set`). Mismatch, or an entry past the directory's end
   within SecondaryCount (`lib/exfat_dir.c:275 exfat_de_iter_get`): `ER_DE_CHECKSUM`, yes.
@@ -82,7 +82,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
 - A File entry at `e[1]` is not deleted and is checked as its own set (`fsck/fsck.c:1017`).
 - The rest of the set is deleted silently at top level. Exit 1.
 
-## check: File Name series broken (EXFAT-INV-SET-005, EXFAT-INV-SET-008, EXFAT-INV-NAME-003)
+## check: File Name series broken (EXFAT-INV-SET-005, EXFAT-INV-SET-008, EXFAT-GRD-NAME-012)
 
 - An entry in the range `e[2 .. min(ceil(NameLength/15)+1, SecondaryCount)]` that is not C1h: `ER_DE_NAME`, yes
   (`fsck/fsck.c:870 read_file_dentry_set`).
@@ -94,7 +94,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
 - NameLength needing more name entries than SecondaryCount holds: no `ER_DE_NAME`; NameLength is set to the characters found,
   NameHash rewritten, fixed (`fsck/fsck.c:750 check_name_dentry_set`). Exit 1.
 
-## check: SecondaryCount reaches too far (EXFAT-INV-SET-003)
+## check: SecondaryCount reaches too far (EXFAT-GRD-ENTRY-009)
 
 - With a SetChecksum valid over the stated count: the extra entries (00h, deleted, 85h) are each "unknown" in the secondary loop;
   `ER_DE_UNKNOWN` yes, SecondaryCount lowered to the real count (`fsck/fsck.c:912`, `fsck/fsck.c:995 read_file_dentry_set`). Fixed;
@@ -102,7 +102,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
 - With the count alone edited (checksum stale) or reaching past the directory's end: the SetChecksum path, the file is lost.
 - An extra 00h entry that is inside the old reach is left and may then be met as the end marker (see below).
 
-## check: unknown secondaries, critical or benign (EXFAT-SET-009, EXFAT-SET-007, EXFAT-INV-SET-007)
+## check: unknown secondaries, critical or benign (EXFAT-CHK-DIR-019, EXFAT-VAL-ENTRY-006, EXFAT-CHK-ENTRY-011)
 
 - After the name entries, any type other than E0h and E1h (C2h, E2h, a surplus C1h, 80h, a deleted 40h/60h): `ER_DE_UNKNOWN`,
   yes (`fsck/fsck.c:961 read_file_dentry_set`). No distinction between critical and benign.
@@ -110,7 +110,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
   slots at the old end are deleted silently at top level.
 - An unknown entry's own allocation is not followed; its clusters stay marked and go to LOST+FOUND with `-s`. Exit 1.
 
-## check: benign secondaries (EXFAT-SET-007, EXFAT-SET-003, EXFAT-SET-004)
+## check: benign secondaries (EXFAT-VAL-ENTRY-006, EXFAT-VAL-ENTRY-004, EXFAT-VAL-ENTRY-005)
 
 - E0h and E1h are accepted and kept, any number up to SecondaryCount 255 (`fsck/fsck.c:914 read_file_dentry_set`).
 - A zero VendorGuid: `ER_VENDOR_GUID` is asked and answered **no** even under `-y`; nothing changes, not counted
@@ -120,7 +120,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
   the flag is cleared (`fsck/fsck.c:945`).
 - Valid sets: no message, exit 1 (`-s`).
 
-## check: NameLength 0 (EXFAT-INV-NAME-002)
+## check: NameLength 0 (EXFAT-GRD-NAME-011)
 
 - No name entry is read; NameHash is compared with 0 and rewritten if it differs (`fsck/fsck.c:776 check_name_dentry_set`).
 - With SecondaryCount 2 the empty name counts as a dot name (`fsck/fsck.c:814 handle_dot_dotdot_filename`):
@@ -132,7 +132,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
 - Counted fixed, exit 1, but the result is not sound: a second run deletes the File entry (SecondaryCount below 2). Phase 2 to
   confirm.
 
-## check: NameLength against the stored characters (EXFAT-NAME-009, EXFAT-INV-NAME-004, EXFAT-NAME-009)
+## check: NameLength against the stored characters (EXFAT-VAL-NAME-008, EXFAT-INV-NAME-004, EXFAT-VAL-NAME-008)
 
 - `ER_DE_NAME_LEN`, yes: NameLength is set to the distance to the first 0000h in the entries read, when that is not 0
   (`fsck/fsck.c:750 check_name_dentry_set`). Then NameHash is checked over the new length.
@@ -140,31 +140,31 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
   so NameLength is not changed; the 0000h then fails the character check and the set is renamed (`ER_DE_INVALID_NAME`,
   `fsck/fsck.c:751`, `fsck/fsck.c:762`).
 - Non-zero characters behind NameLength in the same entry, no 0000h: NameLength **grows** to take them in; they become part of the
-  name (EXFAT-NAME-009). Stale characters after a 0000h standing at NameLength are ignored and kept.
-- More name entries than ceil(NameLength/15): the surplus is removed as unknown, SecondaryCount lowered (EXFAT-NAME-009,
+  name (EXFAT-VAL-NAME-008). Stale characters after a 0000h standing at NameLength are ignored and kept.
+- More name entries than ceil(NameLength/15): the surplus is removed as unknown, SecondaryCount lowered (EXFAT-VAL-NAME-008,
   `fsck/fsck.c:961`). If the name fills the used entries exactly, NameLength is not raised.
 - Fixed, exit 1.
 
-## check: NameHash (EXFAT-INV-NAME-001)
+## check: NameHash (EXFAT-CHK-NAME-010)
 
 - `ER_DE_NAME_HASH`, yes: NameHash rewritten from the name with the volume's up-case table; SetChecksum rewritten: fixed, nothing
   lost, exit 1 (`fsck/fsck.c:776 check_name_dentry_set`).
 
-## check: forbidden characters (EXFAT-INV-NAME-005, EXFAT-INV-NAME-005)
+## check: forbidden characters (EXFAT-VAL-NAME-013, EXFAT-VAL-NAME-013)
 
 - `ER_DE_INVALID_NAME`: "filename has invalid character", renamed to `FILE%07d.CHK` (`fsck/fsck.c:762 check_name_dentry_set`,
   `include/libexfat.h:236 exfat_bad_char`). Surplus old name entries are removed and SecondaryCount lowered
   (`fsck/fsck.c:896 read_file_dentry_set`). The old name is lost, the data kept. Fixed, exit 1.
 - A renamed set is not checked for hash or duplicates again (the function returns, `fsck/fsck.c:770`).
 
-## check: names "." and ".." (EXFAT-INV-NAME-006)
+## check: names "." and ".." (EXFAT-GRD-NAME-014)
 
 - Only when SecondaryCount == 2 and NameLength <= 2 and all characters are periods (`fsck/fsck.c:903 read_file_dentry_set`,
   `fsck/fsck.c:803 handle_dot_dotdot_filename`): `ER_DE_DOT_NAME`, renamed to `FILE%07d.CHK`; fixed, exit 1. A directory so named
   keeps its contents.
 - A "." set carrying a Vendor entry (SecondaryCount 3) is not caught.
 
-## check: duplicate names (EXFAT-INV-NAME-007)
+## check: duplicate names (EXFAT-DMG-NAME-015)
 
 - A second set with the same CRC32 of the up-cased name triggers a look-up of the first set on disk whose stored name is
   **byte-identical** (`fsck/fsck.c:701 handle_duplicated_filename`, `lib/exfat_dir.c:521 filter_lookup_file`).
@@ -180,7 +180,7 @@ before the directory walk are in the fsck-boot trace. `e[i]` is entry i of a set
 - ValidDataLength < DataLength is not tested, also for a directory: no message, the directory is read in full by DataLength,
   exit 1 (`-s`).
 
-## check: cluster chain of a file or directory (EXFAT-INV-DIR-002, EXFAT-INV-DIR-007, EXFAT-DIR-004, EXFAT-DIR-005)
+## check: cluster chain of a file or directory (EXFAT-GRD-DIR-014, EXFAT-GRD-DIR-018, EXFAT-VAL-DIR-004, EXFAT-VAL-DIR-005)
 
 All in `fsck/fsck.c:136 check_clus_chain`. `count` is the clusters accepted, `need` = ceil(DataLength / cluster size). A truncation
 sets DataLength = count x cluster size (a whole number of clusters), lowers ValidDataLength if larger, sets FirstCluster 0 if
@@ -197,15 +197,15 @@ marked and go to LOST+FOUND with `-s`.
 | FAT entry outside the heap | `ER_FILE_INVALID_CLUS` (`:215`) | cut after that cluster |
 | chain ends before `need` | `ER_FILE_LARGER_SIZE` (`:240`) | DataLength lowered |
 
-- NoFatChain (EXFAT-DIR-005): the run FirstCluster .. +need-1 is claimed; FAT entries are never read, stale or zero ones pass
+- NoFatChain (EXFAT-VAL-DIR-005): the run FirstCluster .. +need-1 is claimed; FAT entries are never read, stale or zero ones pass
   (`fsck/fsck.c:166`, `lib/libexfat.c:1933 exfat_get_inode_next_clus`). A run leaving the heap is cut without a question.
-- A fragmented, out-of-order chain (EXFAT-DIR-004) passes.
-- A subdirectory pointing at itself, an ancestor or the root (EXFAT-INV-DIR-002): that cluster is already claimed, so
+- A fragmented, out-of-order chain (EXFAT-VAL-DIR-004) passes.
+- A subdirectory pointing at itself, an ancestor or the root (EXFAT-GRD-DIR-014): that cluster is already claimed, so
   `ER_FILE_DUPLICATED_CLUS` cuts it to size 0; it is not descended, the loop ends. Between two siblings the later one loses.
-- A directory with FirstCluster 0 or out of the heap (EXFAT-INV-DIR-007) becomes an empty directory; its old contents go to LOST+FOUND
+- A directory with FirstCluster 0 or out of the heap (EXFAT-GRD-DIR-018) becomes an empty directory; its old contents go to LOST+FOUND
   only if their bitmap bits are set.
 
-## check: directory size (EXFAT-INV-DIR-003, EXFAT-INV-DIR-004)
+## check: directory size (EXFAT-GRD-DIR-015, EXFAT-GRD-DIR-016)
 
 - A DataLength not matching the chain is handled by the table above: a shorter value cuts the directory (entries beyond are lost as
   names), a longer one is lowered; the result is a whole number of clusters. Fixed, exit 1.
@@ -214,7 +214,7 @@ marked and go to LOST+FOUND with `-s`.
   (`fsck/fsck.c:680 check_inode`, `fsck/fsck.c:1042 read_file`).
 - The unread directory's children are then unclaimed, so `-s` also gives their clusters to LOST+FOUND files while the directory
   still points at them: a cross-link made by the repair (`fsck/fsck.c:2253 main`, `fsck/fsck.c:1761 rescue_orphan_clusters`).
-- Above 256 MB (EXFAT-INV-DIR-004): no test. A DataLength edited alone is lowered to the chain length (`ER_FILE_LARGER_SIZE`); a
+- Above 256 MB (EXFAT-GRD-DIR-016): no test. A DataLength edited alone is lowered to the chain length (`ER_FILE_LARGER_SIZE`); a
   really allocated directory that large is accepted. "Greater than cluster heap" (`fsck/fsck.c:662`) appears unreachable, since
   the chain check has already cut the size.
 
@@ -223,24 +223,24 @@ marked and go to LOST+FOUND with `-s`.
 - DataLength 0 with NoFatChain: `ER_FILE_ZERO_NOFAT`, the flag is cleared, fixed, exit 1 (`fsck/fsck.c:670 check_inode`). Also
   follows a truncation to 0 of a contiguous file.
 
-## check: entry types at top level (EXFAT-INV-DIR-001, EXFAT-DIR-010, EXFAT-INV-SET-006, EXFAT-INV-SET-007, EXFAT-SET-002)
+## check: entry types at top level (EXFAT-INV-DIR-001, EXFAT-VAL-DIR-010, EXFAT-DMG-ENTRY-010, EXFAT-CHK-ENTRY-011, EXFAT-VAL-ENTRY-003)
 
 `fsck/fsck.c:1527 read_children`:
-- 85h starts a set. 01h-7Fh (deleted, EXFAT-SET-002) are skipped; their old names and clusters are not looked at. A deleted set
+- 85h starts a set. 01h-7Fh (deleted, EXFAT-VAL-ENTRY-003) are skipped; their old names and clusters are not looked at. A deleted set
   whose bitmap bits are still set is recovered by `-s`.
 - 81h, 82h, 83h, A0h are accepted only in the root.
 - Every other type, in any directory: `ER_DE_UNKNOWN`, yes, the entry is deleted, silently (summary "clean", exit 1). This covers
   unknown critical primaries and root-only entries in a subdirectory (EXFAT-INV-DIR-001), benign primaries such as A1h and each of
-  their secondaries, also in the root (EXFAT-DIR-010: deleted), a stray C0h or C1h (EXFAT-INV-SET-006) and 80h (EXFAT-INV-SET-007).
+  their secondaries, also in the root (EXFAT-VAL-DIR-010: deleted), a stray C0h or C1h (EXFAT-DMG-ENTRY-010) and 80h (EXFAT-CHK-ENTRY-011).
 - An orphan secondary's or deleted primary's clusters stay marked and go to LOST+FOUND with `-s`.
 
-## check: end-of-directory marker (EXFAT-DIR-001, EXFAT-DIR-002, EXFAT-DIR-004, EXFAT-INV-DIR-006)
+## check: end-of-directory marker (EXFAT-VAL-DIR-001, EXFAT-VAL-DIR-002, EXFAT-VAL-DIR-004, EXFAT-DMG-DIR-017)
 
 - A directory ending exactly at its last cluster with no 00h ends at DataLength (`lib/exfat_dir.c:275 exfat_de_iter_get`). No
   '.' or '..' is expected; a cluster of zeros is an empty directory. Sets straddling sectors or non-adjacent clusters are read
   through the chain (`lib/exfat_dir.c:171 read_block`). All: exit 1 (`-s`).
 - At 00h the rest of the directory is scanned (`fsck/fsck.c:1374 scan_unused_dentry`). All zero: stop.
-- A non-zero type byte later (EXFAT-INV-DIR-006): `ER_DE_UNUSED`, yes: the 00h entries before it are overwritten with 7Fh, fixed; the
+- A non-zero type byte later (EXFAT-DMG-DIR-017): `ER_DE_UNUSED`, yes: the 00h entries before it are overwritten with 7Fh, fixed; the
   walk goes on, so the sets behind the marker are checked and **become visible** (`fsck/fsck.c:1430 check_unused_dentry_slow`).
   Exit 1.
 

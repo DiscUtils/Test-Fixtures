@@ -295,16 +295,16 @@ All pointers `linux:drivers/staging/exfat/<file>:<line>@v5.6`; v5.4 has the same
 
 ## stubs: answers
 
-- EXFAT-DIR-001: see "end marker and the last entry of a cluster": produced when the sets fill the last cluster exactly.
-- EXFAT-DIR-002: mkdir writes no "." or "..". EXFAT-DIR-003: "mkdir with zero_size_dir".
-- EXFAT-DIR-004, EXFAT-DIR-005: placement and growth sections (straddling sets; FAT-chain conversion; NoFatChain kept when the
+- EXFAT-VAL-DIR-001: see "end marker and the last entry of a cluster": produced when the sets fill the last cluster exactly.
+- EXFAT-VAL-DIR-002: mkdir writes no "." or "..". EXFAT-VAL-DIR-003: "mkdir with zero_size_dir".
+- EXFAT-VAL-DIR-004, EXFAT-VAL-DIR-005: placement and growth sections (straddling sets; FAT-chain conversion; NoFatChain kept when the
   next cluster is free, with no FAT writes).
-- EXFAT-DIR-007, EXFAT-DIR-008: growth limit 8388608 entries; the root always grows as a FAT chain.
-- EXFAT-SET-002: unlink leaves 05h/40h/41h entries with all other bytes. EXFAT-SET-007 to EXFAT-SET-004: never created by this driver, preserved on
+- EXFAT-VAL-DIR-007, EXFAT-VAL-DIR-008: growth limit 8388608 entries; the root always grows as a FAT chain.
+- EXFAT-VAL-ENTRY-003: unlink leaves 05h/40h/41h entries with all other bytes. EXFAT-VAL-ENTRY-006 to EXFAT-VAL-ENTRY-005: never created by this driver, preserved on
   rename. EXFAT-SET-005, EXFAT-SET-006: reserved fields and flags as under "FAT_IOCTL_SET_ATTRIBUTES and chmod".
-- EXFAT-NAME-001, EXFAT-NAME-002, EXFAT-NAME-004, EXFAT-NAME-006: "name conversion" and "name hash". EXFAT-NAME-003 (unpaired surrogate) is not producible
-  through utf8. EXFAT-NAME-009: the staging section.
-- EXFAT-ATTR-001, EXFAT-ATTR-001: ioctl (all four bits, Directory forced); EXFAT-ATTR-002: reserved bits cannot be set and are cleared on writeback.
-- EXFAT-STATE-001: dirty after any change with no unmount. EXFAT-STATE-002, EXFAT-STATE-003: flags preserved. EXFAT-STATE-004, EXFAT-STATE-005: PercentInUse untouched.
-- EXFAT-REGION-001: the checksum stays valid. EXFAT-REGION-002: the backup region is never updated, so it differs after a mount that
+- EXFAT-VAL-NAME-001, EXFAT-VAL-NAME-002, EXFAT-VAL-NAME-003, EXFAT-VAL-NAME-005: "name conversion" and "name hash". EXFAT-NAME-003 (unpaired surrogate) is not producible
+  through utf8. EXFAT-VAL-NAME-008: the staging section.
+- EXFAT-VAL-ENTRY-001, EXFAT-VAL-ENTRY-001: ioctl (all four bits, Directory forced); EXFAT-ATTR-002: reserved bits cannot be set and are cleared on writeback.
+- EXFAT-VAL-BOOT-019: dirty after any change with no unmount. EXFAT-VAL-BOOT-019, EXFAT-STATE-003: flags preserved. EXFAT-STATE-004, EXFAT-VAL-BOOT-020: PercentInUse untouched.
+- EXFAT-VAL-BOOT-016: the checksum stays valid. EXFAT-VAL-BOOT-017: the backup region is never updated, so it differs after a mount that
   leaves VolumeFlags changed (a clean unmount restores the original VolumeFlags value).

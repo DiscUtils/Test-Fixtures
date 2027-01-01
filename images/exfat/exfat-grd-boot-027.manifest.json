@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-grd-boot-027",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-grd-boot-027-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "792ae04f8db8e06664505e1a7c114b778e8949cc552a5f6cd1203ff472aba2dd",
+      "published": {
+        "path": "exfat-2/exfat-grd-boot-027-img0.vhdx.zst",
+        "bytes": 6620,
+        "sha256": "cd04b5919a3db56956706f02a60c8f631645694ac1d6075a145e5b8c3b4a3db2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-grd-boot-027.view.jsonl",
+      "bytes": 2448,
+      "sha256": "33ed336d4ac7bc5f9b714a718d25c5d61db31940b3bfdab3ced09c4a09a80b19",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-grd-boot-027.view.jsonl.zst",
+        "bytes": 780,
+        "sha256": "6bfdf900f6c290a5f6487dcd5192c1e5f0b18242465adb09370692273363bb28"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-grd-boot-027.dump.txt",
+      "bytes": 1239,
+      "sha256": "e9a84c65183573fb0ee1d46b3f835701e7b24a7bf4eb27a0537d993365efb867",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-grd-boot-027.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "c5deee7575f7346cb3e5ec468e227cc0fbf6fafc224dc39cfb75f9beec108c01"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-grd-boot-027.tally.json",
+      "bytes": 5540,
+      "sha256": "6f9ae4635f6059998d12ae5d15a930591d354f25c6d77d1fa8ed1599d48541f0",
+      "published": {
+        "path": "exfat-2/exfat-grd-boot-027.tally.json.zst",
+        "bytes": 1351,
+        "sha256": "153f695e14cd60f32059808e48bd9b662f1f0789a6acc5cadac1356d736d7a6f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-GRD-BOOT-027",
+        "class": "GRD",
+        "volume": true,
+        "edit": "main boot sector (sector 0 of the main boot region) VolumeFlags@106 u16le 0x0001",
+        "result": "reads-as-valid",
+        "may_refuse": "the volume names a FAT as active that it does not have",
+        "basis": "defined",
+        "fails": "none: Linux uses FAT 0 and ignores ActiveFat",
+        "still_reads": "every file whole",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Takes a second FAT at sector 2078 that does not exist, finds zeros and cuts /a.bin short or returns the bytes of /b.bin.",
+        "proven": true
+      }
+    ]
+  }
+}

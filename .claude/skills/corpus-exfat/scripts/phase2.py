@@ -3,7 +3,6 @@ the field editor as a host step, the dump, the second oracle over the tally's fa
 The host's part and the build VM's; imported, not run. `linux:` sources are v7.3 fs/exfat."""
 import datetime
 import errno
-import fcntl
 import os
 import re
 import struct
@@ -109,6 +108,7 @@ def compare(lines, facts, view):
 
 class ExFat(formats.Format):
     PACKAGES = ("exfatprogs", "exfat")
+    READERS = {"dumpexfat": {"reader": "exfat"}}     # relan's program, of its package
     CONTENT_STREAM = 2
     READER_OPTIONS = ("ro",)         # rules.md section 3
     ENTRY_VALUES = ("statx",)        # the driver has no FS_IOC_GETFLAGS, GETVERSION, FSGETXATTR or FIEMAP
@@ -159,6 +159,7 @@ class ExFat(formats.Format):
         return ["ro", *(o for o in DEFAULTS if o.split("=", 1)[0] not in names), *given]
 
     def entry_values(self, vm, path, kind, fd, guard):
+        import fcntl
         out = {"exfat:attributes": None, "exfat:other_case_opens": None}
         if fd is not None:
             a = guard("FAT_IOCTL_GET_ATTRIBUTES", lambda: struct.unpack("<I", fcntl.ioctl(fd, FAT_IOCTL_GET_ATTRIBUTES, bytes(4)))[0])

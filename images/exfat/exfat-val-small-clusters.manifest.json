@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-small-clusters",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-small-clusters-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "1c09deba78034061dd38419c053b5343dfcd40002ae5e77b31e4f474a1cc8891",
+      "published": {
+        "path": "exfat-2/exfat-val-small-clusters-img0.vhdx.zst",
+        "bytes": 79287,
+        "sha256": "c575e7f6fa442bba8a815e13f3146abc2631d53ee723e5755cb0581271984778"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-small-clusters.view.jsonl",
+      "bytes": 8808,
+      "sha256": "9d986cb6d53ac35b8f8f85bc8558b8712495dbe82ad416a32abd2d82633232b4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-small-clusters.view.jsonl.zst",
+        "bytes": 1266,
+        "sha256": "65a09377334cd21e8e5a097a09f18ccc6397564d01a4fe0355c6685cf5f9e60f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-small-clusters.dump.txt",
+      "bytes": 1259,
+      "sha256": "1c58112f873adfd9f6a691f48fb7a2e4128e78c70dfc5dd3418d8c3ddd03ff35",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-small-clusters.dump.txt.zst",
+        "bytes": 472,
+        "sha256": "d32119ab3c174b65317f69635811e6a446520bf75e4fc936f7a8b217a8c84675"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-small-clusters.tally.json",
+      "bytes": 13184,
+      "sha256": "62612aaf6a22221e0b0461c5609c9a6c984a0e38cb213b0f61918b50be04ab54",
+      "published": {
+        "path": "exfat-2/exfat-val-small-clusters.tally.json.zst",
+        "bytes": 1724,
+        "sha256": "84bb3005fba70d45ca26376588ece2cc5315100aec9f9f822265afa95548f0c0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-BITMAP-003",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:bitmap.clusters>1 & exfat:bitmap.runs=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads only the first cluster of the bitmap and shows a wrong free count. Linux reads the bitmap as consecutive sectors from FirstCluster (balloc.c:73), which equals the chain here. A reader that reads one cluster misses the used clusters from 4098 on.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-NAME-001",
+        "class": "VAL",
+        "paths": [
+          "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "holds": "exfat:stream.name_length=255",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Keeps a 255-byte name buffer, or carries a set over one cluster border only, so the 765-byte UTF-8 name is cut or dropped, or the ASCII file whose set lies over three clusters is lost or its name garbled.",
+        "proven": true
+      }
+    ]
+  }
+}

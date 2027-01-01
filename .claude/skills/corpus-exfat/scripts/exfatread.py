@@ -2,7 +2,7 @@
 """The catalog's own exFAT parser and right reader, from the bytes of a raw disk alone (the specification's structures; no exFAT tool, no mount).
 
 Vol        the volume: both boot regions, the FATs, the root's system entries, every directory with its entry sets
-check()    every rule of catalog/exfat/invariants.jsonl as a check: [(rule without EXFAT-INV-, path, what is there)]
+check()    what the volume breaks, by the case that has it: [(case, path, what is there)]; a rule without a case is not told
 Reader     what a right reader shows: the specification for a valid form, and for a broken one what rules.md section 7 says
 
     exfatread.py IMG             the volume and its tree, one line each
@@ -20,6 +20,15 @@ EOC, BAD = 0xFFFFFFFF, 0xFFFFFFF7
 FORBIDDEN = set(range(1, 32)) | set(map(ord, '"*/:<>?\\|'))
 RECOMMENDED = 0xE619D30D                                       # TableChecksum of the recommended up-case table
 MAX_DIR = 256 << 20
+# a forbidden value of a boot sector field (Region.fields): the case that has it; a field that is not here has none
+FIELD_CASE = {"FileSystemName": "EXFAT-CHK-BOOT-021", "MustBeZero": "EXFAT-CHK-BOOT-021", "BootSignature": "EXFAT-CHK-BOOT-021",
+              "FileSystemRevision": "EXFAT-CHK-BOOT-026", "FirstClusterOfRootDirectory": "EXFAT-GRD-BOOT-025", "BytesPerSectorShift": "EXFAT-GRD-BOOT-022",
+              "SectorsPerClusterShift": "EXFAT-GRD-BOOT-022", "FatLength": "EXFAT-GRD-BOOT-024", "FatOffset": "EXFAT-GRD-BOOT-024",
+              "ClusterCount": "EXFAT-GRD-BOOT-023"}
+# fields whose value does not keep the layout below from being judged
+LAYOUT_SOUND = {"ClusterCount", "FirstClusterOfRootDirectory", "JumpBoot", "FileSystemName", "MustBeZero", "BootSignature", "FileSystemRevision", "VolumeLength"}
+# why a set is no file (Set.why): the case that has it
+FAULT_CASE = {"set-cut": "EXFAT-GRD-ENTRY-009"}
 KINDS = {0x81: "bitmap", 0x82: "upcase", 0x83: "label", 0x85: "file", 0xA0: "guid"}
 
 
@@ -138,24 +147,24 @@ class Region:
         self.forbidden = self.fields()
 
     def fields(self):
-        """[(rule, what)]: the forbidden values of the boot sector's fields. A shift out of range ends the checks that compute with it."""
+        """[(field, what)]: the forbidden values of the boot sector's fields. A shift out of range ends the checks that compute with it."""
         out = []
-        no = lambda rule, bad, what: out.append((rule, what)) if bad else None  # noqa: E731
-        no("BOOT-012", self.jump != b"\xeb\x76\x90", self.jump.hex())
-        no("BOOT-001", self.name != b"EXFAT   ", self.name.hex())
-        no("BOOT-002", any(self.zero), "not zero")
-        no("BOOT-003", self.signature != 0xAA55, f"{self.signature:04x}")
-        no("BOOT-010", self.revision >> 8 != 1, f"{self.revision:04x}")
-        no("BOOT-011", self.fats not in (1, 2), self.fats)
-        no("BOOT-009", not 2 <= self.root <= self.count + 1, self.root)
-        no("BOOT-004", not 9 <= self.bss <= 12, self.bss)
+        no = lambda field, bad, what: out.append((field, what)) if bad else None  # noqa: E731
+        no("JumpBoot", self.jump != b"\xeb\x76\x90", self.jump.hex())
+        no("FileSystemName", self.name != b"EXFAT   ", self.name.hex())
+        no("MustBeZero", any(self.zero), "not zero")
+        no("BootSignature", self.signature != 0xAA55, f"{self.signature:04x}")
+        no("FileSystemRevision", self.revision >> 8 != 1, f"{self.revision:04x}")
+        no("NumberOfFats", self.fats not in (1, 2), self.fats)
+        no("FirstClusterOfRootDirectory", not 2 <= self.root <= self.count + 1, self.root)
+        no("BytesPerSectorShift", not 9 <= self.bss <= 12, self.bss)
         if self.bss > 12:
             return out
-        no("BOOT-007", self.fat_length < -(-(self.count + 2) * 4 >> self.bss), self.fat_length)
-        no("BOOT-005", self.spcs > 25 - self.bss, self.spcs)
-        no("BOOT-014", self.length < 1 << 20 - self.bss, self.length)
-        no("BOOT-008", self.fat_offset < 24 or self.heap < self.fat_offset + self.fat_length * self.fats, f"{self.fat_offset}+{self.fat_length}*{self.fats} heap {self.heap}")
-        no("BOOT-006", self.count > min(max(0, self.length - self.heap) >> self.spcs, 2 ** 32 - 11), self.count)
+        no("FatLength", self.fat_length < -(-(self.count + 2) * 4 >> self.bss), self.fat_length)
+        no("SectorsPerClusterShift", self.spcs > 25 - self.bss, self.spcs)
+        no("VolumeLength", self.length < 1 << 20 - self.bss, self.length)
+        no("FatOffset", self.fat_offset < 24 or self.heap < self.fat_offset + self.fat_length * self.fats, f"{self.fat_offset}+{self.fat_length}*{self.fats} heap {self.heap}")
+        no("ClusterCount", self.count > min(max(0, self.length - self.heap) >> self.spcs, 2 ** 32 - 11), self.count)
         return out
 
     @property
@@ -206,19 +215,19 @@ class Set:
         self.alloc = None
 
     def why(self):
-        """What makes the set no file for a reader, or None."""
+        """What makes the set no file for a reader, or None; a word, FAULT_CASE names its case."""
         if self.count < 2:
-            return "SET-002"
+            return "short"
         if len(self.types) < self.count or any(t == 0 or t & 0x40 == 0 for t in self.types):
-            return "SET-003"
+            return "set-cut"
         if self.stream is None:
-            return "SET-004"
+            return "no-stream"
         if any(not t & 0x80 for t in self.types):
-            return "SET-005"
+            return "not-secondary"
         benign = [n for n, t in enumerate(self.types) if t & 0x20]
         later = [n for n, t in enumerate(self.types) if t in (0xC0, 0xC1) and n > 0]
         if benign and later and benign[0] < later[-1]:
-            return "SET-008"
+            return "benign-first"
         if any(t not in (0xC0, 0xC1) and not t & 0x20 for t in self.types) or 0xC0 in self.types[1:]:
             return "critical"                                  # a type this revision does not know: valid, and not shown (8.2)
         return None
@@ -230,12 +239,13 @@ class Folder:
         self.vol, self.path, self.runs, self.spot, self.up = vol, path, runs, spot, up
         self.entries, self.offs, self.sets, self.clusters_read = [], [], [], 0
         cs = vol.cluster
-        self.end = None
+        self.end, self.cut = None, False
         for start, n in runs:
             for c in range(start, start + n):
                 if self.clusters_read >= limit:
                     return
                 o = vol.place(c)
+                self.cut = self.cut or vol.lacking(o, cs)
                 b = vol.at(o, cs)
                 self.clusters_read += 1
                 if self.end is not None and not any(b):
@@ -307,6 +317,10 @@ class Vol:
             while len(out) < n and (b := os.read(self.fd, n - len(out))):
                 out += b
         return out + bytes(n - len(out))
+
+    def lacking(self, off, n):
+        """Whether the image ends before the range does: at() pads with zeros what is not there."""
+        return off + n > self.bytes
 
     def data(self, off, n):
         """The parts of a range that hold data, as (offset, length): a hole is all zeros."""
@@ -416,7 +430,7 @@ class Vol:
             self.upcase = self.upcases[0]
             self.read_table()
         else:
-            self.why_default = "UPCASE-007"
+            self.why_default = "no-entry"
         self.scan(root, None, {self.boot.root: "/"}, set())
 
     def read_table(self):
@@ -426,22 +440,22 @@ class Vol:
         self.table_runs, self.table_how = self.chain(self.table_first) if self.inside(self.table_first) else ([], "first")
         size = self.table_size
         if self.table_how == "first":
-            self.why_default = "UPCASE-006"
+            self.why_default = "first-cluster"
         elif not size:
-            self.why_default = "UPCASE-005"
+            self.why_default = "no-length"
             self.table_right = self.table_sum == 0
         elif size > sum(n for _, n in self.table_runs) * self.cluster or size > 1 << 20:
-            self.why_default = "UPCASE-009"
+            self.why_default = "size"
         else:
             self.table = b"".join(self.at(self.place(a), k * self.cluster) for a, k in self.table_runs)[:size]
             up, self.table_faults = expand(self.table)
             self.table_right = sum32(self.table) == self.table_sum
             if size % 2:
-                self.why_default = "UPCASE-009"
+                self.why_default = "size"
             elif not self.table_right:
-                self.why_default = "UPCASE-001"
+                self.why_default = "checksum"
             elif "short" in self.table_faults:
-                self.why_default = "UPCASE-002"
+                self.why_default = "short-table"
             else:
                 self.up = up
 
@@ -533,56 +547,42 @@ class Vol:
         add = lambda rule, path="/", what="": out.append((rule, path, str(what)))  # noqa: E731
         both = {r for r, _ in m.forbidden} & {r for r, _ in bk.forbidden}
         for r, what in m.forbidden:
-            add(r, what=what)
+            # a FatOffset + FatLength * NumberOfFats that passes 32 bits is the case of the wrap, not that of a heap over the FAT
+            if r == "FatOffset" and m.fat_offset + m.fat_length * m.fats >= 1 << 32:
+                add("EXFAT-GRD-BOOT-033", what=what)
+            elif r in FIELD_CASE:
+                add(FIELD_CASE[r], what=what)
         if not m.sum_ok:
-            add("REGION-001", what=f"{m.words[0]:08x} for {m.sum:08x}")
+            add("EXFAT-DMG-BOOT-028", what=f"{m.words[0]:08x} for {m.sum:08x}")
             if not bk.sum_ok:
-                add("REGION-002")
+                add("EXFAT-CHK-BOOT-030")
         for k in m.extended if m.sum_ok else ():
-            add("REGION-003", what=k)
-        if m.sum_ok and not (bk.sum_ok and self.same_regions()):
-            add("REGION-004", what="checksum" if not bk.sum_ok else "differs")
+            add("EXFAT-VAL-BOOT-031", what=k)
         if m.fats == 1 and m.flags & 1 and m.sum_ok:
-            add("BOOT-013")
-        if self.refusal and both - {"BOOT-006", "BOOT-009", "BOOT-012", "BOOT-001", "BOOT-002", "BOOT-003", "BOOT-010", "BOOT-014"} or not self.usable or not self.folders:
+            add("EXFAT-GRD-BOOT-027")
+        if self.boot.length and self.bytes < self.boot.length * self.ss:   # a cut-off image; at() pads what is not there with zeros
+            add("EXFAT-DMG-BOOT-034", what=f"the image ends at byte {self.bytes}, VolumeLength {self.boot.length} sectors of {self.ss}")
+        if self.refusal and both - LAYOUT_SOUND or not self.usable or not self.folders:
             return out                                         # the layout is not to be trusted: nothing below it is judged
-        if self.at(self.fat_place(0) + 1, 3) != b"\xff" * 3 or self.fat(1) != EOC:
-            add("FAT-001", what=self.at(self.fat_place(0), 8).hex())
         self.check_root(add)
         self.check_sets(add)
         self.check_space(add)
         return list(dict.fromkeys(out))
 
-    def same_regions(self):
-        a, b = bytearray(self.main.raw), bytearray(self.backup.raw)
-        for o in (106, 107, 112):
-            a[o] = b[o] = 0
-        return a == b
-
     def check_root(self, add):
         root = self.root
         how = root.how
         if how == "loop":
-            add("CHAIN-004")
+            add("EXFAT-GRD-CHAIN-013")
         elif how == "value":
-            add("CHAIN-005")
+            add("EXFAT-GRD-CHAIN-015")
         elif how == "bad":
-            add("CHAIN-006")
-        elif how == "mark":
-            add("CHAIN-001")
-        if not [b for b in self.bitmaps if not b[1][1] & 1]:
-            add("BITMAP-003")
+            add("EXFAT-DMG-CHAIN-016")
         if self.bitmap:
-            if self.bit_size < self.bit_need:
-                add("BITMAP-001", what=self.bit_size)
             if self.bit_how == "first" or self.bit_first + self.clusters(self.bit_size) > self.boot.count + 2 and self.bit_how == "short":
-                add("BITMAP-002", what=self.bit_first)
-            if self.bit_how in ("short", "value", "bad", "loop"):
-                add("BITMAP-005", what=self.bit_how)
-        if not self.upcases:
-            add("UPCASE-007")
+                add("EXFAT-GRD-BITMAP-007", what=self.bit_first)
         for k, e in self.upcases[1:]:
-            add("UPCASE-008", what=k)
+            add("EXFAT-VAL-UPCASE-014", what=k)
         tables = [(self.table, self.table_faults, self.table_size)] if self.upcase else []
         for k, e in self.upcases[1:]:
             first, size = struct.unpack_from("<IQ", e, 20)
@@ -590,49 +590,38 @@ class Vol:
                 t = b"".join(self.at(self.place(a), n * self.cluster) for a, n in self.chain(first)[0])[:size]
                 tables.append((t, expand(t)[1], size))
         for t, faults, size in tables:
-            if self.why_default == "UPCASE-006" and t is self.table:
+            if self.why_default == "first-cluster" and t is self.table:
                 continue
             if not size or "short" in faults:
-                add("UPCASE-002")
+                add("EXFAT-VAL-UPCASE-009")
             if "run-past" in faults:
-                add("UPCASE-003")
+                add("EXFAT-GRD-UPCASE-010")
             up = expand(t)[0] if size else None
             if up is None or any(up[i] != (i - 32 if 97 <= i <= 122 else i) for i in range(128)) and t:
-                add("UPCASE-004")
+                add("EXFAT-VAL-UPCASE-011")
             if not size:
-                add("UPCASE-005")
+                add("EXFAT-GRD-UPCASE-012")
         if self.upcase:
             if self.table_how == "first":
-                add("UPCASE-006", what=self.table_first)
-                add("UPCASE-001")
+                add("EXFAT-GRD-UPCASE-013", what=self.table_first)
+                add("EXFAT-CHK-UPCASE-008")
             elif self.table_size % 2 or self.table_size > 131072 or self.table_size > sum(n for _, n in self.table_runs) * self.cluster:
-                add("UPCASE-009", what=self.table_size)
+                add("EXFAT-GRD-UPCASE-015", what=self.table_size)
                 if self.table_size > sum(n for _, n in self.table_runs) * self.cluster:
-                    add("UPCASE-001")
+                    add("EXFAT-CHK-UPCASE-008")
             if self.table and not self.table_right:
-                add("UPCASE-001", what=f"{self.table_sum:08x}")
+                add("EXFAT-CHK-UPCASE-008", what=f"{self.table_sum:08x}")
         for k, e in self.labels[1:]:
-            add("LABEL-002", what=k)
+            add("EXFAT-VAL-LABEL-012", what=k)
         for k, e in self.labels:
             if e[1] > 11:
-                add("LABEL-003", what=e[1])
-            else:
-                u = struct.unpack("<11H", e[2:24])[:e[1]]
-                if any(x == 0 or x in FORBIDDEN for x in u):
-                    add("LABEL-001", what=[f"{x:04x}" for x in u])
-        for k, e in self.guids[1:]:
-            add("GUID-004", what=k)
+                add("EXFAT-DMG-LABEL-013", what=e[1])
         for k, e in self.guids:
-            if e[6:22] == bytes(16):
-                add("GUID-001")
             if sum16(b"".join(root.entries[k:k + 1 + e[1]])) != struct.unpack_from("<H", e, 2)[0]:
-                add("GUID-002")
+                add("EXFAT-CHK-ENTRY-008")
             if e[1]:
-                add("GUID-003", what=e[1])
                 if any(x[0] & 0xC0 != 0xC0 for x in root.entries[k + 1:k + 1 + e[1]]):
-                    add("SET-003")
-            if e[4] & 1:
-                add("GUID-005")
+                    add("EXFAT-GRD-ENTRY-009")
 
     def check_sets(self, add):
         for f in self.folders.values():
@@ -640,91 +629,82 @@ class Vol:
             if f.end is not None:
                 for k in range(f.end + 1, len(f.entries)):
                     if f.entries[k][0]:
-                        add("DIR-006", here, k)
+                        add("EXFAT-DMG-DIR-017", here, k)
                         break
             owned = set()
             for k in f.live():
                 e = f.entries[k]
                 t = e[0]
                 if t == 0x80:
-                    add("SET-007", here, k)
+                    add("EXFAT-CHK-ENTRY-011", here, k)
                 elif t & 0xC0 == 0x80:
                     owned |= set(range(k + 1, k + 1 + e[1])) if t in (0x85, 0xA0) or t & 0x20 else set()
-                    if not t & 0x20 and (t not in KINDS if here == "/" else t != 0x85):
-                        add("ROOT-001" if here == "/" else "DIR-001", here, f"{t:02x} at {k}")
+                    if not t & 0x20 and t not in KINDS and here == "/":
+                        add("EXFAT-CHK-DIR-019", here, f"{t:02x} at {k}")
                     if t & 0x20 and t != 0xA0 and any(x[0] & 0xC0 != 0xC0 for x in f.entries[k + 1:k + 1 + e[1]]):
-                        add("SET-003", here, k)
+                        add("EXFAT-GRD-ENTRY-009", here, k)
                 elif t & 0xC0 == 0xC0 and k not in owned:
-                    add("SET-006", here, k)
+                    add("EXFAT-DMG-ENTRY-010", here, k)
             names = {}
             for s in f.sets:
                 p = s.path or f"{here} entry {s.at}"
-                if s.fault and s.fault != "critical":
-                    add(s.fault, p)
+                if s.fault in FAULT_CASE:
+                    add(FAULT_CASE[s.fault], p)
                 if s.sum != s.sum_right:
-                    add("SET-001", p, f"{s.sum:04x} for {s.sum_right:04x}")
+                    add("EXFAT-CHK-ENTRY-008", p, f"{s.sum:04x} for {s.sum_right:04x}")
                 for stamp in (s.created, s.modified, s.accessed):
                     if not real_date(stamp):
-                        add("TIME-002", p, f"{stamp:08x}")
+                        add("EXFAT-VAL-TIME-009", p, f"{stamp:08x}")
                 if max(s.cs) > 199:
-                    add("TIME-001", p, s.cs)
-                if any(z & 0x7F and not z & 0x80 for z in s.zones):
-                    add("TIME-003", p, s.zones)
+                    add("EXFAT-VAL-TIME-008", p, s.cs)
                 if s.stream is None:
                     continue
                 if s.length_of_name == 0:
-                    add("NAME-002", p)
+                    add("EXFAT-GRD-NAME-011", p)
                 elif len(s.stored) < s.length_of_name:
-                    add("NAME-003", p)
+                    add("EXFAT-GRD-NAME-012", p)
                 else:
-                    if 0 in s.units:
-                        add("NAME-004", p)
                     if FORBIDDEN & set(s.units):
-                        add("NAME-005", p)
+                        add("EXFAT-VAL-NAME-013", p)
                     if text(s.units) in (".", ".."):
-                        add("NAME-006", p)
-                    if s.hash != name_hash(s.units, self.up) and not s.fault:
-                        add("NAME-001", p, f"{s.hash:04x}")
+                        add("EXFAT-GRD-NAME-014", p)
                     if not s.fault:
                         key = tuple(self.up[u] for u in s.units)
                         if key in names:
-                            add("NAME-007", p)
+                            add("EXFAT-DMG-NAME-015", p)
                         names[key] = p
-                if not s.flags & 1:
-                    add("SET-009", p)
                 for e in s.found[1:]:
                     if e[0] == 0xE1:
                         first, size = struct.unpack_from("<IQ", e, 20)
                         if size and not self.inside(first):
-                            add("SET-010", p, first)
+                            add("EXFAT-GRD-ENTRY-012", p, first)
                 self.check_stream(add, s, p)
 
     def check_stream(self, add, s, p):
         if s.valid > s.size and not s.is_dir:
-            add("FILE-001", p, s.valid)
+            add("EXFAT-GRD-FILE-007" if s.valid >= 1 << 63 else "EXFAT-VAL-FILE-006", p, s.valid)
         if s.flags & 2 and not s.size:
-            add("FILE-003", p)
+            add("EXFAT-GRD-FILE-009", p)
         if s.size and s.how == "first":
-            add("DIR-007" if s.is_dir else "CHAIN-007", p, s.first)
+            add("EXFAT-GRD-DIR-018" if s.is_dir else "EXFAT-GRD-CHAIN-017", p, s.first)
         if s.how == "past":
-            add("CHAIN-008", p)
+            add("EXFAT-GRD-CHAIN-018", p)
         if s.how == "first" and s.size and s.flags & 2 and not s.is_dir and s.first + s.need > self.boot.count + 2:
-            add("CHAIN-008", p)
+            add("EXFAT-GRD-CHAIN-018", p)
         if not s.is_dir:
             if s.size > self.boot.count * self.cluster:
-                add("FILE-002", p, s.size)
+                add("EXFAT-GRD-FILE-008", p, s.size)
             if s.how in ("end", "mark") and s.have < s.need:
-                add("CHAIN-002", p)
+                add("EXFAT-DMG-CHAIN-011", p)
         elif s.how != "first":
             if s.size > MAX_DIR:
-                add("DIR-004", p, s.size)
+                add("EXFAT-GRD-DIR-016", p, s.size)
             if s.size % self.cluster or s.have * self.cluster != s.size or s.how == "loop":
-                add("DIR-003", p, f"{s.size} for {s.have} clusters")
-            if s.valid != s.size:
-                add("DIR-005", p, s.valid)
+                add("EXFAT-GRD-DIR-015", p, f"{s.size} for {s.have} clusters")
             if s.size and getattr(s, "loops", False):
-                add("DIR-002", p)
-        for how, rule in (("mark", "CHAIN-001"), ("bad", "CHAIN-006"), ("value", "CHAIN-005"), ("loop", "CHAIN-004" if s.is_dir else "CHAIN-003")):
+                add("EXFAT-GRD-DIR-014", p)
+        for how, rule in (("bad", "EXFAT-DMG-CHAIN-016"), ("value", "EXFAT-GRD-CHAIN-020"),
+                          ("loop", "EXFAT-GRD-CHAIN-013" if s.is_dir else "EXFAT-GRD-CHAIN-012")):
             if s.how == how:
                 add(rule, p)
 
@@ -753,13 +733,13 @@ class Vol:
         last = (0, 0, None)
         for a, n, who in self.owners():
             if a < last[0] + last[1]:
-                add("CHAIN-009", who if who.startswith("/") else "/", f"{a} is also {last[2]}'s")
+                add("EXFAT-DMG-CHAIN-019", who if who.startswith("/") else "/", f"{a} is also {last[2]}'s")
             if a + n > last[0] + last[1]:
                 last = (a, n, who)
             if self.bitmap and self.bit_runs and not who.startswith("bitmap"):
                 free = self.marked(a, n)
                 if free is not None:
-                    add("BITMAP-004", who if who.startswith("/") else "/", f"{free} of {who}")
+                    add("EXFAT-DMG-BITMAP-008", who if who.startswith("/") else "/", f"{free} of {who}")
 
 
 # ---- the right reader
@@ -783,7 +763,7 @@ class Reader:
             return f"the root's chain: {v.root_why}"
         if not v.bitmap or v.bit_how in ("first", "value", "bad", "loop") or v.bit_size < v.bit_need:
             return "no allocation bitmap"
-        if v.why_default == "UPCASE-006" or v.why_default == "UPCASE-009" and not v.table_size % 2:
+        if v.why_default == "first-cluster" or v.why_default == "size" and not v.table_size % 2:
             return "the up-case table cannot be read"
         return None
 
@@ -809,6 +789,8 @@ class Reader:
     def children(self, folder):
         """[Set] that the directory lists, in the order of the disk. Fault when it cannot be read."""
         f = folder
+        if f.cut:
+            raise Fault("EIO")
         s = getattr(f, "set", None)
         if s is not None:
             if s.size > MAX_DIR:
@@ -856,6 +838,8 @@ class Reader:
             k = min(left, n * v.cluster)
             if k <= 0:
                 break
+            if v.lacking(v.place(a), k):
+                raise Fault("EIO")
             out.append((v.place(a), k))
             left -= k
         return out + ([(None, size - valid)] if size > valid else [])

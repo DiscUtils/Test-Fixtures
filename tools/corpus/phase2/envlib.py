@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import formats  # noqa: E402
 sys.path.insert(1, str(Path(__file__).resolve().parents[1] / "common"))
+import casebook  # noqa: E402
 import fixturelib as fl  # noqa: E402
 
 HERE = Path(__file__).resolve().parent          # tools/corpus/phase2
@@ -95,7 +96,11 @@ WRITERS = {}
 
 
 def use_writers(fx):
-    """Select the writers the fixture entry names (none: the pinned ones); each must have its row."""
+    """Select the writers the fixture entry names (none: the pinned ones); each must have its row. Also the sector size of its disks."""
+    size = (fx.get("configuration") or {}).get("sector_size", 512)
+    if size not in fl.SECTOR_SIZES:
+        raise Fatal(f"configuration.sector_size is 512 or 4096: {size!r}")
+    fl.SECTOR, fl.KERNEL_WORDS = size, (fx.get("configuration") or {}).get("kernel_words", "")
     WRITERS.clear()
     WRITERS.update({k: str(v) for k, v in (fx.get("writers") or {}).items()})
     for name in WRITERS:
@@ -259,7 +264,8 @@ TOOL_LIMIT = formats.TOOL_LIMIT   # observe.py sets a design's
 
 
 def run_tool(argv, cwd=None, shown=None):
-    """Run a dump, checker or reader command with the tool environment (formats.run_to_end, with TOOL_LIMIT seconds)."""
+    """Run a dump, checker or reader command with the tool environment (formats.run_to_end, with TOOL_LIMIT seconds, which also says how long it
+    took and how much memory)."""
     return formats.run_to_end(resolved(argv), TOOL_LIMIT, shown or argv, cwd=cwd, env=tool_env())
 
 
@@ -314,15 +320,6 @@ def context_lines(lines):
     """A reader run's kernel log in two: (the lines of the cases' reads, those of their context, read last; vmjob.read_context)."""
     n = next((i for i, line in enumerate(lines) if formats.CONTEXT_MARK in line), len(lines))
     return lines[:n], lines[n + 1:]
-
-
-def load_cases(catalog):
-    recs = {}
-    for line in (Path(catalog) / "cases.jsonl").read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            r = json.loads(line)
-            recs[r["id"]] = r
-    return recs
 
 
 def _logger(record, sub, *args):
@@ -422,8 +419,9 @@ def log(record, *args, case=(), check=True, extra_env=None, output=False, timeou
 
 
 def log_note(record, text, case=()):
-    subprocess.run(_logger(record, "note") + [x for c in case for x in ("--case", c)] + [text], check=True,
-                   stdout=subprocess.DEVNULL, env=log_env())
+    """The text goes through stdin: the commands of many host steps are longer than one argument may be (128 KiB)."""
+    subprocess.run(_logger(record, "note") + [x for c in case for x in ("--case", c)] + ["--stdin"], check=True,
+                   input=text.encode("utf-8", "surrogateescape"), stdout=subprocess.DEVNULL, env=log_env())
 
 
 def sibling_disks(disk):
@@ -647,7 +645,9 @@ def _vm_job(disk, job_args, record, case, work, label, crash, kernel_version, gd
     # --smp 1 explicit, so the build record shows it: block placement of small files depends on the CPU (vm-run.sh --smp).
     # CORPUS_VM_MEM (optional): the VM's memory (vm-run.sh --mem, default 2G), for a view of millions of entries
     mem = ["--mem", os.environ["CORPUS_VM_MEM"]] if os.environ.get("CORPUS_VM_MEM") else []
-    argv = [VM_RUN, "--kernel", kernel_version or kernel(), "--smp", "1", *mem, "--disk", str(disk)] \
+    sector = ["--sector-size", str(fl.SECTOR)] if fl.SECTOR != 512 else []   # in the logged call, so replay boots such drives
+    words = ["--append", fl.KERNEL_WORDS] if fl.KERNEL_WORDS else []
+    argv = [VM_RUN, "--kernel", kernel_version or kernel(), "--smp", "1", *mem, *words, *sector, "--disk", str(disk)] \
         + [x for d in sibling_disks(disk) for x in ("--disk", str(d))] + (["--crash"] if crash else []) \
         + ["--", "python3", str(VMJOB), "--fs", FS] \
         + (["--missing", ",".join(map(str, FMT.missing))] if getattr(FMT, "missing", ()) else []) \
@@ -664,7 +664,7 @@ def _vm_job(disk, job_args, record, case, work, label, crash, kernel_version, gd
             log_note(record, f"disk cache: {d.name} has {d.stat().st_size} bytes, no multiple of 4096: the next boot writes it through the host's page cache (QEMU cache=writeback) and syncs it at its end")
     server = os.environ.get("CORPUS_VM_SERVER")   # one VM for many jobs (batch.py); a build's boots are logged, and stay their own
     limit, res = None, None
-    if server and not (record or crash or gdb):
+    if server and not (record or crash or gdb or sector or words):   # a batch VM has its own command line and 512-byte drives
         import batch
         limit = batch.LIMIT
         res = batch.ask(server, kernel_version or kernel(), mem, [disk, *sibling_disks(disk)], argv[argv.index(str(VMJOB)) + 1:], f"{Path(disk).name} {label}")

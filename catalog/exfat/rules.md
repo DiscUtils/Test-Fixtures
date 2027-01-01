@@ -1,6 +1,6 @@
 # Rules for `exfat` records
 
-**Version:** 3, 2026-12-28 (user, SI-136); version 2, 2026-12-28 (user, SI-135); version 1 frozen 2026-12-27 (user, SI-132). **Record format:** version 5. **Changes:** version 2,
+**Version:** 3, 2026-12-28 (user, SI-136); version 2, 2026-12-28 (user, SI-135); version 1 frozen 2026-12-27 (user, SI-132). **Record format:** version 6. **Changes:** version 2,
 2026-12-28: access time 0, labels of 12 to 15 characters and a VolumeLength beyond the device are answered (section 7); no record changes. Version 3: a volume another format was written over is out (section 1); no record changes.
 
 The record, its vocabulary, placement and the general rulings are in `.claude/skills/_shared/record-format.md`, at the version
@@ -159,8 +159,8 @@ Record-format section 11.
   PercentInUse are stale and not judged. It follows that a boot-field rule is broken in BOTH regions, each checksum recomputed, or its answer would be the
   files; and that a wrong VolumeFlags or PercentInUse never makes a volume unreadable, as the backup's copy of them is ignored. Both regions damaged: refused.
 - **Images that show the mistake:** the volume has a label and files, one with a chain that is not contiguous, unless the form forbids it.
-- **Damage though a common writer makes it** (user, 2026-12-28, SI-135): an access time of 0, which FatFs writes (EXFAT-INV-TIME-002), and a volume label of 12 to 15
-  characters, which relan's tools allow (EXFAT-INV-LABEL-003). No rule for a VolumeLength beyond the end of the device.
+- **Damage though a common writer makes it** (user, 2026-12-28, SI-135): an access time of 0, which FatFs writes (EXFAT-VAL-TIME-009), and a volume label of 12 to 15
+  characters, which relan's tools allow (EXFAT-DMG-LABEL-013). No rule for a VolumeLength beyond the end of the device.
 - Windows forms: a form the specification describes and only Windows writes is a case of `windows-exfat`, built by a field edit (user, 2026-12-27).
 
 ## 8. Scoped view keys

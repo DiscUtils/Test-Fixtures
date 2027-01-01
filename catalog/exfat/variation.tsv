@@ -1,511 +1,511 @@
 object	dimension	class	kind	basis	ids
 allocation bitmap	members	AllocationBitmap,AllocationBitmapDirectoryEntry,BitmapFlags,exfat:exfat_entry_bitmap	n/a	struct anchors	
-allocation bitmap	length-count	ClusterCount not a multiple of 8, unused bits of the last byte set, last cluster in use	case	exfat-spec 7.1.5	EXFAT-BITMAP-002
+allocation bitmap	length-count	ClusterCount not a multiple of 8, unused bits of the last byte set, last cluster in use	candidate	exfat-spec 7.1.5	ClusterCount not a multiple of 8 last cluster in use and the unused bits past
 allocation bitmap	length-count	ClusterCount past its maximum	n/a	owned by object boot sector	
-allocation bitmap	length-count	DataLength larger than ceil(ClusterCount / 8), extra bytes non-zero	case	exfat-spec 7.1.5; linux:fs/exfat/balloc.c:73 exfat_allocate_bitmap	EXFAT-BITMAP-003
-allocation bitmap	length-count	DataLength shorter than ceil(ClusterCount / 8), including 0	invariant	exfat-spec 7.1.4; linux:fs/exfat/balloc.c:73	EXFAT-INV-BITMAP-001
+allocation bitmap	length-count	DataLength larger than ceil(ClusterCount / 8), extra bytes non-zero	case	exfat-spec 7.1.5; linux:fs/exfat/balloc.c:73 exfat_allocate_bitmap	EXFAT-VAL-BITMAP-002
+allocation bitmap	length-count	DataLength shorter than ceil(ClusterCount / 8), including 0	candidate	exfat-spec 7.1.4; linux:fs/exfat/balloc.c:73	DataLength of the Allocation Bitmap entry is at least ceil(ClusterCount / 8)
 allocation bitmap	length-count	a second entry on a volume with one FAT, or only one on a volume with two	n/a	pruned: a volume with one FAT has exactly one Allocation Bitmap entry (write-only); the two-FAT form is TexFAT damage, out of scope	
-allocation bitmap	length-count	bitmap longer than one cluster (the far side of exactly one cluster)	case	exfat-spec 7.1.4	EXFAT-BITMAP-004
-allocation bitmap	length-count	every cluster allocated (free count 0); the same free count path as the last cluster in use	case	exfat-spec 7.1.5.1	EXFAT-BITMAP-002
-allocation bitmap	length-count	no bitmap entry	invariant	exfat-spec 7.1; linux:fs/exfat/balloc.c:135 exfat_load_bitmap	EXFAT-INV-BITMAP-003
-allocation bitmap	length-count	typical: one First Allocation Bitmap, DataLength exactly ceil(ClusterCount / 8), ClusterCount a multiple of 8, within one cluster	case	exfat-spec 7.1.4; mkfs.exfat	EXFAT-BOOT-006
-allocation bitmap	length-count	very large bitmap: ClusterCount above 2^24-2	case	exfat-spec 3.1.9	EXFAT-CHAIN-005
+allocation bitmap	length-count	bitmap longer than one cluster (the far side of exactly one cluster)	case	exfat-spec 7.1.4	EXFAT-VAL-BITMAP-003
+allocation bitmap	length-count	every cluster allocated (free count 0); the same free count path as the last cluster in use	candidate	exfat-spec 7.1.5.1	ClusterCount not a multiple of 8 last cluster in use and the unused bits past
+allocation bitmap	length-count	no bitmap entry	candidate	exfat-spec 7.1; linux:fs/exfat/balloc.c:135 exfat_load_bitmap	The root directory holds an Allocation Bitmap entry for the First Allocation Bitmap
+allocation bitmap	length-count	typical: one First Allocation Bitmap, DataLength exactly ceil(ClusterCount / 8), ClusterCount a multiple of 8, within one cluster	case	exfat-spec 7.1.4; mkfs.exfat	EXFAT-VAL-BOOT-006
+allocation bitmap	length-count	very large bitmap: ClusterCount above 2^24-2	case	exfat-spec 3.1.9	EXFAT-VAL-CHAIN-005
 allocation bitmap	encoding-case	n/a	n/a	no text: one bit per cluster, lowest bit of byte 0 is cluster 2, with no second order; a wrong order shows on any bitmap case	
-allocation bitmap	representation	FAT chain of the bitmap ends before DataLength is covered, under a contiguous bitmap	invariant	exfat-spec 7.1.3; linux:fs/exfat/balloc.c:102	EXFAT-INV-BITMAP-005
+allocation bitmap	representation	FAT chain of the bitmap ends before DataLength is covered, under a contiguous bitmap	candidate	exfat-spec 7.1.3; linux:fs/exfat/balloc.c:102	The FAT chain of the Allocation Bitmap reaches its end mark no earlier than the cluster
 allocation bitmap	representation	FirstCluster above 0FFFFFFFh	n/a	owned by object cluster chain	
-allocation bitmap	representation	FirstCluster other than 2	case	exfat-spec 7.1.3	EXFAT-BITMAP-006
-allocation bitmap	representation	several clusters in a contiguous FAT chain	case	exfat-spec 7.1.3	EXFAT-BITMAP-004
-allocation bitmap	representation	several clusters in a fragmented FAT chain	case	exfat-spec 7.1.3	EXFAT-BITMAP-005
-allocation bitmap	representation	typical: one contiguous cluster from cluster 2, FAT chain	case	exfat-spec 7.1.3; mkfs.exfat	EXFAT-BOOT-006
+allocation bitmap	representation	FirstCluster other than 2	case	exfat-spec 7.1.3	EXFAT-VAL-BITMAP-005
+allocation bitmap	representation	several clusters in a contiguous FAT chain	case	exfat-spec 7.1.3	EXFAT-VAL-BITMAP-003
+allocation bitmap	representation	several clusters in a fragmented FAT chain	case	exfat-spec 7.1.3	EXFAT-VAL-BITMAP-004
+allocation bitmap	representation	typical: one contiguous cluster from cluster 2, FAT chain	case	exfat-spec 7.1.3; mkfs.exfat	EXFAT-VAL-BOOT-006
 allocation bitmap	nesting-depth	n/a	n/a	the bitmap is a flat run of bits with no tree or parents; its chain is the fat and cluster chain objects	
-allocation bitmap	ordering	Second Allocation Bitmap entry ahead of the First; the same choice of bitmap by identifier	case	exfat-spec 7.1.2.1	EXFAT-BOOT-014
-allocation bitmap	ordering	bitmap entry after other system entries or file sets, within the first root cluster	case	exfat-spec 7.1	EXFAT-ROOT-001
-allocation bitmap	ordering	bitmap entry beyond the first cluster of the root	case	linux:fs/exfat/balloc.c:135 exfat_load_bitmap	EXFAT-ROOT-002
-allocation bitmap	ordering	typical: bitmap entry first among the system entries, in the first root cluster	case	mkfs.exfat	EXFAT-BOOT-006
+allocation bitmap	ordering	Second Allocation Bitmap entry ahead of the First; the same choice of bitmap by identifier	case	exfat-spec 7.1.2.1	EXFAT-VAL-BOOT-014
+allocation bitmap	ordering	bitmap entry after other system entries or file sets, within the first root cluster	case	exfat-spec 7.1	EXFAT-VAL-DIR-011
+allocation bitmap	ordering	bitmap entry beyond the first cluster of the root	case	linux:fs/exfat/balloc.c:135 exfat_load_bitmap	EXFAT-VAL-DIR-012
+allocation bitmap	ordering	typical: bitmap entry first among the system entries, in the first root cluster	case	mkfs.exfat	EXFAT-VAL-BOOT-006
 allocation bitmap	holes-sparse	bad cluster marked in the bitmap and used by no file	n/a	owned by object cluster chain	
-allocation bitmap	holes-sparse	free clusters between allocated ones; bits and FAT disagree (NoFatChain runs, stale links of freed clusters)	case	exfat-spec 7.1.5	EXFAT-BITMAP-001
-allocation bitmap	holes-sparse	typical: allocated clusters from cluster 2, then free	case	mkfs.exfat	EXFAT-BOOT-006
+allocation bitmap	holes-sparse	free clusters between allocated ones; bits and FAT disagree (NoFatChain runs, stale links of freed clusters)	case	exfat-spec 7.1.5	EXFAT-VAL-BITMAP-001
+allocation bitmap	holes-sparse	typical: allocated clusters from cluster 2, then free	case	mkfs.exfat	EXFAT-VAL-BOOT-006
 allocation bitmap	version-feature	BitmapIdentifier 1 on the only bitmap of a volume with one FAT	n/a	pruned: a volume with NumberOfFats 1 has no Second Allocation Bitmap (write-only)	
-allocation bitmap	version-feature	reserved bits of BitmapFlags set and Reserved bytes non-zero	case	exfat-spec 7.1.2; linux:fs/exfat/balloc.c:149	EXFAT-BITMAP-007
-allocation bitmap	version-feature	typical: BitmapFlags 00h, Reserved zero	case	exfat-spec 7.1.2	EXFAT-BOOT-006
-allocation bitmap	redundancy	two bitmaps, the First active and the Second stale	case	exfat-spec 3.1.13.1; 7.1.2.1	EXFAT-BOOT-014
-allocation bitmap	redundancy	two bitmaps, the Second active and the First stale	case	exfat-spec 3.1.13.1; 7.1.2.1	EXFAT-BOOT-015
-allocation bitmap	redundancy	typical: one FAT, one bitmap, no copy	case	exfat-spec 3.1.16	EXFAT-BOOT-006
-allocation bitmap	damage-interrupted	FirstCluster outside the cluster heap, or the bitmap running past its end	invariant	exfat-spec 7.1.3; linux:fs/exfat/balloc.c:73	EXFAT-INV-BITMAP-002
-allocation bitmap	damage-interrupted	a cluster of a file or the up-case table marked free	invariant	exfat-spec 7.1.5	EXFAT-INV-BITMAP-004
+allocation bitmap	version-feature	reserved bits of BitmapFlags set and Reserved bytes non-zero	case	exfat-spec 7.1.2; linux:fs/exfat/balloc.c:149	EXFAT-VAL-BITMAP-006
+allocation bitmap	version-feature	typical: BitmapFlags 00h, Reserved zero	case	exfat-spec 7.1.2	EXFAT-VAL-BOOT-006
+allocation bitmap	redundancy	two bitmaps, the First active and the Second stale	case	exfat-spec 3.1.13.1; 7.1.2.1	EXFAT-VAL-BOOT-014
+allocation bitmap	redundancy	two bitmaps, the Second active and the First stale	case	exfat-spec 3.1.13.1; 7.1.2.1	EXFAT-VAL-BOOT-015
+allocation bitmap	redundancy	typical: one FAT, one bitmap, no copy	case	exfat-spec 3.1.16	EXFAT-VAL-BOOT-006
+allocation bitmap	damage-interrupted	FirstCluster outside the cluster heap, or the bitmap running past its end	case	exfat-spec 7.1.3; linux:fs/exfat/balloc.c:73	EXFAT-GRD-BITMAP-007
+allocation bitmap	damage-interrupted	a cluster of a file or the up-case table marked free	case	exfat-spec 7.1.5	EXFAT-DMG-BITMAP-008
 allocation bitmap	damage-interrupted	a subdirectory cluster or the bitmap's own cluster marked free	n/a	pruned: same allocation-map rule for directory and bitmap clusters (write-only)	
 allocation bitmap	damage-interrupted	bitmap clusters shared with a file or another allocation	n/a	owned by object cluster chain	
-allocation bitmap	damage-interrupted	clusters marked used that no file owns (leak of an interrupted write); free count comes from the bitmap, not from the files	case	exfat-spec 7.1.5.1	EXFAT-BITMAP-001
-allocation bitmap	damage-interrupted	typical: every used cluster marked and every free one clear	case	exfat-spec 7.1.5	EXFAT-BOOT-006
+allocation bitmap	damage-interrupted	clusters marked used that no file owns (leak of an interrupted write); free count comes from the bitmap, not from the files	case	exfat-spec 7.1.5.1	EXFAT-VAL-BITMAP-001
+allocation bitmap	damage-interrupted	typical: every used cluster marked and every free one clear	case	exfat-spec 7.1.5	EXFAT-VAL-BOOT-006
 boot region	members	ExtendedBootSector,OemParameters,GenericParameters,NullParameters,FlashParameters	n/a	struct anchors	
-boot region	length-count	one to ten non-null parameters structures (Flash or custom GUID), or other non-zero bytes in sectors 9 and 10	case	exfat-spec 3.3; linux:fs/exfat/super.c:550 exfat_verify_boot_region	EXFAT-REGION-003
-boot region	length-count	typical: ten Null Parameters (all-zero OEM sector), extended boot code zero, as mkfs writes	case	exfatprogs:mkfs/mkfs.c:506 exfat_write_oem_sector	EXFAT-BOOT-006
+boot region	length-count	one to ten non-null parameters structures (Flash or custom GUID), or other non-zero bytes in sectors 9 and 10	case	exfat-spec 3.3; linux:fs/exfat/super.c:550 exfat_verify_boot_region	EXFAT-VAL-BOOT-018
+boot region	length-count	typical: ten Null Parameters (all-zero OEM sector), extended boot code zero, as mkfs writes	case	exfatprogs:mkfs/mkfs.c:506 exfat_write_oem_sector	EXFAT-VAL-BOOT-006
 boot region	encoding-case	n/a	n/a	no text in these structures: parameter GUIDs are raw bytes and no reader in scope parses them	
-boot region	representation	BytesPerSectorShift past 12	out-of-limit	owned by object boot sector; linux:fs/exfat/super.c:474 exfat_read_boot_sector	EXFAT-INV-BOOT-004
-boot region	representation	sector size 1024 to 4096: region size, ExtendedBootSignature position and checksum repeat count scale with the sector	case	exfat-spec 3.1.14	EXFAT-BOOT-001
-boot region	representation	typical: 512-byte sectors (12-sector region of 6144 bytes, checksum repeated 128 times)	case	mkfs.exfat default	EXFAT-BOOT-006
+boot region	representation	BytesPerSectorShift past 12	candidate	owned by object boot sector; linux:fs/exfat/super.c:474 exfat_read_boot_sector	BytesPerSectorShift is 13 in both boot sectors a sector of 8192 bytes.
+boot region	representation	sector size 1024 to 4096: region size, ExtendedBootSignature position and checksum repeat count scale with the sector	case	exfat-spec 3.1.14	EXFAT-VAL-BOOT-001
+boot region	representation	typical: 512-byte sectors (12-sector region of 6144 bytes, checksum repeated 128 times)	case	mkfs.exfat default	EXFAT-VAL-BOOT-006
 boot region	nesting-depth	n/a	n/a	flat fixed-size sectors and a fixed array of ten parameters; nothing nests	
 boot region	ordering	n/a	n/a	no visible mistake: the order of Null and non-null parameters is read by no reader in scope; the non-zero OEM sector is covered by V-boot-region-2	
 boot region	holes-sparse	n/a	n/a	no allocation or unwritten ranges: every sector of the region is stored and summed	
 boot region	version-feature	n/a	n/a	revision 1.00 has no feature that changes the boot region layout; FileSystemRevision and NumberOfFats are owned by object boot sector	
-boot region	redundancy	backup differs from a sound main region or is itself damaged (stale flags, old geometry, zeroed, bad checksum)	case	exfat-spec 3.1; linux:fs/exfat/super.c:550 exfat_verify_boot_region	EXFAT-REGION-002
-boot region	redundancy	main and backup regions both fail verification	invariant	exfatprogs:fsck/fsck.c:551 exfat_boot_region_check	EXFAT-INV-REGION-002
-boot region	redundancy	main boot sector wiped (no name, no sector size), backup sound	invariant	linux:fs/exfat/super.c:449 exfat_read_boot_sector; exfatprogs:fsck/fsck.c:570 exfat_boot_region_check	EXFAT-INV-REGION-001
-boot region	redundancy	main region fails a field check, backup sound (same restore path; fields owned by object boot sector)	invariant	exfatprogs:fsck/fsck.c:551 exfat_boot_region_check	EXFAT-INV-BOOT-003
-boot region	redundancy	main region fails its checksum, backup sound (Linux and relan refuse; fsck.exfat restores)	invariant	linux:fs/exfat/super.c:550 exfat_verify_boot_region; exfatprogs:fsck/fsck.c:551 exfat_boot_region_check	EXFAT-INV-REGION-001
-boot region	redundancy	typical: main and backup regions sound, backup a copy of the main	case	exfatprogs:mkfs/mkfs.c:1406 make_exfat	EXFAT-BOOT-006
-boot region	damage-interrupted	a covered byte (sectors 0 to 10, an extended boot signature included) or any one checksum word wrong, or an interrupted update leaving the checksum stale	invariant	linux:fs/exfat/super.c:550 exfat_verify_boot_region	EXFAT-INV-REGION-001
-boot region	damage-interrupted	bytes 106, 107 or 112 changed with the checksum sector left as it was (not damage)	case	exfat-spec 3.4	EXFAT-REGION-001
-boot region	damage-interrupted	extended boot sector signature wrong, checksum recomputed	invariant	linux:fs/exfat/super.c:566 exfat_verify_boot_region	EXFAT-INV-REGION-003
-boot region	damage-interrupted	tune.exfat -I interrupted after both boot sectors and before the checksum sectors: both regions stale	invariant	exfatprogs:lib/libexfat.c:1810 exfat_set_volume_serial	EXFAT-INV-REGION-002
-boot region	damage-interrupted	typical: every checksum word matches, all extended boot signatures AA550000h	case	exfat-spec 3.4	EXFAT-BOOT-006
+boot region	redundancy	backup differs from a sound main region or is itself damaged (stale flags, old geometry, zeroed, bad checksum)	case	exfat-spec 3.1; linux:fs/exfat/super.c:550 exfat_verify_boot_region	EXFAT-VAL-BOOT-017
+boot region	redundancy	main and backup regions both fail verification	case	exfatprogs:fsck/fsck.c:551 exfat_boot_region_check	EXFAT-CHK-BOOT-030
+boot region	redundancy	main boot sector wiped (no name, no sector size), backup sound	case	linux:fs/exfat/super.c:449 exfat_read_boot_sector; exfatprogs:fsck/fsck.c:570 exfat_boot_region_check	EXFAT-CHK-BOOT-030
+boot region	redundancy	main region fails a field check, backup sound (same restore path; fields owned by object boot sector)	case	exfatprogs:fsck/fsck.c:551 exfat_boot_region_check	EXFAT-CHK-BOOT-021
+boot region	redundancy	main region fails its checksum, backup sound (Linux and relan refuse; fsck.exfat restores)	case	linux:fs/exfat/super.c:550 exfat_verify_boot_region; exfatprogs:fsck/fsck.c:551 exfat_boot_region_check	EXFAT-CHK-BOOT-030
+boot region	redundancy	typical: main and backup regions sound, backup a copy of the main	case	exfatprogs:mkfs/mkfs.c:1406 make_exfat	EXFAT-VAL-BOOT-006
+boot region	damage-interrupted	a covered byte (sectors 0 to 10, an extended boot signature included) or any one checksum word wrong, or an interrupted update leaving the checksum stale	case	linux:fs/exfat/super.c:550 exfat_verify_boot_region	EXFAT-CHK-BOOT-030
+boot region	damage-interrupted	bytes 106, 107 or 112 changed with the checksum sector left as it was (not damage)	case	exfat-spec 3.4	EXFAT-VAL-BOOT-016
+boot region	damage-interrupted	extended boot sector signature wrong, checksum recomputed	case	linux:fs/exfat/super.c:566 exfat_verify_boot_region	EXFAT-VAL-BOOT-031
+boot region	damage-interrupted	tune.exfat -I interrupted after both boot sectors and before the checksum sectors: both regions stale	case	exfatprogs:lib/libexfat.c:1810 exfat_set_volume_serial	EXFAT-CHK-BOOT-030
+boot region	damage-interrupted	typical: every checksum word matches, all extended boot signatures AA550000h	case	exfat-spec 3.4	EXFAT-VAL-BOOT-006
 boot sector	members	MainBootSector,boot_sector,exfatprogs:pbr,exfatprogs:bpb64,exfatprogs:bsx64,exfat:exfat_super_block,VolumeStructure	n/a	struct anchors	
-boot sector	length-count	ClusterCount above the recommended 2^24-2	case	exfat-spec 3.1.9	EXFAT-CHAIN-005
-boot sector	length-count	ClusterCount above the room in the volume or above 2^32-11	out-of-limit	exfatprogs:fsck/fsck.c:489 read_boot_region	EXFAT-INV-BOOT-006
-boot sector	length-count	ClusterHeapOffset at or past VolumeLength (the room is negative)	out-of-limit	exfatprogs:fsck/fsck.c:480 read_boot_region	EXFAT-INV-BOOT-006
-boot sector	length-count	FatLength larger than ClusterCount + 2 entries need, and space past the cluster heap	case	exfat-spec 3.1.7	EXFAT-BOOT-005
-boot sector	length-count	FatLength too small for ClusterCount + 2 entries	invariant	linux:fs/exfat/super.c:516	EXFAT-INV-BOOT-007
+boot sector	length-count	ClusterCount above the recommended 2^24-2	case	exfat-spec 3.1.9	EXFAT-VAL-CHAIN-005
+boot sector	length-count	ClusterCount above the room in the volume or above 2^32-11	candidate	exfatprogs:fsck/fsck.c:489 read_boot_region	ClusterCount is 3838 in both boot sectors more clusters than the volume holds and the bi
+boot sector	length-count	ClusterHeapOffset at or past VolumeLength (the room is negative)	candidate	exfatprogs:fsck/fsck.c:480 read_boot_region	ClusterCount is 3838 in both boot sectors more clusters than the volume holds and the bi
+boot sector	length-count	FatLength larger than ClusterCount + 2 entries need, and space past the cluster heap	case	exfat-spec 3.1.7	EXFAT-VAL-BOOT-005
+boot sector	length-count	FatLength too small for ClusterCount + 2 entries	candidate	linux:fs/exfat/super.c:516	FatLength is 28 sectors in both boot sectors too short for 3586 FAT entries.
 boot sector	length-count	SectorsPerClusterShift 0 (one sector per cluster)	n/a	no visible mistake: cluster size is a setting (rules section 6), read by the same shift arithmetic	
-boot sector	length-count	SectorsPerClusterShift above the maximum	out-of-limit	linux:fs/exfat/super.c:484	EXFAT-INV-BOOT-005
-boot sector	length-count	SectorsPerClusterShift at the maximum, 25 - BytesPerSectorShift (32 MB clusters)	case	exfat-spec 3.1.15	EXFAT-BOOT-002
-boot sector	length-count	VolumeLength at the minimum, 2^20 bytes (few clusters)	case	exfat-spec 3.1.5; mkfs.exfat -b	EXFAT-BOOT-011
-boot sector	length-count	VolumeLength below 2^20 bytes	out-of-limit	exfat-spec 3.1.5	EXFAT-INV-BOOT-014
+boot sector	length-count	SectorsPerClusterShift above the maximum	candidate	linux:fs/exfat/super.c:484	BytesPerSectorShift is 13 in both boot sectors a sector of 8192 bytes.
+boot sector	length-count	SectorsPerClusterShift at the maximum, 25 - BytesPerSectorShift (32 MB clusters)	case	exfat-spec 3.1.15	EXFAT-VAL-BOOT-002
+boot sector	length-count	VolumeLength at the minimum, 2^20 bytes (few clusters)	case	exfat-spec 3.1.5; mkfs.exfat -b	EXFAT-VAL-BOOT-011
+boot sector	length-count	VolumeLength below 2^20 bytes	candidate	exfat-spec 3.1.5	VolumeLength is at least 2^20 / 2^BytesPerSectorShift sectors (1 MiB)
 boot sector	length-count	VolumeLength beyond the device or image	n/a	no image shows a mistake: every file inside the image reads whole (pruned.tsv)	
-boot sector	length-count	sector numbers or byte positions beyond 32 bits	case	exfat-spec 3.1.5	EXFAT-BOOT-004
-boot sector	length-count	typical: VolumeLength, ClusterCount and FatLength as mkfs.exfat sizes them for an ordinary volume	case	mkfs.exfat	EXFAT-BOOT-006
-boot sector	encoding-case	BootSignature not AA55h	invariant	linux:fs/exfat/super.c:449	EXFAT-INV-BOOT-003
-boot sector	encoding-case	DriveSelect or the Reserved bytes hold other values	invariant	no visible mistake of its own: a reader validating ignored fields is the JumpBoot case's code path	EXFAT-INV-BOOT-012
-boot sector	encoding-case	FileSystemName other than 'EXFAT   '	invariant	linux:fs/exfat/super.c:454	EXFAT-INV-BOOT-001
-boot sector	encoding-case	JumpBoot other than EB 76 90	invariant	neither reader nor checker looks	EXFAT-INV-BOOT-012
-boot sector	encoding-case	MustBeZero not zero	invariant	linux:fs/exfat/super.c:463	EXFAT-INV-BOOT-002
-boot sector	encoding-case	VolumeSerialNumber with all bytes different and the high bit set	case	exfat-spec 3.1.11: all values valid	EXFAT-BOOT-009
-boot sector	encoding-case	typical: FileSystemName 'EXFAT   ', BootSignature AA55h, MustBeZero zero, JumpBoot EB 76 90	case	mkfs.exfat	EXFAT-BOOT-006
-boot sector	representation	BootCode holds an MBR partition entry	case	mkfs.exfat -P mbr	EXFAT-BOOT-010
-boot sector	representation	BytesPerSectorShift outside 9..12	out-of-limit	linux:fs/exfat/super.c:474	EXFAT-INV-BOOT-004
-boot sector	representation	ClusterHeapOffset below FatOffset + FatLength * NumberOfFats (FatOffset or FatLength past its maximum)	out-of-limit	linux:fs/exfat/super.c:522	EXFAT-INV-BOOT-008
-boot sector	representation	ClusterHeapOffset not a multiple of the sectors per cluster	case	exfat-spec 3.1.8; mkfs.exfat -b 512	EXFAT-BOOT-012
-boot sector	representation	FatOffset below 24	out-of-limit	exfat-spec 3.1.6	EXFAT-INV-BOOT-008
-boot sector	representation	FatOffset exactly 24, and the cluster heap starting right after the FAT (no gaps)	case	exfat-spec 3.1.6; mkfs.exfat -b <sector size>	EXFAT-BOOT-012
-boot sector	representation	FirstClusterOfRootDirectory not the cluster mkfs picks	case	exfat-spec 3.1.10	EXFAT-BOOT-008
-boot sector	representation	FirstClusterOfRootDirectory outside 2..ClusterCount+1	out-of-limit	exfat-spec 3.1.10	EXFAT-INV-BOOT-009
+boot sector	length-count	sector numbers or byte positions beyond 32 bits	case	exfat-spec 3.1.5	EXFAT-VAL-BOOT-004
+boot sector	length-count	typical: VolumeLength, ClusterCount and FatLength as mkfs.exfat sizes them for an ordinary volume	case	mkfs.exfat	EXFAT-VAL-BOOT-006
+boot sector	encoding-case	BootSignature not AA55h	case	linux:fs/exfat/super.c:449	EXFAT-CHK-BOOT-021
+boot sector	encoding-case	DriveSelect or the Reserved bytes hold other values	candidate	no visible mistake of its own: a reader validating ignored fields is the JumpBoot case's code path	JumpBoot (bytes 0..2 of the boot sector) is EB 76 90
+boot sector	encoding-case	FileSystemName other than 'EXFAT '	case	linux:fs/exfat/super.c:454	EXFAT-CHK-BOOT-021
+boot sector	encoding-case	JumpBoot other than EB 76 90	candidate	neither reader nor checker looks	JumpBoot (bytes 0..2 of the boot sector) is EB 76 90
+boot sector	encoding-case	MustBeZero not zero	case	linux:fs/exfat/super.c:463	EXFAT-CHK-BOOT-021
+boot sector	encoding-case	VolumeSerialNumber with all bytes different and the high bit set	case	exfat-spec 3.1.11: all values valid	EXFAT-VAL-BOOT-009
+boot sector	encoding-case	typical: FileSystemName 'EXFAT ', BootSignature AA55h, MustBeZero zero, JumpBoot EB 76 90	case	mkfs.exfat	EXFAT-VAL-BOOT-006
+boot sector	representation	BootCode holds an MBR partition entry	case	mkfs.exfat -P mbr	EXFAT-VAL-BOOT-010
+boot sector	representation	BytesPerSectorShift outside 9..12	candidate	linux:fs/exfat/super.c:474	BytesPerSectorShift is 13 in both boot sectors a sector of 8192 bytes.
+boot sector	representation	ClusterHeapOffset below FatOffset + FatLength * NumberOfFats (FatOffset or FatLength past its maximum)	candidate	linux:fs/exfat/super.c:522	FatLength is 28 sectors in both boot sectors too short for 3586 FAT entries.
+boot sector	representation	ClusterHeapOffset not a multiple of the sectors per cluster	case	exfat-spec 3.1.8; mkfs.exfat -b 512	EXFAT-VAL-BOOT-012
+boot sector	representation	FatOffset below 24	candidate	exfat-spec 3.1.6	FatLength is 28 sectors in both boot sectors too short for 3586 FAT entries.
+boot sector	representation	FatOffset exactly 24, and the cluster heap starting right after the FAT (no gaps)	case	exfat-spec 3.1.6; mkfs.exfat -b <sector size>	EXFAT-VAL-BOOT-012
+boot sector	representation	FirstClusterOfRootDirectory not the cluster mkfs picks	case	exfat-spec 3.1.10	EXFAT-VAL-BOOT-008
+boot sector	representation	FirstClusterOfRootDirectory outside 2..ClusterCount+1	candidate	exfat-spec 3.1.10	FirstClusterOfRootDirectory is 1 in both boot regions and a copy of the root with the lab
 boot sector	representation	FirstClusterOfRootDirectory the last cluster, ClusterCount + 1	n/a	owned by area alloc: the same cluster-index range as any cluster number	
-boot sector	representation	PartitionOffset non-zero and not the place the volume is read from	case	exfat-spec 3.1.4	EXFAT-BOOT-003
-boot sector	representation	sector size 1024, 2048 or 4096	case	exfat-spec 3.1.14; mkfs.exfat -s	EXFAT-BOOT-001
-boot sector	representation	typical: 512-byte sectors, FatOffset above 24 and ClusterHeapOffset above the FAT end (aligned gaps)	case	mkfs.exfat default boundary alignment	EXFAT-BOOT-006,EXFAT-BOOT-007
+boot sector	representation	PartitionOffset non-zero and not the place the volume is read from	case	exfat-spec 3.1.4	EXFAT-VAL-BOOT-003
+boot sector	representation	sector size 1024, 2048 or 4096	case	exfat-spec 3.1.14; mkfs.exfat -s	EXFAT-VAL-BOOT-001
+boot sector	representation	typical: 512-byte sectors, FatOffset above 24 and ClusterHeapOffset above the FAT end (aligned gaps)	case	mkfs.exfat default boundary alignment	EXFAT-VAL-BOOT-006,EXFAT-VAL-BOOT-007
 boot sector	nesting-depth	n/a	n/a	the boot sector is one flat record with no tree or chain	
 boot sector	ordering	n/a	n/a	the field layout is fixed and the region order (boot, FAT, heap) is bounded by the offset rules under representation	
 boot sector	holes-sparse	n/a	n/a	the boot sector describes no file data; the gaps between regions are classes under representation	
-boot sector	version-feature	FileSystemRevision 1.x with a minor other than 0	case	exfatprogs:fsck/fsck.c read_boot_region	EXFAT-BOOT-013
-boot sector	version-feature	FileSystemRevision major other than 1	invariant	exfat-spec 3.1.12	EXFAT-INV-BOOT-010
-boot sector	version-feature	NumberOfFats 0 or above 2	out-of-limit	linux:fs/exfat/super.c:466	EXFAT-INV-BOOT-011
-boot sector	version-feature	NumberOfFats 1 with ActiveFat set	invariant	exfat-spec 3.1.13.1: forbidden, both programs ignore it	EXFAT-INV-BOOT-013
-boot sector	version-feature	NumberOfFats 2 (TexFAT) with ActiveFat 0	case	exfat-spec 3.1.16	EXFAT-BOOT-014
-boot sector	version-feature	NumberOfFats 2 with ActiveFat 1	case	exfat-spec 3.1.13.1	EXFAT-BOOT-015
-boot sector	version-feature	typical: FileSystemRevision 1.00 with NumberOfFats 1	case	mkfs.exfat	EXFAT-BOOT-006
+boot sector	version-feature	FileSystemRevision 1.x with a minor other than 0	case	exfatprogs:fsck/fsck.c read_boot_region	EXFAT-VAL-BOOT-013
+boot sector	version-feature	FileSystemRevision major other than 1	case	exfat-spec 3.1.12	EXFAT-CHK-BOOT-026
+boot sector	version-feature	NumberOfFats 0 or above 2	candidate	linux:fs/exfat/super.c:466	NumberOfFats (byte 110 of the boot sector) is 1 or 2
+boot sector	version-feature	NumberOfFats 1 with ActiveFat set	case	exfat-spec 3.1.13.1: forbidden, both programs ignore it	EXFAT-GRD-BOOT-027
+boot sector	version-feature	NumberOfFats 2 (TexFAT) with ActiveFat 0	case	exfat-spec 3.1.16	EXFAT-VAL-BOOT-014
+boot sector	version-feature	NumberOfFats 2 with ActiveFat 1	case	exfat-spec 3.1.13.1	EXFAT-VAL-BOOT-015
+boot sector	version-feature	typical: FileSystemRevision 1.00 with NumberOfFats 1	case	mkfs.exfat	EXFAT-VAL-BOOT-006
 boot sector	redundancy	n/a	n/a	the backup boot sector is part of the backup boot region, which belongs to the object boot region	
 boot sector	damage-interrupted	VolumeDirty, MediaFailure and a stale checksum	n/a	belong to the objects volume state and boot region	
-boot sector	damage-interrupted	a geometry field, name or signature damaged	invariant	linux:fs/exfat/super.c:436 exfat_read_boot_sector	EXFAT-INV-BOOT-001,EXFAT-INV-BOOT-002,EXFAT-INV-BOOT-003,EXFAT-INV-BOOT-004,EXFAT-INV-BOOT-005,EXFAT-INV-BOOT-007,EXFAT-INV-BOOT-008,EXFAT-INV-BOOT-009,EXFAT-INV-BOOT-011
-boot sector	damage-interrupted	typical: every geometry field sound and consistent	case	mkfs.exfat	EXFAT-BOOT-006
+boot sector	damage-interrupted	a geometry field, name or signature damaged	case	linux:fs/exfat/super.c:436 exfat_read_boot_sector	EXFAT-CHK-BOOT-021,NumberOfFats (byte 110 of the boot sector) is 1 or 2
+boot sector	damage-interrupted	typical: every geometry field sound and consistent	case	mkfs.exfat	EXFAT-VAL-BOOT-006
 boot sector	damage-interrupted	volume truncated: shorter than VolumeLength	n/a	no image shows a mistake: every file inside the image reads whole (pruned.tsv)	
 cluster chain	members	-	n/a	object has no struct of its own: the chain is read from FAT entries (object fat), NoFatChain and FirstCluster (objects directory entry set, boot sector)	
-cluster chain	length-count	DataLength above ClusterCount clusters	out-of-limit	exfat-spec 6.2.3	EXFAT-INV-FILE-002
-cluster chain	length-count	DataLength an exact multiple of the cluster size, and not a multiple	case	exfat-spec 6.2.3	EXFAT-CHAIN-001,EXFAT-CHAIN-003
-cluster chain	length-count	FirstCluster non-zero with DataLength 0 on a FAT chain	case	exfat-spec 6.4.4	EXFAT-FILE-005
-cluster chain	length-count	NoFatChain run ending past ClusterCount+1	out-of-limit	exfat-spec 6.3.4.2	EXFAT-INV-CHAIN-008
-cluster chain	length-count	allocation reaching the last cluster, index ClusterCount+1	case	exfat-spec 4.1.3	EXFAT-CHAIN-004
-cluster chain	length-count	chain whose FAT entries lie in more than one FAT sector	case	linux:fs/exfat/fatent.c:53	EXFAT-CHAIN-007
-cluster chain	length-count	cluster data past a 4 GiB byte offset in the volume	case	linux-exfat	EXFAT-BOOT-004
-cluster chain	length-count	cluster indices above 0FFFFFFFh	case	exfat-spec 4.1.3	EXFAT-CHAIN-005
-cluster chain	length-count	no cluster: FirstCluster 0, DataLength 0	case	exfat-spec 6.2.2	EXFAT-FILE-004,EXFAT-DIR-003
-cluster chain	length-count	one cluster: the FAT chain is a single end mark, or the run has one cluster; same count arithmetic as a whole-cluster length	case	linux:fs/exfat/cache.c:294; one cluster needs no FAT read, no separate visible mistake	EXFAT-CHAIN-001,EXFAT-BOOT-006
-cluster chain	length-count	typical: a file or directory of a few clusters, its chain or run as long as DataLength needs	case	linux-exfat	EXFAT-BOOT-006
+cluster chain	length-count	DataLength above ClusterCount clusters	candidate	exfat-spec 6.2.3	The DataLength of /a.bin is 263.
+cluster chain	length-count	DataLength an exact multiple of the cluster size, and not a multiple	case	exfat-spec 6.2.3	EXFAT-VAL-CHAIN-001,EXFAT-VAL-CHAIN-003
+cluster chain	length-count	FirstCluster non-zero with DataLength 0 on a FAT chain	case	exfat-spec 6.4.4	EXFAT-VAL-FILE-005
+cluster chain	length-count	NoFatChain run ending past ClusterCount+1	candidate	exfat-spec 6.3.4.2	/b.bin is a run of two clusters from cluster 3585 which ends past the last cluster of the
+cluster chain	length-count	allocation reaching the last cluster, index ClusterCount+1	case	exfat-spec 4.1.3	EXFAT-VAL-CHAIN-004
+cluster chain	length-count	chain whose FAT entries lie in more than one FAT sector	case	linux:fs/exfat/fatent.c:53	EXFAT-VAL-CHAIN-007
+cluster chain	length-count	cluster data past a 4 GiB byte offset in the volume	case	linux-exfat	EXFAT-VAL-BOOT-004
+cluster chain	length-count	cluster indices above 0FFFFFFFh	case	exfat-spec 4.1.3	EXFAT-VAL-CHAIN-005
+cluster chain	length-count	no cluster: FirstCluster 0, DataLength 0	case	exfat-spec 6.2.2	EXFAT-VAL-FILE-004,EXFAT-VAL-DIR-003
+cluster chain	length-count	one cluster: the FAT chain is a single end mark, or the run has one cluster; same count arithmetic as a whole-cluster length	case	linux:fs/exfat/cache.c:294; one cluster needs no FAT read, no separate visible mistake	EXFAT-VAL-CHAIN-001,EXFAT-VAL-BOOT-006
+cluster chain	length-count	typical: a file or directory of a few clusters, its chain or run as long as DataLength needs	case	linux-exfat	EXFAT-VAL-BOOT-006
 cluster chain	encoding-case	n/a	n/a	a chain holds cluster indices only: no text	
-cluster chain	representation	Allocation Bitmap and Up-case Table chains, fragmented	n/a	owned by object allocation bitmap (EXFAT-BITMAP-005) and object up-case table (EXFAT-UPCASE-005)	
-cluster chain	representation	FAT chain (NoFatChain clear) with clusters not adjacent	case	linux-exfat	EXFAT-CHAIN-001
-cluster chain	representation	directory as a FAT chain or a NoFatChain run, root always a FAT chain	case	exfat-spec 3.1.10	EXFAT-DIR-004,EXFAT-DIR-005,EXFAT-DIR-008
-cluster chain	representation	typical: one contiguous run with NoFatChain set, FAT entries invalid	case	linux-exfat	EXFAT-BOOT-006,EXFAT-CHAIN-003
+cluster chain	representation	Allocation Bitmap and Up-case Table chains, fragmented	n/a	owned by object allocation bitmap (EXFAT-VAL-BITMAP-004) and object up-case table (EXFAT-VAL-UPCASE-004)	
+cluster chain	representation	FAT chain (NoFatChain clear) with clusters not adjacent	case	linux-exfat	EXFAT-VAL-CHAIN-001
+cluster chain	representation	directory as a FAT chain or a NoFatChain run, root always a FAT chain	case	exfat-spec 3.1.10	EXFAT-VAL-DIR-004,EXFAT-VAL-DIR-005,EXFAT-VAL-DIR-008
+cluster chain	representation	typical: one contiguous run with NoFatChain set, FAT entries invalid	case	linux-exfat	EXFAT-VAL-BOOT-006,EXFAT-VAL-CHAIN-003
 cluster chain	nesting-depth	n/a	n/a	a chain is a flat singly linked list: no tree and no parent chain	
-cluster chain	ordering	next cluster number lower than the current one	case	exfat-spec 4.1.3	EXFAT-CHAIN-002
-cluster chain	ordering	typical: next cluster numbers ascending	case	linux-exfat	EXFAT-CHAIN-001
+cluster chain	ordering	next cluster number lower than the current one	case	exfat-spec 4.1.3	EXFAT-VAL-CHAIN-002
+cluster chain	ordering	typical: next cluster numbers ascending	case	linux-exfat	EXFAT-VAL-CHAIN-001
 cluster chain	holes-sparse	n/a	n/a	exFAT chains have no holes; the unwritten tail beyond ValidDataLength is owned by object file data	
 cluster chain	version-feature	n/a	n/a	revision 1.00 has no layout-changing feature for chains; NoFatChain is under representation, reserved flag bits are owned by object directory entry set, the second FAT of TexFAT by object fat	
-cluster chain	redundancy	n/a	n/a	one active FAT and no copy of a chain (TexFAT is out); FAT and bitmap disagreement is owned by object allocation bitmap (EXFAT-BITMAP-001)	
-cluster chain	damage-interrupted	FirstCluster outside 2..ClusterCount+1 with non-zero DataLength	invariant	exfat-spec 6.2.2	EXFAT-INV-CHAIN-007
-cluster chain	damage-interrupted	NoFatChain set on a fragmented allocation, the flag wrong and the checksum right	n/a	no visible mistake: the specification has the reader take the run, so every right reader returns the same bytes; the flag handling is EXFAT-CHAIN-003	
-cluster chain	damage-interrupted	NoFatChain set with DataLength 0	invariant	exfat-spec 6.4.4	EXFAT-INV-FILE-003
-cluster chain	damage-interrupted	a file or directory chain enters the root, bitmap or up-case table clusters	invariant	same rule and read path as any shared cluster; the harm of freeing them is write-only	EXFAT-INV-CHAIN-009
-cluster chain	damage-interrupted	bad cluster mark inside a chain	invariant	linux:fs/exfat/fatent.c:136	EXFAT-INV-CHAIN-006
-cluster chain	damage-interrupted	bad cluster mark on a cluster no file uses	case	exfat-spec 4.1.3	EXFAT-CHAIN-006
-cluster chain	damage-interrupted	directory allocation longer or shorter than its DataLength	invariant	owned by object directory; linux:fs/exfat/namei.c:600	EXFAT-INV-DIR-003
-cluster chain	damage-interrupted	end mark other than FFFFFFFFh above FFFFFFF7h	invariant	exfat-spec 4.1.3	EXFAT-INV-CHAIN-001
-cluster chain	damage-interrupted	file chain ends before DataLength is covered	invariant	linux:fs/exfat/fatent.c:143	EXFAT-INV-CHAIN-002
-cluster chain	damage-interrupted	file chain longer than DataLength needs (interrupted truncate or append)	case	linux-exfat	EXFAT-CHAIN-008
-cluster chain	damage-interrupted	file or directory chain loops	invariant	linux:fs/exfat/fatent.c:579	EXFAT-INV-CHAIN-003,EXFAT-INV-CHAIN-004
-cluster chain	damage-interrupted	link out of range or to a free entry	invariant	linux:fs/exfat/fatent.c:129	EXFAT-INV-CHAIN-005
-cluster chain	damage-interrupted	subdirectory FirstCluster naming the root or an ancestor	invariant	owned by object directory	EXFAT-INV-DIR-002
-cluster chain	damage-interrupted	two allocations share a cluster	invariant	exfatprogs:fsck/fsck.c check_clus_chain	EXFAT-INV-CHAIN-009
-cluster chain	damage-interrupted	typical: chain, DataLength and bitmap consistent, ended by FFFFFFFFh	case	exfat-spec 4.1.3	EXFAT-BOOT-006
+cluster chain	redundancy	n/a	n/a	one active FAT and no copy of a chain (TexFAT is out); FAT and bitmap disagreement is owned by object allocation bitmap (EXFAT-VAL-BITMAP-001)	
+cluster chain	damage-interrupted	FirstCluster outside 2..ClusterCount+1 with non-zero DataLength	candidate	exfat-spec 6.2.2	The first cluster of /a.bin is 1 a place below the cluster heap where 4096 bytes of 5Ah
+cluster chain	damage-interrupted	NoFatChain set on a fragmented allocation, the flag wrong and the checksum right	n/a	no visible mistake: the specification has the reader take the run, so every right reader returns the same bytes; the flag handling is EXFAT-VAL-CHAIN-003	
+cluster chain	damage-interrupted	NoFatChain set with DataLength 0	candidate	exfat-spec 6.4.4	/b.bin has a DataLength and a ValidDataLength of 0 and keeps its first cluster and NoFatCh
+cluster chain	damage-interrupted	a file or directory chain enters the root, bitmap or up-case table clusters	case	same rule and read path as any shared cluster; the harm of freeing them is write-only	EXFAT-DMG-CHAIN-019
+cluster chain	damage-interrupted	bad cluster mark inside a chain	case	linux:fs/exfat/fatent.c:136	EXFAT-DMG-CHAIN-016
+cluster chain	damage-interrupted	bad cluster mark on a cluster no file uses	case	exfat-spec 4.1.3	EXFAT-VAL-CHAIN-006
+cluster chain	damage-interrupted	directory allocation longer or shorter than its DataLength	candidate	owned by object directory; linux:fs/exfat/namei.c:600	Directory /d has a DataLength of 0 and the first cluster 6.
+cluster chain	damage-interrupted	end mark other than FFFFFFFFh above FFFFFFF7h	candidate	exfat-spec 4.1.3	FAT entry 5 holds FFFFFFF8h the lowest value above the end mark as the end of
+cluster chain	damage-interrupted	file chain ends before DataLength is covered	case	linux:fs/exfat/fatent.c:143	EXFAT-DMG-CHAIN-011
+cluster chain	damage-interrupted	file chain longer than DataLength needs (interrupted truncate or append)	case	linux-exfat	EXFAT-VAL-FILE-005
+cluster chain	damage-interrupted	file or directory chain loops	case	linux:fs/exfat/fatent.c:579	EXFAT-GRD-CHAIN-012,EXFAT-GRD-CHAIN-013
+cluster chain	damage-interrupted	link out of range or to a free entry	case	linux:fs/exfat/fatent.c:129	EXFAT-GRD-CHAIN-020,EXFAT-GRD-CHAIN-015
+cluster chain	damage-interrupted	subdirectory FirstCluster naming the root or an ancestor	case	owned by object directory	EXFAT-GRD-DIR-014
+cluster chain	damage-interrupted	two allocations share a cluster	case	exfatprogs:fsck/fsck.c check_clus_chain	EXFAT-DMG-CHAIN-019
+cluster chain	damage-interrupted	typical: chain, DataLength and bitmap consistent, ended by FFFFFFFFh	case	exfat-spec 4.1.3	EXFAT-VAL-BOOT-006
 directory	members	Directory	n/a	no struct of its own: entry fields live in the directory entry set and file name objects, the root location in FirstClusterOfRootDirectory (boot sector), a subdirectory extent in its Stream Extension	
-directory	length-count	empty directory with no allocation (FirstCluster 0, DataLength 0)	case	linux mount:zero_size_dir	EXFAT-DIR-003
-directory	length-count	empty subdirectory with one allocated cluster of zeros (no dot entries)	case	linux-exfat mkdir	EXFAT-DIR-002
-directory	length-count	more than 65536 entries (past a 16-bit entry index)	case	linux:fs/exfat/namei.c:267 exfat_check_max_dentries	EXFAT-DIR-007
-directory	length-count	root chain longer than 256 MB	n/a	the stated limit is on Stream Extension DataLength, which the root lacks; no separate visible mistake, the limit check is the code path of EXFAT-INV-DIR-004	EXFAT-INV-DIR-004
-directory	length-count	root directory of more than one cluster, size only from the FAT chain	case	linux:fs/exfat/super.c:360 exfat_read_root	EXFAT-DIR-008
-directory	length-count	sets fill the last cluster exactly, no end marker (root or subdirectory: same loop end)	case	linux:fs/exfat/dir.c:109 exfat_readdir	EXFAT-DIR-001
-directory	length-count	subdirectory DataLength above 256 MB	out-of-limit	exfat-spec 9.5; linux:fs/exfat/dir.c:90 exfat_readdir	EXFAT-INV-DIR-004
-directory	length-count	subdirectory DataLength exactly 256 MB (the stated maximum, 8388608 entries)	case	exfat-spec 7.6.7, 9.5	EXFAT-DIR-009
-directory	length-count	subdirectory spilling into several clusters	case	linux-exfat	EXFAT-DIR-004,EXFAT-DIR-005
-directory	length-count	typical: a few file sets in one cluster, followed by the 00h end marker	case	linux:fs/exfat/dir.c:118 exfat_readdir	EXFAT-DIR-002
+directory	length-count	empty directory with no allocation (FirstCluster 0, DataLength 0)	case	linux mount:zero_size_dir	EXFAT-VAL-DIR-003
+directory	length-count	empty subdirectory with one allocated cluster of zeros (no dot entries)	case	linux-exfat mkdir	EXFAT-VAL-DIR-002
+directory	length-count	more than 65536 entries (past a 16-bit entry index)	case	linux:fs/exfat/namei.c:267 exfat_check_max_dentries	EXFAT-VAL-DIR-007
+directory	length-count	root chain longer than 256 MB	candidate	the stated limit is on Stream Extension DataLength, which the root lacks; no separate visible mistake, the limit check is the code path of EXFAT-GRD-DIR-016	Directory /d has a DataLength of 1 TiB.
+directory	length-count	root directory of more than one cluster, size only from the FAT chain	case	linux:fs/exfat/super.c:360 exfat_read_root	EXFAT-VAL-DIR-008
+directory	length-count	sets fill the last cluster exactly, no end marker (root or subdirectory: same loop end)	case	linux:fs/exfat/dir.c:109 exfat_readdir	EXFAT-VAL-DIR-001
+directory	length-count	subdirectory DataLength above 256 MB	candidate	exfat-spec 9.5; linux:fs/exfat/dir.c:90 exfat_readdir	Directory /d has a DataLength of 1 TiB.
+directory	length-count	subdirectory DataLength exactly 256 MB (the stated maximum, 8388608 entries)	case	exfat-spec 7.6.7, 9.5	EXFAT-VAL-DIR-009
+directory	length-count	subdirectory spilling into several clusters	case	linux-exfat	EXFAT-VAL-DIR-004,EXFAT-VAL-DIR-005
+directory	length-count	typical: a few file sets in one cluster, followed by the 00h end marker	case	linux:fs/exfat/dir.c:118 exfat_readdir	EXFAT-VAL-DIR-002
 directory	encoding-case	-	n/a	no visible mistake: a directory stores no text of its own; names are the file name object (area set)	
-directory	representation	root directory not at the cluster mkfs picks	case	exfat-spec 3.1.10	EXFAT-BOOT-008
-directory	representation	root directory: no Stream Extension, always a FAT chain (never NoFatChain), non-adjacent clusters	case	linux:fs/exfat/super.c:618	EXFAT-DIR-008
-directory	representation	set straddling a border between non-adjacent clusters	case	linux:fs/exfat/dir.c:799	EXFAT-DIR-004
-directory	representation	set straddling a sector border	case	linux:fs/exfat/dir.c:799	EXFAT-DIR-004
-directory	representation	subdirectory on a FAT chain, clusters not adjacent or not ascending	case	linux-exfat	EXFAT-DIR-004
-directory	representation	typical: subdirectory contiguous with NoFatChain, or one cluster	case	linux-exfat mkdir	EXFAT-DIR-005
-directory	nesting-depth	cycle: a subdirectory FirstCluster is its own, an ancestor or the root	invariant	linux:fs/exfat/namei.c:648 exfat_find	EXFAT-INV-DIR-002
-directory	nesting-depth	many levels, full path over 260 characters (no format maximum)	case	linux-exfat	EXFAT-DIR-006
-directory	nesting-depth	root only, no subdirectory	case	mkfs.exfat	EXFAT-BOOT-006
-directory	nesting-depth	typical: the root and one level of subdirectory	case	linux-exfat mkdir	EXFAT-DIR-002
+directory	representation	root directory not at the cluster mkfs picks	case	exfat-spec 3.1.10	EXFAT-VAL-BOOT-008
+directory	representation	root directory: no Stream Extension, always a FAT chain (never NoFatChain), non-adjacent clusters	case	linux:fs/exfat/super.c:618	EXFAT-VAL-DIR-008
+directory	representation	set straddling a border between non-adjacent clusters	case	linux:fs/exfat/dir.c:799	EXFAT-VAL-DIR-004
+directory	representation	set straddling a sector border	case	linux:fs/exfat/dir.c:799	EXFAT-VAL-DIR-004
+directory	representation	subdirectory on a FAT chain, clusters not adjacent or not ascending	case	linux-exfat	EXFAT-VAL-DIR-004
+directory	representation	typical: subdirectory contiguous with NoFatChain, or one cluster	case	linux-exfat mkdir	EXFAT-VAL-DIR-005
+directory	nesting-depth	cycle: a subdirectory FirstCluster is its own, an ancestor or the root	case	linux:fs/exfat/namei.c:648 exfat_find	EXFAT-GRD-DIR-014
+directory	nesting-depth	many levels, full path over 260 characters (no format maximum)	case	linux-exfat	EXFAT-VAL-DIR-006
+directory	nesting-depth	root only, no subdirectory	case	mkfs.exfat	EXFAT-VAL-BOOT-006
+directory	nesting-depth	typical: the root and one level of subdirectory	case	linux-exfat mkdir	EXFAT-VAL-DIR-002
 directory	ordering	-	n/a	no visible mistake: nothing sorts sets and no reader relies on their order; order of the root special entries is owned by area system; order inside a set is the entry set object	
-directory	holes-sparse	deleted sets before and between live sets (or all of them deleted: same skip)	case	linux-exfat unlink	EXFAT-SET-002
-directory	holes-sparse	typical: no deleted entries between sets	case	linux-exfat	EXFAT-DIR-002
-directory	holes-sparse	unwritten tail: directory ValidDataLength below DataLength	invariant	exfat-spec 7.6.5	EXFAT-INV-DIR-005
-directory	version-feature	typical: revision 1.00 directory holding only File sets (besides the root special entries)	case	linux-exfat	EXFAT-DIR-002
-directory	version-feature	unknown benign primary set (TexFAT Padding A1h) among file sets	case	exfat-spec 8.2; fsck.exfat deletes it	EXFAT-DIR-010
+directory	holes-sparse	deleted sets before and between live sets (or all of them deleted: same skip)	case	linux-exfat unlink	EXFAT-VAL-ENTRY-003
+directory	holes-sparse	typical: no deleted entries between sets	case	linux-exfat	EXFAT-VAL-DIR-002
+directory	holes-sparse	unwritten tail: directory ValidDataLength below DataLength	case	exfat-spec 7.6.5	EXFAT-VAL-DIR-020
+directory	version-feature	typical: revision 1.00 directory holding only File sets (besides the root special entries)	case	linux-exfat	EXFAT-VAL-DIR-002
+directory	version-feature	unknown benign primary set (TexFAT Padding A1h) among file sets	case	exfat-spec 8.2; fsck.exfat deletes it	EXFAT-VAL-DIR-010
 directory	redundancy	-	n/a	no visible mistake: a directory has one copy (TexFAT out of scope)	
-directory	damage-interrupted	DataLength 0 with a FirstCluster	invariant	exfat-spec 7.6.7	EXFAT-INV-DIR-003
-directory	damage-interrupted	DataLength disagrees with the chain or is not a whole number of clusters	invariant	linux:fs/exfat/namei.c:600	EXFAT-INV-DIR-003
+directory	damage-interrupted	DataLength 0 with a FirstCluster	candidate	exfat-spec 7.6.7	Directory /d has a DataLength of 0 and the first cluster 6.
+directory	damage-interrupted	DataLength disagrees with the chain or is not a whole number of clusters	candidate	linux:fs/exfat/namei.c:600	Directory /d has a DataLength of 0 and the first cluster 6.
 directory	damage-interrupted	directory chain loops, or links to a free or bad cluster; directory cluster clear in the bitmap	n/a	owned by area alloc	
 directory	damage-interrupted	interrupted update leaving VolumeDirty set	n/a	owned by area boot	
-directory	damage-interrupted	non-zero DataLength with FirstCluster 0 or outside the cluster heap	invariant	linux:fs/exfat/namei.c exfat_find	EXFAT-INV-DIR-007
-directory	damage-interrupted	typical: chain, DataLength and end marker consistent	case	linux-exfat	EXFAT-DIR-002
-directory	damage-interrupted	unknown critical primary or root-only critical entry in a subdirectory	invariant	linux:fs/exfat/dir.c:123	EXFAT-INV-DIR-001
-directory	damage-interrupted	used entries after the 00h end marker	invariant	linux:fs/exfat/dir.c:118 exfat_readdir	EXFAT-INV-DIR-006
+directory	damage-interrupted	non-zero DataLength with FirstCluster 0 or outside the cluster heap	candidate	linux:fs/exfat/namei.c exfat_find	The first cluster of directory /d is 1 below the cluster heap where a sound set of ghost
+directory	damage-interrupted	typical: chain, DataLength and end marker consistent	case	linux-exfat	EXFAT-VAL-DIR-002
+directory	damage-interrupted	unknown critical primary or root-only critical entry in a subdirectory	candidate	linux:fs/exfat/dir.c:123	A non-root directory holds no critical primary entry in use other than File entries
+directory	damage-interrupted	used entries after the 00h end marker	case	linux:fs/exfat/dir.c:118 exfat_readdir	EXFAT-DMG-DIR-017
 directory entry set	members	GenericDirectoryEntry,EntryType,GenericPrimaryDirectoryEntry,GeneralPrimaryFlags,GenericSecondaryDirectoryEntry,GeneralSecondaryFlags,FileDirectoryEntry,FileAttributes,StreamExtensionDirectoryEntry,VendorExtensionDirectoryEntry,VendorAllocationDirectoryEntry,exfat_dentry,exfatprogs:exfat_dentry,exfat:exfat_entry,exfat:exfat_entry_meta1,exfat:exfat_entry_meta2	n/a	struct anchors	
-directory entry set	length-count	SecondaryCount 0 or 1 (below the minimum)	invariant	exfat-spec 7.4.1	EXFAT-INV-SET-002
-directory entry set	length-count	SecondaryCount 18: the longest name alone	case	exfat-spec 7.7	EXFAT-NAME-001
-directory entry set	length-count	SecondaryCount reaching past the set's secondaries	invariant	exfat-spec 7.4.1	EXFAT-INV-SET-003
-directory entry set	length-count	SecondaryCount smaller than the entries written (trailing secondaries orphaned)	invariant	exfat-spec 8.1	EXFAT-INV-SET-006
-directory entry set	length-count	fewer File Name entries than NameLength needs	invariant	owned by object file name	EXFAT-INV-NAME-003
-directory entry set	length-count	more File Name entries than NameLength needs	case	owned by object file name	EXFAT-NAME-009
-directory entry set	length-count	more secondaries than the name needs, up to SecondaryCount 255	case	exfat-spec 7.4.1	EXFAT-SET-004
-directory entry set	length-count	typical: SecondaryCount 2 (Stream Extension and one File Name)	case	exfat-spec 7.4	EXFAT-SET-001
-directory entry set	encoding-case	Directory attribute, alone and with other bits	case	exfat-spec 7.4.4	EXFAT-ATTR-001
-directory entry set	encoding-case	InUse clear: unused or deleted types 01h-7Fh	case	exfat-spec 6.2.1.4	EXFAT-SET-002
-directory entry set	encoding-case	VendorGuid all zero	invariant	exfat-spec 7.8.3; fsck.exfat asks, default no	EXFAT-INV-SET-010
-directory entry set	encoding-case	VendorGuid of any non-null value, VendorDefined of any bytes	n/a	no visible mistake: every GUID is unknown to the reader; covered by EXFAT-SET-007 and EXFAT-SET-003	
-directory entry set	encoding-case	file attribute bits ReadOnly, Hidden, System, Archive in combination, and none	case	exfat-spec 7.4.4	EXFAT-ATTR-001
-directory entry set	encoding-case	reserved attribute bits set	case	exfat-spec 7.4.4	EXFAT-ATTR-002
-directory entry set	encoding-case	type 00h (end of directory)	n/a	owned by object directory; inside a set covered by EXFAT-INV-SET-003	
-directory entry set	encoding-case	type 80h (invalid)	invariant	exfat-spec 6.2.1	EXFAT-INV-SET-007
-directory entry set	encoding-case	typical: types 85h, C0h, C1h in use and documented attribute bits	case	exfat-spec 6.2	EXFAT-SET-001
-directory entry set	encoding-case	unrecognized benign secondary type code	case	exfat-spec 8.2	EXFAT-SET-007
+directory entry set	length-count	SecondaryCount 0 or 1 (below the minimum)	candidate	exfat-spec 7.4.1	SecondaryCount of every File entry is at least 2: the set holds a Stream Extension and at
+directory entry set	length-count	SecondaryCount 18: the longest name alone	case	exfat-spec 7.7	EXFAT-VAL-NAME-001
+directory entry set	length-count	SecondaryCount reaching past the set's secondaries	case	exfat-spec 7.4.1	EXFAT-GRD-ENTRY-009
+directory entry set	length-count	SecondaryCount smaller than the entries written (trailing secondaries orphaned)	case	exfat-spec 8.1	EXFAT-DMG-ENTRY-010
+directory entry set	length-count	fewer File Name entries than NameLength needs	candidate	owned by object file name	/a.bin has NameLength 16 and one File Name entry of 15 characters abcdefghijk.bin.
+directory entry set	length-count	more File Name entries than NameLength needs	case	owned by object file name	EXFAT-VAL-NAME-008
+directory entry set	length-count	more secondaries than the name needs, up to SecondaryCount 255	case	exfat-spec 7.4.1	EXFAT-VAL-ENTRY-005
+directory entry set	length-count	typical: SecondaryCount 2 (Stream Extension and one File Name)	case	exfat-spec 7.4	EXFAT-VAL-ENTRY-002
+directory entry set	encoding-case	Directory attribute, alone and with other bits	case	exfat-spec 7.4.4	EXFAT-VAL-ENTRY-001
+directory entry set	encoding-case	InUse clear: unused or deleted types 01h-7Fh	case	exfat-spec 6.2.1.4	EXFAT-VAL-ENTRY-003
+directory entry set	encoding-case	VendorGuid all zero	candidate	exfat-spec 7.8.3; fsck.exfat asks, default no	A Vendor Allocation entry of /b.bin with a GUID and the first cluster 100000 outside the
+directory entry set	encoding-case	VendorGuid of any non-null value, VendorDefined of any bytes	n/a	no visible mistake: every GUID is unknown to the reader; covered by EXFAT-VAL-ENTRY-006 and EXFAT-VAL-ENTRY-004	
+directory entry set	encoding-case	file attribute bits ReadOnly, Hidden, System, Archive in combination, and none	case	exfat-spec 7.4.4	EXFAT-VAL-ENTRY-001
+directory entry set	encoding-case	reserved attribute bits set	candidate	exfat-spec 7.4.4	reserved attribute bits set (bit 3 the FAT volume-label bit and bits 6-15)
+directory entry set	encoding-case	type 00h (end of directory)	n/a	owned by object directory; inside a set covered by EXFAT-GRD-ENTRY-009	
+directory entry set	encoding-case	type 80h (invalid)	case	exfat-spec 6.2.1	EXFAT-CHK-ENTRY-011
+directory entry set	encoding-case	typical: types 85h, C0h, C1h in use and documented attribute bits	case	exfat-spec 6.2	EXFAT-VAL-ENTRY-002
+directory entry set	encoding-case	unrecognized benign secondary type code	case	exfat-spec 8.2	EXFAT-VAL-ENTRY-006
 directory entry set	encoding-case	unrecognized critical or benign primary type code	n/a	owned by objects directory and root directory	
-directory entry set	encoding-case	unrecognized critical secondary type code	case	exfat-spec 8.2	EXFAT-SET-009
-directory entry set	representation	AllocationPossible clear with clusters described	invariant	exfat-spec 6.3.4.1	EXFAT-INV-SET-009
-directory entry set	representation	AllocationPossible clear, tolerated by the reader (flags 02h or 00h)	invariant	linux fs/exfat; exfat-spec 6.3.4.1	EXFAT-INV-SET-009
+directory entry set	encoding-case	unrecognized critical secondary type code	case	exfat-spec 8.2	EXFAT-CHK-DIR-019
+directory entry set	representation	AllocationPossible clear with clusters described	candidate	exfat-spec 6.3.4.1	AllocationPossible (bit 0 of GeneralSecondaryFlags) is set in every Stream Extension
+directory entry set	representation	AllocationPossible clear, tolerated by the reader (flags 02h or 00h)	candidate	linux fs/exfat; exfat-spec 6.3.4.1	AllocationPossible (bit 0 of GeneralSecondaryFlags) is set in every Stream Extension
 directory entry set	representation	FirstCluster 0 or out of range with a length on a file	n/a	owned by area file	
-directory entry set	representation	Stream Extension NoFatChain set	n/a	owned by area alloc (meaning of NoFatChain); the bit is part of the entry layout read in EXFAT-SET-001	
-directory entry set	representation	Vendor Allocation clusters contiguous or in a FAT chain	n/a	no visible mistake: a reader of files does not read them; covered by EXFAT-SET-003	
-directory entry set	representation	Vendor Allocation with no clusters (FirstCluster 0, DataLength 0)	n/a	no visible mistake: covered by EXFAT-SET-003	
-directory entry set	representation	a set over three directory clusters (two cluster borders)	case	exfat-spec 3.1.15; exfatprogs:lib/exfat_dir.c:903	EXFAT-NAME-001
+directory entry set	representation	Stream Extension NoFatChain set	n/a	owned by area alloc (meaning of NoFatChain); the bit is part of the entry layout read in EXFAT-VAL-ENTRY-002	
+directory entry set	representation	Vendor Allocation clusters contiguous or in a FAT chain	n/a	no visible mistake: a reader of files does not read them; covered by EXFAT-VAL-ENTRY-004	
+directory entry set	representation	Vendor Allocation with no clusters (FirstCluster 0, DataLength 0)	n/a	no visible mistake: covered by EXFAT-VAL-ENTRY-004	
+directory entry set	representation	a set over three directory clusters (two cluster borders)	case	exfat-spec 3.1.15; exfatprogs:lib/exfat_dir.c:903	EXFAT-VAL-NAME-001
 directory entry set	representation	empty file: FirstCluster 0, DataLength 0	n/a	owned by area file	
-directory entry set	representation	set crossing a sector or cluster boundary	n/a	owned by object directory: EXFAT-DIR-004, EXFAT-DIR-004	
-directory entry set	representation	typical: Stream Extension AllocationPossible set, clusters in a FAT chain	case	exfat-spec 7.6.2	EXFAT-SET-001
+directory entry set	representation	set crossing a sector or cluster boundary	n/a	owned by object directory: EXFAT-VAL-DIR-004, EXFAT-VAL-DIR-004	
+directory entry set	representation	typical: Stream Extension AllocationPossible set, clusters in a FAT chain	case	exfat-spec 7.6.2	EXFAT-VAL-ENTRY-002
 directory entry set	nesting-depth	n/a	n/a	a set is a flat run of entries; directory nesting is the directory object's	
-directory entry set	ordering	Stream Extension not directly after the File entry	invariant	exfat-spec 7.6	EXFAT-INV-SET-004
-directory entry set	ordering	Vendor Allocation after the File Name entries	case	exfat-spec 7.9	EXFAT-SET-003
-directory entry set	ordering	Vendor Extension after the File Name entries	case	exfat-spec 7.8	EXFAT-SET-004
-directory entry set	ordering	benign secondary before or between the Stream Extension and File Name entries	invariant	exfat-spec 7.8	EXFAT-INV-SET-008
-directory entry set	ordering	critical secondary after the File Name entries	case	exfat-spec 8.2	EXFAT-SET-009
-directory entry set	ordering	secondary with no primary before it	invariant	exfat-spec 8.1	EXFAT-INV-SET-006
-directory entry set	ordering	typical: File, Stream Extension, File Name entries in order	case	exfat-spec 7.4	EXFAT-SET-001
-directory entry set	holes-sparse	deleted sets before and between live sets	case	exfat-spec 6.2.1.4	EXFAT-SET-002
-directory entry set	holes-sparse	typical: no unused entry between or inside sets	case	exfat-spec 6.2.1.4	EXFAT-SET-001
-directory entry set	holes-sparse	unused entry inside a live set	invariant	exfat-spec 6.2.1.4	EXFAT-INV-SET-005
-directory entry set	version-feature	Vendor Allocation present	case	exfat-spec 7.9	EXFAT-SET-003
-directory entry set	version-feature	Vendor Extension present	case	exfat-spec 7.8	EXFAT-SET-004
-directory entry set	version-feature	non-zero reserved fields and reserved flag bits in File, Stream Extension and File Name entries	case	exfat-spec 7.4	EXFAT-SET-005
-directory entry set	version-feature	reserved Stream Extension flag bits on a FAT-chain file	case	exfat-spec 7.6.2	EXFAT-SET-006
-directory entry set	version-feature	reserved Stream Extension flag bits on a contiguous file	case	linux fs/exfat	EXFAT-SET-008
-directory entry set	version-feature	typical: revision 1.00 set with no vendor entries	case	exfat-spec 7.4	EXFAT-SET-001
+directory entry set	ordering	Stream Extension not directly after the File entry	candidate	exfat-spec 7.6	The entry directly after a File entry is its Stream Extension (type C0h)
+directory entry set	ordering	Vendor Allocation after the File Name entries	case	exfat-spec 7.9	EXFAT-VAL-ENTRY-004
+directory entry set	ordering	Vendor Extension after the File Name entries	case	exfat-spec 7.8	EXFAT-VAL-ENTRY-005
+directory entry set	ordering	benign secondary before or between the Stream Extension and File Name entries	candidate	exfat-spec 7.8	No benign secondary entry stands before the Stream Extension or before or between the
+directory entry set	ordering	critical secondary after the File Name entries	case	exfat-spec 8.2	EXFAT-CHK-DIR-019
+directory entry set	ordering	secondary with no primary before it	case	exfat-spec 8.1	EXFAT-DMG-ENTRY-010
+directory entry set	ordering	typical: File, Stream Extension, File Name entries in order	case	exfat-spec 7.4	EXFAT-VAL-ENTRY-002
+directory entry set	holes-sparse	deleted sets before and between live sets	case	exfat-spec 6.2.1.4	EXFAT-VAL-ENTRY-003
+directory entry set	holes-sparse	typical: no unused entry between or inside sets	case	exfat-spec 6.2.1.4	EXFAT-VAL-ENTRY-002
+directory entry set	holes-sparse	unused entry inside a live set	candidate	exfat-spec 6.2.1.4	Every secondary entry counted by the SecondaryCount of an in-use File entry has InUse set
+directory entry set	version-feature	Vendor Allocation present	case	exfat-spec 7.9	EXFAT-VAL-ENTRY-004
+directory entry set	version-feature	Vendor Extension present	case	exfat-spec 7.8	EXFAT-VAL-ENTRY-005
+directory entry set	version-feature	non-zero reserved fields and reserved flag bits in File, Stream Extension and File Name entries	candidate	exfat-spec 7.4	non-zero reserved fields and reserved flag bits in File File Name and Stream Extension
+directory entry set	version-feature	reserved Stream Extension flag bits on a FAT-chain file	candidate	exfat-spec 7.6.2	Stream Extension GeneralSecondaryFlags with reserved bits set (bits 2 to 7) on a file
+directory entry set	version-feature	reserved Stream Extension flag bits on a contiguous file	case	linux fs/exfat	EXFAT-VAL-ENTRY-007
+directory entry set	version-feature	typical: revision 1.00 set with no vendor entries	case	exfat-spec 7.4	EXFAT-VAL-ENTRY-002
 directory entry set	redundancy	n/a	n/a	a set has no second copy; its SetChecksum is under damage-interrupted	
-directory entry set	damage-interrupted	SetChecksum does not match the entries	invariant	exfat-spec 7.4.3	EXFAT-INV-SET-001
-directory entry set	damage-interrupted	checksum right, Vendor Allocation FirstCluster or DataLength invalid, or its clusters shared or marked free	invariant	exfatprogs:fsck/fsck.c check_clus_chain	EXFAT-INV-SET-010
+directory entry set	damage-interrupted	SetChecksum does not match the entries	case	exfat-spec 7.4.3	EXFAT-CHK-ENTRY-008
+directory entry set	damage-interrupted	checksum right, Vendor Allocation FirstCluster or DataLength invalid, or its clusters shared or marked free	candidate	exfatprogs:fsck/fsck.c check_clus_chain	A Vendor Allocation entry of /b.bin with a GUID and the first cluster 100000 outside the
 directory entry set	damage-interrupted	checksum right, lengths or FirstCluster of the file wrong	n/a	owned by area file	
 directory entry set	damage-interrupted	checksum right, name fields wrong (NameLength, NameHash, characters)	n/a	owned by object file name	
-directory entry set	damage-interrupted	checksum right, set structure fields wrong (count, types, flags)	invariant	exfat-spec 7.4	EXFAT-INV-SET-002,EXFAT-INV-SET-003,EXFAT-INV-SET-004,EXFAT-INV-SET-008
-directory entry set	damage-interrupted	torn or half-deleted set: File entry unused, secondaries still in use	invariant	exfat-spec 8.1	EXFAT-INV-SET-006
-directory entry set	damage-interrupted	torn or half-deleted set: a secondary with InUse clear	invariant	exfat-spec 6.2.1.4	EXFAT-INV-SET-005
-directory entry set	damage-interrupted	typical: SetChecksum matches and fields are consistent	case	exfat-spec 7.4.3	EXFAT-SET-001
+directory entry set	damage-interrupted	checksum right, set structure fields wrong (count, types, flags)	case	exfat-spec 7.4	SecondaryCount of every File entry is at least 2: the set holds a Stream Extension and at,EXFAT-GRD-ENTRY-009,The entry directly after a File entry is its Stream Extension (type C0h),No benign secondary entry stands before the Stream Extension or before or between the
+directory entry set	damage-interrupted	torn or half-deleted set: File entry unused, secondaries still in use	case	exfat-spec 8.1	EXFAT-DMG-ENTRY-010
+directory entry set	damage-interrupted	torn or half-deleted set: a secondary with InUse clear	candidate	exfat-spec 6.2.1.4	Every secondary entry counted by the SecondaryCount of an in-use File entry has InUse set
+directory entry set	damage-interrupted	typical: SetChecksum matches and fields are consistent	case	exfat-spec 7.4.3	EXFAT-VAL-ENTRY-002
 fat	members	FileAllocationTable	n/a	struct anchors	
-fat	length-count	FatLength longer than ClusterCount + 2 entries need, or too short for them	n/a	owned by object boot sector (EXFAT-BOOT-005, EXFAT-INV-BOOT-007)	
-fat	length-count	a next-cluster value of 1 or from ClusterCount + 2 to FFFFFFF6h	out-of-limit	exfat-spec 4.1; linux:fs/exfat/fatent.c:143 exfat_ent_get	EXFAT-INV-CHAIN-005
-fat	length-count	chain entries in further FAT sectors (cluster 128 and up with 512-byte sectors)	case	linux:fs/exfat/exfat_fs.h:93 FAT_ENT_OFFSET_SECTOR	EXFAT-CHAIN-007
-fat	length-count	cluster numbers and ClusterCount above 2^31 (negative in a signed 32-bit integer)	case	exfat-spec 3.1.9, 1.4	EXFAT-FAT-002
-fat	length-count	entry byte offset in the FAT of 4 GiB or more (cluster index 2^30 and up)	case	exfat-spec 4.1; linux:fs/exfat/exfat_fs.h:93 FAT_ENT_OFFSET_SECTOR (64-bit)	EXFAT-FAT-002
-fat	length-count	the last entry, of cluster ClusterCount + 1, in use	case	exfat-spec 4.1; linux:fs/exfat/fatent.c:110 exfat_ent_get	EXFAT-CHAIN-004
-fat	length-count	typical: FatLength as mkfs.exfat sizes it, entries 0 and 1 reserved, chains for the files and system structures	case	exfat-spec 4.1; mkfs.exfat	EXFAT-BOOT-006
-fat	encoding-case	FFFFFFF7h as the entry of a cluster inside a chain	invariant	linux:fs/exfat/fatent.c:136 exfat_ent_get	EXFAT-INV-CHAIN-006
-fat	encoding-case	FFFFFFF7h bad cluster mark on a cluster no file uses	case	exfat-spec 4.1.3	EXFAT-CHAIN-006
-fat	encoding-case	FatEntry[0] media type byte other than F8h	case	exfat-spec 4.1.1	EXFAT-FAT-001
-fat	encoding-case	a value above FFFFFFF7h other than FFFFFFFFh as the end mark	invariant	exfat-spec 4.1.3; linux:fs/exfat/fatent.c:67 __exfat_ent_get	EXFAT-INV-CHAIN-001
-fat	encoding-case	entry values above 0FFFFFFFh that are valid cluster indices (no 28-bit mask)	case	exfat-spec 4.1.3; linux:fs/exfat/fatent.c:64 __exfat_ent_get	EXFAT-CHAIN-005
-fat	encoding-case	typical: entries hold a next cluster index or FFFFFFFFh, FatEntry[0] F8FFFFFFh, FatEntry[1] FFFFFFFFh	case	exfat-spec 4.1; mkfs.exfat	EXFAT-BOOT-006
-fat	encoding-case	upper bytes of FatEntry[0] not FFh, or FatEntry[1] not FFFFFFFFh	invariant	exfat-spec 4.1.1, 4.1.2	EXFAT-INV-FAT-001
-fat	representation	FAT position moved by FatOffset and the sector size	n/a	owned by object boot sector (EXFAT-BOOT-001, EXFAT-BOOT-006, EXFAT-BOOT-012)	
-fat	representation	NoFatChain allocation: its FAT entries are invalid (zero or left over)	case	exfat-spec 6.3.4.2	EXFAT-CHAIN-003
-fat	representation	typical: allocation recorded as a chain in the First FAT (NoFatChain 0)	case	exfat-spec 4.1; mkfs.exfat	EXFAT-BOOT-006
+fat	length-count	FatLength longer than ClusterCount + 2 entries need, or too short for them	n/a	owned by object boot sector (EXFAT-VAL-BOOT-005, EXFAT-GRD-BOOT-024)	
+fat	length-count	a next-cluster value of 1 or from ClusterCount + 2 to FFFFFFF6h	case	exfat-spec 4.1; linux:fs/exfat/fatent.c:143 exfat_ent_get	EXFAT-GRD-CHAIN-020,EXFAT-GRD-CHAIN-015
+fat	length-count	chain entries in further FAT sectors (cluster 128 and up with 512-byte sectors)	case	linux:fs/exfat/exfat_fs.h:93 FAT_ENT_OFFSET_SECTOR	EXFAT-VAL-CHAIN-007
+fat	length-count	cluster numbers and ClusterCount above 2^31 (negative in a signed 32-bit integer)	case	exfat-spec 3.1.9, 1.4	EXFAT-VAL-CHAIN-009
+fat	length-count	entry byte offset in the FAT of 4 GiB or more (cluster index 2^30 and up)	case	exfat-spec 4.1; linux:fs/exfat/exfat_fs.h:93 FAT_ENT_OFFSET_SECTOR (64-bit)	EXFAT-VAL-CHAIN-009
+fat	length-count	the last entry, of cluster ClusterCount + 1, in use	case	exfat-spec 4.1; linux:fs/exfat/fatent.c:110 exfat_ent_get	EXFAT-VAL-CHAIN-004
+fat	length-count	typical: FatLength as mkfs.exfat sizes it, entries 0 and 1 reserved, chains for the files and system structures	case	exfat-spec 4.1; mkfs.exfat	EXFAT-VAL-BOOT-006
+fat	encoding-case	FFFFFFF7h as the entry of a cluster inside a chain	case	linux:fs/exfat/fatent.c:136 exfat_ent_get	EXFAT-DMG-CHAIN-016
+fat	encoding-case	FFFFFFF7h bad cluster mark on a cluster no file uses	case	exfat-spec 4.1.3	EXFAT-VAL-CHAIN-006
+fat	encoding-case	FatEntry[0] media type byte other than F8h	case	exfat-spec 4.1.1	EXFAT-VAL-CHAIN-008
+fat	encoding-case	a value above FFFFFFF7h other than FFFFFFFFh as the end mark	candidate	exfat-spec 4.1.3; linux:fs/exfat/fatent.c:67 __exfat_ent_get	FAT entry 5 holds FFFFFFF8h the lowest value above the end mark as the end of
+fat	encoding-case	entry values above 0FFFFFFFh that are valid cluster indices (no 28-bit mask)	case	exfat-spec 4.1.3; linux:fs/exfat/fatent.c:64 __exfat_ent_get	EXFAT-VAL-CHAIN-005
+fat	encoding-case	typical: entries hold a next cluster index or FFFFFFFFh, FatEntry[0] F8FFFFFFh, FatEntry[1] FFFFFFFFh	case	exfat-spec 4.1; mkfs.exfat	EXFAT-VAL-BOOT-006
+fat	encoding-case	upper bytes of FatEntry[0] not FFh, or FatEntry[1] not FFFFFFFFh	candidate	exfat-spec 4.1.1, 4.1.2	The upper three bytes of FatEntry[0] are FFh and FatEntry[1] is FFFFFFFFh
+fat	representation	FAT position moved by FatOffset and the sector size	n/a	owned by object boot sector (EXFAT-VAL-BOOT-001, EXFAT-VAL-BOOT-006, EXFAT-VAL-BOOT-012)	
+fat	representation	NoFatChain allocation: its FAT entries are invalid (zero or left over)	case	exfat-spec 6.3.4.2	EXFAT-VAL-CHAIN-003
+fat	representation	typical: allocation recorded as a chain in the First FAT (NoFatChain 0)	case	exfat-spec 4.1; mkfs.exfat	EXFAT-VAL-BOOT-006
 fat	nesting-depth	n/a	n/a	owned by object cluster chain: the FAT is a flat array; following chains, loops included, is that object	
 fat	ordering	n/a	n/a	owned by object cluster chain: entry positions are fixed by cluster index; the order of a chain is that object	
-fat	holes-sparse	n/a	n/a	no visible mistake: the FAT is a fixed array with no ranges or unwritten regions; zero entries of free and NoFatChain clusters fall under EXFAT-CHAIN-003 and EXFAT-BITMAP-001	
-fat	version-feature	TexFAT, two FATs with ActiveFat 0: the First FAT is current	case	exfat-spec 3.1.13.1; linux:fs/exfat/super.c:496	EXFAT-BOOT-014
-fat	version-feature	TexFAT, two FATs with ActiveFat 1: the Second FAT is current	case	exfat-spec 3.1.13.1; linux:fs/exfat/super.c:496	EXFAT-BOOT-015
-fat	version-feature	typical: one FAT (NumberOfFats 1)	case	exfat-spec 3.1.16; mkfs.exfat	EXFAT-BOOT-006
-fat	redundancy	FAT and allocation bitmap disagree on what is in use (zero entries of used clusters, old links of free ones)	case	exfat-spec 7.1.5	EXFAT-BITMAP-001
-fat	redundancy	First and Second FAT differ (the inactive one stale)	case	exfat-spec 3.1.13.1	EXFAT-BOOT-014,EXFAT-BOOT-015
-fat	redundancy	typical: a single FAT, agreeing with the allocation bitmap for FAT-chained allocations	case	exfat-spec 4.1; mkfs.exfat	EXFAT-BOOT-006
-fat	damage-interrupted	a damaged entry in a chain (free, out of range, bad, reserved value)	invariant	linux:fs/exfat/fatent.c:110 exfat_ent_get	EXFAT-INV-CHAIN-005,EXFAT-INV-CHAIN-006,EXFAT-INV-CHAIN-001
+fat	holes-sparse	n/a	n/a	no visible mistake: the FAT is a fixed array with no ranges or unwritten regions; zero entries of free and NoFatChain clusters fall under EXFAT-VAL-CHAIN-003 and EXFAT-VAL-BITMAP-001	
+fat	version-feature	TexFAT, two FATs with ActiveFat 0: the First FAT is current	case	exfat-spec 3.1.13.1; linux:fs/exfat/super.c:496	EXFAT-VAL-BOOT-014
+fat	version-feature	TexFAT, two FATs with ActiveFat 1: the Second FAT is current	case	exfat-spec 3.1.13.1; linux:fs/exfat/super.c:496	EXFAT-VAL-BOOT-015
+fat	version-feature	typical: one FAT (NumberOfFats 1)	case	exfat-spec 3.1.16; mkfs.exfat	EXFAT-VAL-BOOT-006
+fat	redundancy	FAT and allocation bitmap disagree on what is in use (zero entries of used clusters, old links of free ones)	case	exfat-spec 7.1.5	EXFAT-VAL-BITMAP-001
+fat	redundancy	First and Second FAT differ (the inactive one stale)	case	exfat-spec 3.1.13.1	EXFAT-VAL-BOOT-014,EXFAT-VAL-BOOT-015
+fat	redundancy	typical: a single FAT, agreeing with the allocation bitmap for FAT-chained allocations	case	exfat-spec 4.1; mkfs.exfat	EXFAT-VAL-BOOT-006
+fat	damage-interrupted	a damaged entry in a chain (free, out of range, bad, reserved value)	case	linux:fs/exfat/fatent.c:110 exfat_ent_get	EXFAT-GRD-CHAIN-020,EXFAT-GRD-CHAIN-015,EXFAT-DMG-CHAIN-016
 fat	damage-interrupted	loops, short or surplus chains left by damage or an interrupted write	n/a	owned by object cluster chain	
-fat	damage-interrupted	reserved entries 0 and 1 damaged	invariant	exfat-spec 4.1.1, 4.1.2	EXFAT-INV-FAT-001
-fat	damage-interrupted	typical: every entry followed is sound	case	exfat-spec 4.1; mkfs.exfat	EXFAT-BOOT-006
+fat	damage-interrupted	reserved entries 0 and 1 damaged	candidate	exfat-spec 4.1.1, 4.1.2	The upper three bytes of FatEntry[0] are FFh and FatEntry[1] is FFFFFFFFh
+fat	damage-interrupted	typical: every entry followed is sound	case	exfat-spec 4.1; mkfs.exfat	EXFAT-VAL-BOOT-006
 file data	members	-	n/a	object has no struct of its own: DataLength, ValidDataLength and FirstCluster are fields of StreamExtensionDirectoryEntry (object directory entry set); the data lies in cluster heap clusters (object cluster chain)	
-file data	length-count	DataLength 0 with a non-zero FirstCluster	case	exfat-spec 6.4.4	EXFAT-FILE-005
-file data	length-count	DataLength 0: empty file with no cluster	case	exfat-spec 7.6.7	EXFAT-FILE-004
-file data	length-count	DataLength above ClusterCount clusters	out-of-limit	exfat-spec 6.2.3	EXFAT-INV-FILE-002
-file data	length-count	DataLength an exact multiple of the cluster size	case	exfat-spec 7.6.7	EXFAT-CHAIN-001
-file data	length-count	DataLength and ValidDataLength above 4 GiB	case	linux:fs/exfat/namei.c:655 exfat_find	EXFAT-FILE-003
-file data	length-count	DataLength not a multiple of the sector or cluster size, slack in the last cluster	case	exfat-spec 7.6.7	EXFAT-CHAIN-003
-file data	length-count	DataLength of 2 GiB to 4 GiB less one byte (sign bit of a 32-bit length set): same mistake, a 32-bit length, as above 4 GiB	case	linux:fs/exfat/namei.c:656 exfat_find	EXFAT-FILE-003
-file data	length-count	largest DataLength: the allocation reaches the last cluster of the heap (a file of all ClusterCount clusters cannot exist beside the system structures)	case	exfat-spec 6.2.3	EXFAT-CHAIN-004
-file data	length-count	typical: a file of a few clusters, ValidDataLength equal to DataLength	case	exfat-spec 7.6.7	EXFAT-CHAIN-001,EXFAT-CHAIN-003
+file data	length-count	DataLength 0 with a non-zero FirstCluster	case	exfat-spec 6.4.4	EXFAT-VAL-FILE-005
+file data	length-count	DataLength 0: empty file with no cluster	case	exfat-spec 7.6.7	EXFAT-VAL-FILE-004
+file data	length-count	DataLength above ClusterCount clusters	candidate	exfat-spec 6.2.3	The DataLength of /a.bin is 263.
+file data	length-count	DataLength an exact multiple of the cluster size	case	exfat-spec 7.6.7	EXFAT-VAL-CHAIN-001
+file data	length-count	DataLength and ValidDataLength above 4 GiB	case	linux:fs/exfat/namei.c:655 exfat_find	EXFAT-VAL-FILE-003
+file data	length-count	DataLength not a multiple of the sector or cluster size, slack in the last cluster	case	exfat-spec 7.6.7	EXFAT-VAL-CHAIN-003
+file data	length-count	DataLength of 2 GiB to 4 GiB less one byte (sign bit of a 32-bit length set): same mistake, a 32-bit length, as above 4 GiB	case	linux:fs/exfat/namei.c:656 exfat_find	EXFAT-VAL-FILE-003
+file data	length-count	largest DataLength: the allocation reaches the last cluster of the heap (a file of all ClusterCount clusters cannot exist beside the system structures)	case	exfat-spec 6.2.3	EXFAT-VAL-CHAIN-004
+file data	length-count	typical: a file of a few clusters, ValidDataLength equal to DataLength	case	exfat-spec 7.6.7	EXFAT-VAL-CHAIN-001,EXFAT-VAL-CHAIN-003
 file data	encoding-case	n/a	n/a	file content is raw bytes: exFAT has no text mode, compression or encryption of data	
 file data	representation	n/a	n/a	owned by object cluster chain: data is always in heap clusters (nothing inline), as a NoFatChain run or a FAT chain; sector and cluster size are settings	
 file data	nesting-depth	n/a	n/a	a file holds one flat byte stream: no tree and no parent chain	
 file data	ordering	n/a	n/a	owned by object cluster chain: the order of data is the order of the clusters	
-file data	holes-sparse	ValidDataLength 0 with DataLength above 0: all unwritten	case	exfat-spec 7.6.5	EXFAT-FILE-002
-file data	holes-sparse	ValidDataLength inside a sector inside a cluster, stale bytes behind it	case	exfat-spec 7.6.5	EXFAT-FILE-001
-file data	holes-sparse	ValidDataLength on a cluster border: same zero-fill code path as inside a cluster	case	exfat-spec 7.6.5	EXFAT-FILE-001
-file data	holes-sparse	ValidDataLength on a sector border inside a cluster: a reader that ignores or rounds it up fails on the ragged form too, same code path	case	exfat-spec 7.6.5	EXFAT-FILE-001
+file data	holes-sparse	ValidDataLength 0 with DataLength above 0: all unwritten	case	exfat-spec 7.6.5	EXFAT-VAL-FILE-002
+file data	holes-sparse	ValidDataLength inside a sector inside a cluster, stale bytes behind it	case	exfat-spec 7.6.5	EXFAT-VAL-FILE-001
+file data	holes-sparse	ValidDataLength on a cluster border: same zero-fill code path as inside a cluster	case	exfat-spec 7.6.5	EXFAT-VAL-FILE-001
+file data	holes-sparse	ValidDataLength on a sector border inside a cluster: a reader that ignores or rounds it up fails on the ragged form too, same code path	case	exfat-spec 7.6.5	EXFAT-VAL-FILE-001
 file data	holes-sparse	hole at the start or in the middle of a file	n/a	the format cannot express it: one ValidDataLength, only the tail is unwritten (exfat-spec 7.6.5); a gap written past it is zeros on disk	
-file data	holes-sparse	typical: no unwritten region, ValidDataLength equal to DataLength	case	exfat-spec 7.6.5	EXFAT-CHAIN-001,EXFAT-CHAIN-003
-file data	holes-sparse	unwritten tail longer than one cluster (whole clusters past ValidDataLength)	case	exfat-spec 7.6.5	EXFAT-FILE-001,EXFAT-FILE-002
+file data	holes-sparse	typical: no unwritten region, ValidDataLength equal to DataLength	case	exfat-spec 7.6.5	EXFAT-VAL-CHAIN-001,EXFAT-VAL-CHAIN-003
+file data	holes-sparse	unwritten tail longer than one cluster (whole clusters past ValidDataLength)	case	exfat-spec 7.6.5	EXFAT-VAL-FILE-001,EXFAT-VAL-FILE-002
 file data	version-feature	n/a	n/a	revision 1.00 has no feature that changes how file data is laid out	
 file data	redundancy	n/a	n/a	file data and its lengths have one copy (TexFAT is out)	
 file data	damage-interrupted	DataLength non-zero with FirstCluster outside the heap	n/a	owned by object cluster chain	
-file data	damage-interrupted	NoFatChain set with DataLength 0	invariant	exfat-spec 6.4.4	EXFAT-INV-FILE-003
-file data	damage-interrupted	ValidDataLength above DataLength (also with the top bit set)	invariant	exfat-spec 7.6.5	EXFAT-INV-FILE-001
+file data	damage-interrupted	NoFatChain set with DataLength 0	candidate	exfat-spec 6.4.4	/b.bin has a DataLength and a ValidDataLength of 0 and keeps its first cluster and NoFatCh
+file data	damage-interrupted	ValidDataLength above DataLength (also with the top bit set)	case	exfat-spec 7.6.5	EXFAT-VAL-FILE-006
 file data	damage-interrupted	a directory whose ValidDataLength differs from its DataLength	n/a	owned by object directory	
 file data	damage-interrupted	allocation shorter or longer than DataLength needs	n/a	owned by object cluster chain	
-file data	damage-interrupted	interrupted write or preallocation: data or old bytes on disk past ValidDataLength	case	exfat-spec 7.6.5	EXFAT-FILE-001,EXFAT-FILE-002
-file data	damage-interrupted	typical: ValidDataLength at most DataLength, the allocation covering DataLength	case	exfat-spec 7.6.5	EXFAT-CHAIN-001,EXFAT-CHAIN-003
+file data	damage-interrupted	interrupted write or preallocation: data or old bytes on disk past ValidDataLength	case	exfat-spec 7.6.5	EXFAT-VAL-FILE-001,EXFAT-VAL-FILE-002
+file data	damage-interrupted	typical: ValidDataLength at most DataLength, the allocation covering DataLength	case	exfat-spec 7.6.5	EXFAT-VAL-CHAIN-001,EXFAT-VAL-CHAIN-003
 file name	members	FileNameDirectoryEntry,exfat:exfat_entry_name	n/a	struct anchors	
-file name	length-count	0: NameLength 0 (no name)	invariant	exfat-spec 7.6.3	EXFAT-INV-NAME-002
-file name	length-count	1 character, the minimum	case	exfat-spec 7.6.3; same entry count, padding and hash path as any name under 15 characters, no mistake of its own	EXFAT-SET-001
-file name	length-count	16 or more characters (31 and up included): spills into further File Name entries	case	linux:fs/exfat/dir.c:411 exfat_init_name_entry	EXFAT-NAME-001
-file name	length-count	255 characters, the maximum, in 17 File Name entries	case	exfat-spec 7.6.3	EXFAT-NAME-001
-file name	length-count	exactly 15 or 30 characters: File Name entries full, no 0000h terminator	case	linux:fs/exfat/dir.c:15 exfat_extract_uni_name	EXFAT-NAME-008
-file name	length-count	more File Name entries than NameLength needs, including past the 17 that 255 characters fill	case	linux:fs/exfat/dir.c:1080 exfat_find_dir_entry	EXFAT-NAME-009
-file name	length-count	typical: a name of 2 to 14 characters in one File Name entry	case	mkfs.exfat volume, linux-exfat create	EXFAT-SET-001
-file name	encoding-case	U+007F (DEL), a control character the specification allows	case	exfat-spec 7.7.3 Table 35; fatfs:source/ff.c:2914 create_name	EXFAT-NAME-010
-file name	encoding-case	a 0000h character inside NameLength	invariant	linux:fs/exfat/dir.c:22	EXFAT-INV-NAME-004
-file name	encoding-case	forbidden characters: slash, backslash, control codes, " * : < > ? |	invariant	exfat-spec 7.7.3 Table 35	EXFAT-INV-NAME-005
-file name	encoding-case	leading spaces, trailing spaces or periods	case	linux:fs/exfat/namei.c:63 exfat_striptail_len	EXFAT-NAME-004
-file name	encoding-case	look-up differing in case from the stored name	case	linux:fs/exfat/nls.c:452 exfat_toupper	EXFAT-NAME-005
-file name	encoding-case	names differing only in characters the volume up-case table does not map (host folding or Unicode normalisation would merge them)	case	linux:fs/exfat/nls.c:452 exfat_toupper	EXFAT-NAME-006
-file name	encoding-case	non-ASCII BMP characters (CJK, Greek, accented), also 255 of them (longer than 255 bytes on the host)	case	exfat-spec 7.7.3	EXFAT-NAME-001,EXFAT-NAME-005
-file name	encoding-case	stored name . or ..	invariant	exfat-spec 7.7.3	EXFAT-INV-NAME-006
-file name	encoding-case	supplementary characters as surrogate pairs, one pair split across entries	case	exfat-spec 7.7.3	EXFAT-NAME-002
-file name	encoding-case	typical: ASCII name stored in its original case, NameHash over the up-cased name	case	exfat-spec 7.6.4	EXFAT-NAME-005
-file name	encoding-case	unpaired surrogate code unit	case	exfat-fuse; linux:fs/nls/nls_base.c utf16s_to_utf8s	EXFAT-NAME-003
-file name	representation	benign secondary entries following the File Name entries (not part of the name)	case	exfat-spec 8.2; linux:fs/exfat/dir.c:1104	EXFAT-SET-004,EXFAT-SET-007
-file name	representation	name split over several File Name entries, assembled before decoding	case	linux:fs/exfat/dir.c:15	EXFAT-NAME-001,EXFAT-NAME-002
-file name	representation	typical: the whole name in one File Name entry	case	linux-exfat	EXFAT-SET-001
+file name	length-count	0: NameLength 0 (no name)	candidate	exfat-spec 7.6.3	/a.bin has an empty name NameLength 0 NameHash 0 and a File Name entry of zeros.
+file name	length-count	1 character, the minimum	case	exfat-spec 7.6.3; same entry count, padding and hash path as any name under 15 characters, no mistake of its own	EXFAT-VAL-ENTRY-002
+file name	length-count	16 or more characters (31 and up included): spills into further File Name entries	case	linux:fs/exfat/dir.c:411 exfat_init_name_entry	EXFAT-VAL-NAME-001
+file name	length-count	255 characters, the maximum, in 17 File Name entries	case	exfat-spec 7.6.3	EXFAT-VAL-NAME-001
+file name	length-count	exactly 15 or 30 characters: File Name entries full, no 0000h terminator	case	linux:fs/exfat/dir.c:15 exfat_extract_uni_name	EXFAT-VAL-NAME-007
+file name	length-count	more File Name entries than NameLength needs, including past the 17 that 255 characters fill	case	linux:fs/exfat/dir.c:1080 exfat_find_dir_entry	EXFAT-VAL-NAME-008
+file name	length-count	typical: a name of 2 to 14 characters in one File Name entry	case	mkfs.exfat volume, linux-exfat create	EXFAT-VAL-ENTRY-002
+file name	encoding-case	U+007F (DEL), a control character the specification allows	case	exfat-spec 7.7.3 Table 35; fatfs:source/ff.c:2914 create_name	EXFAT-VAL-NAME-009
+file name	encoding-case	a 0000h character inside NameLength	candidate	linux:fs/exfat/dir.c:22	None of the first NameLength characters of a name is 0000h
+file name	encoding-case	forbidden characters: slash, backslash, control codes, " * : < > ? |	candidate	exfat-spec 7.7.3 Table 35	The name of /a.bin is abin its second character is a backslash which the specification for
+file name	encoding-case	leading spaces, trailing spaces or periods	case	linux:fs/exfat/namei.c:63 exfat_striptail_len	EXFAT-VAL-NAME-003
+file name	encoding-case	look-up differing in case from the stored name	case	linux:fs/exfat/nls.c:452 exfat_toupper	EXFAT-VAL-NAME-004
+file name	encoding-case	names differing only in characters the volume up-case table does not map (host folding or Unicode normalisation would merge them)	case	linux:fs/exfat/nls.c:452 exfat_toupper	EXFAT-VAL-NAME-005
+file name	encoding-case	non-ASCII BMP characters (CJK, Greek, accented), also 255 of them (longer than 255 bytes on the host)	case	exfat-spec 7.7.3	EXFAT-VAL-NAME-001,EXFAT-VAL-NAME-004
+file name	encoding-case	stored name . or ..	case	exfat-spec 7.7.3	EXFAT-GRD-NAME-014
+file name	encoding-case	supplementary characters as surrogate pairs, one pair split across entries	case	exfat-spec 7.7.3	EXFAT-VAL-NAME-002
+file name	encoding-case	typical: ASCII name stored in its original case, NameHash over the up-cased name	case	exfat-spec 7.6.4	EXFAT-VAL-NAME-004
+file name	encoding-case	unpaired surrogate code unit	candidate	exfat-fuse; linux:fs/nls/nls_base.c utf16s_to_utf8s	a name holding an unpaired surrogate code unit
+file name	representation	benign secondary entries following the File Name entries (not part of the name)	case	exfat-spec 8.2; linux:fs/exfat/dir.c:1104	EXFAT-VAL-ENTRY-005,EXFAT-VAL-ENTRY-006
+file name	representation	name split over several File Name entries, assembled before decoding	case	linux:fs/exfat/dir.c:15	EXFAT-VAL-NAME-001,EXFAT-VAL-NAME-002
+file name	representation	typical: the whole name in one File Name entry	case	linux-exfat	EXFAT-VAL-ENTRY-002
 file name	nesting-depth	n/a	n/a	a name is a flat run of entries inside one set; paths and subdirectories belong to the directory object	
-file name	ordering	File Name series interrupted by a benign secondary before or between name entries	invariant	linux:fs/exfat/dir.c:1114	EXFAT-INV-SET-008
-file name	ordering	a longer name whose prefix is another name, its set lying first in the directory	case	linux:fs/exfat/dir.c:1065	EXFAT-NAME-008
-file name	ordering	two different names with the same NameHash and NameLength (first candidate is not the match)	case	linux:fs/exfat/dir.c:1076	EXFAT-NAME-007
-file name	ordering	typical: File Name entries consecutive, directly after the Stream Extension, in name order	case	exfat-spec 7.7	EXFAT-SET-001
+file name	ordering	File Name series interrupted by a benign secondary before or between name entries	candidate	linux:fs/exfat/dir.c:1114	No benign secondary entry stands before the Stream Extension or before or between the
+file name	ordering	a longer name whose prefix is another name, its set lying first in the directory	case	linux:fs/exfat/dir.c:1065	EXFAT-VAL-NAME-007
+file name	ordering	two different names with the same NameHash and NameLength (first candidate is not the match)	case	linux:fs/exfat/dir.c:1076	EXFAT-VAL-NAME-006
+file name	ordering	typical: File Name entries consecutive, directly after the Stream Extension, in name order	case	exfat-spec 7.7	EXFAT-VAL-ENTRY-002
 file name	holes-sparse	n/a	n/a	a name has no allocation or ranges; a deleted or unused entry inside a set is a damaged set, listed under damage-interrupted	
-file name	version-feature	reserved flag bits of the File Name entry non-zero	case	exfat-spec 7.7.2	EXFAT-SET-005
-file name	version-feature	stale characters behind the 0000h terminator (staging driver, v5.4 to v5.6)	n/a	no mistake of its own: a reader that takes characters behind NameLength already fails on EXFAT-NAME-009	
-file name	version-feature	typical: unused units after the name zero-filled	case	linux-exfat	EXFAT-SET-001
+file name	version-feature	reserved flag bits of the File Name entry non-zero	candidate	exfat-spec 7.7.2	non-zero reserved fields and reserved flag bits in File File Name and Stream Extension
+file name	version-feature	stale characters behind the 0000h terminator (staging driver, v5.4 to v5.6)	n/a	no mistake of its own: a reader that takes characters behind NameLength already fails on EXFAT-VAL-NAME-008	
+file name	version-feature	typical: unused units after the name zero-filled	case	linux-exfat	EXFAT-VAL-ENTRY-002
 file name	redundancy	n/a	n/a	a name is stored once; NameLength and NameHash disagreeing with it are classes under damage-interrupted	
-file name	damage-interrupted	NameHash does not match the name	invariant	exfat-spec 7.6.4	EXFAT-INV-NAME-001
-file name	damage-interrupted	NameLength needs fewer File Name entries than the set holds	case	linux:fs/exfat/dir.c:1080	EXFAT-NAME-009
-file name	damage-interrupted	NameLength needs more File Name entries than the set holds	invariant	linux:fs/exfat/dir.c:1076	EXFAT-INV-NAME-003
-file name	damage-interrupted	a File Name entry with InUse clear (half-deleted set)	invariant	linux:fs/exfat/dir.c:1114	EXFAT-INV-SET-005
-file name	damage-interrupted	two sets whose names are equal after up-casing	invariant	exfat-spec 7.7	EXFAT-INV-NAME-007
-file name	damage-interrupted	typical: NameLength, NameHash and File Name entries agree	case	linux-exfat	EXFAT-SET-001
-file name	damage-interrupted	unused units after NameLength non-zero, no 0000h terminator	case	exfat-spec 7.7.3	EXFAT-NAME-009
+file name	damage-interrupted	NameHash does not match the name	candidate	exfat-spec 7.6.4	NameHash does not match the name
+file name	damage-interrupted	NameLength needs fewer File Name entries than the set holds	case	linux:fs/exfat/dir.c:1080	EXFAT-VAL-NAME-008
+file name	damage-interrupted	NameLength needs more File Name entries than the set holds	candidate	linux:fs/exfat/dir.c:1076	/a.bin has NameLength 16 and one File Name entry of 15 characters abcdefghijk.bin.
+file name	damage-interrupted	a File Name entry with InUse clear (half-deleted set)	candidate	linux:fs/exfat/dir.c:1114	Every secondary entry counted by the SecondaryCount of an in-use File entry has InUse set
+file name	damage-interrupted	two sets whose names are equal after up-casing	case	exfat-spec 7.7	EXFAT-DMG-NAME-015
+file name	damage-interrupted	typical: NameLength, NameHash and File Name entries agree	case	linux-exfat	EXFAT-VAL-ENTRY-002
+file name	damage-interrupted	unused units after NameLength non-zero, no 0000h terminator	case	exfat-spec 7.7.3	EXFAT-VAL-NAME-008
 root directory	members	-	n/a	no struct of its own: the root is located by FirstClusterOfRootDirectory (boot sector) and sized by its FAT chain; its entries belong to the system, entry set and file name objects	
-root directory	length-count	a set whose SecondaryCount runs past the end of the root chain	invariant	exfat-spec 6.3.2; linux:fs/exfat/dir.c	EXFAT-INV-SET-003
-root directory	length-count	empty: only the system entries, no file set	case	mkfs.exfat; no separate mistake beyond the listing code path: system entries must not be listed as files (same as an empty subdirectory)	EXFAT-DIR-002
-root directory	length-count	entries fill the last cluster exactly, no 00h end marker	case	linux:fs/exfat/dir.c:109 exfat_readdir (same loop end as a subdirectory)	EXFAT-DIR-001
+root directory	length-count	a set whose SecondaryCount runs past the end of the root chain	case	exfat-spec 6.3.2; linux:fs/exfat/dir.c	EXFAT-GRD-ENTRY-009
+root directory	length-count	empty: only the system entries, no file set	case	mkfs.exfat; no separate mistake beyond the listing code path: system entries must not be listed as files (same as an empty subdirectory)	EXFAT-VAL-DIR-002
+root directory	length-count	entries fill the last cluster exactly, no 00h end marker	case	linux:fs/exfat/dir.c:109 exfat_readdir (same loop end as a subdirectory)	EXFAT-VAL-DIR-001
 root directory	length-count	more than 256 MB of root chain	n/a	the stated maximum is on Stream Extension DataLength, which the root lacks; no separate visible mistake (see object directory)	
-root directory	length-count	more than one cluster, size only from the FAT chain	case	exfat-spec 3.1.10; linux:fs/exfat/super.c:618	EXFAT-DIR-008
-root directory	length-count	system entry beyond the first cluster (bitmap, up-case, label or GUID)	case	exfat-spec 3.1.10	EXFAT-ROOT-002
-root directory	length-count	typical: the root in one cluster holding the system entries and a few file sets, ended by a 00h entry	case	mkfs.exfat; linux-exfat	EXFAT-DIR-002
+root directory	length-count	more than one cluster, size only from the FAT chain	case	exfat-spec 3.1.10; linux:fs/exfat/super.c:618	EXFAT-VAL-DIR-008
+root directory	length-count	system entry beyond the first cluster (bitmap, up-case, label or GUID)	case	exfat-spec 3.1.10	EXFAT-VAL-DIR-012
+root directory	length-count	typical: the root in one cluster holding the system entries and a few file sets, ended by a 00h entry	case	mkfs.exfat; linux-exfat	EXFAT-VAL-DIR-002
 root directory	length-count	zero clusters: FirstClusterOfRootDirectory outside 2..ClusterCount+1	n/a	owned by object boot sector	
 root directory	length-count	zero or two of a system entry (label, GUID, bitmap, up-case)	n/a	owned by object volume label, volume guid, allocation bitmap and up-case table	
 root directory	encoding-case	n/a	n/a	the root has no name or text of its own; entry type codes are under version-feature	
-root directory	representation	FAT chain over non-adjacent clusters, never NoFatChain (no Stream Extension)	case	exfat-spec 3.1.10; linux:fs/exfat/super.c:618	EXFAT-DIR-008
-root directory	representation	root at another cluster than mkfs picks	case	exfat-spec 3.1.10	EXFAT-BOOT-008
-root directory	representation	typical: the root in the cluster mkfs picks, right after the bitmap and up-case table	case	exfat-spec 3.1.10; mkfs.exfat	EXFAT-DIR-002
-root directory	nesting-depth	cycle: a subdirectory FirstCluster is the root	invariant	linux:fs/exfat/namei.c exfat_find	EXFAT-INV-DIR-002
-root directory	nesting-depth	root only, no subdirectory	case	mkfs.exfat; same listing code path as the typical class	EXFAT-DIR-002
-root directory	nesting-depth	typical: the root with one level of subdirectory	case	linux-exfat mkdir	EXFAT-DIR-002
-root directory	ordering	an unrecognized benign set among the system entries or file sets	case	exfat-spec 8.2	EXFAT-ROOT-003
-root directory	ordering	system entries in another order, or after file sets and deleted entries	case	exfat-spec 7; mkfs.exfat -U; fatfs; mkexfatfs	EXFAT-ROOT-001
-root directory	ordering	typical: label, GUID slot, bitmap and up-case entries first, then file sets (mkfs.exfat)	case	mkfs.exfat	EXFAT-DIR-002
-root directory	holes-sparse	an in-use entry behind the first 00h entry	invariant	exfat-spec 6.2.1; fsck.exfat	EXFAT-INV-DIR-006
-root directory	holes-sparse	deleted entries or sets ahead of system entries	case	exfat-spec 6.2.1	EXFAT-ROOT-001
-root directory	holes-sparse	deleted label or GUID entries ahead of the live ones	case	tune.exfat; exfatlabel-relan	EXFAT-LABEL-006
-root directory	holes-sparse	typical: no unused slot between entries in use	case	mkfs.exfat	EXFAT-DIR-002
+root directory	representation	FAT chain over non-adjacent clusters, never NoFatChain (no Stream Extension)	case	exfat-spec 3.1.10; linux:fs/exfat/super.c:618	EXFAT-VAL-DIR-008
+root directory	representation	root at another cluster than mkfs picks	case	exfat-spec 3.1.10	EXFAT-VAL-BOOT-008
+root directory	representation	typical: the root in the cluster mkfs picks, right after the bitmap and up-case table	case	exfat-spec 3.1.10; mkfs.exfat	EXFAT-VAL-DIR-002
+root directory	nesting-depth	cycle: a subdirectory FirstCluster is the root	case	linux:fs/exfat/namei.c exfat_find	EXFAT-GRD-DIR-014
+root directory	nesting-depth	root only, no subdirectory	case	mkfs.exfat; same listing code path as the typical class	EXFAT-VAL-DIR-002
+root directory	nesting-depth	typical: the root with one level of subdirectory	case	linux-exfat mkdir	EXFAT-VAL-DIR-002
+root directory	ordering	an unrecognized benign set among the system entries or file sets	case	exfat-spec 8.2	EXFAT-VAL-DIR-013
+root directory	ordering	system entries in another order, or after file sets and deleted entries	case	exfat-spec 7; mkfs.exfat -U; fatfs; mkexfatfs	EXFAT-VAL-DIR-011
+root directory	ordering	typical: label, GUID slot, bitmap and up-case entries first, then file sets (mkfs.exfat)	case	mkfs.exfat	EXFAT-VAL-DIR-002
+root directory	holes-sparse	an in-use entry behind the first 00h entry	case	exfat-spec 6.2.1; fsck.exfat	EXFAT-DMG-DIR-017
+root directory	holes-sparse	deleted entries or sets ahead of system entries	case	exfat-spec 6.2.1	EXFAT-VAL-DIR-011
+root directory	holes-sparse	deleted label or GUID entries ahead of the live ones	case	tune.exfat; exfatlabel-relan	EXFAT-VAL-LABEL-008
+root directory	holes-sparse	typical: no unused slot between entries in use	case	mkfs.exfat	EXFAT-VAL-DIR-002
 root directory	version-feature	Volume GUID entry present or absent	n/a	owned by object volume guid	
 root directory	version-feature	second Allocation Bitmap entry (TexFAT)	n/a	owned by object allocation bitmap (TexFAT out of scope)	
-root directory	version-feature	typical: revision 1.00 root with bitmap, up-case, label and file entries	case	mkfs.exfat; linux-exfat	EXFAT-DIR-002
-root directory	version-feature	unrecognized benign primary entry (vendor or later type), with secondaries	case	exfat-spec 8.2	EXFAT-ROOT-003
-root directory	version-feature	unrecognized critical primary entry in the root	invariant	exfat-spec 8.2; linux:fs/exfat/dir.c	EXFAT-INV-ROOT-001
+root directory	version-feature	typical: revision 1.00 root with bitmap, up-case, label and file entries	case	mkfs.exfat; linux-exfat	EXFAT-VAL-DIR-002
+root directory	version-feature	unrecognized benign primary entry (vendor or later type), with secondaries	case	exfat-spec 8.2	EXFAT-VAL-DIR-013
+root directory	version-feature	unrecognized critical primary entry in the root	case	exfat-spec 8.2; linux:fs/exfat/dir.c	EXFAT-CHK-DIR-019
 root directory	redundancy	n/a	n/a	the root directory has no second copy; duplicate system entries are owned by their own objects	
-root directory	damage-interrupted	a cluster of the root chain marked bad (FFFFFFF7h)	invariant	exfat-spec 4.1	EXFAT-INV-CHAIN-006
-root directory	damage-interrupted	a cluster shared between the root and another allocation	invariant	exfat-spec 7	EXFAT-INV-CHAIN-009
+root directory	damage-interrupted	a cluster of the root chain marked bad (FFFFFFF7h)	case	exfat-spec 4.1	EXFAT-DMG-CHAIN-016
+root directory	damage-interrupted	a cluster shared between the root and another allocation	case	exfat-spec 7	EXFAT-DMG-CHAIN-019
 root directory	damage-interrupted	damaged FirstClusterOfRootDirectory	n/a	owned by object boot sector	
-root directory	damage-interrupted	label, up-case or bitmap entry, or unknown critical primary, in a subdirectory	invariant	exfat-spec 8; linux:fs/exfat/dir.c	EXFAT-INV-DIR-001
-root directory	damage-interrupted	root FAT chain ends with another value than FFFFFFFFh	invariant	exfat-spec 4.1	EXFAT-INV-CHAIN-001
-root directory	damage-interrupted	root FAT chain entry outside the cluster heap and below the bad-cluster mark	invariant	exfat-spec 4.1	EXFAT-INV-CHAIN-005
-root directory	damage-interrupted	root FAT chain leads back to itself	invariant	linux:fs/exfat/super.c exfat_count_num_clusters; fsck.exfat	EXFAT-INV-CHAIN-004
+root directory	damage-interrupted	label, up-case or bitmap entry, or unknown critical primary, in a subdirectory	candidate	exfat-spec 8; linux:fs/exfat/dir.c	A non-root directory holds no critical primary entry in use other than File entries
+root directory	damage-interrupted	root FAT chain ends with another value than FFFFFFFFh	candidate	exfat-spec 4.1	FAT entry 5 holds FFFFFFF8h the lowest value above the end mark as the end of
+root directory	damage-interrupted	root FAT chain entry outside the cluster heap and below the bad-cluster mark	case	exfat-spec 4.1	EXFAT-GRD-CHAIN-020,EXFAT-GRD-CHAIN-015
+root directory	damage-interrupted	root FAT chain leads back to itself	case	linux:fs/exfat/super.c exfat_count_num_clusters; fsck.exfat	EXFAT-GRD-CHAIN-013
 root directory	damage-interrupted	the root cluster bit clear in the allocation bitmap	n/a	pruned: write-only (allocation map of directory clusters; only free space is affected)	
-root directory	damage-interrupted	typical: intact root chain and entries	case	mkfs.exfat; linux-exfat	EXFAT-DIR-002
+root directory	damage-interrupted	typical: intact root chain and entries	case	mkfs.exfat; linux-exfat	EXFAT-VAL-DIR-002
 timestamp	members	Timestamp,UtcOffset	n/a	struct anchors	
-timestamp	length-count	10msIncrement 1..99, create and last-modified (access has no such field)	case	exfat-spec 7.4.9; linux:fs/exfat/misc.c:79	EXFAT-TIME-004
-timestamp	length-count	10msIncrement 100..199: adds a whole second	case	exfat-spec 7.4.9; linux:fs/exfat/misc.c:80	EXFAT-TIME-004
-timestamp	length-count	10msIncrement 200..255	out-of-limit	exfat-spec 7.4.9	EXFAT-INV-TIME-001
-timestamp	length-count	Month, Day, Hour, Minute or DoubleSeconds out of range (including an all-zero LastModifiedTimestamp)	out-of-limit	exfat-spec 7.4.8.1 to 7.4.8.5	EXFAT-INV-TIME-002
-timestamp	length-count	offset beyond +/-14 h, up to +15:45 and -16:00	case	exfat-spec 7.4.10.1; all 7-bit values valid	EXFAT-TIME-006
-timestamp	length-count	offset within +/-14 h, quarter hours, positive	case	exfat-spec 7.4.10.1	EXFAT-TIME-001
-timestamp	length-count	stored time at the ends of the range (year 0 or 127) whose UTC value leaves 1980..2107	case	exfat-spec 7.4.8.6 and 7.4.10; linux:fs/exfat/misc.c:74	EXFAT-TIME-003
-timestamp	length-count	typical: year field in the 1980..2037 range, every bit field in range, 10msIncrement 0	case	exfat-spec 7.4.8	EXFAT-TIME-001
-timestamp	length-count	year field 58..127, after 19 January 2038, up to 2107-12-31 23:59:58	case	exfat-spec 7.4.8.6	EXFAT-TIME-002
-timestamp	encoding-case	OffsetValid clear, offset 00h: local time of unknown offset	case	exfat-spec 7.4.10.2; fatfs:source/ff.c:4256	EXFAT-TIME-007
-timestamp	encoding-case	dates around the non-leap year 2100 and the leap day of 2104	case	exfat-spec 7.4.8.4; exfat:libexfat/time.c	EXFAT-TIME-002
-timestamp	encoding-case	negative offset in 7-bit two's complement	case	exfat-spec 7.4.10.1; linux:fs/exfat/misc.c:52	EXFAT-TIME-006
-timestamp	encoding-case	offset byte 80h: valid, UTC	case	exfat-spec 7.4.10.2; linux:fs/exfat/misc.c:115	EXFAT-TIME-005
-timestamp	encoding-case	typical: DOS-style bit fields, all three times with distinct values	case	exfat-spec 7.4.8	EXFAT-TIME-001
-timestamp	representation	an odd second or fraction, held only by the 10msIncrement of creation and last-modified; last-accessed is even	case	exfat-spec 7.4.9; linux:fs/exfat/misc.c:120	EXFAT-TIME-004
-timestamp	representation	typical: creation and last-modified as Timestamp, 10msIncrement and UtcOffset; last-accessed as Timestamp and UtcOffset only, each with its own offset	case	exfat-spec 7.4; linux:fs/exfat/namei.c:678	EXFAT-TIME-001
+timestamp	length-count	10msIncrement 1..99, create and last-modified (access has no such field)	case	exfat-spec 7.4.9; linux:fs/exfat/misc.c:79	EXFAT-VAL-TIME-004
+timestamp	length-count	10msIncrement 100..199: adds a whole second	case	exfat-spec 7.4.9; linux:fs/exfat/misc.c:80	EXFAT-VAL-TIME-004
+timestamp	length-count	10msIncrement 200..255	case	exfat-spec 7.4.9	EXFAT-VAL-TIME-008
+timestamp	length-count	Month, Day, Hour, Minute or DoubleSeconds out of range (including an all-zero LastModifiedTimestamp)	case	exfat-spec 7.4.8.1 to 7.4.8.5	EXFAT-VAL-TIME-009
+timestamp	length-count	offset beyond +/-14 h, up to +15:45 and -16:00	case	exfat-spec 7.4.10.1; all 7-bit values valid	EXFAT-VAL-TIME-006
+timestamp	length-count	offset within +/-14 h, quarter hours, positive	case	exfat-spec 7.4.10.1	EXFAT-VAL-TIME-001
+timestamp	length-count	stored time at the ends of the range (year 0 or 127) whose UTC value leaves 1980..2107	case	exfat-spec 7.4.8.6 and 7.4.10; linux:fs/exfat/misc.c:74	EXFAT-VAL-TIME-003
+timestamp	length-count	typical: year field in the 1980..2037 range, every bit field in range, 10msIncrement 0	case	exfat-spec 7.4.8	EXFAT-VAL-TIME-001
+timestamp	length-count	year field 58..127, after 19 January 2038, up to 2107-12-31 23:59:58	case	exfat-spec 7.4.8.6	EXFAT-VAL-TIME-002
+timestamp	encoding-case	OffsetValid clear, offset 00h: local time of unknown offset	case	exfat-spec 7.4.10.2; fatfs:source/ff.c:4256	EXFAT-VAL-TIME-007
+timestamp	encoding-case	dates around the non-leap year 2100 and the leap day of 2104	case	exfat-spec 7.4.8.4; exfat:libexfat/time.c	EXFAT-VAL-TIME-002
+timestamp	encoding-case	negative offset in 7-bit two's complement	case	exfat-spec 7.4.10.1; linux:fs/exfat/misc.c:52	EXFAT-VAL-TIME-006
+timestamp	encoding-case	offset byte 80h: valid, UTC	case	exfat-spec 7.4.10.2; linux:fs/exfat/misc.c:115	EXFAT-VAL-TIME-005
+timestamp	encoding-case	typical: DOS-style bit fields, all three times with distinct values	case	exfat-spec 7.4.8	EXFAT-VAL-TIME-001
+timestamp	representation	an odd second or fraction, held only by the 10msIncrement of creation and last-modified; last-accessed is even	case	exfat-spec 7.4.9; linux:fs/exfat/misc.c:120	EXFAT-VAL-TIME-004
+timestamp	representation	typical: creation and last-modified as Timestamp, 10msIncrement and UtcOffset; last-accessed as Timestamp and UtcOffset only, each with its own offset	case	exfat-spec 7.4; linux:fs/exfat/namei.c:678	EXFAT-VAL-TIME-001
 timestamp	nesting-depth	n/a	n/a	a timestamp is a set of fields in one File entry: no tree or chain	
 timestamp	ordering	n/a	n/a	no visible mistake: no reader relies on an order between the three times	
-timestamp	holes-sparse	LastAccessedTimestamp all zero (no access time), as FatFs writes on create and sync	invariant	fatfs:source/ff.c:4257 f_sync; fatfs:source/ff.c:3859 f_open; forbidden by exfat-spec 7.4.8.4 and 7.4.8.5	EXFAT-INV-TIME-002
-timestamp	holes-sparse	typical: all three times set	case	exfat-spec 7.4	EXFAT-TIME-001
-timestamp	version-feature	OffsetValid clear on all three times (FatFs, the older staging driver)	case	fatfs:source/ff.c:4256; rules.md section 2	EXFAT-TIME-007
-timestamp	version-feature	typical: OffsetValid set on all three times (UTC offset recorded)	case	exfat-spec 7.4.10.2	EXFAT-TIME-005
+timestamp	holes-sparse	LastAccessedTimestamp all zero (no access time), as FatFs writes on create and sync	case	fatfs:source/ff.c:4257 f_sync; fatfs:source/ff.c:3859 f_open; forbidden by exfat-spec 7.4.8.4 and 7.4.8.5	EXFAT-VAL-TIME-009
+timestamp	holes-sparse	typical: all three times set	case	exfat-spec 7.4	EXFAT-VAL-TIME-001
+timestamp	version-feature	OffsetValid clear on all three times (FatFs, the older staging driver)	case	fatfs:source/ff.c:4256; rules.md section 2	EXFAT-VAL-TIME-007
+timestamp	version-feature	typical: OffsetValid set on all three times (UTC offset recorded)	case	exfat-spec 7.4.10.2	EXFAT-VAL-TIME-005
 timestamp	redundancy	n/a	n/a	each time is stored once, in the File entry; no second copy	
 timestamp	damage-interrupted	File entry rewrite cut short, leaving a SetChecksum mismatch	n/a	owned by object directory entry set	
-timestamp	damage-interrupted	non-zero OffsetFromUtc with OffsetValid clear	invariant	exfat-spec 7.4.10.2	EXFAT-INV-TIME-003
-timestamp	damage-interrupted	out-of-range date, time or 10msIncrement field	invariant	exfat-spec 7.4.8 and 7.4.9	EXFAT-INV-TIME-001,EXFAT-INV-TIME-002
-timestamp	damage-interrupted	typical: every field and offset well formed	case	exfat-spec 7.4	EXFAT-TIME-001
+timestamp	damage-interrupted	non-zero OffsetFromUtc with OffsetValid clear	case	exfat-spec 7.4.10.2	EXFAT-VAL-TIME-010
+timestamp	damage-interrupted	out-of-range date, time or 10msIncrement field	case	exfat-spec 7.4.8 and 7.4.9	EXFAT-VAL-TIME-008,EXFAT-VAL-TIME-009
+timestamp	damage-interrupted	typical: every field and offset well formed	case	exfat-spec 7.4	EXFAT-VAL-TIME-001
 upcase-table	members	UpcaseTableDirectoryEntry,exfat:exfat_entry_upcase	n/a	struct anchors	
-upcase-table	length-count	131072 bytes, the uncompressed maximum, many clusters	case	mkfs.exfat --upcase	EXFAT-UPCASE-002
-upcase-table	length-count	DataLength 0	invariant	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-INV-UPCASE-005
-upcase-table	length-count	DataLength goes on past the word that completes FFFFh (not past 131072)	case	linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-UPCASE-004
-upcase-table	length-count	DataLength odd	invariant	exfatprogs:fsck/fsck.c:1302 read_upcase_table	EXFAT-INV-UPCASE-009
-upcase-table	length-count	DataLength past 131072, past the volume or past the cluster chain	out-of-limit	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-INV-UPCASE-009
-upcase-table	length-count	table ends before the mapping of FFFFh (short by any number of characters, one included)	invariant	exfat-spec 7.2.5.1	EXFAT-INV-UPCASE-002
-upcase-table	length-count	typical: 5836 bytes, more than one 512-byte sector, contiguous	case	mkfs.exfat default	EXFAT-UPCASE-001
-upcase-table	encoding-case	a table that changes one of the first 128 mappings (ASCII)	invariant	exfat-spec 7.2.5 Table 24	EXFAT-INV-UPCASE-004
-upcase-table	encoding-case	a table that maps to or from a surrogate code unit (D800h-DFFFh), or supplementary letters that stay distinct: same mistake, folding by code point or own rules instead of per code unit by the volume table	case	exfat-spec 7.2.5	EXFAT-NAME-006
-upcase-table	encoding-case	own mappings that differ from the recommended or host folding beyond 007Fh	case	exfat-spec 7.2.5.1; fatfs f_mkfs	EXFAT-UPCASE-003,EXFAT-NAME-006
-upcase-table	encoding-case	typical: the recommended mappings	case	exfat-spec 7.2.5.1	EXFAT-UPCASE-001
-upcase-table	representation	a run at the very start of the table (the mandatory range itself packed)	case	exfat-spec 7.2.5 (its FFFFh 0061h example); linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-UPCASE-007
-upcase-table	representation	a run marker as the last word of a sector, its count the first word of the next	case	linux:fs/exfat/nls.c:647 exfat_load_upcase_table (skip kept across sectors)	EXFAT-UPCASE-008
-upcase-table	representation	a run of count 0	case	exfat-spec 7.2.5; linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-UPCASE-006
-upcase-table	representation	non-zero Reserved1 or Reserved2 of the up-case entry	case	exfat-spec 7.2 Table 23; rules.md section 7 (reserved bytes allowed)	EXFAT-UPCASE-009
-upcase-table	representation	partly compressed: only runs of 128 or more packed, the last run ending exactly at 10000h	case	fatfs:source/ff.c f_mkfs	EXFAT-UPCASE-003
-upcase-table	representation	table not at the cluster mkfs picks (bitmap moved or longer than one cluster): same mistake as a fixed system-file position	case	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-BITMAP-006
-upcase-table	representation	table of more than one cluster with a FAT chain that is not contiguous	case	exfat-spec 7.2.3; linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-UPCASE-005
-upcase-table	representation	typical: compressed, mandatory range literal, long identity runs packed	case	mkfs.exfat default	EXFAT-UPCASE-001
-upcase-table	representation	uncompressed, the last word the literal FFFFh at index FFFFh	case	linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-UPCASE-002
+upcase-table	length-count	131072 bytes, the uncompressed maximum, many clusters	case	mkfs.exfat --upcase	EXFAT-VAL-UPCASE-002
+upcase-table	length-count	DataLength 0	case	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-GRD-UPCASE-012
+upcase-table	length-count	DataLength goes on past the word that completes FFFFh (not past 131072)	candidate	linux:fs/exfat/nls.c:647 exfat_load_upcase_table	an up-case table whose DataLength goes beyond the words that complete the mapping of 0000h
+upcase-table	length-count	DataLength odd	case	exfatprogs:fsck/fsck.c:1302 read_upcase_table	EXFAT-GRD-UPCASE-015
+upcase-table	length-count	DataLength past 131072, past the volume or past the cluster chain	case	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-GRD-UPCASE-015
+upcase-table	length-count	table ends before the mapping of FFFFh (short by any number of characters, one included)	case	exfat-spec 7.2.5.1	EXFAT-VAL-UPCASE-009
+upcase-table	length-count	typical: 5836 bytes, more than one 512-byte sector, contiguous	case	mkfs.exfat default	EXFAT-VAL-UPCASE-001
+upcase-table	encoding-case	a table that changes one of the first 128 mappings (ASCII)	case	exfat-spec 7.2.5 Table 24	EXFAT-VAL-UPCASE-011
+upcase-table	encoding-case	a table that maps to or from a surrogate code unit (D800h-DFFFh), or supplementary letters that stay distinct: same mistake, folding by code point or own rules instead of per code unit by the volume table	case	exfat-spec 7.2.5	EXFAT-VAL-NAME-005
+upcase-table	encoding-case	own mappings that differ from the recommended or host folding beyond 007Fh	case	exfat-spec 7.2.5.1; fatfs f_mkfs	EXFAT-VAL-NAME-005
+upcase-table	encoding-case	typical: the recommended mappings	case	exfat-spec 7.2.5.1	EXFAT-VAL-UPCASE-001
+upcase-table	representation	a run at the very start of the table (the mandatory range itself packed)	case	exfat-spec 7.2.5 (its FFFFh 0061h example); linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-VAL-UPCASE-006
+upcase-table	representation	a run marker as the last word of a sector, its count the first word of the next	case	linux:fs/exfat/nls.c:647 exfat_load_upcase_table (skip kept across sectors)	EXFAT-VAL-UPCASE-007
+upcase-table	representation	a run of count 0	case	exfat-spec 7.2.5; linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-VAL-UPCASE-005
+upcase-table	representation	non-zero Reserved1 or Reserved2 of the up-case entry	candidate	exfat-spec 7.2 Table 23; rules.md section 7 (reserved bytes allowed)	non-zero bytes in Reserved1 (bytes 1-3) and Reserved2 (bytes 8-19) of the Up-case Table
+upcase-table	representation	partly compressed: only runs of 128 or more packed, the last run ending exactly at 10000h	case	fatfs:source/ff.c f_mkfs	EXFAT-VAL-NAME-005
+upcase-table	representation	table not at the cluster mkfs picks (bitmap moved or longer than one cluster): same mistake as a fixed system-file position	case	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-VAL-BITMAP-005
+upcase-table	representation	table of more than one cluster with a FAT chain that is not contiguous	case	exfat-spec 7.2.3; linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-VAL-UPCASE-004
+upcase-table	representation	typical: compressed, mandatory range literal, long identity runs packed	case	mkfs.exfat default	EXFAT-VAL-UPCASE-001
+upcase-table	representation	uncompressed, the last word the literal FFFFh at index FFFFh	case	linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-VAL-UPCASE-002
 upcase-table	nesting-depth	n/a	n/a	a flat array of words with one level of run-length coding; nothing nests	
-upcase-table	ordering	typical: up-case entry after the bitmap entry, ahead of the files	case	mkfs.exfat default	EXFAT-UPCASE-001
-upcase-table	ordering	up-case entry in a later cluster of the root	case	owned by object root directory; linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-ROOT-002
-upcase-table	ordering	up-case entry in another position among the root entries, after file sets	case	owned by object root directory; linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-ROOT-001
+upcase-table	ordering	typical: up-case entry after the bitmap entry, ahead of the files	case	mkfs.exfat default	EXFAT-VAL-UPCASE-001
+upcase-table	ordering	up-case entry in a later cluster of the root	case	owned by object root directory; linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-VAL-DIR-012
+upcase-table	ordering	up-case entry in another position among the root entries, after file sets	case	owned by object root directory; linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-VAL-DIR-011
 upcase-table	holes-sparse	n/a	n/a	every byte of DataLength is stored; identity runs and chain gaps are classes of representation	
 upcase-table	version-feature	n/a	n/a	revision 1.00 has one up-case layout; TexFAT is out of scope and has one table	
-upcase-table	redundancy	no Up-case Table entry	invariant	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-INV-UPCASE-007
-upcase-table	redundancy	two Up-case Table entries	invariant	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-INV-UPCASE-008
-upcase-table	redundancy	typical: exactly one Up-case Table entry, one table	case	exfat-spec 7.2	EXFAT-UPCASE-001
-upcase-table	damage-interrupted	FirstCluster outside 2..ClusterCount+1	invariant	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-INV-UPCASE-006
-upcase-table	damage-interrupted	TableChecksum wrong (field or table byte changed)	invariant	linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-INV-UPCASE-001
-upcase-table	damage-interrupted	identity run going past FFFFh	out-of-limit	linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-INV-UPCASE-003
-upcase-table	damage-interrupted	table clusters not marked in the allocation bitmap	invariant	exfatprogs:fsck/fsck.c:1328 read_upcase_table	EXFAT-INV-BITMAP-004
-upcase-table	damage-interrupted	typical: sound, TableChecksum over exactly DataLength bytes	case	exfat-spec 7.2.2	EXFAT-UPCASE-001
+upcase-table	redundancy	no Up-case Table entry	candidate	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	The root directory holds an Up-case Table entry
+upcase-table	redundancy	two Up-case Table entries	case	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-VAL-UPCASE-014
+upcase-table	redundancy	typical: exactly one Up-case Table entry, one table	case	exfat-spec 7.2	EXFAT-VAL-UPCASE-001
+upcase-table	damage-interrupted	FirstCluster outside 2..ClusterCount+1	case	linux:fs/exfat/nls.c:738 exfat_create_upcase_table	EXFAT-GRD-UPCASE-013
+upcase-table	damage-interrupted	TableChecksum wrong (field or table byte changed)	case	linux:fs/exfat/nls.c:647 exfat_load_upcase_table	EXFAT-CHK-UPCASE-008
+upcase-table	damage-interrupted	identity run going past FFFFh	candidate	linux:fs/exfat/nls.c:647 exfat_load_upcase_table	The last run of the up-case table has the count FFFFh past the end of a table of 65536 en
+upcase-table	damage-interrupted	table clusters not marked in the allocation bitmap	case	exfatprogs:fsck/fsck.c:1328 read_upcase_table	EXFAT-DMG-BITMAP-008
+upcase-table	damage-interrupted	typical: sound, TableChecksum over exactly DataLength bytes	case	exfat-spec 7.2.2	EXFAT-VAL-UPCASE-001
 volume guid	members	VolumeGuidDirectoryEntry,Guid,exfatprogs:exfat_guid	n/a	struct anchors	
-volume guid	length-count	SecondaryCount 1 or more	out-of-limit	exfat-spec 7.5.2	EXFAT-INV-GUID-003
-volume guid	length-count	no in-use GUID entry: only the 20h slot mkfs.exfat reserves without -U, or no slot at all (mkexfatfs)	case	exfatprogs mkfs.exfat; mkexfatfs	EXFAT-LABEL-006
-volume guid	length-count	two or more in-use GUID entries	out-of-limit	exfat-spec 7.5	EXFAT-INV-GUID-004
-volume guid	length-count	typical: one in-use GUID entry	case	exfat-spec 7.5; exfatprogs:lib/libexfat.c:1433 exfat_set_volume_guid	EXFAT-GUID-001
-volume guid	encoding-case	the null GUID	invariant	exfat-spec 7.5.5	EXFAT-INV-GUID-001
-volume guid	encoding-case	typical: a non-null GUID of any value, first three groups little-endian and the rest as bytes	case	exfat-spec 10.1; exfatprogs:lib/libexfat.c:1313 exfat_parse_guid	EXFAT-GUID-001
-volume guid	representation	the entry lies in the second or a later cluster of a chained root	case	exfat-spec 3.1.10	EXFAT-ROOT-002
-volume guid	representation	typical: the entry lies in the first cluster of the root	case	mkfs.exfat -U	EXFAT-GUID-001
-volume guid	nesting-depth	n/a	n/a	no visible mistake: a reader looks for the GUID in the root only, and a benign primary in a subdirectory is skipped by the path of EXFAT-DIR-010	
-volume guid	ordering	after file sets and deleted entries, added to the volume later	case	tune.exfat -U	EXFAT-ROOT-001
-volume guid	ordering	typical: the slot mkfs.exfat -U fills, ahead of the bitmap and up-case entries	case	mkfs.exfat -U	EXFAT-GUID-001
-volume guid	holes-sparse	a deleted GUID entry (20h) holding an old GUID or zeros	case	exfatprogs:lib/libexfat.c:1433 exfat_set_volume_guid	EXFAT-LABEL-006
-volume guid	holes-sparse	typical: no deleted GUID entry left in the root	case	mkfs.exfat -U	EXFAT-GUID-001
-volume guid	version-feature	CustomDefined bits of GeneralPrimaryFlags set and Reserved bytes non-zero	case	exfat-spec 7.5.4; rules.md section 7	EXFAT-GUID-002
-volume guid	version-feature	typical: GeneralPrimaryFlags 0 and Reserved zero, the one layout of revision 1.00	case	exfat-spec 7.5	EXFAT-GUID-001
+volume guid	length-count	SecondaryCount 1 or more	candidate	exfat-spec 7.5.2	SecondaryCount of an in-use Volume GUID entry is 0
+volume guid	length-count	no in-use GUID entry: only the 20h slot mkfs.exfat reserves without -U, or no slot at all (mkexfatfs)	case	exfatprogs mkfs.exfat; mkexfatfs	EXFAT-VAL-LABEL-008
+volume guid	length-count	two or more in-use GUID entries	candidate	exfat-spec 7.5	The root directory holds at most one in-use Volume GUID entry
+volume guid	length-count	typical: one in-use GUID entry	case	exfat-spec 7.5; exfatprogs:lib/libexfat.c:1433 exfat_set_volume_guid	EXFAT-VAL-LABEL-001
+volume guid	encoding-case	the null GUID	candidate	exfat-spec 7.5.5	The VolumeGuid of an in-use Volume GUID entry is not the null GUID
+volume guid	encoding-case	typical: a non-null GUID of any value, first three groups little-endian and the rest as bytes	case	exfat-spec 10.1; exfatprogs:lib/libexfat.c:1313 exfat_parse_guid	EXFAT-VAL-LABEL-001
+volume guid	representation	the entry lies in the second or a later cluster of a chained root	case	exfat-spec 3.1.10	EXFAT-VAL-DIR-012
+volume guid	representation	typical: the entry lies in the first cluster of the root	case	mkfs.exfat -U	EXFAT-VAL-LABEL-001
+volume guid	nesting-depth	n/a	n/a	no visible mistake: a reader looks for the GUID in the root only, and a benign primary in a subdirectory is skipped by the path of EXFAT-VAL-DIR-010	
+volume guid	ordering	after file sets and deleted entries, added to the volume later	case	tune.exfat -U	EXFAT-VAL-DIR-011
+volume guid	ordering	typical: the slot mkfs.exfat -U fills, ahead of the bitmap and up-case entries	case	mkfs.exfat -U	EXFAT-VAL-LABEL-001
+volume guid	holes-sparse	a deleted GUID entry (20h) holding an old GUID or zeros	case	exfatprogs:lib/libexfat.c:1433 exfat_set_volume_guid	EXFAT-VAL-LABEL-008
+volume guid	holes-sparse	typical: no deleted GUID entry left in the root	case	mkfs.exfat -U	EXFAT-VAL-LABEL-001
+volume guid	version-feature	CustomDefined bits of GeneralPrimaryFlags set and Reserved bytes non-zero	case	exfat-spec 7.5.4; rules.md section 7	EXFAT-VAL-LABEL-002
+volume guid	version-feature	typical: GeneralPrimaryFlags 0 and Reserved zero, the one layout of revision 1.00	case	exfat-spec 7.5	EXFAT-VAL-LABEL-001
 volume guid	redundancy	n/a	n/a	the entry has one copy, in the root; the backup boot region holds no part of it	
-volume guid	damage-interrupted	AllocationPossible set in GeneralPrimaryFlags	invariant	exfat-spec 7.5.4.1	EXFAT-INV-GUID-005
+volume guid	damage-interrupted	AllocationPossible set in GeneralPrimaryFlags	candidate	exfat-spec 7.5.4.1	AllocationPossible (bit 0 of GeneralPrimaryFlags) of an in-use Volume GUID entry is 0
 volume guid	damage-interrupted	NoFatChain set with AllocationPossible clear	n/a	no visible mistake: the entry has no allocation for the bit to change; same field as V-volume-guid-2	
-volume guid	damage-interrupted	SetChecksum does not match, as after a torn or partial update	invariant	exfat-spec 6.3.3	EXFAT-INV-GUID-002
-volume guid	damage-interrupted	typical: SetChecksum matches the entry	case	exfat-spec 7.5.3; exfatprogs:lib/libexfat.c:1384 exfat_read_volume_guid	EXFAT-GUID-001
+volume guid	damage-interrupted	SetChecksum does not match, as after a torn or partial update	case	exfat-spec 6.3.3	EXFAT-CHK-ENTRY-008
+volume guid	damage-interrupted	typical: SetChecksum matches the entry	case	exfat-spec 7.5.3; exfatprogs:lib/libexfat.c:1384 exfat_read_volume_guid	EXFAT-VAL-LABEL-001
 volume label	members	VolumeLabelDirectoryEntry,exfat:exfat_entry_label	n/a	struct anchors	
-volume label	length-count	CharacterCount 0 in an in-use entry	case	exfat-spec 7.3.2	EXFAT-LABEL-004
-volume label	length-count	CharacterCount 11, the maximum, no terminator	case	exfat-spec 7.3.2	EXFAT-LABEL-001
-volume label	length-count	CharacterCount 12 to 15, running into the reserved bytes	invariant	exfat-spec 7.3.2; exfat:libexfat/node.c:1212 exfat_set_label	EXFAT-INV-LABEL-003
-volume label	length-count	CharacterCount 16 to 255, past the widest field a writer uses	out-of-limit	linux:fs/exfat/dir.c:1314 exfat_read_volume_label	EXFAT-INV-LABEL-003
-volume label	length-count	no label entry in the root, neither 83h nor 03h	case	linux:fs/exfat/dir.c:1302 exfat_read_volume_label	EXFAT-LABEL-005
-volume label	length-count	typical: CharacterCount 1 to 10	case	exfat-spec 7.3.2	EXFAT-LABEL-001
-volume label	encoding-case	0000h within CharacterCount	invariant	exfat-spec 7.3.3	EXFAT-INV-LABEL-001
-volume label	encoding-case	an unpaired surrogate code unit	case	exfat:libexfat/utf.c:85 utf16_to_wchar	EXFAT-LABEL-008
-volume label	encoding-case	leading and trailing spaces	case	exfat-spec 7.3.3	EXFAT-LABEL-007
-volume label	encoding-case	non-ASCII, a surrogate pair and mixed case kept as stored	case	exfat-spec 7.3.3	EXFAT-LABEL-002
-volume label	encoding-case	other characters the file-name set forbids (0001h to 001Fh, " * / : < > ? \ |): same mistake as 0000h, validating or cleaning the label like a file name	invariant	exfat-spec 7.3.3	EXFAT-INV-LABEL-001
-volume label	encoding-case	typical: ASCII characters	case	exfat-spec 7.3.3	EXFAT-LABEL-001
-volume label	representation	non-zero stale units beyond CharacterCount and non-zero reserved bytes	case	exfat-spec 7.3	EXFAT-LABEL-003
+volume label	length-count	CharacterCount 0 in an in-use entry	case	exfat-spec 7.3.2	EXFAT-VAL-LABEL-006
+volume label	length-count	CharacterCount 11, the maximum, no terminator	case	exfat-spec 7.3.2	EXFAT-VAL-LABEL-003
+volume label	length-count	CharacterCount 12 to 15, running into the reserved bytes	case	exfat-spec 7.3.2; exfat:libexfat/node.c:1212 exfat_set_label	EXFAT-DMG-LABEL-013
+volume label	length-count	CharacterCount 16 to 255, past the widest field a writer uses	case	linux:fs/exfat/dir.c:1314 exfat_read_volume_label	EXFAT-DMG-LABEL-013
+volume label	length-count	no label entry in the root, neither 83h nor 03h	case	linux:fs/exfat/dir.c:1302 exfat_read_volume_label	EXFAT-VAL-LABEL-007
+volume label	length-count	typical: CharacterCount 1 to 10	case	exfat-spec 7.3.2	EXFAT-VAL-LABEL-003
+volume label	encoding-case	0000h within CharacterCount	candidate	exfat-spec 7.3.3	a 0000h inside the volume label within CharacterCount
+volume label	encoding-case	an unpaired surrogate code unit	case	exfat:libexfat/utf.c:85 utf16_to_wchar	EXFAT-VAL-LABEL-010
+volume label	encoding-case	leading and trailing spaces	case	exfat-spec 7.3.3	EXFAT-VAL-LABEL-009
+volume label	encoding-case	non-ASCII, a surrogate pair and mixed case kept as stored	case	exfat-spec 7.3.3	EXFAT-VAL-LABEL-004
+volume label	encoding-case	other characters the file-name set forbids (0001h to 001Fh, " * / : < > ? \ |): same mistake as 0000h, validating or cleaning the label like a file name	candidate	exfat-spec 7.3.3	The first CharacterCount units of the Volume Label hold no 0000h and none of the
+volume label	encoding-case	typical: ASCII characters	case	exfat-spec 7.3.3	EXFAT-VAL-LABEL-003
+volume label	representation	non-zero stale units beyond CharacterCount and non-zero reserved bytes	case	exfat-spec 7.3	EXFAT-VAL-LABEL-005
 volume label	representation	the entry in a second or later cluster of a chained root	n/a	owned by object root directory	
-volume label	representation	typical: one 32-byte entry in the first root cluster, byte 1 being CharacterCount (not SecondaryCount) and the label nowhere in the boot sector	case	exfat-spec 7.3	EXFAT-LABEL-001
+volume label	representation	typical: one 32-byte entry in the first root cluster, byte 1 being CharacterCount (not SecondaryCount) and the label nowhere in the boot sector	case	exfat-spec 7.3	EXFAT-VAL-LABEL-003
 volume label	nesting-depth	-	n/a	a single fixed-size entry in the root; it has no tree or parent chain (a label entry in a subdirectory is owned by object directory)	
-volume label	ordering	a deleted 03h label entry alone or ahead of the live one	case	exfat:libexfat/node.c:1212 exfat_set_label	EXFAT-LABEL-006
+volume label	ordering	a deleted 03h label entry alone or ahead of the live one	case	exfat:libexfat/node.c:1212 exfat_set_label	EXFAT-VAL-LABEL-008
 volume label	ordering	the label after other system entries or file sets	n/a	owned by object root directory	
-volume label	ordering	typical: the live label entry is the first root entry	case	exfatprogs mkfs.exfat layout	EXFAT-LABEL-001
+volume label	ordering	typical: the live label entry is the first root entry	case	exfatprogs mkfs.exfat layout	EXFAT-VAL-LABEL-003
 volume label	holes-sparse	-	n/a	the label has no allocation; its unused bytes are a representation class	
 volume label	version-feature	-	n/a	revision 1.00 has one label layout and no feature flag for it; the 15-unit writer layout is a length-count class	
-volume label	redundancy	two in-use label entries that disagree	invariant	exfat-spec 7.3 valid number 0 to 1	EXFAT-INV-LABEL-002
-volume label	redundancy	typical: one in-use label entry, with no second copy	case	exfat-spec 7.3	EXFAT-LABEL-001
+volume label	redundancy	two in-use label entries that disagree	case	exfat-spec 7.3 valid number 0 to 1	EXFAT-VAL-LABEL-012
+volume label	redundancy	typical: one in-use label entry, with no second copy	case	exfat-spec 7.3	EXFAT-VAL-LABEL-003
 volume label	damage-interrupted	-	n/a	one 32-byte entry inside one sector with no checksum: an interrupted write leaves the old or the new entry; the damaged values are classes under length-count, encoding-case and redundancy	
 volume state	members	VolumeFlags	n/a	struct anchors (spec Table 5); PercentInUse is a MainBootSector field of this object (feature EXFAT-STATE), its struct belongs to boot sector	
-volume state	length-count	PercentInUse 0..100, including both ends (rounded down): a reader that takes the free count from it shows the same mistake as for a stale value	case	exfat-spec 3.1.18; same code path as the stale value	EXFAT-STATE-004
-volume state	length-count	PercentInUse 101..254, past the stated maximum of 100 and below the sentinel	invariant	exfat-spec 3.1.18; neither program reads or refuses it	EXFAT-INV-BOOT-013
-volume state	length-count	typical: PercentInUse FFh, not available (mkfs.exfat default)	case	exfatprogs:mkfs/mkfs.c:375 exfat_setup_boot_sector	EXFAT-STATE-005
+volume state	length-count	PercentInUse 0..100, including both ends (rounded down): a reader that takes the free count from it shows the same mistake as for a stale value	candidate	exfat-spec 3.1.18; same code path as the stale value	PercentInUse stale: a percentage that disagrees with the allocation bitmap (Linux never
+volume state	length-count	PercentInUse 101..254, past the stated maximum of 100 and below the sentinel	case	exfat-spec 3.1.18; neither program reads or refuses it	EXFAT-GRD-BOOT-027
+volume state	length-count	typical: PercentInUse FFh, not available (mkfs.exfat default)	case	exfatprogs:mkfs/mkfs.c:375 exfat_setup_boot_sector	EXFAT-VAL-BOOT-020
 volume state	encoding-case	n/a	n/a	VolumeFlags is a bit field and PercentInUse one byte: no characters or names	
 volume state	representation	n/a	n/a	both fields sit at fixed bytes 106 and 112 of the boot sector in every geometry; the second stored copy is under redundancy	
 volume state	nesting-depth	n/a	n/a	two scalar fields: no tree and no parent chain	
 volume state	ordering	n/a	n/a	single fields with no entries or records; the order of setting and clearing VolumeDirty around writes is an operation whose leftover form is VolumeDirty set (damage-interrupted)	
 volume state	holes-sparse	n/a	n/a	no data extent: nothing can have holes	
-volume state	version-feature	ActiveFat 1 with NumberOfFats 1 (forbidden value, ignored by the programs)	invariant	exfat-spec 3.1.13.1; linux:fs/exfat/super.c:511	EXFAT-INV-BOOT-013
-volume state	version-feature	TexFAT: NumberOfFats 2 with ActiveFat 0	case	exfat-spec 3.1.16; linux:fs/exfat/super.c:511	EXFAT-BOOT-014
-volume state	version-feature	TexFAT: NumberOfFats 2 with ActiveFat 1 (second FAT and bitmap current)	case	exfat-spec 3.1.13.1; linux:fs/exfat/super.c:511	EXFAT-BOOT-015
-volume state	version-feature	typical: one FAT (NumberOfFats 1), ActiveFat 0	case	exfat-spec 3.1.13.1; mkfs.exfat default	EXFAT-BOOT-006
-volume state	redundancy	VolumeFlags or PercentInUse changed with the boot checksum sector unchanged (bytes 106, 107, 112 excluded)	case	exfat-spec 3.4; linux:fs/exfat/super.c:571	EXFAT-REGION-001
-volume state	redundancy	backup VolumeFlags or PercentInUse stale and different from the main sector (only sector 0 is updated)	case	linux:fs/exfat/super.c:72 exfat_set_vol_flags; exfat-spec 3.1.18	EXFAT-REGION-002
-volume state	redundancy	typical: backup boot sector agrees with the main one in VolumeFlags and PercentInUse	case	exfat-spec 2; fresh format	EXFAT-BOOT-006
-volume state	damage-interrupted	ClearToZero or reserved bits 4..15 set	case	exfat-spec 3.1.13.4; linux:fs/exfat/super.c:512 (not retained by name)	EXFAT-STATE-003
-volume state	damage-interrupted	MediaFailure set	case	exfat-spec 3.1.13.3; linux:fs/exfat/super.c:531	EXFAT-STATE-002
-volume state	damage-interrupted	PercentInUse disagrees with the allocation bitmap	case	exfat-spec 3.1.18; linux:fs/exfat/super.c:55 exfat_statfs	EXFAT-STATE-004
-volume state	damage-interrupted	VolumeDirty set (interrupted writer or unclean unmount)	case	exfat-spec 3.1.13.2; linux:fs/exfat/super.c:529	EXFAT-STATE-001
+volume state	version-feature	ActiveFat 1 with NumberOfFats 1 (forbidden value, ignored by the programs)	case	exfat-spec 3.1.13.1; linux:fs/exfat/super.c:511	EXFAT-GRD-BOOT-027
+volume state	version-feature	TexFAT: NumberOfFats 2 with ActiveFat 0	case	exfat-spec 3.1.16; linux:fs/exfat/super.c:511	EXFAT-VAL-BOOT-014
+volume state	version-feature	TexFAT: NumberOfFats 2 with ActiveFat 1 (second FAT and bitmap current)	case	exfat-spec 3.1.13.1; linux:fs/exfat/super.c:511	EXFAT-VAL-BOOT-015
+volume state	version-feature	typical: one FAT (NumberOfFats 1), ActiveFat 0	case	exfat-spec 3.1.13.1; mkfs.exfat default	EXFAT-VAL-BOOT-006
+volume state	redundancy	VolumeFlags or PercentInUse changed with the boot checksum sector unchanged (bytes 106, 107, 112 excluded)	case	exfat-spec 3.4; linux:fs/exfat/super.c:571	EXFAT-VAL-BOOT-016
+volume state	redundancy	backup VolumeFlags or PercentInUse stale and different from the main sector (only sector 0 is updated)	case	linux:fs/exfat/super.c:72 exfat_set_vol_flags; exfat-spec 3.1.18	EXFAT-VAL-BOOT-017
+volume state	redundancy	typical: backup boot sector agrees with the main one in VolumeFlags and PercentInUse	case	exfat-spec 2; fresh format	EXFAT-VAL-BOOT-006
+volume state	damage-interrupted	ClearToZero or reserved bits 4..15 set	candidate	exfat-spec 3.1.13.4; linux:fs/exfat/super.c:512 (not retained by name)	VolumeFlags with ClearToZero or reserved bits 4..15 set i.e. a non-zero flags word beyond
+volume state	damage-interrupted	MediaFailure set	case	exfat-spec 3.1.13.3; linux:fs/exfat/super.c:531	EXFAT-VAL-BOOT-019
+volume state	damage-interrupted	PercentInUse disagrees with the allocation bitmap	candidate	exfat-spec 3.1.18; linux:fs/exfat/super.c:55 exfat_statfs	PercentInUse stale: a percentage that disagrees with the allocation bitmap (Linux never
+volume state	damage-interrupted	VolumeDirty set (interrupted writer or unclean unmount)	case	exfat-spec 3.1.13.2; linux:fs/exfat/super.c:529	EXFAT-VAL-BOOT-019
 volume state	damage-interrupted	leftovers of an interrupted write behind VolumeDirty (leaked clusters, partial set)	n/a	owned by area alloc (bitmap and chains) and area set (partial sets)	
-volume state	damage-interrupted	typical: VolumeFlags 0000h, clean	case	exfat-spec 3.1.13; fresh format	EXFAT-BOOT-006
+volume state	damage-interrupted	typical: VolumeFlags 0000h, clean	case	exfat-spec 3.1.13; fresh format	EXFAT-VAL-BOOT-006

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The case rules of a catalog that need a look: a rule that holds where the form is not would count a failed edit as held.
+"""The tally rules of a catalog that need a look: a rule that holds where the form is not would count a failed edit as held.
 
 Usage:
     rule-check.py FS [--plain FILE|FOLDER ...] [--make-plain] [--all] [--no-forms]
 
-It reads catalog/<fs>/ (case-rules.tsv, cases.jsonl, invariants.jsonl, designs/) and the tallies and build logs in images/<fs>/, and
+It reads catalog/<fs>/ (tally-rules.tsv, cases.jsonl, designs/) and the tallies and build logs in images/<fs>/, and
 prints one line per finding, tab-separated: `check`, `id`, what was found. The checks:
 
   held-before a case whose rule holds on the disk its own build saw before its edit, on its own subject when it has one: an error.
@@ -14,15 +14,15 @@ prints one line per finding, tab-separated: `check`, `id`, what was found. The c
               tallies those the plug-in's plain_volumes names (WSL, as root).
   elsewhere   an aimed case held by another object and not by its own (tally.py elsewhere): an error. The last line says of how many
               tallies this was not checked, because nothing says which objects are a case's own.
-  not-aimed   a case held by an image that does not aim at it, when the catalog expects a reader word other than reads-as-valid of it
-              or an edit makes it. The other cases are only counted; --all lists them too, after these.
+  not-aimed   a case held by an image that does not aim at it, when its image is broken, its record does not say
+              reads-as-valid, or an edit makes it. The other cases are only counted; --all lists them too, after these.
   always      a rule with an OR whose alternatives are all there is (`X | !X`, also beside a condition they share).
   or-no-note  a rule with an OR and no `partial` in its note: one of the forms is enough, and nobody says so.
   unbuilt     a form nobody builds: an alternative of a rule with an OR that holds in no image, over all tallies; one line for a case that no
               image holds in any form. An image is looked at when its tally says it holds the case (tally.py rematch after a rule changes).
               It reads the facts of most tallies (minutes for hundreds of them); --no-forms leaves it out.
   same-rule   cases with one and the same rule.
-  no-rule     a live case or invariant without a line in case-rules.tsv.
+  no-rule     a case without a line in tally-rules.tsv.
   stale       a line of rule-ok.tsv that accepts nothing any more (only for a check that ran).
 
 An edit is a host step of a design that names the case, or, for a case in no design, a first build route by `field-edit`.
@@ -41,12 +41,12 @@ from itertools import product
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casebook  # noqa: E402
 import fixturelib as fl  # noqa: E402
 import tally as tl  # noqa: E402
 
 CHECKS = ("held-before", "plain", "elsewhere", "not-aimed", "always", "or-no-note", "unbuilt", "same-rule", "no-rule")
 ERRORS = CHECKS[:3]
-DEAD = ("retired", "not-relevant")
 OPPOSITE = {"!=": "=", "<": ">=", "<=": ">"}   # each written as the negation of the other
 
 
@@ -103,37 +103,16 @@ def rule_findings(rules):
 
 # ---- the catalog -------------------------------------------------------------------------------------------------------------------
 
-def load_records(catalog):
-    out = {}
-    for name in ("cases.jsonl", "invariants.jsonl"):
-        p = catalog / name
-        for line in p.read_text(encoding="utf-8").splitlines() if p.is_file() else []:
-            if line.strip():
-                r = json.loads(line)
-                out[r["id"]] = r
-    return out
-
-
-def reader_words(rec):
-    exp = rec.get("expected") or {}
-    said = [x for e in (exp, exp.get("observed") or {}) for x in (e["reader"] if isinstance(e.get("reader"), list) else [e.get("reader")])]
-    return {x.get("action") if isinstance(x, dict) else x for x in said} - {None}
-
-
 def edited_cases(catalog, records):
     """The cases an edit makes: a design's host step names them, or no design does and their first build route is a field edit."""
-    named, host = set(), set()
+    named, host, names = set(), set(), casebook.names(catalog)
     for p in sorted((catalog / "designs").glob("*.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
         for s in (d.get("steps") or []) + (d.get("source") or []) if isinstance(d, dict) else []:
             named |= set(s.get("case") or [])
             host |= set(s.get("case") or []) if s.get("where") == "host" else set()
 
-    def first(r):   # one route, or a list of them
-        b = r.get("build")
-        b = b[0] if isinstance(b, list) and b else b
-        return b if isinstance(b, dict) else {}
-    return host | {c for c, r in records.items() if c not in named and first(r).get("by") == "field-edit"}
+    return host | {c for c, r in records.items() if c not in named and (r.get("build") or [{}])[0].get("by") == "field-edit"}
 
 
 # ---- the tallies -------------------------------------------------------------------------------------------------------------------
@@ -162,13 +141,14 @@ def read_tally(path):
 
 def tally_findings(fs, rules, records, edited, every):
     folder, where, far, unlooked = tl.REPO / "images" / fs, defaultdict(list), {}, 0
+    names = tl.names_of(fs)
     tallies = sorted(folder.glob("*.tally.json"))
     for p in tallies:
         slug = p.name[:-len(".tally.json")]
         cases, subjects, folders = read_tally(p)
         log = folder / f"{slug}.build.json"
         build = json.loads(log.read_text(encoding="utf-8")) if log.is_file() else {"catalog": fs, "fixture": slug}
-        aimed = set(fl.aimed_cases(build))
+        aimed = set(fl.aimed_cases(build, names))
         got = tl.elsewhere(fs, cases, build, subjects, folders, lambda: tl.stored_walk(fl.read_json(p))[0][1], rules)
         unlooked += got is None
         for c, at in (got[0] if got else {}).items():
@@ -178,8 +158,8 @@ def tally_findings(fs, rules, records, edited, every):
     out = [("elsewhere", c, some(v)) for c, v in sorted(far.items())]
     loud = {}
     for c in where:
-        words = reader_words(records.get(c, {})) - {"reads-as-valid"}
-        loud[c] = ", ".join([*sorted(words), *(["made by an edit"] if c in edited else [])])
+        result = ((records.get(c) or {}).get("expected") or {}).get("result", "reads-as-valid")
+        loud[c] = ", ".join([*(["broken"] if casebook.class_of(c) not in (None, "VAL") else []), *([result] if result != "reads-as-valid" else []), *(["made by an edit"] if c in edited else [])])
     out += [("not-aimed", c, f"({loud[c]}) held by {some(where[c])}") for c in sorted(where) if loud[c]]
     quiet = [("not-aimed", c, f"held by {some(where[c])}") for c in sorted(where) if not loud[c]]
     return len(tallies), unlooked, out + (quiet if every else []), 0 if every else len(quiet)
@@ -217,14 +197,16 @@ def some(found):
 # ---- the volumes nobody edited -----------------------------------------------------------------------------------------------------
 
 def made_plain(fs, folder):
-    """(name, image) of each of the plug-in's plain_volumes, made in `folder` with the pinned tools."""
+    """(name, image) of each of the plug-in's plain_volumes, made in `folder` with the pinned tools; the sector size of each is fixturelib's while it
+    is in hand."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "phase2"))
     import envlib as el
     el.use(fs)
     volumes = el.FMT.plain_volumes()
     if not volumes:
         raise tl.Fatal(f"--make-plain: the plug-in of {fs} names no plain_volumes")
-    for n, (argv, size) in enumerate(volumes):
+    for n, (argv, size, *sector) in enumerate(volumes):
+        fl.SECTOR = sector[0] if sector else 512
         img = Path(folder) / f"plain-{n}.dd"
         with open(img, "wb") as f:
             f.truncate(size)
@@ -256,6 +238,7 @@ def plain_findings(fs, rules, edited, files, make):
     with tempfile.TemporaryDirectory(prefix="rule-check-") as work:
         for p in [q for f in map(Path, files) for q in (sorted(f.iterdir()) if f.is_dir() else [f])]:
             if p.suffix != ".json":
+                tl.use_drives_of(fs, p)
                 look(p.name, tl.file_facts(mod, tl.raw_disk(p, None, work), []))
                 continue
             d = fl.read_json(p)
@@ -282,17 +265,16 @@ def main():
     ap.add_argument("--no-forms", action="store_true", help="leave out `unbuilt`, which reads the facts of most tallies")
     a = ap.parse_args()
     catalog = tl.REPO / "catalog" / a.fs
-    if not (catalog / "case-rules.tsv").is_file():
-        print(f"error: no {catalog / 'case-rules.tsv'}", file=sys.stderr)
+    if not (catalog / "tally-rules.tsv").is_file():
+        print(f"error: no {catalog / 'tally-rules.tsv'}", file=sys.stderr)
         return 2
     try:
-        rules, records, ok = tl.load_rules(a.fs), load_records(catalog), tl.rules_ok(a.fs, (*CHECKS, "checksum"))
+        rules, records, ok = tl.load_rules(a.fs), casebook.cases(catalog), tl.rules_ok(a.fs, (*CHECKS, "checksum"))
         edited = edited_cases(catalog, records)
         volumes, bases, found = plain_findings(a.fs, rules, edited, a.plain, a.make_plain)
         tallies, unlooked, more, quiet = tally_findings(a.fs, rules, records, edited, a.all)
         found += more + ([] if a.no_forms else unbuilt_forms(a.fs, rules)) + sorted(rule_findings(rules), key=lambda x: CHECKS.index(x[0]))
-        found += [("no-rule", c, r.get("scenario") or r.get("what") or "") for c, r in sorted(records.items())
-                  if c not in rules and r.get("status") not in DEAD]
+        found += [("no-rule", c, r.get("scenario") or "") for c, r in sorted(records.items()) if c not in rules]
     except (tl.Fatal, fl.Fatal) as e:
         print(f"rule-check: {e}")
         return 2

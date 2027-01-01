@@ -1,0 +1,124 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-dmg-chain-016",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-dmg-chain-016-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "7988ac942f694f12160053fc2f0ce026c743b6aa72a7eebfe54fc4787202bfa0",
+      "published": {
+        "path": "exfat-2/exfat-dmg-chain-016-img0.vhdx.zst",
+        "bytes": 6610,
+        "sha256": "817a25867a1ff33cd877e4a6ffa35d5f2ff4fb8f62241e99519b50f04160ee61"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-dmg-chain-016.view.jsonl",
+      "bytes": 2402,
+      "sha256": "7fd75dccb9eaae156204fb73e98754fa5c0b6f63055616064fffcfbfc90d3eb4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-dmg-chain-016.view.jsonl.zst",
+        "bytes": 822,
+        "sha256": "5de5d4008671c153858c7939ab6d640f8942e9472f920e54c071db34a5483be0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-dmg-chain-016.dump.txt",
+      "bytes": 1241,
+      "sha256": "bd2877880b4917d3357ea06ea89825b0fb1534890d63049b11b3f17a01460e1a",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-dmg-chain-016.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "213cf8158c4e61a2e17cb895d9c14a9cd0b890c6e277ac0986d73b743b333690"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-dmg-chain-016.tally.json",
+      "bytes": 5470,
+      "sha256": "4fbae672a4d3a7e7e00e3e21e163cae020850ffe9b25131fa7532f0934f18917",
+      "published": {
+        "path": "exfat-2/exfat-dmg-chain-016.tally.json.zst",
+        "bytes": 1324,
+        "sha256": "cfb609700097c457f861cc88fe75f89dd18e222b9e606f7c26990c2ed422fc09"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-DMG-CHAIN-016",
+        "class": "DMG",
+        "paths": [
+          "/a.bin"
+        ],
+        "edit": "FAT entry of cluster 6 in FAT 0 FatEntry[6]@0 u32le 0xFFFFFFF7",
+        "result": "error-on-access",
+        "basis": "agreed",
+        "fails": "the content of /a.bin behind its first cluster (FAT entry 6 is the bad mark)",
+        "still_reads": "the listing, the first 4096 bytes of /a.bin, and /b.bin",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Treats every value from FFFFFFF7h up as the end of the chain and returns /a.bin cut to 4096 bytes with no error.",
+        "proven": true
+      }
+    ]
+  }
+}

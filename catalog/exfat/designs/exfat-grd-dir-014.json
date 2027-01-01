@@ -1,0 +1,117 @@
+{
+ "slug": "exfat-grd-dir-014",
+ "purpose": "a set of a folder that was removed is still there and names the cluster of a folder above it: a loop in the tree",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "CORPUS",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d",
+    "$MOUNT/d/e",
+    "$MOUNT/d/e/f"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/first.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/first.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "Stream Extension entry of path /d/e/f",
+    "FirstCluster@20",
+    "u32le 6",
+    "allocation bitmap byte of cluster 8",
+    "BitmapEntry[2..9]@0",
+    "u8 0xBF",
+    "--sums",
+    "set of path /d/e/f"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-GRD-DIR-014"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-GRD-DIR-014": "Walks /d/e/f/e/f/... without end. Right: /d/e/f is an error or, one level at a time, /d again; /keep.txt and /d/first.txt read."
+ },
+ "accepted": [
+  {
+   "text": "\"/d/e/f/e\"",
+   "reason": "the edit makes /d/e/f the cluster of /d: Linux lists /d's entries again under it, as the record says, and the tally does not go into the loop"
+  },
+  {
+   "text": "\"/d/e/f/first.txt\"",
+   "reason": "the edit makes /d/e/f the cluster of /d: Linux lists /d's entries again under it, as the record says, and the tally does not go into the loop"
+  },
+  {
+   "text": "content of /d/e/f/first.txt",
+   "reason": "the edit makes /d/e/f the cluster of /d: Linux lists /d's entries again under it, as the record says, and the tally does not go into the loop"
+  }
+ ]
+}

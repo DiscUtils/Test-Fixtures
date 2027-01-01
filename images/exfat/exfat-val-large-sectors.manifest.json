@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-large-sectors",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-large-sectors-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 41943040,
+      "sha256": "3ee92f67bf709ba2f5f0fe9733dbfcd3c412b2ad6126b8fb74326f4d00b3d01f",
+      "published": {
+        "path": "exfat-2/exfat-val-large-sectors-img0.vhdx.zst",
+        "bytes": 62774,
+        "sha256": "1443ea679702115684281c0a4bfbfd829c94b6e026c6165aa0f5ce74d3c73149"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-large-sectors.view.jsonl",
+      "bytes": 4479,
+      "sha256": "0f3f3bf581ee99efaa883b4623613e8c2205621593a3967c99e35e886e546d62",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-large-sectors.view.jsonl.zst",
+        "bytes": 930,
+        "sha256": "4e4f51f4d538d1a5b65b3d7086bede4efc3de31dbce23fe12f475836e3fc8567"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-large-sectors.dump.txt",
+      "bytes": 1288,
+      "sha256": "610bdbf86350233c11550b7fb2a7bf29736fd8c2e37a9404caabcb8442deb1e4",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-large-sectors.dump.txt.zst",
+        "bytes": 486,
+        "sha256": "9d15560ab0892225483bb404055aef711ae673a5aa786b8c7a91da1a766fda2e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-large-sectors.tally.json",
+      "bytes": 9370,
+      "sha256": "dad9f2d02bbc9d41bd71db16a6dfc01c0e5b41799a13e4778a9f6cbb60221e0d",
+      "published": {
+        "path": "exfat-2/exfat-val-large-sectors.tally.json.zst",
+        "bytes": 1548,
+        "sha256": "f73eb0e8cc4b1f19a8c89afaba7f9accfb57c59c75ae28c4725d4711e91518d4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-BOOT-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-BOOT-004"
+        ],
+        "holds": "exfat:alloc.over_4g | exfat:alloc.over_sectors",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader truncates a sector number or byte offset to 32 bits and returns wrong content, wrong size or an I/O error. Linux keeps sector numbers and byte positions 64-bit, and fsck.exfat likewise.",
+        "proven": true
+      }
+    ]
+  }
+}

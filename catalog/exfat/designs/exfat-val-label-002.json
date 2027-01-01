@@ -1,0 +1,108 @@
+{
+ "slug": "exfat-val-label-002",
+ "purpose": "a volume GUID entry with other flags and reserved bytes",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-U",
+   "6B29FC40-CA47-1067-B31D-00DD010662DA",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "volume GUID entry of the root",
+    "GeneralPrimaryFlags@4",
+    "fcff",
+    "volume GUID entry of the root",
+    "Reserved@22",
+    "a5 x 10",
+    "--sums",
+    "GUID"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-VAL-LABEL-002"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-LABEL-002": "Requires the flags word and reserved bytes to be zero, or leaves them out of the set checksum, and so reports no volume GUID or refuses the root. exfat-spec section 7.5.4: bits 2-15 are CustomDefined. Linux exposes no volume GUID, so only a reader that reports it can show the first half. relan's mount rejects any A0h entry as an unknown type, whatever these bytes hold (EXFAT-VAL-LABEL-001)."
+ }
+}

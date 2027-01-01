@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-chain-009",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-chain-009-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 26214400,
+      "sha256": "efa43347c950e64b0ec214e025af73ff9fe41d0d690f098ab64ced8532ef17bb",
+      "published": {
+        "path": "exfat-2/exfat-val-chain-009-img0.vhdx.zst",
+        "bytes": 1421000,
+        "sha256": "b0efe6d04462050ed8568582cf19240ce86810ba9c5816e80120e085e8fa42fc"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-chain-009.view.jsonl",
+      "bytes": 2483,
+      "sha256": "9c05c9f6d85e7a03e6e160876006a828d885af3b1b8f10a57a19e7f0e7f0d0e5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-chain-009.view.jsonl.zst",
+        "bytes": 810,
+        "sha256": "bb8ee6cf98b04f64bdebbe4eff88ce04eadd989f2d18a2904f7043721f9a2005"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-chain-009.dump.txt",
+      "bytes": 1301,
+      "sha256": "d0637d901d0ee9fd4d5553659d4b0dbfa75fc8553b206226ba283a0613acd4d1",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-chain-009.dump.txt.zst",
+        "bytes": 501,
+        "sha256": "68bfae9754e59c9703fe8a4b2de7d91cef692fbc3e1928bbe1b0902bdbe8aac6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-chain-009.tally.json",
+      "bytes": 5968,
+      "sha256": "a7df78fe6beb5479a735afcc04f6ed6d3d3e54867ba289ba6ddd76e990ec5423",
+      "published": {
+        "path": "exfat-2/exfat-val-chain-009.tally.json.zst",
+        "bytes": 1419,
+        "sha256": "ca09a287fb4f9f08622ac05c8268f8d8094760c8021f7dd5fa34648c87c4d338"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-CHAIN-009",
+        "class": "VAL",
+        "paths": [
+          "/big.bin"
+        ],
+        "holds": "exfat:alloc.above_2g & exfat:alloc.runs>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Holds a cluster number in a signed 32-bit integer, or computes a FAT entry's offset as cluster * 4 in 32 bits, so the volume is refused or big.bin is missing or fails, or it reads big.bin's first cluster and then bitmap clusters 17 to 19 with no error.",
+        "proven": true
+      }
+    ]
+  }
+}

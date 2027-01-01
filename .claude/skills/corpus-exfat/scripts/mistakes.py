@@ -49,9 +49,9 @@ def refuse(x, when):
     after(x, "Reader", "refuses", lambda r, why: why or ("the reader's own test" if when(r.v) else None))
 
 
-def unchecked(x, rule):
+def unchecked(x, field):
     """A reader without the test of one boot field."""
-    after(x, "Region", "fields", lambda r, out: [f for f in out if f[0] != rule])
+    after(x, "Region", "fields", lambda r, out: [f for f in out if f[0] != field])
 
 
 def admit(x, *words):
@@ -103,22 +103,28 @@ def retype(f, k, t):
 
 # ---- the boot region
 
-def skips(rule):
+@mistake
+def short_read_padded(x):
+    """pads a read behind the end of the image with zeros"""
+    x.Vol.lacking = lambda v, off, n: False
+
+
+
+def skips(field):
     def f(x):
-        unchecked(x, rule)
-    f.__doc__ = f"does not test the field of {rule}"
-    ALL["no-test-of-" + rule.lower()] = f
+        unchecked(x, field)
+    f.__doc__ = f"does not test the boot sector's {field}"
+    ALL["no-test-of-" + field.lower()] = f
 
 
-BOOT = ("BOOT-001", "BOOT-002", "BOOT-003", "BOOT-004", "BOOT-005", "BOOT-006", "BOOT-007", "BOOT-008", "BOOT-010", "BOOT-011", "BOOT-012", "BOOT-014")
-for _r in BOOT:
-    skips(_r)
+for _f in ("FileSystemName", "FileSystemRevision", "ClusterCount", "FatLength"):
+    skips(_f)
 
 
 @mistake
 def root_outside_the_heap(x):
     """computes a place from any root cluster"""
-    unchecked(x, "BOOT-009")
+    unchecked(x, "FirstClusterOfRootDirectory")
     after(x, "Vol", "inside", lambda v, ok, c: ok or c == v.boot.root)
     made(x, "Vol", lambda v: None if v.folders else v.open())
 
@@ -231,18 +237,6 @@ def active_fat_with_one(x):
 def dirty_refused(x):
     """refuses a dirty volume"""
     refuse(x, lambda v: v.main.flags & 2)
-
-
-@mistake
-def media_failure_refused(x):
-    """refuses a volume with MediaFailure"""
-    refuse(x, lambda v: v.main.flags & 4)
-
-
-@mistake
-def flags_whole(x):
-    """compares the whole flag word with zero"""
-    refuse(x, lambda v: v.main.flags)
 
 
 @mistake
@@ -382,12 +376,6 @@ def fat_media_byte(x):
 
 
 @mistake
-def fat_entries_tested(x):
-    """tests FatEntry[0] and FatEntry[1]"""
-    refuse(x, lambda v: v.fat(0) != 0xFFFFFFF8 or v.fat(1) != x.EOC)
-
-
-@mistake
 def fat_place_32_bits(x):
     """keeps the place of a FAT entry within the FAT in 32 bits"""
     after(x, "Vol", "fat_place", lambda v, o, c, fat=None: o - 4 * c + (4 * c & 0xFFFFFFFF))
@@ -429,8 +417,9 @@ def loops_followed(x):
 
 @mistake
 def links_past_the_heap(x):
-    """rejects 0, 1 and FFFFFFF7h and above only"""
+    """rejects 0, 1 and FFFFFFF7h and above only, and takes what lies behind the end of the image for zeros"""
     after(x, "Vol", "inside", lambda v, ok, c: 2 <= c < x.BAD)
+    short_read_padded(x)
 
 
 @mistake
@@ -495,15 +484,6 @@ def free(x, count):
 
 
 @mistake
-def free_from_percent(x):
-    """takes the free space from PercentInUse"""
-    def f(v, right):
-        n = v.boot.count
-        return right if v.boot.percent > 100 or v.boot.percent == (n - right) * 100 // n else n - n * v.boot.percent // 100
-    free(x, f)
-
-
-@mistake
 def percent_255_counted(x):
     """takes a PercentInUse of FFh as a percentage"""
     free(x, lambda v, right: right if v.boot.percent <= 100 else v.boot.count - v.boot.count * v.boot.percent // 100)
@@ -513,12 +493,6 @@ def percent_255_counted(x):
 def free_from_fat(x):
     """counts the zero entries of the FAT as free"""
     free(x, lambda v, n: fat_entries(v).count(0) if v.boot.count < 1 << 20 else n)
-
-
-@mistake
-def whole_bitmap_bytes(x):
-    """counts the unused bits of the bitmap's last byte"""
-    free(x, lambda v, n: n - (v.bit_bytes(v.boot.count // 8, 1)[0] >> v.boot.count % 8).bit_count() if v.boot.count % 8 else n)
 
 
 @mistake
@@ -569,27 +543,9 @@ def bitmap_unchecked(x):
 
 
 @mistake
-def clear_bit_is_free(x):
-    """fails a file with a cluster whose bit is clear"""
-    old = x.Reader.pieces
-
-    def pieces(r, s):
-        if any(r.v.marked(a, n) is not None for a, n in s.runs):
-            raise x.Fault("EIO")
-        return old(r, s)
-    x.Reader.pieces = pieces
-
-
-@mistake
 def root_bit_tested(x):
     """refuses the volume when the bit of the root's cluster is clear"""
     refuse(x, lambda v: v.marked(v.boot.root, 1) is not None)
-
-
-@mistake
-def bitmap_by_chain(x):
-    """refuses a bitmap whose chain ends before its length"""
-    refuse(x, lambda v: v.bit_how == "short")
 
 
 # ---- directories
@@ -694,18 +650,6 @@ def stops_at_unknown(x):
 
 
 @mistake
-def label_from_any_directory(x):
-    """takes a label entry of any directory"""
-    old = x.Vol.scan
-
-    def scan(v, *a):
-        old(v, *a)
-        more = [(k, f.entries[k]) for f in v.folders.values() if f.up is not None for k in f.live() if f.entries[k][0] == 0x83]
-        v.labels = more[-1:] or v.labels
-    x.Vol.scan = scan
-
-
-@mistake
 def loops_walked(x):
     """walks a directory that leads back to one above it"""
     def f(r, s):
@@ -734,18 +678,6 @@ def kept(x, when):
             if s is not None:
                 d.sets = [q for q in d.sets if when(q, s, v)]
     x.Vol.scan = scan
-
-
-@mistake
-def length_rounded_down(x):
-    """reads only the whole clusters of a directory's length"""
-    kept(x, lambda q, s, v: q.at * 32 < s.size // v.cluster * v.cluster)
-
-
-@mistake
-def directory_as_file(x):
-    """reads a directory up to ValidDataLength and takes zeros behind it"""
-    kept(x, lambda q, s, v: (q.at + 1 + q.count) * 32 <= s.valid)
 
 
 @mistake
@@ -796,12 +728,6 @@ def hidden_left_out(x):
 
 
 @mistake
-def bit_3_is_a_label(x):
-    """takes attribute bit 3 as a FAT volume label"""
-    sets(x, lambda s: dropped(s) if s.attr & 8 else None)
-
-
-@mistake
 def deleted_shown(x):
     """ignores InUse and lists deleted sets"""
     def f(f):
@@ -841,18 +767,6 @@ def set_of_19(x):
 
 
 @mistake
-def reserved_must_be_zero(x):
-    """drops a set with a reserved field that is not zero"""
-    sets(x, lambda s: dropped(s) if s.res1 or any(s.res2) or s.stream is not None and any(s.stream_reserved) else None)
-
-
-@mistake
-def flags_01_or_run(x):
-    """takes a file as one run unless its flags byte is 01h"""
-    file_flags(x, lambda flags: 1 if flags == 1 else flags | 2)
-
-
-@mistake
 def flags_03_or_chain(x):
     """follows the FAT unless the flags byte is 03h"""
     file_flags(x, lambda flags: 3 if flags == 3 else flags & ~2)
@@ -866,70 +780,9 @@ def unknown_secondary_fails(x):
 
 
 @mistake
-def critical_secondary_fails(x):
-    """fails the whole directory for a critical secondary that it does not know"""
-    fails(x, lambda s: s.fault == "critical")
-
-
-@mistake
-def possible_bit_honoured(x):
-    """takes a stream whose AllocationPossible is clear as empty"""
-    def f(s):
-        if s.stream is not None and not s.flags & 1:
-            s.size = s.valid = s.first = 0
-    sets(x, f)
-
-
-@mistake
-def short_set_read_on(x):
-    """reads the entries behind a File entry whatever its SecondaryCount is"""
-    def f(f):
-        for k in f.live():
-            e = f.entries[k]
-            if e[0] == 0x85 and e[1] < 2:
-                f.entries[k] = e[:1] + b"\2" + e[2:]
-    entries(x, f)
-
-
-@mistake
-def count_skipped_blindly(x):
-    """skips SecondaryCount entries whatever they are"""
-    def f(f):
-        k = 0
-        while k < len(f.live()):
-            n = f.entries[k][1] if f.entries[k][0] == 0x85 else 0
-            for j in range(k + 1, min(k + 1 + n, len(f.entries))):
-                if f.entries[j][0] == 0x85:
-                    retype(f, j, 0x05)
-            k += 1 + n
-    entries(x, f)
-
-
-@mistake
 def slice_past_the_end(x):
     """takes a set as a slice of the directory, and fails the directory when it is short"""
     fails(x, lambda s: len(s.found) < 1 + s.count)
-
-
-@mistake
-def second_entry_is_the_stream(x):
-    """takes the second entry of a set as its stream, whatever its type is"""
-    def f(f):
-        for k in f.live():
-            if f.entries[k][0] == 0x85 and k + 1 < len(f.entries) and f.entries[k + 1][0] & 0x80:
-                retype(f, k + 1, 0xC0)
-    entries(x, f)
-
-
-@mistake
-def secondaries_in_use(x):
-    """ignores the InUse bit of a set's secondaries"""
-    def f(f):
-        for k in f.live():
-            for j in range(k + 1, min(k + 1 + f.entries[k][1], len(f.entries))) if f.entries[k][0] == 0x85 else ():
-                if f.entries[j][0] in (0x40, 0x41):
-                    retype(f, j, f.entries[j][0] | 0x80)
-    entries(x, f)
 
 
 @mistake
@@ -952,18 +805,6 @@ def end_at_80(x):
     """takes 80h as the end marker too"""
     entries(x, lambda f: setattr(f, "end", next((k for k in f.live() if f.entries[k][0] == 0x80), f.end)))
     no_end_test(x)
-
-
-@mistake
-def names_by_position(x):
-    """takes the entries from the third on as name entries by position"""
-    def f(f):
-        for k in f.live():
-            if f.entries[k][0] == 0x85 and k + 1 < len(f.entries):
-                for j in range(k + 2, min(k + 2 + -(-f.entries[k + 1][3] // 15), len(f.entries))):
-                    if f.entries[j][0] & 0x80:
-                        retype(f, j, 0xC1)
-    entries(x, f)
 
 
 @mistake
@@ -1019,12 +860,6 @@ def name_entries_decoded_alone(x):
 
 
 @mistake
-def strict_names(x):
-    """fails the directory for a name that is no valid UTF-16"""
-    fails(x, lambda s: s.stream is not None and any(0xD800 <= ord(c) < 0xE000 for c in x.text(s.listed)))
-
-
-@mistake
 def periods_stripped(x):
     """strips periods from the end of the name that it looks up"""
     looked_up(x, lambda r, ss, name: (s for s in ss if same(r, s, name.rstrip("."))))
@@ -1070,12 +905,6 @@ def del_forbidden(x):
 
 
 @mistake
-def hash_ignored(x):
-    """opens a file whatever its NameHash is"""
-    sets(x, lambda s: setattr(s, "opens", s.stream is not None and bool(s.units)))
-
-
-@mistake
 def empty_name_listed(x):
     """lists an entry with an empty name"""
     sets(x, lambda s: setattr(s, "opens", True) if s.stream is not None and not s.units else None)
@@ -1092,12 +921,6 @@ def name_past_its_set(x):
         raw = b"".join(e[2:] for e in s.folder.entries[s.at + 2:s.at + 2 + -(-n // 15)])
         return list(struct.unpack(f"<{len(raw) // 2}H", raw))[:n]
     listed(x, f)
-
-
-@mistake
-def nul_in_name(x):
-    """shows a name with the NUL in it"""
-    listed(x, lambda s: s.units if 0 in s.units else None)
 
 
 def separators(x, sign):
@@ -1233,12 +1056,6 @@ def offset_14_hours(x):
 
 
 @mistake
-def offset_without_valid(x):
-    """applies an offset whose valid bit is clear"""
-    sets(x, lambda s: setattr(s, "zones", tuple(z | 0x80 if z else z for z in s.zones)))
-
-
-@mistake
 def increment_checked(x):
     """fails on a 10ms increment above 199"""
     sets(x, lambda s: dropped(s) if max(s.cs) > 199 else None)
@@ -1301,6 +1118,12 @@ def label_of_15(x):
 
 
 @mistake
+def long_label_refused(x):
+    """fails the open for a label entry of more than 11 characters"""
+    refuse(x, lambda v: v.labels and v.labels[0][1][1] > 11)
+
+
+@mistake
 def label_trimmed(x):
     """trims spaces from the label"""
     label(x, lambda u, n: x.text(u[:n]).strip() or None)
@@ -1337,33 +1160,9 @@ def guid_in_order(x):
 
 
 @mistake
-def guid_unchecked(x):
-    """shows the GUID whatever its checksum and value are"""
-    after(x, "Reader", "volume_guid", lambda r, out: out or (r.v.guids[0][1][6:22].hex() if r.v.guids else None))
-
-
-@mistake
-def last_guid(x):
-    """takes the last GUID entry"""
-    after(x, "Vol", "open", lambda v, _: setattr(v, "guids", v.guids[-1:]))
-
-
-@mistake
 def guid_reserved_tested(x):
     """refuses a GUID entry whose flags or reserved bytes are not zero"""
     refuse(x, lambda v: any(any(e[4:6]) or any(e[22:]) for _, e in v.guids))
-
-
-@mistake
-def guid_checksum_refuses(x):
-    """refuses the volume for a wrong checksum of the GUID entry"""
-    refuse(x, lambda v: any(x.sum16(b"".join(v.root.entries[k:k + 1 + e[1]])) != struct.unpack_from("<H", e, 2)[0] for k, e in v.guids))
-
-
-@mistake
-def guid_allocation(x):
-    """takes the GUID entry's bytes for an allocation"""
-    refuse(x, lambda v: any(e[4] & 1 and not v.inside(struct.unpack_from("<I", e, 20)[0]) for _, e in v.guids))
 
 
 def skipped_behind(x, kind):
@@ -1374,18 +1173,6 @@ def skipped_behind(x, kind):
                 if f.entries[j][0]:
                     retype(f, j, 0x01)
     entries(x, f)
-
-
-@mistake
-def guid_count_skipped(x):
-    """skips SecondaryCount entries behind the GUID entry"""
-    skipped_behind(x, 0xA0)
-
-
-@mistake
-def reserved_as_count(x):
-    """takes byte 1 of the up-case entry as SecondaryCount"""
-    skipped_behind(x, 0x82)
 
 
 # ---- the up-case table
@@ -1447,12 +1234,6 @@ def short_tables_only(x):
 
 
 @mistake
-def recommended_only(x):
-    """takes its built-in table for any that is not the recommended one"""
-    default(x, lambda v: v.table_sum != x.RECOMMENDED)
-
-
-@mistake
 def checksum_to_the_last_mapping(x):
     """ends the table's checksum at the 65536th mapping, and refuses the volume when it is wrong"""
     def f(v):
@@ -1508,7 +1289,7 @@ def table_unverified(x):
 @mistake
 def table_wanted(x):
     """refuses the volume for a table that it cannot take"""
-    refuse(x, lambda v: v.why_default in ("UPCASE-001", "UPCASE-002", "UPCASE-005", "UPCASE-007"))
+    refuse(x, lambda v: v.why_default in ("checksum", "short-table", "no-length", "no-entry"))
 
 
 @mistake
@@ -1539,67 +1320,88 @@ def last_table(x):
 
 CRASH = ["judged: a reader that computes with the value unchecked crashes or finds nothing, and the right one refuses: no volume either way"]
 ZONE = ["judged: the mistake needs a reader that runs in another time zone than UTC"]
+@mistake
+def directory_valid_length(x):
+    """reads a directory up to ValidDataLength only"""
+    def f(v, runs, up):
+        s = next((s for s in getattr(up, "sets", []) if s.stream is not None and s.is_dir and s.runs and runs and s.runs[0][0] == runs[0][0]), None)
+        return v.cut(runs, -(-s.valid // v.cluster)) if s is not None and s.valid < s.size else runs
+    folder_runs(x, f)
+    no_end_test(x)
+
+
+@mistake
+def offset_not_valid_applied(x):
+    """applies OffsetFromUtc without a look at OffsetValid"""
+    sets(x, lambda s: setattr(s, "zones", [z | 0x80 if z else z for z in s.zones]))
+
+
+@mistake
+def unknown_primary_ends(x):
+    """ends the root at a critical primary that it does not know"""
+    entries(x, lambda f: setattr(f, "end", next((k for k in f.live() if f.up is None and f.entries[k][0] & 0xE0 == 0x80 and f.entries[k][0] not in (0x80, *KNOWN)), f.end)))
+    no_end_test(x)
+
+
 OF = {
-    "ATTR-001": "hidden-left-out", "ATTR-002": "bit-3-is-a-label",
-    "BITMAP-001": "free-from-fat", "BITMAP-002": "whole-bitmap-bytes", "BITMAP-003": "exact-bitmap-size", "BITMAP-004": "first-bitmap-cluster",
-    "BITMAP-005": "bitmap-in-one-piece", "BITMAP-006": "bitmap-at-2", "BITMAP-007": "bitmap-flags-whole",
-    "BOOT-001": "sector-512", "BOOT-002": "cluster-64k", "BOOT-003": "partition-offset-added", "large-bytes BOOT-004": "place-32-bits",
-    "large-sectors BOOT-004": "sector-32-bits", "BOOT-005": "count-from-fat-length", "BOOT-006": "fat-at-24", "BOOT-007": "heap-after-fat", "BOOT-008": "root-at-5",
-    "BOOT-009": "serial-swapped", "BOOT-010": "partition-table-seen", "BOOT-011": "small-refused", "BOOT-012": "heap-rounded", "BOOT-013": "revision-whole",
-    "BOOT-014": "two-fats-refused", "BOOT-015": "first-fat-always",
-    "CHAIN-001": "always-in-one-piece", "CHAIN-002": "ascending-chains", "CHAIN-003": "always-by-fat", "CHAIN-004": "last-clusters-outside", "CHAIN-005": "cluster-28-bits",
-    "CHAIN-006": "bad-cluster-refused", "CHAIN-007": "one-fat-sector", "CHAIN-008": "size-from-chain",
-    "DIR-001": "past-the-length", "DIR-002": "two-dot-entries", "DIR-003": "empty-directory-fails", "DIR-004": "first-directory-cluster", "DIR-005": "directories-by-fat",
-    "DIR-006": "path-260", "DIR-007": "entries-65536", "DIR-008": "first-root-cluster", "DIR-009": "directory-256m-refused", "DIR-010": "stops-at-unknown",
-    "FAT-001": "fat-media-byte", "FAT-002": "fat-place-32-bits",
-    "FILE-001": "valid-length-ignored", "FILE-002": "valid-length-0-ignored", "FILE-003": "length-32-bits", "FILE-004": "empty-file-fails", "FILE-005": "size-from-chain",
-    "GUID-001": "guid-in-order", "GUID-002": "guid-reserved-tested",
-    "LABEL-001": "label-of-10", "LABEL-002": "label-low-bytes", "LABEL-003": "label-all-units", "LABEL-004": "label-of-nuls", "LABEL-005": "label-wanted",
-    "LABEL-006": "deleted-label", "LABEL-007": "label-trimmed", "LABEL-008": "label-strict",
-    "NAME-001": "name-255-bytes", "NAME-002": "name-entries-decoded-alone", "NAME-003": "strict-names", "NAME-004": "periods-stripped", "NAME-005": "ascii-only",
-    "NAME-006": "full-unicode-case names-normalised", "NAME-007": "hash-is-enough", "NAME-008": "prefix-is-enough", "NAME-009": "name-to-nul", "NAME-010": "del-forbidden",
-    "REGION-001": "percent-in-checksum", "REGION-002": "regions-compared-whole", "REGION-003": "oem-not-in-checksum",
-    "ROOT-001": "by-position", "ROOT-002": "system-entries-in-first-cluster", "ROOT-003": "stops-at-unknown",
-    "SET-001": "checksum-with-itself", "SET-002": "deleted-shown", "SET-003": "last-allocation", "SET-004": "set-of-19", "SET-005": "reserved-must-be-zero",
-    "SET-006": "flags-01-or-run", "SET-007": "unknown-secondary-fails", "SET-008": "flags-03-or-chain", "SET-009": "critical-secondary-fails",
-    "STATE-001": "dirty-refused", "STATE-002": "media-failure-refused", "STATE-003": "flags-whole", "STATE-004": "free-from-percent", "STATE-005": "percent-255-counted",
-    "TIME-001": "one-offset-for-all", "TIME-002": "seconds-32-bits", "TIME-003": "times-clamped", "TIME-004": "hundredths-only", "TIME-005": ZONE,
-    "TIME-006": "offset-14-hours", "TIME-007": ZONE,
-    "UPCASE-001": "flat-table", "UPCASE-002": "short-tables-only", "UPCASE-003": "recommended-only", "UPCASE-004": "checksum-to-the-last-mapping",
-    "UPCASE-005": "table-in-one-piece", "UPCASE-006": "run-of-0-wraps", "UPCASE-007": "ascii-from-the-bytes", "UPCASE-008": "marker-lost-at-sector",
-    "UPCASE-009": "reserved-as-count",
-    "INV-BITMAP-001": "bitmap-unchecked", "INV-BITMAP-002": "bitmap-unchecked", "INV-BITMAP-003": "bitmap-unchecked", "INV-BITMAP-004-b0": "clear-bit-is-free",
-    "INV-BITMAP-004-b1": "root-bit-tested", "INV-BITMAP-005": "bitmap-by-chain",
-    **{f"INV-{r}": "no-test-of-" + r.lower() for r in BOOT},
-    "INV-BOOT-004": CRASH, "INV-BOOT-005": CRASH, "INV-BOOT-009": "root-outside-the-heap", "INV-BOOT-013": "active-fat-with-one",
-    "INV-CHAIN-001": "end-mark-only", "INV-CHAIN-002": "chain-end-is-enough", "INV-CHAIN-003": "loops-followed", "INV-CHAIN-004": "loops-followed",
-    "INV-CHAIN-005-b0": "links-past-the-heap", "INV-CHAIN-005-b1": "bad-link-ends-root", "INV-CHAIN-006": "bad-is-an-end", "INV-CHAIN-007": "first-cluster-untested",
-    "INV-CHAIN-008": "run-past-the-heap", "INV-CHAIN-009": "clusters-once",
-    "INV-DIR-001": "label-from-any-directory", "INV-DIR-002": "loops-walked", "INV-DIR-003-b0": "length-rounded-down", "INV-DIR-003-b1": "directory-without-length",
-    "INV-DIR-004": "no-directory-bound", "INV-DIR-005": "directory-as-file", "INV-DIR-006": "past-the-end-marker", "INV-DIR-007": "first-cluster-untested",
-    "INV-FAT-001": "fat-entries-tested", "INV-FILE-001-b0": "size-is-valid-length", "INV-FILE-001-b1": "lengths-signed", "INV-FILE-002": "length-untested",
-    "INV-FILE-003": "run-of-no-length",
-    "INV-GUID-001": "guid-unchecked", "INV-GUID-002": "guid-unchecked guid-checksum-refuses", "INV-GUID-003": "guid-count-skipped", "INV-GUID-004": "last-guid",
-    "INV-GUID-005": "guid-allocation",
-    "INV-LABEL-001": "label-with-nul", "INV-LABEL-002": "last-label", "INV-LABEL-003": "label-of-15",
-    "INV-NAME-001": "hash-ignored", "INV-NAME-002": "empty-name-listed", "INV-NAME-003": "name-past-its-set", "INV-NAME-004": "nul-in-name",
-    "INV-NAME-005-b0": ["judged: Linux itself ends the listing with an error at this name, and that is the answer taken"], "INV-NAME-005-b1": "backslash-separates", "INV-NAME-006": "dots-lead-up", "INV-NAME-007": "one-per-name",
-    "INV-REGION-001-b0": "no-boot-checksum", "INV-REGION-001-b1": "no-backup-region", "INV-REGION-002": "first-checksum-word",
-    "INV-REGION-003": "extended-signature-wanted", "INV-REGION-004": "both-regions-wanted", "INV-ROOT-001": "unknown-primary-fails",
-    "INV-SET-001": "wrong-checksum-dropped", "INV-SET-002": "short-set-read-on", "INV-SET-003-b0": "count-skipped-blindly", "INV-SET-003-b1": "slice-past-the-end",
-    "INV-SET-004": "second-entry-is-the-stream", "INV-SET-005": "secondaries-in-use", "INV-SET-006": "stops-at-an-orphan", "INV-SET-007": "end-at-80",
-    "INV-SET-008": "names-by-position", "INV-SET-009": "possible-bit-honoured", "INV-SET-010": "vendor-allocation-wanted",
-    "INV-TIME-001": "increment-checked", "INV-TIME-002": "strict-dates", "INV-TIME-003": "offset-without-valid",
-    "INV-UPCASE-001": "table-unverified table-wanted", "INV-UPCASE-002": "table-unverified table-wanted", "INV-UPCASE-003": "run-past-refuses",
-    "INV-UPCASE-004": "built-in-table", "INV-UPCASE-005": "table-wanted", "INV-UPCASE-006": "any-table-entry", "INV-UPCASE-007": "table-wanted",
-    "INV-UPCASE-008": "last-table", "INV-UPCASE-009": "any-table-entry"}
+    "EXFAT-VAL-BITMAP-001": "free-from-fat", "EXFAT-VAL-BITMAP-002": "exact-bitmap-size", "EXFAT-VAL-BITMAP-003": "first-bitmap-cluster",
+    "EXFAT-VAL-BITMAP-004": "bitmap-in-one-piece", "EXFAT-VAL-BITMAP-005": "bitmap-at-2", "EXFAT-VAL-BITMAP-006": "bitmap-flags-whole",
+    "EXFAT-GRD-BITMAP-007": "bitmap-unchecked", "EXFAT-DMG-BITMAP-008": "root-bit-tested",
+    "EXFAT-VAL-BOOT-001": "sector-512", "EXFAT-VAL-BOOT-002": "cluster-64k", "EXFAT-VAL-BOOT-003": "partition-offset-added",
+    "val-large-bytes EXFAT-VAL-BOOT-004": "place-32-bits", "val-large-sectors EXFAT-VAL-BOOT-004": "sector-32-bits",
+    "EXFAT-VAL-BOOT-005": "count-from-fat-length", "EXFAT-VAL-BOOT-006": "fat-at-24", "EXFAT-VAL-BOOT-007": "heap-after-fat",
+    "EXFAT-VAL-BOOT-008": "root-at-5", "EXFAT-VAL-BOOT-009": "serial-swapped", "EXFAT-VAL-BOOT-010": "partition-table-seen",
+    "EXFAT-VAL-BOOT-011": "small-refused", "EXFAT-VAL-BOOT-012": "heap-rounded", "EXFAT-VAL-BOOT-013": "revision-whole",
+    "EXFAT-VAL-BOOT-014": "two-fats-refused", "EXFAT-VAL-BOOT-015": "first-fat-always", "EXFAT-VAL-BOOT-016": "percent-in-checksum",
+    "EXFAT-VAL-BOOT-017": "regions-compared-whole", "EXFAT-VAL-BOOT-018": "oem-not-in-checksum", "EXFAT-VAL-BOOT-019": "dirty-refused",
+    "EXFAT-VAL-BOOT-020": "percent-255-counted", "EXFAT-CHK-BOOT-021": "no-test-of-filesystemname",
+    "EXFAT-CHK-BOOT-026": "no-test-of-filesystemrevision", "EXFAT-GRD-BOOT-027": "active-fat-with-one",
+    "EXFAT-CHK-BOOT-030": "first-checksum-word", "EXFAT-VAL-BOOT-031": "extended-signature-wanted",
+    "EXFAT-DMG-BOOT-034": "short-read-padded",
+    "EXFAT-VAL-CHAIN-001": "always-in-one-piece", "EXFAT-VAL-CHAIN-002": "ascending-chains", "EXFAT-VAL-CHAIN-003": "always-by-fat",
+    "EXFAT-VAL-CHAIN-004": "last-clusters-outside", "EXFAT-VAL-CHAIN-005": "cluster-28-bits", "EXFAT-VAL-CHAIN-006": "bad-cluster-refused",
+    "EXFAT-VAL-CHAIN-007": "one-fat-sector", "EXFAT-VAL-CHAIN-008": "fat-media-byte", "EXFAT-VAL-CHAIN-009": "fat-place-32-bits",
+    "EXFAT-DMG-CHAIN-011": "chain-end-is-enough", "EXFAT-GRD-CHAIN-012": "loops-followed",
+    "EXFAT-GRD-CHAIN-013": "loops-followed", "EXFAT-GRD-CHAIN-020": "links-past-the-heap", "EXFAT-GRD-CHAIN-015": "bad-link-ends-root",
+    "EXFAT-DMG-CHAIN-016": "bad-is-an-end",
+    "EXFAT-DMG-CHAIN-019": "clusters-once",
+    "EXFAT-VAL-DIR-001": "past-the-length", "EXFAT-VAL-DIR-002": "two-dot-entries", "EXFAT-VAL-DIR-003": "empty-directory-fails",
+    "EXFAT-VAL-DIR-004": "first-directory-cluster", "EXFAT-VAL-DIR-005": "directories-by-fat", "EXFAT-VAL-DIR-006": "path-260",
+    "EXFAT-VAL-DIR-007": "entries-65536", "EXFAT-VAL-DIR-008": "first-root-cluster", "EXFAT-VAL-DIR-009": "directory-256m-refused",
+    "EXFAT-VAL-DIR-010": "stops-at-unknown", "EXFAT-VAL-DIR-011": "by-position", "EXFAT-VAL-DIR-012": "system-entries-in-first-cluster",
+    "EXFAT-VAL-DIR-013": "stops-at-unknown", "EXFAT-GRD-DIR-014": "loops-walked",
+    "EXFAT-DMG-DIR-017": "past-the-end-marker",
+    "EXFAT-CHK-DIR-019": "unknown-primary-ends", "EXFAT-VAL-DIR-020": "directory-valid-length",
+    "EXFAT-VAL-ENTRY-001": "hidden-left-out", "EXFAT-VAL-ENTRY-002": "checksum-with-itself", "EXFAT-VAL-ENTRY-003": "deleted-shown",
+    "EXFAT-VAL-ENTRY-004": "last-allocation", "EXFAT-VAL-ENTRY-005": "set-of-19", "EXFAT-VAL-ENTRY-006": "unknown-secondary-fails",
+    "EXFAT-VAL-ENTRY-007": "flags-03-or-chain", "EXFAT-CHK-ENTRY-008": "wrong-checksum-dropped", "EXFAT-GRD-ENTRY-009": "slice-past-the-end",
+    "EXFAT-DMG-ENTRY-010": "stops-at-an-orphan", "EXFAT-CHK-ENTRY-011": "end-at-80",
+    "EXFAT-VAL-FILE-001": "valid-length-ignored", "EXFAT-VAL-FILE-002": "valid-length-0-ignored", "EXFAT-VAL-FILE-003": "length-32-bits",
+    "EXFAT-VAL-FILE-004": "empty-file-fails", "EXFAT-VAL-FILE-005": "size-from-chain", "EXFAT-VAL-FILE-006": "size-is-valid-length",
+    "EXFAT-VAL-LABEL-001": "guid-in-order", "EXFAT-VAL-LABEL-002": "guid-reserved-tested", "EXFAT-VAL-LABEL-003": "label-of-10",
+    "EXFAT-VAL-LABEL-004": "label-low-bytes", "EXFAT-VAL-LABEL-005": "label-all-units", "EXFAT-VAL-LABEL-006": "label-of-nuls",
+    "EXFAT-VAL-LABEL-007": "label-wanted", "EXFAT-VAL-LABEL-008": "deleted-label", "EXFAT-VAL-LABEL-009": "label-trimmed",
+    "EXFAT-VAL-LABEL-010": "label-strict", "EXFAT-VAL-LABEL-012": "last-label", "EXFAT-DMG-LABEL-013": "label-of-15",
+    "EXFAT-VAL-NAME-001": "name-255-bytes", "EXFAT-VAL-NAME-002": "name-entries-decoded-alone", "EXFAT-VAL-NAME-003": "periods-stripped",
+    "EXFAT-VAL-NAME-004": "ascii-only", "EXFAT-VAL-NAME-005": "full-unicode-case names-normalised", "EXFAT-VAL-NAME-006": "hash-is-enough",
+    "EXFAT-VAL-NAME-007": "prefix-is-enough", "EXFAT-VAL-NAME-008": "name-to-nul", "EXFAT-VAL-NAME-009": "del-forbidden",
+    "EXFAT-VAL-NAME-013": "backslash-separates",
+    "EXFAT-GRD-NAME-014": "dots-lead-up", "EXFAT-DMG-NAME-015": "one-per-name",
+    "EXFAT-VAL-TIME-001": "one-offset-for-all", "EXFAT-VAL-TIME-002": "seconds-32-bits", "EXFAT-VAL-TIME-003": "times-clamped",
+    "EXFAT-VAL-TIME-004": "hundredths-only", "EXFAT-VAL-TIME-005": ZONE, "EXFAT-VAL-TIME-006": "offset-14-hours", "EXFAT-VAL-TIME-007": ZONE,
+    "EXFAT-VAL-TIME-008": "increment-checked", "EXFAT-VAL-TIME-009": "strict-dates", "EXFAT-VAL-TIME-010": "offset-not-valid-applied",
+    "EXFAT-VAL-UPCASE-001": "flat-table", "EXFAT-VAL-UPCASE-002": "short-tables-only",
+    "EXFAT-VAL-UPCASE-004": "table-in-one-piece", "EXFAT-VAL-UPCASE-005": "run-of-0-wraps", "EXFAT-VAL-UPCASE-006": "ascii-from-the-bytes",
+    "EXFAT-VAL-UPCASE-007": "marker-lost-at-sector", "EXFAT-CHK-UPCASE-008": "table-unverified table-wanted",
+    "EXFAT-VAL-UPCASE-009": "table-unverified table-wanted", "EXFAT-VAL-UPCASE-011": "built-in-table",
+    "EXFAT-GRD-UPCASE-012": "table-wanted", "EXFAT-GRD-UPCASE-013": "any-table-entry", "EXFAT-VAL-UPCASE-014": "last-table",
+    "EXFAT-GRD-UPCASE-015": "any-table-entry"}
 
 # where the plain volume has the case's form itself: a valid image that has the structure without it
-SIBLING = {"always-in-one-piece": "exfat-cluster-32m", "fat-at-24": "exfat-smallest-volume", "heap-after-fat": "exfat-heap-unaligned", "percent-255-counted": "exfat-boot-percent-stale"}
+SIBLING = {"always-in-one-piece": "exfat-val-cluster-32m", "fat-at-24": "exfat-val-smallest-volume", "heap-after-fat": "exfat-val-heap-unaligned", "percent-255-counted": "exfat-val-boot-016"}
 
 
 def of(slug, case):
     """The mistakes of a case in an image: names of ALL, or `judged: why`."""
-    c, s = case.replace("EXFAT-", "", 1), slug.replace("exfat-", "", 1)
-    k = OF.get(f"{s} {c}") or "-INV-" in case and OF.get(c + s[s.rfind("-b"):]) or OF.get(c) or []
+    k = OF.get(f"{slug.replace('exfat-', '', 1)} {case}") or OF.get(case) or []
     return k.split() if isinstance(k, str) else k

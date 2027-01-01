@@ -2,7 +2,7 @@
 
 Sources `exfat` v1.4.0 (cache folder `exfat`) and `fatfs` R0.16. Read from code only; no tool was run. Numbers marked "computed" come from scripts that repeat the code's arithmetic (unit folder `tmp/layout.py`, `tmp/upcase.py`) and are `unobserved` until Phase 2 builds the images. Offsets are bytes unless "sec". The mkfs.exfat options `--upcase` and `-U` are fully covered in `mkfs.exfat.md` (sections `mkfs.exfat:--upcase`, `mkfs.exfat:-U`, `root entries`); the Linux driver as writer is in `linux-exfat.md`.
 
-## mkexfatfs: path, guards and writes [EXFAT-UPCASE-001, EXFAT-ROOT-001, EXFAT-FAT-001]
+## mkexfatfs: path, guards and writes [EXFAT-VAL-UPCASE-001, EXFAT-VAL-DIR-011, EXFAT-VAL-CHAIN-008]
 
 - Path: `main` -> `setup` -> `mkfs` = `check_size`, `erase`, `create`, fsync. exfat:mkfs/main.c:197 main; exfat:mkfs/mkexfat.c:127 mkfs
 - Object order, each aligned and written in turn: main boot region, backup boot region, FAT, allocation bitmap, up-case table, root directory. exfat:mkfs/main.c:38 objects
@@ -20,8 +20,8 @@ Sources `exfat` v1.4.0 (cache folder `exfat`) and `fatfs` R0.16. Read from code 
 ## mkexfatfs:-n
 
 - UTF-8 to UTF-16 into 16 units: up to **15** units are accepted (specification: 11), longer is "name is too long". No invalid-character check. exfat:mkfs/main.c:134 setup_volume_label; exfat:libexfat/utf.c:212 exfat_utf8_to_utf16
-- Root entry 0: all 15 units (30 bytes, offsets 2..31, so a label of 12..15 units runs over the reserved bytes), CharacterCount, type 83h. exfat:mkfs/rootdir.c:39 init_label_entry [EXFAT-INV-LABEL-003]
-- Without `-n`, or with `-n ""`: the entry is type **03h** (not in use), all other 31 bytes zero; the slot is still there and holds no name. exfat:mkfs/rootdir.c:39 init_label_entry [EXFAT-LABEL-005, EXFAT-LABEL-006]
+- Root entry 0: all 15 units (30 bytes, offsets 2..31, so a label of 12..15 units runs over the reserved bytes), CharacterCount, type 83h. exfat:mkfs/rootdir.c:39 init_label_entry [EXFAT-DMG-LABEL-013]
+- Without `-n`, or with `-n ""`: the entry is type **03h** (not in use), all other 31 bytes zero; the slot is still there and holds no name. exfat:mkfs/rootdir.c:39 init_label_entry [EXFAT-VAL-LABEL-007, EXFAT-VAL-LABEL-008]
 
 ## mkexfatfs:-s
 
@@ -40,7 +40,7 @@ Sources `exfat` v1.4.0 (cache folder `exfat`) and `fatfs` R0.16. Read from code 
 - Boot sector: EB 76 90, `EXFAT   `, revision 1.00, VolumeFlags 0, NumberOfFats 1, DriveSelect 80h, **PercentInUse 0** (not FFh, although 4 clusters are used on the base below), BootCode all zero, 55AA. exfat:mkfs/vbr.c:40 init_sb
 - Sectors 1-8: zero with AA550000h in the last four bytes; 9-10 (OEM, reserved) zero; sector 11 the checksum repeated (bytes 106, 107, 112 skipped). Backup region identical. exfat:mkfs/vbr.c:82 vbr_write; exfat:libexfat/utils.c:97 exfat_vbr_start_checksum
 
-## mkexfatfs: FAT, bitmap, up-case table and root entries [EXFAT-UPCASE-001, EXFAT-FAT-001, EXFAT-BITMAP-002]
+## mkexfatfs: FAT, bitmap, up-case table and root entries [EXFAT-VAL-UPCASE-001, EXFAT-VAL-CHAIN-008, EXFAT-BITMAP-002]
 
 - FAT[0] FFFFFFF8h, FAT[1] FFFFFFFFh; contiguous chains for bitmap, up-case table, root. exfat:mkfs/fat.c:65 fat_write
 - Bitmap: bits for the bitmap, up-case and root clusters; DataLength `ceil(clusters in heap / 8)`; unused bits zero. exfat:mkfs/cbm.c:35 cbm_size; exfat:mkfs/cbm.c:42 cbm_write
@@ -60,7 +60,7 @@ File 16,777,216 bytes. Computed, `unobserved` until built. exfat:mkfs/vbr.c:40 i
 - Root: cluster 5 (byte 94208), 4096 bytes: label +0, bitmap +32 (DataLength 510), up-case +64 (cluster 3, length 5836).
 - With `-i 0x12345678` and no `-n`, boot checksum A92A58CCh.
 
-## exfatlabel-relan [EXFAT-LABEL-002, EXFAT-LABEL-004, EXFAT-LABEL-006, EXFAT-LABEL-007, EXFAT-INV-LABEL-003, EXFAT-ROOT-001, EXFAT-GUID-001]
+## exfatlabel-relan [EXFAT-VAL-LABEL-004, EXFAT-VAL-LABEL-006, EXFAT-VAL-LABEL-008, EXFAT-VAL-LABEL-009, EXFAT-DMG-LABEL-013, EXFAT-VAL-DIR-011, EXFAT-VAL-LABEL-001]
 
 - `exfatlabel dev` mounts read-only and prints; `exfatlabel dev label` mounts read-write, sets, unmounts. exfat:label/main.c:27 main
 - Mount refuses a bad main boot checksum, and any in-use root entry other than 81h, 82h, 83h, 85h (so a volume with a GUID entry A0h is refused without repair). exfat:libexfat/mount.c:109 verify_vbr_checksum; exfat:libexfat/node.c:519 readdir
@@ -75,7 +75,7 @@ File 16,777,216 bytes. Computed, `unobserved` until built. exfat:mkfs/vbr.c:40 i
 - A dirty volume mounts with a warning only. exfat:libexfat/mount.c:293 exfat_mount
 - There is no label operation in the FUSE driver; labels are set by `exfatlabel-relan` (above). exfat:fuse/main.c:435 fuse_exfat_ops
 
-## fuse: create, mkdir, delete, rename [EXFAT-FILE-004, EXFAT-ROOT-002]
+## fuse: create, mkdir, delete, rename [EXFAT-VAL-FILE-004, EXFAT-VAL-DIR-012]
 
 - New file: 85h (attributes 20h; directory 10h), C0h with flags 01h (NoFatChain clear), FirstCluster 0, lengths 0, C1h entries; SetChecksum and NameHash. SecondaryCount = 1 + name entries. exfat:libexfat/node.c:894 commit_entry
 - New directory: then truncated to one cluster, zeroed: NoFatChain set, DataLength = ValidDataLength = cluster size. exfat:libexfat/node.c:995 exfat_mkdir
@@ -85,7 +85,7 @@ File 16,777,216 bytes. Computed, `unobserved` until built. exfat:mkfs/vbr.c:40 i
 - Rename: a new set at a new slot (old one marked deleted), only 85h, C0h, C1h written: Vendor Extension/Allocation secondaries are dropped. Times unchanged. exfat:libexfat/node.c:1025 rename_entry
 - Ordinary updates read the set, change fields and recompute SetChecksum over all SecondaryCount+1 entries, so benign secondaries survive; flags become 01h or 03h. exfat:libexfat/node.c:628 exfat_flush_node
 
-## fuse: allocation, NoFatChain, fragmentation [EXFAT-BITMAP-001, an unknown case, EXFAT-CHAIN-001, EXFAT-CHAIN-002, EXFAT-CHAIN-003, EXFAT-CHAIN-008, an unknown case]
+## fuse: allocation, NoFatChain, fragmentation [EXFAT-VAL-BITMAP-001, an unknown case, EXFAT-VAL-CHAIN-001, EXFAT-VAL-CHAIN-002, EXFAT-VAL-CHAIN-003, EXFAT-VAL-FILE-005, an unknown case]
 
 - First cluster: first free from the heap start, file NoFatChain. Next: first free at or after previous+1, wrapping to the start (so later data can lie at a lower cluster number). exfat:libexfat/cluster.c:194 allocate_cluster; exfat:libexfat/cluster.c:239 grow_file
 - While contiguous no FAT entry is written. On the first non-adjacent cluster the old run gets FAT links, NoFatChain is cleared and stays cleared. exfat:libexfat/cluster.c:225 make_noncontiguous; exfat:libexfat/cluster.c:283 grow_file
@@ -93,7 +93,7 @@ File 16,777,216 bytes. Computed, `unobserved` until built. exfat:mkfs/vbr.c:40 i
 - FAT writes go out at once; the bitmap is written when a node is flushed, and the directory set at flush/close. An interrupted write can leave FAT/bitmap ahead of the entry (outcome `unobserved`). exfat:libexfat/cluster.c:157 exfat_flush; exfat:libexfat/node.c:628 exfat_flush_node
 - The bitmap is read and written rounded up to 8-byte words on little-endian hosts; bits past ClusterCount are never set by allocation and are written back as read. exfat:libexfat/exfat.h:57 BMAP_SIZE; exfat:libexfat/cluster.c:157 exfat_flush
 
-## fuse: file data and ValidDataLength [EXFAT-FILE-001, EXFAT-FILE-002, EXFAT-FILE-003, EXFAT-FILE-005]
+## fuse: file data and ValidDataLength [EXFAT-VAL-FILE-001, EXFAT-VAL-FILE-002, EXFAT-VAL-FILE-003, EXFAT-VAL-FILE-005]
 
 - Write past the end of file: the gap is allocated and **zeroed**, then the write extends DataLength and ValidDataLength. Truncate (grow) zeroes ValidDataLength..new size and sets ValidDataLength = DataLength. So relan does not itself leave ValidDataLength < DataLength (barring a failed write). exfat:libexfat/io.c:454 exfat_generic_pwrite; exfat:libexfat/cluster.c:406 exfat_truncate
 - On a file that already has ValidDataLength < DataLength (e.g. made by Linux), a write inside DataLength but beyond ValidDataLength does **not** zero the gap; ValidDataLength jumps to the write end and the stale bytes become file content. exfat:libexfat/io.c:465 exfat_generic_pwrite
@@ -101,7 +101,7 @@ File 16,777,216 bytes. Computed, `unobserved` until built. exfat:mkfs/vbr.c:40 i
 - Lengths are 64-bit; files over 4 GiB are not limited by the code. exfat:libexfat/node.c:144 init_node_meta2
 - Reads beyond ValidDataLength return zeros. exfat:libexfat/io.c:405 exfat_generic_pread
 
-## fuse: times and UTC offsets [EXFAT-TIME-001, EXFAT-TIME-002, EXFAT-TIME-003, EXFAT-TIME-004, EXFAT-TIME-005, EXFAT-TIME-006, EXFAT-TIME-007]
+## fuse: times and UTC offsets [EXFAT-VAL-TIME-001, EXFAT-VAL-TIME-002, EXFAT-VAL-TIME-003, EXFAT-VAL-TIME-004, EXFAT-VAL-TIME-005, EXFAT-VAL-TIME-006, EXFAT-VAL-TIME-007]
 
 - Create: all three times = now; 10msIncrement 0 or 100 (odd second) for create and modify; all three offset bytes = the host zone with OffsetValid **set**. exfat:libexfat/node.c:912 commit_entry
 - Stored values are local time; the offset is computed once at mount from the current DST state and used for every date. UTC host gives 80h; TZ gives positive or negative quarter hours. exfat:libexfat/time.c:114 exfat_unix2exfat; exfat:libexfat/time.c:160 exfat_tzset
@@ -116,7 +116,7 @@ File 16,777,216 bytes. Computed, `unobserved` until built. exfat:mkfs/vbr.c:40 i
 - Stock `ffconf.h` has exFAT, LFN, `f_mkfs`, label, `f_expand`, chmod/utime and create-time all off (`FF_FS_EXFAT` 0, `FF_USE_LFN` 0, `FF_USE_MKFS` 0, `FF_USE_LABEL` 0, `FF_USE_EXPAND` 0, `FF_USE_CHMOD` 0, `FF_FS_CRTIME` 0); a build must turn them on. fatfs:source/ffconf.h:33; fatfs:source/ffconf.h:246; fatfs:source/ffconf.h:266
 - Time comes from the platform's `get_fattime()`; with `FF_FS_NORTC` 1 it is the fixed `FF_NORTC_*` date at 00:00. fatfs:source/ff.c:270 GET_FATTIME
 
-## fatfs: f_mkfs layout and options [EXFAT-ROOT-001, EXFAT-FAT-001, EXFAT-BITMAP-002]
+## fatfs: f_mkfs layout and options [EXFAT-VAL-DIR-011, EXFAT-VAL-CHAIN-008, EXFAT-BITMAP-002]
 
 - exFAT is chosen if `fmt` has FM_EXFAT and it is the only FM_ type, or the volume is >= 4000000h sectors, or the cluster is > 128 sectors. fatfs:source/ff.c:6165 f_mkfs
 - Without FM_SFD a single MBR partition is made: start sector 63 (PartitionOffset 63), type 07h, size = rest of drive; the MBR is written last. With FM_SFD the volume starts at 0. fatfs:source/ff.c:6154 f_mkfs; fatfs:source/ff.c:6527 f_mkfs; fatfs:source/ff.c:5999 create_partition
@@ -126,14 +126,14 @@ File 16,777,216 bytes. Computed, `unobserved` until built. exfat:mkfs/vbr.c:40 i
 - Serial = volume sectors + `get_fattime()`; there is no option. fatfs:source/ff.c:6183 f_mkfs
 - Writes, in order: up-case table, bitmap (whole sectors), FAT (whole length, chains for bitmap, up-case, root), root cluster, both boot regions. fatfs:source/ff.c:6213 f_mkfs
 - Boot sector: EB 76 90, BootCode `EB FE` then zeros, VolumeFlags 0, **PercentInUse 0**, 55AA at offset 510 for any sector size; extended sectors end in 55AA; OEM and reserved zero. fatfs:source/ff.c:6306 f_mkfs; fatfs:source/ff.c:6327 f_mkfs
-- Root: entry 0 = **83h** label entry with count 0, then 81h (cluster 2, length `ceil(n_clst/8)`), then 82h; no GUID slot. No label can be given to `f_mkfs`. fatfs:source/ff.c:6285 f_mkfs [EXFAT-LABEL-004]
+- Root: entry 0 = **83h** label entry with count 0, then 81h (cluster 2, length `ceil(n_clst/8)`), then 82h; no GUID slot. No label can be given to `f_mkfs`. fatfs:source/ff.c:6285 f_mkfs [EXFAT-VAL-LABEL-006]
 
-## fatfs: up-case table [EXFAT-UPCASE-003]
+## fatfs: up-case table [EXFAT-VAL-NAME-005]
 
 - The table is generated from `ff_wtoupper`: an identity run of 128 or more characters is written as FFFFh, count; shorter identity runs are literal; mapped characters literal (not the recommended table's packing). The table ends with FFFFh, 00A5h (identity from FF5Bh to FFFFh). TableChecksum over exactly the written bytes. fatfs:source/ff.c:6213 f_mkfs; fatfs:source/ffunicode.c:15464 ff_wtoupper
 - Computed: DataLength 4104 bytes, TableChecksum 38F509B0h, 8 compressed runs, covers 0000h-FFFFh. Mappings follow FatFs's own tables, so they can differ from the recommended table. `unobserved` until built.
 
-## fatfs: f_write and cluster status [EXFAT-CHAIN-001, EXFAT-CHAIN-002, EXFAT-CHAIN-003, an unknown case, EXFAT-BITMAP-001]
+## fatfs: f_write and cluster status [EXFAT-VAL-CHAIN-001, EXFAT-VAL-CHAIN-002, EXFAT-VAL-CHAIN-003, an unknown case, EXFAT-VAL-BITMAP-001]
 
 - Status `obj.stat`: 2 contiguous (NoFatChain), 0 chain valid on the FAT, 3 fragmented in this session with the first fragment not yet on the FAT. fatfs:source/ff.c:1563 create_chain
 - New chain: bit set in the bitmap, status 2, no FAT write; search starts at the last allocated cluster and wraps (so later data can get a lower number). fatfs:source/ff.c:1549 create_chain
@@ -142,14 +142,14 @@ File 16,777,216 bytes. Computed, `unobserved` until built. exfat:mkfs/vbr.c:40 i
 - Reading a chain: a FAT value has its top bit masked, so FFFFFFFFh reads as 7FFFFFFFh. fatfs:source/ff.c:1230 get_fat
 - NoFatChain files keep stale or zero FAT entries. A file that becomes contiguous again after a truncate goes back to status 2. fatfs:source/ff.c:1503 remove_chain
 
-## fatfs: ValidDataLength, f_lseek and f_expand [EXFAT-FILE-001, EXFAT-FILE-002, EXFAT-FILE-003]
+## fatfs: ValidDataLength, f_lseek and f_expand [EXFAT-VAL-FILE-001, EXFAT-VAL-FILE-002, EXFAT-VAL-FILE-003]
 
 - FatFs ignores ValidDataLength on open (only DataLength is loaded) and at every sync of a modified file writes ValidDataLength = DataLength, without zeroing: a Linux-made tail becomes stale file content. It never produces ValidDataLength < DataLength. fatfs:source/ff.c:2212 init_alloc_info; fatfs:source/ff.c:4253 f_sync
 - `f_lseek` past the end in write mode allocates clusters and sets DataLength without writing data: old heap bytes are in the file, with ValidDataLength = DataLength. fatfs:source/ff.c:4666 f_lseek
 - `f_expand(size, 1)`: only on an empty writable file; one contiguous bitmap run, status 2, DataLength = size, no FAT writes, no data writes; after close NoFatChain with ValidDataLength = DataLength. `opt` 0 only moves the next-allocation hint. Fails (FR_DENIED) with no contiguous run. fatfs:source/ff.c:5739 f_expand; fatfs:source/ff.c:5749 f_expand
 - Sizes are 64-bit on exFAT; files over 4 GiB are allowed. fatfs:source/ff.c:4118 f_write
 
-## fatfs: entries, create, truncate and delete [EXFAT-FILE-004, an unknown case, EXFAT-CHAIN-008]
+## fatfs: entries, create, truncate and delete [EXFAT-VAL-FILE-004, an unknown case, EXFAT-VAL-FILE-005]
 
 - New file: attributes 20h, flags 01h, FirstCluster 0, lengths 0; an existing file opened with FA_CREATE_ALWAYS is reset the same way (create time replaced, secondaries count kept) and its chain removed. fatfs:source/ff.c:3852 f_open; fatfs:source/ff.c:2288 create_xdir
 - `f_sync` sets ARC, flags `stat|1`, FirstCluster, both lengths. fatfs:source/ff.c:4249 f_sync
@@ -158,20 +158,20 @@ File 16,777,216 bytes. Computed, `unobserved` until built. exfat:mkfs/vbr.c:40 i
 - Bitmap and FAT reach disk before the file's entry (at sync): an interrupted write leaves allocated clusters the entry does not cover (`unobserved` as to exact order on a device). fatfs:source/ff.c:1566 create_chain; fatfs:source/ff.c:4236 f_sync
 - PercentInUse: when allocation changed, rewritten in the main boot sector only, rounded down, even if it was FFh. VolumeDirty is never set or cleared. fatfs:source/ff.c:1132 sync_fs
 
-## fatfs: times, f_utime and create times [EXFAT-TIME-001, EXFAT-TIME-004, EXFAT-TIME-007, EXFAT-INV-TIME-002]
+## fatfs: times, f_utime and create times [EXFAT-VAL-TIME-001, EXFAT-VAL-TIME-004, EXFAT-VAL-TIME-007, EXFAT-VAL-TIME-009]
 
 - Times are DOS format from `get_fattime()` (2-second steps), with 10msIncrement 0 and all offset bytes 00h (OffsetValid clear). Create sets create and modify time; sync sets modify time. fatfs:source/ff.c:3862 f_open; fatfs:source/ff.c:4254 f_sync; fatfs:source/ff.c:5224 f_mkdir
 - Last-accessed time is written as **0** (month 0, day 0) on create, mkdir and every sync. fatfs:source/ff.c:4257 f_sync; fatfs:source/ff.c:3859 f_open
 - `f_utime` (needs `FF_USE_CHMOD`) sets modify time if `fdate` != 0 and create time only with `FF_FS_CRTIME` and `crdate` != 0; 10ms and offset cleared; access time not touched. No range or calendar check, so values are whatever the caller passes. fatfs:source/ff.c:5455 f_utime
 
-## fatfs: f_setlabel [EXFAT-LABEL-001, EXFAT-LABEL-002, EXFAT-LABEL-004, EXFAT-LABEL-007]
+## fatfs: f_setlabel [EXFAT-VAL-LABEL-003, EXFAT-VAL-LABEL-004, EXFAT-VAL-LABEL-006, EXFAT-VAL-LABEL-009]
 
 - Needs `FF_USE_LABEL`. Up to 11 UTF-16 units (surrogate pair counts 2); the string stops at the first character below space; `/ * : < > | \ " ?` and DEL are refused; spaces are kept; no upcasing. fatfs:source/ff.c:5626 f_setlabel
 - The first in-use 83h entry gets CharacterCount and 22 name bytes (zero-padded), bytes 24..31 kept; an empty label stays 83h with count 0. With no entry and a non-empty label, the first free root slot is used (root extends if full). No checksum. fatfs:source/ff.c:5677 f_setlabel; fatfs:source/ff.c:5693 f_setlabel
 
 ## writer answers by stub
 
-- Order of system entries: mkexfatfs and FatFs `label, bitmap, up-case`; mkfs.exfat `label, GUID slot, bitmap, up-case` (`mkfs.exfat.md`, root entries). Relabeling never moves entries; `exfatlabel-relan` and `f_setlabel` put a new label in the first free slot. [EXFAT-ROOT-001]
-- A deleted label entry from these writers (mkexfatfs without `-n`, relan clearing) has zero name bytes. A deleted label still holding a name needs a field edit. [EXFAT-LABEL-006]
-- Neither writer makes a GUID entry, a vendor entry, a bad-cluster mark, or a fragmented or relocated bitmap or up-case table from mkfs. [EXFAT-GUID-001, EXFAT-BITMAP-004, EXFAT-BITMAP-005, EXFAT-BITMAP-006, EXFAT-CHAIN-006, EXFAT-UPCASE-005]
+- Order of system entries: mkexfatfs and FatFs `label, bitmap, up-case`; mkfs.exfat `label, GUID slot, bitmap, up-case` (`mkfs.exfat.md`, root entries). Relabeling never moves entries; `exfatlabel-relan` and `f_setlabel` put a new label in the first free slot. [EXFAT-VAL-DIR-011]
+- A deleted label entry from these writers (mkexfatfs without `-n`, relan clearing) has zero name bytes. A deleted label still holding a name needs a field edit. [EXFAT-VAL-LABEL-008]
+- Neither writer makes a GUID entry, a vendor entry, a bad-cluster mark, or a fragmented or relocated bitmap or up-case table from mkfs. [EXFAT-VAL-LABEL-001, EXFAT-VAL-BITMAP-003, EXFAT-VAL-BITMAP-004, EXFAT-VAL-BITMAP-005, EXFAT-VAL-CHAIN-006, EXFAT-VAL-UPCASE-004]
 - Field-edit stubs (invariant breaks, reserved bits, oversized lengths, offsets out of range) need no writer behaviour beyond the base layouts above.

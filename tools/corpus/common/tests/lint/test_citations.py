@@ -76,6 +76,18 @@ def main():
                 failures += 1; print("FAIL missing report:", need)
         if "e.tsv:2" in out or "writers[0]" in out or p.returncode != 1 or "Traceback" in p.stderr:
             failures += 1; print("FAIL exit/ traceback", p.returncode, p.stderr)
+        # a folder: candidates.tsv may hold several pointers in a cell or none, a table without a pointer column is passed over
+        fold = tmp / "fold"
+        fold.mkdir()
+        (fold / "sources.json").write_text((cat / "sources.json").read_text(encoding="utf-8").replace("fs/a.c:7", "fs/a.c:1"), encoding="utf-8")
+        (fold / "candidates.tsv").write_text("key\tpointer\none\tdrv:fs/a.c:2 x; drv:fs/a.c:9 y\ntwo\t\n", encoding="utf-8")
+        (fold / "gaps.tsv").write_text("id\tfield\tnote\nT-VAL-A-001\timage\t\n", encoding="utf-8")
+        p = subprocess.run([sys.executable, "-I", str(TOOL), str(fold), "--src-root", str(root), "--verbose"], capture_output=True, text=True, cwd=tmp)
+        if p.returncode != 1 or len(p.stdout.splitlines()) != 1 or "candidates.tsv:2 one: pointer 'drv:fs/a.c:9 y'" not in p.stdout:
+            failures += 1; print("FAIL folder with candidates.tsv", p.stdout, p.stderr)
+        p = subprocess.run([sys.executable, "-I", str(TOOL), str(fold / "gaps.tsv"), "--src-root", str(root), "--verbose"], capture_output=True, text=True, cwd=tmp)
+        if p.returncode != 1 or "no ref or pointer column" not in p.stdout:
+            failures += 1; print("FAIL a named table without a pointer column", p.stdout, p.stderr)
         # --sites: a code pointer names a check site
         site = tmp / "sitesrc" / "sitedrv" / "v1"
         (site / "fs").mkdir(parents=True)
@@ -126,9 +138,9 @@ def main():
                 "sitedrv:fs/s.rs:4": "starts at line 3", "sitedrv:fs/s.c:5 \"bad superblock magic\"": "it is on line 7"}
         sgood += sgood2
         sbad.update(sbad2)
-        (scat / "invariants.jsonl").write_text(json.dumps({"id": "S-1", "pointers": sgood}) + "\n" +
+        (scat / "cases.jsonl").write_text(json.dumps({"id": "S-1", "pointers": sgood}) + "\n" +
                                                json.dumps({"id": "S-2", "pointers": list(sbad)}) + "\n", encoding="utf-8")
-        p = subprocess.run([sys.executable, "-I", str(TOOL), str(scat / "invariants.jsonl"), "--src-root", str(tmp / "sitesrc"),
+        p = subprocess.run([sys.executable, "-I", str(TOOL), str(scat / "cases.jsonl"), "--src-root", str(tmp / "sitesrc"),
                             "--sites", "--verbose"], capture_output=True, text=True, cwd=tmp)
         for g in sgood:
             if f"'{g[:70]}'" in p.stdout:
@@ -137,7 +149,7 @@ def main():
             line = [l for l in p.stdout.splitlines() if f"'{b}'" in l]
             if not line or word not in line[0]:
                 failures += 1; print("FAIL --sites missed:", repr(b), word, line)
-        q = subprocess.run([sys.executable, "-I", str(TOOL), str(scat / "invariants.jsonl"), "--src-root", str(tmp / "sitesrc"),
+        q = subprocess.run([sys.executable, "-I", str(TOOL), str(scat / "cases.jsonl"), "--src-root", str(tmp / "sitesrc"),
                             "--verbose"], capture_output=True, text=True, cwd=tmp)
         if q.returncode != 0 or q.stdout:
             failures += 1; print("FAIL without --sites the site problems are reported", q.stdout)

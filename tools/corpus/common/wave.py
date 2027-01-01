@@ -7,8 +7,8 @@ Usage, from the repository root:
 
   1. `driver.py merge-ready --step S`; refused -> `wave S: not ready: <reason>`, exit 1.
   2. merge.py over the step's done produce/fix/settle units (dispute units included) that have no MERGED file and whose gates did
-     not fail, in creation order (a produce before its fix, settle and rework units); then `relink-retired.py` over cases.jsonl and
-     invariants.jsonl with `--tsv catalog/<fs>/variation.tsv` (merge.py relinks only the file it merged).
+     not fail, in creation order (a produce before its fix, settle and rework units); it also moves the cases that a unit
+     gave back to candidates.tsv.
   3. sibling-scan.py catalog/<fs> --since <commit of the step's previous wave, else HEAD before the merge>; hits are written to
      <work>/<S>/wave-<n>.siblings.txt.
   4. unless --no-commit: git add catalog/<fs>; git commit "<fs> S wave <n>: <message>" (nothing staged: no commit), ending in the
@@ -18,7 +18,7 @@ Usage, from the repository root:
   6. one line appended to <work>/PROGRESS.md and printed:
      `- <date time> S wave <n>: merged <u> unit(s), <r> record(s), commit <short>, sibling hits <h>, sampled <m>[, turns median <t>,
      over 1.5x <k> (units)]; next: <status line>`. Turns come from each unit's run.json (dispatch.py); the per-unit list goes to
-     <work>/<S>/wave-<n>.turns.tsv, so the next wave's briefs in an area whose units ran long can be cut smaller (SI-104).
+     <work>/<S>/wave-<n>.turns.tsv, so the next wave's briefs in an area whose units ran long can be cut smaller.
 <work>/<S>/waves.json lists the waves (wave, commit, units, records, siblings, sampled). The output of every tool goes to
 <work>/<S>/wave-<n>.log, never to the terminal. Exit 0 closed, 1 refused or failed. Python 3.9+, stdlib only.
 """
@@ -31,12 +31,13 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MERGEABLE = ("produce", "fix", "settle")
 
 
 def run(cmd, log):
     """run a command, append its output to the wave log, return the CompletedProcess"""
-    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
     with open(log, "a", encoding="utf-8") as fh:
         fh.write(f"$ {' '.join(map(str, cmd))}\nexit {p.returncode}\n{p.stdout}{p.stderr}\n")
     return p
@@ -61,7 +62,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     work, S = Path(a.work or f".corpus-work/{a.fs}"), a.step
     drv = [sys.executable, str(HERE / "driver.py"), "--fs", a.fs, "--work", str(work)]
-    p = subprocess.run(drv + ["merge-ready", "--step", S], capture_output=True, text=True)
+    p = subprocess.run(drv + ["merge-ready", "--step", S], capture_output=True, text=True, creationflags=NO_WINDOW)
     if p.returncode:
         print(f"wave {S}: not ready: {one_line(p.stderr or p.stdout)}")
         return 1
@@ -86,16 +87,6 @@ def main(argv=None):
         if p.returncode:
             print(f"wave {S}: merge failed (exit {p.returncode}): {one_line(p.stderr)}; see {log}")
             return 1
-        # merge.py relinks only the file it merged: a retired record's links in the other catalog file and in the variation table
-        # move to its `moved_to` too
-        cat = Path("catalog") / a.fs
-        files = [str(cat / f) for f in ("cases.jsonl", "invariants.jsonl") if (cat / f).is_file()]
-        tsv = [str(cat / "variation.tsv")] if (cat / "variation.tsv").is_file() else []
-        if files:
-            p = run([sys.executable, str(HERE / "relink-retired.py"), *files] + (["--tsv", *tsv] if tsv else []), log)
-            if p.returncode:
-                print(f"wave {S}: relink-retired failed (exit {p.returncode}): {one_line(p.stderr or p.stdout)}; see {log}")
-                return 1
     hits, sc = 0, run([sys.executable, str(HERE / "sibling-scan.py"), f"catalog/{a.fs}", "--since", since, "--verbose"], log)
     (sdir / f"wave-{n}.siblings.txt").write_text(sc.stdout, encoding="utf-8")
     if sc.returncode:
@@ -113,14 +104,14 @@ def main(argv=None):
             commit = run(["git", "rev-parse", "HEAD"], log).stdout.strip()
     sampled = 0
     if state["plan"].get("steps", {}).get(S, {}).get("review") == "sample":
-        whole = a.whole or not waves   # the step's first wave is re-reviewed whole (SI-100 item 3)
+        whole = a.whole or not waves   # the step's first wave is re-reviewed whole
         p = run(drv + ["sample", "--step", S] + (["--whole"] if whole else ["--every", str(a.every)]), log)
         m = re.search(r"sampled (\d+) of", p.stdout)
         if p.returncode or not m:
             print(f"wave {S}: sample failed (exit {p.returncode}): {one_line(p.stderr or p.stdout)}; see {log}")
             return 1
         sampled = int(m.group(1))
-    # turns per unit, from run.json that dispatch.py writes (SI-104 item 2): units above 1.5x the wave's median are listed
+    # turns per unit, from run.json that dispatch.py writes: units above 1.5x the wave's median are listed
     turns = {}
     for d in dirs:
         try:
@@ -139,7 +130,7 @@ def main(argv=None):
     waves.append(dict(wave=n, commit=commit, units=len(dirs), records=recs, siblings=hits, sampled=sampled, t=time.time(),
                       turns=turns or None))
     wf.write_text(json.dumps(waves, indent=1), encoding="utf-8")
-    st = subprocess.run(drv + ["status", "--short"], capture_output=True, text=True).stdout.splitlines()
+    st = subprocess.run(drv + ["status", "--short"], capture_output=True, text=True, creationflags=NO_WINDOW).stdout.splitlines()
     nxt = next((l for l in st if l.startswith(S + " ")), st[0] if st else "no status")
     line = (f"- {time.strftime('%Y-%m-%d %H:%M')} {S} wave {n}: merged {len(dirs)} unit(s), {recs} record(s), "
             f"commit {commit[:8] if commit else 'none'}, sibling hits {hits}, sampled {sampled}{tline}; next: {nxt}")

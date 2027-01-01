@@ -40,7 +40,7 @@ spec.loader.exec_module(md)
 
 CATALOG = REPO / "catalog" / "exfat"
 TAIL = "-img0.vhdx"
-PLAIN = "exfat-inv-boot-001-b0"                                 # its volume before the edit is the plain one
+PLAIN = "exfat-chk-boot-021"                                 # its volume before the edit is the plain one
 ORDER = ("other data", "too strict", "silent", "does not end", "gate", "not visible", "no sibling", "nothing differs")
 
 

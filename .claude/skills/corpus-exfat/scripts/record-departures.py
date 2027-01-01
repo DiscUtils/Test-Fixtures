@@ -3,7 +3,7 @@
 
     record-departures.py [--all] [SLUG or pattern ...]
 
-For a case (or break) with an edit route: every edit's bytes must lie, in the stored image, at the place that its words name. The place is found on the
+For a case with an edit route: every edit's bytes must lie, in the stored image, at the place that its words name. The place is found on the
 trial's base image (make-designs.py try), which has the layout the record counts with and not the edit. For a writer's route: every option of the record's
 command is in the format command. A route of the driver's own calls has neither: it is counted as not held here, and its form is what the case rule and the design's
 forms ask (make-designs.py try). A case agrees when one of its routes is wholly there. What departs is held against catalog/exfat/departures.tsv (record, image,
@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 sys.path[:0] = [str(HERE), str(REPO / "tools" / "corpus" / "common")]
 import cases_edited  # noqa: E402
+import designlib  # noqa: E402
 import fixturelib as fl  # noqa: E402
 import records  # noqa: E402
 from exfatedit import Editor, Wrong, value  # noqa: E402
@@ -105,10 +106,9 @@ def main():
             design = json.loads((md.CATALOG / "designs" / f"{slug}.json").read_text(encoding="utf-8"))
             raw, editor = fl.unpack_image(p, Path(work) / "raw"), base_of(design)
             for c in design["shows"]:
-                routes = records.routes(recs[c])
-                if m := re.search(r"-b(\d+)$", slug):
-                    routes = [routes[int(m[1])]]
-                said = [x for x in (lacks(r, design, editor, raw, c.replace("EXFAT-", "", 1) if ["mkdir", f"$MOUNT/cases/{c}"] in [s["argv"] for s in design["steps"]] else None) for r in routes) if x is not None]
+                routes, own = recs[c]["build"], designlib.folder(c)
+                under = own if ["mkdir", f"$MOUNT/cases/{own}"] in [s["argv"] for s in design["steps"]] else None
+                said = [x for x in (lacks(r, design, editor, raw, under) for r in routes) if x is not None]
                 if [] not in said and len(said) < len(routes):
                     silent += 1
                     if everything:

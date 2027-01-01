@@ -19,11 +19,6 @@ def sector(im):
         im.w(f"/f{n}.txt", 10 * n)
 
 
-def third(im):
-    im.abc()
-    im.w("/c.bin", 4096)
-
-
 def small_bitmap(im):
     im.w("/big.bin", 2200000)
     im.w("/a.bin", ranges="0:2048")
@@ -42,6 +37,13 @@ def full_folder(im):
 def two_folders(im):
     im.vm("mkdir", "$MOUNT/d", "$MOUNT/e")
     im.w("/d/first.txt", 0)
+
+
+def removed_folder(im):
+    """clusters: /d 6, /d/e 7, /d/e/f 8, /d/first.txt 9, /keep.txt 10"""
+    im.vm("mkdir", "$MOUNT/d", "$MOUNT/d/e", "$MOUNT/d/e/f")
+    im.w("/d/first.txt", 100)
+    im.w("/keep.txt", 100)
 
 
 def split_folder(im):
@@ -73,20 +75,16 @@ def dotdot(im):
 
 
 # base -> (format command, size, what is written)
-BASES = {"BOOT-006": ([*FOUR, "-L", "GAP"], "16M", lambda im: im.abc()),
-         "BOOT-006-third": ([*FOUR, "-L", "GAP"], "16M", third),
-         "BOOT-001": (["mkfs.exfat", "-s", "4096", "-L", "SECTOR"], "64M", sector),
-         "BOOT-011": (["mkfs.exfat", "-b", "4096", "-c", "4096"], "1M", lambda im: im.abc()),
-         "BITMAP-004": (["mkfs.exfat", "-c", "512", "-L", "CORPUS"], "16M", small_bitmap),
-         "DIR-001": ([*FOUR, "-L", "CORPUS"], "16M", full_folder), "DIR-002": ([*FOUR, "-L", "CORPUS"], "16M", two_folders),
-         "DIR-004": ([*FOUR, "-L", "CORPUS"], "16M", split_folder), "DIR-008": (["mkfs.exfat", "-L", "CORPUS"], "64M", long_root),
-         "GUID-001": ([*FOUR, "-U", GUID], "16M", lambda im: im.abc()), "SET-002": ([*FOUR, "-L", "CORPUS"], "16M", deleted),
-         "INV-NAME-006": ([*FOUR, "-L", "GAP"], "16M", dotdot)}
-ROOT_COPY = 'copy 4096 bytes of root directory'
-# where a record's edit depends on the build, or its checksum word on what it means: (record, element) -> {"edits": more or other edits, "sums": targets}
-OTHERS = {("INV-SET-003", 0): {"base": "BOOT-006-third"},      # a sound file behind the one the count reaches
-          ("INV-BOOT-008", 0): {"sums": ["main"]},             # the backup region is what the FAT overwrites
-          ("INV-BOOT-009", 0): {"literal": ROOT_COPY, "edits": [("sector 4088", "CharacterCount and VolumeLabel@1", 'u8 7 u"OUTSIDE"')]}}
+BASES = {"EXFAT-VAL-BOOT-006": ([*FOUR, "-L", "GAP"], "16M", lambda im: im.abc()),
+         "EXFAT-VAL-BOOT-001": (["mkfs.exfat", "-s", "4096", "-L", "SECTOR"], "64M", sector),
+         "EXFAT-VAL-BOOT-011": (["mkfs.exfat", "-b", "4096", "-c", "4096"], "1M", lambda im: im.abc()),
+         "EXFAT-VAL-BITMAP-003": (["mkfs.exfat", "-c", "512", "-L", "CORPUS"], "16M", small_bitmap),
+         "EXFAT-VAL-DIR-001": ([*FOUR, "-L", "CORPUS"], "16M", full_folder), "EXFAT-VAL-DIR-002": ([*FOUR, "-L", "CORPUS"], "16M", two_folders),
+         "EXFAT-VAL-DIR-004": ([*FOUR, "-L", "CORPUS"], "16M", split_folder), "EXFAT-VAL-DIR-008": (["mkfs.exfat", "-L", "CORPUS"], "64M", long_root),
+         "EXFAT-VAL-LABEL-001": ([*FOUR, "-U", GUID], "16M", lambda im: im.abc()), "EXFAT-VAL-ENTRY-003": ([*FOUR, "-L", "CORPUS"], "16M", deleted), "EXFAT-GRD-NAME-014": ([*FOUR, "-L", "GAP"], "16M", dotdot),
+         "removed folder": ([*FOUR, "-L", "CORPUS"], "16M", removed_folder)}
+# where a record's edit depends on the build, or its checksum word on what it means: case -> {"edits": more or other edits, "sums": targets, "base": a base}
+OTHERS = {"EXFAT-GRD-DIR-014": {"base": "removed folder"}}
 
 
 def part(offset, length, identity, at=None):
@@ -95,27 +93,19 @@ def part(offset, length, identity, at=None):
 
 # what the driver shows of a file whose set, chain or length an edit changed: the design's "content" (None: it is not shown). The steps alone tell what was written
 C8, C4 = [part(0, 8192, "/a.bin")], [part(0, 4096, "/b.bin")]
-CONTENT = {"inv-chain-003-b0": {"/a.bin": [part(0, 4096, "/a.bin"), part(4096, 4096, "/a.bin", 0)]}, "inv-chain-007-b0": {"/a.bin": []},
-           "inv-dir-003-b1": {"/d/first.txt": None}, "inv-dir-006-b0": {"/a.bin": None, "/b.bin": None}, "inv-file-003-b0": {"/b.bin": []},
-           "inv-name-002-b0": {"/a.bin": None}, "inv-name-003-b0": {"/a.bin": None}, "inv-name-004-b0": {"/a.bin": None},
-           "inv-name-005-b0": {"/a.bin": None, "/b.bin": None}, "inv-name-005-b1": {"/a.bin": None, "/a\\bin": C8}, "inv-name-006-b0": {"/d/ee/x.txt": None},
-           "inv-name-007-b0": {"/b.bin": None}, "inv-set-002-b0": {"/a.bin": None}, "inv-set-003-b0": {"/a.bin": None}, "inv-set-004-b0": {"/a.bin": None},
-           "inv-set-005-b0": {"/a.bin": None}, "inv-set-008-b0": {"/b.bin": None}, "inv-upcase-002-b0": {"/b.bin": None, "/\u00e9.bin": C4}}
+CONTENT = {"exfat-grd-chain-012": {"/a.bin": [part(0, 4096, "/a.bin"), part(4096, 4096, "/a.bin", 0)]}, "exfat-grd-chain-017": {"/a.bin": []},
+           "exfat-grd-dir-015": {"/d/first.txt": None}, "exfat-dmg-dir-017": {"/a.bin": None, "/b.bin": None}, "exfat-grd-file-009": {"/b.bin": []},
+           "exfat-grd-name-011": {"/a.bin": None}, "exfat-grd-name-012": {"/a.bin": None}, "exfat-val-name-013": {"/a.bin": None, "/a\\bin": C8},
+           "exfat-grd-name-014": {"/d/ee/x.txt": None}, "exfat-dmg-name-015": {"/b.bin": None}, "exfat-val-upcase-009": {"/b.bin": None, "/\u00e9.bin": C4}}
 
 
 def load():
-    out = {}
-    for f in ("cases.jsonl", "invariants.jsonl"):
-        for line in (CATALOG / f).read_text(encoding="utf-8").splitlines():
-            r = json.loads(line)
-            if r.get("status") != "retired":
-                out[r["id"]] = r
-    return out
+    return {r["id"]: r for r in map(json.loads, (CATALOG / "cases.jsonl").read_text(encoding="utf-8").splitlines())}
 
 
 def routes(r):
-    b = r.get("break") or r.get("build")
-    return b if isinstance(b, list) else [b]
+    """The record's routes by field edits."""
+    return [b for b in r["build"] if b.get("by") == "field-edit"]
 
 
 def sums(route):
@@ -137,9 +127,9 @@ def sums(route):
     return list(dict.fromkeys(out))
 
 
-def edits(rid, k, route):
+def edits(cid, route):
     """The arguments of the field editor for a route's edits."""
-    o, out = OTHERS.get((rid.replace("EXFAT-", ""), k), {}), []
+    o, out = OTHERS.get(cid, {}), []
     for e in route["edits"]:
         v = str(e["value"])
         if o.get("literal") and len(v) > 1000:
@@ -150,19 +140,3 @@ def edits(rid, k, route):
     for t in o.get("sums", sums(route)):
         out += ["--sums", t]
     return out
-
-
-# the mistakes of the records whose notes do not name one
-MISTAKES = {"NAME-002": "decodes each File Name entry by itself, so the pair that lies over two entries becomes two replacement characters",
-            "NAME-003": "decodes the name strictly and fails the whole directory for the one name that is no valid UTF-16",
-            "NAME-005": "compares the names as they are, or turns ASCII letters only, and does not find the file by its name in another case; or shows a name of three-byte characters wrong",
-            "NAME-007": "takes the first set with the right hash and length without comparing the names, and returns the content of the other file",
-            "NAME-008": "compares only as many characters as the looked-up name has, or File Name entries, and opens the longer file that comes first"}
-
-
-def mistake(r):
-    """(what a wrong reader does, the right answer) from the record's notes."""
-    n = r["notes"]
-    m = re.search(r"Mistakes?: (.*?)(?=\s*Right answer|$)", n, re.S)
-    a = re.search(r"Right answer[^:]*: (.*)", n, re.S)
-    return (m[1].strip() if m else MISTAKES.get(r["id"].replace("EXFAT-", ""), "")), (a[1].strip() if a else "")
