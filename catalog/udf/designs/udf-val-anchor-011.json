@@ -1,0 +1,67 @@
+{
+ "slug": "udf-val-anchor-011",
+ "purpose": "A disk of two sessions: the first is a whole UDF 2.01 volume, the second only a recognition sequence and an anchor that leads back to the first one's descriptors. ANCHOR.",
+ "configuration": {
+  "size": "4M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=first-session",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048",
+   "session=2048"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-ANCHOR-011"
+   ],
+   "argv": [
+    "truncate",
+    "--size",
+    "8388608",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-ANCHOR-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "sector:16",
+    "sector:2064",
+    "--count",
+    "3"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-ANCHOR-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "anchor:256",
+    "sector:2304",
+    "--tag",
+    "both"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-ANCHOR-011": "takes the addresses in the later session's anchor from the session's start: no descriptors there"
+ }
+}

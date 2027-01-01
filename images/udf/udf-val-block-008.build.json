@@ -1,0 +1,427 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "udf-val-block-008",
+  "catalog": "udf",
+  "built_as": "udf-2k-data-past-2t",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T12:45:38.972Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-data-past-2t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:38.974Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:39.120Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=2048",
+        "--label=data-past-2t",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-data-past-2t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:39.132Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:39.252Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:39.375Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-data-past-2t-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:49.147Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:45.422Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:46.160Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:46.244Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:47.044Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:47.115Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:47.930Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:47.953Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:49.108Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:49.156Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:49.654Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:49.836Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-data-past-2t-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-data-past-2t",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:01.926Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:45:55.865Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:56.642Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:56.846Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:45:57.494Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-BLOCK-322"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:57.521Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:45:58.151Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-BLOCK-322/subject",
+        "--seed",
+        "udf-2k-data-past-2t",
+        "--identity",
+        "/cases/UDF-BLOCK-322/subject",
+        "--size",
+        "5000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:58.625Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:45:59.429Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:45:59.483Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:46:00.300Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:00.352Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:46:02.325Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:46:02.479Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "2199031644160",
+        "$WORK/udf-2k-data-past-2t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:02.481Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:46:02.583Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-data-past-2t-img0.dd",
+        "copy",
+        "sector:257",
+        "sector:1073742081",
+        "--count",
+        "3576"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:03.109Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:46:03.249Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-data-past-2t-img0.dd",
+        "fid-set",
+        "/cases/UDF-BLOCK-322",
+        "1",
+        "name=8:other"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:03.428Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:46:03.580Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-data-past-2t-img0.dd",
+        "data",
+        "/cases/UDF-BLOCK-322/other",
+        "0",
+        "412072656164657220746861742073686f777320746869732066696c6520636f6d70757465642074686520706c616365206f66206120626c6f636b207769746820333220626974732e20412072656164657220746861742073686f777320746869732066696c6520636f6d70757465642074686520706c61"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:03.745Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:46:03.890Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-data-past-2t-img0.dd",
+        "set",
+        "main:pd",
+        "--tag",
+        "both",
+        "start=1073742081"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:04.049Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:46:04.155Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-data-past-2t-img0.dd",
+        "set",
+        "reserve:pd",
+        "--tag",
+        "both",
+        "start=1073742081"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:04.345Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:46:04.478Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-data-past-2t-img0.dd",
+        "copy",
+        "sector:4095",
+        "sector:1073745919",
+        "--tag",
+        "both"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:04.646Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:46:04.784Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-data-past-2t-img0.dd",
+        "zero",
+        "sector:4095"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:46:04.924Z",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:46:05.038Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: truncate --size 2199031644160 $WORK/udf-2k-data-past-2t-img0.dd; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-data-past-2t-img0.dd copy sector:257 sector:1073742081 --count 3576; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-data-past-2t-img0.dd fid-set /cases/UDF-BLOCK-322 1 name=8:other; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-data-past-2t-img0.dd data /cases/UDF-BLOCK-322/other 0 412072656164657220746861742073686f777320746869732066696c6520636f6d70757465642074686520706c616365206f66206120626c6f636b207769746820333220626974732e20412072656164657220746861742073686f777320746869732066696c6520636f6d70757465642074686520706c61; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-data-past-2t-img0.dd set main:pd --tag both start=1073742081; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-data-past-2t-img0.dd set reserve:pd --tag both start=1073742081; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-data-past-2t-img0.dd copy sector:4095 sector:1073745919 --tag both; python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-data-past-2t-img0.dd zero sector:4095",
+      "cases_introduced": [
+        "UDF-BLOCK-322"
+      ]
+    }
+  ]
+}

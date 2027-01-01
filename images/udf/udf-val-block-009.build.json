@@ -1,0 +1,284 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "udf-val-block-009",
+  "catalog": "udf",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-31T07:13:22.158Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8193K",
+        "$WORK/udf-val-block-009-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:22.159Z"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:22.276Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--blocksize=2048",
+        "--label=partial-tail-2",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-val-block-009-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:22.288Z",
+      "cases_introduced": [
+        "UDF-VAL-BLOCK-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T07:13:22.382Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:22.451Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "disk cache: udf-val-block-009-img0.dd has 8389632 bytes, no multiple of 4096: the next boot writes it through the host's page cache (QEMU cache=writeback) and syncs it at its end"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:22.525Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-val-block-009-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:25.077Z"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:24.478Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:24.587Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:24.607Z"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:24.713Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:24.716Z"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:24.830Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:24.835Z"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:24.946Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:24.951Z"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:25.276Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:25.357Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "disk cache: udf-val-block-009-img0.dd has 8389632 bytes, no multiple of 4096: the next boot writes it through the host's page cache (QEMU cache=writeback) and syncs it at its end"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:25.421Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-val-block-009-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-val-block-009",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:27.872Z",
+      "cases_introduced": [
+        "UDF-VAL-BLOCK-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T07:13:27.270Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:27.388Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:27.411Z"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:27.527Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:27.530Z",
+      "cases_introduced": [
+        "UDF-VAL-BLOCK-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T07:13:27.638Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:27.641Z"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:27.753Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:27.757Z"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:28.080Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-31T07:13:28.162Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-val-block-009-img0.dd",
+        "zero",
+        "sector:256",
+        "1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T07:13:28.249Z",
+      "cases_introduced": [
+        "UDF-VAL-BLOCK-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T07:13:28.358Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-val-block-009-img0.dd zero sector:256 1",
+      "cases_introduced": [
+        "UDF-VAL-BLOCK-009"
+      ]
+    }
+  ],
+  "design": "e9bf7f7989da82956fca938190db27f88cf2003f28e28fe9dd95315533822154"
+}

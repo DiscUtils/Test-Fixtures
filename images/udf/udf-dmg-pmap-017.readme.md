@@ -1,0 +1,5 @@
+# udf-dmg-pmap-017
+
+**Facts** (generated from the build log and the tally): a 7600 KiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+UDF-DMG-PMAP-017 (extPosition of the short_ad 1 of the file entry of path /cut = le32 3543 (disk block 3800, the first block behind the image cut to 3800 blocks, and inside the partition).): extPosition of the short_ad 1 of the file entry of path /cut = le32 3543 (disk block 3800, the first block behind the image cut to 3800 blocks, and inside the partition); length of the image file = cut to 3800 blocks of 2048 bytes (7782400 bytes), as the last step. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-PMAP-054`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it gives 8192 bytes of /cut with success, 4096 of the file and then zeros, as the extent lies in the partition and the image just ends; the driver reads the first half and fails at the second.

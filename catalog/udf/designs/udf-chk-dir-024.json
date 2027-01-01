@@ -1,0 +1,114 @@
+{
+ "slug": "udf-chk-dir-024",
+ "purpose": "Break of UDF-CHK-DIR-024 (Every file identifier descriptor in a directory's stream has tag identifier 257 (TAG_IDENT_FID)): descTag.tagIdent of the fileIdentDesc of the FID of name a in directory / = le16 0 (was 0x0101; stream offset 40; a zeroed descriptor).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-CHK-DIR-024": "lists the entries in front of the broken one without an error, or never ends the listing, as Linux 7.3"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-CHK-DIR-024"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FID-003"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-DIR-024"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-DIR-024"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FID-003/d"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-DIR-024"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-003/d/a"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-DIR-024"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-003/d/ab"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-DIR-024"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-003/d/abc"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-DIR-024"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-FID-003/d/abcd"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-DIR-024"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-DIR-024"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-INV-FID-003/d",
+    "1",
+    "tag.ident=0",
+    "tag.checksum=ok"
+   ]
+  }
+ ]
+}

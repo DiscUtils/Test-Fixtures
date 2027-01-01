@@ -1,0 +1,177 @@
+{
+ "slug": "udf-val-2k-objects-edit",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk (ad inicb). Objects in a folder of their own for each case, each changed by the field editor to the form of its case: FID, STREAM.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=objects-edit",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-022",
+    "$MOUNT/cases/UDF-STREAM-020"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-022/subject"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-STREAM-020/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-STREAM-020/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-STREAM-020/streams"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-STREAM-020/streams/s1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-STREAM-020/streams/s1",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-FID-022/subject",
+    "0",
+    "characteristics=0",
+    "name=8:x"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-020/streams/s1",
+    "--tag",
+    "both",
+    "icb.flags=8195"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-add",
+    "/cases/UDF-STREAM-020/streams",
+    "0",
+    "",
+    "/cases/UDF-STREAM-020/subject",
+    "characteristics=10"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-remove",
+    "/cases/UDF-STREAM-020/streams",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-020/streams",
+    "--tag",
+    "both",
+    "icb.file_type=13",
+    "links=0"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-020/subject",
+    "--tag",
+    "both",
+    "object_size=3300",
+    "streams=2048:[path:/cases/UDF-STREAM-020/streams]:0:000000000000",
+    "links=2"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-remove",
+    "/cases/UDF-STREAM-020",
+    "2"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-020",
+    "--tag",
+    "both",
+    "links=1"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "count",
+    "-1",
+    "-1"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-EXTENT-009": "reads the last extent to the end of its block: more than the size"
+ }
+}

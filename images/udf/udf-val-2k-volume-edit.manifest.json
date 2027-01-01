@@ -1,0 +1,170 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "udf-val-2k-volume-edit",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-val-2k-volume-edit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "0c602f1584086d80461044b43b40b03dc06d0bdc8444b70112b681d4b823782c",
+      "published": {
+        "path": "udf-4/udf-val-2k-volume-edit-img0.vhdx.zst",
+        "bytes": 3335,
+        "sha256": "f63d82ffd8a3d2ae1b64d0b65907e05d51296f98673c2b1f70acca43e1ccfb7b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-val-2k-volume-edit.view.jsonl",
+      "bytes": 9550,
+      "sha256": "ebfb39c5d54c373a28a58bc774d44e685e713c10c57a0e7aaa537b0e20d6c067",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048"
+      ],
+      "published": {
+        "path": "udf-4/udf-val-2k-volume-edit.view.jsonl.zst",
+        "bytes": 1252,
+        "sha256": "2296c6e226c8b2fadd1d8af05952ea3cafa58d17a2c153c4880e092793f7b467"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-val-2k-volume-edit.dump.txt",
+      "bytes": 935,
+      "sha256": "8ab5dafd2a48e7101949e75bf00b5ac2e28d5875a7529c9cdcf857689cee836d",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-4/udf-val-2k-volume-edit.dump.txt.zst",
+        "bytes": 510,
+        "sha256": "faa3d70e5369a70014d7a4b60ba3c0cb16695b447f91fdf9624bdc4b49f54b6f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-val-2k-volume-edit.tally.json",
+      "bytes": 41152,
+      "sha256": "9133fca4da4cec2a1f07cda1744dee929c22384f0c9fc3e47b6ae06841061009",
+      "published": {
+        "path": "udf-4/udf-val-2k-volume-edit.tally.json.zst",
+        "bytes": 3137,
+        "sha256": "24813b51bd04128829f9949ca5dcd7b6d066c4b20a30eb9dafa235b6246b14e5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-VAL-LVID-002",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks",
+      {
+        "field": "nlink",
+        "type": "dir"
+      },
+      {
+        "field": "size",
+        "type": "symlink"
+      }
+    ],
+    "no_case": [
+      {
+        "path": "/cases/UDF-FSD-004",
+        "was": "UDF-FSD-004"
+      }
+    ],
+    "cases": [
+      {
+        "id": "UDF-VAL-LVID-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-LVID-002"
+        ],
+        "holds": "udf:lvid.open",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that refuses or forces read-only an open volume hides data it can read.",
+        "proven": true
+      },
+      {
+        "id": "UDF-VAL-PMAP-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-PMAP-004"
+        ],
+        "holds": "udf:pd.number=0xFFFF",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes partition number 0xFFFF as no partition, or binds the descriptor by map index, refuses the volume.",
+        "proven": true
+      },
+      {
+        "id": "UDF-VAL-TAG-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-TAG-001"
+        ],
+        "holds": "udf:tag.main_pvd.no_crc | udf:tag.main_lvd.no_crc | udf:tag.main_pd.no_crc | udf:tag.fsd.no_crc | udf:tag.main_iuvd.no_crc | udf:tag.main_usd.no_crc | udf:tag.main_td.no_crc",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that requires a nonzero CRC length refuses a PVD whose descCRCLength and descCRC are 0.",
+        "proven": true
+      },
+      {
+        "id": "UDF-VAL-TAG-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-TAG-003"
+        ],
+        "holds": "udf:space.unalloc_bitmap_crc_length=8 & udf:inode.tag=efe & udf:inode.crc_fixed_part_only",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that demands the CRC cover the whole descriptor refuses a file entry whose CRC covers fewer bytes.",
+        "proven": true
+      }
+    ]
+  }
+}

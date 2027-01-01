@@ -1,0 +1,70 @@
+{
+ "slug": "udf-chk-name-022",
+ "purpose": "Break of UDF-CHK-NAME-022 (The first byte of a file identifier (the compression ID of its compressed Unicode d-characters) is 8 or 16, except that a File Identifier Descriptor with the deleted bit set may use 254 or 255 (UDF 2.00 and later; UDF-VAL-DIR-017).): compression ID of the fileIdent of the FID of name 'a' in directory / = 0x09.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "content of /cases/UDF-INV-NAME-001/a",
+   "reason": "the driver leaves an entry out of the list when it cannot decode the name (dir.c udf_readdir), which is what the break causes"
+  }
+ ],
+ "shows": {
+  "UDF-CHK-NAME-022": "shows a name of an unknown compression code"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-CHK-NAME-022"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-NAME-001"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-NAME-022"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-INV-NAME-001/a"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-NAME-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-NAME-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-INV-NAME-001",
+    "1",
+    "name=hex:0961"
+   ]
+  }
+ ]
+}

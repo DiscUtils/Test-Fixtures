@@ -1,0 +1,110 @@
+{
+ "slug": "udf-val-extent-040",
+ "purpose": "UDF-VAL-EXTENT-040: the file /cases/UDF-VAL-EXTENT-040/f of three blocks whose middle short_ad becomes type 1 (allocated, not recorded) at its own block, which still holds the bytes written there.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-VAL-EXTENT-040": "reads the type-1 extent from its block: f shows the 2048 old bytes there instead of zeros"
+ },
+ "content": {
+  "/cases/UDF-VAL-EXTENT-040/f": [
+   {
+    "offset": 0,
+    "length": 2048,
+    "kind": "content",
+    "identity": "/cases/UDF-VAL-EXTENT-040/f"
+   },
+   {
+    "offset": 2048,
+    "length": 2048,
+    "kind": "zero"
+   },
+   {
+    "offset": 4096,
+    "length": 2048,
+    "kind": "content",
+    "identity": "/cases/UDF-VAL-EXTENT-040/f"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-EXTENT-040"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-VAL-EXTENT-040"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-040"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-040"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VAL-EXTENT-040/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VAL-EXTENT-040/f",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EXTENT-040"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EXTENT-040"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-VAL-EXTENT-040/f",
+    "--tag",
+    "both",
+    "--form",
+    "short",
+    "0:2048:[ad:0:/cases/UDF-VAL-EXTENT-040/f]",
+    "1:2048:[ad:0:/cases/UDF-VAL-EXTENT-040/f+1]",
+    "0:2048:[ad:0:/cases/UDF-VAL-EXTENT-040/f+2]"
+   ]
+  }
+ ]
+}

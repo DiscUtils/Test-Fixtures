@@ -1,0 +1,72 @@
+{
+ "slug": "udf-chk-lvid-009",
+ "purpose": "Break of UDF-CHK-LVID-009 (The LVID's integrityType is 0 (open) or 1 (close); no other value is defined): integrityType of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 2.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-CHK-LVID-009": "refuses the volume, as the integrity type is none that is defined"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-CHK-LVID-009"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-LVID-001"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-LVID-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-LVID-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-LVID-001/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-LVID-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-LVID-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "type=2"
+   ]
+  }
+ ]
+}

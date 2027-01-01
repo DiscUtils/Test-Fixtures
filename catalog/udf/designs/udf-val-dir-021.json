@@ -1,0 +1,262 @@
+{
+ "slug": "udf-val-dir-021",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk, given a second type 1 partition map 1024 blocks behind the first. In one folder two files hold their entries at the same block number, one in each partition: a reader that drops the partition number of an entry's address shows one file under both names.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=pmap-refs",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-278"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-FID-278/first",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-FID-278/first",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-FID-278/second",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-FID-278/second",
+    "--size",
+    "200"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:td",
+    "sector:102",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:td",
+    "sector:3942",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=436",
+    "map_table_length=12",
+    "maps=2",
+    "@446=0106010001"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pd",
+    "sector:3941",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:3941",
+    "--tag",
+    "both",
+    "vdsn=6",
+    "number=1",
+    "start=+1024",
+    "length=+4294966272"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=436",
+    "map_table_length=12",
+    "maps=2",
+    "@446=0106010001"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pd",
+    "sector:101",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:101",
+    "--tag",
+    "both",
+    "vdsn=6",
+    "number=1",
+    "start=+1024",
+    "length=+4294966272"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "path:/cases/UDF-FID-278/second",
+    "lb:1:[path:/cases/UDF-FID-278/first]",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:1030:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "give",
+    "0:[path:/cases/UDF-FID-278/second]:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:[path:/cases/UDF-FID-278/second]",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-FID-278",
+    "2",
+    "icb=2048:[path:/cases/UDF-FID-278/first]:1"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-DIR-021": "leaves out the partition number of the entry's address: second shows the size and content of first"
+ }
+}

@@ -1,0 +1,148 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "udf-dmg-file-012",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-dmg-file-012-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "dd82e4c09c343bdb91036c759f123db58d976edb44dc59df5c9a65eb0c074259",
+      "published": {
+        "path": "udf-4/udf-dmg-file-012-img0.vhdx.zst",
+        "bytes": 2220,
+        "sha256": "3a3c637a231d421e695cf9dda326d4551b63d40e5c7c80ced3e800103d3bcc72"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-dmg-file-012.view.jsonl",
+      "bytes": 2745,
+      "sha256": "450f6926b62b1eb7a95edf10181b01a551c2eff4fd083dd7ba8de53c43b11b22",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048"
+      ],
+      "published": {
+        "path": "udf-4/udf-dmg-file-012.view.jsonl.zst",
+        "bytes": 764,
+        "sha256": "7ca5d28901ba4c59380da8bfa8aa142e2bc271f326b01fd5ffde1a52a5bcf8b7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-dmg-file-012.dump.txt",
+      "bytes": 810,
+      "sha256": "0dd7f9c8f44434e24ec0875de3d02a654fb18bc60a16b5c0b9f1cb5f3da2e150",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-4/udf-dmg-file-012.dump.txt.zst",
+        "bytes": 449,
+        "sha256": "2cb8d96b9a763589e917741c6cee1dee90be6889010828f78e2a23273c89822a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-dmg-file-012.tally.json",
+      "bytes": 15863,
+      "sha256": "36eb06b110d8c89f9bb88a8061285e8551da995a8a0a8f0c8c894ea5a91a6a68",
+      "published": {
+        "path": "udf-4/udf-dmg-file-012.tally.json.zst",
+        "bytes": 2533,
+        "sha256": "6011d626182fd2c2d660f2e39bc1fbc2504e44f0f4627b9afa134ae4ffe5f8d2"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-DMG-FILE-012",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      },
+      {
+        "case": "UDF-DMG-FILE-012",
+        "path": "/cases/UDF-INV-FE-012/f1",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "UDF-DMG-FILE-012",
+        "path": "/cases/UDF-INV-FE-012/f1",
+        "field": "content",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks",
+      {
+        "field": "nlink",
+        "type": "dir"
+      },
+      {
+        "field": "size",
+        "type": "symlink"
+      }
+    ],
+    "cases": [
+      {
+        "id": "UDF-DMG-FILE-012",
+        "class": "DMG",
+        "paths": [
+          "/cases/UDF-INV-FE-012/f1"
+        ],
+        "edit": "informationLength of the fileEntry (the file entry of path /f1 (FE and EFE: same offset)) = le64 informationLength * 2.",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the content of /cases/UDF-INV-FE-012/f1 behind byte 2000",
+        "still_reads": "the other 3 objects and the first 2000 bytes of /cases/UDF-INV-FE-012/f1",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "returns 4000 bytes, with zeros or other bytes after byte 2000 that no allocation descriptor gives, or refuses the whole volume; Linux returns such filler and only warns in its kernel log",
+        "proven": true
+      }
+    ]
+  }
+}

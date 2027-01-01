@@ -1,0 +1,180 @@
+{
+ "slug": "udf-val-vds-003",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: SPACE, VDS, VRS.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=volume-edit-11",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-VDS-003"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPACE-008",
+    "$MOUNT/cases/UDF-VDS-004",
+    "$MOUNT/cases/UDF-VRS-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPACE-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPACE-008/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-VDS-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VDS-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VDS-004/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VRS-016/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VRS-016/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "space:unalloc_bitmap",
+    "--tag",
+    "both",
+    "@36=ef"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "@80=+ffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pd",
+    "--tag",
+    "both",
+    "@73=02000064"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-VDS-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "main:pvd",
+    "sector:102",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-VDS-003"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:102",
+    "--tag",
+    "both",
+    "vdsn=100",
+    "volume_ident=hex:085a696e75785544460000000000000000000000000000000000000000000009",
+    "@73=66656463626139383736353433323130"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:16",
+    "--tag",
+    "crc",
+    "@6=00"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:17",
+    "--tag",
+    "crc",
+    "@6=02"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "sector:18",
+    "--tag",
+    "crc",
+    "@6=00"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-VDS-003": "goes on behind the terminator: the volume has another name"
+ }
+}

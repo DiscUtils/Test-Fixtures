@@ -1,0 +1,61 @@
+{
+ "slug": "udf-dmg-vds-076",
+ "purpose": "UDF-DMG-VDS-076: UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk; the sixteen blocks of the main volume descriptor sequence are lost (zeroed whole), the reserve sequence is sound.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=main-lost",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-DMG-VDS-076"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-DMG-VDS-076"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-VDS-076"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-DMG-VDS-076/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-DMG-VDS-076/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-DMG-VDS-076"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "sector:96",
+    "16"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-DMG-VDS-076": "reads the main volume descriptor sequence only: no volume"
+ }
+}

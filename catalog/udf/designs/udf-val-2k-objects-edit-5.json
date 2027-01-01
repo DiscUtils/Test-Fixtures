@@ -1,0 +1,218 @@
+{
+ "slug": "udf-val-2k-objects-edit-5",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. Objects in a folder of their own for each case, each changed by the field editor to the form of its case: FID, NAME, SYMLINK.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=objects-edit-5",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "content": {
+  "/cases/UDF-FID-274/gone": null,
+  "/cases/UDF-FID-274/wide/Āb": null,
+  "/cases/UDF-NAME-223/axb.abcde": null,
+  "/cases/UDF-NAME-224/abcd": null,
+  "/cases/UDF-NAME-224/efgh": null
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-DIR-017",
+    "UDF-VAL-NAME-017",
+    "UDF-VAL-SYMLINK-013"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-274",
+    "$MOUNT/cases/UDF-NAME-223",
+    "$MOUNT/cases/UDF-NAME-224",
+    "$MOUNT/cases/UDF-SYMLINK-031"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-DIR-017"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-FID-274/gone",
+    "$MOUNT/cases/UDF-FID-274/subject"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-DIR-017"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-274/wide"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-DIR-017"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-FID-274/wide/Āb",
+    "$MOUNT/cases/UDF-FID-274/wide/subject"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-NAME-017"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-NAME-223/axb.abcde"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-NAME-224/abcd"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-NAME-224/efgh"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-NAME-224/b"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-SYMLINK-013"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "/",
+    "$MOUNT/cases/UDF-SYMLINK-031/subject"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-SYMLINK-013"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "/",
+    "$MOUNT/cases/UDF-SYMLINK-031/subject-2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-017"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-FID-274",
+    "1",
+    "characteristics=4",
+    "name=hex:fe676f6e65"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-017"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-FID-274/wide",
+    "1",
+    "characteristics=4",
+    "name=hex:ff01000062"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-DIR-017"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "count",
+    "-2",
+    "0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-NAME-017"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-NAME-223",
+    "1",
+    "name=8:a/b.abcde"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-NAME-224",
+    "1",
+    "name=hex:10dc000061"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-NAME-224",
+    "2",
+    "name=hex:100061d800"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-SYMLINK-013"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-SYMLINK-031/subject-2",
+    "--tag",
+    "both",
+    "@216=02"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-DIR-017": "fails at the name that it cannot decode, though the entry is deleted, or lists it",
+  "UDF-VAL-NAME-017": "puts the check value before `.abcde`, or lets the slash through: another name",
+  "UDF-VAL-SYMLINK-013": "gives an empty target, or trims the only slash"
+ }
+}

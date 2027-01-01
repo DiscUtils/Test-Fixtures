@@ -1,0 +1,92 @@
+{
+ "slug": "udf-val-ea-022",
+ "purpose": "Break of UDF-VAL-EA-022 (AttributeLength of an extended attribute is a multiple of 4): attrLength of the genericFormat of the file times attribute at EA offset 24 of path /dev0 = le32 34.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-VAL-EA-022": "rounds the length up to four, looks for the next attribute two bytes too far and finds no device number, or refuses the node for the length"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-EA-022"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-EA-029"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EA-022"
+   ],
+   "argv": [
+    "mknod",
+    "$MOUNT/cases/UDF-INV-EA-029/dev0",
+    "c",
+    "1",
+    "3"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EA-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-INV-EA-029/dev0",
+    "--tag",
+    "both",
+    "--impl",
+    "112",
+    "--app",
+    "112",
+    "raw:0500000001000000200000000c000000010000000010e40701010000000000000c0000000100000038000000200000000100000003000000002a4c696e757820554446465300000000000000000000000405000000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EA-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EA-022"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ea",
+    "/cases/UDF-INV-EA-029/dev0",
+    "--tag",
+    "both",
+    "--impl",
+    "116",
+    "--app",
+    "116",
+    "raw:0500000001000000220000000c000000010000000010e407010100000000000000000c0000000100000038000000200000000100000003000000002a4c696e7578205544464653000000000000000000000004050000000000000000"
+   ]
+  }
+ ]
+}

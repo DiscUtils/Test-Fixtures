@@ -1,0 +1,75 @@
+{
+ "slug": "udf-val-sparing-009",
+ "purpose": "UDF 1.50 with 512-byte blocks and a sparable partition on a hard disk, as mkudffs formats it: the spare packets do not lie on packet boundaries. SPARING.",
+ "configuration": {
+  "size": "4M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--udfrev=0x0150",
+   "--blocksize=512",
+   "--spartable=2",
+   "--label=r150-spartable",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=512"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-SPARING-009"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SPARING-033"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-SPARING-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPARING-033/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPARING-033/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-SPARING-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "sparing",
+    "/cases/UDF-SPARING-033/subject",
+    "9"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-SPARING-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-SPARING-009": "rounds the sector of the disk to a packet, finds no entry and shows the old text of the file"
+ }
+}

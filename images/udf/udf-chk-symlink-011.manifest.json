@@ -1,0 +1,160 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "udf-chk-symlink-011",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-chk-symlink-011-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "3c7a2947b7826878d6334736f9765ced1e3e611499ad125ace85faae4d936f21",
+      "published": {
+        "path": "udf-4/udf-chk-symlink-011-img0.vhdx.zst",
+        "bytes": 2148,
+        "sha256": "5e8f97e5e790fe3b25d2a6f7027f5855749cf09fa8f5cce8e204536c674d00ed"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-chk-symlink-011.view.jsonl",
+      "bytes": 2645,
+      "sha256": "7ed37adab347e38320f25dcbf1257cffc109c0e6b04b3d7126e9475b34938454",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048"
+      ],
+      "published": {
+        "path": "udf-4/udf-chk-symlink-011.view.jsonl.zst",
+        "bytes": 697,
+        "sha256": "159902eea77e196aaa25ec6cb2a4e2838a671828883872e785522ebe0f9f34f1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-chk-symlink-011.dump.txt",
+      "bytes": 846,
+      "sha256": "700088ad7981a39df04bc06cdbc46e0cb53c643988491b7f24ed78cb77378db4",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-4/udf-chk-symlink-011.dump.txt.zst",
+        "bytes": 453,
+        "sha256": "6bd1bbef84b91b0f4ec678b1583868afbc2870c1b2812fb401d8a05372899965"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-chk-symlink-011.tally.json",
+      "bytes": 18426,
+      "sha256": "0cc38635daa615fd786d80cce8346b62fdb34ae19750bbafe684f97b99543084",
+      "published": {
+        "path": "udf-4/udf-chk-symlink-011.tally.json.zst",
+        "bytes": 2733,
+        "sha256": "cf98cef98164bef8047ac0a8c43b0ab6a176bd6bd6ad0354dc48522fd72f6592"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-CHK-SYMLINK-011",
+        "path": "/cases/UDF-SYMLINK-029/subject",
+        "field": "target",
+        "value": null
+      },
+      {
+        "case": "UDF-CHK-SYMLINK-011",
+        "path": "/cases/UDF-SYMLINK-029/subject",
+        "field": "errors",
+        "value": {
+          "readlink": "EIO"
+        }
+      },
+      {
+        "case": "UDF-CHK-SYMLINK-011",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks",
+      {
+        "field": "nlink",
+        "type": "dir"
+      },
+      {
+        "field": "size",
+        "type": "symlink"
+      }
+    ],
+    "cases": [
+      {
+        "id": "UDF-CHK-SYMLINK-011",
+        "class": "CHK",
+        "paths": [
+          "/cases/UDF-SYMLINK-029"
+        ],
+        "edit": "set path:/cases/UDF-SYMLINK-029/subject --tag both @226=06",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/UDF-SYMLINK-029/subject",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/cases/UDF-SYMLINK-029/subject",
+            "field": "target",
+            "value": "../a/b"
+          }
+        ],
+        "basis": "defined",
+        "fails": "the target of /cases/UDF-SYMLINK-029/subject: reading the link gives an error",
+        "still_reads": "the other 3 objects of the reference reader's view (/, /cases, /cases/UDF-SYMLINK-029)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Fails the folder or the volume for one component, or takes its bytes for a name in the target.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "udf-val-512-bitmap-moved",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-val-512-bitmap-moved-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "bde893015db9d9ee9372869c8ffa7fa1f6b8e58e50750976413be6cced338f6e",
+      "published": {
+        "path": "udf-4/udf-val-512-bitmap-moved-img0.vhdx.zst",
+        "bytes": 70807,
+        "sha256": "e9812e27571ac1f8edd83d2cc369477b75342cf4c6ffd015f59465470dda7ff9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-val-512-bitmap-moved.view.jsonl",
+      "bytes": 74575,
+      "sha256": "15e75c6c52d629923c0ec868aa2370f5350b800c5442f7826351b1a63e7dea19",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=512"
+      ],
+      "published": {
+        "path": "udf-4/udf-val-512-bitmap-moved.view.jsonl.zst",
+        "bytes": 1514,
+        "sha256": "9cfb642a00a32a938c9472fd5f526ef69875fafe142be529c0393acc2a62d7df"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-val-512-bitmap-moved.dump.txt",
+      "bytes": 842,
+      "sha256": "77ad64fdff1942a387e0f40763520993e8298662363d1ff1d4e76ce4fb2e4a19",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-4/udf-val-512-bitmap-moved.dump.txt.zst",
+        "bytes": 447,
+        "sha256": "b92f1d421adab6620232e2de5ee2aadb6dc9ef8e1f4cecde12c0e094333456e6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-val-512-bitmap-moved.tally.json",
+      "bytes": 218243,
+      "sha256": "a44e32c2b5abc9c964038e87fd479d24349b461951967ac704ba08e4c6c5cb43",
+      "published": {
+        "path": "udf-4/udf-val-512-bitmap-moved.tally.json.zst",
+        "bytes": 4763,
+        "sha256": "10b088e024911c1d951cd636e1e93868fe3096c1be5a74416d1cd272d9fffd04"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-VAL-EXTENT-026",
+        "path": "/",
+        "field": "btime",
+        "value": "2026-12-24T20:25:34.749742000Z"
+      },
+      {
+        "case": "UDF-VAL-EXTENT-026",
+        "path": "/cases",
+        "field": "btime",
+        "value": "2026-12-24T20:25:37.501115000Z"
+      },
+      {
+        "case": "UDF-VAL-EXTENT-026",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks",
+      {
+        "field": "nlink",
+        "type": "dir"
+      },
+      {
+        "field": "size",
+        "type": "symlink"
+      }
+    ],
+    "cases": [
+      {
+        "id": "UDF-VAL-EXTENT-026",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-AD-135"
+        ],
+        "holds": "udf:inode.type=file & udf:ad.block_zero",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes position 0 for no place shows zeros; so does one that assumes the space bitmap there.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "UDF-VAL-EXTENT-027",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-AD-136"
+        ],
+        "holds": "udf:inode.type=file & udf:ad.form=short & udf:ad.aeds>=51",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "NetBSD stops at UDF_MAX_ALLOC_EXTENTS (50) lists; a reader with such a limit shows a file that is cut, or an error.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "UDF-VAL-EXTENT-028",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-AD-137"
+        ],
+        "holds": "udf:inode.type=dir & udf:ad.form=short & udf:ad.aeds=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "reads a folder through the file entry's descriptors only: 76 names instead of 84",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

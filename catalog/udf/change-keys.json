@@ -1,0 +1,2408 @@
+{
+ "change_points": [
+  {
+   "id": "UDF-CP-001",
+   "change_key": "FE uid/gid: what the Linux driver stores under uid=/gid= mount options and for invalid ids (linux)",
+   "kind": "new-meaning",
+   "what": "Older Linux skipped the field when the id equalled the uid=/gid= value (leaving 0, up to v2.6.16), kept the on-disk id of existing inodes under uid=/gid= (up to v2.6.22), stored the creating or target user id of new files and chown (up to v4.16) and wrote 0xFFFFFFFF back unchanged; newer stores the id in memory, i.e. the mount option id, and the overflow id 65534 for an invalid one.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-FILE-008"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "99d7d8e4",
+    "3cdca8f7",
+    "60fddd44",
+    "0c2d25a4"
+   ],
+   "at": [
+    "v2.6.17",
+    "v2.6.23",
+    "v4.17"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v4.16",
+     "writer": "linux"
+    }
+   ],
+   "notes": "All but the invalid-id form need uid=/gid= mount options. The 0-on-disk form ends at v2.6.16, the kept-id form at v2.6.22."
+  },
+  {
+   "id": "UDF-CP-002",
+   "change_key": "FE/EFE fileLinkCount: directory, deleted and hidden entries (linux)",
+   "kind": "new-meaning",
+   "what": "Linux v2.6.19 to v2.6.21 left a parent's fileLinkCount one too high per removed subdirectory; up to v3.16 a deleted directory was written with 0xFFFF; up to v6.2 a hidden system file entry with count 0 was written back with 1.",
+   "past_cases": [
+    "UDF-VAL-FILE-021"
+   ],
+   "current_cases": [
+    "UDF-VAL-FILE-021",
+    "UDF-VAL-VAT-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "b8623f5d",
+    "b74df4d2",
+    "167337bf"
+   ],
+   "at": [
+    "v2.6.22",
+    "v3.17",
+    "v6.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v6.2",
+     "writer": "linux"
+    }
+   ],
+   "notes": "Each form has its own range: parent count v2.6.19..v2.6.21, 0xFFFF v2.6.12..v3.16, hidden count 1 v2.6.12..v6.2."
+  },
+  {
+   "id": "UDF-CP-003",
+   "change_key": "FE/EFE logicalBlocksRecorded (linux)",
+   "kind": "new-meaning",
+   "what": "Older Linux wrote a stale value (v2.6.35 to v3.3, i_blocks not kept, 0 for new files), could write a non-zero value for in-ICB files (up to v3.3) and subtracted never-counted AED blocks on truncate (up to v3.5).",
+   "past_cases": [
+    "UDF-VAL-EXTENT-013"
+   ],
+   "current_cases": [
+    "UDF-VAL-EXTENT-013"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "b662431c",
+    "66ef7bd8",
+    "3d845f6f"
+   ],
+   "at": [
+    "v3.4",
+    "v3.6"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v3.5",
+     "writer": "linux"
+    }
+   ],
+   "notes": "How often i_blocks was non-zero for in-ICB files is unsure."
+  },
+  {
+   "id": "UDF-CP-004",
+   "change_key": "FE/EFE checkpoint of new files (linux)",
+   "kind": "new-meaning",
+   "what": "Linux up to v3.3 never set the checkpoint (0 on new files); v3.4 writes 1 and keeps the on-disk value.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "8323f071"
+   ],
+   "at": [
+    "v3.4"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v3.3",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-005",
+   "change_key": "Unallocated Space Entry rewritten by Linux (space table)",
+   "kind": "new-layout",
+   "what": "Up to v2.6.33 Linux rewrote a space table's Unallocated Space Entry in File Entry form (tag 261); from v2.6.34 to v4.1 it wrote tag 263 from a zeroed buffer (tag version 0, ICB tag not restored); v4.2 writes a complete entry.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "482be3ed",
+    "55a70b47"
+   ],
+   "at": [
+    "v2.6.34",
+    "v4.2"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v4.1",
+     "writer": "linux"
+    }
+   ],
+   "areas": [
+    "UDF-FE",
+    "UDF-SPACE"
+   ],
+   "area_reason": "the same descriptor recorded under the space table and under the inode path"
+  },
+  {
+   "id": "UDF-CP-006",
+   "change_key": "LVID CRC, checksum and recording time while open read-write (linux)",
+   "kind": "new-meaning",
+   "what": "Linux v2.6.30 to v5.0 changed counts and unique ID in the open LVID without refreshing descCRC, tagChecksum and time, so an uncleanly closed volume has a bad CRC; v5.1 finalizes before writeback.",
+   "past_cases": [
+    "UDF-VAL-LVID-004"
+   ],
+   "current_cases": [
+    "UDF-VAL-LVID-002"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "1cd6e821",
+    "76a64152"
+   ],
+   "at": [
+    "v2.6.30",
+    "v5.1"
+   ],
+   "older_form": [
+    {
+     "from": "v2.6.30",
+     "to": "v5.0",
+     "writer": "linux"
+    }
+   ],
+   "areas": [
+    "UDF-LVID",
+    "UDF-SPACE"
+   ],
+   "area_reason": "the same LVID recorded as an integrity state and as a space count",
+   "notes": "Up to v2.6.29 write_super refreshed CRC and time periodically, the same form as the latest; so the older form starts at v2.6.30 (candidate 76a64152 gives v2.6.12, read as the same range with that exception)."
+  },
+  {
+   "id": "UDF-CP-007",
+   "change_key": "LVID integrityType of a volume found open at rw mount (linux)",
+   "kind": "new-meaning",
+   "what": "Linux up to v4.16 closed such an LVID at unmount; v4.17 leaves it open.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-LVID-002"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "af3c430a"
+   ],
+   "at": [
+    "v4.17"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v4.16",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-008",
+   "change_key": "LVID numFiles/numDirs counting (linux)",
+   "kind": "new-meaning",
+   "what": "Linux up to v6.2 counted inodes (hard links not counted, unlinked-open inodes counted); v6.3 counts FIDs as entries are added and removed.",
+   "past_cases": [
+    "UDF-VAL-LVID-001"
+   ],
+   "current_cases": [
+    "UDF-VAL-LVID-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "6b3bc193"
+   ],
+   "at": [
+    "v6.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v6.2",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-009",
+   "change_key": "unique ID of new files on a volume without a coherent LVID (linux)",
+   "kind": "removed-form",
+   "what": "Linux up to v5.0 mounted such a volume rw and gave new files unique ID 0; v5.1 refuses rw.",
+   "past_cases": [
+    "UDF-VAL-LVID-008"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "6e0f75cb"
+   ],
+   "at": [
+    "v5.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v5.0",
+     "writer": "linux"
+    }
+   ],
+   "notes": "The change is a refusal, but the older bytes (unique ID 0 in new entries) are no longer written."
+  },
+  {
+   "id": "UDF-CP-010",
+   "change_key": "allocation on a partition with freed space bitmap or table (linux)",
+   "kind": "removed-form",
+   "what": "Linux up to v4.19 mounted such a partition rw and allocated from and freed into the freed bitmap or table; v4.20 mounts it read-only.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "25641df7"
+   ],
+   "at": [
+    "v4.20"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v4.19",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-011",
+   "change_key": "block allocation past the partition end when bitmap padding bits are set (linux)",
+   "kind": "removed-form",
+   "what": "Linux up to v5.3 could allocate blocks past the partition end from set padding bits and write data over descriptors; v5.4 does not.",
+   "past_cases": [
+    "UDF-DMG-SPACE-004"
+   ],
+   "current_cases": [
+    "UDF-VAL-SPACE-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "a830bdff"
+   ],
+   "at": [
+    "v5.4"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v5.3",
+     "writer": "linux"
+    }
+   ],
+   "notes": "Only on non-compliant bitmaps (padding bits set)."
+  },
+  {
+   "id": "UDF-CP-012",
+   "change_key": "hole extents written when a file is extended (linux)",
+   "kind": "new-layout",
+   "what": "Up to v2.6.17 extending a file with no extents wrote no correct hole extent; up to v2.6.21 one hole extent could have any length, later split into type-2 extents of at most 1 GiB minus one block and merged with a preceding hole.",
+   "past_cases": [
+    "UDF-DMG-EXTENT-016",
+    "UDF-VAL-EXTENT-017"
+   ],
+   "current_cases": [
+    "UDF-VAL-EXTENT-006",
+    "UDF-VAL-EXTENT-011"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "295c8cf0",
+    "aa8c14a6"
+   ],
+   "at": [
+    "v2.6.18",
+    "v2.6.22"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v2.6.21",
+     "writer": "linux"
+    }
+   ],
+   "notes": "Before v2.6.18 lengths above 1 GiB overflowed into the type bits; v2.6.18 capped files at 1 GiB. 295c8cf0 settled from the diff: extending a file without extents had no branch."
+  },
+  {
+   "id": "UDF-CP-013",
+   "change_key": "length of the last extent against informationLength (linux)",
+   "kind": "new-layout",
+   "what": "Linux left the final extent longer than, or not matching, informationLength: after mmap writes into holes (up to v6.2), after truncate-up into a hole (v2.6.33 to v5.2) and within the last block (v5.3 to v6.1).",
+   "past_cases": [
+    "UDF-VAL-EXTENT-019",
+    "UDF-VAL-EXTENT-018",
+    "UDF-DMG-FILE-012"
+   ],
+   "current_cases": [
+    "UDF-VAL-EXTENT-009"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "8408ffd8",
+    "f2339ec5",
+    "8a97976f"
+   ],
+   "at": [
+    "v5.3",
+    "v6.2",
+    "v6.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v6.2",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-014",
+   "change_key": "preallocated (type 1) extents in a file's extent list (linux)",
+   "kind": "new-layout",
+   "what": "Older Linux could leave preallocation on disk (lost inode write at eviction up to v2.6.21; release inverted in v3.18), turned a preallocated tail into a hole and re-attached it after when extending (up to v6.1), and in v6.2 placed a block appended after it at the wrong offset.",
+   "past_cases": [
+    "UDF-VAL-EXTENT-019"
+   ],
+   "current_cases": [
+    "UDF-VAL-EXTENT-019",
+    "UDF-VAL-EXTENT-006"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "15cd5be9",
+    "9b979cce",
+    "de0976e8",
+    "22cd2a71"
+   ],
+   "at": [
+    "v2.6.22",
+    "v3.19",
+    "v6.2",
+    "v6.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v6.2",
+     "writer": "linux"
+    }
+   ],
+   "notes": "Per form: lost write v2.6.12..v2.6.21; inverted release v3.18 only; re-attach v2.6.12..v6.1; wrong offset v6.2 only. 15cd5be9 settled from the diff: udf_clear_inode changed the inode without writing it, deterministic, not a race."
+  },
+  {
+   "id": "UDF-CP-015",
+   "change_key": "i_lenExtents above 4 GiB on 32-bit kernels when extending (linux)",
+   "kind": "new-layout",
+   "what": "Linux up to v7.2 on 32-bit kernels cleared the upper 32 bits of the tracked total extent length when extending a file, which can affect later preallocation discard and tail trimming.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-EXTENT-013"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "7d59ee53"
+   ],
+   "at": [
+    "v7.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v7.2",
+     "writer": "linux"
+    }
+   ],
+   "notes": "Still unsure that bytes change: the value is in memory and the truncate paths recount extents. 32-bit writers only."
+  },
+  {
+   "id": "UDF-CP-016",
+   "change_key": "merging adjacent extents above the maximum extent length (linux)",
+   "kind": "new-layout",
+   "what": "Up to v6.2 Linux moved as much length as possible into the first of two extents (and could corrupt extents); v6.3 leaves them unmerged.",
+   "past_cases": [
+    "UDF-VAL-EXTENT-018"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "c9d9aec1"
+   ],
+   "at": [
+    "v6.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v6.2",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-017",
+   "change_key": "allocation extent descriptor chain of a file: continuation pointer and AED header (linux)",
+   "kind": "new-layout",
+   "what": "Older Linux overwrote extents with the next-extent pointer's values (up to v2.6.21), overwrote the continuation pointer of an empty AED (up to v4.4), wrote into an AED header after an empty indirect extent (up to v5.11) and corrupted the AED header when discarding preallocation at its start (up to v6.1).",
+   "past_cases": [
+    "UDF-DMG-EXTENT-020",
+    "UDF-DMG-EXTENT-021",
+    "UDF-VAL-EXTENT-022"
+   ],
+   "current_cases": [
+    "UDF-VAL-EXTENT-007",
+    "UDF-DMG-EXTENT-008"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "9b74c127",
+    "a2094f26",
+    "fcc98e4f",
+    "c5ae191c"
+   ],
+   "at": [
+    "v2.6.22",
+    "v4.5",
+    "v5.12",
+    "v6.2"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v6.1",
+     "writer": "linux"
+    }
+   ],
+   "notes": "9b74c127 settled from the diff: deterministic when the write position is at an AED pointer. First broken release of the fcc98e4f form not traced."
+  },
+  {
+   "id": "UDF-CP-018",
+   "change_key": "AED created while freeing blocks into an unallocated space table (linux)",
+   "kind": "new-meaning",
+   "what": "Linux up to v4.4 always set previousAllocExtentLocation and left stale bytes past the descriptors; v4.5 zeroes the block and leaves the field 0 under strict mode.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-EXTENT-007"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "d063e903"
+   ],
+   "at": [
+    "v4.5"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v4.4",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-019",
+   "change_key": "extent list of a directory after adding an entry (linux)",
+   "kind": "new-layout",
+   "what": "Up to v2.6.24 the expanded directory extent kept the old length, covering less than informationLength; up to v2.6.37 a merge could overwrite the new extent with stale data.",
+   "past_cases": [
+    "UDF-VAL-EXTENT-023"
+   ],
+   "current_cases": [
+    "UDF-VAL-DIR-007"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "cf0537cb",
+    "4b9c7db1"
+   ],
+   "at": [
+    "v2.6.25",
+    "v2.6.38"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v2.6.37",
+     "writer": "linux"
+    }
+   ],
+   "notes": "4b9c7db1 settled from the diff: happens whenever the new block merges, not a race."
+  },
+  {
+   "id": "UDF-CP-020",
+   "change_key": "lengthOfImpUse of a FID written by Linux",
+   "kind": "new-meaning",
+   "what": "Linux v5.15 to v5.17 took lengthOfImpUse from the stale or uninitialised destination entry, misplacing identifier and padding.",
+   "past_cases": [
+    "UDF-VAL-DIR-005"
+   ],
+   "current_cases": [
+    "UDF-VAL-DIR-004"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "3ae004c7"
+   ],
+   "at": [
+    "v5.18"
+   ],
+   "older_form": [
+    {
+     "from": "v5.15",
+     "to": "v5.17",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-021",
+   "change_key": "file identifier CS0 encoding of new names (linux)",
+   "kind": "new-meaning",
+   "what": "Older Linux mis-encoded names: undecodable NLS characters lost the rest of the name (up to v2.6.29), long 16-bit names overran the length check (up to v4.4), non-BMP characters became '?' and cut the name (up to v4.5) or their low 16 bits (v4.6 to v4.17); iocharset=utf8 loaded the NLS table (up to v5.14).",
+   "past_cases": [
+    "UDF-DMG-NAME-014",
+    "UDF-DMG-NAME-018"
+   ],
+   "current_cases": [
+    "UDF-VAL-NAME-001",
+    "UDF-VAL-NAME-009",
+    "UDF-VAL-NAME-003"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "816a1b60",
+    "dbe2a9e8",
+    "da5ac794",
+    "820adccd",
+    "02661c0a"
+   ],
+   "at": [
+    "v2.6.30",
+    "v4.5",
+    "v4.6",
+    "v4.18",
+    "v5.15"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v5.14",
+     "writer": "linux"
+    }
+   ],
+   "notes": "What iocharset=utf8 wrote for non-BMP characters is unsure."
+  },
+  {
+   "id": "UDF-CP-022",
+   "change_key": "timestamps before 1970 (linux)",
+   "kind": "new-meaning",
+   "what": "Linux up to v4.12 wrote wrong hour, minute and second bytes for pre-epoch times; v4.13 writes a correct calendar time.",
+   "past_cases": [
+    "UDF-VAL-TIME-004"
+   ],
+   "current_cases": [
+    "UDF-VAL-TIME-004"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "d26d1632"
+   ],
+   "at": [
+    "v4.13"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v4.12",
+     "writer": "linux"
+    }
+   ],
+   "notes": "Unsure: not reproduced; needs a user-set pre-epoch time."
+  },
+  {
+   "id": "UDF-CP-023",
+   "change_key": "parent directory modification and attribute times (linux)",
+   "kind": "new-meaning",
+   "what": "Linux up to v4.0 did not update them on create, mkdir, link and rename target (some only for in-ICB directories).",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-TIME-006"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "7d11a489"
+   ],
+   "at": [
+    "v4.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v4.0",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-024",
+   "change_key": "in-ICB file converted to extents (linux)",
+   "kind": "new-layout",
+   "what": "Linux v6.3 to v7.2 did not allocate the block when converting an in-ICB file (e.g. truncate up), losing the inline data; v7.3 allocates and writes it.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-EXTENT-005"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "b6e28826"
+   ],
+   "at": [
+    "v7.3"
+   ],
+   "older_form": [
+    {
+     "from": "v6.3",
+     "to": "v7.2",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-025",
+   "change_key": "streamDirectoryICB and objectSize of a rewritten EFE (linux)",
+   "kind": "new-meaning",
+   "what": "Linux up to v5.3 dropped the stream directory ICB and wrote objectSize equal to informationLength; v5.4 keeps it and adds the stream bytes.",
+   "past_cases": [
+    "UDF-VAL-STREAM-001"
+   ],
+   "current_cases": [
+    "UDF-VAL-STREAM-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "d2b54ff0"
+   ],
+   "at": [
+    "v5.4"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v5.3",
+     "writer": "linux"
+    }
+   ],
+   "areas": [
+    "UDF-EFE",
+    "UDF-STREAM"
+   ],
+   "area_reason": "one rewrite of the EFE, recorded under streams and under the EFE"
+  },
+  {
+   "id": "UDF-CP-026",
+   "change_key": "DELETE and CHATTR permission bits of new and chmod'ed files (linux)",
+   "kind": "new-default",
+   "what": "Linux up to v5.3 granted neither; v5.4 gives the owner CHATTR on new inodes and DELETE to each class with write.",
+   "past_cases": [
+    "UDF-VAL-FILE-006"
+   ],
+   "current_cases": [
+    "UDF-VAL-FILE-007"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "3701b2b5"
+   ],
+   "at": [
+    "v5.4"
+   ],
+   "older_form": [
+    {
+     "from": "<= v2.6.12",
+     "to": "v5.3",
+     "writer": "linux"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-101",
+   "change_key": "icbTag parentICBLocation of non-root file entries: parent directory block, then zero (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.0.0b2 stored the parent directory's block in parentICBLocation of non-root (extended) file entries; from 1.0.0b3 it is zero.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "78d26815"
+   ],
+   "at": [
+    "udftools 1.0.0b3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-102",
+   "change_key": "FSD fileSetIdent from --fsid: encoded as 128 bytes overrunning later fields, then as 32 bytes (mkudffs)",
+   "kind": "fixed-encoding",
+   "what": "With --fsid mkudffs up to 1.0.0b2 wrote a 128-byte d-string into the 32-byte fileSetIdent, overrunning copyrightFileIdent and abstractFileIdent; from 1.0.0b3 it fits the field.",
+   "past_cases": [
+    "UDF-VAL-FSD-003"
+   ],
+   "current_cases": [
+    "UDF-VAL-FSD-003"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "137d45c3"
+   ],
+   "at": [
+    "udftools 1.0.0b3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-103",
+   "change_key": "LVID freeSpaceTable with strategy 4 space table: 2 blocks deducted for the table, then 1 (mkudffs)",
+   "kind": "fixed-value",
+   "what": "With an unallocated or freed space table mkudffs up to 1.0.0b2 deducted 2 blocks for the table from freeSpaceTable; from 1.0.0b3 1.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-SPACE-002"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "0858d9c0"
+   ],
+   "at": [
+    "udftools 1.0.0b3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-104",
+   "change_key": "unallocated space table of a large free area: one short_ad with overflowed length, then several extents (mkudffs)",
+   "kind": "fixed-encoding",
+   "what": "With --space=unalloctable and more than about 1 GiB free, mkudffs up to 1.0.0b2 wrote one short_ad whose extLength overflowed; from 1.0.0b3 several extents.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "a5d2b503"
+   ],
+   "at": [
+    "udftools 1.0.0b3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-105",
+   "change_key": "descriptor tag tagSerialNum on big-endian hosts: host order, then little-endian (mkudffs)",
+   "kind": "fixed-endian",
+   "what": "On big-endian hosts mkudffs up to 1.0.0b3 wrote tagSerialNum as bytes 00 01; from 1.1 as 01 00.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VDS-015"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "76534182"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "Big-endian hosts only."
+  },
+  {
+   "id": "UDF-CP-106",
+   "change_key": "UTF-8 input encoding: non-ASCII bytes mangled by signed char, then correct CS0 code points (mkudffs/libudffs)",
+   "kind": "fixed-encoding",
+   "what": "mkudffs up to 1.0.0b3 mangled non-ASCII UTF-8 input in labels, identifiers and names; from 1.1 the code points are correct.",
+   "past_cases": [
+    "UDF-VAL-NAME-015"
+   ],
+   "current_cases": [
+    "UDF-VAL-NAME-009"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "e1af91b5"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-107",
+   "change_key": "anchor reserved bytes: uninitialised heap data, then zero (mkudffs)",
+   "kind": "fixed-value",
+   "what": "mkudffs up to 1.0.0b3 left uninitialised memory in the reserved bytes of the Anchor Volume Descriptor Pointer; from 1.1 they are zero.",
+   "past_cases": [
+    "UDF-VAL-ANCHOR-007"
+   ],
+   "current_cases": [
+    "UDF-VAL-BLOCK-001"
+   ],
+   "other_cases": [
+    "UDF-VAL-ANCHOR-007"
+   ],
+   "candidates": [
+    "9cda456b"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-108",
+   "change_key": "PVD volSetIdent default: 8 hex digits of time, then 16 hex digits of time and random (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.0.0b3 wrote volSetIdent as 8 hex digits plus 'LinuxUDF'; from 1.1 as 16 hex digits plus 'LinuxUDF'.",
+   "past_cases": [
+    "UDF-VAL-VDS-022"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "5fce71e7"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-109",
+   "change_key": "default block size: 2048, then the device sector size, and 512 for hard disks without one (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.0.0b3 defaulted to 2048-byte blocks; 1.1 uses the block device sector size; 2.0 also defaults media type hd without a detected sector size (image files) to 512.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-BLOCK-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "e49fb8af",
+    "0b11d69d"
+   ],
+   "at": [
+    "udftools 1.1",
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "Block devices changed at 1.1, hd image files at 2.0."
+  },
+  {
+   "id": "UDF-CP-110",
+   "change_key": "Non-Allocatable Space entry without EFE: Extended File Entry, then File Entry (mkudffs)",
+   "kind": "fixed-encoding",
+   "what": "On sparable media without EFE (e.g. --udfrev=0x0102) mkudffs up to 1.0.0b3 wrote the Non-Allocatable Space entry as an Extended File Entry; from 1.1 a File Entry.",
+   "past_cases": [
+    "UDF-VAL-SPACE-005"
+   ],
+   "current_cases": [
+    "UDF-VAL-DIR-013"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "614fae50"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-111",
+   "change_key": "UDF 1.02 on CD-R, CD-RW and DVD-RW: virtual or sparable partition map, then plain type 1 (mkudffs)",
+   "kind": "removed-form",
+   "what": "mkudffs up to 1.0.0b3 wrote virtual or sparable partition maps with --udfrev=0x0102; from 1.1 a plain type 1 layout.",
+   "past_cases": [
+    "UDF-VAL-REVISION-003",
+    "UDF-VAL-REVISION-004"
+   ],
+   "current_cases": [
+    "UDF-VAL-REVISION-002"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "33b503fb"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-112",
+   "change_key": "FSD interchange level 2 and file entry checkpoint 0, then 3 and 1 (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.0.0b3 wrote FSD interchangeLvl 2 and (E)FE checkpoint 0; from 1.1 3 and 1.",
+   "past_cases": [
+    "UDF-VAL-FSD-001"
+   ],
+   "current_cases": [
+    "UDF-VAL-FSD-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "981d5e54"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "The same commit set PVD interchangeLvl 2 -> 3; 2.3 returned it to 2, so the PVD value of these releases is not a past form (see the PVD interchange level change point).",
+   "areas": [
+    "UDF-FE",
+    "UDF-FSD"
+   ],
+   "area_reason": "one on-disk change recorded under cases of several features"
+  },
+  {
+   "id": "UDF-CP-113",
+   "change_key": "root lost+found directory: created by default, then not (mkudffs)",
+   "kind": "removed-form",
+   "what": "mkudffs up to 1.0.0b3 created lost+found in the root; from 1.1 it does not (numDirs and free space differ).",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "5092d5ae"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-114",
+   "change_key": "default file entry type at revision 2.01: Extended File Entry, plain File Entry, Extended File Entry (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs 1.1 to 1.3 wrote plain File Entries on default (2.01) discs; 1.0.0b releases and 2.0 on write Extended File Entries.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-FILE-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "361e76a0",
+    "6378e1ba"
+   ],
+   "at": [
+    "udftools 1.1",
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 1.1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "--udfrev=0x0200 still wrote EFE in 1.1 to 1.3."
+  },
+  {
+   "id": "UDF-CP-115",
+   "change_key": "IUVD LVInfo1..3: tool, version, date, URL strings, then empty (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs stored 'Linux UDF <version> (<date>)' and an e-mail address up to 1.0.0b3, 'Linux udftools <version>' and a URL from 1.1 to 2.2; from 2.3 the strings are empty.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VDS-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "b19107cc",
+    "ed362281"
+   ],
+   "at": [
+    "udftools 1.1",
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-116",
+   "change_key": "first 32 KiB: left as found, then erased or an MBR (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.3 left the first 32 KiB of the device as found; from 2.0 hard-disk media are erased and a non-removable whole disk gets an MBR.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "a409a6a0"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-117",
+   "change_key": "--vsid and --uuid composing d-strings with non-ASCII or mixed parts: broken, then correct (mkudffs)",
+   "kind": "fixed-encoding",
+   "what": "mkudffs up to 1.3 composed broken volSetIdent d-strings from non-ASCII or mixed 8/16-bit parts; from 2.0 they are correct OSTA d-strings.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VDS-009"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "31c54901"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-118",
+   "change_key": "--u8/--u16 raw input: wrong bytes and lengths, then correct (mkudffs)",
+   "kind": "fixed-encoding",
+   "what": "With --u8 or --u16 mkudffs up to 1.3 wrote wrong identifier bytes and lengths; from 2.0 correct ones.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-NAME-009"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "336f9834"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-119",
+   "change_key": "empty identifier d-strings: compression ID 8 with length 1, then all zero (mkudffs/libudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.3 wrote empty identifiers as compression code 8 with length 1; from 2.0 the field is all zero.",
+   "past_cases": [
+    "UDF-VAL-FSD-004"
+   ],
+   "current_cases": [
+    "UDF-VAL-FSD-003"
+   ],
+   "other_cases": [
+    "UDF-VAL-VDS-009"
+   ],
+   "candidates": [
+    "82a1e98c"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ],
+   "areas": [
+    "UDF-FSD",
+    "UDF-VDS"
+   ],
+   "area_reason": "one on-disk change recorded under cases of several features"
+  },
+  {
+   "id": "UDF-CP-120",
+   "change_key": "characters U+0080..U+00FF: compression ID 8, then 16 (mkudffs/libudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.3 encoded strings with characters U+0080..U+00FF with compression ID 8; from 2.0 with 16.",
+   "past_cases": [
+    "UDF-VAL-NAME-012"
+   ],
+   "current_cases": [
+    "UDF-VAL-NAME-009"
+   ],
+   "other_cases": [
+    "UDF-VAL-NAME-012"
+   ],
+   "candidates": [
+    "b659b9b5"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-121",
+   "change_key": "CD-R VAT layout and VAT 2.00 header contents (mkudffs)",
+   "kind": "new-layout",
+   "what": "VAT discs from mkudffs up to 1.3 differ in partition reference numbers, VAT entries, anchor, VAT ICB placement and VAT header revisions and logicalVolIdent (always LinuxUDF); 2.0 rewrote them.",
+   "past_cases": [
+    "UDF-VAL-VAT-012"
+   ],
+   "current_cases": [
+    "UDF-VAL-VAT-001",
+    "UDF-VAL-VAT-007"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "2f5a934b",
+    "c34f6411"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-122",
+   "change_key": "LVID extent size on overwritable media: smaller, then at least 8 KiB (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.3 wrote a smaller integrity sequence extent; from 2.0 at least 8 KiB.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-LVID-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "495f0b15"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "2.1 relaxed the minimum again for very small disks."
+  },
+  {
+   "id": "UDF-CP-123",
+   "change_key": "second and third anchor on small volumes: written, then omitted (mkudffs)",
+   "kind": "new-layout",
+   "what": "On small volumes mkudffs 2.0 changed when the second and third anchors are written.",
+   "past_cases": [
+    "UDF-VAL-BLOCK-001"
+   ],
+   "current_cases": [
+    "UDF-VAL-ANCHOR-010"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "edaac5c8"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-124",
+   "change_key": "volume layout: descriptor sequences after sector 256, then at the start and end; empty block after the VRS (mkudffs)",
+   "kind": "new-layout",
+   "what": "mkudffs up to 1.3 placed VDS, reserve VDS, LVID and sparing tables after sector 256; 2.0 places them at the start and near the end, maximises the partition and keeps one empty block after the VRS.",
+   "past_cases": [
+    "UDF-VAL-ANCHOR-008"
+   ],
+   "current_cases": [
+    "UDF-VAL-ANCHOR-008",
+    "UDF-VAL-BLOCK-003"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "ac116c3e",
+    "2504c369"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ],
+   "areas": [
+    "UDF-ANCHOR",
+    "UDF-VRS"
+   ],
+   "area_reason": "one on-disk change recorded under cases of several features"
+  },
+  {
+   "id": "UDF-CP-125",
+   "change_key": "unallocated space bitmap extent length rounding (mkudffs)",
+   "kind": "fixed-value",
+   "what": "mkudffs 2.0 corrected the rounding of the space bitmap extent length.",
+   "past_cases": [
+    "UDF-VAL-SPACE-001"
+   ],
+   "current_cases": [
+    "UDF-VAL-SPACE-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "af436966"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-126",
+   "change_key": "Space Bitmap Descriptor tag descCRCLength: 0, then 8 (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.3 wrote descCRCLength 0 in the Space Bitmap Descriptor tag; from 2.0 8.",
+   "past_cases": [
+    "UDF-VAL-TAG-001"
+   ],
+   "current_cases": [
+    "UDF-VAL-TAG-002"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "664962c9"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-127",
+   "change_key": "sparing table reallocationTableLen: unbounded count, then corrected and clamped (mkudffs)",
+   "kind": "fixed-value",
+   "what": "mkudffs 2.0 corrected the sparing table entry count and clamps it to 65535.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-SPARING-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "dedec27a"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-128",
+   "change_key": "sparing space and table size defaults (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs 2.0 uses a minimum spare space of 1024 blocks, sizes the table from the entry count and aligns it to the packet length.",
+   "past_cases": [
+    "UDF-VAL-SPARING-001"
+   ],
+   "current_cases": [
+    "UDF-VAL-SPARING-002"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "c5164aca"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-129",
+   "change_key": "optical media sizing and alignment: CD-R, CD-RW, DVD-RW table and --packetlen alignment (mkudffs)",
+   "kind": "new-layout",
+   "what": "The alignment and extent sizes of CD/DVD media changed at 2.0, again at 2.1 (--packetlen applied to all media; CD-R alignment then wrong) and at 2.3 (CD-R alignment table restored).",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VAT-001",
+    "UDF-VAL-SPARING-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "3bb7d326",
+    "ea542c8c",
+    "02e5bee6"
+   ],
+   "at": [
+    "udftools 2.0",
+    "udftools 2.1",
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ],
+   "areas": [
+    "UDF-SPARING",
+    "UDF-VAT"
+   ],
+   "area_reason": "one on-disk change recorded under cases of several features"
+  },
+  {
+   "id": "UDF-CP-130",
+   "change_key": "root directory permissions: template with delete bits, then from mode 0755 (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 1.3 wrote root permissions including delete bits; from 2.0 they derive from mode 0755.",
+   "past_cases": [
+    "UDF-VAL-FILE-006"
+   ],
+   "current_cases": [],
+   "other_cases": [
+    "UDF-VAL-FILE-007"
+   ],
+   "candidates": [
+    "e5cd20a1"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-131",
+   "change_key": "VAT entries on big-endian hosts: host order, then little-endian (mkudffs)",
+   "kind": "fixed-endian",
+   "what": "On big-endian hosts mkudffs up to 2.0 wrote VAT entries in host order; from 2.1 little-endian.",
+   "past_cases": [
+    "UDF-DMG-VAT-013"
+   ],
+   "current_cases": [
+    "UDF-VAL-VAT-016"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "8185c791"
+   ],
+   "at": [
+    "udftools 2.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.0",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "Big-endian hosts only."
+  },
+  {
+   "id": "UDF-CP-132",
+   "change_key": "Terminating Descriptor omitted in a short VDS extent, then always written (mkudffs)",
+   "kind": "fixed-encoding",
+   "what": "mkudffs up to 2.0 omitted the Terminating Descriptor when the VDS extent had 5 blocks or fewer; from 2.1 it is always written.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VDS-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "f4163186"
+   ],
+   "at": [
+    "udftools 2.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.0",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-133",
+   "change_key": "descriptor extent sizes on very small volumes (mkudffs)",
+   "kind": "new-layout",
+   "what": "mkudffs 2.1 shrinks the descriptor extents of very small volumes (VDS 6 blocks, no reserve VDS at 257 blocks or fewer, smaller LVID).",
+   "past_cases": [
+    "UDF-VAL-ANCHOR-010"
+   ],
+   "current_cases": [
+    "UDF-VAL-VDS-003"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "15eb52da"
+   ],
+   "at": [
+    "udftools 2.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.0",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-134",
+   "change_key": "UDF 1.50 VAT file entry: no extended attribute, then *UDF VAT LVExtension (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 2.0 wrote the 1.50 VAT file entry without extended attributes; from 2.1 it carries the '*UDF VAT LVExtension' EA.",
+   "past_cases": [
+    "UDF-VAL-VAT-010"
+   ],
+   "current_cases": [
+    "UDF-VAL-VAT-008"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "f569cb79",
+    "7df65df2"
+   ],
+   "at": [
+    "udftools 2.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.0",
+     "writer": "mkudffs"
+    }
+   ],
+   "areas": [
+    "UDF-EA",
+    "UDF-VAT"
+   ],
+   "area_reason": "one on-disk change recorded under cases of several features"
+  },
+  {
+   "id": "UDF-CP-135",
+   "change_key": "VAT ICB placement: 300-block padding and packet alignment (mkudffs)",
+   "kind": "new-layout",
+   "what": "mkudffs 2.1 pads only CD-R tracks to 300 blocks (DVD-R and BD-R no longer); 2.3 puts the VAT ICB at the end of a packet, also on closed media.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VAT-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "142927c5",
+    "51cd8a65"
+   ],
+   "at": [
+    "udftools 2.1",
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 2.0",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "DVD-R/BD-R padding is the 2.0 form; VAT alignment older form is 2.1 to 2.2."
+  },
+  {
+   "id": "UDF-CP-136",
+   "change_key": "partition length with a space bitmap: any, then a multiple of 8 blocks (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs 2.2 rounds the partition length down to a multiple of 8 blocks when there is an unallocated space bitmap.",
+   "past_cases": [
+    "UDF-VAL-SPACE-001"
+   ],
+   "current_cases": [
+    "UDF-VAL-SPACE-001"
+   ],
+   "other_cases": [
+    "UDF-VAL-SPACE-001"
+   ],
+   "candidates": [
+    "2a3f619b"
+   ],
+   "at": [
+    "udftools 2.2"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.1",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-137",
+   "change_key": "media type default on optical devices: hard disk, then autodetected (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs 2.2 detects the media type of optical block devices, so the same command writes another layout than up to 2.1.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "3127d2ef"
+   ],
+   "at": [
+    "udftools 2.2"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.1",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "Optical block devices only; image files are unaffected."
+  },
+  {
+   "id": "UDF-CP-138",
+   "change_key": "MBR disk signature on big-endian hosts (mkudffs)",
+   "kind": "fixed-endian",
+   "what": "On big-endian hosts mkudffs 2.0 and 2.1 wrote the MBR disk signature in the wrong byte order.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "303b7e88"
+   ],
+   "at": [
+    "udftools 2.2"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 2.0",
+     "to": "udftools 2.1",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "Big-endian hosts only."
+  },
+  {
+   "id": "UDF-CP-139",
+   "change_key": "sparable partition map packetLength at UDF 1.50 and 2.00: media default, then 32 (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 2.2 used the media packet length (e.g. 16 on DVD-RW) for revisions 1.50 and 2.00; from 2.3 32.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-SPARING-001"
+   ],
+   "other_cases": [
+    "UDF-VAL-SPARING-012"
+   ],
+   "candidates": [
+    "fbcb7f7e",
+    "4e4635b9"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-140",
+   "change_key": "MBR partition entry CHS values: zero, then filled (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs 2.0 to 2.2 left the CHS fields of the MBR partition entry zero; 2.3 fills them.",
+   "past_cases": [
+    "UDF-VAL-VRS-009"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "eddc387b"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 2.0",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-141",
+   "change_key": "rest of the boot area beside the MBR: preserved, then zeroed (mkudffs)",
+   "kind": "fixed-value",
+   "what": "mkudffs 2.0 to 2.2 preserved the rest of the 32 KiB boot area when writing an MBR; 2.3 zeroes it.",
+   "past_cases": [
+    "UDF-VAL-BLOCK-006"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "60be8ea9"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 2.0",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-142",
+   "change_key": "extra anchor on unclosed CD-R over 3072 blocks: written, then not (mkudffs)",
+   "kind": "removed-form",
+   "what": "mkudffs up to 2.2 wrote an extra anchor with the VAT on unclosed CD-R discs larger than 3072 blocks; 2.3 does not.",
+   "past_cases": [
+    "UDF-DMG-ANCHOR-009"
+   ],
+   "current_cases": [
+    "UDF-VAL-ANCHOR-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "ac7f63ce"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-143",
+   "change_key": "--packetlen: sizing alignment and sparable packetLength handling (mkudffs)",
+   "kind": "fixed-value",
+   "what": "mkudffs 2.3 applies the sizing alignment only when --packetlen is given and changed the sparable packetLength handling.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-SPARING-012"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "004c98e7"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 2.1",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-144",
+   "change_key": "PVD applicationIdent: *Linux mkudffs, then with version and no OS bytes (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 2.2 wrote application identifier '*Linux mkudffs' with OS class and identifier bytes; 2.3 writes '*Linux mkudffs 2.3' without them.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VDS-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "44d569da"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-145",
+   "change_key": "volDescSeqNum of IUVD, PD and USD (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs up to 2.2 numbered Implementation Use VD 4, Partition Descriptor 5, Unallocated Space Descriptor 6; 2.3 numbers them in disc order 5, 3, 4.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VDS-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "359a57ca"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-146",
+   "change_key": "PVD interchange level: 3, then 2 (mkudffs)",
+   "kind": "new-default",
+   "what": "mkudffs 1.1 to 2.2 wrote PVD interchangeLvl 3; 2.3 writes 2.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VDS-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "5cb0c061"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 1.1",
+     "to": "udftools 2.2",
+     "writer": "mkudffs"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-147",
+   "change_key": "revision 2.50 without a virtual partition (no metadata partition): written, then refused (mkudffs)",
+   "kind": "removed-form",
+   "what": "mkudffs up to 1.3 wrote UDF 2.50 volumes on non-VAT media, without a metadata partition; from 2.0 2.50 and 2.60 are written only with VAT.",
+   "past_cases": [
+    "UDF-VAL-REVISION-005"
+   ],
+   "current_cases": [
+    "UDF-VAL-REVISION-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "1c09a4f9"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 1.0.0b3",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "Judged a removed form, not only a refusal: the older bytes (2.50 claimed without a metadata partition) are no longer written by any option. --udfrev=0x0250 verified in udf_set_version at 1.0.0b3 and 1.3; udf_set_version was not found at 1.0.0b1."
+  },
+  {
+   "id": "UDF-CP-148",
+   "change_key": "default UDF revision: 1.50, then 2.01 with plain File Entries, then 1.50 (cdrwtool)",
+   "kind": "new-default",
+   "what": "cdrwtool 1.1 to 1.3 wrote revision 2.01 (NSR03, plain File Entries) by default; 1.0.0b releases and 2.0 on write 1.50.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-SPARING-001"
+   ],
+   "other_cases": [
+    "UDF-VAL-BLOCK-001"
+   ],
+   "candidates": [
+    "138fbdf3",
+    "a80080d2"
+   ],
+   "at": [
+    "udftools 1.1",
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 1.1",
+     "to": "udftools 1.3",
+     "writer": "cdrwtool"
+    }
+   ],
+   "notes": "Plain File Entries at 2.01 are inferred from the source, not run.",
+   "areas": [
+    "UDF-MISC",
+    "UDF-REV"
+   ],
+   "area_reason": "one on-disk change recorded under cases of several features"
+  },
+  {
+   "id": "UDF-CP-149",
+   "change_key": "file entry checkpoint: 0, then 1 (cdrwtool)",
+   "kind": "new-default",
+   "what": "cdrwtool up to 1.0.0b3 wrote (E)FE checkpoint 0; from 1.1 1.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "43aa65d1"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "cdrwtool"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-150",
+   "change_key": "PVD volSetIdent: 8 hex digits, then 16 (cdrwtool)",
+   "kind": "new-default",
+   "what": "cdrwtool up to 1.0.0b3 wrote 8 hex digits of time plus 'LinuxUDF'; from 1.1 16 hex digits.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "65693b1b"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "cdrwtool"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-151",
+   "change_key": "descriptor tag serial number on big-endian hosts: host order, then little-endian (cdrwtool)",
+   "kind": "fixed-endian",
+   "what": "On big-endian hosts cdrwtool up to 1.0.0b3 stored tagSerialNum as 00 01; from 1.1 as 01 00.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VDS-015"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "dff83cc8"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b3",
+     "writer": "cdrwtool"
+    }
+   ],
+   "notes": "Big-endian hosts only."
+  },
+  {
+   "id": "UDF-CP-152",
+   "change_key": "quick setup on an already fixed-packet track: blocks unadjusted, then adjusted for packets (cdrwtool)",
+   "kind": "fixed-value",
+   "what": "cdrwtool 1.0.0b1 did not apply the fixed-packet adjustment to the block count of an already formatted track, so partition and volume were longer; from 1.0.0b2 it always does.",
+   "past_cases": [
+    "UDF-GRD-PMAP-014"
+   ],
+   "current_cases": [
+    "UDF-VAL-SPARING-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "5c2ff2ac"
+   ],
+   "at": [
+    "udftools 1.0.0b2"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 1.0.0b1",
+     "writer": "cdrwtool"
+    }
+   ],
+   "notes": "Confirmed in the 1.0.0b1..b2 diff of cdrwtool/main.c; reachability depends on drive track information."
+  },
+  {
+   "id": "UDF-CP-153",
+   "change_key": "PVD applicationIdent: mkudffs default string, then *Linux cdrwtool <version> (cdrwtool)",
+   "kind": "new-default",
+   "what": "cdrwtool up to 2.2 wrote the application identifier shared with mkudffs; 2.3 writes '*Linux cdrwtool <version>'.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VDS-001",
+    "UDF-VAL-SPARING-001"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "0337926d"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "<= udftools 1.0.0b1",
+     "to": "udftools 2.2",
+     "writer": "cdrwtool"
+    }
+   ],
+   "areas": [
+    "UDF-MISC",
+    "UDF-VDS"
+   ],
+   "area_reason": "one on-disk change recorded under cases of several features"
+  },
+  {
+   "id": "UDF-CP-154",
+   "change_key": "implementation identifier: -wrudf (0.0.5), then -wrudf (udftools version) (wrudf)",
+   "kind": "new-default",
+   "what": "wrudf in 1.0.0b3 wrote '-wrudf (0.0.5)' in FE and LVID impIdent; from 1.1 the udftools version.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "feeaf146"
+   ],
+   "at": [
+    "udftools 1.1"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 1.0.0b3",
+     "to": "udftools 1.0.0b3",
+     "writer": "wrudf"
+    }
+   ]
+  },
+  {
+   "id": "UDF-CP-155",
+   "change_key": "VAT 1.50 trailer regid revision on big-endian hosts (wrudf)",
+   "kind": "fixed-endian",
+   "what": "On big-endian hosts wrudf up to 1.3 stored the revision in the VAT 1.50 trailer regid as 01 50; from 2.0 50 01.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "3ff6b08b"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 1.0.0b3",
+     "to": "udftools 1.3",
+     "writer": "wrudf"
+    }
+   ],
+   "notes": "Big-endian hosts only."
+  },
+  {
+   "id": "UDF-CP-156",
+   "change_key": "VAT 1.50 trailer previous VAT location on big-endian hosts (wrudf)",
+   "kind": "fixed-endian",
+   "what": "On big-endian hosts wrudf up to 2.1 stored the previous VAT ICB location in host order; from 2.2 little-endian.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-VAL-VAT-004"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "06bf9c73"
+   ],
+   "at": [
+    "udftools 2.2"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 1.0.0b3",
+     "to": "udftools 2.1",
+     "writer": "wrudf"
+    }
+   ],
+   "notes": "Big-endian hosts only."
+  },
+  {
+   "id": "UDF-CP-157",
+   "change_key": "FID of a name that fails to encode: length 0, then the single byte 0x08 (wrudf)",
+   "kind": "fixed-encoding",
+   "what": "wrudf up to 1.3 wrote a FID with lengthFileIdent 0 when the name did not encode; from 2.0 with the 1-byte identifier 08.",
+   "past_cases": [
+    "UDF-GRD-DIR-027"
+   ],
+   "current_cases": [],
+   "other_cases": [
+    "UDF-VAL-DIR-011"
+   ],
+   "candidates": [
+    "4b90f386"
+   ],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 1.0.0b3",
+     "to": "udftools 1.3",
+     "writer": "wrudf"
+    }
+   ],
+   "notes": "Unsure: older bytes read from 06f93c24 (encoders returned 0 on error before it); not traced at 1.0.0b3."
+  },
+  {
+   "id": "UDF-CP-158",
+   "change_key": "descriptor CRC rewritten on big-endian hosts: byte-swapped, then correct (udflabel)",
+   "kind": "fixed-endian",
+   "what": "On big-endian hosts udflabel 2.0 wrote a byte-swapped descriptor CRC.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "b2cc2222"
+   ],
+   "at": [
+    "udftools 2.1"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 2.0",
+     "to": "udftools 2.0",
+     "writer": "udflabel"
+    }
+   ],
+   "notes": "Big-endian hosts only."
+  },
+  {
+   "id": "UDF-CP-159",
+   "change_key": "offset of rewritten descriptors past 4 GiB on 32-bit hosts: truncated, then 64-bit (udflabel)",
+   "kind": "fixed-value",
+   "what": "On 32-bit hosts udflabel 2.0 truncated the offset of rewritten descriptors past 4 GiB, writing them at the wrong place.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "2b4d624d"
+   ],
+   "at": [
+    "udftools 2.1"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 2.0",
+     "to": "udftools 2.0",
+     "writer": "udflabel"
+    }
+   ],
+   "notes": "32-bit hosts only."
+  },
+  {
+   "id": "UDF-CP-160",
+   "change_key": "charspecs on label update: kept as found, then rewritten as OSTA Compressed Unicode (udflabel)",
+   "kind": "fixed-encoding",
+   "what": "udflabel up to 2.2 kept the existing charspecs when replacing identifiers; 2.3 writes OSTA Compressed Unicode charspecs.",
+   "past_cases": [],
+   "current_cases": [
+    "UDF-CHK-NAME-008"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "c60ebe20"
+   ],
+   "at": [
+    "udftools 2.3"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 2.0",
+     "to": "udftools 2.2",
+     "writer": "udflabel"
+    }
+   ],
+   "notes": "Bytes differ only when the old charspec was not the canonical one."
+  },
+  {
+   "id": "UDF-CP-161",
+   "change_key": "freed and redirect extent types as NetBSD 10.1 writes them",
+   "kind": "removed-form",
+   "what": "Past-form case of the catalog: freed (type 1) and redirect (type 3) extents written by the NetBSD 10.1 kernel.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [
+    "UDF-VAL-EXTENT-006"
+   ],
+   "candidates": [],
+   "at": [],
+   "older_form": [
+    {
+     "from": "netbsd 10.1",
+     "to": "netbsd 10.1",
+     "writer": "netbsd"
+    }
+   ],
+   "notes": "NetBSD tree has no release tags, so the release cannot be placed. No candidate; the writing code was not read (hypothesis in the case)."
+  },
+  {
+   "id": "UDF-CP-162",
+   "change_key": "mkudffs --bridge volume layout (no VRS, anchor at 512 instead of 256), option removed",
+   "kind": "removed-form",
+   "what": "mkudffs up to 1.3 with --bridge reserved blocks 0-511, put the first anchor at 512 instead of 256 and wrote no volume recognition sequence; 2.0 removed the option.",
+   "past_cases": [],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "udftools 2.0"
+   ],
+   "older_form": [
+    {
+     "from": "udftools 1.0.0b3",
+     "to": "udftools 1.3",
+     "writer": "mkudffs"
+    }
+   ],
+   "notes": "Found by checkpoint udftools-1.3-a in its option diff, missed by the survey. Commit b83ca93. 1.0.0b1 and 1.0.0b2 have no --bridge in mkudffs or cdrwtool."
+  }
+ ],
+ "not_change_points": [
+  {
+   "candidates": [
+    "c4481d4f"
+   ],
+   "reason": "a change of the link-count limit only; the field has the same form"
+  },
+  {
+   "candidates": [
+    "15597a41"
+   ],
+   "reason": "lenExtents is in memory only; the inflated value never makes a truncation skip bytes that the latest would write (performance fix, fb719c59bdb4)"
+  },
+  {
+   "candidates": [
+    "23122633"
+   ],
+   "reason": "Refusal only: on a fresh bitmap mkudffs allocates from one free run, so an exact fit occurs only at the partition end, where the older code exited with an error; no written layout differs."
+  },
+  {
+   "candidates": [
+    "d4360e6e"
+   ],
+   "reason": "The same bytes in a UTF-8 locale; only how host name bytes are interpreted changed (runtime environment), and every form the older wrudf wrote the latest still writes."
+  },
+  {
+   "candidates": [
+    "01baa11b"
+   ],
+   "reason": "Per-mount-option form (nostrict) that the latest driver still writes."
+  },
+  {
+   "candidates": [
+    "00cb7dde",
+    "bdfcd251",
+    "f347dcd9",
+    "f16dcef1",
+    "c5908ed7",
+    "ddff4b1a",
+    "ee0bcb53"
+   ],
+   "reason": "Per-revision or per-option forms that the latest mkudffs still writes."
+  },
+  {
+   "candidates": [
+    "afdaa2e0"
+   ],
+   "reason": "A new form (metadata partition, 2.50) the older releases did not write."
+  },
+  {
+   "candidates": [
+    "55b1218c"
+   ],
+   "reason": "A new accepted revision (1.01, since 2.1); no older form."
+  },
+  {
+   "candidates": [
+    "1190dc26",
+    "ab4eb099"
+   ],
+   "reason": "Read-side behaviour of the Linux driver; no written bytes change."
+  }
+ ],
+ "rejected": [
+  {
+   "candidates": [
+    "668523fa",
+    "1a5e8363",
+    "a9768866"
+   ],
+   "reason": "the older bytes appear only after a failed write or allocation (no space or I/O error)"
+  },
+  {
+   "candidates": [
+    "7177ea32"
+   ],
+   "reason": "The longer loop writes bogus table copies only in updateSparingTable, which runs only when sparingTableDirty was set by newSparingTableEntry, called from writePacket after a failed write or verify (the other call is a DEBUG_SPARING build)."
+  }
+ ]
+}

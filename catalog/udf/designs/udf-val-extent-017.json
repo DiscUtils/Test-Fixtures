@@ -1,0 +1,80 @@
+{
+ "slug": "udf-val-extent-017",
+ "purpose": "An empty file that the driver of Linux 2.6.12 made longer with truncate. It had no extent yet, and its list does not cover the size.",
+ "writers": {
+  "linux": "2.6.12"
+ },
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=extent-017",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "has inode size 10240 different from extent length 0",
+   "reason": "udf_evict_inode (linux:fs/udf/inode.c) warns when a file's size is not the sum of its extents: the case's form, read without an error"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-EXTENT-017"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-AD-071"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-017"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-017"
+   ],
+   "argv": [
+    "create",
+    "$MOUNT/cases/UDF-AD-071/subject"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-017"
+   ],
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-017"
+   ],
+   "argv": [
+    "truncate",
+    "$MOUNT/cases/UDF-AD-071/subject",
+    "10240"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-EXTENT-017": "goes by the extents: a shorter file, where the size says 10240 bytes"
+ }
+}

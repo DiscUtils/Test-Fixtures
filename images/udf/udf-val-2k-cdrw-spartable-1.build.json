@@ -1,0 +1,316 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "udf-val-2k-cdrw-spartable-1",
+  "catalog": "udf",
+  "built_as": "udf-2k-cdrw-spartable-1",
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3 (git a9bbe6a80fe2)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-25T16:09:41.284Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/udf-2k-cdrw-spartable-1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:09:41.285Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:41.355Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkudffs",
+        "--utf8",
+        "--media-type=cdrw",
+        "--udfrev=0x0150",
+        "--spartable=1",
+        "--blocksize=2048",
+        "--label=spartable-1",
+        "--uuid=0123456789abcdef",
+        "$WORK/udf-2k-cdrw-spartable-1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:09:41.361Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:41.421Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:41.473Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-cdrw-spartable-1-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "prepare",
+        "--opts",
+        "bs=2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:09:54.004Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:47.363Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:48.039Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:09:48.120Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:48.754Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:09:48.804Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:49.438Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:09:49.492Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:50.139Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:09:50.211Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:54.172Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-25T16:09:54.254Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/udf-2k-cdrw-spartable-1-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "udf",
+        "steps",
+        "--opts",
+        "bs=2048",
+        "--seed",
+        "udf-2k-cdrw-spartable-1",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:10:06.476Z",
+      "cases_introduced": [
+        "UDF-SPARING-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:10:00.636Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-25T16:10:01.259Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "udf",
+        "-o",
+        "bs=2048",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:10:01.334Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:10:01.904Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/UDF-SPARING-002"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:10:01.952Z",
+      "cases_introduced": [
+        "UDF-SPARING-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:10:02.539Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-o",
+        "remount,noadinicb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:10:02.602Z",
+      "cases_introduced": [
+        "UDF-SPARING-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:10:03.208Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/UDF-SPARING-002/subject",
+        "--seed",
+        "udf-2k-cdrw-spartable-1",
+        "--identity",
+        "/cases/UDF-SPARING-002/subject",
+        "--size",
+        "3000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:10:03.738Z",
+      "cases_introduced": [
+        "UDF-SPARING-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:10:04.344Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:10:04.388Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:10:05.006Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:10:05.076Z"
+    },
+    {
+      "timestamp": "2026-12-25T16:10:06.645Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 udf warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-25T16:10:06.724Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-udf/scripts/udfedit.py",
+        "$WORK/udf-2k-cdrw-spartable-1-img0.dd",
+        "other",
+        "sparing",
+        "/cases/UDF-SPARING-002/subject",
+        "9"
+      ],
+      "exit": 0,
+      "ended": "2026-12-25T16:10:06.810Z",
+      "cases_introduced": [
+        "UDF-SPARING-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T16:10:06.889Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-udf/scripts/udfedit.py $WORK/udf-2k-cdrw-spartable-1-img0.dd other sparing /cases/UDF-SPARING-002/subject 9",
+      "cases_introduced": [
+        "UDF-SPARING-002"
+      ]
+    }
+  ],
+  "design": "d60781a84706bdc92fb67c061a24bc970dfc946e5e16d7c709ba264d8e2b94e6"
+}
