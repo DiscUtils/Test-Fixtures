@@ -1,0 +1,79 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vhd-val-first-write-order",
+  "catalog": "vhd",
+  "images": [
+    {
+      "file": "vhd-val-first-write-order-img0.vhd",
+      "role": "image",
+      "container": "none",
+      "place": "disk.vhd",
+      "bytes": 6311936,
+      "sha256": "6dde39bd42f3df198daeec0fed5b95c6bcb7cd31b79b6404bd558c4f073fe066",
+      "published": {
+        "path": "vhd-1/vhd-val-first-write-order-img0.vhd.zst",
+        "bytes": 105304,
+        "sha256": "bda14453d6e6990ae422c9fbc9003fd9f8df1b364c97f31f834cd4348d05f848"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vhd-val-first-write-order.view.jsonl",
+      "bytes": 713,
+      "sha256": "432ccaf354ebaa369b32a9bea2d355c6a580f0c4263a798f8457a04ebb907dab",
+      "driver": "windows",
+      "mount": [],
+      "published": {
+        "path": "vhd-1/vhd-val-first-write-order.view.jsonl.zst",
+        "bytes": 406,
+        "sha256": "3bb4dd6a4e37f27b69946a552bc0fae6c38d2255570a4421e36be07d50586140"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vhd-val-first-write-order.tally.json",
+      "bytes": 435,
+      "sha256": "fa081af697f2c96dae2be5ccf979b0d2943e173825950880a3f81962bc978c7d",
+      "published": {
+        "path": "vhd-1/vhd-val-first-write-order.tally.json.zst",
+        "bytes": 257,
+        "sha256": "1c4673af123144e68d3835c0fb17b306b76c031dfa6b1b601c8d96a08ed57e3e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "windows",
+      "version": "Server 2025, 10.0.26100.32230 (vhdmp.sys 10.0.26100.1591)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VHD-VAL-BAT-002",
+        "class": "VAL",
+        "volume": true,
+        "form": "A dynamic disk in which some BAT entries, or all of an empty disk, are 0xFFFFFFFF",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes 0xFFFFFFFF as a sector number seeks near 2 TiB and reports a read error, or returns foreign bytes, where the user should see zeros",
+        "proven": true
+      },
+      {
+        "id": "VHD-VAL-BAT-004",
+        "class": "VAL",
+        "volume": true,
+        "form": "Allocated blocks lie in first-write order, not in disk order, with unused sectors between them",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that computes a block's place from its number or from a packed layout instead of using the entry returns another block's data",
+        "proven": true
+      }
+    ]
+  }
+}

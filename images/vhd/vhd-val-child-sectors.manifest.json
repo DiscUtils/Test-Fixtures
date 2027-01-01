@@ -1,0 +1,92 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vhd-val-child-sectors",
+  "catalog": "vhd",
+  "images": [
+    {
+      "file": "vhd-val-child-sectors-img0.vhd",
+      "role": "image",
+      "container": "none",
+      "place": "disk.vhd",
+      "bytes": 4284416,
+      "sha256": "c1f4de470da62affdeb26e948f1664b87f52ad5bf1dd97973151de59c3cf39fb",
+      "published": {
+        "path": "vhd-1/vhd-val-child-sectors-img0.vhd.zst",
+        "bytes": 14305,
+        "sha256": "750c494c3d0eab8ced722b98e20b7aaaf2a3637c0bfb0c6a7795fb25d8389a14"
+      }
+    },
+    {
+      "file": "vhd-val-child-sectors-img1.vhd",
+      "role": "parent",
+      "container": "none",
+      "place": "parent.vhd",
+      "bytes": 4210688,
+      "sha256": "6e52c6142e029855516af53ed3f941cdfeb69a330e893201d4f2ae608c01abe3",
+      "published": {
+        "path": "vhd-1/vhd-val-child-sectors-img1.vhd.zst",
+        "bytes": 139214,
+        "sha256": "9b542e47d3c42a3ec98c0ddb89d9e1684ac3eb924d1501ce8d132f8a04717caf"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vhd-val-child-sectors.view.jsonl",
+      "bytes": 727,
+      "sha256": "4283ef7fb0d5c29fba7ba9b0124e50067fd6fe89f3e0d530b02a97b82d37e317",
+      "driver": "windows",
+      "mount": [],
+      "published": {
+        "path": "vhd-1/vhd-val-child-sectors.view.jsonl.zst",
+        "bytes": 448,
+        "sha256": "a80448eb7a2ae5bbd449887e731cd9af9cefa3cd445fd4bd8dc13b198172fe7d"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vhd-val-child-sectors.tally.json",
+      "bytes": 541,
+      "sha256": "eb4fdc46ec17715b6f36d040cad3bc327d7b3c79b451020fadf8f7262f744c04",
+      "published": {
+        "path": "vhd-1/vhd-val-child-sectors.tally.json.zst",
+        "bytes": 277,
+        "sha256": "d7e73fa0c9a32c1036abf9a63a4b66e75781798d7fee5a52d1833607b1d3dfa5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "windows",
+      "version": "Server 2025, 10.0.26100.32230 (vhdmp.sys 10.0.26100.1591)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VHD-VAL-BITMAP-001",
+        "class": "VAL",
+        "volume": true,
+        "form": "An allocated block of a differencing disk whose sector bitmap has set and clear bits, with different data in child and parent and non-zero parent data under the clear bits",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes an allocated block as wholly the child's returns the child's bytes where the parent's data belongs, so the user sees wrong data",
+        "proven": true
+      },
+      {
+        "id": "VHD-VAL-BITMAP-002",
+        "class": "VAL",
+        "volume": true,
+        "form": "A differencing block whose bitmap bytes are not symmetric, so that the two bit orders name different sectors",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that numbers the bits of a byte from the low end takes the wrong sectors from child and parent, so the user sees wrong data within each group of eight sectors",
+        "proven": true
+      }
+    ]
+  }
+}
