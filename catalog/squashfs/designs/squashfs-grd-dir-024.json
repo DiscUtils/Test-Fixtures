@@ -1,0 +1,94 @@
+{
+ "slug": "squashfs-grd-dir-024",
+ "purpose": "Break of SQUASHFS-GRD-DIR-024 (A stored name contains no '/'.): set dirent:/d/-etc +8:1=0x2f. the name becomes /etc",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-GRD-DIR-024"
+   ],
+   "argv": [
+    "$OPS",
+    "folders",
+    "$SRC/d"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-DIR-024"
+   ],
+   "argv": [
+    "$OPS",
+    "named",
+    "$SRC/d",
+    "40+9",
+    "-etc",
+    "one",
+    "two"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-DIR-024"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-GRD-DIR-024"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "dirent:/d/-etc",
+    "+8:1=0x2f"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-GRD-DIR-024": "joins the stored name to the folder as a path of its own: a file /etc in the root"
+ },
+ "accepted": [
+  {
+   "text": "\"view\": \"not shown\", \"dump\": \"present\"",
+   "reason": "the dump's parser takes a slash in a name for any other byte"
+  },
+  {
+   "text": "content of /d/-etc:",
+   "reason": "the listing no longer gives this name"
+  },
+  {
+   "text": "content of /d/one:",
+   "reason": "the listing no longer gives this name"
+  },
+  {
+   "text": "content of /d/two:",
+   "reason": "the listing no longer gives this name"
+  }
+ ]
+}

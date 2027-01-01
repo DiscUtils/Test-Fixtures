@@ -1,0 +1,102 @@
+{
+ "slug": "squashfs-grd-file-023",
+ "purpose": "Break of SQUASHFS-GRD-FILE-023 (A file's fragment offset plus its tail size (file_size mod block_size) stays inside the (uncompressed) fragment block): set inode:/a offset=200",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-GRD-FILE-023"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/a",
+    "300",
+    "0=2:17:300:a"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-FILE-023"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/b",
+    "4000",
+    "0=2:17:4000:b"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-FILE-023"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-GRD-FILE-023"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/a",
+    "offset=200"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a",
+    "at": 17
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 4000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/b",
+    "at": 17
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-GRD-FILE-023": "reads on behind the fragment block: the end of a is the beginning of b"
+ }
+}

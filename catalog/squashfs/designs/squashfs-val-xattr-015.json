@@ -1,0 +1,136 @@
+{
+ "slug": "squashfs-val-xattr-015",
+ "purpose": "SQUASHFS-VAL-XATTR-015: inode with an xattr index set but the image has no xattr id table (flag NO_XATTRS): reader ignores the index",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-xattrs"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-VAL-XATTR-015"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-XATTR-015"
+   ],
+   "argv": [
+    "$OPS",
+    "copy",
+    "$SRC/a",
+    "$SRC/b"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-XATTR-015"
+   ],
+   "argv": [
+    "$OPS",
+    "links",
+    "$SRC/b",
+    "$SRC/c"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-XATTR-015"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k",
+    "-v",
+    "0x7631",
+    "$SRC/a"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-XATTR-015"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-VAL-XATTR-015"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "sb",
+    "flags=704",
+    "bytes_used=274",
+    "xattr_id_table_start=18446744073709551615"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/c": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-VAL-XATTR-015": "wants a table for an index: the file fails"
+ }
+}

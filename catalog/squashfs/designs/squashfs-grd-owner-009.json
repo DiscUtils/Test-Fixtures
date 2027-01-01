@@ -1,0 +1,124 @@
+{
+ "slug": "squashfs-grd-owner-009",
+ "purpose": "Break of SQUASHFS-GRD-OWNER-009 (A metadata block header (2 bytes) read at a stored offset lies inside the image: the header ends at or before bytes_used (index + 2 <= bytes_used). The test that a block's body also ends inside the image (index + length <= bytes_used; data, fragment and table blocks) is SQUASHFS-GRD-FRAG-011): bytes raw:556 0c80591b00005a1b00005b1b0000; set word:id:0 word=556. the header is that of the id table's block, whose place is behind bytes_used",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-GRD-OWNER-009"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "100",
+    "0=2:17:100:f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-OWNER-009"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/g",
+    "140",
+    "0=2:17:140:g"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-OWNER-009"
+   ],
+   "argv": [
+    "chown",
+    "-h",
+    "1000:1001",
+    "$SRC/f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-OWNER-009"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-GRD-OWNER-009"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "bytes",
+    "raw:556",
+    "0c80591b00005a1b00005b1b0000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-GRD-OWNER-009"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "word:id:0",
+    "word=556"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f",
+    "at": 17
+   }
+  ],
+  "/g": [
+   {
+    "offset": 0,
+    "length": 140,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/g",
+    "at": 17
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-GRD-OWNER-009": "reads the owners from behind the volume"
+ }
+}

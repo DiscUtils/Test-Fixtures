@@ -1,0 +1,99 @@
+{
+ "slug": "squashfs-grd-super-013",
+ "purpose": "Break of SQUASHFS-GRD-SUPER-013 (block_size is at most SQUASHFS_FILE_MAX_SIZE (1 MiB) and block_log is at most SQUASHFS_FILE_MAX_LOG (20)): set sb block_size=2097152 block_log=21",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-b",
+   "1048576",
+   "-noI"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-GRD-SUPER-013"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "3145728",
+    "1048576=2:1048576:4096:f",
+    "2097152=2:2097152:4096:f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-SUPER-013"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-GRD-SUPER-013"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "sb",
+    "block_size=2097152",
+    "block_log=21"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 1048576,
+    "kind": "zero"
+   },
+   {
+    "offset": 1048576,
+    "length": 4096,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f"
+   },
+   {
+    "offset": 1052672,
+    "length": 1044480,
+    "kind": "zero"
+   },
+   {
+    "offset": 2097152,
+    "length": 4096,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f"
+   },
+   {
+    "offset": 2101248,
+    "length": 1044480,
+    "kind": "zero"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-GRD-SUPER-013": "counts in blocks of 2 MiB: the second block's data is where the third's should be, which is lost"
+ }
+}

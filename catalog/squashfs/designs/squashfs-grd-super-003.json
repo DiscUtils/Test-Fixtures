@@ -1,0 +1,144 @@
+{
+ "slug": "squashfs-grd-super-003",
+ "purpose": "SQUASHFS-GRD-SUPER-003: inode count 0xFFFFFFFF (u32 maximum) in an image without an export table: the kernel takes it as is",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-no-exports"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-GRD-SUPER-003"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/d"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-SUPER-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-SUPER-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b",
+    "--size",
+    "200",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-SUPER-003"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/d/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/c",
+    "--size",
+    "300",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-SUPER-003"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-GRD-SUPER-003"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "sb",
+    "inodes=4294967295"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 200,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/b"
+   }
+  ],
+  "/d/c": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/d/c"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-GRD-SUPER-003": "takes the count for a signed number: refuses the volume"
+ }
+}

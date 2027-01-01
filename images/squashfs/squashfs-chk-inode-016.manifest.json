@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-chk-inode-016",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-chk-inode-016-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "4097119ec1ad414c242c557aca2dfc085da10e900216bad1294a53a0cfeb5972",
+      "published": {
+        "path": "squashfs-3/squashfs-chk-inode-016-img0.vhdx.zst",
+        "bytes": 2129,
+        "sha256": "8cbb0533f8b84c22072f56686ea9f9ebd03c1a65ee9320af5575fe477a664347"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-chk-inode-016.view.jsonl",
+      "bytes": 57635,
+      "sha256": "2ed18cd8f43208c69362a9a3eaaf1943009f3c3360987296031b16a99f646494",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-chk-inode-016.view.jsonl.zst",
+        "bytes": 1534,
+        "sha256": "cdf760d26c759bc8b764f6ee5e663b30153e7cb8693c76710d093cc2bee844c4"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-chk-inode-016.dump.txt",
+      "bytes": 805,
+      "sha256": "6f1a032b224e209e7aad0de5409b6391d687fb6b8ef9405747131b46c40b2075",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-chk-inode-016.dump.txt.zst",
+        "bytes": 475,
+        "sha256": "61b6fdb26509370449e340be10870977951e41056a09a8affbee96fac6402c5c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-chk-inode-016.tally.json",
+      "bytes": 92833,
+      "sha256": "1c7779a5848d6fc7954a698c28306534e4d98759ff83df3703ca62088b9a7a2f",
+      "published": {
+        "path": "squashfs-3/squashfs-chk-inode-016.tally.json.zst",
+        "bytes": 2876,
+        "sha256": "83b6f3b253252c235d1f49452d906718c5bca4a2a5009c4679d8a275510c212a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-CHK-INODE-016",
+        "class": "CHK",
+        "paths": [
+          "/d"
+        ],
+        "edit": "set inode:/d inode_type=15. the inode is that of a folder, whose fields name a fragment when read as a file's",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/d",
+            "field": "type",
+            "value": "dir"
+          },
+          {
+            "path": "/d",
+            "field": "mode_octal",
+            "value": "040755"
+          },
+          {
+            "path": "/d",
+            "field": "owner",
+            "value": {
+              "uid": 0,
+              "gid": 0
+            }
+          },
+          {
+            "path": "/d",
+            "field": "object",
+            "value": 1
+          },
+          {
+            "path": "/d",
+            "field": "mtime",
+            "value": "2001-09-09T01:46:40.000000000Z"
+          },
+          {
+            "path": "/d",
+            "field": "errors",
+            "value": {
+              "readdir": "EIO"
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the listing of /d and the attributes of /d",
+        "still_reads": "every other path of the tree (94 of 95 entries)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A careless reader decodes type 15 as another type and shows a folder as a file with a fragment instead of failing that inode.",
+        "proven": true
+      }
+    ]
+  }
+}

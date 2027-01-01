@@ -1,0 +1,82 @@
+{
+ "slug": "squashfs-chk-xattr-001",
+ "purpose": "SQUASHFS-CHK-XATTR-001: entry type with prefix id 3 (unassigned, e.g. system.posix_acl_*): handler NULL, entry skipped in list, get never matches (reader-only)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noX",
+   "-xattrs-add",
+   "user.test=value",
+   "-xattrs-add",
+   "user.zz=other"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-CHK-XATTR-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-CHK-XATTR-001"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-CHK-XATTR-001"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "xattr:/:0",
+    "type=3"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-CHK-XATTR-001": "gives an unknown prefix a name, or takes it for an error or for the end of the list"
+ }
+}

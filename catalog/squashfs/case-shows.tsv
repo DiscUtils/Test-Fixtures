@@ -1,0 +1,138 @@
+case	shows	reader	stale	no-reader
+SQUASHFS-VAL-COMPRESS-001	takes the streams for deflate without the zlib header: the mount fails	raw-deflate		
+SQUASHFS-VAL-COMPRESS-002	numbers the compressors without a gap for lzma: 4 is lz4, and the mount fails; or, at a block size of 4096, takes 128 KiB for it: finds one word where the file has several, and the read fails	other-ids,block-128k		
+SQUASHFS-VAL-COMPRESS-003	a compressor that Linux does not have: Linux refuses; no reader is named			Linux refuses
+SQUASHFS-VAL-COMPRESS-004	takes only powers of two for a dictionary size: refuses the volume	dictionary-power		
+SQUASHFS-VAL-COMPRESS-005	takes the HC flag for a form it cannot read: refuses the volume	option-flags-zero		
+SQUASHFS-VAL-COMPRESS-006	knows options for xz and lz4 only: refuses the volume	options-unexpected		
+SQUASHFS-VAL-COMPRESS-007	has no zstd decompressor: refuses the volume	no-zstd-decoder		
+SQUASHFS-VAL-COMPRESS-008	has no lzo decompressor: refuses the volume	no-lzo-decoder		
+SQUASHFS-VAL-COMPRESS-009	refuses a compressed block that is no smaller than what it holds: the file fails	expanded-refused		
+SQUASHFS-VAL-SPECIAL-001	takes device 0:0 for damage: the node fails	zero-dev-refused		
+SQUASHFS-VAL-SPECIAL-002	reads 8 bits of the minor number: 8:44 for 8:300	old-dev		
+SQUASHFS-VAL-SPECIAL-003	reads 8 bits of the major number: 44:5 for 300:5	old-dev		
+SQUASHFS-VAL-SPECIAL-004	gives a device one link, whatever is stored	nlink-fixed		
+SQUASHFS-VAL-SPECIAL-005	knows the basic types only: the device fails, or loses its attribute	extended-refused		
+SQUASHFS-VAL-DIR-001	reads a header from an empty folder too: another folder's names	header-at-least		
+SQUASHFS-VAL-DIR-002	reads from the first metadata block of the table: another folder's entries	dir-start-ignored		
+SQUASHFS-VAL-DIR-003	takes the size of the listing for a signed number of 16 bits: the folder is empty	folder-size-signed		
+SQUASHFS-VAL-DIR-004	takes the count field for the number of entries: 255 names, and garbage behind them	count-as-is		
+SQUASHFS-VAL-DIR-005	reads the first header's entries only: the last name is missing	one-header		
+SQUASHFS-VAL-DIR-006	looks for the inodes of all entries in the table's first metadata block: other files, or errors	entry-block-ignored		
+SQUASHFS-VAL-DIR-007	knows folders, files and links in a listing: it breaks off at the first device	file-and-folder-types		
+SQUASHFS-CHK-DIR-008	shows the type that the entry says: an unknown one for a file; or takes type 0 for damage	entry-type-shown,type-zero-refused		
+SQUASHFS-VAL-DIR-009	reads an entry from one metadata block only, or stays in a block that is used up: the listing breaks off at the block's end	entry-in-one-block,no-crossing,stays-at-end		
+SQUASHFS-VAL-DIR-010	takes every block of the listings for stored: the names are lost	dir-always-raw		
+SQUASHFS-VAL-DIR-011	keeps 16 bits of the place of the listing: the names of b are not found	folder-start-16		
+SQUASHFS-VAL-DIR-012	takes the count 0xFFFFFFFF for damage: the folder's file is missing	wrap-refused		
+SQUASHFS-VAL-DIR-013	takes a file_size below 3 for damage: the folder fails	small-folder-size		
+SQUASHFS-VAL-DIR-014	takes the size field of a name in the index for its length: reads the index out of step, and lookups fail	index-name-size-as-is		
+SQUASHFS-VAL-DIR-015	starts at the index entry above the wanted name: names below it are not found	index-too-far		
+SQUASHFS-VAL-DIR-016	leaves the listing's own offset out: starts in the middle of an entry, and lookups fail	index-offset-ignored		
+SQUASHFS-GRD-DIR-017	takes the index entry's size for an error of the folder: each lookup fails	index-strict		
+SQUASHFS-VAL-FILE-001	looks for each file's blocks behind those of the file before: the second copy reads other bytes	start-ignored		
+SQUASHFS-VAL-FILE-002	reads a table at start -1, or uses the fragment offset although there is no fragment, and refuses the volume or the files	fragment-none-used		
+SQUASHFS-VAL-FILE-003	reads a word for the tail of an empty file: bytes of the next inode	one-word-more		
+SQUASHFS-VAL-FILE-004	expects each tail in a fragment: the end of the file is missing	tail-block-lost		
+SQUASHFS-VAL-FILE-005	takes the size for a signed number: the file fails	file-size-signed		
+SQUASHFS-VAL-FILE-006	keeps 32 bits of the size: the file is empty	file-size-32		
+SQUASHFS-VAL-FILE-007	keeps 32 bits of the place: another file's data	start-32		
+SQUASHFS-VAL-FILE-008	takes the place for a signed number: the file fails	start-signed		
+SQUASHFS-VAL-FILE-009	keeps 20 bits of the stored size: 0 for 1 MiB, and the read fails	size-20-bits		
+SQUASHFS-VAL-FILE-010	goes by the superblock's flag: the raw blocks among the compressed ones fail	data-raw-by-flag		
+SQUASHFS-VAL-FILE-011	reads a structure from one metadata block only: the block list breaks off	no-crossing		
+SQUASHFS-VAL-FILE-012	refuses a compressed block that is no smaller than what it holds: the file fails	expanded-refused		
+SQUASHFS-VAL-FILE-013	adds up the places of the blocks in 32 bits: from the second block on other bytes	places-32		
+SQUASHFS-VAL-FRAG-001	goes by nothing but the block's own bytes: gives stored bytes, or fails	data-always-raw		
+SQUASHFS-VAL-FRAG-002	decompresses a fragment block that is stored as it is: the read fails	data-never-raw		
+SQUASHFS-VAL-FRAG-003	looks for all entries in the first metadata block: the files of fragment 512 fail	fragments-one-block		
+SQUASHFS-VAL-FRAG-004	takes the fragment block's first bytes: another file's tail	tail-at-zero		
+SQUASHFS-VAL-FRAG-005	does not read the tail: zeros in its place	tail-dropped		
+SQUASHFS-VAL-FRAG-006	keeps 32 bits of the fragment block's place: other bytes	fragment-32		
+SQUASHFS-DMG-FRAG-009	a file of zeros whose fragment block was left out: Linux gives an error; no reader is named			Linux refuses
+SQUASHFS-VAL-OWNER-001	takes the index for the id: small numbers for all owners	ids-direct		
+SQUASHFS-VAL-OWNER-002	looks for all ids in the first metadata block: the owner of index 2048 fails	ids-one-block		
+SQUASHFS-VAL-OWNER-003	takes the count for a signed number: refuses the volume	counts-signed		
+SQUASHFS-VAL-OWNER-004	takes the owner's id for the group's too	gid-is-uid,ids-direct		
+SQUASHFS-VAL-OWNER-005	takes every block of the id table for compressed or for stored: other owners, or an error	id-never-raw,id-always-raw		
+SQUASHFS-VAL-INODE-001	reads a link count where a basic file has none: another size	file-link-count		
+SQUASHFS-VAL-INODE-002	knows the basic types only: the file fails	extended-refused		
+SQUASHFS-VAL-INODE-003	gives a file one link, though more names lead to it	nlink-fixed		
+SQUASHFS-VAL-INODE-004	gives a file one link where 0 is stored	nlink-at-least-one		
+SQUASHFS-VAL-INODE-005	gives every folder two links, whatever is stored	nlink-fixed		
+SQUASHFS-VAL-INODE-006	holds the inode's number against the count: the object fails	number-bound		
+SQUASHFS-VAL-INODE-007	takes mode 0 for none given: rwxr-xr-x	mode-zero-default		
+SQUASHFS-VAL-INODE-008	keeps nine bits of the mode: setuid, setgid and sticky are gone	mode-nine-bits		
+SQUASHFS-VAL-INODE-010	takes the inode of the highest number for the root: another folder	root-is-last		
+SQUASHFS-VAL-INODE-011	reads an inode from one metadata block only: the one over the end fails	no-crossing		
+SQUASHFS-VAL-SPECIAL-006	gives a fifo one link, whatever is stored	nlink-fixed,special-refused		
+SQUASHFS-VAL-SPECIAL-007	knows the basic types only: the fifo fails, or loses its attribute	extended-refused		
+SQUASHFS-VAL-SPECIAL-008	knows the basic types only: the socket fails, or loses its attribute	extended-refused		
+SQUASHFS-VAL-META-001	takes every metadata block for compressed: refuses the volume, or the objects in the raw block fail	meta-never-raw		
+SQUASHFS-VAL-META-002	takes a stored size of 8192 for too much: what lies in the block fails	meta-below-8192		
+SQUASHFS-VAL-META-003	takes a block of one byte for damage: what lies in it fails	meta-above-one		
+SQUASHFS-VAL-META-004	keeps 12 bits of an offset: other inodes	inode-offset-12,no-crossing		
+SQUASHFS-VAL-META-005	looks for every value out of line in the first metadata block: other bytes	xattr-value-block-ignored		
+SQUASHFS-VAL-META-006	goes by the flag, which says raw: gives stored bytes, or fails	data-raw-by-flag		
+SQUASHFS-VAL-META-007	refuses a compressed block that is no smaller than what it holds: what lies in it fails	expanded-refused		
+SQUASHFS-VAL-NAME-001	takes the size field for the length: an empty name for one of 1 byte	name-size-as-is		
+SQUASHFS-VAL-NAME-002	takes the size for a signed byte: the listing breaks off at the name	name-127		
+SQUASHFS-VAL-NAME-003	takes 255 bytes for the most: the listing breaks off at the name	name-255		
+SQUASHFS-VAL-NAME-004	orders names by signed bytes: a lookup ends before it gets to them	signed-bytes		
+SQUASHFS-VAL-NAME-005	compares the first bytes of a name only: one file for two names	eight-bytes		
+SQUASHFS-VAL-NAME-007	takes upper and lower case for alike: one file for two names	case-blind		
+SQUASHFS-DMG-NAME-008	lets a name have any length: shows one that no path can hold	any-name-length		
+SQUASHFS-VAL-NAME-009	takes the backslash for a separator: gives the data of the file in the folder	backslash-splits		
+SQUASHFS-VAL-NAME-010	leaves out every name that begins with a dot	dot-names-left-out		
+SQUASHFS-VAL-NAME-011	trims names: the line feed is lost, and the file does not open	names-trimmed		
+SQUASHFS-VAL-OWNER-007	reads the owner of files and folders only, or at another place for the other inode types, and shows 0 or a wrong owner for symlinks, devices, pipes and sockets	owner-files-folders		
+SQUASHFS-VAL-OWNER-008	keeps 16 bits of an id, or takes it for signed: another owner	ids-16,ids-signed		
+SQUASHFS-VAL-SUPER-001	goes by the flags: the tails or the handles are missing, or refuses the volume	fragments-by-flag,export-by-flag		
+SQUASHFS-VAL-SUPER-002	reads a header from an empty root too: an error for a volume that holds nothing	header-at-least		
+SQUASHFS-GRD-SUPER-003	takes the count for a signed number: refuses the volume	counts-signed		
+SQUASHFS-VAL-SUPER-004	wants the disk to be longer than bytes_used, or reads it by pages of 4096 bytes: refuses the volume	used-below-size,whole-pages		
+SQUASHFS-VAL-SUPER-005	looks for the root in the table's first metadata block: another object, or none	root-in-first-block		
+SQUASHFS-VAL-SUPER-006	wants the disk to end at bytes_used: refuses the volume	no-padding		
+SQUASHFS-VAL-SUPER-007	takes the count for 16 bits, or the root's block for 0: refuses the volume	inode-block-ignored,inodes-16		
+SQUASHFS-VAL-SUPER-008	wants the next table right behind the fragment table: refuses the volume	no-gap		
+SQUASHFS-VAL-SUPER-009	counts all bits of the root's reference: refuses the volume	root-high-bits		
+SQUASHFS-VAL-FILE-014	takes a block of no bytes for an error: the file fails	hole-refused		
+SQUASHFS-VAL-FILE-015	gives a hole a place among the stored blocks: the data behind it is wrong	hole-takes-room		
+SQUASHFS-VAL-FILE-017	keeps 32 bits of a place in the file: at 4 GiB the first block comes again	file-offsets-32		
+SQUASHFS-VAL-SYMLINK-001	leaves out the target's last byte	link-ends-with-nul		
+SQUASHFS-VAL-SYMLINK-002	takes an empty target for damage: the link fails	empty-link-refused		
+SQUASHFS-VAL-SYMLINK-004	leaves out the target's last byte	link-ends-with-nul		
+SQUASHFS-VAL-SYMLINK-006	gives a link one name, whatever is stored	nlink-fixed		
+SQUASHFS-VAL-SYMLINK-007	gives an extended link no attributes: the word behind the target is not read	no-xattrs-behind-target		
+SQUASHFS-VAL-SYMLINK-008	reads a target from one metadata block only: the link fails	no-crossing		
+SQUASHFS-VAL-SYMLINK-010	gives the bytes behind the 0 byte too, which the driver does not	link-whole		
+SQUASHFS-VAL-SYMLINK-011	a target longer than a memory page of the host: Linux gives an error; no reader is named	link-any-length		
+SQUASHFS-VAL-SYMLINK-012	decodes the target as UTF-8: other bytes	target-as-utf-8		
+SQUASHFS-VAL-INODE-012	takes time 0 for none given	zero-time-unset		
+SQUASHFS-VAL-INODE-013	gives each object the volume's time	time-of-volume		
+SQUASHFS-VAL-INODE-014	takes the time for a signed number: 1969 for 2106	signed-time		
+SQUASHFS-CHK-XATTR-001	gives an unknown prefix a name, or takes it for an error or for the end of the list	xattr-unknown-shown,xattr-unknown-error,xattr-unknown-ends		
+SQUASHFS-VAL-XATTR-002	takes the name's size for a signed byte: the list fails	xattr-name-127		
+SQUASHFS-VAL-XATTR-003	leaves out an attribute without a value	xattr-empty-dropped		
+SQUASHFS-VAL-XATTR-004	keeps 16 bits of the value's size: an empty value	xattr-value-16		
+SQUASHFS-VAL-XATTR-005	ends the value at its first 0 byte	xattr-value-text		
+SQUASHFS-VAL-XATTR-006	takes the reference for the value: 8 bytes of it	xattr-ool-ignored		
+SQUASHFS-VAL-XATTR-007	takes the last index for one too many: the last file fails	xattr-last-refused		
+SQUASHFS-VAL-XATTR-008	looks for all lists in the first metadata block of the table: the last file fails	xattr-ids-one-block		
+SQUASHFS-VAL-XATTR-009	looks for every list in the first metadata block: another file's attributes	xattr-block-ignored		
+SQUASHFS-VAL-XATTR-010	takes an empty list for damage: the file fails	xattr-count-wanted		
+SQUASHFS-VAL-XATTR-011	takes the unused word for damage: refuses the volume	xattr-unused-checked		
+SQUASHFS-VAL-XATTR-012	takes every block of the attributes for stored: other bytes, or an error	xattr-always-raw		
+SQUASHFS-VAL-XATTR-013	goes by the flag for the inode table: the attributes fail	xattr-raw-by-inodes		
+SQUASHFS-VAL-XATTR-014	goes by the flag: gives no attributes	xattrs-by-flag		
+SQUASHFS-VAL-XATTR-015	wants a table for an index: the file fails	xattr-table-wanted		
+SQUASHFS-VAL-XATTR-016	takes the name for ASCII or Latin-1: two wrong characters for the bytes c3 a9 of user.café	xattr-name-latin-1		
+SQUASHFS-VAL-XATTR-017	wants the size 8 in front of a reference: the value fails	xattr-reference-size		
+SQUASHFS-VAL-XATTR-018	gives the last of two values of one name, where the driver gives the first	xattr-last-wins		
+SQUASHFS-VAL-XATTR-019	finds an attribute by the beginning of its name: one value for two names	xattr-prefix-match		
+SQUASHFS-VAL-XATTR-020	takes every attribute for a user one: one name for three	xattr-all-user		
+SQUASHFS-VAL-COMPRESS-013	has no zstd decoder (compression id 6): refuses a volume that Linux reads	no-zstd-decoder		
+SQUASHFS-VAL-COMPRESS-014	has no lzo decoder (compression id 3): refuses a volume that Linux reads	no-lzo-decoder		
+SQUASHFS-VAL-META-010	takes every inner metadata block to hold 8192 bytes: the root is not found	inner-blocks-full		
+SQUASHFS-VAL-META-011	looks for the table's next block right behind the one before: reads the gap	fragments-in-a-row		
+SQUASHFS-VAL-COMPRESS-015	wants an xz options block of 8 bytes: refuses the longer one	options-eight		

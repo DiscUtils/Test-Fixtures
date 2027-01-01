@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-val-v2-3",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-val-v2-3-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "56847a95cd608557f00cd8c7b91b2df579ceb014100dc30cef0f449598eba052",
+      "published": {
+        "path": "squashfs-3/squashfs-val-v2-3-img0.vhdx.zst",
+        "bytes": 1261,
+        "sha256": "0ee8d3ba995a240e2c74c3ca948f1b722840f2ada1a39a7a2cdcd19fb8f038ee"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-val-v2-3.view.jsonl",
+      "bytes": 7649,
+      "sha256": "fb3bbc0d77d42ca9ef7b4bfd710ac957fb0fc890b592790036dec10332eb1da3",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-val-v2-3.view.jsonl.zst",
+        "bytes": 1136,
+        "sha256": "e9ee2bfe038899c6e563ead6593e4ab7e2c0cea721f3574d33ddf2f899cf23e1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-val-v2-3.dump.txt",
+      "bytes": 1560,
+      "sha256": "71177a45d25f037dfdc4961c0e0af3fad5bc04df6ac71e4f25a3a519fcf77365",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-val-v2-3.dump.txt.zst",
+        "bytes": 493,
+        "sha256": "433ff624112631bd4002dd5756f80b1ed1438b779076032538cdda6cb4800dd9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-val-v2-3.tally.json",
+      "bytes": 15827,
+      "sha256": "4d718a7642008f00e2f84c62c90b742773a56e33d05e4973a724135710aea010",
+      "published": {
+        "path": "squashfs-3/squashfs-val-v2-3.tally.json.zst",
+        "bytes": 1690,
+        "sha256": "b81ae29432c6c08fa0e5b5e3c57cc9d3611b329d8067bbb0baa2bdfc4abb5f95"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-VAL-COMPRESS-014",
+        "class": "VAL",
+        "volume": true,
+        "holds": "squashfs:sb.compression=lzo & squashfs:meta.all.compressed>=1 & !squashfs:sb.flag.comp_opt",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "has no lzo decoder (compression id 3): refuses a volume that Linux reads",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-DIR-010",
+        "class": "VAL",
+        "volume": true,
+        "holds": "squashfs:meta.dir.compressed>=1 | squashfs:meta.dir.raw>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes every block of the listings for stored: the names are lost",
+        "proven": true
+      }
+    ]
+  }
+}

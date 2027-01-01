@@ -1,0 +1,87 @@
+{
+ "slug": "squashfs-val-dir-012",
+ "purpose": "SQUASHFS-VAL-DIR-012: Directory header count 0xFFFFFFFF: count + 1 wraps to 0 and the header is read as an empty run (reader-only)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-VAL-DIR-012"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/d0",
+    "$SRC/d1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-DIR-012"
+   ],
+   "argv": [
+    "$OPS",
+    "files",
+    "$SRC/d0",
+    "",
+    "\udcff\udcff\udcff\udcffzzzzzzzz"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-DIR-012"
+   ],
+   "argv": [
+    "$OPS",
+    "files",
+    "$SRC/d1",
+    "",
+    "x"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-DIR-012"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-VAL-DIR-012"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/d1",
+    "file_size=36",
+    "offset=20"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-VAL-DIR-012": "takes the count 0xFFFFFFFF for damage: the folder's file is missing"
+ }
+}
