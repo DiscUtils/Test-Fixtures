@@ -1,0 +1,77 @@
+{
+ "slug": "partitions-val-gpt-020",
+ "purpose": "NumberOfPartitionEntries smaller than the reserved space holds (e.g. 4), with a stale non-zero entry in the reserved space after the last counted one; the array CRC covers only the counted entries",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "root",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "data",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: gpt\nlabel-id: 11111111-2222-3333-4444-555555555555\nstart=2048, size=16384, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A1111111-B222-4333-8444-C55555555551, name=\"root\"\nstart=40960, size=8192, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A1111111-B222-4333-8444-C55555555552, name=\"data\"\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632,31453184:69632,33488896:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "1+80=04000000",
+    "131071+80=04000000",
+    "2+512=af3dc60f838472478e793d69d8477de4",
+    "2+528=111111a122b233438444c55555555553",
+    "2+544=00f0000000000000",
+    "2+552=ffff000000000000",
+    "2+568=7300740061006c0065000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "--crc",
+    "both"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-020"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-GPT-020": "Reads all 128 slots of the reserved area and lists a partition 5 (61440, 4096 sectors, 0x33) that the table does not have. The array is NumberOfPartitionEntries * SizeOfPartitionEntry bytes and the CRC covers that (uefi-spec:uefi-2.11.txt:12568-12569). linux reads and checksums only 4 * 128 bytes (efi.c:270, :433), so the stale entry is never seen."
+ }
+}

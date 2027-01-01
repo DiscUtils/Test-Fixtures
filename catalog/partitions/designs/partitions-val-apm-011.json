@@ -1,0 +1,78 @@
+{
+ "slug": "partitions-val-apm-011",
+ "purpose": "a name or type string that fills all 32 bytes with no terminating NUL, and in the next entry a name that ends in spaces before its NUL",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "apm",
+ "listing": {
+  "/1": {
+   "start": 512,
+   "length": 32256,
+   "type": "Apple_partition_map",
+   "partitions:name": "Apple",
+   "partitions:flags": "0x33",
+   "content": null
+  },
+  "/2": {
+   "start": 32768,
+   "length": 8388608,
+   "type": "Custom_Type_ABCDEFGHIJKLMNOPQRST",
+   "partitions:name": "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345",
+   "partitions:flags": "0x33"
+  },
+  "/3": {
+   "start": 8421376,
+   "length": 4194304,
+   "type": "Apple_UNIX_SVR2",
+   "partitions:name": "data2  ",
+   "partitions:flags": "0x33"
+  },
+  "/4": {
+   "start": 12615680,
+   "length": 54493184,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x31"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "i\n\n\n\nC\n64\n16384\nABCDEFGHIJKLMNOPQRSTUVWXYZ012345\nCustom_Type_ABCDEFGHIJKLMNOPQRST\nC\n16448\n8192\n\"data2  \"\nApple_UNIX_SVR2\nc\nw\ny\nq\n",
+    "--",
+    "pdisk",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-APM-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "32768:65536,8355840:131072,12550144:131072,67043328:65536"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-APM-011": "Reads on into the next field: returns entry 2's name as the 64 characters 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345Custom_Type_ABCDEFGHIJKLMNOPQRST'. The type does not run on in this build, because pmLgDataStart (byte 80) is 0 and ends the string; a type would run into the data fields only with a non-zero first byte there."
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/3\", \"fact\": \"name\", \"view\": \"data2\"",
+   "reason": "libblkid cuts the spaces off, and the kernel says no name"
+  }
+ ]
+}

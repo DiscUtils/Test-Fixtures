@@ -1,0 +1,20 @@
+#!/bin/bash
+# PARTITIONS-VAL-MBR-039: an isohybrid image as xorriso 1.5.8.pl02 writes it, entry 1 of type 0x17 (-iso_mbr_part_type 0x17): MBR entry 1 starts at LBA 0 and covers
+# the whole image, entry 2 (type 0xEF) is the El Torito EFI image inside it, and a GPT stands at LBA 1 without a protective 0xEE entry.
+# Which option gives this: libisofs:libisofs/system_area.c:2170-2192 (-part_like_isohybrid writes the isohybrid MBR, type 0x00 beside a
+# GPT, else 0x17 or -iso_mbr_part_type) and make_isohybrid_mbr.c:572-608 gpt_images_as_mbr_partitions (the 0xEF entry over the EFI image).
+# Usage (WSL): bash <this file> OUT_DIR   (a fresh folder) writes OUT_DIR/disk.img (raw) and prints what it ran.
+set -eu
+X=/opt/corpus/tools/libisoburn-1.5.8.pl02/bin/xorriso
+out=${1:?OUT_DIR}
+[ ! -e "$out/tree" ] || { echo "OUT_DIR/tree exists: give a fresh folder"; exit 2; }
+mkdir -p "$out/tree/docs"
+printf 'hello from the iso volume\n' > "$out/tree/hello.txt"
+printf 'second file\n' > "$out/tree/docs/readme.txt"
+python3 -c 'import hashlib,sys; sys.stdout.buffer.write(b"".join(hashlib.sha256(b"efi%d" % i).digest() for i in range(1474560 // 32)))' > "$out/tree/efi.img"
+export SOURCE_DATE_EPOCH=1798675200
+set -x
+"$X" -as mkisofs -o "$out/disk.img" -R -V TEST -e efi.img -no-emul-boot -isohybrid-gpt-basdat -part_like_isohybrid -iso_mbr_part_type 0x17 "$out/tree"
+set +x
+"$X" -version | head -1
+sha256sum "$out/disk.img"; stat -c '%s bytes' "$out/disk.img"

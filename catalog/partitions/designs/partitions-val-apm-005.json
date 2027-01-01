@@ -1,0 +1,87 @@
+{
+ "slug": "partitions-val-apm-005",
+ "purpose": "the map partition is larger than the entry count (empty or stale blocks, some still with the PM signature, after the last counted entry)",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "apm",
+ "listing": {
+  "/1": {
+   "start": 512,
+   "length": 32256,
+   "type": "Apple_partition_map",
+   "partitions:name": "Apple",
+   "partitions:flags": "0x33",
+   "content": null
+  },
+  "/2": {
+   "start": 32768,
+   "length": 8388608,
+   "type": "Apple_HFS",
+   "partitions:name": "data1",
+   "partitions:flags": "0x4000037f"
+  },
+  "/3": {
+   "start": 8421376,
+   "length": 4194304,
+   "type": "Apple_UNIX_SVR2",
+   "partitions:name": "data2",
+   "partitions:flags": "0x33"
+  },
+  "/4": {
+   "start": 12615680,
+   "length": 54493184,
+   "type": "Apple_Free",
+   "partitions:name": "Extra",
+   "partitions:flags": "0x31"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "i\n\n\n\nC\n64\n16384\ndata1\nApple_HFS\nC\n16448\n8192\ndata2\nApple_UNIX_SVR2\nc\nw\ny\nq\n",
+    "--",
+    "pdisk",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "32768:65536,8355840:131072,12550144:131072,16773120:69632,18808832:69632,67043328:65536"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "5+0=504d",
+    "5+4=00000005",
+    "5+8=00008000",
+    "5+12=00001000",
+    "5+16=7374616c65000000000000000000000000000000000000000000000000000000",
+    "5+48=4170706c655f554e49585f535652320000000000000000000000000000000000",
+    "5+84=00001000",
+    "5+88=00000033"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-APM-005"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-APM-005": "Takes the map partition's block count, or reads until a signature is missing, as the number of entries: lists extra stale or empty partitions. On the field-edit image the first returns 63 places (with the stale one at 5) and the second returns a fifth partition at 32768 lying inside the free entry. On the writer route only the first differs. Linux reads the count of entry 1."
+ }
+}

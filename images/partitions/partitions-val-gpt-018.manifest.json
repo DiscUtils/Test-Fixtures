@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-gpt-018",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-gpt-018-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "af21086874d0f5cb4e798d9c572ed2eb91c4c0807acfa61814f13ec79af45533",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-018-img0.vhdx.zst",
+        "bytes": 5665,
+        "sha256": "93771ef1111837025c698e4cf44dc142f7350d441ec98837bc7a3dda4eaee842"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-gpt-018.view.jsonl",
+      "bytes": 183,
+      "sha256": "8320e28ff82d906c979e04c3b61e2437b06ce88a1c5db306e7d0e0e3c071500d",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-018.view.jsonl.zst",
+        "bytes": 166,
+        "sha256": "98cc4f0074c6d7acc32eb0b836a1abac4583780e14595d4d311f0499a659f574"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-gpt-018.dump.txt",
+      "bytes": 469,
+      "sha256": "736668be508affb374c5c0ca75270ad687a6ad47a34682d1b7762b4a63369f58",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-018.dump.txt.zst",
+        "bytes": 290,
+        "sha256": "c626688d59ea120f0930264b35a843e0e5ec5dd90ea58e6dc3c32ccdeea43817"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-gpt-018.tally.json",
+      "bytes": 1090,
+      "sha256": "ce94ad3e9c29757469bc3be6bdaae5776c410e5f19cb7309bf4b7f365c5fa8fc",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-018.tally.json.zst",
+        "bytes": 480,
+        "sha256": "fdb61dc3b67c4fad097f149244e223d84405d3b5a896ed69890623df5eff81d3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-GPT-018",
+        "class": "VAL",
+        "volume": true,
+        "holds": "partitions:gpt.copy=primary & !partitions:gpt.used",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes an empty list as \"no GPT\" and returns an error, or falls back to the MBR and returns the 0xEE entry as partition 1 (start 1, length 131071). Zero entries in use is allowed (uefi-spec:uefi-2.11.txt:12584). linux returns a found GPT with no partitions and does not ask the MBR parser (efi.c:727); libblkid: a GPT with no partitions.",
+        "proven": true
+      }
+    ]
+  }
+}

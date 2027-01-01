@@ -1,0 +1,49 @@
+{
+  "slug": "partitions-val-mbr-038",
+  "purpose": "xorriso 1.5.8.pl02 isohybrid image beside a GPT: MBR entry 1 of type 0x00 over the whole image from LBA 0, entry 2 (0xEF) inside it.",
+  "cases": [
+    "PARTITIONS-VAL-MBR-038"
+  ],
+  "shows": {
+    "PARTITIONS-VAL-MBR-038": "Counts the record of type 0x00 as a partition in its overlap check: refuses the whole table, or drops partition 2, so the EFI system partition is missing."
+  },
+  "configuration": {
+    "sector_size": 512
+  },
+  "closed": {
+    "writer": "xorriso",
+    "build": "1.5.8.pl02",
+    "job": "catalog/partitions/jobs/partitions-val-mbr-038.job",
+    "log": "D:\\DiscUtils-Test-Fixtures\\worktrees\\partitions\\.corpus-work\\partitions\\r11\\x038\\job.log",
+    "image": "D:\\DiscUtils-Test-Fixtures\\worktrees\\partitions\\.corpus-work\\partitions\\r11\\x038\\disk.img"
+  },
+  "table": "mbr",
+  "listing": {
+    "/1": {
+      "start": 0,
+      "length": 1888256,
+      "type": "0x0",
+      "partitions:flags": "0x80",
+      "content": null
+    },
+    "/2": {
+      "start": 69632,
+      "length": 1474560,
+      "type": "0xef",
+      "partitions:flags": "0x0",
+      "content": null
+    }
+  },
+  "accepted": [
+    {
+      "text": "\"path\": \"/1\", \"fact\": \"partition\", \"view\": \"present\", \"dump\": \"not listed\"",
+      "reason": "A record of type 0x00 may be ignored (uefi-spec:uefi-2.11.txt:12380): Linux lists it by its size (msdos.c:646), the dump leaves it out; both answers stand (expect.tsv: /1 optional)"
+    },
+    {
+      "text": "\"path\": \"/\", \"fact\": \"id\", \"view\": null, \"dump\": \"00000000\"",
+      "reason": "xorriso leaves the disk signature 0 (bytes 440-443); the kernel gives no PTUUID for it, the dump shows 00000000"
+    }
+  ],
+  "steps": [],
+  "disk_id": "00000000"
+}

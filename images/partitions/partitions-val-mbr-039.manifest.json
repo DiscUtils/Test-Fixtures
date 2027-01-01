@@ -1,0 +1,130 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-mbr-039",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-mbr-039-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "a290da2368dff588d67d3f0db3d018521efc9c83c9c418af772708cd72c93a79",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-039-img0.vhdx.zst",
+        "bytes": 1476812,
+        "sha256": "5c82b472b9d3b6e69746294cf232973f929cf490bac58b21766c78cbe0144a52"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-mbr-039.view.jsonl",
+      "bytes": 787,
+      "sha256": "ec1cf9c5945cad157e0eca5eed1662f8b18d9fc7a9f332f3ec3a9c4ea7afa782",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-039.view.jsonl.zst",
+        "bytes": 375,
+        "sha256": "53de8a18562015b91bbf09230ff5bf98e0eb87a85d9fa4b09003496ddf7f51d2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-mbr-039.dump.txt",
+      "bytes": 979,
+      "sha256": "4e9b84d780e530e0f41b7325644e93084963ff2d705a278229e8870ca9373c0c",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-039.dump.txt.zst",
+        "bytes": 537,
+        "sha256": "8a31df790d1b5da710251588a2f5ab265684bca7ba672855bd0f0c30fe84a28f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-mbr-039.tally.json",
+      "bytes": 1649,
+      "sha256": "3e84de7256cd1bdde38bb051bff1a254feb0cfd1134edf3da43d2e26f59b8e70",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-039.tally.json.zst",
+        "bytes": 551,
+        "sha256": "e95aaf5a3c4fa1df6831bc199945bbbb0e1055c3da134e882c7a692d408d9add"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "PARTITIONS-VAL-MBR-020",
+        "path": "volume",
+        "field": "uuid",
+        "value": "00000000"
+      }
+    ],
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-MBR-020",
+        "class": "VAL",
+        "paths": [
+          "/1"
+        ],
+        "holds": "partitions:disk.table=mbr & partitions:part.start=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes start 0 as an unused or invalid entry: partition 1 is missing and only partition 2 is listed.",
+        "proven": true
+      },
+      {
+        "id": "PARTITIONS-VAL-MBR-039",
+        "class": "VAL",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=mbr & partitions:mbr.nested & partitions:part.type=0xef",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Silently drops an entry that lies inside another, or cuts partition 1 short where partition 2 begins: the EFI system partition of a hybrid ISO image is missing, or partition 1 comes out 136 sectors long, with no error.",
+        "proven": true
+      }
+    ]
+  }
+}

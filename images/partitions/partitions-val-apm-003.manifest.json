@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-apm-003",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-apm-003-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "a736c0fdb0730ae6b7424a517d2be7aed693236802c5f49f8beb3f58d630c38a",
+      "published": {
+        "path": "partitions-2/partitions-val-apm-003-img0.vhdx.zst",
+        "bytes": 13584,
+        "sha256": "27b63108f17a69dc7f226fd566da389b0fa22d42951c87a97337f60a32851a48"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-apm-003.view.jsonl",
+      "bytes": 2563,
+      "sha256": "9571d69580e3d24fa37924a7ca0df3e1d1e3a017c467979c67854cde1a8a418c",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-apm-003.view.jsonl.zst",
+        "bytes": 715,
+        "sha256": "b388a8a613fc41c9d40ef29e28e60dcb8341c1d8d200e6594f5d653ad5cfb05f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-apm-003.dump.txt",
+      "bytes": 719,
+      "sha256": "b5363abaedc808e9953e64b05b2c5e27ca8f2705a94cbdaf8b2b22abc2d2f5c4",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-apm-003.dump.txt.zst",
+        "bytes": 409,
+        "sha256": "4e1232a0a7ba6ed0a948e063f5afcf5a8d61cfbe6e965aa2d3a4fbbad69865e0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-apm-003.tally.json",
+      "bytes": 2403,
+      "sha256": "768c2e5b4e1cd5f01eba6a16550599c24bd297115d0c14583cb61e5082fd180b",
+      "published": {
+        "path": "partitions-2/partitions-val-apm-003.tally.json.zst",
+        "bytes": 639,
+        "sha256": "251842b5fe014dd49cc5fd4737ac1f4a7ccef3b33fb9b0da5b5666672b75afd0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-APM-003",
+        "class": "VAL",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=apm & partitions:part.type=Apple_partition_map & partitions:part.number=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes entry 1 to be the map: skips a data partition, refuses the disk or returns no partitions. On this image entry 1 is data1 (Apple_HFS, block count 16384): skipping it loses the 8 MiB partition, requiring type Apple_partition_map there (FreeBSD does, traces/other-readers.md) finds no map, and taking its block count as the map's size gives 16384.",
+        "proven": true
+      }
+    ]
+  }
+}

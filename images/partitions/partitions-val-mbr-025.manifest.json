@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-mbr-025",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-mbr-025-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 28311552,
+      "sha256": "056d9135ab1a6ab679bc9b0ec5c8db8716d437911638f478e53450dce7370618",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-025-img0.vhdx.zst",
+        "bytes": 16941,
+        "sha256": "83f8028b28acb6a36a4861adbc1dbc7841ea2f2cea4bbe2ee94f8d91f0928a87"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-mbr-025.view.jsonl",
+      "bytes": 1773,
+      "sha256": "f9fd413c05e52b7031688ee71d1c3571b4fff786840d4f50dbbdf0475ef280ef",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-025.view.jsonl.zst",
+        "bytes": 563,
+        "sha256": "919f5062d1d5c4889b256cec2c9940bbed4e08cb2819e93b997f791d8a90c682"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-mbr-025.dump.txt",
+      "bytes": 1047,
+      "sha256": "c1e91d13eb0712f52abc5efdc831f6e33aa6871fa830e6bdbab5cc03e895356f",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-025.dump.txt.zst",
+        "bytes": 450,
+        "sha256": "f62c76ca049b1b95c7a94af5b99c45c2f934374595156d3d6d74a7581cf3b449"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-mbr-025.tally.json",
+      "bytes": 1731,
+      "sha256": "4890fd5db84b54330c035f711417ae3ecf136126135284ce719627fdcbcf930f",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-025.tally.json.zst",
+        "bytes": 577,
+        "sha256": "63b3390db376da5153cd4b7c71d5d5aad9093452a46422641d8bbb245450273a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-MBR-025",
+        "class": "VAL",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=mbr & partitions:part.sectors>2147483647",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the field as a signed 32-bit number: partition 2 gets a negative length (0x80000800) and partition 3 a negative start (0x80008000), or one of them is dropped. Both top bits are in this image, so a reader that signs only one field still fails. linux-partitions, libfdisk, libblkid, gptfdisk and grub read unsigned (traces/other-readers-2.md:73-88).",
+        "proven": true
+      }
+    ]
+  }
+}

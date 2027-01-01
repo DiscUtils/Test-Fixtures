@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-mixed-hybrid",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-mixed-hybrid-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "3ebb2d17b7736154f1ae8aa8400594dfe4e919baf8ad50fc1f2573c421217949",
+      "published": {
+        "path": "partitions-2/partitions-val-mixed-hybrid-img0.vhdx.zst",
+        "bytes": 10434,
+        "sha256": "1e6176322fd6dd4dcaea13589dc20c66296635a2f55144c8a44a9d1c4e931017"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-mixed-hybrid.view.jsonl",
+      "bytes": 1676,
+      "sha256": "f69fb0fefdaaabf832b9a021c07bce5120fece18275cdde8f62b266d07700785",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-mixed-hybrid.view.jsonl.zst",
+        "bytes": 604,
+        "sha256": "94d33afb43817ffcbaec5487e3558268da38cd5c04eef5d614d09721ad07ecc1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-mixed-hybrid.dump.txt",
+      "bytes": 1259,
+      "sha256": "60de48105acd42025945d81dd041b8333ac9f52d0d268789deb1c170e0b6bdd3",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-mixed-hybrid.dump.txt.zst",
+        "bytes": 580,
+        "sha256": "8939527782e9b0fd6a03a5170abcad8e6cc1b211abaad659438b861de6a85c5d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-mixed-hybrid.tally.json",
+      "bytes": 2115,
+      "sha256": "3c87e5f8f9103f8f8c81ee14c3712f9a9f5c8c904a179c4610012b1676c3dca5",
+      "published": {
+        "path": "partitions-2/partitions-val-mixed-hybrid.tally.json.zst",
+        "bytes": 717,
+        "sha256": "7cdd224374c0edd43360b28ada88c42262124b5e510cb1b3ad590f5e903c9be0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-GPT-028",
+        "class": "VAL",
+        "volume": true,
+        "holds": "partitions:disk.table=gpt & partitions:gpt.copy=primary & partitions:mbr.real",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Requires the protective MBR to hold one 0xEE entry and nothing else (the wording of efi-spec 11.2.2.4 and TN2166), and so finds no GPT; or takes a real entry to mean the disk is MBR, and returns the single mirrored entry (2048, 16384) instead of both GPT partitions. GPT is the table named (rules.md section 7: the GPT's partitions).",
+        "proven": true
+      }
+    ]
+  }
+}

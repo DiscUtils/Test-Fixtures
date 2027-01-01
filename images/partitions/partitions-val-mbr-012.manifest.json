@@ -1,0 +1,109 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-mbr-012",
+  "catalog": "partitions",
+  "sector_size": 4096,
+  "images": [
+    {
+      "file": "partitions-val-mbr-012-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 28311552,
+      "sha256": "46befbdb17a5d4287257404364ba22d129ff900592b2fb5a3a3fa1b02369f2e5",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-012-img0.vhdx.zst",
+        "bytes": 24070,
+        "sha256": "ee0d66898b66b7ff35428425bfa4c76cf30173491e0274c08d8a80a91952e7b9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-mbr-012.view.jsonl",
+      "bytes": 3524,
+      "sha256": "334e7ca658fb20af154157f7a6989dcd1ee86d461c3565ee5de28510bdaa5425",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-012.view.jsonl.zst",
+        "bytes": 776,
+        "sha256": "a304fb655aa9dcd8f56828138873d9dab299f34905f7d95c2f7bccc4de69ce1a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-mbr-012.dump.txt",
+      "bytes": 1503,
+      "sha256": "17e5e79820572361d0569ae920ee8f65a00e091c31b67d5442cf024bf3c243fc",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-012.dump.txt.zst",
+        "bytes": 537,
+        "sha256": "cc18ad6f08acb89844322e64ef85c3da81ca6a84475fbfd81253027ad2fbec2c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-mbr-012.tally.json",
+      "bytes": 2983,
+      "sha256": "4ec06a7b18a7dc51b9fca3a6eb95514c3d8eb6825031542a4668e6c0f2c4e83e",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-012.tally.json.zst",
+        "bytes": 703,
+        "sha256": "c259e80fa6f611d3df7f491d906245d57fcccb13863ad17ccfeaf35a93482d83"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-MBR-012",
+        "class": "VAL",
+        "volume": true,
+        "holds": "partitions:disk.sector=4096 & partitions:chain.ebrs>2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Multiplies by 512 in the chain walk: reads byte 2097152 (inside partition 1) for the first EBR, so the logicals are missing. EBRs at LBA 4096, 5888, 7936; links start 1792 size 1792, start 3840 size 2816. linux, grub, libblkid and Apple scale by the sector size; edk2 reads the chain at link * 512 (traces/other-readers.md). Layout from traces/sfdisk.md:148-176, computed, not run.",
+        "proven": true
+      }
+    ]
+  }
+}

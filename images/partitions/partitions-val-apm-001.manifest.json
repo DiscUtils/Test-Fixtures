@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-apm-001",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-apm-001-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "e0add67f569f8bfe8d62d776ac8507fec827d9e46ab1ebd07797e8ba9d5efa72",
+      "published": {
+        "path": "partitions-2/partitions-val-apm-001-img0.vhdx.zst",
+        "bytes": 13442,
+        "sha256": "d8dca1063261d4ff10a77cf84cbd997f06c9f671a14f6f4dcea8dd493f602170"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-apm-001.view.jsonl",
+      "bytes": 2497,
+      "sha256": "b8239ab3f8e545a76e4bb2224f47372a830aa10819be2042f05d661e510635bf",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-apm-001.view.jsonl.zst",
+        "bytes": 702,
+        "sha256": "9b7d3b9d61a34c47cd1a4d9bfe8db7a26073c433611997cf00786d67651f1d3c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-apm-001.dump.txt",
+      "bytes": 697,
+      "sha256": "5a9a014f8abbfec3c1364d1a4fe71cbc2cb5813e8881ec1c526c4284900df5f4",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-apm-001.dump.txt.zst",
+        "bytes": 402,
+        "sha256": "3d9f0a639670e0af0ef05ff510072eb76b6f6189bf3bf3df63c279bc598815f3"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-apm-001.tally.json",
+      "bytes": 2339,
+      "sha256": "80cace3c306066e8bfc939de52468cd1fcf7b9876f8925b3a4ef785e3c650110",
+      "published": {
+        "path": "partitions-2/partitions-val-apm-001.tally.json.zst",
+        "bytes": 629,
+        "sha256": "fa6192277ebe73737e6499f99c15497e1af62428002e19874a172dafada7315d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-APM-001",
+        "class": "VAL",
+        "paths": [
+          "/1"
+        ],
+        "holds": "partitions:apm.block=512 & partitions:apm.count>2 & partitions:part.type=Apple_partition_map",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads start and block count little-endian, or numbers from 0 or leaves out the map's own entry: returns wrong starts and lengths, or numbers one less than the entry's place. On this image data1's start 00 00 00 40 read little-endian is 0x40000000, past the disk, and the count of 4 reads as 0x04000000; leaving out the map gives data1 number 1 instead of 2.",
+        "proven": true
+      }
+    ]
+  }
+}

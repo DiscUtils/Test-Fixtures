@@ -1,0 +1,103 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "partitions-val-mbr-026",
+  "catalog": "partitions",
+  "built_as": "partitions-mbr-end-of-disk",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T17:44:34.406Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/partitions-mbr-end-of-disk-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:34.406Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:34.508Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:34.603Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/feed.py",
+        "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=98304, size=32768, type=7\n",
+        "--",
+        "$TOOLS/tools/util-linux-2.42.4/sbin/sfdisk",
+        "-q",
+        "$WORK/partitions-mbr-end-of-disk-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:34.908Z",
+      "cases_introduced": [
+        "PARTITIONS-MBR-047"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T17:44:35.011Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-mbr-end-of-disk-img0.dd",
+        "--seed",
+        "partitions-mbr-end-of-disk",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "1044480:69632,9371648:69632,50327552:69632,67043328:65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:35.048Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:35.124Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-partitions/scripts/feed.py label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=98304, size=32768, type=7\n -- $TOOLS/tools/util-linux-2.42.4/sbin/sfdisk -q $WORK/partitions-mbr-end-of-disk-img0.dd; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-mbr-end-of-disk-img0.dd --seed partitions-mbr-end-of-disk --identity /@disk --ranges 1044480:69632,9371648:69632,50327552:69632,67043328:65536 --stream 2",
+      "cases_introduced": [
+        "PARTITIONS-MBR-047"
+      ]
+    }
+  ],
+  "design": "7c834a015a0f6406577998c652d9aab8c319a86e770b84f12e42cedf95ce8a40"
+}

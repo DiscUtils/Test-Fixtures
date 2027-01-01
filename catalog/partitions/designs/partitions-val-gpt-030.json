@@ -1,0 +1,96 @@
+{
+ "slug": "partitions-val-gpt-030",
+ "purpose": "a hybrid MBR with two 0xEE entries (slot 1 from LBA 1, and slot 4 over the largest free area, as gdisk's hybrid menu writes) read as GPT",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "root",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "data",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x1000000000000001"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "sgdisk",
+    "-U",
+    "11111111-2222-3333-4444-555555555555",
+    "-n",
+    "1:2048:+8M",
+    "-t",
+    "1:8300",
+    "-c",
+    "1:root",
+    "-u",
+    "1:A1111111-B222-4333-8444-C55555555551",
+    "-n",
+    "2:40960:+4M",
+    "-t",
+    "2:0700",
+    "-c",
+    "2:data",
+    "-u",
+    "2:A1111111-B222-4333-8444-C55555555552",
+    "-A",
+    "2:set:0",
+    "-A",
+    "2:set:60",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "sgdisk",
+    "-h",
+    "1",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,20967424:69632,25100288:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "0+494=00252501ee2820080048000000b80100"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-030"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-GPT-030": "A reader told GPT that gives up on a second 0xEE entry (Apple's scan does), or keeps the last 0xEE entry and requires it to start at LBA 1 (here slot 4 starts at 18432), finds no GPT and returns no partitions for a sound disk; one that takes the real entry to mean an MBR disk returns only (2048, 16384). PARTITIONS-VAL-GPT-028 and -002 hold one 0xEE entry each, so neither catches the first two."
+ }
+}

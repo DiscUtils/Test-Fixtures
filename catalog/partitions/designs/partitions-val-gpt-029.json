@@ -1,0 +1,125 @@
+{
+ "slug": "partitions-val-gpt-029",
+ "purpose": "a hybrid MBR read as MBR: 0xEE in slot 1 and real entries in the later slots, which mirror only some of the GPT partitions, in another order than the GPT and with MBR types; one real entry differs from its GPT partition (start or length no longer in step) as after a later edit of the GPT",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "00000000",
+ "listing": {
+  "/2": {
+   "start": 20971520,
+   "length": 4194304,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  },
+  "/3": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "sgdisk",
+    "-U",
+    "11111111-2222-3333-4444-555555555555",
+    "-n",
+    "1:2048:+8M",
+    "-t",
+    "1:8300",
+    "-c",
+    "1:root",
+    "-u",
+    "1:A1111111-B222-4333-8444-C55555555551",
+    "-n",
+    "2:40960:+4M",
+    "-t",
+    "2:0700",
+    "-c",
+    "2:data",
+    "-u",
+    "2:A1111111-B222-4333-8444-C55555555552",
+    "-n",
+    "3:57344:+2M",
+    "-t",
+    "3:8200",
+    "-c",
+    "3:swap",
+    "-u",
+    "3:A1111111-B222-4333-8444-C55555555553",
+    "-A",
+    "2:set:0",
+    "-A",
+    "2:set:60",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-029"
+   ]
+  },
+  {
+   "argv": [
+    "sgdisk",
+    "-h",
+    "2:1",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-029"
+   ]
+  },
+  {
+   "argv": [
+    "$FEED",
+    "size=8192\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "-N",
+    "1",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-029"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,5177344:69632,9371648:69632,20967424:69632,25100288:69632,29356032:69632,31391744:69632"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-GPT-029": "Treats any 0xEE entry as meaning there is no MBR table (as linux msdos.c and libblkid do when they choose a table themselves) and returns nothing; or answers from the GPT: 1 (2048, 8192), 2 (40960, 8192), 3 (57344, 4096)."
+ },
+ "accepted": [
+  {
+   "text": "\"fact\": ",
+   "reason": "Linux and libblkid choose the table themselves and take the GPT; the design's answer is that of a reader told to read the MBR"
+  },
+  {
+   "text": "content of /",
+   "reason": "Linux and libblkid choose the table themselves and take the GPT; the design's answer is that of a reader told to read the MBR"
+  },
+  {
+   "text": "reader word of PARTITIONS-VAL-GPT-029: reads-as-valid",
+   "reason": "Linux and libblkid choose the table themselves and take the GPT; the design's answer is that of a reader told to read the MBR"
+  }
+ ]
+}

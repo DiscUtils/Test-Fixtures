@@ -1,0 +1,103 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "partitions-val-mbr-025",
+  "catalog": "partitions",
+  "built_as": "partitions-mbr-size-above-1t",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T17:44:41.867Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1025G",
+        "$WORK/partitions-mbr-size-above-1t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:41.868Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:41.938Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:42.031Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/feed.py",
+        "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=2147485696, type=7\nstart=2147516416, size=8192, type=b\n",
+        "--",
+        "$TOOLS/tools/util-linux-2.42.4/sbin/sfdisk",
+        "-q",
+        "$WORK/partitions-mbr-size-above-1t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:42.336Z",
+      "cases_introduced": [
+        "PARTITIONS-MBR-044"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T17:44:42.456Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-mbr-size-above-1t-img0.dd",
+        "--seed",
+        "partitions-mbr-size-above-1t",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "1044480:69632,9371648:69632,10481664:69632,1099523096576:69632,1099528400896:69632,1099532533760:69632",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:44:42.505Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:44:42.621Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-partitions/scripts/feed.py label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=2147485696, type=7\nstart=2147516416, size=8192, type=b\n -- $TOOLS/tools/util-linux-2.42.4/sbin/sfdisk -q $WORK/partitions-mbr-size-above-1t-img0.dd; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-mbr-size-above-1t-img0.dd --seed partitions-mbr-size-above-1t --identity /@disk --ranges 1044480:69632,9371648:69632,10481664:69632,1099523096576:69632,1099528400896:69632,1099532533760:69632 --stream 2",
+      "cases_introduced": [
+        "PARTITIONS-MBR-044"
+      ]
+    }
+  ],
+  "design": "cd3b171c4dfdbdcca3f6b207eece98a81c3d8677e142dbcb7d844a66ef00a6f9"
+}

@@ -1,0 +1,76 @@
+{
+ "slug": "partitions-val-mbr-017",
+ "purpose": "CHS fields that do not encode the LBA fields (saturated FE FF FF past cylinder 1023, all zeros, or stale values), LBA fields right",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "mbr",
+ "disk_id": "12345678",
+ "listing": {
+  "/1": {
+   "start": 1048576,
+   "length": 8388608,
+   "type": "0x83",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 10485760,
+   "length": 4194304,
+   "type": "0x7",
+   "partitions:flags": "0x0"
+  },
+  "/3": {
+   "start": 16777216,
+   "length": 16777216,
+   "type": "0xb",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "$FEED",
+    "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=20480, size=8192, type=7\nstart=32768, size=32768, type=b\n",
+    "--",
+    "sfdisk",
+    "-q",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "1044480:69632,9371648:69632,10481664:69632,14614528:69632,16773120:69632,33488896:69632"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "$PARTEDIT",
+    "$IMG",
+    "0+447=000000",
+    "0+451=000000",
+    "0+463=feffff",
+    "0+467=feffff",
+    "0+479=410200",
+    "0+483=820200"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-MBR-017"
+   ]
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-MBR-017": "Derives start or end from the CHS fields or rejects the entry when they disagree with the LBA fields: on this image (255 heads, 63 sectors) entry 1's zeros name no sector (sector number 0), entry 2's FE FF FF is LBA 16450559, past the 131072-sector disk, and entry 3 reads as LBA 4096, 4096 sectors instead of 32768 and 32768."
+ }
+}

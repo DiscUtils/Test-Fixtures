@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-mbr-026",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-mbr-026-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "4f0421371b289faf4133f80293a34e5e683ee45aa9e683af0d59438cfb224f82",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-026-img0.vhdx.zst",
+        "bytes": 9883,
+        "sha256": "20f7d37e6feb91d90110344368fd937ae5f6b79087335c2575c45dd0b8a95003"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-mbr-026.view.jsonl",
+      "bytes": 1506,
+      "sha256": "a1bb3045a8748afbdb428021e5b045bc5768f151885f03479ff38a3a3fabd0f7",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-026.view.jsonl.zst",
+        "bytes": 529,
+        "sha256": "66a31c474ea9538e8dc79035f779858ba52672f54ad77657ad49cde005a09005"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-mbr-026.dump.txt",
+      "bytes": 818,
+      "sha256": "557764a99de7be02c2e85caaec86e995853eb3f821d45ff2313036a20ed95ede",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-026.dump.txt.zst",
+        "bytes": 401,
+        "sha256": "5a820bc147ee532dbabb067d0ffc67b116dd5afd27407ea68289a2d197198d83"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-mbr-026.tally.json",
+      "bytes": 1396,
+      "sha256": "b07a84a8c8817ce1ce807a5bf2dd653c4139e4c0c0641c434ce71b1c7f4b1160",
+      "published": {
+        "path": "partitions-2/partitions-val-mbr-026.tally.json.zst",
+        "bytes": 525,
+        "sha256": "9f71eab4f2a9692919f1d829dc3f9cfe5507503715eed917934e46a4afa9b811"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-MBR-026",
+        "class": "VAL",
+        "paths": [
+          "/2"
+        ],
+        "holds": "partitions:disk.table=mbr & partitions:part.first=98304",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Checks the end of a partition off by one (takes start + size as the last sector, or rejects start + size >= disk sectors) and on this image returns partition 2 with 32767 sectors (its last sector, 0x22 fill, lost), reports it as past the disk end, or leaves it out; partition 1 is returned right.",
+        "proven": true
+      }
+    ]
+  }
+}

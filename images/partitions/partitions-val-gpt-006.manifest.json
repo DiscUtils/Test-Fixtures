@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "partitions-val-gpt-006",
+  "catalog": "partitions",
+  "images": [
+    {
+      "file": "partitions-val-gpt-006-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 23068672,
+      "sha256": "712d89ebecf87a29bcc431e2e293c544cf58f6b9ec6b0a9f58c55ba029f3fc87",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-006-img0.vhdx.zst",
+        "bytes": 15188,
+        "sha256": "551b3886c39b58e06c5556143ee819d44f5de62d68869ebaa06f19d0dc5fcb53"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "partitions-val-gpt-006.view.jsonl",
+      "bytes": 1669,
+      "sha256": "aec4811b69eb12e29fcfdbfc9a3e9cbd4664ea649198df0e6b5815f9c385da46",
+      "driver": "linux",
+      "mount": [],
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-006.view.jsonl.zst",
+        "bytes": 605,
+        "sha256": "f66ee3a38627d0304443ae2071ddb017e208cd490b431fd4a82d1ab6fe3a708c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "partitions-val-gpt-006.dump.txt",
+      "bytes": 1179,
+      "sha256": "39b58a3597f7aa56527820cf2249c41b64314b5b753d0efe23603766b91b16de",
+      "tool": "util-linux",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-006.dump.txt.zst",
+        "bytes": 557,
+        "sha256": "2ce331741f71d5a4736206633b20be1eb9730bc0ffc7baaff6327eb12b24a7fb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "partitions-val-gpt-006.tally.json",
+      "bytes": 2023,
+      "sha256": "c89ebb43d4c28dadd48639f925707566cac2581e6c6fcc367391f67f9e0bb534",
+      "published": {
+        "path": "partitions-2/partitions-val-gpt-006.tally.json.zst",
+        "bytes": 705,
+        "sha256": "6990b6f8fee1d7df258ae0b9074cabdf93080eb107e8a27a341930499e6334fe"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8",
+      "role": "dump-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-mac)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "partitions:kernel_name"
+    ],
+    "cases": [
+      {
+        "id": "PARTITIONS-VAL-GPT-006",
+        "class": "VAL",
+        "volume": true,
+        "holds": "partitions:gpt.array>2 & partitions:gpt.copy=primary & partitions:gpt.other_at_2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the entries at LBA 2 whatever PartitionEntryLBA says. Without a check of the array CRC it returns partition 2 at LBA 40960; with the check and no use of the backup it returns no partitions. One that checks the CRC and then falls back to the backup is right here all the same; PARTITIONS-DMG-GPT-034 catches it when it computes the place of the backup array too.",
+        "proven": true
+      }
+    ]
+  }
+}

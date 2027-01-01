@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "partitions-val-mbr-010",
+  "catalog": "partitions",
+  "built_as": "partitions-mbr-logical-above-2t",
+  "dependencies": [
+    {
+      "name": "util-linux",
+      "version": "2.42.4",
+      "pin": "v2.42.4 (git d76cbf8f13e6)",
+      "role": "format-tool"
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "pin": "v1.0.10 (git sha256:2abed)",
+      "role": "format-tool"
+    },
+    {
+      "name": "parted",
+      "version": "3.8",
+      "pin": "v3.8 (git 5f600791b40a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "pdisk",
+      "version": "10",
+      "pin": "v10 (git 01f7971998bc)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-29T17:53:01.177Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "2050G",
+        "$WORK/partitions-mbr-logical-above-2t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:53:01.178Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:53:01.249Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-29T17:53:01.344Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/feed.py",
+        "label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=4294901760, size=32768, type=5\nstart=4294903808, size=4096, type=83\n",
+        "--",
+        "$TOOLS/tools/util-linux-2.42.4/sbin/sfdisk",
+        "-q",
+        "$WORK/partitions-mbr-logical-above-2t-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:53:01.663Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:53:01.765Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/partitions-mbr-logical-above-2t-img0.dd",
+        "--seed",
+        "partitions-mbr-logical-above-2t",
+        "--identity",
+        "/@disk",
+        "--ranges",
+        "1044480:69632,9371648:69632,537915392:69632,542048256:69632,2198990745600:69632,2198992781312:69632,2199561170944:69632,2199565303808:69632",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:53:01.819Z"
+    },
+    {
+      "timestamp": "2026-12-29T17:53:01.932Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-partitions/scripts/partedit.py",
+        "$WORK/partitions-mbr-logical-above-2t-img0.dd",
+        "0+474=00004000",
+        "4294901760+462=00feffff05feffff0000110000280000",
+        "4296015872+446=00feffff07feffff000800000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000055aa"
+      ],
+      "exit": 0,
+      "ended": "2026-12-29T17:53:01.970Z",
+      "cases_introduced": [
+        "PARTITIONS-MBR-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T17:53:02.063Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-partitions/scripts/feed.py label: dos\nlabel-id: 0x12345678\nunit: sectors\nstart=2048, size=16384, type=83\nstart=4294901760, size=32768, type=5\nstart=4294903808, size=4096, type=83\n -- $TOOLS/tools/util-linux-2.42.4/sbin/sfdisk -q $WORK/partitions-mbr-logical-above-2t-img0.dd; python3 $REPO/tools/corpus/common/content.py write $WORK/partitions-mbr-logical-above-2t-img0.dd --seed partitions-mbr-logical-above-2t --identity /@disk --ranges 1044480:69632,9371648:69632,537915392:69632,542048256:69632,2198990745600:69632,2198992781312:69632,2199561170944:69632,2199565303808:69632 --stream 2; python3 $REPO/.claude/skills/corpus-partitions/scripts/partedit.py $WORK/partitions-mbr-logical-above-2t-img0.dd 0+474=00004000 4294901760+462=00feffff05feffff0000110000280000 4296015872+446=00feffff07feffff000800000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000055aa",
+      "cases_introduced": [
+        "PARTITIONS-MBR-012"
+      ]
+    }
+  ],
+  "design": "2fec6de883392f080c1dfa7facbd390c41bc91f60e49ae2b3f067de5f12c9379"
+}

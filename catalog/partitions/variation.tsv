@@ -1,0 +1,318 @@
+object	dimension	class	kind	basis	ids
+apm driver record	members	mac_driver_desc,IOStorageFamily:Block0,IOStorageFamily:DDMap,pdisk:Block0,pdisk:DDMap,freebsd-src:apm_ddr	n/a	struct anchors	
+apm driver record	length-count	sbBlkCount equals the disk length in blocks	case	inside-macintosh-devices:scsi-manager.txt:506; freebsd-src:sys/geom/part/g_part_apm.c:420	PARTITIONS-VAL-APM-001
+apm driver record	length-count	sbBlkCount smaller than the disk or than a partition end, or 0	case	freebsd-src:sys/geom/part/g_part_apm.c:420; linux:block/partitions/mac.c does not read it	PARTITIONS-VAL-APM-009
+apm driver record	length-count	sbBlkSize 0, below 512 or not a multiple of 512	case	linux:block/partitions/mac.c:64; util-linux:libblkid/src/partitions/mac.c:96	PARTITIONS-GRD-APM-017
+apm driver record	length-count	sbBlkSize 2048 or 4096: map entries and partition units in that size	case	IOStorageFamily:IOApplePartitionScheme.cpp:355 scan; linux:block/partitions/mac.c:96	PARTITIONS-VAL-APM-007
+apm driver record	length-count	sbBlkSize a multiple of 512 that is not a power of two (1536)	n/a	linux:block/partitions/mac.c:64 refuses it, libblkid and grub take it; no writer makes it (parted writes the device sector size) and no source documents such a map: no record	
+apm driver record	length-count	typical: sbBlkSize 512	case	linux:block/partitions/mac.c:64	PARTITIONS-VAL-APM-001
+apm driver record	encoding-case	n/a	n/a	the record holds integers only; the signature is a fixed two-byte value	
+apm driver record	representation	block size differs from the sector size the disk is read with	case	linux:block/partitions/mac.c:96; util-linux:libblkid/src/partitions/mac.c:125	PARTITIONS-VAL-APM-007
+apm driver record	representation	record says 2048 but map entries are packed every 512 bytes (old CD masters)	n/a	IOStorageFamily:IOApplePartitionScheme.cpp:370 scan (its case PARTITIONS-VAL-APM-008 was removed in round 14: no program that runs here reads the packed form with the driver entry counted in 2048-byte blocks (Linux, libblkid, 7zip, parted, grub, disktype, file and sleuthkit differ or refuse); only the source of Apple's driver gives it a meaning (NOTE-12c, NOTE-13))	
+apm driver record	representation	typical: block size equals the 512-byte sector the disk is read with	case	linux:block/partitions/mac.c:96	PARTITIONS-VAL-APM-001
+apm driver record	nesting-depth	n/a	n/a	one record at block 0; no chain or tree	
+apm driver record	ordering	n/a	n/a	one record with fixed fields; the driver map does not change the partition list	
+apm driver record	holes-sparse	n/a	n/a	one fixed record; its unused driver-map slots and reserved bytes do not change the list	
+apm driver record	version-feature	TiVo disks without a driver record (0x9214)	n/a	only freebsd-src:sys/geom/part/g_part_apm.c:425 reads it; no defining source: no record	
+apm driver record	version-feature	driver descriptors present (sbDrvrCount above 0, DDMap entries)	n/a	boot drivers are out of scope and do not change the list (rules.md section 1)	
+apm driver record	version-feature	typical: no driver entries or boot fields that matter to the list	case	inside-macintosh-devices:scsi-manager.txt:506	PARTITIONS-VAL-APM-001
+apm driver record	redundancy	n/a	n/a	the driver record exists once, at block 0; no copy	
+apm driver record	damage-interrupted	block size field damaged (0)	case	linux:block/partitions/mac.c:64	PARTITIONS-GRD-APM-017
+apm driver record	damage-interrupted	signature ER missing or zero while the map is sound	n/a	linux:block/partitions/mac.c:50 refuses, IOStorageFamily:IOApplePartitionScheme.cpp:355 lists: both answers are allowed (rules.md section 7), no record	
+apm driver record	damage-interrupted	typical: undamaged ER record with a sound map behind it	case	linux:block/partitions/mac.c:50	PARTITIONS-VAL-APM-001
+apm map	members	mac_partition,IOStorageFamily:DPME,pdisk:dpme,freebsd-src:apm_ent	n/a	struct anchors	
+apm map	length-count	block count 0	case	freebsd-gpart writes its unused slots so: freebsd-src:sys/geom/part/g_part_apm.c:576	PARTITIONS-VAL-APM-002
+apm map	length-count	entry count 0 in the first entry	case	linux:block/partitions/mac.c:81; grub:grub-core/partmap/apple.c:148	PARTITIONS-GRD-APM-016
+apm map	length-count	entry count larger than the map partition or the disk (up to 0xFFFFFFFF)	case	linux:block/partitions/mac.c:81	PARTITIONS-GRD-APM-016
+apm map	length-count	map partition larger than the entry count (stale blocks past the last entry)	case	util-linux:libblkid/src/partitions/mac.c:127; linux:block/partitions/mac.c:97	PARTITIONS-VAL-APM-005
+apm map	length-count	more than 256 entries (Linux refuses 256 and up, libblkid caps at 256)	case	linux:block/partitions/mac.c:81; util-linux:libblkid/src/partitions/mac.c:127	PARTITIONS-VAL-APM-006
+apm map	length-count	one entry: only the map's own	n/a	no mistake beyond the ordinary-map and free-entry records; pdisk:partition_map.c init_partition_map makes it: no record	
+apm map	length-count	partition start or length in bytes beyond 32 bits, or block number with the top bit set	case	linux:block/partitions/mac.c:99 put_partition	PARTITIONS-VAL-APM-010
+apm map	length-count	start plus block count past the disk end	case	inside-macintosh-devices:scsi-manager.txt:522	PARTITIONS-GRD-APM-018
+apm map	length-count	typical: a few entries, the count the same in each	case	linux:block/partitions/mac.c:81	PARTITIONS-VAL-APM-001
+apm map	encoding-case	bytes above 0x7F (Mac Roman) or empty name	n/a	no defining source fixes the character set; an empty name is returned as is: no record	
+apm map	encoding-case	leftover bytes after the NUL	n/a	no writer leaves them (pruned.tsv PARTITIONS-APM-012)	
+apm map	encoding-case	name ending in spaces	case	pdisk stores a quoted name as typed: pdisk:io.c:304	PARTITIONS-VAL-APM-011
+apm map	encoding-case	name or type filling all 32 bytes, no NUL	case	util-linux:libblkid/src/partitions/mac.c:125 (set_name with sizeof); IOStorageFamily:IOApplePartitionScheme.cpp	PARTITIONS-VAL-APM-011
+apm map	encoding-case	type spelled in other case or as Apple_Partition_Map / Apple_patition_map	n/a	type is returned as stored; only Apple code tests the spelling (IOStorageFamily:IOApplePartitionScheme.cpp): no record	
+apm map	encoding-case	typical: ASCII name and type ending in NUL	case	linux:block/partitions/mac.c:99	PARTITIONS-VAL-APM-001
+apm map	representation	old-style: entries every 512 bytes under a 2048 driver-record block size	n/a	IOStorageFamily:IOApplePartitionScheme.cpp:370 scan (its case PARTITIONS-VAL-APM-008 was removed in round 14: no program that runs here reads the packed form with the driver entry counted in 2048-byte blocks (Linux, libblkid, 7zip, parted, grub, disktype, file and sleuthkit differ or refuse); only the source of Apple's driver gives it a meaning (NOTE-12c, NOTE-13))	
+apm map	representation	one entry per block of 2048 or 4096 bytes	case	linux:block/partitions/mac.c:96	PARTITIONS-VAL-APM-007
+apm map	representation	parted ghost padding with Apple_Void entries	n/a	parted:libparted/labels/mac.c:674; no defining source settles the list for a 512-byte reader; Apple_Void entries themselves are PARTITIONS-VAL-APM-002	
+apm map	representation	typical: one entry per 512-byte block from block 1	case	linux:block/partitions/mac.c:96	PARTITIONS-VAL-APM-001
+apm map	nesting-depth	n/a	n/a	the map is one flat array; no chain or tree	
+apm map	ordering	entries in an order different from the order on disk	case	inside-macintosh-devices:scsi-manager.txt:539; linux:block/partitions/mac.c:99	PARTITIONS-VAL-APM-004
+apm map	ordering	map entry not first (a data partition precedes it)	case	freebsd-src:sys/geom/part/g_part_apm.c:448	PARTITIONS-VAL-APM-003
+apm map	ordering	typical: the map entry first, entries in disk order	case	pdisk:partition_map.c write_partition_map	PARTITIONS-VAL-APM-001
+apm map	holes-sparse	blocks covered by no entry	n/a	reader lists the entries as written; no plausible mistake	
+apm map	holes-sparse	free and filler entries between and after partitions	case	inside-macintosh-devices:scsi-manager.txt:1302; IOStorageFamily:IOApplePartitionScheme.cpp:597	PARTITIONS-VAL-APM-002
+apm map	holes-sparse	typical: every block in an entry, no free entries	case	inside-macintosh-devices:scsi-manager.txt:525	PARTITIONS-VAL-APM-001
+apm map	version-feature	APM beside an MBR or GPT	n/a	area mixed, object disk with several tables	
+apm map	version-feature	boot fields, processor, padding non-zero	n/a	do not change the list; boot code is out of scope	
+apm map	version-feature	data area smaller than the partition or starting above 0 (A/UX, free entries)	case	inside-macintosh-devices:scsi-manager.txt:628	PARTITIONS-VAL-APM-012
+apm map	version-feature	older signature TS (0x5453)	n/a	no writer makes it and real maps of that age have another layout (pruned.tsv PARTITIONS-APM-016)	
+apm map	version-feature	status word with differing attribute bits and bits above the low byte: no case, only the low byte is defined (inside-macintosh-devices:scsi-manager.txt:1384), rule E; PARTITIONS-VAL-APM-014 removed r11	n/a	pdisk:dpme.h:129	
+apm map	version-feature	status word with valid and allocated clear	case	inside-macintosh-devices:scsi-manager.txt:604; IOStorageFamily:IOApplePartitionScheme.h:109	PARTITIONS-VAL-APM-013
+apm map	version-feature	typical: PM entries, data area equal to the partition, usual status bits	case	inside-macintosh-devices:scsi-manager.txt:604	PARTITIONS-VAL-APM-001
+apm map	redundancy	n/a	n/a	the map exists once; the per-entry copies of the entry count are under damage-interrupted	
+apm map	damage-interrupted	a block range past the disk end	case	inside-macintosh-devices:scsi-manager.txt:522	PARTITIONS-GRD-APM-018
+apm map	damage-interrupted	a counted entry without the PM signature	candidate	linux:block/partitions/mac.c:97; util-linux:libblkid/src/partitions/mac.c	Every map entry numbered 1 to pmMapBlkCnt of the first entry begins with the signature
+apm map	damage-interrupted	entries whose block ranges overlap	candidate	inside-macintosh-devices:scsi-manager.txt:522	No two map entries the map's own included have overlapping block ranges
+apm map	damage-interrupted	entry count of the first entry impossible	case	util-linux:libblkid/src/partitions/mac.c:127	PARTITIONS-GRD-APM-016
+apm map	damage-interrupted	entry counts that differ between entries	case	util-linux:libblkid/src/partitions/mac.c:149	PARTITIONS-DMG-APM-015
+apm map	damage-interrupted	no entry for the map itself	n/a	refusing or listing the rest are both defensible (freebsd-src:sys/geom/part/g_part_apm.c:448): no record	
+apm map	damage-interrupted	typical: all counted entries sound	case	linux:block/partitions/mac.c:97	PARTITIONS-VAL-APM-001
+disk with several tables	members	-	n/a	no struct of its own: its fields are in the MBR, GPT and APM structs of the other objects	
+disk with several tables	length-count	one table only	n/a	the other objects	
+disk with several tables	length-count	three tables at once (MBR, GPT and APM, hybrid install media)	n/a	the reader is told which table to read and no nameable mistake beyond that of each pair (mixed no-mistake.tsv)	
+disk with several tables	length-count	typical: two tables, a hybrid MBR (0xEE beside one to three real entries) and a GPT	case	sgdisk --hybrid; gdisk	PARTITIONS-VAL-GPT-028
+disk with several tables	encoding-case	-	n/a	no text of its own; names are those of the table read	
+disk with several tables	representation	4096-byte sectors on a hybrid disk	n/a	the unit mistake is caught per table (PARTITIONS-VAL-MBR-023 and the GPT sector-size records)	
+disk with several tables	representation	APM driver record or map beside an MBR or GPT (hybrid disc), including 2048-byte map blocks	n/a	MBR, GPT and APM readers use different bytes; no plausible mistake and no listed writer (mixed no-mistake.tsv)	
+disk with several tables	representation	the same disk with the MBR named: the real entries, not the 0xEE one	case	rules.md section 7	PARTITIONS-VAL-GPT-029
+disk with several tables	representation	typical: hybrid MBR beside a GPT, GPT named	case	sgdisk --hybrid	PARTITIONS-VAL-GPT-028
+disk with several tables	nesting-depth	-	n/a	several tables lie beside each other, not nested; a table inside a partition is out of scope (rules.md section 1)	
+disk with several tables	ordering	0xEE after the real entries, MBR named	n/a	the 0xEE entry is not compared, so its slot changes nothing (PARTITIONS-VAL-GPT-029)	
+disk with several tables	ordering	MBR real entries in another order than the GPT entries	case	sgdisk --hybrid	PARTITIONS-VAL-GPT-029
+disk with several tables	ordering	typical: 0xEE in slot 1 or after the real entries, GPT named	case	sgdisk --hybrid (:EE)	PARTITIONS-VAL-GPT-028
+disk with several tables	holes-sparse	a hybrid MBR with an extended partition and logical ones	n/a	no mistake beyond PARTITIONS-VAL-GPT-029 and the ebr chain records (mixed-p2 no-mistake.tsv)	
+disk with several tables	holes-sparse	the 0xEE entry spanning the whole disk over the real ones	n/a	forbidden by efi-spec and written by no listed writer (mixed-p1 no-mistake.tsv)	
+disk with several tables	holes-sparse	typical: the MBR mirrors only some of the GPT partitions	case	sgdisk --hybrid	PARTITIONS-VAL-GPT-028
+disk with several tables	version-feature	a GPT with no protective or hybrid MBR entry, GPT named	case	rules.md section 7	PARTITIONS-VAL-GPT-031
+disk with several tables	version-feature	old APM left under a new MBR or GPT	n/a	the named table reads correctly; a missing driver record is area apm (mixed no-mistake.tsv)	
+disk with several tables	version-feature	old GPT under a new MBR, or old MBR or EBR under a new GPT or APM	n/a	the named table reads correctly (mixed no-mistake.tsv)	
+disk with several tables	version-feature	two 0xEE entries	case	gdisk's hybrid menu writes a second one: gptfdisk:gpttext.cc:527-539	PARTITIONS-VAL-GPT-030
+disk with several tables	version-feature	typical: hybrid MBR with a sound GPT	case	sgdisk --hybrid	PARTITIONS-VAL-GPT-028
+disk with several tables	redundancy	a real MBR entry out of step with its GPT partition (GPT edited later)	case	gptfdisk:gpt.cc:689	PARTITIONS-VAL-GPT-029
+disk with several tables	redundancy	an MBR entry for a partition the GPT lacks	n/a	each named table answers for itself; the mistake of merging them is that of PARTITIONS-VAL-GPT-029 (mixed-p2 no-mistake.tsv)	
+disk with several tables	redundancy	typical: the MBR real entries agree with their GPT partitions	case	sgdisk --hybrid	PARTITIONS-VAL-GPT-028
+disk with several tables	damage-interrupted	a hybrid or protective MBR with no valid GPT, GPT named	case	linux:block/partitions/efi.c:578 find_valid_gpt	PARTITIONS-DMG-GPT-039
+disk with several tables	damage-interrupted	typical: sound hybrid disk	case	sgdisk --hybrid	PARTITIONS-VAL-GPT-028
+ebr chain	members	-	n/a	no struct of its own: an EBR is an MBR-shaped sector; its fields are in msdos_partition (object mbr)	
+ebr chain	length-count	exactly one logical partition (one EBR, no link)	case	sfdisk; shape of the last EBR	PARTITIONS-VAL-MBR-001
+ebr chain	length-count	more than 100 EBRs in a row without a data partition	n/a	linux:block/partitions/msdos.c:parse_extended loopct; no writer makes it; a loop is PARTITIONS-GRD-MBR-028	
+ebr chain	length-count	more than 251 logical partitions (number 256 and up)	n/a	linux:block/partitions/msdos.c:parse_extended state->limit; no record: see pruned.tsv or the retired case	
+ebr chain	length-count	more than 60, 64 or 100 logical partitions (writer and table caps), up to the 128 of ms-disks	case	ms-disks:how-basic-disks-work.txt:247; libfdisk, parted caps	PARTITIONS-VAL-MBR-009
+ebr chain	length-count	no logical partition (one signed EBR with no entries)	case	sfdisk	PARTITIONS-VAL-MBR-005
+ebr chain	length-count	number 10 and higher (ID in two hex digits)	n/a	linux:block/partitions/msdos.c:set_info; no record: see pruned.tsv or the retired case	
+ebr chain	length-count	typical: three logical partitions, two links	case	sfdisk; ms-disks:how-basic-disks-work.txt:613	PARTITIONS-VAL-MBR-001
+ebr chain	length-count	up to 100 EBRs in a row without a data partition	case	linux:block/partitions/msdos.c:parse_extended loopct	PARTITIONS-VAL-MBR-006
+ebr chain	encoding-case	-	n/a	EBR entries hold no text; the numbers-derived ID is under length-count	
+ebr chain	representation	4096-byte logical sectors	case	linux:block/partitions/msdos.c:parse_extended sector_size	PARTITIONS-VAL-MBR-012
+ebr chain	representation	extended type 0x0F with links typed 0x05	case	sfdisk	PARTITIONS-VAL-MBR-002
+ebr chain	representation	extended type 0x85	case	sfdisk; linux include/linux/msdos_partition.h:27	PARTITIONS-VAL-MBR-002
+ebr chain	representation	link entry typed 0x0F or 0x85	case	linux:block/partitions/msdos.c:51 is_extended_partition	PARTITIONS-VAL-MBR-013
+ebr chain	representation	logical partition start above 2^32 sectors (sum of 32-bit fields)	case	ms-disks; linux sector_t	PARTITIONS-VAL-MBR-010
+ebr chain	representation	typical: extended type 0x05, links typed 0x05	case	sfdisk	PARTITIONS-VAL-MBR-001
+ebr chain	nesting-depth	a second extended partition in the MBR with its own chain	candidate	rules.md section 0 (mbr-logical)	The MBR holds at most one entry of an extended type with a non-zero size
+ebr chain	nesting-depth	a second link in one EBR (tree instead of a list)	case	linux:block/partitions/msdos.c:208	PARTITIONS-VAL-MBR-042
+ebr chain	nesting-depth	chain deeper than 100 EBRs, each with data	case	linux resets loopct at each data entry	PARTITIONS-VAL-MBR-009
+ebr chain	nesting-depth	chain of one EBR	case	sfdisk	PARTITIONS-VAL-MBR-001,PARTITIONS-VAL-MBR-005
+ebr chain	nesting-depth	cycle: a link to the current or an earlier EBR	case	linux:block/partitions/msdos.c:parse_extended	PARTITIONS-GRD-MBR-028
+ebr chain	nesting-depth	missing middle: a link target with no EBR or past the disk end	candidate	linux:block/partitions/msdos.c:parse_extended	The sector every link of an EBR chain names carries the signature 55 AA at bytes 510-511
+ebr chain	nesting-depth	typical: chain of a few EBRs ending in an empty link	case	sfdisk	PARTITIONS-VAL-MBR-001
+ebr chain	ordering	chain order differs from disk order (backward link)	case	sfdisk	PARTITIONS-VAL-MBR-007
+ebr chain	ordering	data entry in slot 3 or 4	case	linux:block/partitions/msdos.c:i >= 2	PARTITIONS-VAL-MBR-041
+ebr chain	ordering	link in a slot before the data entry, or data entry not in slot 1	case	linux:block/partitions/msdos.c:165	PARTITIONS-VAL-MBR-040
+ebr chain	ordering	typical: chain order equals disk order, data in entry 1 and link in entry 2	case	sfdisk; ms-disks:how-basic-disks-work.txt:617	PARTITIONS-VAL-MBR-001
+ebr chain	holes-sparse	data starts 1 or 63 sectors after its EBR (no fixed gap)	case	ms-disks:how-basic-disks-work.txt:613	PARTITIONS-VAL-MBR-003
+ebr chain	holes-sparse	empty data entry in a linked EBR (first logical removed)	case	parted; linux:block/partitions/msdos.c:176	PARTITIONS-VAL-MBR-006
+ebr chain	holes-sparse	free space inside the extended partition before or between logical partitions	case	sfdisk	PARTITIONS-VAL-MBR-007
+ebr chain	holes-sparse	relative start 0: data at the EBR itself	candidate	ms-disks	The logical partition of an EBR starts after that EBR (relative start greater than 0)
+ebr chain	holes-sparse	typical: a gap between each EBR and its data (2048 sectors)	case	sfdisk	PARTITIONS-VAL-MBR-001
+ebr chain	version-feature	CHS fields of EBR entries zero, stale or out of range	case	area mbr-table, not listed yet	PARTITIONS-VAL-MBR-017
+ebr chain	version-feature	boot flag 0x80 on a logical partition	case	sfdisk bootable flag; linux:block/partitions/msdos.c:602 checks the MBR only; boot flag is mbr-table's	PARTITIONS-VAL-MBR-027
+ebr chain	version-feature	extended partition in any slot, fewer than three primaries (numbers from 5)	case	sfdisk	PARTITIONS-VAL-MBR-008
+ebr chain	version-feature	hidden or other type beside the three extended types (0x15, 0x1F) taken as extended or not	n/a	no program in scope takes them as extended; no mistake to name	
+ebr chain	version-feature	logical entry of type 0x00 with a non-zero size	n/a	linux:block/partitions/msdos.c:176 lists it; parted:libparted/labels/dos.c:1161 skips it; unused by type, as in the MBR (mbr-table)	
+ebr chain	version-feature	typical: LBA fields only read, 512-byte sectors	case	all readers	PARTITIONS-VAL-MBR-001
+ebr chain	redundancy	link size too small or too large (disagrees with the next data entry)	case	sfdisk --reorder; field edit	PARTITIONS-VAL-MBR-011
+ebr chain	redundancy	typical: link size covers exactly the next EBR and its data	case	sfdisk	PARTITIONS-VAL-MBR-001
+ebr chain	damage-interrupted	extended entry of size 0 with a chain at its start	n/a	linux:block/partitions/msdos.c:msdos_partition !size; programs split, no source speaks	
+ebr chain	damage-interrupted	extended partition ending past the disk (truncated image)	case	linux msdos.c	PARTITIONS-GRD-MBR-031
+ebr chain	damage-interrupted	extended partition overlapping a primary partition	candidate	area mbr-table, not listed yet	No two used entries of the MBR the extended one included and 0xEE ones aside (the GPT
+ebr chain	damage-interrupted	extended partition starting at LBA 0	case	none: treated as corruption	PARTITIONS-GRD-MBR-028
+ebr chain	damage-interrupted	extended start sector without 55 AA, empty extended partition	candidate	PartitionMagic fill	The sector every link of an EBR chain names carries the signature 55 AA at bytes 510-511
+ebr chain	damage-interrupted	junk in entries 3 and 4	n/a	linux:block/partitions/msdos.c:i >= 2; no record: see pruned.tsv or the retired case	
+ebr chain	damage-interrupted	link entry with size 0 and non-zero start	n/a	linux:block/partitions/msdos.c:210; parted:libparted/labels/dos.c:1161; programs split, no source speaks	
+ebr chain	damage-interrupted	link loop	case	none: treated as corruption	PARTITIONS-GRD-MBR-028
+ebr chain	damage-interrupted	link pointing outside the extended partition	case	util-linux:libfdisk/src/dos.c read_extended	PARTITIONS-GRD-MBR-029
+ebr chain	damage-interrupted	link target unsigned, unreadable or cut off	candidate	linux:block/partitions/msdos.c:parse_extended	The sector every link of an EBR chain names carries the signature 55 AA at bytes 510-511
+ebr chain	damage-interrupted	logical partition running past the extended partition or disk	case	ms-disks	PARTITIONS-GRD-MBR-033
+ebr chain	damage-interrupted	logical partition start 0 relative	candidate	ms-disks	The logical partition of an EBR starts after that EBR (relative start greater than 0)
+ebr chain	damage-interrupted	logical partitions overlapping each other or a following EBR	n/a	none: treated as corruption; no source speaks and the list is the same	
+ebr chain	damage-interrupted	two extended partitions	candidate	none: treated as corruption	The MBR holds at most one entry of an extended type with a non-zero size
+ebr chain	damage-interrupted	two link entries in one EBR	case	linux:block/partitions/msdos.c:208	PARTITIONS-VAL-MBR-042
+ebr chain	damage-interrupted	typical: sound chain	case	sfdisk	PARTITIONS-VAL-MBR-001
+gpt entry array	members	gpt_entry,gpt_entry_attributes,util-linux:gpt_entry,edk2:EFI_PARTITION_ENTRY,IOStorageFamily:gpt_ent,freebsd-src:gpt_ent	n/a	struct anchors; GUID layout structs belong to gpt header	
+gpt entry array	length-count	NumberOfPartitionEntries 0	case	linux:block/partitions/efi.c alloc_read_gpt_entries refuses the table; a lenient reader lists nothing, which is the same list; a reader that ignores the count is caught by PARTITIONS-VAL-GPT-020	PARTITIONS-VAL-GPT-018
+gpt entry array	length-count	NumberOfPartitionEntries below what the reserved space holds, stale entry after the last counted one	case	linux:block/partitions/efi.c	PARTITIONS-VAL-GPT-020
+gpt entry array	length-count	array so large that count * size overflows or runs into the usable range or past the disk	candidate	linux:block/partitions/efi.c is_gpt_valid	PARTITIONS-GRD-GPT-043 a case of round 13
+gpt entry array	length-count	count * size not 16384, filling whole sectors or not	case	sfdisk table-length	PARTITIONS-VAL-GPT-007
+gpt entry array	length-count	more than 128 entries, a used entry in a slot above 128	case	sgdisk -S, sfdisk table-length	PARTITIONS-VAL-GPT-019
+gpt entry array	length-count	more than 255 entries in use	n/a	linux:block/partitions/efi.c:727 is a reader limit; same code path as the slot-above-128 case (set aside at enumerate)	
+gpt entry array	length-count	no used entry: all entries zero	case	linux:block/partitions/efi.c	PARTITIONS-VAL-GPT-018
+gpt entry array	length-count	partition of exactly one sector (StartingLBA = EndingLBA)	case	uefi-spec 5.3.3	PARTITIONS-VAL-GPT-013
+gpt entry array	length-count	typical: a few used entries in a 128-entry array of 128-byte entries	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt entry array	encoding-case	attribute bit 1, 2 or an undefined bit 3-47 set	case	util-linux:libfdisk/src/gpt.c	PARTITIONS-VAL-GPT-026
+gpt entry array	encoding-case	attribute bits set in both halves (0 and 48-63)	case	uefi-spec 5.3.3	PARTITIONS-VAL-GPT-026
+gpt entry array	encoding-case	mixed-endian order of type and unique GUIDs	n/a	same code path and mistake as the disk GUID, PARTITIONS-VAL-GPT-005 (set aside at enumerate)	
+gpt entry array	encoding-case	two used entries with the same unique GUID	n/a	uefi-spec leaves the outcome indeterminate (pruned PARTITIONS-INV-GPT-026)	
+gpt entry array	encoding-case	type GUID the reader has no name for	case	vendor GUIDs	PARTITIONS-VAL-GPT-017
+gpt entry array	encoding-case	typical: known type GUID and unique GUID in mixed-endian order	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt entry array	encoding-case	zero type GUID with residue in the other fields (deleted entry)	case	uefi-spec 5.3.3	PARTITIONS-VAL-GPT-015
+gpt entry array	encoding-case	zero unique GUID on a used entry	n/a	no plausible reader decides use by the unique GUID beyond PARTITIONS-VAL-GPT-015 (set aside at enumerate)	
+gpt entry array	representation	4096-byte logical sectors	case	uefi-spec 5.3	PARTITIONS-VAL-GPT-001
+gpt entry array	representation	SizeOfPartitionEntry 256 or a larger 128 x 2^n, also above a sector	case	uefi-spec 5.3.2	PARTITIONS-VAL-GPT-021
+gpt entry array	representation	SizeOfPartitionEntry not 128 x 2^n (0, 64, 192)	candidate	uefi-spec 5.3.2	PARTITIONS-GRD-GPT-040 a case of round 13
+gpt entry array	representation	partition above sector 2^32	case	uefi-spec: LBA fields are 64 bits	PARTITIONS-VAL-GPT-012
+gpt entry array	representation	primary array further in than LBA 2	case	sgdisk -j	PARTITIONS-VAL-GPT-006
+gpt entry array	representation	typical: 128-byte entries, primary array at LBA 2, backup array before the backup header, 512-byte sectors	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt entry array	nesting-depth	n/a	n/a	one flat array; partitions nested inside partitions are out of scope	
+gpt entry array	ordering	partition starting right after the one before ends	n/a	no program reads touching partitions wrong (pruned PARTITIONS-GPT-021)	
+gpt entry array	ordering	table order differs from disk order	case	sgdisk, sfdisk fill of an earlier hole	PARTITIONS-VAL-GPT-016
+gpt entry array	ordering	typical: table order equals disk order	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt entry array	holes-sparse	all entries unused	case	linux:block/partitions/efi.c	PARTITIONS-VAL-GPT-018
+gpt entry array	holes-sparse	typical: used entries first, unused entries at the end	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt entry array	holes-sparse	unused entries at the start or between used ones	case	linux:block/partitions/efi.c	PARTITIONS-VAL-GPT-014
+gpt entry array	version-feature	n/a	n/a	an entry has no version or feature flag; entry size is under representation, the header revision belongs to gpt header	
+gpt entry array	redundancy	backup array damaged, primary sound	case	uefi-spec 5.3.2	PARTITIONS-CHK-GPT-036
+gpt entry array	redundancy	both copies valid but their entries differ	case	uefi-spec 5.3.2	PARTITIONS-DMG-GPT-009
+gpt entry array	redundancy	primary header or array invalid, backup array answers	case	uefi-spec 5.3.2	PARTITIONS-DMG-GPT-033,PARTITIONS-DMG-GPT-034,PARTITIONS-CHK-GPT-036
+gpt entry array	redundancy	typical: primary and backup arrays agree	case	uefi-spec 5.3.2	PARTITIONS-VAL-GPT-010
+gpt entry array	damage-interrupted	EndingLBA below StartingLBA	candidate	uefi-spec 5.3.3	PARTITIONS-GRD-GPT-041 a case of round 13
+gpt entry array	damage-interrupted	array does not match its CRC-32	case	uefi-spec 5.3.2	PARTITIONS-CHK-GPT-036
+gpt entry array	damage-interrupted	partition ends (or starts) past the last LBA of the disk	case	uefi-spec 5.3.3	PARTITIONS-DMG-GPT-042
+gpt entry array	damage-interrupted	partition outside FirstUsableLBA..LastUsableLBA but on the disk	case	uefi-spec 5.3	PARTITIONS-DMG-GPT-042
+gpt entry array	damage-interrupted	partitions overlap	candidate	uefi-spec 5.3	No two used GPT partition entries have a sector in common
+gpt entry array	damage-interrupted	typical: undamaged	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt entry array	damage-interrupted	update interrupted between the two copies	case	uefi-spec 5.3.2	PARTITIONS-DMG-GPT-009
+gpt header	members	gpt_header,util-linux:gpt_header,edk2:EFI_PARTITION_TABLE_HEADER,IOStorageFamily:gpt_hdr,freebsd-src:gpt_hdr,util-linux:gpt_guid,freebsd-src:gpt_uuid	n/a	struct anchors; the GUID layouts are also used by the entries (object gpt entry array, not listed yet)	
+gpt header	length-count	HeaderSize 93 up to one logical block, both ends	case	efi-spec:efi-1.10.txt:16817	PARTITIONS-VAL-GPT-004
+gpt header	length-count	HeaderSize above the logical block size	case	efi-spec:efi-1.10.txt:16818; linux:block/partitions/efi.c:355	PARTITIONS-GRD-GPT-032
+gpt header	length-count	HeaderSize below 92	case	linux:block/partitions/efi.c:364	PARTITIONS-GRD-GPT-032
+gpt header	length-count	NumberOfPartitionEntries 0	case	linux:block/partitions/efi.c:270; area gpt-entries, not listed yet	PARTITIONS-VAL-GPT-018
+gpt header	length-count	SizeOfPartitionEntry other than 128	case	efi-spec:efi-1.10.txt:16936; area gpt-entries, not listed yet	PARTITIONS-VAL-GPT-021
+gpt header	length-count	entry array count * size not 16384, fewer or more bytes, filling whole sectors or not (9, 56, 256 entries)	case	sfdisk table-length; linux:block/partitions/efi.c:433	PARTITIONS-VAL-GPT-007
+gpt header	length-count	entry array larger than a reader limit (count * size)	candidate	linux:block/partitions/efi.c:423; area gpt-entries, not listed yet	PARTITIONS-GRD-GPT-043 a case of round 13
+gpt header	length-count	more than 255 entries, entries past number 255 in use	case	linux:block/partitions/efi.c:727; area gpt-entries, not listed yet	PARTITIONS-VAL-GPT-019
+gpt header	length-count	typical: HeaderSize 92, 128 entries of 128 bytes (16384-byte array)	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt header	encoding-case	disk GUID with all bytes distinct: first three fields little-endian, last two as bytes	case	efi-spec; gptfdisk, libfdisk	PARTITIONS-VAL-GPT-005
+gpt header	encoding-case	typical: signature "EFI PART" and a disk GUID as writers make it	case	efi-spec:efi-1.10.txt:16887	PARTITIONS-VAL-GPT-010
+gpt header	representation	4096-byte logical sectors: header at byte 4096, LBAs count 4096 bytes	case	efi-spec:efi-1.10.txt:16822	PARTITIONS-VAL-GPT-001
+gpt header	representation	a table laid out for 512-byte sectors on a disk with 4096-byte sectors (cloned disk): header at byte 512	n/a	efi-spec:efi-1.10.txt:16822; no record: see pruned.tsv or the retired case	
+gpt header	representation	backup entry array not directly before the backup header	case	efi-spec:efi-1.10.txt:16874; sgdisk -k	PARTITIONS-DMG-GPT-033,PARTITIONS-DMG-GPT-034
+gpt header	representation	disk grown after partitioning: backup header below the last LBA	case	linux:block/partitions/efi.c:480	PARTITIONS-VAL-GPT-008
+gpt header	representation	disk larger than 2^32 sectors: header LBA fields above 0xFFFFFFFF	case	efi-spec: LBA fields are 64 bits	PARTITIONS-VAL-GPT-012
+gpt header	representation	primary entry array further in than LBA 2	case	sgdisk -j	PARTITIONS-VAL-GPT-006
+gpt header	representation	typical: 512-byte sectors, header at LBA 1, primary array at LBA 2, backup at the last LBA with its array directly before it	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt header	nesting-depth	n/a	n/a	one header level; a GPT does not nest (efi-spec:efi-1.10.txt:16792), partitions inside partitions are out of scope	
+gpt header	ordering	n/a	n/a	fixed-layout header with no list; places of the arrays are under representation, entry order belongs to gpt entry array	
+gpt header	holes-sparse	n/a	n/a	the header and its array are read whole; no allocation map, so no holes or unwritten regions	
+gpt header	version-feature	Revision above 1.0	n/a	UEFI gives 0x00010000 as the correct value and no program writes another; see the retired PARTITIONS-GPT-004	
+gpt header	version-feature	Revision below 1.0 (0x00009900)	n/a	util-linux:libfdisk/src/gpt.c:42; only one program refuses it, no source speaks	
+gpt header	version-feature	typical: Revision 0x00010000	case	efi-spec:efi-1.10.txt:16895	PARTITIONS-VAL-GPT-010
+gpt header	redundancy	backup header or array damaged or missing, primary sound	case	efi-spec:efi-1.10.txt:16974	PARTITIONS-CHK-GPT-036
+gpt header	redundancy	both copies invalid	n/a	efi-spec:efi-1.10.txt:16949; linux:block/partitions/efi.c:580; held by PARTITIONS-CHK-GPT-035 and PARTITIONS-CHK-GPT-036	
+gpt header	redundancy	both valid but different	case	efi-spec:efi-1.10.txt:16966	PARTITIONS-DMG-GPT-009
+gpt header	redundancy	primary destroyed, backup sound	case	efi-spec:efi-1.10.txt:16973	PARTITIONS-DMG-GPT-033,PARTITIONS-DMG-GPT-034
+gpt header	redundancy	primary present but invalid, backup sound	case	linux:block/partitions/efi.c:334	PARTITIONS-GRD-GPT-032,PARTITIONS-CHK-GPT-035,MyLBA of a GPT header is the LBA the header lies at,PARTITIONS-CHK-GPT-036
+gpt header	redundancy	typical: primary and backup valid and in agreement	case	efi-spec:efi-1.10.txt:16963	PARTITIONS-VAL-GPT-010
+gpt header	damage-interrupted	HeaderSize out of range	case	linux:block/partitions/efi.c:355	PARTITIONS-GRD-GPT-032
+gpt header	damage-interrupted	PartitionEntryLBA past the last LBA	candidate	linux:block/partitions/efi.c:241	PARTITIONS-GRD-GPT-037 a case of round 13
+gpt header	damage-interrupted	entry array does not match its CRC	case	efi-spec:efi-1.10.txt:16953	PARTITIONS-CHK-GPT-036
+gpt header	damage-interrupted	entry array placed inside the usable range, CRCs sound	n/a	efi-spec:efi-1.10.txt:16873; the list is the same	
+gpt header	damage-interrupted	image cut short, AlternateLBA beyond the end of the disk	case	linux:block/partitions/efi.c:616	PARTITIONS-DMG-GPT-038
+gpt header	damage-interrupted	reserved bytes of the header block not zero (offset 20, or past HeaderSize), CRC sound	n/a	efi-spec:efi-1.10.txt:16904,16945; ignored by every program; the length of the CRC is GPT-005	
+gpt header	damage-interrupted	signature gone or header sector zeroed	case	efi-spec:efi-1.10.txt:16949	PARTITIONS-DMG-GPT-033,PARTITIONS-DMG-GPT-034
+gpt header	damage-interrupted	stale HeaderCRC32	case	efi-spec:efi-1.10.txt:16951	PARTITIONS-CHK-GPT-035
+gpt header	damage-interrupted	typical: undamaged	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt header	damage-interrupted	update interrupted between the two copies	case	efi-spec:efi-1.10.txt:16966	PARTITIONS-DMG-GPT-009
+gpt header	damage-interrupted	usable range inverted or beyond the last LBA	n/a	no validity test of uefi-spec, programs split; see the retired PARTITIONS-INV-GPT-008	
+gpt header	damage-interrupted	wrong MyLBA	candidate	efi-spec:efi-1.10.txt:16952	MyLBA of a GPT header is the LBA the header lies at
+gpt name	members	-	n/a	no struct of its own: PartitionName is bytes 56 to 127 of gpt_entry (object gpt entry array)	
+gpt name	length-count	all 36 units used, no terminating zero	case	util-linux:libfdisk/src/gpt.c GPT_PART_NAME_LEN	PARTITIONS-VAL-GPT-022
+gpt name	length-count	empty name (all zero)	n/a	no wrong answer by any defining source (set aside at enumerate)	
+gpt name	length-count	non-zero units left after the first zero unit	case	parted rename	PARTITIONS-VAL-GPT-023
+gpt name	length-count	typical: a short name followed by zero units	case	sfdisk, sgdisk, parted	PARTITIONS-VAL-GPT-010
+gpt name	encoding-case	byte-order mark	n/a	programs disagree and the spec is silent (set aside at enumerate)	
+gpt name	encoding-case	characters outside ASCII, BMP and a surrogate pair	case	uefi-spec 5.3.3	PARTITIONS-VAL-GPT-024
+gpt name	encoding-case	control characters	n/a	only the linux 7-bit replacement differs; no plausible mistake for a binary reader (set aside at enumerate)	
+gpt name	encoding-case	name ending in spaces	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-027
+gpt name	encoding-case	typical: ASCII in UTF-16LE	case	sfdisk, sgdisk	PARTITIONS-VAL-GPT-010
+gpt name	encoding-case	unpaired surrogate	case	none: treated as corruption	PARTITIONS-VAL-GPT-025
+gpt name	representation	n/a	n/a	one form only: 36 UTF-16LE units at a fixed offset, also in larger entries	
+gpt name	nesting-depth	n/a	n/a	a name is a flat field	
+gpt name	ordering	n/a	n/a	a single string; no list of names	
+gpt name	holes-sparse	n/a	n/a	a fixed field; bytes after the terminator are under length-count	
+gpt name	version-feature	n/a	n/a	no version or feature changes the name field	
+gpt name	redundancy	n/a	n/a	the name is copied with the entry array; disagreement is the array redundancy class	
+gpt name	damage-interrupted	n/a	n/a	no checksum or bound of its own; invalid forms are under encoding-case and length-count, the array CRC under gpt entry array	
+mbr	members	msdos_partition,util-linux:dos_partition,edk2:MBR_PARTITION_RECORD,edk2:MASTER_BOOT_RECORD,IOStorageFamily:fdisk_part,IOStorageFamily:disk_blk0,freebsd-src:dos_partition	n/a	struct anchors; the protective MBR structs are members of object protective mbr	
+mbr	length-count	a partition ending exactly on the last sector of the disk (start + size = disk sectors)	case	linux:block/partitions/core.c:550 (from + size > capacity)	PARTITIONS-VAL-MBR-026
+mbr	length-count	a partition running past the last sector (start + size > disk sectors), or starting past it	case	linux:block/partitions/core.c:541	PARTITIONS-GRD-MBR-033,PARTITIONS-DMG-MBR-034
+mbr	length-count	a small partition starting beyond 4 GiB (byte offset over 32 bits)	case	sfdisk	PARTITIONS-VAL-MBR-025
+mbr	length-count	a start or size of 2^32 sectors or more	n/a	the fields are 32 bits wide: not expressible; the sum past 2^32 is PARTITIONS-VAL-MBR-022	
+mbr	length-count	all four primary slots used (the stated maximum)	n/a	no nameable mistake beyond reading the four 16-byte slots, which PARTITIONS-VAL-MBR-014 to PARTITIONS-VAL-MBR-016 exercise; a fifth entry cannot be written	
+mbr	length-count	exactly one used entry	n/a	no separate mistake: the same loop over four slots (PARTITIONS-VAL-MBR-014, PARTITIONS-VAL-MBR-021)	
+mbr	length-count	no used entry (signed MBR, four empty entries)	case	sfdisk	PARTITIONS-VAL-MBR-021
+mbr	length-count	start and size below 2^32 but their sum above 2^32 (disk over 2 TiB)	case	32-bit fields; linux sector_t	PARTITIONS-VAL-MBR-022
+mbr	length-count	start or size with the top bit set (2^31 sectors or more)	case	32-bit fields; sfdisk	PARTITIONS-VAL-MBR-025
+mbr	length-count	typical: two to four used primary entries, all inside the disk	case	sfdisk; ms-disks:how-basic-disks-work.txt:334	PARTITIONS-VAL-MBR-014
+mbr	encoding-case	-	n/a	the MBR holds no text, names or character data	
+mbr	representation	4096-byte logical sectors: LBA fields count 4096-byte sectors	case	linux:block/partitions/msdos.c sector_size	PARTITIONS-VAL-MBR-023
+mbr	representation	sector sizes other than 512 and 4096 (2048-byte optical)	n/a	outside the sizes rules.md section 1 puts in scope	
+mbr	representation	typical: 512-byte sectors	case	all readers	PARTITIONS-VAL-MBR-014
+mbr	nesting-depth	-	n/a	the MBR is a flat array of four entries; the extended partition and its chain are object ebr chain; nested tables are out of scope (rules.md section 1)	
+mbr	ordering	slot order differs from disk order	case	sfdisk	PARTITIONS-VAL-MBR-016
+mbr	ordering	typical: slot order equals disk order	case	sfdisk	PARTITIONS-VAL-MBR-014
+mbr	holes-sparse	an unused slot between used ones	case	sfdisk; parted	PARTITIONS-VAL-MBR-015
+mbr	holes-sparse	partitions touching, or starting at LBA 1 or 63 with odd gaps	n/a	no program read derives the list from alignment or gaps (mbr-table-p2 no-mistake.tsv; pruned.tsv PARTITIONS-GPT-021 for touching ones)	
+mbr	holes-sparse	typical: gaps between partitions (alignment), slots used from 1	case	sfdisk	PARTITIONS-VAL-MBR-014
+mbr	version-feature	CHS fields that do not encode the LBA fields (saturated, zero, stale)	case	ms-disks:how-basic-disks-work.txt:594	PARTITIONS-VAL-MBR-017
+mbr	version-feature	a partition starting at LBA 0 (isohybrid)	case	xorriso/isohybrid form; see the record	PARTITIONS-VAL-MBR-020
+mbr	version-feature	a type byte the reader has no name for	case	sfdisk	PARTITIONS-VAL-MBR-019
+mbr	version-feature	boot code present or empty, bytes 444-445 non-zero, left-over boot sector strings	n/a	readers return nothing from them (mbr-table no-mistake.tsv)	
+mbr	version-feature	disk signature at byte 440 non-zero	case	ms-disks; util-linux libblkid	PARTITIONS-VAL-MBR-018
+mbr	version-feature	disk signature zero	n/a	programs differ only in spelling an absent ID (mbr-table-p1 and p2 no-mistake.tsv)	
+mbr	version-feature	entry of type 0xEE	n/a	object protective mbr and object disk with several tables	
+mbr	version-feature	extended types 0x05, 0x0F, 0x85 and hidden or vendor ones	n/a	the extended forms are object ebr chain; 0x15, 0x1F are followed by no program (mbr-table-p1 no-mistake.tsv)	
+mbr	version-feature	more than one entry with the boot flag 0x80	n/a	every reader returns the flags as written (mbr-table no-mistake.tsv)	
+mbr	version-feature	type 0x00 with a non-zero start and size	n/a	programs disagree and efi-spec allows ignoring it: neither answer is a mistake (mbr-table no-mistake.tsv)	
+mbr	version-feature	typical: LBA fields right, known types, one active entry, disk signature present	case	ms-disks:how-basic-disks-work.txt:459	PARTITIONS-VAL-MBR-014
+mbr	redundancy	-	n/a	the MBR has no second copy and no checksum	
+mbr	damage-interrupted	a boot flag byte other than 0x00 or 0x80	n/a	ms-disks:how-basic-disks-work.txt:459 (its case PARTITIONS-VAL-MBR-024 was removed in round 14: no writer makes it, Linux finds no table on the disk, and one of the two defining texts allows only 00 and 80 in the boot byte (ms-disks:how-basic-disks-work.txt:368); two tools (libfdisk, sleuthkit) read it, no working system does (NOTE-13))	
+mbr	damage-interrupted	a partition past the disk end	case	linux:block/partitions/core.c:550	PARTITIONS-GRD-MBR-033,PARTITIONS-DMG-MBR-034
+mbr	damage-interrupted	a used entry with a non-zero type and size 0	n/a	pruned.tsv PARTITIONS-MBR-036: listing it and leaving it out are both right	
+mbr	damage-interrupted	an interrupted write of the table	n/a	one sector, written whole; no half-written form and no log	
+mbr	damage-interrupted	signature 55 AA missing or wrong	case	rules.md section 7; linux:block/partitions/msdos.c	PARTITIONS-CHK-MBR-032
+mbr	damage-interrupted	two used entries overlapping	candidate	rules.md section 7	No two used entries of the MBR the extended one included and 0xEE ones aside (the GPT
+mbr	damage-interrupted	typical: sound table	case	sfdisk	PARTITIONS-VAL-MBR-014
+protective mbr	members	legacy_mbr,gpt_mbr_record,util-linux:gpt_legacy_mbr,util-linux:gpt_record	n/a	struct anchors; the generic MBR and entry structs (edk2, msdos_partition, dos_partition) are left to object mbr	
+protective mbr	length-count	SizeInLBA 0	n/a	efi-spec 11.2.2.3 (an entry of size zero may be ignored); linux:block/partitions/efi.c:214 debug only; no record: see pruned.tsv or the retired case	
+protective mbr	length-count	SizeInLBA 0xFFFFFFFF on a disk of at most 2^32 sectors	case	linux:block/partitions/efi.c:216; efi-spec 11.2.2.4	PARTITIONS-VAL-GPT-003
+protective mbr	length-count	SizeInLBA = disk sectors - 1 (disk of at most 2^32 sectors)	case	linux:block/partitions/efi.c:216	PARTITIONS-VAL-GPT-010
+protective mbr	length-count	SizeInLBA larger than disk - 1 (image shrunk or cut)	case	linux:block/partitions/efi.c:216	PARTITIONS-VAL-GPT-003
+protective mbr	length-count	SizeInLBA smaller than disk - 1 (image grown or copied to a larger disk)	case	linux:block/partitions/efi.c:216	PARTITIONS-VAL-GPT-003
+protective mbr	length-count	disk of more than 2^32 sectors: SizeInLBA 0xFFFFFFFF, the field's maximum	case	efi-spec 11.2.2.4; util-linux:libfdisk/src/gpt.c:954	PARTITIONS-VAL-GPT-012
+protective mbr	length-count	no 0xEE entry (sector zeroed, no 0x55AA, plain MBR, or type 0xEF instead) before sound GPT headers	case	linux:block/partitions/efi.c:172 is_pmbr_valid	PARTITIONS-VAL-GPT-031
+protective mbr	length-count	two 0xEE entries	n/a	no program writes an overlapping pair (PARTITIONS-GPT-017); the pair gdisk writes is PARTITIONS-VAL-GPT-030	
+protective mbr	length-count	typical: one 0xEE entry, the other three slots zero	case	efi-spec 11.2.2 Table 11-7	PARTITIONS-VAL-GPT-010
+protective mbr	encoding-case	n/a	n/a	no strings or character data; the only values are type bytes and integers	
+protective mbr	representation	4096-byte sectors: MBR in the first 512 bytes of LBA 0 (signature at byte 510), size in 4096-byte sectors	case	linux:block/partitions/efi.c:602	PARTITIONS-VAL-GPT-001
+protective mbr	representation	CHS fields that do not match the LBA fields (writers differ); not read	case	efi-spec Table 11-7 (CHS not used by firmware); traces/linux-partitions.md PMBR test	PARTITIONS-VAL-GPT-010
+protective mbr	representation	typical: 512-byte sectors, the MBR fills LBA 0	case	linux:block/partitions/efi.c:602	PARTITIONS-VAL-GPT-010
+protective mbr	nesting-depth	n/a	n/a	the protective MBR has one level: no chain or tree; a legacy MBR inside a GPT partition is partition content, outside scope	
+protective mbr	ordering	0xEE in slot 2, 3 or 4, the earlier slots empty	case	linux:block/partitions/efi.c:180	PARTITIONS-VAL-GPT-002
+protective mbr	ordering	typical: 0xEE in slot 1	case	traces/sfdisk.md, traces/sgdisk.md	PARTITIONS-VAL-GPT-010
+protective mbr	holes-sparse	n/a	n/a	one sector with four fixed slots; empty slots are counted under length-count and ordering	
+protective mbr	version-feature	APM or another old table beside the protective MBR and GPT	n/a	no reader told GPT reads the map; which table to pick is not asked (SI-136)	
+protective mbr	version-feature	boot code or a non-zero disk signature before the entries	case	linux:block/partitions/efi.c:172 reads neither	PARTITIONS-VAL-GPT-010
+protective mbr	version-feature	boot indicator 0x80 (parted pmbr_boot)	case	parted:libparted/labels/gpt.c:1146 _write_pmbr	PARTITIONS-VAL-GPT-011
+protective mbr	version-feature	hybrid MBR: 0xEE beside real entries	case	area mixed, not listed yet	PARTITIONS-VAL-GPT-028
+protective mbr	version-feature	typical: boot indicator 0	case	efi-spec Table 11-7	PARTITIONS-VAL-GPT-010
+protective mbr	redundancy	n/a	n/a	the protective MBR exists once, at LBA 0; disagreement with the GPT it announces is under length-count and damage-interrupted	
+protective mbr	damage-interrupted	0xEE StartingLBA other than 1	n/a	linux:block/partitions/efi.c:146 pmbr_part_valid; no record: see pruned.tsv or the retired case	
+protective mbr	damage-interrupted	MBR signature or 0xEE entry lost, or LBA 0 rewritten by an MBR tool, GPT left	case	linux:block/partitions/efi.c:172 is_pmbr_valid	PARTITIONS-VAL-GPT-031
+protective mbr	damage-interrupted	protective MBR with no valid GPT header at LBA 1 or at the last LBA (GPT wiped, 0xEE left)	case	linux:block/partitions/efi.c:580 find_valid_gpt; linux:block/partitions/msdos.c:622	PARTITIONS-DMG-GPT-039
+protective mbr	damage-interrupted	typical: undamaged, StartingLBA 1, sound GPT behind it	case	linux:block/partitions/efi.c:146	PARTITIONS-VAL-GPT-010

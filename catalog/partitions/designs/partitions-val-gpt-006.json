@@ -1,0 +1,107 @@
+{
+ "slug": "partitions-val-gpt-006",
+ "purpose": "the primary entry array not at LBA 2: PartitionEntryLBA points further in (moved array, sgdisk --move-main-table), other bytes at LBA 2",
+ "configuration": {
+  "size": "67108864",
+  "exact_size": true
+ },
+ "table": "gpt",
+ "disk_id": "11111111-2222-3333-4444-555555555555",
+ "listing": {
+  "/1": {
+   "start": 2097152,
+   "length": 8388608,
+   "type": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+   "partitions:name": "root",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555551",
+   "partitions:flags": "0x0"
+  },
+  "/2": {
+   "start": 31457280,
+   "length": 4194304,
+   "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+   "partitions:name": "data",
+   "partitions:id": "a1111111-b222-4333-8444-c55555555552",
+   "partitions:flags": "0x0"
+  }
+ },
+ "steps": [
+  {
+   "argv": [
+    "sgdisk",
+    "-U",
+    "11111111-2222-3333-4444-555555555555",
+    "-n",
+    "1:4096:+8M",
+    "-t",
+    "1:8300",
+    "-c",
+    "1:root",
+    "-u",
+    "1:A1111111-B222-4333-8444-C55555555551",
+    "-n",
+    "2:40960:+4M",
+    "-t",
+    "2:0700",
+    "-c",
+    "2:data",
+    "-u",
+    "2:A1111111-B222-4333-8444-C55555555552",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-006"
+   ]
+  },
+  {
+   "argv": [
+    "sgdisk",
+    "-j",
+    "2048",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-006"
+   ]
+  },
+  {
+   "argv": [
+    "sgdisk",
+    "-d",
+    "2",
+    "-n",
+    "2:61440:+4M",
+    "-t",
+    "2:0700",
+    "-c",
+    "2:data",
+    "-u",
+    "2:A1111111-B222-4333-8444-C55555555552",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "PARTITIONS-VAL-GPT-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$IMG",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/@disk",
+    "--ranges",
+    "2093056:69632,10420224:69632,20967424:69632,25100288:69632,31453184:69632,35586048:69632"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "PARTITIONS-VAL-GPT-006": "Reads the entries at LBA 2 whatever PartitionEntryLBA says. Without a check of the array CRC it returns partition 2 at LBA 40960; with the check and no use of the backup it returns no partitions. One that checks the CRC and then falls back to the backup is right here all the same; PARTITIONS-DMG-GPT-034 catches it when it computes the place of the backup array too."
+ }
+}
