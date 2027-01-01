@@ -1,0 +1,136 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-12-floppy-1200k",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-12-floppy-1200k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a2f362435a1d4049790ce1c24a6fc4801bb15df72c4fb1f687c36e7ab01d2c71",
+      "published": {
+        "path": "fat-3/fat-val-12-floppy-1200k-img0.vhdx.zst",
+        "bytes": 2518,
+        "sha256": "138ede94ee3b11706ef46fecdfead92d350af4ed21ba018727d486e5645f61f0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-12-floppy-1200k.view.jsonl",
+      "bytes": 8687,
+      "sha256": "acb02a2448674543b1f35cd5781cab73eafbeebf000bde0dde5a1dcaeb88ee47",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-12-floppy-1200k.view.jsonl.zst",
+        "bytes": 1488,
+        "sha256": "15cacfd1f7da9dd341b2373e73a0919653fd9510590315f1565854c986a9d013"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-12-floppy-1200k.dump.txt",
+      "bytes": 2101,
+      "sha256": "e0e1895c8bce3a5c8669d57d97ef8f48a01a215f6a2358d7dc76c5084f9d8dee",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-12-floppy-1200k.dump.txt.zst",
+        "bytes": 832,
+        "sha256": "072c0e71f781100a18e7207340864908fe2e537b927b2b2b4a669a66e3899098"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-12-floppy-1200k.tally.json",
+      "bytes": 19548,
+      "sha256": "83022a69ba9423d3f2f7a8cebfead74df64a13dd51a9cc915d82989721923bcb",
+      "published": {
+        "path": "fat-3/fat-val-12-floppy-1200k.tally.json.zst",
+        "bytes": 2363,
+        "sha256": "85cc496e680a0926954142a72eaabf231501b6912ee0cc3e7333f11c17f6fcba"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-BOOT-018",
+        "class": "VAL",
+        "volume": true,
+        "holds": "fat:bpb.root_entries=64 | fat:bpb.root_entries=112 | fat:bpb.root_entries=224 | fat:bpb.root_entries=512",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that takes the root directory for 512 entries (32 sectors) puts the data area too far on, so README.TXT and the other files read wrong data or the folders do not list.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-BOOT-020",
+        "class": "VAL",
+        "volume": true,
+        "holds": "fat:bpb.media=249 & fat:layout.fat_bits=12 | fat:bpb.media=250 & fat:layout.fat_bits=12 | fat:bpb.media=251 & fat:layout.fat_bits=12 | fat:bpb.media=252 & fat:layout.fat_bits=12 | fat:bpb.media=253 & fat:layout.fat_bits=12 | fat:bpb.media=254 & fat:layout.fat_bits=12 | fat:bpb.media=255 & fat:layout.fat_bits=12",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that accepts only the media byte 0xF8 in the BPB refuses a valid floppy volume with media 0xF9 to 0xFF, and its user sees a volume that does not open.",
+        "proven": true
+      }
+    ]
+  }
+}

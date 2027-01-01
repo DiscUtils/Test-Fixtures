@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-32-clusters-above-64k",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-32-clusters-above-64k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "23227459ff62f9572ef5598ddb851da3b8fce78cd156d2121e9decf1b5d62351",
+      "published": {
+        "path": "fat-3/fat-val-32-clusters-above-64k-img0.vhdx.zst",
+        "bytes": 2102,
+        "sha256": "f693a197f3f257ff9e2eb3716c22d2b0464568246271b6374924ceb0d519414a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-32-clusters-above-64k.view.jsonl",
+      "bytes": 9502,
+      "sha256": "b342043cca391cf6618928d4694ec833dc97f434651e161fc432855f7d295dfa",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-32-clusters-above-64k.view.jsonl.zst",
+        "bytes": 1356,
+        "sha256": "78a5185a1cc4f377131892ebc8d967322f836c5f744a0f4758b45c361368eefd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-32-clusters-above-64k.dump.txt",
+      "bytes": 2789,
+      "sha256": "006ea4a5d19fea4476fe37953857d1b0ab215e16d57e3e9f0e22f479c4ab7d27",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-32-clusters-above-64k.dump.txt.zst",
+        "bytes": 812,
+        "sha256": "b58215bfb07bdddf1001c051f10e3de5bd828442a9f02dfd3fba551deb68f30c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-32-clusters-above-64k.tally.json",
+      "bytes": 25800,
+      "sha256": "d4abb220b66f6cbaf116f80d27ef741d71c0f220be278555aa25e1ccd2f272ab",
+      "published": {
+        "path": "fat-3/fat-val-32-clusters-above-64k.tally.json.zst",
+        "bytes": 2508,
+        "sha256": "66b08e4301931bcf2989cdb1f4dad74e0fd4c20490a4429f56e2bc1854ebfbe1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-DIR-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-DIR-014",
+          "/cases/FAT-DIR-028",
+          "/cases/FAT-FILE-013"
+        ],
+        "holds": "fat:chain.over_64k & fat:entry.type=file & fat:entry.starthi=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores DIR_FstClusHI on FAT32 reads cluster 2 instead of 0x10002: wrong file data.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-FILE-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-FILE-014"
+        ],
+        "holds": "fat:entry.starthi=1 & fat:entry.startlo=0 & fat:entry.type=file",
+        "result": "reads-as-valid",
+        "basis": "agreed",
+        "mistake": "An implementation that treats start == 0 as an empty file reads zero bytes or fails for a file at cluster 0x10000.",
+        "proven": true
+      }
+    ]
+  }
+}

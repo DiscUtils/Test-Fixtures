@@ -3,7 +3,6 @@ vfat and msdos, the field editor as a host step, the dump, the second oracle ove
 (catalog/fat/rules.md section 3). The host's part and the build VM's; imported, not run. `linux:` sources are v7.3 fs/fat.
 """
 import datetime
-import fcntl
 import json
 import os
 import re
@@ -211,11 +210,12 @@ class Fat(formats.Format):
 
     # ---- the driver
     def case_folder(self, case, mtype):
-        """msdos has names of 8 characters: the area and the number, `i` before an invariant's."""
+        """msdos has names of 8 characters: the class's first letter, the area and the number. The folders of the built disks have older names, of
+        the area and the number alone, `i` before one of a broken form (catalog/fat/names.tsv)."""
         if mtype != "msdos":
             return case
-        m = re.fullmatch(r"[A-Z0-9]+-(INV-)?([A-Z0-9]+)-(\d+)", case)
-        return (("i" + m[2][:4] if m[1] else m[2][:5]) + m[3]).lower()
+        m = re.fullmatch(r"[A-Z0-9]+-(?:(INV|VAL|DMG|GRD|CHK)-)?([A-Z0-9]+)-(\d+)", case)
+        return ((m[1][0] + m[2][:4] if m[1] else m[2][:5]) + m[3]).lower() if m else case
 
     def view_options(self, mount):
         return ["ro", *options(self.mtype_of(mount), mount)]
@@ -226,6 +226,7 @@ class Fat(formats.Format):
         return "msdos" if any(o.split("=", 1)[0] in ("nocase", "dotsOK", "quiet") for o in mount) else "vfat"
 
     def entry_values(self, vm, path, kind, fd, guard):
+        import fcntl
         out = {"fat:attributes": None, "fat:short_name": None}
         if fd is not None:
             a = guard("FAT_IOCTL_GET_ATTRIBUTES", lambda: struct.unpack("<I", fcntl.ioctl(fd, FAT_IOCTL_GET_ATTRIBUTES, bytes(4)))[0])
@@ -244,6 +245,7 @@ class Fat(formats.Format):
 
     @staticmethod
     def both(folder):
+        import fcntl
         """{listed name: short name} of a folder, the first of each name; {} when the driver refuses to list it."""
         out = {}
         try:
@@ -264,6 +266,7 @@ class Fat(formats.Format):
         return out
 
     def volume_values(self, vm):
+        import fcntl
         fd = os.open(vm.MNT, os.O_RDONLY)
         try:
             out = {"fat:volume_id": struct.unpack("<I", fcntl.ioctl(fd, FAT_IOCTL_GET_VOLUME_ID, bytes(4)))[0]}
@@ -283,7 +286,7 @@ class Fat(formats.Format):
 
     def read_case(self, vm, case):
         """rules.md section 3: everything in the case's folder, or, for a case without one (a state of the volume, an entry of the root), the whole tree."""
-        if os.path.lexists(f"{vm.MNT}/cases/{self.case_folder(case, vm.MTYPE)}"):
+        if any(os.path.lexists(f"{vm.MNT}/cases/{n}") for n in vm.FOLDERS.get(case) or [self.case_folder(case, vm.MTYPE)]):
             return vm.read_subject(case)
         return "error-on-access" if vm.read_objects([vm.MNT]) else "reads-as-valid"
 

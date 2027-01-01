@@ -8,7 +8,6 @@
     ops.py append TIMES SIZE FILE... --root MOUNT --seed S    SIZE bytes to each file in turn, TIMES times, each synced: chains in pieces. The bytes are the content
                                       generator's (--seed S, --stream 2; the identity is the file's path below the mount point's)
 Python 3.9+, standard library only; also in the build VM."""
-import fcntl
 import os
 import struct
 import sys
@@ -31,6 +30,7 @@ def main():
     seed, stream, root = option(a, "--seed"), int(option(a, "--stream", "2")), option(a, "--root")
     cmd, a = a[0], a[1:]
     if cmd == "attr":
+        import fcntl
         fd = os.open(a[0], os.O_RDONLY)
         fcntl.ioctl(fd, FAT_IOCTL_SET_ATTRIBUTES, struct.pack("<I", int(a[1], 0)))
         os.close(fd)

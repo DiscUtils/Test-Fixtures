@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Merge the `out.tsv` of map units (corpus-discover step 7) into catalog/<fs>/map.tsv.
+"""Merge the `out.tsv` of map units (corpus-discover 3e) into catalog/<fs>/map.tsv.
 
-Usage, from the repository root, after number-stubs.py has given the units' K- stubs their final IDs:
+Usage, from the repository root, after `number-stubs.py keys` has put the keys of the new candidates where their `K-` ids stood:
     python tools/corpus/common/merge-map.py --fs <fs> UNIT_DIR [...] [--dry-run]
 
 Each UNIT_DIR's out.tsv has the header of map.tsv (`list key cases not_relevant_reason`). Its rows are added to map.tsv; a row
@@ -14,7 +14,10 @@ import re
 import sys
 from pathlib import Path
 
-HEAD = ["list", "key", "cases", "not_relevant_reason"]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casebook  # noqa: E402
+
+HEAD = list(casebook.MAP_COLUMNS)
 
 
 def rows(p):
@@ -52,7 +55,7 @@ def main():
             r[2] = "not-relevant"
             filled += 1
         if re.search(r"\bK-[A-Za-z0-9_.-]+-\d+\b", r[2]):
-            bad.append(f"{Path(u).name}: {r[1]} still names a provisional ID (run number-stubs.py first)")
+            bad.append(f"{Path(u).name}: {r[1]} still names a provisional ID (run number-stubs.py keys first)")
             continue
         added.append(r)
     if bad:

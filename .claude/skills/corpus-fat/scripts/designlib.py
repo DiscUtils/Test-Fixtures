@@ -2,11 +2,14 @@
 
 An Image is one fixture: its format command, mount options and steps. `with im.case(ID, rule, mistakes, shows)` names the case that the
 steps after it belong to. In names and addresses `@` is the case's folder, /cases/<ID>; a case with root=True has none and `@` is the root.
-A case that was taken away (catalog/fat/reduced.tsv) has its steps under `with im.left(ID)`: the disk keeps its files, in its folder, and they belong to no case.
+Files that are on a disk for no case stand under `with im.left(FOLDER)`: the disk keeps them, in a folder of that name, and nothing counts them.
+The folders on a disk have the names that the cases had when it was designed; catalog/fat/names.tsv says which case a folder is now.
 Steps go in the order they are written; those on the mounted volume (w, mk, vm, ops) before or after those on the unmounted image (ed, host).
 Contents are the generator's; every name of a file is its identity. Python 3.9+, standard library only."""
+import csv
 import json
 import re
+from pathlib import Path
 
 SEED = "fat"
 SERIAL = ["--invariant", "-i", "1234abcd"]
@@ -17,12 +20,22 @@ BASES = {   # the format command and size of the plain volumes: every option sai
 IMAGES = {}          # slug -> Image, in the order of the tables
 RULES = {}           # case -> (rule, note)
 OK = []              # (check, case, reason): what the rules' checks may find and why that is right (rule-ok.tsv)
-SKIPPED = {}         # case -> why it has no image
+
+
+def _folders():
+    """{case or (case, image): the name of its folder on the disks, on that disk}, from names.tsv; a case that took another one in keeps its own folder."""
+    with (Path(__file__).resolve().parents[4] / "catalog" / "fat" / "names.tsv").open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    own = [r for r in rows if not re.match(r"FAT-(VAL|GRD|DMG|CHK)-", r["old"]) and r["old"] and not r["reason"].startswith("merged")]     # a name of the first form: a later round renames the case, not the folder
+    return {**{r["new"]: r["old"] for r in own}, **{(r["new"], r["new_image"]): r["old"] for r in own}}
+
+
+FOLDERS = _folders()
 
 
 class Case:
     def __init__(self, im, cid, mistakes, shows, root, at, folder=None):
-        self.im, self.id, self.mistakes, self.shows, self.root, self.at, self.folder = im, cid, mistakes, shows, root, at, folder or cid
+        self.im, self.id, self.mistakes, self.shows, self.root, self.at, self.folder = im, cid, mistakes, shows, root, at, folder or FOLDERS.get((cid, im.slug)) or FOLDERS.get(cid, cid)
 
     def __enter__(self):
         self.outer, self.im.now = self.im.now, self
@@ -45,16 +58,13 @@ class Image:
         IMAGES[slug] = self
 
     def case(self, cid, rule=None, mistakes="", shows="", root=False, note="", at=None, held=None, elsewhere=None, folder=None):
-        """`at`: the path of the case's object where it is not in the case's folder. `folder`: the name on the disk of its folder, where that is of a case merged into it. A rule is given once for a case of several images."""
-        if not cid.startswith("FAT-"):
-            cid = "FAT-" + cid
+        """`at`: the path of the case's object where it is not in the case's folder. `folder`: the name on the disk of its folder, where names.tsv does not give it. A rule is given once for a case of several images."""
         if rule is not None:
             if RULES.setdefault(cid, (expand(rule), note))[0] != expand(rule):
                 raise ValueError(f"{cid}: two rules")
         for check, reason in (("held-before", held), ("elsewhere", elsewhere)):
             if reason and (check, cid) not in [x[:2] for x in OK]:
                 OK.append((check, cid, reason))
-        folder = folder and "FAT-" + folder
         c = self.cases.get(cid) or Case(self, cid, mistakes, shows, root, at, folder)
         if cid not in self.cases:
             self.cases[cid] = c
@@ -62,9 +72,9 @@ class Image:
                 self._vm(["mkdir", f"$MOUNT/cases/{c.folder}"], cid)
         return c
 
-    def left(self, cid, root=False):
-        """What a case that was taken away left on this disk: `with im.left("DIR-008")` for the steps that made it."""
-        c = Case(self, None, "", "", root, None, "FAT-" + cid)
+    def left(self, folder, root=False):
+        """Files of the disk that belong to no case: `with im.left(FOLDER)` for the steps that make them."""
+        c = Case(self, None, "", "", root, None, folder)
         if not root:
             self._vm(["mkdir", f"$MOUNT/cases/{c.folder}"])
         return c
@@ -201,10 +211,11 @@ def forms(im, *rows):
             pass
 
 
-def brk(rid, k, bits, mistakes, purpose, *args, shows="", root=False, **kw):
-    """The image of break `k` of an invariant (`BPB-001`), its case open: `with brk(...) as im`. The slug says which break it is."""
-    im = vol(f"fat-inv-{rid.lower()}-b{k}", bits, *args, purpose=purpose, **kw)
-    c = im.case("INV-" + rid, "-", mistakes, shows, root=root, note="a broken form: its design names the reader that shows it (break-shows.tsv)")
+def brk(cid, bits, mistakes, purpose, *args, shows="", root=False, slug=None, folder=None, **kw):
+    """The image of a broken form, its case open: `with brk(...) as im`. The image has the case's name in lower case, or `slug`."""
+    im = vol(slug or cid.lower(), bits, *args, purpose=purpose, **kw)
+    im.brk = True                                              # a sound volume with one break laid over it
+    c = im.case(cid, "-", mistakes, shows, root=root, folder=folder, note="a broken form: its design names the reader that shows it (break-shows.tsv)")
     return Broken(im, c)
 
 
@@ -233,10 +244,6 @@ def old_folder(im, at, own=0, name="OLDFILE.TXT", dots=True):
     n = 64 if dots else 0
     im.ed("entry", f"{at}+{n}", name.partition(".")[0].ljust(8) + name.partition(".")[2].ljust(3), "0x20", GONE[im.base], 500)
     im.ed("fill", f"{at}+{n + 32}", 32, 0)
-
-
-def skip(cid, why):
-    SKIPPED["FAT-" + cid] = why
 
 
 def used(im, clusters=None):

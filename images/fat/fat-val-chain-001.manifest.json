@@ -1,0 +1,192 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-chain-001",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-chain-001-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "5e186e97f6f4d6d50af5e15bcdbc8bc33726c763a7ae94a570267eb97056770c",
+      "published": {
+        "path": "fat-3/fat-val-chain-001-img0.vhdx.zst",
+        "bytes": 4737,
+        "sha256": "0a09a796cef06ab98f9c4f3bde333e7a56bae33fbede637a365063712ed63acb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-chain-001.view.jsonl",
+      "bytes": 8685,
+      "sha256": "7a49d889c6537adfa2752b88f86b67736798802a357c00086cd2913cd9497bfa",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-chain-001.view.jsonl.zst",
+        "bytes": 1465,
+        "sha256": "49e1f11f29b06ddc71365da200da10c169565f2ec2b82254fa7074185cff3c4c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-chain-001.dump.txt",
+      "bytes": 2032,
+      "sha256": "c7f542fe720972daff8c42ac2a06eba47d858dfc807d3c1e4683b538e835b271",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-chain-001.dump.txt.zst",
+        "bytes": 810,
+        "sha256": "2c60785014a28f821a9878d61199825371ba79dc574779f54f061bbab479c268"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-chain-001.tally.json",
+      "bytes": 19783,
+      "sha256": "793c3a1977db75556be1cfa52ef3435d996729bdec28798d4b58008631510777",
+      "published": {
+        "path": "fat-3/fat-val-chain-001.tally.json.zst",
+        "bytes": 2382,
+        "sha256": "6bdea60faafee4e637c7b4d44d10873023e8e44d20326159d90ebd0ec0dac373"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-CHAIN-001",
+        "class": "VAL",
+        "volume": true,
+        "holds": "fat:layout.clusters=4085 & fat:layout.fat_bits=16",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/After the big one.data",
+              "field": "errors",
+              "value": {
+                "read": "EIO"
+              }
+            },
+            {
+              "path": "/BIG.BIN",
+              "field": "errors",
+              "value": {
+                "read": "EIO"
+              }
+            },
+            {
+              "path": "/Long folder name",
+              "field": "errors",
+              "value": {
+                "readdir": "EIO"
+              }
+            },
+            {
+              "path": "/PIECES1.BIN",
+              "field": "errors",
+              "value": {
+                "read": "EIO"
+              }
+            },
+            {
+              "path": "/PIECES2.BIN",
+              "field": "errors",
+              "value": {
+                "read": "EIO"
+              }
+            },
+            {
+              "path": "/README.TXT",
+              "field": "errors",
+              "value": {
+                "read": "EIO"
+              }
+            },
+            {
+              "path": "/cases",
+              "field": "errors",
+              "value": {
+                "readdir": "EIO"
+              }
+            },
+            {
+              "path": "volume",
+              "field": "fat:statfs_bfree",
+              "value": 3897
+            },
+            {
+              "path": "volume",
+              "field": "space",
+              "value": {
+                "size": 2091520,
+                "free": 1995264
+              }
+            }
+          ]
+        ],
+        "basis": "defined",
+        "mistake": "A reader that takes FAT12 below 4087 clusters (as Windows Server 2025 does) decodes this 16-bit FAT as 12-bit and reads wrong chains.",
+        "proven": true
+      }
+    ]
+  }
+}

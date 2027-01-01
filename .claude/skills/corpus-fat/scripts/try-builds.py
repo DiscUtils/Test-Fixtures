@@ -2,7 +2,7 @@
 """Run build routes of the FAT catalog and compare the bytes they leave with what the records say.
 
 Runs as root inside the build VM (loop mounts, tmpfs); try-builds.sh boots it. One JSON object per line in the job file:
-  {"id": "FAT-ATTR-001", "route": 0, "variant": "12",      which record, which build route (or break element), which variant
+  {"id": "FAT-VAL-ATTR-001", "route": 0, "variant": "12",      which record, which build route, which variant
    "sh": "mkfs.fat --invariant -i 1234abcd -F 12 -C $IMG 1440\nmcopy -i $IMG hello ::HELLO.TXT",
    "checks": [{"at": "entry:/HELLO.TXT+11", "hex": "20", "what": "attr"}, {"at": "fat:0:3", "val": 4095, "what": "end of chain"}],
    "mount": "vfat ro",                                      type and options of the read-back mount; "" = do not mount

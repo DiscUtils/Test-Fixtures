@@ -1,6 +1,6 @@
 # Rules for `fat` records
 
-**Version:** 1, frozen 2026-12-18. **Record format:** version 5. **Changes:** none yet (one line per later version:
+**Version:** 1, frozen 2026-12-18. **Record format:** version 6. **Changes:** none yet (one line per later version:
 number, date, the user decision, the migration).
 
 The record, its vocabulary, placement and the general rulings are in `.claude/skills/_shared/record-format.md`, at the version
@@ -164,7 +164,7 @@ Record-format section 11.
   type only, or reads differently per type, is a case per type.
 - Breaks: a broken image is made on a volume the linux driver has used (folders, long names, deleted entries, fragmented files), so the
   edit's place is found by path, entry or chain position; a byte address in a record holds for the fresh base only.
-- Invariant IDs: `FAT-INV-<FEATURE>-<NNN>`, the feature as in section 0 (`FAT-INV-LFN-001`).
+- Invariant IDs: `FAT-INV-<FEATURE>-<NNN>`, the feature as in section 0 (`FAT-GRD-LFN-023, FAT-GRD-LFN-024`).
 
 ## 8. Scoped view keys
 

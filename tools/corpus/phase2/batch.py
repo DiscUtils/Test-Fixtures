@@ -7,8 +7,11 @@ Usage (WSL, root):
                                (CORPUS_VM_SERVER, its socket). Several may run side by side: the jobs take turns.
 observe.py with more than one slug starts one of its own.
 
+A batch VM's kernel drops no line: its rate limits are switched off before the first job (unlimit). A limit belongs to a place in the
+kernel, not to a volume (btrfs has one per level for all volumes), so the lines of one image would take from the next one's.
+
 A job that must not share a boot is run again alone, in a boot of its own as without a server: after an oops, a warning, a hang (LIMIT
-seconds, $CORPUS_VM_LIMIT), kernel lines that came late, lines that the kernel may have dropped (rate limits). The server then boots
+seconds, $CORPUS_VM_LIMIT), kernel lines that came late, a kernel log that overflowed. The server then boots
 anew where that ended its VM, and goes on with the next image. The VM ends with its server, also when that is killed. Another kernel or memory size ends the VM and boots another. What a VM
 cannot take (more disks than SLOTS) runs alone. The server prints a line on stderr for each job run again and one with its counts at the end.
 
@@ -16,6 +19,7 @@ The images' disks are virtio disks as in any boot, not loop devices on a carrier
 its sysfs folders and the format's own hooks, are the same alone and in a batch."""
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -32,6 +36,9 @@ VM_RUN = REPO / ".claude/skills/corpus-base-setup/scripts/vm/vm-run.sh"
 VMBATCH = HERE / "vmbatch.py"
 LIMIT = float(os.environ.get("CORPUS_VM_LIMIT", 120))   # seconds for one job, in a batch or alone
 SLOTS = 8
+KERNELS = Path("/opt/corpus/kernels")   # as vm-run.sh has them
+ENDBR64 = bytes.fromhex("f30f1efa")
+ALLOW = bytes.fromhex("b801000000c3")   # mov eax, 1; ret: what ___ratelimit answers for a line that may be printed
 FILE_ARGS = ("--file", "--keys", "--contents")   # the job's own files: copied to /job, since the VM caches the host's folders and may see an old one
 
 
@@ -56,6 +63,61 @@ def start(argv, folder, log):
         os.close(end)
 
 
+def ratelimit_code(vmlinux):
+    """(the physical address, the first bytes) of the kernel's rate limit function in the kernel `vmlinux`."""
+    names = subprocess.run(["nm", str(vmlinux)], check=True, capture_output=True, text=True).stdout
+    at = next((int(m[1], 16) for m in re.finditer(r"^([0-9a-f]+) [Tt] _{2,3}ratelimit$", names, re.M)), None)
+    for m in re.finditer(r"^ +LOAD +(\S+) +(\S+) +(\S+) +(\S+)", subprocess.run(["readelf", "-lW", str(vmlinux)], check=True, capture_output=True, text=True).stdout, re.M):
+        offset, virtual, physical, size = (int(x, 16) for x in m.groups())
+        if at is not None and virtual <= at < virtual + size:
+            with open(vmlinux, "rb") as f:
+                f.seek(offset + at - virtual)
+                return physical + at - virtual, f.read(len(ENDBR64) + len(ALLOW))
+    raise Gone(f"{vmlinux}: no rate limit function found")
+
+
+class Stub:
+    """QEMU's gdb server on the unix socket `path`, by its remote protocol. The VM stands still from the connection until detach."""
+
+    def __init__(self, path):
+        self.s = socket.socket(socket.AF_UNIX)
+        self.s.settimeout(30)
+        self.s.connect(path)
+        self.f = self.s.makefile("rb")
+
+    def ask(self, packet):
+        self.s.sendall(f"${packet}#{sum(packet.encode()) % 256:02x}".encode())
+        while True:
+            while (c := self.f.read(1)) != b"$":
+                if not c:
+                    raise Gone("QEMU's gdb server ended")
+            said = bytearray()
+            while (c := self.f.read(1)) not in (b"#", b""):
+                said += c
+            self.f.read(2)
+            self.s.sendall(b"+")
+            if said[:1] not in (b"T", b"S"):   # not the stop's own report
+                return said.decode()
+
+    def close(self):
+        self.f.close()
+        self.s.close()
+
+
+def unlimit(stub, address, code):
+    """Make the kernel's rate limit function allow every line, in the memory of the VM behind `stub`."""
+    skip = len(ENDBR64) if code.startswith(ENDBR64) else 0
+    if stub.ask("Qqemu.PhyMemMode:1") != "OK":
+        raise Gone("QEMU's gdb server has no physical memory mode")
+    have = stub.ask(f"m{address:x},{len(code):x}")
+    if have != code.hex():
+        raise Gone(f"the VM's memory at {address:#x} is not the kernel's rate limit function: {have}")
+    if stub.ask(f"M{address + skip:x},{len(ALLOW):x}:{ALLOW.hex()}") != "OK":
+        raise Gone("the VM's memory could not be written")
+    stub.ask("Qqemu.PhyMemMode:0")
+    stub.ask("D")
+
+
 class VM:
     """A booted batch VM."""
 
@@ -77,7 +139,14 @@ class VM:
             self.qmp = s.makefile("rw")
             self.qmp.readline()
             self.do("qmp_capabilities")
-        except (Gone, OSError) as e:
+            code = ratelimit_code(KERNELS / f"linux-{kernel}" / "vmlinux")   # read first: a VM that stands still long sees its clock jump
+            self.do("human-monitor-command", **{"command-line": f"gdbserver unix:{self.dir / 'gdb'},server=on,wait=off"})
+            stub = Stub(str(self.dir / "gdb"))
+            try:
+                unlimit(stub, *code)
+            finally:
+                stub.close()
+        except (Gone, OSError, subprocess.CalledProcessError) as e:
             self.kill()
             raise Gone(f"the batch VM did not come up: {e}")
 

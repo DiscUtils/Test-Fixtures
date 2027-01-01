@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-chk-boot-059",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-chk-boot-059-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "e82c052f40055825bfd7d58ad41ea5834eb8017e6ee64286934461048d29f2a5",
+      "published": {
+        "path": "fat-3/fat-chk-boot-059-img0.vhdx.zst",
+        "bytes": 2445,
+        "sha256": "b131c36575416366479ab0ee76206adab1b7be3018e7fd18a4e6256daa473bed"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-chk-boot-059.view.jsonl",
+      "bytes": 8701,
+      "sha256": "50e93751e4ec51078dbf5389aef664ac23dfb981c401193f8d038f94f755bd8a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-chk-boot-059.view.jsonl.zst",
+        "bytes": 1454,
+        "sha256": "2551402d82b4403c7ada60f21de97a8f644f887e07f506fbc1fd0b6305a63840"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-chk-boot-059.dump.txt",
+      "bytes": 2028,
+      "sha256": "1ec6ae038b3c941fd6bddfda7644f56094e904fd279f6e3476546a436078dd99",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-chk-boot-059.dump.txt.zst",
+        "bytes": 801,
+        "sha256": "149d7d9cda5b812cbc23ba99ab01479d18fdc3bbacafafbab11d7f9b86f39d1e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-chk-boot-059.tally.json",
+      "bytes": 19623,
+      "sha256": "7e2671b23c41040e5bc7bd5969b00d01c0e94eb6bcc583947b28e7384fa65033",
+      "published": {
+        "path": "fat-3/fat-chk-boot-059.tally.json.zst",
+        "bytes": 2307,
+        "sha256": "d9d242407efd0d2cba1f5582bb4986f38505a9324d7bb8ce707a805b4253c599"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-CHK-BOOT-059",
+        "class": "CHK",
+        "volume": true,
+        "edit": "put 510 0000",
+        "result": "reads-as-valid",
+        "may_refuse": "the bytes 510 and 511 are not 55 AA (fatgen103.txt:156)",
+        "basis": "defined",
+        "fails": "none",
+        "still_reads": "everything: the linux listing of 12 entries has no error and every file reads",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "opens the volume but does not use its BPB (for example a default BPB because 55 AA is missing), and so lists wrong or missing objects without an error; refusing the volume is no mistake",
+        "proven": true
+      }
+    ]
+  }
+}

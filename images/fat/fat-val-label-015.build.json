@@ -1,0 +1,208 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "fat-val-label-015",
+  "catalog": "fat",
+  "built_as": "fat-12-label-and-folder-of-one-name",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T06:37:54.054Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1440K",
+        "$WORK/fat-12-label-and-folder-of-one-name-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:37:54.055Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:37:54.161Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "12",
+        "-n",
+        "DATA",
+        "$WORK/fat-12-label-and-folder-of-one-name-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:37:54.168Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:37:54.278Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T06:37:54.345Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-12-label-and-folder-of-one-name-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:37:58.135Z",
+      "cases_introduced": [
+        "FAT-LABEL-026"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:37:56.777Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T06:37:56.970Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:37:57.035Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:37:57.230Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:37:57.236Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:37:57.429Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/DATA"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:37:57.435Z",
+      "cases_introduced": [
+        "FAT-LABEL-026"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:37:57.634Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/DATA/F.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/DATA/F.TXT",
+        "--size",
+        "700",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:37:57.810Z",
+      "cases_introduced": [
+        "FAT-LABEL-026"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T06:37:58.020Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:37:58.025Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:37:58.225Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T06:37:58.234Z"
+    },
+    {
+      "timestamp": "2026-12-23T06:37:58.263Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T06:37:58.338Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: ba630b6b220bbbd7b58a4b3c42427fd2f05404a0706db0dd93e022549674b52f, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "af1290e565f9e4a99bc4b0a8c6ce0315ec8af8eec92db17c1eccb302fe30666d"
+}

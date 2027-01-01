@@ -1,158 +1,120 @@
 #!/usr/bin/env python3
-"""Count every case and invariant ID mention in a catalog, and check a renumbering against the counts.
+"""Count every case name in a catalog, and check a renaming against the counts. Shares no code with the script that renames.
 
-Independent of renumber.py: it shares no code with it, so it can catch renumber.py's mistakes.
+    id-census.py count CATALOG_DIR OUT.tsv                     before the renaming, and again after it
+    id-census.py check BEFORE.tsv AFTER.tsv CATALOG_DIR/names.tsv [--details FILE]
 
-  id-census.py count <catalog-dir> <out.tsv> [--prefixes-from <earlier census.tsv>]
-      Writes one row per (file, line, ID) with the number of mentions: file, line, owner (the record ID for a .jsonl line,
-      else -), id, count. IDs are normalised to PREFIX-<integer>, so EXT4-ACL-002 and EXT4-ACL-2 are one ID. The known
-      prefixes come from the record IDs in every .jsonl file, plus (after a renumbering) those of the earlier census, so a
-      prefix whose records were all deleted is still counted. An ID inside a path or file name is not counted.
-
-  id-census.py check <before.tsv> <after.tsv> <id-map.tsv> [<renumber-report.txt>] [--details FILE]
-      id-map rows: old, new, kind (renamed | successor | neutral | dangling). The expected count of each new ID, per file, is
-      the sum of the before-counts of every old ID mapped to it (renamed or successor). Left out of "before": the lines of
-      deleted records (kind successor or neutral) and rows the report says were dropped. neutral and dangling IDs must be
-      gone. Every file and ID must match exactly, and so must the per-ID totals.
-
-Prints one line. Exit 1 on any mismatch.
+count: a row per file, line and name with the number of mentions: `file line owner id count`; owner is the record of a .jsonl line, else
+  `-`. A name is counted in any text file, but not inside a path, in names.tsv, or where a renamed case keeps its older names (`old` of a
+  record and of candidates.tsv).
+check: names.tsv says what each old name became. An old name must be gone. Old and new names that belong together (several cases may have
+  become one, and one several) are one group: per file and in all, the mentions of the group's new names must be as many as its old and new
+  names had before. Lines of removed cases do not count. In map.tsv and variation.tsv a line names a case once, so there a group counts once
+  per line. A name before that names.tsv does not have must be there as often as before.
+Prints one line; --details lists what differs. Exit 1 on any difference, 2 on bad input. Python 3.9+, stdlib only.
 """
-import collections, json, re, sys
+import argparse
+import collections
+import json
+import re
+import sys
 from pathlib import Path
 
 TEXT = {".jsonl", ".tsv", ".md", ".json", ".txt"}
+NAME = re.compile(r"(?<![A-Za-z0-9_./-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d{3,}(?![A-Za-z0-9_-]|\.[a-z])")
+ONCE = ("map.tsv", "variation.tsv")
 
 
-def norm(prefix, num):
-    return f"{prefix}-{int(num):03d}"
+def texts(file):
+    """(line number, owner, the text without the older names) of each line"""
+    head = None
+    for i, line in enumerate(file.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        owner = "-"
+        if file.suffix == ".jsonl" and line.strip():
+            r = json.loads(line)
+            owner = r.get("id") or "-"
+            line = json.dumps({k: v for k, v in r.items() if k != "old"}, ensure_ascii=False)
+        elif file.name == "candidates.tsv":
+            cells = line.split("\t")
+            head = head or cells
+            line = "\t".join(c for k, c in zip(head, cells) if k != "old")
+        yield i, owner, line
 
 
-def prefixes(catalog, extra=None):
-    """Prefixes of every record ID in the catalog's .jsonl files, plus those of the IDs in an earlier census (extra)."""
-    ps = set()
-    for p in catalog.rglob("*.jsonl"):
-        for line in p.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                try:
-                    rid = json.loads(line).get("id", "")
-                except ValueError:
-                    continue
-                m = re.match(r"(.+)-(\d+)$", rid if isinstance(rid, str) else "")
-                if m:
-                    ps.add(m.group(1))
-    if extra:
-        for row in load(extra):
-            ps.add(row[3].rsplit("-", 1)[0])
-    return ps
+def count(catalog, out):
+    rows = []
+    for f in sorted(p for p in catalog.rglob("*") if p.is_file() and p.suffix in TEXT and p.name != "names.tsv"):
+        for i, owner, text in texts(f):
+            for name, n in collections.Counter(NAME.findall(text)).items():
+                rows.append((f.relative_to(catalog).as_posix(), i, owner, name, n))
+    out.write_text("file\tline\towner\tid\tcount\n" + "".join("\t".join(map(str, r)) + "\n" for r in rows), encoding="utf-8", newline="\n")
+    print(f"census {catalog.name}: {sum(r[4] for r in rows)} mentions of {len({r[3] for r in rows})} names in {len({r[0] for r in rows})} files")
+    return 0
 
 
-def count(catalog, out, prefixes_from=None):
-    catalog = Path(catalog)
-    ps = prefixes(catalog, prefixes_from)
-    # An ID inside a path or file name (preceded by - / . _ or a letter or digit) is not a reference.
-    rx = re.compile(r"(?<![A-Za-z0-9_./-])(" + "|".join(re.escape(p) for p in sorted(ps, key=len, reverse=True))
-                    + r")-(\d+)\b")
-    rows, total = [], 0
-    for f in sorted(catalog.rglob("*")):
-        if not f.is_file() or f.suffix not in TEXT or f.name == "renumbered.tsv":  # the history of old IDs, not references
-            continue
-        rel = f.relative_to(catalog).as_posix()
-        for i, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-            c = collections.Counter(norm(m.group(1), m.group(2)) for m in rx.finditer(line))
-            if not c:
+def rows_of(path, columns):
+    lines = [x.split("\t") for x in path.read_text(encoding="utf-8").splitlines() if x]
+    if not lines or lines[0][:len(columns)] != columns:
+        raise ValueError(f"{path}: the header does not start with {' '.join(columns)}")
+    return lines[1:]
+
+
+def check(before, after, names, details):
+    group, old = {}, set()
+
+    def top(x):
+        while group.setdefault(x, x) != x:
+            x = group[x]
+        return x
+
+    for a, _, b, *_ in rows_of(names, ["old", "number", "new"]):
+        old.add(a)
+        if b not in ("", "-"):
+            group[top(a)] = top(b)
+    new = {r[2] for r in rows_of(names, ["old", "number", "new"])}
+    removed = {a for a in old if a not in group}
+
+    def counts(rows, skip):
+        got, seen = collections.Counter(), set()
+        for file, line, owner, name, n in rows:
+            g = top(name) if name in group else name
+            if owner in skip or name in skip or (Path(file).name in ONCE and (file, line, g) in seen):
                 continue
-            owner = "-"
-            if f.suffix == ".jsonl":
-                try:
-                    rid = json.loads(line).get("id", "")
-                    m = re.match(r"(.+)-(\d+)$", rid)
-                    owner = norm(m.group(1), m.group(2)) if m else "-"
-                except ValueError:
-                    pass
-            for k, v in c.items():
-                rows.append(f"{rel}\t{i}\t{owner}\t{k}\t{v}")
-                total += v
-    Path(out).write_text("file\tline\towner\tid\tcount\n" + "\n".join(rows) + "\n", encoding="utf-8")
-    print(f"census {catalog.name}: {total} mentions of {len({r.split(chr(9))[3] for r in rows})} IDs in "
-          f"{len({r.split(chr(9))[0] for r in rows})} files")
+            seen.add((file, line, g))
+            got[file, g] += 1 if Path(file).name in ONCE else int(n)
+        return got
 
-
-def load(p):
-    lines = Path(p).read_text(encoding="utf-8").splitlines()[1:]
-    return [l.split("\t") for l in lines if l]
-
-
-def normid(s):
-    m = re.match(r"(.+)-(\d+)$", s)
-    return norm(m.group(1), m.group(2)) if m else s
-
-
-def check(before, after, idmap, report=None, details=None):
-    mp = {}
-    for l in Path(idmap).read_text(encoding="utf-8").splitlines():
-        parts = l.split("\t")
-        if len(parts) >= 3 and parts[0] != "old":
-            mp[normid(parts[0])] = (normid(parts[1]) if parts[1] != "-" else None, parts[2])
-    deleted = {o for o, (_, k) in mp.items() if k in ("successor", "neutral")}
-    dropped = set()
-    if report:
-        for l in Path(report).read_text(encoding="utf-8").splitlines():
-            m = re.match(r"REMOVED\t([^:\t]+):(\d+)\t.*\(row of", l)
-            if m:
-                dropped.add((Path(m.group(1)).as_posix(), m.group(2)))
-    # A map.tsv row lists each ID once: a row naming a deleted record and its successor names the successor once afterwards.
-    exp, exp_tot, unmapped, seen = collections.Counter(), collections.Counter(), set(), set()
-    for f, line, owner, i, c in load(before):
-        if owner in deleted or (f, line) in dropped or (Path(f).name, line) in dropped:
-            continue
-        if i not in mp:
-            unmapped.add(i)
-            continue
-        new, kind = mp[i]
-        if kind in ("renamed", "successor"):
-            if Path(f).name == "map.tsv":
-                if (f, line, new) in seen:
-                    continue
-                seen.add((f, line, new))
-                c = 1
-            exp[(f, new)] += int(c)
-            exp_tot[new] += int(c)
-    got, got_tot = collections.Counter(), collections.Counter()
-    for f, line, owner, i, c in load(after):
-        c = 1 if Path(f).name == "map.tsv" else c
-        got[(f, i)] += int(c)
-        got_tot[i] += int(c)
-    bad = sorted(k for k in set(exp) | set(got) if exp[k] != got[k])
-    bad_tot = sorted(k for k in set(exp_tot) | set(got_tot) if exp_tot[k] != got_tot[k])
+    head = ["file", "line", "owner", "id", "count"]
+    was, now = rows_of(before, head), rows_of(after, head)
+    want, got = counts(was, removed), counts(now, set())
+    left = sorted({f"{r[0]}:{r[1]}: {r[3]}" for r in now if r[3] in old and r[3] not in new})
+    differ = sorted(k for k in set(want) | set(got) if want[k] != got[k] and k[1] not in removed)
     if details:
-        with open(details, "w", encoding="utf-8") as d:
-            for u in sorted(unmapped):
-                d.write(f"UNMAPPED\t{u}\n")
-            for f, i in bad:
-                d.write(f"FILE\t{f}\t{i}\texpected {exp[(f, i)]}\tgot {got[(f, i)]}\n")
-            for i in bad_tot:
-                d.write(f"TOTAL\t{i}\texpected {exp_tot[i]}\tgot {got_tot[i]}\n")
-    ok = not bad and not bad_tot and not unmapped
-    print(f"check: {len(exp_tot)} IDs expected, {sum(exp_tot.values())} mentions; {len(bad_tot)} ID totals and "
-          f"{len(bad)} file counts differ; {len(unmapped)} unmapped -> {'OK' if ok else 'FAIL'}")
-    return 0 if ok else 1
+        members = collections.defaultdict(list)
+        for x in list(group):
+            members[top(x)].append(x)
+        details.write_text("".join(f"OLD\t{x}\n" for x in left) + "".join(
+            f"COUNT\t{f}\t{', '.join(sorted(members.get(g, [g])))}\texpected {want[f, g]}\tgot {got[f, g]}\n" for f, g in differ), encoding="utf-8", newline="\n")
+    print(f"check: {sum(want.values())} mentions expected; {len(left)} old name(s) left, {len(differ)} count(s) differ -> {'FAIL' if left or differ else 'OK'}")
+    return 1 if left or differ else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="what", required=True)
+    c, k = sub.add_parser("count"), sub.add_parser("check")
+    for name in ("catalog", "out"):
+        c.add_argument(name, type=Path)
+    for name in ("before", "after", "names"):
+        k.add_argument(name, type=Path)
+    k.add_argument("--details", type=Path)
+    a = ap.parse_args()
+    try:
+        return count(a.catalog, a.out) if a.what == "count" else check(a.before, a.after, a.names, a.details)
+    except (OSError, ValueError) as e:
+        print(f"id-census: {e}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]
-    det = pre = None
-    if "--details" in a:
-        k = a.index("--details")
-        det = a[k + 1]
-        del a[k:k + 2]
-    if "--prefixes-from" in a:
-        k = a.index("--prefixes-from")
-        pre = a[k + 1]
-        del a[k:k + 2]
-    if a and a[0] == "count" and len(a) == 3:
-        count(a[1], a[2], pre)
-    elif a and a[0] == "check" and len(a) in (4, 5):
-        sys.exit(check(*a[1:], details=det))
-    else:
-        print(__doc__)
-        sys.exit(2)
+    sys.exit(main())

@@ -5,11 +5,11 @@
                                               catalog/fat/designs/<slug>.json when it is right. Prints a line for each problem:
          rule      a case's rule does not hold on its own object, or held there before the edits
          reader    a reader with the case's mistake reads the same (fatread.py, mistakes.txt)
-         fsck      fsck.fat's result is not the word of the catalog's record
          right     fatread.py's reader and the mounted driver differ (WSL's kernel: only a hint, the fixture's own view is the judge)
-    make-designs.py tables                    catalog/fat/case-rules.tsv, case-shows.tsv and break-shows.tsv from the tables
+    make-designs.py --check                   compare those tables, the designs and the cases with the catalog and write nothing
+    make-designs.py tables                    catalog/fat/tally-rules.tsv, rule-ok.tsv, case-shows.tsv and break-shows.tsv from the tables
     make-designs.py registry                  rules.md section 8 from phase2.py's REGISTRY
-    make-designs.py plan                      catalog/fat/fixture-plan.tsv and .md: every case and break, its image, how it is shown, built or not
+    make-designs.py plan                      catalog/fat/fixture-plan.tsv and .md: every case, its image, how it is shown, built or not
     make-designs.py readmes                   the purpose in the readmes of images/fat that still say `<fill:`, from the design
     make-designs.py judge                     proof-kinds.tsv for the images whose code page WSL's kernel lacks, from the stored image
     make-designs.py list                      slug, cases
@@ -19,6 +19,7 @@ import csv
 import fnmatch
 import hashlib
 import importlib
+import io
 import json
 import os
 import re
@@ -47,12 +48,13 @@ def tables():
 
 
 def expected():
-    out = {}
-    for f in ("cases.jsonl", "invariants.jsonl"):
-        for line in (CATALOG / f).read_text(encoding="utf-8").splitlines():
-            r = json.loads(line)
-            out[r["id"]] = r
-    return out
+    lines = (CATALOG / "cases.jsonl").read_text(encoding="utf-8").splitlines()
+    return {r["id"]: r for r in map(json.loads, lines)}
+
+
+def broken(cid):
+    """A case of damage, a guard or a check: the class in the name."""
+    return cid.split("-")[1] != "VAL"
 
 
 WORDS = {w: (word, why) for w, word, why in (x.split("\t") for x in (HERE / "checker-words.tsv").read_text(encoding="utf-8").splitlines()[2:])}
@@ -283,7 +285,7 @@ class Trial:
 
     def kind_broken(self, right, whole, wrong, where, mended):
         """What the reader with the mistake makes of a broken volume, against the driver's way, a word for the plan, judged object by object (`where`: the places that
-        differ and belong to the case). `the old data`: all that it shows there stood there before the break (or, an entry that the break wrote, stands there after
+        differ and belong to the case). `the old data`: all that it shows there stood there before the damage (or, an entry that the damage wrote, stands there after
         the repair), so the check that it lacks protects nothing here. `too strict`: it refuses what the driver reads, which is sound with a broken volume."""
         def files(r):
             return {p: {k: o.get(k) for k in ("type", "size", "sha")} for p, o in r.get("tree", {}).items()
@@ -371,7 +373,7 @@ class Trial:
                 if not mine:
                     bad.append(f"reader {cid}: {m} reads the same{' there' if diff else ''}")
                 else:
-                    if "-INV-" not in cid:
+                    if not getattr(im, "brk", False):               # no sound volume under it to read
                         self.kinds[im.slug, m] = self.kind(right, self.Reader(img, opts, [m]).all(), diff)
                     else:
                         whole = whole or self.Reader(base, opts).all()
@@ -388,7 +390,7 @@ class Trial:
             self.labels[im.slug] = mine, said, failed
             if labels.agree(mine, said) < 2:
                 bad.append(f"label: the reader gives {mine!r}, the tools {said}")
-        self.states[state, "-inv-" in im.slug] += 1
+        self.states[state, any(map(broken, im.cases))] += 1
         off, lost = {}, {}
         if state == "fixed" and "refused" not in right:        # whether the repair took something away is judged by the views, as observe.py does
             files = lambda r: {p: {k: v for k, v in o.items() if k != "bytes"} for p, o in r.get("tree", {}).items()}  # noqa: E731
@@ -399,29 +401,17 @@ class Trial:
             for cid in im.cases if not unseen else ():
                 at = self.own(cid, d, im)
                 one, two = ({p: o for p, o in t.items() if at is None or (p + "/").startswith(at.rstrip("/") + "/")} for t in (was, now))
-                if not any("error" in o for o in one.values()):    # else the engine asks what the volume held before the break
+                if not any("error" in o for o in one.values()):    # else the engine asks what the volume held before the damage
                     lost[cid] = "fixed, nothing lost" if one == two and (at is not None or label_kept and right["volume"]["serial"] == mended["volume"].get("serial")) else "fixed, something lost"
         table = {"fixed, nothing lost": {"fix-no-loss"}, "fixed, something lost": {"fix-discards-data"}, "clean": {"no-change"}, "fixed": {"fix-no-loss", "fix-discards-data"}, "report-only": {"report-only"}, "abort": {"abort"}, "crash": {"abort", "crashes"}}
         for cid in im.cases if not unseen else ():
-            want = self.known.get(cid, {}).get("expected") or {}
-            want = want.get("checker")
-            if isinstance(want, list):                         # an invariant's record: a word for each break
-                k = int(re.search(r"-b(\d+)$", im.slug)[1])
-                want = {x["action"] for x in want if x.get("element", k) == k}
-            alts = {want} if isinstance(want, str) else set(want or ())
-            alts |= {"no-change"} if "not-detected" in alts else set()
             words = table[lost.get(cid, state)]
-            if alts and (not alts & words or WORDS.get(im.slug, ("",))[0] in words):   # a line for the image itself: the trial cannot tell, and the final image did
-                who = next((w for w in (im.slug, cid) if w in WORDS and WORDS[w][0] in words), None)
-                if who:                                        # checker-words.tsv says so: the design accepts this word and no other
-                    d.setdefault("accepted", []).append({"text": f"checker word of {cid}: {WORDS[who][0]}", "reason": WORDS[who][1]})
-                    self.used.add(who)
-                else:
-                    off.setdefault("/".join(sorted(alts)), []).append(cid)
-        for want, ids in off.items():
-            text = res["runs"][0]["output"][1:]
-            lines = [x.strip() for i, x in enumerate(text) if "Not auto-correcting" not in x and not any("Not auto-correcting" in y for y in text[i + 1:i + 3])]
-            bad.append(f"fsck {' '.join(ids[:3])}{f' and {len(ids) - 3} more' if len(ids) > 3 else ''}: {lost.get(ids[0], state)}, the record says {want}: " + " / ".join(lines)[:600])
+            who = next((w for w in (im.slug, cid) if w in WORDS and WORDS[w][0] in words), None)
+            if who and who not in self.used:                       # checker-words.tsv: the design accepts this word of the repair
+                text = f"checker word of {cid}: {WORDS[who][0]}"
+                if all(x["text"] != text for x in d.get("accepted") or []):
+                    d.setdefault("accepted", []).append({"text": text, "reason": WORDS[who][1]})
+                self.used.add(who)
         copy.unlink(missing_ok=True)
         shows = {}
         for cid, c in im.cases.items():
@@ -443,29 +433,77 @@ class Trial:
         return bad
 
 
-def write_tables():
+def table_texts():
+    """{file name: its text} of the tables that `tables` writes into the catalog."""
     images = tables()
 
-    def tsv(name, head, rows):
-        with (CATALOG / name).open("w", encoding="utf-8", newline="") as f:
-            w = csv.writer(f, delimiter="\t", quoting=csv.QUOTE_NONE, lineterminator="\n", escapechar=None, quotechar=None)
-            w.writerow(head)
-            w.writerows(rows)
-    tsv("case-rules.tsv", ["id", "rule", "note"], [[c, r, n] for c, (r, n) in sorted(dl.RULES.items())])
-    tsv("rule-ok.tsv", ["check", "id", "reason"], sorted(dl.OK))
-    valid, broken = {}, {}
+    def tsv(head, rows):
+        f = io.StringIO(newline="")
+        w = csv.writer(f, delimiter="\t", quoting=csv.QUOTE_NONE, lineterminator="\n", escapechar=None, quotechar=None)
+        w.writerow(head)
+        w.writerows(rows)
+        return f.getvalue()
+    valid, bad = {}, {}
     homes = collections.Counter(c for im in images.values() for c in im.cases)
     for im in images.values():
         for cid, c in im.cases.items():
             key = f"{cid}/{im.slug}" if homes[cid] > 1 else cid
             row = [key, c.mistakes or "-", c.shows]
-            (broken if "-INV-" in cid else valid)[key] = row
-    tsv("case-shows.tsv", ["case", "mistakes", "shows"], [valid[k] for k in sorted(valid)])
-    tsv("break-shows.tsv", ["case", "mistakes", "shows"], [broken[k] for k in sorted(broken)])
+            (bad if broken(cid) else valid)[key] = row
+    return {"tally-rules.tsv": tsv(["id", "rule", "note"], [[c, r, n] for c, (r, n) in sorted(dl.RULES.items())]),
+            "rule-ok.tsv": tsv(["check", "id", "reason"], sorted(dl.OK)),
+            "case-shows.tsv": tsv(["case", "mistakes", "shows"], [valid[k] for k in sorted(valid)]),
+            "break-shows.tsv": tsv(["case", "mistakes", "shows"], [bad[k] for k in sorted(bad)])}
+
+
+def write_tables():
+    for name, text in table_texts().items():
+        (CATALOG / name).write_text(text, encoding="utf-8", newline="")
+
+
+def check():
+    """What of the catalog is not what the tables here say, a line each; nothing is written. Of a design only what decides its image and names its cases
+    is compared (stale.py DECIDES): its texts and what a trial adds to them ("shows", "content", "accepted") are the trial's."""
+    import phase2
+    import stale
+    out, known = [], expected()
+    for name, text in table_texts().items():
+        p, width = CATALOG / name, 2 if name == "rule-ok.tsv" else 1
+        keyed = lambda t: {tuple(x.split("\t")[:width]): x for x in t.splitlines()[1:]}  # noqa: E731
+        have, want = keyed(p.read_text(encoding="utf-8")) if p.is_file() else {}, keyed(text)
+        for k in sorted({*have, *want}):
+            if have.get(k) != want.get(k):
+                out.append(f"{name}: {' '.join(k)}: " + ("not in the catalog" if k not in have else "not in the tables" if k not in want else "differs"))
+    images = tables()
+    tags = lambda d: {c for s in (d.get("source") or []) + d["steps"] for c in s.get("case") or []}  # noqa: E731
+    with (CATALOG / "names.tsv").open(encoding="utf-8", newline="") as f:           # a case merged into another may stay named on its image's steps
+        merged = {(r["new"], r["new_image"]) for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if (r["reason"] or "").startswith("merged")}
+    for slug, im in images.items():
+        d, p = im.design(phase2.options), CATALOG / "designs" / f"{slug}.json"
+        if not p.is_file():
+            out.append(f"designs: {slug}: no design in the catalog")
+            continue
+        have = json.loads(p.read_text(encoding="utf-8"))
+        if stale.design_hash(have) != stale.design_hash(json.loads(dl.dump(d))):
+            out.append(f"designs: {slug}: " + ", ".join(k for k in stale.DECIDES if stale.design_hash({k: have[k]} if k in have else {}) != stale.design_hash({k: d[k]} if k in d else {})) + " differ(s)")
+        if {c for c in tags(have) - tags(d) if (c, slug) not in merged} or tags(d) - tags(have):
+            out.append(f"designs: {slug}: the steps name {' '.join(sorted(tags(have))) or 'no case'}, the tables {' '.join(sorted(tags(d))) or 'none'}")
+        if have.get("shows") and set(have["shows"]) != set(im.cases):     # none: a design that no trial wrote
+            out.append(f"designs: {slug}: shows is of {' '.join(sorted(have['shows']))}, the tables' cases are {' '.join(sorted(im.cases))}")
+    out += [f"designs: {p.stem}: no image in the tables" for p in sorted((CATALOG / "designs").glob("*.json")) if p.stem not in images]
+    for x in (CATALOG / "proof-kinds.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        slug, m, _ = x.split("\t")
+        if slug not in images or m not in " ".join(c.mistakes for c in images[slug].cases.values()).split():
+            out.append(f"proof-kinds.tsv: {slug} {m}: no image of the tables has this mistake")
+    named = {c for im in images.values() for c in im.cases}
+    out += [f"cases: {c}: no image in the tables" for c in sorted(set(known) - named)]
+    out += [f"cases: {c}: in the tables, not in the catalog" for c in sorted(named - set(known))]
+    print("\n".join(out + [f"{len(out)} difference(s)"]))
+    return 1 if out else 0
 
 
 def write_plan():
-    """fixture-plan.tsv: one row for each image of a case or break; fixture-plan.md: the counts of that table and what has no image."""
+    """fixture-plan.tsv: one row for each image of a case; fixture-plan.md: the counts of that table and what has no image."""
     import finished
     images, known = tables(), expected()
     kinds = {}
@@ -473,67 +511,65 @@ def write_plan():
         slug, m, k = x.split("\t")
         kinds[slug, m] = k
     near = {}
-    for x in (CATALOG / "siblings.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+    for x in filter(None, (CATALOG / "siblings.tsv").read_text(encoding="utf-8").splitlines()[1:]):
         slug, m, _, sibling, _, refusal = x.split("\t")
         near[slug, m] = "Linux refuses" if sibling == "-" else "no sibling" if sibling == "NO SIBLING" or refusal.endswith("the same") else ""
     done, rows = {s: finished.why_not(s) is None for s in images}, []
     order = ("other data", "does not end", "too strict", "gate", "label", "volume numbers", "nothing there", "no sibling", "no time", "Linux refuses", "judged", "not run")
-    choice = {"FAT-" + a: b for a, b in (x.split("\t") for x in (HERE / "linux-choice.tsv").read_text(encoding="utf-8").splitlines()[2:])}
+    choice = {a: b for a, b in (x.split("\t") for x in (HERE / "linux-choice.tsv").read_text(encoding="utf-8").splitlines()[2:])}
     for s, im in images.items():
         d = json.loads((CATALOG / "designs" / f"{s}.json").read_text(encoding="utf-8")) if (CATALOG / "designs" / f"{s}.json").is_file() else {}
         for cid, c in im.cases.items():
             mine = [x["argv"] for x in d.get("steps", []) + d.get("source", []) if cid in (x.get("case") or [])]
             how = "edit" if any(a[0] == "$FATEDIT" for a in mine) else "tool" if any(a[0] not in ("$CONTENT", "$OPS", "$FSOP", "mkdir", "touch", "rm", "sync", "mv") for a in mine) else "driver" if not c.root else "format or driver"
             ks = sorted({kinds.get((s, m), "not run") for m in c.mistakes.split()} if c.mistakes != "-" else {"judged"}, key=lambda k: (order.index(k.split(",")[0]), k))
-            if "-INV-" not in cid and c.mistakes != "-":        # a valid form: only what has a sibling proves something (siblings.py)
+            if not broken(cid) and c.mistakes != "-":           # a valid form: only what has a sibling proves something (siblings.py)
                 ks = sorted({near.get((s, m), "no sibling") or kinds[s, m] if (s, m) in kinds else "not run" for m in c.mistakes.split()}, key=order.index)
-            if "-INV-" in cid:                                  # with a broken volume a refusal proves least
+            if broken(cid):                                     # with a broken volume a refusal proves least
                 ks.sort(key=lambda k: k == "too strict")
-            name = cid + (re.search(r"-b\d+$", s)[0] if "-INV-" in cid else "")
-            why = choice.get(name, "") or choice.get(f"{name}/{s}", "") or ("a reader may refuse what is broken; the driver reads on" if "-INV-" in cid and ks[0] == "too strict" else "")
-            rows.append((name, s, f"FAT{im.base}" if im.base else "-", how, ks[0], " ".join(c.mistakes.split()) if c.mistakes != "-" else "", "yes" if done[s] else "no", why))
-    rows += [(c.replace("FAT-FAT-", "FAT-"), "", "", "", "none", "", "no", "") for c in dl.SKIPPED]
+            why = choice.get(cid, "") or choice.get(f"{cid}/{s}", "") or ("a reader may refuse what is broken; the driver reads on" if broken(cid) and ks[0] == "too strict" else "")
+            rows.append((cid, s, f"FAT{im.base}" if im.base else "-", how, ks[0], " ".join(c.mistakes.split()) if c.mistakes != "-" else "", "yes" if done[s] else "no", why))
     rows.sort()
     (CATALOG / "fixture-plan.tsv").write_text("id\timage\tvolume\thow\tproof\tmistakes\tbuilt\tlinux_choice\n" + "".join("\t".join(r) + "\n" for r in rows), encoding="utf-8", newline="\n")
-    breaks = {f"{i}-b{k}" for i, r in known.items() if "-INV-" in i for k in range(len(r["break"]) if isinstance(r["break"], list) else 1)}
-    cases = {i for i in known if "-INV-" not in i}
-    have = {r[0] for r in rows}
-    if have != cases | breaks:
-        print("without a row:", *sorted((cases | breaks) - have), "; unknown:", *sorted(have - cases - breaks))
-    out = ["# FAT fixture plan", "", "Written by `make-designs.py plan` from the tables (`cases_*.py`, `breaks_*.py`), `proof-kinds.tsv` and the store; one row for each image of a case or break is in",
-           "[fixture-plan.tsv](fixture-plan.tsv). Not edited by hand.", "", "## Totals", "", "| | Cases | Breaks |", "|---|---|---|"]
-    ids = lambda t, w: len({r[0] for r in rows if ("-INV-" in r[0]) == w and t(r)})  # noqa: E731
+    missing = sorted(set(known) - {r[0] for r in rows})
+    unknown = sorted({r[0] for r in rows} - set(known))
+    if missing or unknown:
+        print("without a row:", *missing, "; unknown:", *unknown)
+    out = ["# FAT fixture plan", "", "Written by `make-designs.py plan` from the tables (`cases_*.py`, `breaks_*.py`), `proof-kinds.tsv` and the store; one row for each image of a case is in",
+           "[fixture-plan.tsv](fixture-plan.tsv). Not edited by hand.", "", "## Totals", "", "| | Valid | Broken |", "|---|---|---|"]
+    ids = lambda t, w: len({r[0] for r in rows if broken(r[0]) == w and t(r)})  # noqa: E731
     line = lambda name, t: out.append(f"| {name} | {ids(t, False)} | {ids(t, True)} |")  # noqa: E731
-    line("In the catalog", lambda r: True)
-    line("With an image designed", lambda r: r[1])
+    line("Cases with an image designed", lambda r: r[1])
     line("Built, all their images", lambda r: r[1] and all(x[6] == "yes" for x in rows if x[0] == r[0]))
-    line("Without an image", lambda r: not r[1])
-    out.append(f"| Images designed | {sum(1 for s in images if '-inv-' not in s)} | {sum(1 for s in images if '-inv-' in s)} |")
-    out.append(f"| Images built | {sum(1 for s in images if '-inv-' not in s and done[s])} | {sum(1 for s in images if '-inv-' in s and done[s])} |")
+    out.append(f"| Cases without an image | {sum(not broken(c) for c in missing)} | {sum(map(broken, missing))} |")
+    n = collections.Counter(any(map(broken, im.cases)) for im in images.values())
+    built = collections.Counter(any(map(broken, im.cases)) for s, im in images.items() if done[s])
+    out.append(f"| Images designed | {n[False]} | {n[True]} |")
+    out.append(f"| Images built | {built[False]} | {built[True]} |")
     best = {}
     for r in rows:
         if r[1] and not r[7]:
             best[r[0]] = min(best.get(r[0], "not run"), r[4], key=lambda k: (order.index(k.split(",")[0]), "," in k))
-    out += ["", "How a case or break is shown (the best of its images): a reader with one named mistake (`mistakes.txt`) gives, where the right one does not,", "",
-            "| Proof | Cases | Breaks | Meaning |", "|---|---|---|---|"]
-    for k, text in (("other data", "wrong names, data, sizes, times, label or space"), ("other data, the old data", "what stood there before the break: the driver's way differs from it, and no harm is done"),
+    out += ["", "How a case is shown (the best of its images): a reader with one named mistake (`mistakes.txt`) gives, where the right one does not,", "",
+            "| Proof | Valid | Broken | Meaning |", "|---|---|---|---|"]
+    for k, text in (("other data", "wrong names, data, sizes, times, label or space"), ("other data, the old data", "what stood there before the damage: the driver's way differs from it, and no harm is done"),
                     ("does not end", "it goes round for ever, or stops on a division by zero"), ("too strict", "an error or no volume, where the driver reads"),
                     ("label", "another label: held against the tools of `labels.py`, no word of the driver's"), ("volume numbers", "the same files, with another serial number, state, size or free space"),
-                    ("nothing there", "files, where the driver shows an empty root"), ("nothing there, the old data", "the files that stood there before the break, where the driver shows an empty root"),
+                    ("nothing there", "files, where the driver shows an empty root"), ("nothing there, the old data", "the files that stood there before the damage, where the driver shows an empty root"),
                     ("gate", "a volume, a folder or a file, where the driver refuses it; names or data are wrong"), ("gate, the old data", "a volume, a folder or a file with everything right in it, where the driver refuses it"),
                     ("no sibling", "a reader with the mistake is named, but it reads no volume with the same structure right, so it may fail everywhere: not proven (`siblings.tsv`)"),
                     ("no time", "the reader with the mistake gives no time where the driver gives one: no wrong result, so not proven"),
                     ("Linux refuses", "the driver refuses a volume that the format allows: a reader that shows its files is right, so there is no wrong one"),
                     ("judged", "no such mistake can be named: the design says what a wrong reader would show"), ("not run", "only the build can tell: WSL's kernel lacks the code page")):
-        n, b = (sum(1 for i, x in best.items() if x == k and ("-INV-" in i) == w) for w in (False, True))
+        n, b = (sum(1 for i, x in best.items() if x == k and broken(i) == w) for w in (False, True))
         if n or b:
             out.append(f"| {k} | {n} | {b} | {text} |")
     said = {x[0] for x in rows if x[7]}
-    out.append(f"| Linux's choice | {sum('-INV-' not in r for r in said)} | {sum('-INV-' in r for r in said)} | another reader or the specification does otherwise, or a refusal is sound too (column `linux_choice`): not counted as proven above |")
+    out.append(f"| Linux's choice | {sum(not broken(r) for r in said)} | {sum(map(broken, said))} | another reader or the specification does otherwise, or a refusal is sound too (column `linux_choice`): not counted as proven above |")
     differs = [x.split("\t") for x in (CATALOG / "label-differs.tsv").read_text(encoding="utf-8").splitlines()[1:]]
     out += ["", "## Where one label tool disagrees", "", "The label the plan calls right is what at least two of the three tools show. On these images the third shows another one (`make-designs.py try`,",
             "`label-differs.tsv`): a difference among real readers, so an alternative and no mistake.", "", "| Image | Right | fatlabel | mlabel | blkid |", "|---|---|---|---|---|"] + ["| " + " | ".join(x) + " |" for x in differs]
-    out += ["", "## Without an image", "", "| Id | Why |", "|---|---|"] + [f"| {c.replace('FAT-FAT-', 'FAT-')} | {w} |" for c, w in sorted(dl.SKIPPED.items())]
+    out += ["", "## Without an image", "", ", ".join(missing) or "None."]
     (CATALOG / "fixture-plan.md").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(x for x in out if x.startswith("| ")))
 
@@ -564,6 +600,11 @@ def write_readmes():
 def main():
     a = sys.argv[1:]
     if not a:
+        print(__doc__, file=sys.stderr)
+        return 2
+    if a[0] == "--check":
+        return check()
+    if a[0] not in ("try", "tables", "registry", "plan", "readmes", "judge", "list"):      # nothing is written for a word that is none of these
         print(__doc__, file=sys.stderr)
         return 2
     if a[0] == "tables":

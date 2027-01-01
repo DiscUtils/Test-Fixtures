@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-grd-boot-052",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-grd-boot-052-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "12dbc45164615e4befae479c2e25389541f6e81bbbb8f729f0bf3d94a2d9c43d",
+      "published": {
+        "path": "fat-3/fat-grd-boot-052-img0.vhdx.zst",
+        "bytes": 2788,
+        "sha256": "efef5164e726fbd2ebfeb9102a9cff63474bd7e265297465c3c98d4040976bc1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-grd-boot-052.view.jsonl",
+      "bytes": 129,
+      "sha256": "17a459748875dc74357fe6477c4490ac0438659779d7b0fcba71f07f3198f0ac",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-grd-boot-052.view.jsonl.zst",
+        "bytes": 141,
+        "sha256": "bacc810d2d8b44ec84a2e505fd63c14a1c83ecce94684f74d1282df81063f43d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-grd-boot-052.dump.txt",
+      "bytes": 425,
+      "sha256": "e1eda89946cbee59378e199f5e17673f0eea22c36205a893c60b3bcf21b1d004",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-grd-boot-052.dump.txt.zst",
+        "bytes": 310,
+        "sha256": "7371d4f58d15f08b696e95eed9f3841a5e8f0e8bbd47209d83a73d0ae74cc58b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-grd-boot-052.tally.json",
+      "bytes": 4008,
+      "sha256": "0c3e696c2ebed23c4cb4abb775f58d50f9f8882bbce2ffd84fb2f24c283f1872",
+      "published": {
+        "path": "fat-3/fat-grd-boot-052.tally.json.zst",
+        "bytes": 1123,
+        "sha256": "3342724cac88a93a883653e0ad82b6baac2c1b660619714960f47202d766d45f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-GRD-BOOT-052",
+        "class": "GRD",
+        "volume": true,
+        "edit": "the FAT size (32 bits) of both boot sectors = 0x8000046A; cluster 1002 is a folder with one entry, OLDFILE.TXT, 500 bytes in cluster 1015",
+        "result": "refuses",
+        "basis": "defined",
+        "fails": "the volume",
+        "still_reads": "nothing: the volume does not open (linux: data area starts beyond volume (4294969588 > 81920))",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that computes the data start from the FAT size in 32 bits wraps it to a small number, takes the old folder in the data area for the root and shows OLDFILE.TXT with no error.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

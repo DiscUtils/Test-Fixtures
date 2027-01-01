@@ -3,7 +3,7 @@
 
     python3 record-departures.py [--all] [--built] [SLUG or pattern ...]
 
-Reads the images that `make-designs.py try --keep` leaves; with --built the stored ones, each unpacked and deleted, and one that is not finished fails. A case (or break) agrees with its record when one of the record's routes is wholly there: each
+Reads the images that `make-designs.py try --keep` leaves; with --built the stored ones, each unpacked and deleted, and one that is not finished fails. A case agrees with its record when one of the record's routes is wholly there: each
 edit's bytes at the place it names (a boot sector, FSInfo, the first entries of a FAT, one folder entry with all the values, a FAT entry with the value),
 or the writer with the options it names. What departs is held against `catalog/fat/departures.tsv` (record, image, why): a line there settles it. What the
 script cannot read (a place or a value in words) is a departure too, `by hand`. --all prints the settled ones as well. Exit 1 when one is not settled."""
@@ -16,6 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 sys.path[:0] = [str(HERE), str(ROOT / "tools/corpus/common")]
+import casebook  # noqa: E402
 import tally_fat as tf  # noqa: E402
 
 WORK, CATALOG = Path("/root/fat-trial"), ROOT / "catalog/fat"
@@ -75,8 +76,8 @@ class Disk:
                 if e[11] & 16 and not e[11] & 8 and e[:1] != b"." and 2 <= v.start(e) < v.max:
                     todo.append((f"{at}/{tf.shown(y)}", v.start(e)))
 
-    def entries(self, folder):
-        own = [e for p, s in self.dirs.items() if (p + "/").startswith(folder + "/") for e in s]
+    def entries(self, folders):
+        own = [e for p, s in self.dirs.items() if (p + "/").startswith(tuple(f + "/" for f in folders)) for e in s]
         return own or [e for s in self.dirs.values() for e in s]
 
     def fat_has(self, copy, want):
@@ -115,7 +116,7 @@ def width(text):
     return got or {"12", "16", "32"}
 
 
-def route_edits(d, folder, edits):
+def route_edits(d, folders, edits):
     """What one route's edits name and the image lacks: [text]."""
     out, groups, v = [], {}, d.v
     for e in edits:
@@ -165,7 +166,7 @@ def route_edits(d, folder, edits):
         else:
             out.append(f"by hand: {s[:50]}: {what}")
     if groups:
-        have = d.entries(folder)
+        have = d.entries(folders)
         for s, parts in groups.items():
             if any(o + len(w) > 32 for o, w, _ in parts):
                 out.append(f"by hand: {s[:50]}: {parts[0][2]}")
@@ -242,11 +243,8 @@ def main():
         import fixturelib as fl
     path = CATALOG / "departures.tsv"
     settled = {tuple(x.split("\t")[:2]): x.split("\t")[2] for x in (path.read_text(encoding="utf-8").splitlines()[1:] if path.exists() else [])}
-    records = {}
-    for f in ("cases", "invariants"):
-        for line in (CATALOG / f"{f}.jsonl").read_text(encoding="utf-8").splitlines():
-            r = json.loads(line)
-            records[r["id"]] = r
+    records = {r["id"]: r for r in map(json.loads, (CATALOG / "cases.jsonl").read_text(encoding="utf-8").splitlines())}
+    names = casebook.names(CATALOG)
     rows = [x.split("\t")[:2] for x in (CATALOG / "fixture-plan.tsv").read_text(encoding="utf-8").splitlines()[1:]]
     if built:
         rows.sort(key=lambda x: x[1])                              # one unpacking for all the cases of an image
@@ -271,16 +269,10 @@ def main():
             disks.clear()
             disks[slug] = Disk(img), json.loads((CATALOG / "designs" / f"{slug}.json").read_text(encoding="utf-8"))
         d, design = disks[slug]
-        m = re.fullmatch(r"(.*)-b(\d+)", cid)
-        r = records[m[1] if m else cid]
-        routes = r.get("build") or r["break"]
-        routes = routes if isinstance(routes, list) else [routes]
-        if m and r.get("break") and len(routes) > 1:
-            routes = [routes[int(m[2])]] if int(m[2]) < len(routes) else routes
-        folder = "/cases/" + cid
+        folders = ["/cases/" + f for f in casebook.folders(None, cid, names)]
         got = []
-        for x in routes:
-            got.append(route_writer(x, design, cid, d) if x.get("by") == "writer" else route_edits(d, folder, x.get("edits") or []) + base(d, x))
+        for x in records[cid]["build"]:
+            got.append(route_writer(x, design, cid, d) if x.get("by") == "writer" else route_edits(d, folders, x.get("edits") or []) + base(d, x))
         n += 1
         if any(not g for g in got):
             whole.setdefault(cid, set()).add(slug)

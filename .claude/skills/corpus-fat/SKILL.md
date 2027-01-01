@@ -1,14 +1,13 @@
 ---
 name: corpus-fat
-description: The FAT catalog's own scripts and guidance for the disk format conformance corpus (FAT12, FAT16 and FAT32 as one catalog; not exFAT) - the plug-in the common tools load, the source fetch, the anchor and invariant extractors, the keys and locators tables, and the allow-list of build commands. Use this with corpus-discover, corpus-invariants, corpus-version-survey, corpus-audit or corpus-build whenever the format is FAT, FAT12, FAT16, FAT32, vfat, msdos, dosfstools or mtools - to fetch FAT sources, rerun a FAT extractor, or read or change a FAT key, locator or build rule.
+description: The FAT catalog's own scripts and guidance for the disk format conformance corpus (FAT12, FAT16 and FAT32 as one catalog; not exFAT) - the plug-in the common tools load, the source fetch, the list extractors, the keys and locators tables, the tables and scripts that design and prove the images, and the allow-list of build commands. Use this with corpus-discover or corpus-build whenever the format is FAT, FAT12, FAT16, FAT32, vfat, msdos, dosfstools or mtools - to fetch FAT sources, rerun a FAT extractor, or read or change a FAT case table, key, locator or build rule.
 ---
 
 # FAT: the catalog's scripts and guidance
 
-The shared skills (corpus-pipeline, corpus-discover, ...) say what to do for any format; this skill holds what is FAT's own. The
-catalog is `catalog/fat/` on branch `corpus-fat`. FAT12, FAT16 and FAT32 are one catalog: the variant follows from the cluster
-count, and is a setting in `requires` and `variants` where a writer option fixes it (`mkfs.fat:-F`), otherwise a `prose` variant
-(record-format section 6). exFAT is a separate format.
+The shared skills (start with corpus-pipeline) say what to do for any format; this skill holds what is FAT's own. The catalog is `catalog/fat/`.
+FAT12, FAT16 and FAT32 are one catalog: the variant follows from the cluster count, and is a setting in `requires` and `variants` where a writer
+option fixes it (`mkfs.fat:-F`), otherwise a `prose` variant (record-format section 5). exFAT is a separate format.
 
 ## Sources
 
@@ -33,17 +32,18 @@ cache folders are `kernel` and `format`, the last part of their repository URLs.
 | `invariants/reader_checks.py` | `reader-checks.tsv`: every site where the linux reader reports corruption or refuses an on-disk value, and the `errors=` option |
 | `invariants/copies.py`, `reserved.py` | `copies.tsv` (checksums, redundant copies, values that must agree) and `reserved.tsv` (reserved and must-be-zero field groups) |
 | `invariants/fsck_tests.py` | `fsck-tests.tsv`: the dosfstools test suite (`tests/`), the damage each image holds and the messages and exit code expected |
+| `make-keys.py`, `make-locators.py` | `catalog/fat/keys.tsv` and `locators.tsv` |
 
-## Build commands (conventions section 4)
+## Build commands
 
-The allow-list for fixture steps; Phase 2 confirms it with the first fixture.
+The allow-list for fixture steps.
 
 | Where | Allowed |
 |---|---|
 | In the build VM, on the mounted volume (`vfat` or `msdos`) | `mkdir mv rm rmdir truncate touch chmod fallocate sync mount umount` (mount and umount only of the fixture's device at `$MOUNT`), `$CONTENT`, `$FSOP` (FAT attribute ioctls) |
 | On the host, on the unmounted image | `mkfs.fat fsck.fat fatlabel` (dosfstools), the mtools commands that write (`mformat mlabel mattrib mcopy mmd mren mdel mrd`), with `$IMG` |
 
-## Phase 2: building and reading a fixture
+## Building and reading a fixture
 
 One command does the whole flow, in WSL as root from the repository root: `bash tools/corpus/phase2/build-design.sh <slug>`
 (corpus-build). It needs `catalog/fat/designs/<slug>.json`. A slug starts with `fat-`: the engine takes the format from its first word.
@@ -54,21 +54,23 @@ Designs are not written by hand: change the tables, run `make-designs.py try <sl
 | `scripts/phase2.py` | The engine's plug-in: the read-only view, its comparison with the tally, `fsck.fat`'s verdicts, the registry of `rules.md` section 8 |
 | `scripts/fatedit.py` | The field editor, the host step `$FATEDIT $IMG COMMAND ...`. Its header lists the commands, `fatvol.py` how a place or a cluster is named |
 | `scripts/ops.py` | `$OPS`: attributes by ioctl, files by the hundred, names given as bytes, files written in turn |
-| `tools/corpus/common/tally_fat.py` | The facts, read from the disk's bytes (`catalog/fat/facts.md`). `case-rules.tsv` has the rule of each case |
-| `scripts/designlib.py`, `cases_*.py`, `breaks_*.py` | The tables: each image with its format command, steps, cases, rules and the mistakes that show it |
+| `tools/corpus/common/tally_fat.py` | The facts, read from the disk's bytes (`catalog/fat/facts.md`). `tally-rules.tsv` has the rule of each case |
+| `scripts/designlib.py`, `cases_*.py`, `breaks_*.py` | The tables: each image with its format command, steps, cases, rules and the mistakes that show it. `cases_*.py` holds the valid forms and most others, `breaks_*.py` broken forms, one per image |
 | `scripts/make-designs.py` | `try` builds the images of the tables on a loop mount in seconds, checks rule, reader and `fsck.fat`, and writes the designs; `tables`, `registry`, `plan` write the files of `catalog/fat/` |
 | `scripts/fatread.py`, `mistakes.txt` | A reader that does what the pinned driver does, and the same reader with one named mistake |
 | `scripts/wrongreaders.py` | What a mistake changes on an image. A case whose mistake changes nothing stops the observation |
+| `scripts/judged.py` | Whether the manifest's answer catches a mistake (`catalog/fat/reader-mistakes.tsv`); a row with `proven` in `expect.tsv` rests on it |
 | `scripts/siblings.py` | For each valid image and mistake, a volume that the reader with the mistake reads right (`catalog/fat/siblings.tsv`). Run it on the images of `make-designs.py try --keep`, after a new case or mistake |
 | `scripts/against-linux.py` | The right reader against the stored views. `catalog/fat/linux-differs.tsv` holds the differences that stay, with who is right. Run it after a change of `fatread.py` and after a batch |
 | `scripts/record-departures.py` | Every design against the `build` of its records. `catalog/fat/departures.tsv` settles what departs, with why. Run it on the trial images before a build, and with `--built` on the stored ones |
 | `scripts/read-through.py` | The images where an edit does a writer's work, or that were checked by eye: is every file there with its content? Fills the column `read` of `departures.tsv` |
 | `scripts/refused-trees.py` | The volumes that Linux refuses: what a reader that takes them finds, and what mtools gives (`catalog/fat/refused-trees.tsv`) |
-| `scripts/checker-words.tsv`, `observed-words.py` | Where the repair's word, judged by the views, is not the record's, with the reason; and the same from the final images |
+| `scripts/checker-words.tsv` | A word of the repair, judged by the views, that a design accepts, with the reason |
 | `scripts/prove-tally.py` | That a changed byte changes the tally |
 
-**What a case that went left behind.** `catalog/fat/reduced.tsv` lists each case taken out, why, and the case that stands for it. In the tables `im.left(ID)` keeps the steps of
-such a case on an image that stays, so the image is still built byte for byte; its folder keeps the old name (`folder=`), and nothing counts it. Never give out a listed ID.
+**Folder names on the disks.** The files of a case stand under `/cases/<folder>`, and the folder names on built disks are older than the case
+names; `catalog/fat/names.tsv` translates, and `designlib.FOLDERS` reads it, so the tables build the same bytes. `im.left(FOLDER)` holds steps
+whose files stay on an image for no case. A new case gets its own name as the folder.
 
 **A rule must not hold by chance.** Two things of a volume differ from build to build: the clock's times (the fine part of a creation time
 most of all), and the short name of the fifth and later file whose names begin alike, which has four digits of the clock in it. The case folders have such
@@ -76,14 +78,14 @@ names. A rule over a time names a fixed date too; one over a tail or a checksum 
 
 **Mounted steps before edits.** An Image with `defer=True` puts every step on the mounted volume first: one boot, and no mounted write over an edit.
 
-**A break holds one fault.** What a careless reader finds is laid only where nothing sound lies: free clusters, slack, sectors behind the volume, or a real second copy. No
-sound data is written over to give it something to find. Where it then shows the volume as it was before the break, the plan says so (`the old data`): that is a kind of its own, not a failure.
+**A broken image holds one fault** and is one case. What a careless reader finds is laid only where nothing sound lies: free clusters, slack, sectors behind the volume, or a real second copy. No
+sound data is written over to give it something to find. Where it then shows the volume as it was before the damage, the plan says so (`the old data`): that is a kind of its own, not a failure.
 
 **The kinds of proof** are in the plan's table. `label` and `volume numbers` change no file. `nothing there`: the driver shows an empty root. `linux-choice.tsv` names the
 cases where another reader or the specification reads the form otherwise; they are not counted as proven.
 `no time`: the reader gives no time where the driver gives one; nothing wrong is shown, so it is not counted.
-A break is judged object by object: `gate` is also a folder or a file that the driver refuses, `the old data` means that all it shows there stood there before the break.
-A refusal of what is broken is sound, so a break that only a stricter reader shows counts as Linux's choice, not as proven.
+A broken image is judged object by object: `gate` is also a folder or a file that the driver refuses, `the old data` means that all it shows there stood there before the damage.
+A refusal of what is broken is sound, so a broken form that only a stricter reader shows counts as Linux's choice, not as proven.
 A mistake that refuses a volume for a field no reader needs counts only when the case or its source names a reason to check it: any unread field could be "proven" so.
 A reader that lacks a whole FAT type has no sibling in the other type.
 

@@ -19,7 +19,8 @@ from fatread import Eio, Reader  # noqa: E402
 from wrongreaders import design_options, differences, folder  # noqa: E402
 
 WORK, CATALOG = Path("/root/fat-trial"), REPO / "catalog" / "fat"
-FIRST = ("plain", "long-names", "folders", "files", "chains", "label", "short-names", "attributes", "times")
+FIRST = ("fat-val-{}-plain", "fat-val-{}-long-names", "fat-val-{}-folders", "fat-val-{}-files", "fat-val-{}-chains", "fat-val-label-002", "fat-val-{}-short-names",
+         "fat-val-{}-attributes", "fat-val-{}-times")
 
 
 OWN_CHECKS = ("reserved", "root entries", "data starts behind the volume", "too many clusters", "a free cluster", "cluster number", "loop", "the chain is too short")
@@ -47,7 +48,7 @@ NEEDS = (    # the starts of the mistakes' names, what the volume must hold, a t
 
 LACKS_A_TYPE = ("jump-3c-only", "fatlen-16-only", "fatlen-32-first", "reserved-is-1")      # readers of FAT32 alone or of FAT12/16 alone: a volume of the other says nothing
 # what these readers show hangs on the second in which a build wrote its files, so a trial image says nothing: the first sibling among the stored images (2026-12-23), or none
-BY_THE_CLOCK = {"seconds-plain": None, "created-from-written": None, "tenths-ignored": None, "tenths-as-tenths": None, "tenths-below-100": "fat-12-root-full"}
+BY_THE_CLOCK = {"seconds-plain": None, "created-from-written": None, "tenths-ignored": None, "tenths-as-tenths": None, "tenths-below-100": "fat-val-dir-014"}
 
 NEEDS_ALL = NEEDS[-1][1:]
 
@@ -59,7 +60,7 @@ def needs(m):
 def main():
     want = sys.argv[1:]
     kinds = [x.split("\t") for x in (CATALOG / "proof-kinds.tsv").read_text(encoding="utf-8").splitlines()[1:]]
-    rows = [x for x in (y.split("\t") for y in (CATALOG / "fixture-plan.tsv").read_text(encoding="utf-8").splitlines()[1:]) if x[1] and "-inv-" not in x[1]]
+    rows = [x for x in (y.split("\t") for y in (CATALOG / "fixture-plan.tsv").read_text(encoding="utf-8").splitlines()[1:]) if x[1] and x[0].split("-")[1] == "VAL"]
     where, bits, rights, designs = {}, {}, {}, {}
     for cid, slug, vol, _how, _proof, mistakes, *_ in rows:
         bits[slug] = vol
@@ -106,7 +107,7 @@ def main():
             got = "itself, outside the case"
         if not got and m in BY_THE_CLOCK:
             got = BY_THE_CLOCK[m]
-        order = [f"fat-{bits[slug][3:]}-{x}" for x in FIRST]
+        order = [t.format(bits[slug][3:]) for t in FIRST]
         for s in [s for s in order if s in bits] + sorted((s for s in bits if s not in order and (bits[s] == bits[slug] or needs(m) == NEEDS_ALL)), key=lambda s: (bits[s] != bits[slug], s)):
             if got or m in BY_THE_CLOCK:
                 break

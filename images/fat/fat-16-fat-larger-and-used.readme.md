@@ -1,5 +1,0 @@
-# fat-16-fat-larger-and-used
-
-**Facts** (generated from the build log and the tally): a 16 MiB image.
-
-FATs with room for more clusters than there are; the entries behind the last cluster say bad.

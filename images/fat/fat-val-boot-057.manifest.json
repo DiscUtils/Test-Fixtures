@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-boot-057",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-boot-057-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "b593367e4d1d05a1ff18bfa5ba05f444f2bdb0cf7f5c45a4af91dbbcfe418215",
+      "published": {
+        "path": "fat-3/fat-val-boot-057-img0.vhdx.zst",
+        "bytes": 2513,
+        "sha256": "86506f77e944e641ee2506abea4302c53c0ab33aa2288696abd5e66e8fe77439"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-boot-057.view.jsonl",
+      "bytes": 8680,
+      "sha256": "103b08c5a18f7ae5aaf6e22472599cb9320a7f4368bb7605d7377bf275ff0936",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-boot-057.view.jsonl.zst",
+        "bytes": 1471,
+        "sha256": "6da6ce1353186e8656c48b28c1b86c904c2a6b7f91389ec422da43370d0445a6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-boot-057.dump.txt",
+      "bytes": 2036,
+      "sha256": "1dd50005b4b196df97df4d2d3d4639f815f355ff5b6ae3201ed18bafa1cd0d2c",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-boot-057.dump.txt.zst",
+        "bytes": 809,
+        "sha256": "4c2d97d93b765eb1b9a4d1afe1877cfbaa8d2abbf2199d898b1ef611fc8469f2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-boot-057.tally.json",
+      "bytes": 19604,
+      "sha256": "9de2e459c72bac9bc569c5dc1fdd3955969abf0e54a30f3db5a2d6be4120dafc",
+      "published": {
+        "path": "fat-3/fat-val-boot-057.tally.json.zst",
+        "bytes": 2358,
+        "sha256": "7708ac52693440547c919b672465d4714c772b3bb96e40255657223733500f3d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-BOOT-057",
+        "class": "VAL",
+        "volume": true,
+        "holds": "fat:bpb.sectors16>=1 & fat:bpb.sectors32>=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that takes BPB_TotSec32 when it is nonzero sizes the volume at 2000 sectors instead of the 2880 of BPB_TotSec16 that linux and DOS use, so it shows the wrong volume size and cluster count and treats clusters past sector 2000 as outside the volume.",
+        "proven": true
+      }
+    ]
+  }
+}

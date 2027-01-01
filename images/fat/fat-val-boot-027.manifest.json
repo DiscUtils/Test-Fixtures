@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-boot-027",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-boot-027-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "3beba91b079aa3c8f44565069d07873db876366fd6f954f3de5411a0a07f5418",
+      "published": {
+        "path": "fat-3/fat-val-boot-027-img0.vhdx.zst",
+        "bytes": 3275,
+        "sha256": "6c01a91410ba57d859c3149ed5417e0bec75e081236048b28ad2b1a192ac8813"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-boot-027.view.jsonl",
+      "bytes": 8718,
+      "sha256": "6fa97121ca8b40ed106fcb7acb6e15e9e596c7636cc88016ca07a9f92a7f6354",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-boot-027.view.jsonl.zst",
+        "bytes": 1457,
+        "sha256": "a729239f590deaf1b6de4a865afb132ceb488d6dfc6b6a346c6ca6c8e5df2380"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-boot-027.dump.txt",
+      "bytes": 1381,
+      "sha256": "63671fa26fe29f518419cca11a994f2f586c8ba7e216e9dcd236aa5d434b26e7",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-boot-027.dump.txt.zst",
+        "bytes": 516,
+        "sha256": "ccc641993a98cc7bc054057b86f581c4c36fa3f6b479f341da6cadf662721957"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-boot-027.tally.json",
+      "bytes": 20820,
+      "sha256": "d94ae93ade0704f0720baa9f4d2fdca135f5e798fac9e2f303eb0887c2e2dc6b",
+      "published": {
+        "path": "fat-3/fat-val-boot-027.tally.json.zst",
+        "bytes": 2518,
+        "sha256": "06f33086af5e7136a54bbc8532c552b020fdb8ccdee62497337ba1351b933d1c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-BOOT-027",
+        "class": "VAL",
+        "volume": true,
+        "holds": "fat:layout.clusters=268435445 & fat:layout.fat_bits=32",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/README.TXT",
+              "field": "errors",
+              "value": {
+                "read": "EIO"
+              }
+            }
+          ]
+        ],
+        "basis": "defined",
+        "mistake": "A reader that caps FAT32 clusters lower or computes the FAT size in 32 bits refuses or crashes (fsck.fat aborts) on the largest count fatgen allows.",
+        "proven": true
+      }
+    ]
+  }
+}

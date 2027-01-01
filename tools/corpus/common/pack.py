@@ -9,16 +9,16 @@ Usage:
 --cases ID,... packs only those records (a pilot); the plan then goes to catalog/<fs>/packing-pilot.json unless --out says
 otherwise, until the full packing.json exists.
 
-Items. Every live record (status not retired, not-relevant or could-not-trigger) of cases.jsonl gives one item per variant index:
+Items. Every record of cases.jsonl gives one item per variant index, a broken case only its first:
 item k holds value k of each of its `variants` (the last value once a list runs out), so every value appears in some fixture. A
 `{"setting"}` variant adds `{"option": <setting>, "value": <value>}` (a mount setting `{"mount": <value>}`) to the item's requires;
 a `{"prose"}` variant is a choice the trigger makes: its value is kept in the fixture's `variants` only when it names a value of
 the fixture's configuration (`1024` with `-b 1024`), and left out when it names none. A `{"see"}` variant only points at other
 cases (record-format section 6) and gives no item. The item's lists are the default route's own `requires`/`excludes` when it has
-them, else the case's, plus the default-route lists of a `{"case"}` entry's case (one level). Every invariant of invariants.jsonl
-gives one item per element of its `break`, with the lists of the case its element names as `base` (when that is a case ID).
+them, else the case's, plus the default-route lists (one level) of a `{"case"}` entry's case and of the case that a field edit names
+as its `base`.
 
-Placement, in catalog order (cases, then invariants): an item joins the first fixture it clashes with nothing on, else opens one.
+Placement, in catalog order: an item joins the first fixture it clashes with nothing on, else opens one.
 An item clashes with a fixture when
   * its requires conflict with the fixture's (record-format section 6: the same key and name before `=` with another value, or
     `name` against `^name`), or its excludes hit a fixture setting, or the fixture's excludes hit its requires (`*` is any value).
@@ -26,9 +26,8 @@ An item clashes with a fixture when
     key named in --single (`mkfs.ext4:-T,mkfs.ext4:-L`); the other options are lists of names (`-O`, `-E`, mount);
   * its `files` or `device` differ, or its era differs (`latest` against an `older:` route, or two older eras);
   * the fixture already holds an item of the same record;
-  * either is alone: an invariant break element, a case expected to be refused or repaired (a reader word other than
-    reads-as-valid / unobserved, a checker word other than no-change / unobserved), or a case of an area in --own-areas (state and
-    core-structure cases: journal, superblock, allocation maps). Each alone item gets a fixture of its own.
+  * either is alone: a broken case, one whose `expected.result` is not reads-as-valid, or a case of an area in --own-areas (state
+    and core-structure cases: journal, superblock, allocation maps). Each alone item gets a fixture of its own.
 --base FILE is a JSON list of requires entries every fixture gets unless one of its items conflicts with it (the explicit
 format-time settings of environments.md: block size, inode size). --size is `auto` by default: prepare picks the smallest
 size that keeps the configuration; give a size only for a case that needs more. --own-areas, --single, --base, --size and --format-tool are kept
@@ -38,15 +37,15 @@ Output: packing.json {"schema": "packing/1", "format", "size", "format_tool", "o
 {"slug", "kind" (shared | own), "why_own", "era", "requires", "excludes", "configuration" {"size", "format", "mount"}, "cases",
 "variants" {ID: {"<prose or setting>": value}}}. `configuration.format` is the format tool and its options from the requires of that
 tool (repeated options comma-joined, as mke2fs -O and -E take them); `mount` the mount options. Slugs follow the slug rule of
-fixture.md, `<fs>-<configuration>-<content>`: the configuration word is the block size (`4k` for `-b 4096`, `def` without `-b`),
+fixture.md: a broken case's name in lower case, else `<fs>-val-<configuration>-<content>`: the configuration word is the block size (`4k` for `-b 4096`, `def` without `-b`),
 with `-c<N>` from the second configuration of the same block size on; the content is `files` for a shared fixture (`-2`, `-3` when
-one configuration has more) and `<id tail>[-v<k>]` for an own one; at most 40 characters. A slug already in the previous
+one configuration has more) and `<area>-<number>[-v<k>]` of the case for an own one; at most 40 characters. A slug already in the previous
 packing.json for the same key is kept, so a rerun does not rename.
 
 --groups FILE packs a hand-picked sample (a JSON object {name: {"cases": [ID, ...], "requires": [...], "size": "64M"}}; only
 "cases" is required): the cases of all groups are packed, items of different groups clash, and each group's `requires` (a label, a
 UUID, a block size) are added to every item of the group. Only the first variant value of each record (k = 0) is packed; the others
-are listed under `variants_left_out`. A shared fixture of a group is named `<fs>-<configuration>-<name>` and keyed `group <name>`,
+are listed under `variants_left_out`. A shared fixture of a group is named `<fs>-val-<configuration>-<name>` and keyed `group <name>`,
 and `size` sets its configuration's size. --out is required with --groups. --check writes nothing and exits 1 when the file would change. Prints one line. Exit 0, 1 (--check: stale), 2 on
 bad input. Python 3.9+, standard library only.
 """
@@ -57,39 +56,22 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casebook  # noqa: E402
 import fixturelib as fl  # noqa: E402
-
-DEAD = ("retired", "not-relevant", "could-not-trigger")
-VALID_READER = ("reads-as-valid", "unobserved")
-VALID_CHECKER = ("no-change", "unobserved")
 
 
 class Fatal(Exception):
     pass
 
 
-def read_jsonl(path):
-    if not path.is_file():
-        return []
-    out = []
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if line.strip():
-            try:
-                out.append(json.loads(line))
-            except json.JSONDecodeError as e:
-                raise Fatal(f"{path}:{n}: {e}")
-    return out
-
-
-def routes(rec):
-    b = rec.get("build")
-    return [x for x in (b if isinstance(b, list) else [b]) if isinstance(x, dict)]
+def route(rec):
+    """The record's default build route."""
+    return (rec.get("build") or [{}])[0]
 
 
 def lists_of(rec):
     """(requires, excludes) of a record's default route: the route's own lists, else the case's."""
-    r = routes(rec)
-    d = r[0] if r else {}
+    d = route(rec)
     req = d["requires"] if isinstance(d.get("requires"), list) else rec.get("requires") or []
     exc = d["excludes"] if isinstance(d.get("excludes"), list) else rec.get("excludes") or []
     return [e for e in req if isinstance(e, dict)], [e for e in exc if isinstance(e, dict)]
@@ -133,18 +115,7 @@ def clash_settings(req, exc, freq, fexc):
 
 
 def era_of(rec):
-    r = routes(rec)
-    return str((r[0] if r else {}).get("era") or "latest")
-
-
-def words(v):
-    if isinstance(v, str):
-        return {v}
-    if isinstance(v, dict):
-        return {v["action"]} if isinstance(v.get("action"), str) else set()
-    if isinstance(v, list):
-        return set().union(*(words(x) for x in v)) if v else set()
-    return set()
+    return str(route(rec).get("era") or "latest")
 
 
 def dedup(entries):
@@ -166,38 +137,36 @@ def unbuildable(requires):
     return PLUGIN_CHECK(requires) if PLUGIN_CHECK else None
 
 
-LEFT_OUT = []      # variant values a --groups sample does not pack (k > 0)
+LEFT_OUT = []      # variant values that are not packed (k > 0): of a --groups sample, and of a broken case
 
 
-def make_items(cases, invariants, own_areas, only=None, groups=None):
-    by_id = {c.get("id"): c for c in cases}
+def make_items(cases, own_areas, only=None, groups=None):
     group_of = {cid: name for name, g in (groups or {}).items() for cid in g["cases"]}
     items = []
-    for rec in cases:
-        if rec.get("status") in DEAD or not isinstance(rec.get("id"), str) or (only is not None and rec["id"] not in only):
+    for rec in cases.values():
+        if only is not None and rec["id"] not in only:
             continue
+        broken = casebook.is_broken(rec["id"])
         req, exc = lists_of(rec)
-        for e in [e for e in req if "case" in e]:
-            base = by_id.get(e["case"])
+        for other in [e["case"] for e in req if "case" in e] + [route(rec).get("base")]:
+            base = cases.get(other)
             if base is not None:
                 breq, bexc = lists_of(base)
                 req, exc = req + [x for x in breq if "case" not in x], exc + bexc
         req = [e for e in req if "case" not in e]
         variants = [v for v in rec.get("variants") or []
                     if isinstance(v, dict) and "see" not in v and isinstance(v.get("values"), list) and v["values"]]
-        exp = rec.get("expected") if isinstance(rec.get("expected"), dict) else {}
-        obs = exp.get("observed") if isinstance(exp.get("observed"), dict) else {}
-        reader = words(obs.get("reader", exp.get("reader")))
-        checker = words(obs.get("checker", exp.get("checker")))
-        why = None
-        if reader - set(VALID_READER) or checker - set(VALID_CHECKER):
-            why = "refused or repaired: its observation would cover another case's"
+        result, why = (rec.get("expected") or {}).get("result") or "reads-as-valid", None
+        if broken:
+            why = "its image is broken"
+        elif result != "reads-as-valid":
+            why = f"a reader gives {result}: its observation would cover another case's"
         elif rec.get("area") in own_areas:
             why = f"state or core structure (area {rec.get('area')})"
         group = group_of.get(rec["id"])
         greq = [e for e in groups[group].get("requires") or [] if isinstance(e, dict)] if group else []
         for k in range(max([len(v["values"]) for v in variants] or [1])):
-            if group and k > 0:
+            if (group or broken) and k > 0:
                 LEFT_OUT.append({"id": rec["id"], "k": k})
                 continue
             # a group's own setting wins over the record's value of the same option (a placeholder such as `-E encoding`)
@@ -218,18 +187,6 @@ def make_items(cases, invariants, own_areas, only=None, groups=None):
             items.append({"id": rec["id"], "k": k, "requires": dedup(ireq), "excludes": dedup(exc), "era": era_of(rec),
                           "files": json.dumps(rec.get("files"), sort_keys=True), "device": json.dumps(rec.get("device"), sort_keys=True),
                           "why_own": why, "variant": chosen, "prose": prose, "group": group})
-    for rec in invariants:
-        if rec.get("status") in DEAD or not isinstance(rec.get("id"), str) or (only is not None and rec["id"] not in only):
-            continue
-        br = rec.get("break")
-        elements = [x for x in (br if isinstance(br, list) else [br]) if isinstance(x, dict)] or [{}]
-        for k, el in enumerate(elements):
-            base = by_id.get(el.get("base"))
-            req, exc = lists_of(base) if base else ([], [])
-            items.append({"id": rec["id"], "k": k, "requires": [e for e in req if "case" not in e], "excludes": exc,
-                          "era": era_of(base) if base else "latest", "files": "null", "device": "null",
-                          "why_own": "invariant break element: a state of its own", "variant": {}, "prose": {},
-                          "group": group_of.get(rec["id"])})
     return items
 
 
@@ -305,17 +262,16 @@ def slugs(fixtures, fs, previous, tool):
             g = f["group"]
             shared_n[g] = shared_n.get(g, 0) + 1
             key = f"group {g}" + (f" {shared_n[g]}" if shared_n[g] > 1 else "")
-            fresh = f"{fs}-{size_word(f['requires'], tool)}-{g}" + (f"-{shared_n[g]}" if shared_n[g] > 1 else "")
+            fresh = f"{fs}-val-{size_word(f['requires'], tool)}-{g}" + (f"-{shared_n[g]}" if shared_n[g] > 1 else "")
         elif f["why_own"] is None:
             shared_n[sig] = shared_n.get(sig, 0) + 1
             key = f"shared {sig} {shared_n[sig]}"
-            fresh = f"{fs}-{word}-files" + (f"-{shared_n[sig]}" if shared_n[sig] > 1 else "")
+            fresh = f"{fs}-val-{word}-files" + (f"-{shared_n[sig]}" if shared_n[sig] > 1 else "")
         else:
             it = f["items"][0]
             key = f"own {it['id']} {it['k']}"
-            tail = re.sub(r"[^a-z0-9]+", "-", it["id"].lower())
-            tail = tail[len(fs) + 1:] if tail.startswith(fs + "-") else tail
-            fresh = f"{fs}-{word}-{tail}" + (f"-v{it['k']}" if it["k"] else "")
+            _, _, area, number = casebook.CASE_NAME.match(it["id"]).groups()
+            fresh = it["id"].lower() if casebook.is_broken(it["id"]) else f"{fs}-val-{word}-{area.lower()}-{number}" + (f"-v{it['k']}" if it["k"] else "")
         slug = prev.get(key)
         if slug is None:
             slug = fresh[:40].rstrip("-")
@@ -369,21 +325,20 @@ def main():
         if not isinstance(base, list) or not all(isinstance(e, dict) for e in base):
             raise Fatal("--base must hold a JSON list of requires entries")
         size = a.size or prev.get("size") or "auto"
-        cases = read_jsonl(cat / "cases.jsonl")
+        cases = casebook.cases(cat)
         tool = a.format_tool or prev.get("format_tool") or next(
-            (str(e["option"]).split(":")[0] for c in cases for e in (c.get("requires") or []) if isinstance(e, dict) and "option" in e),
+            (str(e["option"]).split(":")[0] for c in cases.values() for e in (c.get("requires") or []) if isinstance(e, dict) and "option" in e),
             "mkfs")
-        invariants = read_jsonl(cat / "invariants.jsonl")
         if only is not None:
-            unknown = sorted(only - {r.get("id") for r in cases + invariants})
+            unknown = sorted(only - set(cases))
             if unknown:
                 raise Fatal(f"--cases: not in the catalog: {', '.join(unknown)}")
         global PLUGIN_CHECK
         if a.no_plugin is False:
             import gitrel
             PLUGIN_CHECK = getattr(gitrel.load_plugin(fs), "CONFIG_PROBLEM", None)
-        fixtures = place(make_items(cases, invariants, set(own), only, groups), base)
-    except (Fatal, OSError, json.JSONDecodeError) as e:
+        fixtures = place(make_items(cases, set(own), only, groups), base)
+    except (Fatal, OSError, ValueError, KeyError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     names = slugs(fixtures, fs, prev.get("fixtures") or [], tool)

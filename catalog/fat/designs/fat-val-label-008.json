@@ -1,0 +1,78 @@
+{
+ "slug": "fat-val-label-008",
+ "purpose": "The volume label entry with attribute 0x28, before files of the root.",
+ "seed": "fat",
+ "configuration": {
+  "size": "1440K",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "12",
+   "-n",
+   "TESTLABEL",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/FILE.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/FILE.TXT",
+    "--size",
+    "700"
+   ],
+   "case": [
+    "FAT-VAL-LABEL-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/A long file name.txt",
+    "--size",
+    "800"
+   ],
+   "case": [
+    "FAT-VAL-LABEL-008"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "dir:/:0+attr",
+    "0x28"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-VAL-LABEL-008"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-VAL-LABEL-008": "shows the label entry as a file (label-shown: shows TESTLABE.L)"
+ }
+}

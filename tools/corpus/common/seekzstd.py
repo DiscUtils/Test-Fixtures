@@ -184,7 +184,7 @@ def verify(zst, orig, reads):
 
 
 LEVEL, FRAME = 8, 4 << 20
-PUBLISHED = (".vhdx", ".view.jsonl", ".tally.json", ".dump.txt")
+PUBLISHED = (".vhdx", ".vhd", ".view.jsonl", ".tally.json", ".dump.txt")
 
 
 def release(outdir, indirs, threads):

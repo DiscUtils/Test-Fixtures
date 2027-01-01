@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """That the tally reads the disk: bytes of a stored image are changed one place at a time, and the cases that it then finds must change as said here.
 
-    prove-tally.py          a line for each change on fat-16-plain; exit 1 when one does something else
+    prove-tally.py          a line for each change on fat-val-16-plain; exit 1 when one does something else
 
 In WSL, from the repository root. Python 3.9+, standard library only."""
 import subprocess
@@ -16,11 +16,11 @@ import tally  # noqa: E402
 import tally_fat  # noqa: E402
 
 PROOFS = (   # the edit, a case that it must bring, one that it must take away
-    (["set", "entry:/README.TXT+attr", "0x01"], "FAT-ATTR-002", None),
-    (["put", "bpb+bootsig", "28"], "FAT-BOOT-015", "FAT-BOOT-013"),
-    (["fat", "0", "0xfffa"], "FAT-TABLE-028", None),
-    (["put", "slot:/After the big one.data:1+13", "00"], "FAT-LFN-033", None),
-    (["text", "bpb+fstype", "8", "OTHER"], "FAT-BOOT-026", None))
+    (["set", "entry:/README.TXT+attr", "0x01"], "FAT-VAL-ATTR-002", None),
+    (["put", "bpb+bootsig", "28"], "FAT-VAL-BOOT-007", "FAT-VAL-BOOT-005"),
+    (["fat", "0", "0xfffa"], "FAT-DMG-CHAIN-023", None),
+    (["put", "slot:/After the big one.data:1+13", "00"], "FAT-VAL-LFN-012", None),
+    (["text", "bpb+fstype", "8", "OTHER"], "FAT-VAL-BOOT-011", None))
 
 
 def held(img):
@@ -31,7 +31,7 @@ def held(img):
 def main():
     bad = 0
     with tempfile.TemporaryDirectory(prefix="prove-") as work:
-        raw = fl.unpack_image(fl.image_dir("fat") / "fat-16-plain-img0.vhdx", Path(work) / "raw")
+        raw = fl.unpack_image(fl.image_dir("fat") / "fat-val-16-plain-img0.vhdx", Path(work) / "raw")
         first, copy = held(raw), Path(work) / "copy"
         for edit, comes, goes in PROOFS:
             subprocess.run(["cp", "--sparse=always", str(raw), str(copy)], check=True)

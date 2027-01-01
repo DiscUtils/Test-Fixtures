@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for new-fixture.py, fixture-log.py (and .ps1), lint-fixture.py, compare.py, prove.py, verify-manifest.py and the sidecar
+"""Tests for new-fixture.py, fixture-log.py (and .ps1), lint-fixture.py, compare.py, verify-manifest.py and the sidecar
 schema helper (fixturelib.Schemas, validate_written) (fixture.md).
 Each test builds a throw-away repository in a temp folder: images/ext4/ with a small good fixture (its image in a temp image
 store, CORPUS_IMAGE_STORE), catalog/ext4/ with a rules.md registry. The schemas are schemas/ of this checkout; the template is
@@ -49,7 +49,7 @@ IMG = SLUG + "-img0.vhdx"
 VHDX = b"vhdxfile"   # a store file starts with the VHDX signature
 VIEW = SLUG + ".view.jsonl"
 DUMP = SLUG + ".dump.txt"
-CASE = "EXT4-EXTENTS-003"
+CASE = "EXT4-VAL-EXTENTS-003"
 
 checks = 0
 failures = 0
@@ -183,7 +183,7 @@ class Fx:
         self.store.mkdir(parents=True)
         (self.root / "catalog" / "ext4").mkdir(parents=True)
         (self.root / "catalog" / "ext4" / "rules.md").write_text(RULES, encoding="utf-8")
-        (self.root / "catalog" / "ext4" / "case-rules.tsv").write_text(CASE_RULES, encoding="utf-8")
+        (self.root / "catalog" / "ext4" / "tally-rules.tsv").write_text(CASE_RULES, encoding="utf-8")
         self.img = VHDX + b"A" * 504
         (self.store / IMG).write_bytes(self.img)
         self.write(VIEW, "".join(json.dumps(o) + "\n" for o in VIEW_LINES))
@@ -610,11 +610,11 @@ def lint_cases():
         fx.edit(SLUG + ".manifest.json", lambda o: o.update(dependencies=o["dependencies"][1:]))
 
     def rules_changed(fx):
-        (fx.root / "catalog" / "ext4" / "case-rules.tsv").write_text(
-            CASE_RULES + "EXT4-SB-001\text4:sb.feature.extent\t\n", encoding="utf-8")
+        (fx.root / "catalog" / "ext4" / "tally-rules.tsv").write_text(
+            CASE_RULES + "EXT4-VAL-SB-001\text4:sb.feature.extent\t\n", encoding="utf-8")
 
     def rule_changed(fx):
-        (fx.root / "catalog" / "ext4" / "case-rules.tsv").write_text(CASE_RULES.replace("ext4:inode.type=file", "ext4:inode.type=dir"),
+        (fx.root / "catalog" / "ext4" / "tally-rules.tsv").write_text(CASE_RULES.replace("ext4:inode.type=file", "ext4:inode.type=dir"),
                                                                     encoding="utf-8")
 
     def sha_mismatch(fx):
@@ -633,7 +633,7 @@ def lint_cases():
         fx.write(SLUG + ".readme.md", "# x\n\n<fill: two to five sentences>\n")
 
     def case_sets(fx):
-        fx.edit(SLUG + ".build.json", lambda o: o["log"][1]["cases_introduced"].append("EXT4-EXTENTS-004"))
+        fx.edit(SLUG + ".build.json", lambda o: o["log"][1]["cases_introduced"].append("EXT4-VAL-EXTENTS-004"))
 
     def no_rules(fx):
         (fx.root / "catalog" / "ext4" / "rules.md").unlink()
@@ -731,6 +731,9 @@ def lint_cases():
     def content_gap(fx):
         fx.view_lines(lambda l: l[2].update(size=9) or l[2]["content"].update(ranges=[{"offset": 1, "length": 8, "kind": "zero"}]) and None)
 
+    def prefix_beside_content(fx):
+        fx.view_lines(lambda l: l[2].update(content_prefix={"bytes": 0, "sha256": "0" * 64, "holes": []}) and None)
+
     def view_mode(fx):
         fx.view_lines(lambda l: l[2].update(mode="-rw-r--r--") and None)
 
@@ -787,6 +790,7 @@ def lint_cases():
         ("boot lines not numbered from 0", boot_number, "view-sort"),
         ("a boot line with an unknown key", boot_field, "view-schema"),
         ("content with bytes", content_bytes, "view-schema"),
+        ("a prefix beside the content", prefix_beside_content, "content-prefix"),
         ("a view line with the symbolic mode", view_mode, "view-schema"),
         ("registry without a Source column", no_source_column, "registry-source"),
         ("registry source neither reader nor dump", bad_source, "registry-source"),
@@ -822,6 +826,11 @@ def lint_cases():
         ("the manifest's sha256 is not the image's", image_sha, "image-sha256"),
         ("a case's file is not one of the images", tally_entry(file="ext4-4k-kitchen-img7.dd"), "case-file"),
         ("build case missing from the tally", case_sets, "build-case-not-in-tally"),
+        ("cases_dropped names a case the log does not aim at", lambda fx: fx.edit(SLUG + ".build.json", lambda o: o.update(cases_dropped=["EXT4-VAL-ZZZ-001"])),
+         "build-dropped"),
+        ("cases_dropped names a case of cases_added", lambda fx: fx.edit(SLUG + ".build.json", lambda o: o.update(cases_added=["EXT4-VAL-ZZZ-002"],
+                                                                                                                cases_dropped=["EXT4-VAL-ZZZ-002"])),
+         "build-dropped"),
         ("the view is gone", view_gone, "view-missing"),
         ("a case at a path not in the view", tally_entry(at="/zzz"), "case-at"),
         ("a proof line not in the dump", tally_entry(proof={"contains": ["not in the dump"]}), "case-contains"),
@@ -1182,24 +1191,19 @@ def test_publish_fetch():
 # ---- compare.py ------------------------------------------------------------------------------------------------------------
 
 CASES = [
-    {"id": CASE, "expected": {"reader": "reads-as-valid", "checker": "no-change"}},
-    {"id": "EXT4-SB-002", "expected": {"reader": "refuses", "checker": "report-only"}},
-    {"id": "EXT4-OPS-001", "expected": {"reader": "unobserved", "checker": "unobserved"}},
-    {"id": "EXT4-DIR-001", "expected": {"reader": "reads-as-valid", "checker": "no-change", "observed": {"reader": "refuses", "checker": "abort"}}},
-]
-INVARIANTS = [
-    {"id": "EXT4-INV-DIR-007", "expected": {"reader": [{"path": "read", "action": "error-on-access"}, {"path": "mount", "action": "refuses"}],
-                                            "checker": [{"tool": "e2fsck", "action": "fix-discards-data"}]}},
-    {"id": "EXT4-INV-DIR-008", "expected": {"reader": [{"action": "unobserved"}]}},
+    {"id": CASE, "expected": {"result": "reads-as-valid"}},
+    {"id": "EXT4-VAL-SB-002", "expected": {"result": "refuses"}},
+    {"id": "EXT4-VAL-DIR-001"},
+    {"id": "EXT4-DMG-DIR-007", "expected": {"result": "error-on-access"}},
+    {"id": "EXT4-DMG-DIR-008", "expected": {"result": "reads-as-valid"}},
 ]
 
 
-def cmp_setup(tmp, mutate_obs=None, mutate_tally=None, cases=CASES, invariants=INVARIANTS, default_proof=True):
+def cmp_setup(tmp, mutate_obs=None, mutate_tally=None, default_proof=True):
     fx = Fx(tmp)
     cat = Path(tmp) / "catalog"
     cat.mkdir()
-    (cat / "cases.jsonl").write_text("".join(json.dumps(c) + "\n" for c in cases), encoding="utf-8")
-    (cat / "invariants.jsonl").write_text("".join(json.dumps(c) + "\n" for c in invariants), encoding="utf-8")
+    (cat / "cases.jsonl").write_text("".join(json.dumps(c) + "\n" for c in CASES), encoding="utf-8")
     obs = {"fixture": SLUG, "where": {"host": "h", "driver": "r", "tools": {"e2fsprogs": "1.47.4", "observe": "observe.py 1"}},
            "timestamp": "2026-12-20T10:00:00Z",
            "images": {IMG: {"sha256_before": sha(fx.img), "sha256_after": sha(fx.img)}},
@@ -1232,7 +1236,7 @@ def test_compare():
     with tempfile.TemporaryDirectory() as tmp:
         fx, op, cat = cmp_setup(tmp)
         code, out, err = py(COMPARE, "--manifest", fx.p(SLUG + ".manifest.json"), "--observation", op, "--catalog", cat)
-        check("compare: pass", code == 0 and out.strip() == f"compare {SLUG}: 1 cases, 1 pass, 0 fail, 0 unobserved", out + err)
+        check("compare: pass", code == 0 and out.strip() == f"compare {SLUG}: 1 cases, 1 pass, 0 fail", out + err)
     with tempfile.TemporaryDirectory() as tmp:
         fx, op, cat = cmp_setup(tmp, lambda o: o["cases"][CASE].update(reader="refuses"))
         code, out, err = run_compare(fx, op, cat)
@@ -1269,46 +1273,11 @@ def test_compare():
         code, out, err = run_compare(fx, op, cat)
         check("compare: a self-inconsistency without a cause fails the fixture", code == 1 and
               "[dump-self-inconsistent-shape]" in out, out + err)
-    # a packed fixture: a word that differs is diagnosed in isolation; the isolated words are compared when given
-    packed_obs = lambda w: lambda o: o["cases"].update({CASE: {"present": True, "reader": w, "checker": "no-change"},  # noqa: E731
-                                                        "EXT4-SB-002": {"present": False, "reader": "refuses", "checker": "report-only"}})
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, packed_obs("warn-continue"), add_case("EXT4-SB-002"))
-        code, out, err = run_compare(fx, op, cat)
-        check("compare: a differing word in a packed fixture asks for isolation", code == 1 and "[reader-word-packed]" in out, out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        def iso(o):
-            packed_obs("warn-continue")(o)
-            o["cases"][CASE]["isolated"] = {"reader": "reads-as-valid", "checker": "no-change", "fixture": "scratch-1"}
-        fx, op, cat = cmp_setup(tmp, iso, add_case("EXT4-SB-002"))
-        code, out, err = run_compare(fx, op, cat)
-        check("compare: the isolated words are compared when the observation holds them", code == 0 and "2 pass" in out, out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        def iso_bad(o):
-            packed_obs("warn-continue")(o)
-            o["cases"][CASE]["isolated"] = {"reader": "warn-continue", "checker": "no-change", "fixture": "scratch-1"}
-        fx, op, cat = cmp_setup(tmp, iso_bad, add_case("EXT4-SB-002"))
-        code, out, err = run_compare(fx, op, cat)
-        check("compare: an isolated word that differs is a plain word failure", code == 1 and "[reader-word]" in out and
-              "scratch-1" in out, out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, lambda o: o["cases"][CASE].update(checker="abort"))
-        code, out, err = run_compare(fx, op, cat)
-        check("compare: a checker word mismatch fails", code == 1 and "[checker-word]" in out, out + err)
-    # no checker word: said by the observation (`unchecked`) or lost, with and without an expected word
-    unexpected = [dict(c, expected={"reader": "reads-as-valid"}) if c["id"] == CASE else c for c in CASES]
-    for unchecked, cases, want in ((True, CASES, "[checker-missing]"), (False, CASES, "[checker-lost]"), (True, unexpected, None),
-                                   (False, unexpected, "[checker-lost]")):
+    for change in (lambda o: o["cases"][CASE].update(checker="abort"), lambda o: o["cases"][CASE].pop("checker")):
         with tempfile.TemporaryDirectory() as tmp:
-            def no_word(o):
-                o["checker_run"] = {"argv": ["x"], "exit": 0, "output": []}
-                del o["cases"][CASE]["checker"]
-                if unchecked:
-                    o["cases"][CASE]["unchecked"] = True
-            fx, op, cat = cmp_setup(tmp, no_word, cases=cases)
+            fx, op, cat = cmp_setup(tmp, change)
             code, out, err = run_compare(fx, op, cat)
-            check(f"compare: no checker word, unchecked {unchecked}, {'none' if cases is unexpected else 'one'} expected",
-                  (code, want is None or want in out) == (int(want is not None), True), out + err)
+            check("compare: what the checker said, or that it said nothing, fails nothing", code == 0, out + err)
     with tempfile.TemporaryDirectory() as tmp:
         fx, op, cat = cmp_setup(tmp, lambda o: o["cases"][CASE].pop("reader"))
         code, out, err = run_compare(fx, op, cat)
@@ -1318,22 +1287,22 @@ def test_compare():
         code, out, err = run_compare(fx, op, cat)
         check("compare: not present fails", code == 1 and "[not-present]" in out, out + err)
     with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, lambda o: o["cases"].update({"EXT4-SB-002": {"present": False, "reader": "refuses", "checker": "report-only"}}),
-                                add_case("EXT4-SB-002"))
+        fx, op, cat = cmp_setup(tmp, lambda o: o["cases"].update({"EXT4-VAL-SB-002": {"present": False, "reader": "refuses", "checker": "report-only"}}),
+                                add_case("EXT4-VAL-SB-002"))
         code, out, err = run_compare(fx, op, cat)
         check("compare: a refusal expected and observed passes", code == 0 and "2 cases, 2 pass" in out, out + err)
     with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, lambda o: o["cases"].update({"EXT4-SB-002": {"present": True, "reader": "reads-as-valid", "checker": "report-only"}}),
-                                add_case("EXT4-SB-002"))
+        fx, op, cat = cmp_setup(tmp, lambda o: o["cases"].update({"EXT4-VAL-SB-002": {"present": True, "reader": "reads-as-valid", "checker": "report-only"}}),
+                                add_case("EXT4-VAL-SB-002"))
         code, out, err = run_compare(fx, op, cat)
-        check("compare: a refusal expected and not observed fails", code == 1 and "[reader-word-packed]" in out, out + err)
+        check("compare: a refusal expected and not observed fails", code == 1 and "[reader-word]" in out, out + err)
     with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, None, add_case("EXT4-MISSING-001"))
+        fx, op, cat = cmp_setup(tmp, None, add_case("EXT4-VAL-MISSING-001"))
         code, out, err = run_compare(fx, op, cat)
         check("compare: a case missing from the catalog and the observation fails",
               code == 1 and "[catalog-missing]" in out and "[obs-missing]" in out and "2 cases, 1 pass, 1 fail" in out, out + err)
     with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, None, add_case("EXT4-SB-002"))
+        fx, op, cat = cmp_setup(tmp, None, add_case("EXT4-VAL-SB-002"))
         code, out, err = run_compare(fx, op, cat)
         check("compare: a case missing from the observation fails", code == 1 and "[obs-missing]" in out, out + err)
     with tempfile.TemporaryDirectory() as tmp:
@@ -1369,38 +1338,23 @@ def test_compare():
         check("compare: a proof line not in the dump fails", code == 1 and "[case-contains]" in out, out + err)
     with tempfile.TemporaryDirectory() as tmp:
         fx, op, cat = cmp_setup(tmp)
-        fx.edit(SLUG + ".build.json", lambda o: o["log"][1]["cases_introduced"].append("EXT4-SB-002"))
+        fx.edit(SLUG + ".build.json", lambda o: o["log"][1]["cases_introduced"].append("EXT4-VAL-SB-002"))
         code, out, err = run_compare(fx, op, cat)
         check("compare: an aimed case the tally does not list fails", code == 1 and "[tally-missing]" in out, out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, lambda o: o["cases"].update({"EXT4-OPS-001": {"present": True, "reader": "reads-as-valid", "checker": "no-change"}}),
-                                add_case("EXT4-OPS-001"))
-        code, out, err = run_compare(fx, op, cat)
-        check("compare: an unobserved expectation is counted, not failed", code == 0 and "2 cases, 1 pass, 0 fail, 1 unobserved" in out, out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, lambda o: o["cases"].update({"EXT4-DIR-001": {"present": True, "reader": "refuses", "checker": "abort"}}),
-                                add_case("EXT4-DIR-001"))
-        code, out, err = run_compare(fx, op, cat)
-        check("compare: expected.observed is taken before expected", code == 0 and "2 pass" in out, out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, lambda o: o["cases"].update({"EXT4-DIR-001": {"present": True, "reader": "reads-as-valid", "checker": "no-change"}}),
-                                add_case("EXT4-DIR-001"))
-        code, out, err = run_compare(fx, op, cat)
-        check("compare: the old expected is not used once there is an observed", code == 1 and "[reader-word-packed]" in out, out + err)
-    # invariants: a list of entries is compared with any entry whose word matches
-    for reader, checker, ok in (("error-on-access", "fix-discards-data", True), ("refuses", "fix-discards-data", True),
-                                ("reads-as-valid", "fix-discards-data", False), ("error-on-access", "no-change", False)):
+    # the reader's word against the record's result; `accepted`: the design accepts it
+    for cid, word, accepted, ok in (("EXT4-VAL-DIR-001", "warn-continue", False, True), ("EXT4-VAL-DIR-001", "read-only-only", False, True), ("EXT4-VAL-DIR-001", "error-on-access", False, False),
+                                    ("EXT4-VAL-DIR-001", "not-detected", False, False), ("EXT4-DMG-DIR-007", "error-on-access", False, True), ("EXT4-DMG-DIR-007", "goes-read-only", False, True),
+                                    ("EXT4-DMG-DIR-007", "not-detected", False, False), ("EXT4-DMG-DIR-007", "not-detected", True, True), ("EXT4-DMG-DIR-007", "refuses", False, False),
+                                    ("EXT4-DMG-DIR-008", "not-detected", False, True), ("EXT4-DMG-DIR-008", "uses-redundant-copy", False, True), ("EXT4-DMG-DIR-008", "read-only-only", False, False),
+                                    ("EXT4-DMG-DIR-007", "hangs", False, False), ("EXT4-DMG-DIR-007", "hangs", True, True)):
         with tempfile.TemporaryDirectory() as tmp:
-            fx, op, cat = cmp_setup(tmp, lambda o: o["cases"].update({"EXT4-INV-DIR-007": {"present": True, "reader": reader, "checker": checker}}),
-                                    add_case("EXT4-INV-DIR-007"))
+            def seen(o):
+                o["cases"][cid] = {"present": word != "hangs", "reader": word}
+                if accepted:
+                    o["disagreements"].append({"what": f"reader word of {cid}: {word}", "accepted": "the design says why"})
+            fx, op, cat = cmp_setup(tmp, seen, add_case(cid))
             code, out, err = run_compare(fx, op, cat)
-            check(f"compare: invariant entries, reader {reader} checker {checker}", (code == 0) == ok, out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat = cmp_setup(tmp, lambda o: o["cases"].update({"EXT4-INV-DIR-008": {"present": True, "reader": "not-detected"}}),
-                                add_case("EXT4-INV-DIR-008"))
-        code, out, err = run_compare(fx, op, cat)
-        check("compare: an invariant with only unobserved entries is unobserved; no checker expected, none compared",
-              code == 0 and "1 unobserved" in out, out + err)
+            check(f"compare: {cid} {word}{', accepted' if accepted else ''} {'passes' if ok else 'fails'}", (code == 0, "[reader-word]" in out) == (ok, not ok), out + err)
     # report file
     with tempfile.TemporaryDirectory() as tmp:
         fx, op, cat = cmp_setup(tmp, lambda o: o["cases"][CASE].update(reader="refuses"))
@@ -1410,114 +1364,6 @@ def test_compare():
               CASE in rep.read_text(encoding="utf-8"), out)
         code, out, err = py(COMPARE, "--manifest", fx.p("none.manifest.json"), "--observation", op, "--catalog", cat)
         check("compare: an unreadable manifest is exit 2", code == 2, out + err)
-
-
-# ---- prove.py --------------------------------------------------------------------------------------------------------------
-
-PROVE = COMMON / "prove.py"
-
-
-def prove_setup(tmp, mutate_obs=None, mutate_tally=None, scripts=(CASE,), cases=None):
-    cases = cases or [dict(CASES[0], build=[{"by": "writer", "writer": "ext4 driver", "options": [], "era": "latest", "how": "x"}],
-                           status="hypothesis", confidence="sourced")] + CASES[1:]
-    fx, op, cat = cmp_setup(tmp, mutate_obs, mutate_tally, cases=cases)
-    root = Path(tmp) / "root"
-    for cid in scripts:
-        for kind in ("triggers", "proofs"):
-            p = root / "catalog" / "ext4" / kind / f"{cid}.sh"
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text("#!/bin/sh\n", encoding="utf-8")
-    return fx, op, cat, root, Path(tmp) / "unit"
-
-
-def run_prove(fx, op, cat, root, unit, *extra):
-    code, out, err = py(PROVE, "--manifest", fx.p(SLUG + ".manifest.json"), "--observation", op, "--catalog", cat, "--unit", unit,
-                        "--root", root, *extra)
-    recs = [json.loads(l) for l in (unit / "out.jsonl").read_text(encoding="utf-8").splitlines()] if (unit / "out.jsonl").exists() else []
-    return code, out, err, recs
-
-
-def test_prove():
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat, root, unit = prove_setup(tmp)
-        code, out, err, recs = run_prove(fx, op, cat, root, unit)
-        check("prove: a passing case is proven, one line", code == 0 and len(out.splitlines()) == 1 and len(recs) == 1, out + err)
-        r = recs[0] if recs else {}
-        check("prove: status, confidence, trigger, proof, producible_by",
-              r.get("status") == "proven" and r.get("confidence") == "observed" and r.get("producible_by") == "latest-driver"
-              and r.get("trigger") == f"catalog/ext4/triggers/{CASE}.sh" and r.get("proof") == f"catalog/ext4/proofs/{CASE}.sh",
-              str(r))
-        check("prove: expected.observed", r.get("expected", {}).get("observed") == {
-            "reader": "reads-as-valid", "checker": "no-change", "fixture": SLUG, "driver": "linux 7.3.0",
-            "tools": "e2fsprogs 1.47.4", "at": "2026-12-20T10:00:00Z"} and r["expected"].get("reader") == "reads-as-valid", str(r))
-        log = (unit / "log.md").read_text(encoding="utf-8")
-        check("prove: log.md ends with the RECORDS line merge.py reads", log.rstrip().endswith("RECORDS 1"), log)
-        (unit / "MERGED").write_text("", encoding="utf-8")
-        code, out, err, recs = run_prove(fx, op, cat, root, unit)
-        check("prove: a merged unit is refused (exit 2)", code == 2, out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat, root, unit = prove_setup(tmp, lambda o: o["cases"][CASE].update(proof={"subject": 0, "control": 0}))
-        code, out, err, recs = run_prove(fx, op, cat, root, unit)
-        check("prove: a failing case is not proven and listed", code == 1 and recs == [] and
-              "[control-passes]" in (unit / "failing.txt").read_text(encoding="utf-8"), out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat, root, unit = prove_setup(tmp, lambda o: o.update(disagreements=[{"fact": "size"}]))
-        code, out, err, recs = run_prove(fx, op, cat, root, unit)
-        check("prove: a fixture problem proves nothing", code == 1 and recs == [] and
-              "[disagreement]" in (unit / "failing.txt").read_text(encoding="utf-8"), out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat, root, unit = prove_setup(tmp, scripts=())
-        code, out, err, recs = run_prove(fx, op, cat, root, unit)
-        check("prove: a case without its trigger and proof is not proven", code == 1 and recs == [] and
-              "[script-missing]" in (unit / "failing.txt").read_text(encoding="utf-8"), out + err)
-    # an unobserved expectation: filled from the observation in a one-case fixture, needs isolation in a packed one
-    unobs = [dict(CASES[2], build={"by": "field-edit", "base": "fresh image", "edits": []})]
-    with tempfile.TemporaryDirectory() as tmp:
-        def only_ops(o):
-            o["cases"] = {"EXT4-OPS-001": {"present": True, "reader": "warn-continue", "checker": "no-change"}}
-        def ops_tally(o):
-            o["cases"] = {"EXT4-OPS-001": o["cases"][CASE]}
-        fx, op, cat, root, unit = prove_setup(tmp, only_ops, ops_tally, scripts=("EXT4-OPS-001",), cases=unobs)
-        fx.edit(SLUG + ".build.json", lambda o: o["log"][1].update(cases_introduced=["EXT4-OPS-001"]))
-        code, out, err, recs = run_prove(fx, op, cat, root, unit)
-        r = recs[0] if recs else {}
-        check("prove: an unobserved expectation is filled from a one-case fixture; a field edit is producible_by none",
-              code == 0 and r.get("expected", {}).get("observed", {}).get("reader") == "warn-continue" and r.get("producible_by") == "none",
-              out + err + str(r))
-    with tempfile.TemporaryDirectory() as tmp:
-        def two(o):
-            o["cases"]["EXT4-OPS-001"] = {"present": True, "reader": "warn-continue", "checker": "no-change"}
-        fx, op, cat, root, unit = prove_setup(tmp, two, add_case("EXT4-OPS-001"), scripts=(CASE, "EXT4-OPS-001"),
-                                              cases=[dict(CASES[0], build={"by": "writer", "writer": "mke2fs", "options": ["-d x"]})] + unobs)
-        code, out, err, recs = run_prove(fx, op, cat, root, unit)
-        check("prove: in a packed fixture an unobserved case needs isolation; a tool writer with options is latest-tools-option",
-              code == 1 and [x["id"] for x in recs] == [CASE] and recs[0]["producible_by"] == "latest-tools-option" and
-              "[needs-isolation]" in (unit / "failing.txt").read_text(encoding="utf-8"), out + err)
-    # --observation-wins: a word that differs in an own fixture is written as observed, with a note
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat, root, unit = prove_setup(tmp, lambda o: o["cases"][CASE].update(checker="fix-no-loss"))
-        code, out, err, recs = run_prove(fx, op, cat, root, unit)
-        check("prove: a differing checker word is not proven without --observation-wins", code == 1 and recs == [], out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat, root, unit = prove_setup(tmp, lambda o: o["cases"][CASE].update(checker="fix-no-loss"))
-        code, out, err, recs = run_prove(fx, op, cat, root, unit, "--observation-wins", CASE)
-        r = recs[0] if recs else {}
-        check("prove --observation-wins: the observed word goes in expected.observed and notes says what changed",
-              code == 0 and r.get("expected", {}).get("observed", {}).get("checker") == "fix-no-loss"
-              and r["expected"].get("checker") == "no-change"
-              and "checker fix-no-loss where Phase 1 expected no-change" in r.get("notes", ""), out + err + str(r))
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat, root, unit = prove_setup(tmp, lambda o: o["cases"][CASE].update(checker="fix-no-loss",
-                                                                                     proof={"subject": 0, "control": 0}))
-        code, out, err, recs = run_prove(fx, op, cat, root, unit, "--observation-wins", CASE)
-        check("prove --observation-wins: refused when the case fails on more than a word", code == 1 and recs == [] and
-              "[observation-wins-refused]" in (unit / "failing.txt").read_text(encoding="utf-8"), out + err)
-    with tempfile.TemporaryDirectory() as tmp:
-        fx, op, cat, root, unit = prove_setup(tmp)
-        code, out, err, recs = run_prove(fx, op, cat, root, unit, "--observation-wins", CASE)
-        check("prove --observation-wins: a case that passes anyway is proven as usual and named in log.md",
-              code == 0 and len(recs) == 1 and "Phase 2" not in recs[0].get("notes", "") and
-              "--observation-wins unused" in (unit / "log.md").read_text(encoding="utf-8"), out + err)
 
 
 # ---- migrate-build-log.py, regen-fixture.py --readme-only -----------------------------------------------------------------------
@@ -1533,7 +1379,7 @@ def old_record(repo_path):
     return {"$schema": "../../schemas/fixture-build-3.schema.json", "fixture": SLUG, "catalog": "ext4",
             "configuration": {"size": "2M", "format_argv": ["mkfs.ext4", "-b", "4096"], "mount": []},
             "dependencies": [{"name": "e2fsprogs", "version": "1.47.4", "role": "format-tool"}],
-            "cases": [CASE, "EXT4-SB-002"],
+            "cases": [CASE, "EXT4-VAL-SB-002"],
             "log": [{"timestamp": "2026-12-20T09:40:00.000Z", "on": "linux-host", "kind": "run",
                      "argv": ["truncate", "-s", "2M", f"{work}/{IMG}"], "exit": 0, "ended": "2026-12-20T09:40:00.010Z", "cases": []},
                     {"timestamp": "2026-12-20T09:40:01.000Z", "on": "linux-host", "kind": "run",
@@ -1582,8 +1428,8 @@ def test_migrate():
               and argvs[2][-1] == "$REPO/x/vmjob.py" and argvs[2][0] == "$TOOLS/vm/vm-run.sh"
               and argvs[4][:2] == ["python3", "$REPO/tools/corpus/common/content.py"] and argvs[4][-1] == "$MOUNT/cases/a", str(argvs))
         check("migrate-build-log: cases_introduced only where a step introduced cases; a listed case no step introduces kept in a note",
-              [e.get("cases_introduced") for e in b["log"]] == [["EXT4-SB-002"], None, None, [CASE], None, [CASE], None]
-              and not any("cases" in e for e in b["log"]) and fl.aimed_cases(b) == sorted([CASE, "EXT4-SB-002"]), str(b["log"]))
+              [e.get("cases_introduced") for e in b["log"]] == [["EXT4-VAL-SB-002"], None, None, [CASE], None, [CASE], None]
+              and not any("cases" in e for e in b["log"]) and fl.aimed_cases(b) == sorted([CASE, "EXT4-VAL-SB-002"]), str(b["log"]))
         check("migrate-build-log: a design's $IMG in a note names the image", b["log"][-1]["text"].endswith("tune2fs -O x $WORK/" + IMG),
               b["log"][-1]["text"])
         check("migrate-build-log: the log says the configuration", fl.log_configuration(b) == {
@@ -1646,8 +1492,38 @@ def test_case_at_facts():
     check("case-fields: view_path finds the segment's line", seg("/vg/a#2", of, ["t:lines", "t:seg.n"]) == [] and seg("/vg/a#2", None, ["t:lines"]) == ["case-fields"])
 
 
-PARTS = [test_logger_ps1, test_logger, test_lint, test_new_fixture, test_compare, test_prove, test_logger_ps1_placeholders, test_migrate,
-         test_verify, test_publish_fetch, test_schemas, test_case_at_facts]   # the longest first
+def test_old_names():
+    """A fixture whose cases and slug have other names today than in its log."""
+    row = lambda old, new, image: {"old": old, "number": "1", "new": new, "old_image": "x-1k-a", "new_image": image, "reason": "r"}  # noqa: E731
+    rows = [row("X-A-001", "X-VAL-A-001", "x-val-a"), row("X-A-002", "-", "-"), row("X-A-003", "X-DMG-A-003", "x-dmg-a-003"), row("X-A-003", "X-DMG-A-004", "x-dmg-a-004")]
+    build = lambda slug, *names: {"catalog": "x", "fixture": slug, "built_as": "x-1k-a", "log": [{"cases_introduced": list(names)}]}  # noqa: E731
+    got = [fl.aimed_cases(build(*x), rows) for x in (("x-val-a", "X-A-001", "X-A-002", "X-VAL-B-001"), ("x-dmg-a-004", "X-A-003"), ("x-dmg-a-009", "X-A-003"))]
+    check("old names: today's; a removed one is none; of several those with this image", got == [["X-VAL-A-001", "X-VAL-B-001"], ["X-DMG-A-004"], []], str(got))
+    got = fl.aimed_cases({**build("x-val-a", "X-A-001"), "cases_added": ["X-VAL-C-001"]}, rows), fl.aimed_cases({"fixture": "x-val-a", "log": [], "cases_added": ["X-VAL-C-001"]}, rows)
+    check("cases_added: taken with the log's cases, also without them", got == (["X-VAL-A-001", "X-VAL-C-001"], ["X-VAL-C-001"]), str(got))
+    two = build("x-val-a", "X-A-001", "X-VAL-B-001")
+    got = fl.aimed_cases({**two, "cases_dropped": ["X-VAL-A-001"]}, rows), fl.dropped_problems({**two, "cases_dropped": ["X-VAL-A-001"]}, rows)
+    check("cases_dropped: a case the log aims at (by today's name) is left off the disk, and that is no problem", got == (["X-VAL-B-001"], []), str(got))
+    got = fl.dropped_problems({**two, "cases_added": ["X-VAL-C-001"], "cases_dropped": ["X-A-001", "X-VAL-C-001", "X-VAL-D-001"]}, rows)
+    check("cases_dropped: an old name, a case of cases_added and one the log does not aim at are problems", got == [
+        "X-A-001 is in cases_dropped, and the build log does not aim at it", "X-VAL-C-001 is in cases_added and cases_dropped",
+        "X-VAL-D-001 is in cases_dropped, and the build log does not aim at it"], str(got))
+    check("old names: a case's folders, its own first", fl.case_folder(build("x-val-a"), "X-VAL-A-001", rows) == ["X-VAL-A-001", "X-A-001"]
+          and fl.case_paths(build("x-val-a"), "X-VAL-B-001", rows) == ["/cases/X-VAL-B-001"], str(fl.case_folder(build("x-val-a"), "X-VAL-A-001", rows)))
+    new = {"fixture": "x-val-a", "log": []}
+    check("built_as: the log's slug and the seed of the contents", (fl.log_slug(new), fl.content_seed(new, "x-val-a")) == ("x-val-a", "x-val-a")
+          and (fl.log_slug(build("x-val-a")), fl.content_seed(build("x-val-a"), "x-val-a")) == ("x-1k-a", "x-1k-a"))
+    # lint: a broken case and its slug
+    for slug, aimed, bad in (("ext4-dmg-sb-001", ["EXT4-DMG-SB-001"], False), ("ext4-dmg-sb-002", ["EXT4-DMG-SB-001"], True), ("ext4-dmg-sb-001", ["EXT4-DMG-SB-001", CASE], True), ("ext4-val-kitchen", [CASE], False)):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = Fx(tmp, slug)
+            fx.edit(slug + ".build.json", lambda o: o["log"][1].update(cases_introduced=aimed))
+            out = fx.lint()[1]
+            check(f"lint: slug {slug} for {', '.join(aimed)}: {'slug-case' if bad else 'no slug-case'}", ("slug-case" in codes(out)) == bad, out)
+
+
+PARTS = [test_logger_ps1, test_logger, test_lint, test_new_fixture, test_compare, test_logger_ps1_placeholders, test_migrate,
+         test_verify, test_publish_fetch, test_schemas, test_case_at_facts, test_old_names]   # the longest first
 
 
 def side_by_side():

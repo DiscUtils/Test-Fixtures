@@ -1,0 +1,221 @@
+{
+ "slug": "fat-val-boot-043",
+ "purpose": "FAT32 of more than 2^31 sectors.",
+ "seed": "fat",
+ "configuration": {
+  "size": "1200G",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "32",
+   "-s",
+   "128",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "6244"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "2048",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "40967"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "2049"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/FAT-BPB-061"
+   ],
+   "case": [
+    "FAT-VAL-BOOT-043"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-BPB-061/HIGH.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-BPB-061/HIGH.BIN",
+    "--size",
+    "150000"
+   ],
+   "case": [
+    "FAT-VAL-BOOT-043"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "move",
+    "/cases/FAT-BPB-061/HIGH.BIN",
+    "0",
+    "19658390"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-VAL-BOOT-043"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "move",
+    "/cases/FAT-BPB-061/HIGH.BIN",
+    "1",
+    "19658399"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-VAL-BOOT-043"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "move",
+    "/cases/FAT-BPB-061/HIGH.BIN",
+    "2",
+    "19658395"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-VAL-BOOT-043"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-VAL-BOOT-043": "reads the number of sectors as a signed number; takes a sector number for a signed 32-bit number and reads nothing behind sector 2^31; loads the first 64 MiB of a FAT and takes every entry behind them for 0 (total-signed: no volume; sector-number-signed: HIGH.BIN: error behind the end of the disk for None; fat-first-64m: HIGH.BIN: error a free cluster for None)"
+ }
+}

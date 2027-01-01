@@ -116,6 +116,8 @@ class Reader:
         if why and "dos1xfloppy" in self.o and (b[0] == 0xEB and b[2] == 0x90 or b[0] == 0xE9) and not any(b[11:28]) and self.disk // 512 in FLOPPY:
             spc, ents, len16 = FLOPPY[self.disk // 512]
             ss, rsvd, fats, t16, why, static = 512, 1, 2, self.disk // 512, None, True
+            if self.has("no-bpb-as-160k", "no-bpb-as-320k"):
+                spc, ents, len16 = FLOPPY[320 if self.has("no-bpb-as-160k") else 640]
         if self.has("dos1x-any-size") and not any(b[11:28]):
             spc, ents, len16 = FLOPPY[max(k for k in FLOPPY if k <= self.disk // 512)]
             ss, rsvd, fats, t16, why = 512, 1, 2, max(k for k in FLOPPY if k <= self.disk // 512), None
@@ -188,6 +190,8 @@ class Reader:
             self.fatlen = len32 & 0xFFFF
         if self.has("root-512"):
             ents = 0 if self.fat32 else 512
+        if self.has("root-count-signed") and ents >> 15:
+            ents -= 1 << 16
         if self.has("root-224"):
             ents = 0 if self.fat32 else 224
         if self.has("root-entries-byte"):
@@ -214,6 +218,8 @@ class Reader:
         if self.has("data-sector-32-bits"):
             self.data_at = (self.data_at // ss & 0xFFFFFFFF) * ss
         total = t16 or t32
+        if self.has("total-32-needs-signature") and not t16 and not fat32 and b[38] not in (0x28, 0x29):
+            raise Refused("no number of sectors")
         if self.has("total-16-only"):
             total = t16
         if self.has("total-32-first"):
@@ -232,6 +238,7 @@ class Reader:
             elif not self.has("total-any"):
                 raise Refused("data starts behind the volume")
             total = self.disk // ss if not self.lax else total
+        self.bytes = total * ss
         self.clusters = (total * ss - self.data_at) // self.cs
         if self.has("clusters-rounded-up"):
             self.clusters = -(-(total * ss - self.data_at) // self.cs)
@@ -442,13 +449,15 @@ class Reader:
     def slots(self, clus):
         """The slots of a folder, up to the end marker."""
         if clus is None:
-            d = self.rd(self.root_at, self.ents * 32)
+            d = self.rd(self.root_at, max(0, self.ents) * 32)
             if self.has("root-last-slot-lost"):
                 d = d[:-32]
             if self.has("root-region-as-cluster"):
                 d = self.rd(self.root_at, self.cs)
         elif not clus:
             return []
+        elif self.fat32 and clus == self.root and self.has("root-one-cluster"):
+            d = self.rd(self.at(clus), self.cs)
         else:
             d = b"".join(self.rd(self.at(c), self.cs) for c in self.chain(clus, None))
             if self.has("dir-slots-16-bits"):
@@ -578,7 +587,7 @@ class Reader:
             u = part(raw, False, 11)
             return self.units(u[:8] + [46] + u[8:] if len(u) > 8 else u)
         nt = e[12] if not self.has("case-bits-ignored", "short-never-lower") else 0
-        if self.has("case-byte-as-value") and nt not in (8, 16, 24):
+        if self.has("case-byte-as-value") and nt not in (8, 16, 24) or self.has("case-byte-one-bit") and nt not in (8, 16):
             nt = 0
         if self.has("ntres-nonzero-lower") and nt:
             nt = 24
@@ -679,6 +688,8 @@ class Reader:
         """The units of a long name as a reader with one of these mistakes has them; None: the short name."""
         end = u.index(0) if 0 in u else None
         name = u[:end]
+        if self.has("long-last-dot-cut") and name[-1:] == [46]:
+            return name[:max(i for i, x in enumerate(name) if x != 46) + 1]
         if self.has("long-trimmed") and name[:1] == [32]:
             return u[next((i for i, x in enumerate(u) if x != 32), len(u)):]
         if self.has("long-end-by-zero-only") and end is None or self.has("long-for-files-only") and e[11] & DIR or self.has("long-254-most") and len(name) > 254:
@@ -721,6 +732,8 @@ class Reader:
                 count &= 0x1F
             if self.has("long-ordinal-4-bits"):
                 count &= 0x0F
+            if self.has("name-buffer-255") and (count - 1) * 13 > 255 or self.has("slot-count-less-one") and not count:
+                raise IndexError("the place of a slot's characters")
             if not count or count > 20 and not self.has("long-count-unchecked"):
                 return "invalid", i, None
             total, sum_, names, k, again = count, e[13], {}, count, False
@@ -829,7 +842,8 @@ class Reader:
             return None
         if self.has("date-checked") and da > (29 if mo == 2 and not y & 3 and y != 120 else 28 if mo == 2 else 30 if mo in (4, 6, 9, 11) else 31):
             return None
-        mo, da = max(1, mo), max(1, da) - 1
+        back = (31 if not mo else 0) + (1 if not da else 0) if self.has("month-0-counted-back") else 0
+        mo, da = max(1, mo), max(1, da) - 1 - back
         leap = (y + 3) // 4 - (1 if y > 120 and not self.has("leap-2100") else 0) + (1 if not y & 3 and (y != 120 or self.has("leap-2100")) and mo > 2 else 0)
         if self.has("leap-2000-none") and (y > 20 or y == 20 and mo > 2):
             leap -= 1
@@ -953,6 +967,8 @@ class Reader:
                 last = self.chain(start, None)[-1]
                 if self.has("bad-end-is-error") and (self.raw12(self.fat_at, last) if self.bits == 12 else num(self.rd(self.fat_at + last * self.bits // 8, self.bits // 8)) & 0x0FFFFFFF) == self.bad:
                     raise Eio("a bad cluster")
+            if self.has("longer-chain-refused") and len(self.chain(start, None)) > -(-size // self.cs) or self.has("first-cluster-bad-mark") and start == self.bad:
+                raise Eio("the chain")
             c = self.chain(start, -(-size // self.cs) if not self.has("cluster-one-more") else size // self.cs + 1)
             me = self.cache["entry"] = self.cache.get("entry", 0) + 1
             if self.has("shared-refused") and {self.cache.setdefault("owner", {}).setdefault(n, me) for n in c} != {me}:
@@ -1009,6 +1025,9 @@ class Reader:
             if any(not n or b"/" in n for n in names) and not self.has("name-any-character"):   # fs/readdir.c verify_dirent_name: the listing fails
                 out[at + "/"] = {"type": "dir", "error": "a name"}
                 continue
+            if self.has("one-per-folded-name"):
+                names = list({n.lower(): n for n in reversed(names)}.values())[::-1]
+            labels = {s[:11] for s in self.slots(clus) if s[11] & VOLUME and not self.ext(s) and not self.free(s)} if self.has("lookup-finds-label") else ()
             for n in dict.fromkeys(names):
                 p = at + "/" + n.decode("utf-8", "surrogateescape")
                 x = self.lookup(found, n)
@@ -1018,6 +1037,8 @@ class Reader:
                     x = under and self.lookup(self.entries(self.start(under["raw"])), rest) or x
                 o = {"type": "none", "error": "not found"} if x is None else self.object(x, above, entries)
                 listed = next((y for y in found if self.text(y) == n), x)
+                if x is not None and x["raw"][:11] in labels:
+                    o = {"type": "file", "size": 0, "sha": hashlib.sha256().hexdigest()}
                 if "short" in o and listed is not None:
                     o["short"] = listed["short"].decode("utf-8", "surrogateescape")      # of the entry that the listing shows (VFAT_IOCTL_READDIR_BOTH), not of the one that opens
                 if self.has("path-64-most") and len(p) > 64:
@@ -1036,7 +1057,8 @@ class Reader:
     def label(self):
         root = self.root if self.fat32 else None
         try:
-            for e in (self.slots(root) if not self.has("label-last-wins") else self.slots(root)[::-1]) if not self.has("label-boot-only") else []:
+            slots = self.slots(root)[:self.cs // 32 if root and self.has("label-in-first-cluster") else None]
+            for e in (slots if not self.has("label-last-wins") else slots[::-1]) if not self.has("label-boot-only") else []:
                 if e[11] & VOLUME and not e[11] & 0x10 and (not self.ext(e) or self.has("label-from-slot")) and (not self.free(e) or self.has("label-deleted-counts")):
                     if self.has("label-attr-08-only") and e[11] != 8 or self.has("label-first-slot") and e != self.slots(root)[0]:
                         continue
@@ -1052,6 +1074,8 @@ class Reader:
                         raw = (raw[:8].rstrip(b" ") + b"." + raw[8:]).rstrip(b" .") if raw[0] != 32 else b""
                     if self.has("label-ascii-only"):
                         raw = bytes(c if c < 128 else 63 for c in raw)
+                    if self.has("label-trimmed"):
+                        raw = raw.strip(b" ")
                     return raw.rstrip(b" ").hex() or None if not self.has("label-spaces-kept") else raw.hex()
         except Eio:
             pass
@@ -1068,12 +1092,21 @@ class Reader:
         if self.has("info-count-unchecked") and self.info_free is not None:
             return self.info_free
         if self.has("free-from-chains"):
-            held, todo = set(self.chain(self.root, None)) if self.fat32 else set(), [self.root if self.fat32 else None]
+            def walked(s):                                        # a chain that cannot be walked holds nothing
+                try:
+                    return set(self.chain(s, None))
+                except Eio:
+                    return set()
+            held, todo = walked(self.root) if self.fat32 else set(), [self.root if self.fat32 else None]
             while todo:
-                for x in self.entries(todo.pop()):
+                try:
+                    found = self.entries(todo.pop())
+                except Eio:
+                    continue
+                for x in found:
                     s = self.start(x["raw"])
                     if s and x["raw"][:11] not in (b".          ", b"..         ") and s not in held:
-                        held |= set(self.chain(s, None))
+                        held |= walked(s)
                         todo += [s] if x["raw"][11] & DIR else []
             return self.max - 2 - len(held)
         at, n = self.fat_at + self.copy * self.fatlen * self.ss, self.max

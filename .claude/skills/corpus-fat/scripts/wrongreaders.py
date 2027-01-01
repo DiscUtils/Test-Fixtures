@@ -77,7 +77,8 @@ def design_options(design):
 def folder(case, design):
     import importlib
     m = (design.get("configuration") or {}).get("mount_type")
-    return importlib.import_module("phase2").FORMAT.case_folder(case, m)
+    old = importlib.import_module("designlib").FOLDERS                     # the disks have the folder names of the day they were built
+    return importlib.import_module("phase2").FORMAT.case_folder(old.get((case, design.get("slug"))) or old.get(case) or case, m)
 
 
 def blind(img, design):

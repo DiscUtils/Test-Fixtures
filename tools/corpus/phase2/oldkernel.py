@@ -108,6 +108,8 @@ def boot(disk, steps, kernel, work, label, record=None, case=()):
     work = Path(work)
     job, out = work / f"{label}.oldjob", work / f"{label}.old"
     job.write_text("".join(x + "\n" for x in lines), encoding="utf-8", newline="\n")
+    if fl.SECTOR != 512 or fl.KERNEL_WORDS:
+        raise el.Fatal("old-vm.sh takes neither another sector size than 512 nor more kernel words")
     disks = [disk, *el.sibling_disks(disk)]
     if len(disks) > 4:
         raise el.Fatal("a 2.6 kernel's VM takes four disks at most")

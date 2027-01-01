@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-dmg-fsinfo-003",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-dmg-fsinfo-003-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "71345d1a54020e412c693e8e3510e19a9b98e156c5c0e06168bfda05bd963e71",
+      "published": {
+        "path": "fat-3/fat-dmg-fsinfo-003-img0.vhdx.zst",
+        "bytes": 2611,
+        "sha256": "fc64c849e4c48dfd3cb0b81c079a9b107ba09465203dbe97fd7f60cd65d1a568"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-dmg-fsinfo-003.view.jsonl",
+      "bytes": 8697,
+      "sha256": "ec2a0b3327718ea50e70284b059cb1b02bb54f6a7833401597adaa2d917c4743",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC",
+        "usefree"
+      ],
+      "published": {
+        "path": "fat-3/fat-dmg-fsinfo-003.view.jsonl.zst",
+        "bytes": 1466,
+        "sha256": "3f41db96c34b42772b3e5b690e1b89d406180cde64f822f4b74f78b31dbd9526"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-dmg-fsinfo-003.dump.txt",
+      "bytes": 2341,
+      "sha256": "f79470ebb3599f619833dc04ab580e1f1b493f73090726a2ede90c588bad74f4",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-dmg-fsinfo-003.dump.txt.zst",
+        "bytes": 969,
+        "sha256": "5c01099133ab0e1c77066b0ac52866e7a17642dc2b31985c1b49c9212e1193b5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-dmg-fsinfo-003.tally.json",
+      "bytes": 20418,
+      "sha256": "ac1e60b09265b4f5c49d0cec3f1db99eefabb0ac9b521781f18f7812f4ad7f9c",
+      "published": {
+        "path": "fat-3/fat-dmg-fsinfo-003.tally.json.zst",
+        "bytes": 2505,
+        "sha256": "0e6c367d9b8b0d4bd976059282956c88cb457ccf948345d13e06b233181ce2e1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-DMG-FSINFO-003",
+        "class": "DMG",
+        "volume": true,
+        "edit": "fill fsinfo+0 512 0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "fails": "none",
+        "still_reads": "everything: the linux listing of 12 entries has no error and every file reads",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that takes the FSInfo free count without testing the signatures reports 0 free clusters, a full volume, where 80584 are free.",
+        "proven": true
+      }
+    ]
+  }
+}

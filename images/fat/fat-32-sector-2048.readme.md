@@ -1,5 +1,0 @@
-# fat-32-sector-2048
-
-**Facts** (generated from the build log and the tally): a 160 MiB image.
-
-FAT32 with sectors of 2048 bytes: FSInfo and the backup are counted in them. What a careless reader does with it: takes every sector for 512 bytes.

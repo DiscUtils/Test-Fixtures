@@ -109,7 +109,7 @@ def main():
     for x in csv.DictReader((CATALOG / "siblings.tsv").open(encoding="utf-8", newline=""), delimiter="\t", quoting=csv.QUOTE_NONE):
         if x["sibling"] == "-":
             lenient.setdefault(x["image"], []).append(x["mistake"])
-    broken = {x.split("\t")[1]: x.split("\t")[5].split() for x in (CATALOG / "fixture-plan.tsv").read_text(encoding="utf-8").splitlines()[1:] if x.startswith("FAT-INV-") and x.split("\t")[1]}
+    broken = {x.split("\t")[1]: x.split("\t")[5].split() for x in (CATALOG / "fixture-plan.tsv").read_text(encoding="utf-8").splitlines()[1:] if x.split("-")[1] != "VAL" and x.split("\t")[1]}
     said, bad = {}, 0
     with tempfile.TemporaryDirectory(prefix="through-") as work:
         for r in rows:

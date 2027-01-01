@@ -1,177 +1,127 @@
 #!/usr/bin/env python3
-"""Sampled audit of a round of catalog changes (corpus-audit): draw a stratified sample, then turn verdicts into error rates.
+"""The closing sample of a format (corpus-discover 8): draw finished cases for a judge, then turn the verdicts into error rates.
 
 Usage, from the repository root:
-    python tools/corpus/common/audit-sample.py --fs <fs> --base <rev> [--head HEAD] [--seed <int>] [--out FILE]
-        [--quota text=25,field-edit=15,status=10,build=10,variation=15] [--small 8] [--links 4]
-    python tools/corpus/common/audit-sample.py --fs <fs> --rates --sample FILE --verdicts FILE
+    python tools/corpus/common/audit-sample.py --fs <fs> [--size 30] [--seed 1] [--images images/<fs>] [--out DIR]
+    python tools/corpus/common/audit-sample.py --fs <fs> --rates [--out DIR]
 
-Python 3.9+ and git.
-
-Sample mode compares catalog/<fs>/{cases,invariants,writer-recipes,ledger}.jsonl and variation.tsv at --base and --head and sorts every
-changed record into a stratum by file and kind of change: added; retired-<reason>; text (only prose: scenario, notes, what, how,
-logical_effect, rule, why); status; field-edit (a build changed that holds a field edit); build; other:<keys> (links and the rest,
-`interacts_with` changes capped at --links since the lint mirrors them); variation rows added or changed. It samples each stratum at
-random (--quota per kind; any other stratum whole up to --small) and writes --out (default .corpus-work/<fs>/audit/sample-<head>.jsonl):
-one line per sampled change, `file`, `kind`, `stratum_size`, and `id` with `before`, `after` (and `moved_to_record` for a retirement),
-or `row`. The strata table goes to stdout.
-
-Rates mode reads the sample and the verdicts (one JSON line per sample line, in order: `n`, `verdict` correct|error|cannot-tell,
-`severity` major|minor|null) and prints the error rate, all and major only, weighted by stratum size, with a 95% interval (finite
-population correction), and the sampled errors per kind.
+A case is finished when a fixture's manifest has it in `expect.cases`. The sample is random, by --seed, with at least one case of every
+class that has finished ones; a second sample takes another seed. Written to DIR (default .corpus-work/<fs>/sample/<seed>), a line per case:
+  sample.jsonl    `n`, `id`, `image` (the file that a reader opens), `record` without what tells its class or answer; `id` has no class word
+                  (`FAT-CHAIN-042`), since numbers are used once per area
+  answers.jsonl   `n`, `id` (the case's name), `record` with the fields taken out (`class`, `cause`, `guard`, `check`, `expected`), and
+                  `expect`: the case's entry of the manifest, with the manifest's `open`
+--rates reads DIR/verdicts.jsonl (a line per line of the sample, in order: `n`, `id`, `kind`, `verdict` correct|error|cannot-tell, `severity`
+major|minor|null, `what`, `evidence`; corpus-unit, kinds/gaps.md, part sample) and prints the counts, then all errors and the major ones
+as a share of the cases that could be judged, with a 95% interval (Wilson), then the errors per class. Exit 1 when the verdicts do not
+fit the sample, or a finished case is not in the catalog; 2 when there is nothing to draw. Python 3.9+, stdlib only.
 """
 import argparse
+import collections
 import json
 import math
 import random
-import subprocess
 import sys
-from collections import defaultdict
 from pathlib import Path
 
-FILES = ["cases.jsonl", "invariants.jsonl", "writer-recipes.jsonl", "ledger.jsonl"]
-TEXT = {"scenario", "notes", "what", "how", "logical_effect", "rule", "why"}
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casebook  # noqa: E402
+
+HIDDEN = ("class", "cause", "guard", "check", "expected")
 
 
-def show(repo, rev, path):
-    p = subprocess.run(["git", "-C", str(repo), "show", f"{rev}:{path}"], capture_output=True, text=True, encoding="utf-8")
-    return p.stdout if p.returncode == 0 else ""
+def finished(images):
+    """{case: [(image file, entry of `expect.cases`, `open`)]} over the manifests of a folder"""
+    out = collections.defaultdict(list)
+    for p in sorted(Path(images).glob("*.manifest.json")):
+        m = json.loads(p.read_text(encoding="utf-8"))
+        image = next(i["file"] for i in m["images"] if i["role"] == "image")
+        for e in (m.get("expect") or {}).get("cases") or []:
+            out[e["id"]].append((image, e, m["expect"].get("open")))
+    return out
 
 
-def load(repo, rev, fs, f):
-    return {r["id"]: r for r in map(json.loads, filter(None, show(repo, rev, f"catalog/{fs}/{f}").splitlines()))}
+def draw(ids, size, rng):
+    """a random sample with every class that `ids` has, in the order of the names"""
+    by = collections.defaultdict(list)
+    for i in sorted(ids):
+        by[casebook.class_of(i)].append(i)
+    first = [rng.choice(by[c]) for c in casebook.CLASSES if by[c]]
+    rest = sorted(set(ids) - set(first))
+    return sorted(first + rng.sample(rest, min(len(rest), max(0, size - len(first)))))
 
 
-def strip_text(r):
-    r = json.loads(json.dumps(r))
-    for k in list(r):
-        if k in TEXT:
-            r.pop(k)
-    b = r.get("build")
-    for e in (b if isinstance(b, list) else [b] if isinstance(b, dict) else []):
-        if isinstance(e, dict):
-            e.pop("how", None)
-    if isinstance(r.get("expected"), dict):
-        r["expected"].pop("logical_effect", None)
-    return r
-
-
-def kind(a, b):
-    if a is None:
-        return "added"
-    if b.get("status") == "retired" and a.get("status") != "retired":
-        return "retired-" + str(b.get("retired_reason"))
-    if strip_text(a) == strip_text(b):
-        return "text"
-    ch = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k) and k not in TEXT)
-    if "status" in ch:
-        return "status"
-    if "build" in ch:
-        return "field-edit" if "field-edit" in json.dumps(b.get("build")) else "build"
-    return "other:" + "+".join(ch[:3])
-
-
-def sample(a):
-    repo = Path(".").resolve()
-    strata = defaultdict(list)
-    for f in FILES:
-        old, new = load(repo, a.base, a.fs, f), load(repo, a.head, a.fs, f)
-        for i, b in new.items():
-            if old.get(i) != b:
-                strata[(f, kind(old.get(i), b))].append(i)
-    ov = set(show(repo, a.base, f"catalog/{a.fs}/variation.tsv").splitlines())
-    nv = show(repo, a.head, f"catalog/{a.fs}/variation.tsv").splitlines()
-    strata[("variation.tsv", "variation")] = [l for l in nv[1:] if l not in ov]
-    quota = dict((k, int(v)) for k, v in (x.split("=") for x in a.quota.split(",")))
+def sample(a, folder):
+    cases, held = casebook.cases(Path("catalog") / a.fs), finished(a.images or f"images/{a.fs}")
+    if lost := sorted(i for i in held if i not in cases):
+        print(f"audit-sample: {len(lost)} finished case(s) are not in cases.jsonl: {', '.join(lost[:5])}", file=sys.stderr)
+        return 1
+    if not held:
+        print("audit-sample: no manifest has a case in `expect`", file=sys.stderr)
+        return 2
     rng = random.Random(a.seed)
-    cache = {}
-
-    def rec(rev, f, i):
-        if (rev, f) not in cache:
-            cache[(rev, f)] = load(repo, rev, a.fs, f)
-        return cache[(rev, f)].get(i)
-
-    out, total = [], 0
-    print("stratum\tchanged\tsampled")
-    for (f, k), ids in sorted(strata.items()):
-        if not ids:
-            continue
-        q = a.links if k.startswith("other:interacts_with") else quota.get(k, min(len(ids), a.small))
-        pick = sorted(rng.sample(ids, min(q, len(ids))))
-        total += len(ids)
-        print(f"{f}:{k}\t{len(ids)}\t{len(pick)}")
-        for i in pick:
-            s = {"file": f, "kind": k, "stratum_size": len(ids)}
-            if f == "variation.tsv":
-                s["row"] = i
-            else:
-                s.update(id=i, before=rec(a.base, f, i), after=rec(a.head, f, i))
-                mt = (s["after"] or {}).get("moved_to")
-                if mt:
-                    for g in FILES:
-                        r = rec(a.head, g, mt)
-                        if r:
-                            s["moved_to_record"] = r
-            out.append(s)
-    dest = Path(a.out or f".corpus-work/{a.fs}/audit/sample-{a.head}.jsonl")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text("".join(json.dumps(s, ensure_ascii=False) + "\n" for s in out), encoding="utf-8")
-    print(f"{len(out)} sampled of {total} changes, seed {a.seed}: {dest}")
+    picked = draw(held, a.size, rng)
+    rng.shuffle(picked)                                   # in the order of names the classes would stand together
+    asked, answers = [], []
+    for n, i in enumerate(picked, 1):
+        image, entry, opens = rng.choice(held[i])
+        target, _, area, number = casebook.parse(i)
+        blind = f"{target}-{area}-{number:03d}"
+        asked.append({"n": n, "id": blind, "image": image, "record": {k: blind if k == "id" else v for k, v in cases[i].items() if k not in HIDDEN}})
+        answers.append({"n": n, "id": i, "record": {k: cases[i][k] for k in HIDDEN if k in cases[i]}, "expect": {"open": opens, **entry}})
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, rows in (("sample.jsonl", asked), ("answers.jsonl", answers)):
+        (folder / name).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8", newline="\n")
+    by = collections.Counter(map(casebook.class_of, picked))
+    print(f"{len(picked)} of {len(held)} finished case(s), {', '.join(f'{c} {by[c]}' for c in casebook.CLASSES if by[c])}, seed {a.seed}: {folder}")
+    return 0
 
 
-def rates(a):
-    S = [json.loads(l) for l in open(a.sample, encoding="utf-8") if l.strip()]
-    V = {v["n"]: v for v in (json.loads(l) for l in open(a.verdicts, encoding="utf-8") if l.strip())}
-    if len(V) != len(S):
-        print(f"{len(S)} sampled, {len(V)} verdicts", file=sys.stderr)
-        sys.exit(1)
-    agg = defaultdict(lambda: [0, 0, 0, 0])  # n, major, minor, size
-    for n, s in enumerate(S, 1):
-        k = (s["file"], s["kind"])
-        g = agg[k]
-        g[0] += 1
-        g[3] = s["stratum_size"]
-        v = V[n]
-        if v["verdict"] == "error":
-            g[1 if v.get("severity") == "major" else 2] += 1
-    tot = sum(g[3] for g in agg.values())
-    for label, pick in (("all errors", lambda g: g[1] + g[2]), ("major errors", lambda g: g[1])):
-        p = var = 0.0
-        for g in agg.values():
-            w, r = g[3] / tot, pick(g) / g[0]
-            p += w * r
-            if g[0] > 1:
-                var += w * w * r * (1 - r) / (g[0] - 1) * (1 - g[0] / g[3])
-        h = 1.96 * math.sqrt(var)
-        print(f"{label}: {p * 100:.1f}% (95% interval {max(0, p - h) * 100:.1f}-{(p + h) * 100:.1f}%) over {tot} changes")
-    for (f, k), g in sorted(agg.items()):
-        if g[1] or g[2]:
-            print(f"  {f}:{k}: {g[1] + g[2]}/{g[0]} sampled wrong ({g[1]} major), {g[3]} changes")
+def interval(k, n):
+    """the 95% interval of k in n (Wilson), which also holds for none and for few"""
+    z, p = 1.96, k / n
+    mid, half = (p + z * z / (2 * n)) / (1 + z * z / n), z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return max(0, mid - half), min(1, mid + half)
+
+
+def rates(folder):
+    answers, verdicts = casebook.read_lines(folder / "answers.jsonl"), casebook.read_lines(folder / "verdicts.jsonl")
+    bad = [] if [v.get("n") for v in verdicts] == [x["n"] for x in answers] else ["they are not one per line of the sample, in its order"]
+    bad += [f"n {v.get('n')}: verdict {v.get('verdict')!r}, severity {v.get('severity')!r}" for v in verdicts
+            if v.get("verdict") not in ("correct", "error", "cannot-tell") or (v["verdict"] == "error") != (v.get("severity") in ("major", "minor"))]
+    if bad:
+        print(f"audit-sample: verdicts.jsonl: {'; '.join(bad[:5])}", file=sys.stderr)
+        return 1
+    errors = [(casebook.class_of(x["id"]), v) for x, v in zip(answers, verdicts) if v["verdict"] == "error"]
+    major, unsure = sum(v["severity"] == "major" for _, v in errors), sum(v["verdict"] == "cannot-tell" for v in verdicts)
+    judged = len(verdicts) - unsure
+    print(f"{len(verdicts)} case(s): {judged - len(errors)} correct, {major} major, {len(errors) - major} minor, {unsure} cannot tell")
+    for label, k in (("all errors", len(errors)), ("major errors", major)) if judged else ():
+        low, high = interval(k, judged)
+        print(f"{label}: {k / judged:.0%} (95% interval {low:.0%} to {high:.0%})")
+    of = collections.Counter(casebook.class_of(x["id"]) for x in answers)
+    for c in casebook.CLASSES:
+        if n := sum(k == c for k, _ in errors):
+            print(f"  {c}: {n} of {of[c]} wrong, {sum(k == c and v['severity'] == 'major' for k, v in errors)} major")
+    return 0
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fs", required=True)
-    ap.add_argument("--base")
-    ap.add_argument("--head", default="HEAD")
-    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--size", type=int, default=30)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--images")
     ap.add_argument("--out")
-    ap.add_argument("--quota", default="text=25,field-edit=15,status=10,build=10,variation=15")
-    ap.add_argument("--small", type=int, default=8)
-    ap.add_argument("--links", type=int, default=4)
     ap.add_argument("--rates", action="store_true")
-    ap.add_argument("--sample")
-    ap.add_argument("--verdicts")
     a = ap.parse_args()
-    if a.rates:
-        if not (a.sample and a.verdicts):
-            ap.error("--rates needs --sample and --verdicts")
-        rates(a)
-    else:
-        if not a.base:
-            ap.error("--base is required")
-        sample(a)
+    folder = Path(a.out or f".corpus-work/{a.fs}/sample/{a.seed}")
+    try:
+        return rates(folder) if a.rates else sample(a, folder)
+    except (OSError, ValueError, KeyError, StopIteration) as e:
+        print(f"audit-sample: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

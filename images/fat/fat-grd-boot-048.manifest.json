@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-grd-boot-048",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-grd-boot-048-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "790dd0577cf48f4502a47cdce604f906a0ad7af52da704ea73e2ea626cb8963c",
+      "published": {
+        "path": "fat-3/fat-grd-boot-048-img0.vhdx.zst",
+        "bytes": 4406,
+        "sha256": "8945873d5c67d42873f267405297e46c9d69756ae9fdc09f8b019396a4a9450c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-grd-boot-048.view.jsonl",
+      "bytes": 129,
+      "sha256": "d6b72360f5a5d2871a41ca593522e54876e537eb44d503a7decb54f3fc757755",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-grd-boot-048.view.jsonl.zst",
+        "bytes": 141,
+        "sha256": "30743289ec875622b976aa0ae43d5da66c9ea7f27f2176dd150671f0a8e43cca"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-grd-boot-048.dump.txt",
+      "bytes": 2268,
+      "sha256": "4586c9041ad870ff6d39074525f98235cc901738ee7948c1f6c298020ce04f03",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-grd-boot-048.dump.txt.zst",
+        "bytes": 573,
+        "sha256": "89780487744d52e4daeb515318156cc56f278f7604bb645e20b0d199e07d1bfb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-grd-boot-048.tally.json",
+      "bytes": 48285,
+      "sha256": "20ba9c74b19d24f9b2f721a573444b825f2b5ead4173b6fcb737b67aedc2b351",
+      "published": {
+        "path": "fat-3/fat-grd-boot-048.tally.json.zst",
+        "bytes": 2866,
+        "sha256": "3088efbd979faf2cc708702a0e955f15237a2757b1a5f0a5b5f99894e15681e3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-GRD-BOOT-048",
+        "class": "GRD",
+        "volume": true,
+        "edit": "set bpb+sec_per_clus 3",
+        "result": "refuses",
+        "basis": "defined",
+        "fails": "the volume",
+        "still_reads": "nothing: the volume does not open (linux: bogus sectors per cluster 3)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that takes a non-power-of-two SecPerClus computes clusters past the FAT and reads outside it.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

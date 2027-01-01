@@ -1,56 +1,45 @@
-"""FAT-BPB, FAT-BOOT, FAT-ROOT, FAT-LABEL and FAT-STATE: the boot sector, the layout it gives, the root and the label (designlib.py)."""
-from designlib import SERIAL, Image, forms, used, vol
+"""BOOT, and the DIR, CHAIN and LABEL forms that any volume has: the boot sector, the layout it gives, the root and the label (designlib.py)."""
+from designlib import Image, forms, used, vol
 
 COMMON = "the common form: every reader of FAT has to get it, and one that does not reads nothing here"
 UNREAD = "no reader needs the field: one that takes something from it, or refuses the volume for it, is wrong"
+NO_NAME = ("FAT-VAL-LABEL-001", "boot.label=NO NAME & label.count=0", "no-name-is-a-name")
 
 # ---- the plain volumes
-im = vol("fat-12-plain", 12, purpose="A 1.44 MB floppy in use, as mkfs.fat and Linux make it.")
+im = vol("fat-val-12-plain", 12, purpose="A 1.44 MB floppy in use, as mkfs.fat and Linux make it.")
 im.names(None, 1, 12)
-forms(im, ("BPB-001", "bpb.sector_size=512", "-", COMMON),
-      ("BOOT-005", "boot.oem=mkfs.fat | boot.oem=MTOO4050", "-", UNREAD),
-      ("BOOT-009", "boot.code>=40", "-", UNREAD), ("BOOT-013", "boot.bootsig=0x29 & layout.fat_bits=12 | boot.bootsig=0x29 & layout.fat_bits=16", "-", COMMON), ("TABLE-001", "bpb.fats=2 & table.copies_same", "fats-is-1"),
-      ("TABLE-012", "layout.fat_bits=12 & table.used>=3", "fat12-odd-even-swapped"), ("TABLE-018", "table.media=0xF0 & table.media_fits & layout.fat_bits=12", "media-f8-only"),
-      ("TABLE-026", "layout.fat_bits=12 & boot.serial>=65536 | layout.fat_bits=16 & boot.serial>=65536", "flags-on-16"),
-      ("LABEL-001", "boot.label=NO NAME & label.count=0", "no-name-is-a-name"))
-im = vol("fat-16-plain", 16, purpose="A FAT16 volume of 16 MiB in use, as mkfs.fat and Linux make it.")
-forms(im, ("LABEL-001", "boot.label=NO NAME & label.count=0", "no-name-is-a-name"),
-      ("TABLE-014", "layout.fat_bits=16 & table.used>=1", "-", COMMON), ("CHAIN-024", "table.entry0_ones & table.clean", "-", UNREAD),
-      ("CHAIN-007", "bpb.sectors16>=1 & layout.fat_bits=16 | bpb.sectors16=0 & bpb.sectors32<=65535 & layout.fat_bits=16", "total-32-only"))
-im = vol("fat-32-plain", 32, purpose="A FAT32 volume of 40 MiB in use, as mkfs.fat and Linux make it.")
-forms(im, ("BPB-016", "bpb.fat_length16=0 & bpb.fat_length32>=1", "fatlen-16-only"),
-      ("LABEL-001", "boot.label=NO NAME & label.count=0", "no-name-is-a-name"), ("ROOT-006", "bpb.root_cluster=2 & bpb.root_entries=0", "-", COMMON),
-      ("TABLE-015", "layout.fat_bits=32 & table.high=0 & table.used>=1", "-", COMMON), ("BOOT-014", "boot.bootsig=0x29 & layout.fat_bits=32", "label-at-43"), ("FSINFO-001", "info.valid & info.trail & info.free_right & !info.next_outside", "-", UNREAD))
+forms(im, ("FAT-VAL-BOOT-005", "boot.bootsig=0x29 & layout.fat_bits=12 | boot.bootsig=0x29 & layout.fat_bits=16", "-", COMMON),
+      ("FAT-VAL-CHAIN-012", "bpb.fats=2 & table.copies_same", "fats-is-1"),
+      ("FAT-VAL-CHAIN-015", "layout.fat_bits=12 & table.used>=3", "fat12-odd-even-swapped"), ("FAT-VAL-CHAIN-019", "table.media=0xF0 & table.media_fits & layout.fat_bits=12", "media-f8-only"),
+      ("FAT-VAL-CHAIN-022", "layout.fat_bits=12 & boot.serial>=65536 | layout.fat_bits=16 & boot.serial>=65536", "flags-on-16"), NO_NAME)
+im = vol("fat-val-16-plain", 16, purpose="A FAT16 volume of 16 MiB in use, as mkfs.fat and Linux make it.")
+forms(im, NO_NAME,
+      ("FAT-VAL-CHAIN-017", "layout.fat_bits=16 & table.used>=1", "-", COMMON), ("FAT-VAL-CHAIN-008", "table.entry0_ones & table.clean", "-", UNREAD),
+      ("FAT-VAL-CHAIN-003", "bpb.sectors16>=1 & layout.fat_bits=16 | bpb.sectors16=0 & bpb.sectors32<=65535 & layout.fat_bits=16", "total-32-only"))
+im = vol("fat-val-32-plain", 32, purpose="A FAT32 volume of 40 MiB in use, as mkfs.fat and Linux make it.")
+forms(im, ("FAT-VAL-BOOT-021", "bpb.fat_length16=0 & bpb.fat_length32>=1", "fatlen-16-only"), NO_NAME,
+      ("FAT-VAL-DIR-015", "bpb.root_cluster=2 & bpb.root_entries=0", "-", COMMON),
+      ("FAT-VAL-CHAIN-018", "layout.fat_bits=32 & table.high=0 & table.used>=1", "-", COMMON), ("FAT-VAL-BOOT-006", "boot.bootsig=0x29 & layout.fat_bits=32", "label-at-43"),
+      ("FAT-VAL-FSINFO-001", "info.valid & info.trail & info.free_right & !info.next_outside", "-", UNREAD))
 
 # ---- floppies: media byte, root and clusters by size
 OLD = {160: ["-g", "1/8", "-M", "0xfe", "-r", 64, "-s", 1], 180: ["-g", "1/9", "-M", "0xfc", "-r", 64, "-s", 1], 320: ["-g", "2/8", "-M", "0xff", "-r", 112, "-s", 2]}      # mkfs.fat has no table row for these
-SIZES = {160: "fe", 180: "fc", 320: "ff", 360: "fd", 720: "f9", 1200: "f9", 2880: "f0"}
 MEDIA_RULE = " | ".join(f"bpb.media=0x{m} & layout.fat_bits=12" for m in ("F9", "FA", "FB", "FC", "FD", "FE", "FF"))
-for k, media in SIZES.items():
-    im = vol(f"fat-12-floppy-{k}k", 12, *OLD.get(k, []), size=f"{k}K", clusters=512, variant=None if k == 360 else f"{k}k", purpose=f"A floppy of {k} KB, with the media byte, root and cluster size that mkfs.fat gives it.")
-    forms(im, ("BPB-007", "bpb.root_entries=64 | bpb.root_entries=112 | bpb.root_entries=224 | bpb.root_entries=512", "root-512"))
-    if media != "f0":
-        forms(im, ("BPB-014", MEDIA_RULE, "media-f8-only"))
-for media in ("fa", "fb"):
-    im = vol(f"fat-12-media-{media}", 12, "-M", "0x" + media, variant=media, purpose=f"A 1.44 MB volume with media byte 0x{media.upper()}.")
-    forms(im, ("BPB-014", MEDIA_RULE, "media-f8-only"))
-im = vol("fat-12-root-64", 12, "-r", 64, variant="64", purpose="A floppy whose root has 64 entries.")
-forms(im, ("BPB-007", None, "root-512"))
-im = vol("fat-12-root-16", 12, "-r", 16, tree=False, purpose="A root of one sector: 16 entries.")
-with im.case("ROOT-013", "bpb.root_entries=16 & layout.root_sectors=1", "root-224 root-512", root=True):
-    im.w("/README.TXT", 1500)
-    im.w("/Long name.txt", 700)
-im = vol("fat-16-root-65520", 16, tree=False, purpose="The largest root that whole sectors can give: 65520 entries, 2 MiB.")
-with im.case("ROOT-004", "bpb.root_entries=65520", "root-512", root=True):                 # mkfs.fat -r takes no such number; the data begins behind the root
-    im.ed("fill", "data:/cases:0+0", {"16": 2048, "32": 512}[im.base], "0")
+for k in (160, 180, 320, 360, 720, 1200):
+    im = vol(f"fat-val-12-floppy-{k}k", 12, *OLD.get(k, []), size=f"{k}K", clusters=512, variant=None if k == 360 else f"{k}k", purpose=f"A floppy of {k} KB, with the media byte, root and cluster size that mkfs.fat gives it.")
+    forms(im, ("FAT-VAL-BOOT-018", "bpb.root_entries=64 | bpb.root_entries=112 | bpb.root_entries=224 | bpb.root_entries=512", "root-512"),
+          ("FAT-VAL-BOOT-020", MEDIA_RULE, "media-f8-only"))
+im = vol("fat-val-dir-013", 16, tree=False, purpose="The largest root that whole sectors can give: 65520 entries, 2 MiB.")
+with im.case("FAT-VAL-DIR-013", "bpb.root_entries=65520", "root-512", root=True):          # mkfs.fat -r takes no such number; the data begins behind the root
+    im.ed("fill", "data:/cases:0+0", 2048, "0")
     im.ed("delete", "/cases")
     im.ed("set", "bpb+root_entries", 65520)
 used(im)
 
 
-def short_root(slug, cid, rule, mistakes, entries, args, purpose, variant=None, size=None):
+def short_root(slug, cid, rule, mistakes, entries, args, purpose):
     """A root whose entries end inside a sector: written with the entries of whole sectors, which gives the same layout, then the field is set."""
-    im = vol(slug, 12, *args, size=size, readonly=True, variant=variant, refuses=True, purpose=purpose)
+    im = vol(slug, 12, *args, readonly=True, refuses=True, purpose=purpose)
     im.src("README.TXT", 1500)
     im.src("A long name.txt", 700)
     im.host("mcopy", "-i", "$IMG", "$SRC/README.TXT", "$SRC/A long name.txt", "::")
@@ -58,160 +47,124 @@ def short_root(slug, cid, rule, mistakes, entries, args, purpose, variant=None, 
         im.ed("set", "bpb+root_entries", entries)
 
 
-for n in (17,):                                                 # 511 shows the same mistake
-    short_root(f"fat-12-root-{n}", "ROOT-015", "bpb.root_entries=17 | bpb.root_entries=511", "root-entries-rounded-up", n, ["-r", -(-n // 16) * 16],
-               f"A root of {n} entries, as mkfs.fat -r makes it: they end inside a sector, and Linux refuses the volume.", None if n == 17 else str(n))
-for ss, kb, n in ((1024, 360, 112),):                           # 2048 and 4096 show the same mistake
-    short_root(f"fat-12-sector-{ss}-root", "ROOT-017", "bpb.sector_size>=1024 & bpb.root_entries=224 & layout.fat_bits=12 | bpb.sector_size>=1024 & bpb.root_entries=112 & layout.fat_bits=12",
-               "root-entries-rounded-up", n, ["-S", ss, "-r", -(-n * 32 // ss) * ss // 32], f"A floppy that mkfs.fat -S {ss} makes: the usual {n} entries of its root end inside a sector, and Linux refuses the volume.",
-               None if ss == 2048 else str(ss), f"{kb}K")
+short_root("fat-val-dir-019", "FAT-VAL-DIR-019", "bpb.root_entries=17 | bpb.root_entries=511", "root-entries-rounded-up", 17, ["-r", 32],
+           "A root of 17 entries, as mkfs.fat -r makes it: they end inside a sector, and Linux refuses the volume.")
 
 # ---- clusters, sectors, copies, reserved sectors
-for s in (1, 2, 8, 16, 32, 64, 128):
-    im = vol(f"fat-16-cluster-{s}", 16, "-s", s, size=f"{max(3, 5 * s // 2) if s > 1 else 3}M", clusters=2048 if s > 4 else 512 * s, variant=f"s{s}", purpose=f"FAT16 with {s} sector{'s' * (s > 1)} to a cluster.")
-    forms(im, ("BPB-003", " | ".join(f"bpb.sec_per_clus={1 << i}" for i in range(8)), "cluster-signed" if s == 128 else "-", "" if s == 128 else COMMON))
-    if s in (1, 64, 128):
-        with im.left("FILE-021"):
-            for n, z in (("A", 512 * s), ("B", 512 * s + 1), ("C", 768 * s)):
-                im.w(f"{n}.DAT", z)
-for ss in (1024, 2048, 4096):
-    im = vol(f"fat-16-cluster-{ss // 8}k", 16, "-S", ss, "-s", 128, size=f"{5 * ss // 8}M", clusters=4096, variant=None if ss == 1024 else str(ss), purpose=f"Clusters of {ss // 8} KiB: 128 sectors of {ss} bytes.")
-    with im.case("BPB-059", "layout.cluster_bytes>=131072", "cluster-signed sector-512", root=True):
-        im.w("/PATTERN.BIN", 600000)
-for ss in (1024, 2048, 4096):
-    im = vol(f"fat-32-sector-{ss}", 32, "-S", ss, size=f"{40 * ss // 512}M", clusters=ss, variant=None if ss == 1024 else str(ss), purpose=f"FAT32 with sectors of {ss} bytes: FSInfo and the backup are counted in them.")
-    forms(im, ("BPB-002", "bpb.sector_size=1024 | bpb.sector_size=2048 | bpb.sector_size=4096", "sector-512"))
-for b in (12, 16, 32):
-    im = vol(f"fat-{b}-one-fat", b, "-f", 1, variant=None if b == 12 else str(b), purpose=f"FAT{b} with a single FAT.")
-    forms(im, ("BPB-006", "bpb.fats=1 | bpb.fats=2", "fats-is-2"))
-for n in (3, 4):
-    im = vol(f"fat-16-{n}-fats", 16, "-f", n, variant=None if n == 3 else str(n), purpose=f"FAT16 with {n} FATs.")
-    forms(im, ("TABLE-003", "bpb.fats>=3", "fats-is-2 two-fats-only"))
-for n in (2, 3, 65535):
-    im = vol(f"fat-16-reserved-{n}", 16, "-a", "-R", n, size=None if n < 9 else "48M", variant=None if n == 2 else str(n), purpose=f"FAT16 whose first FAT lies behind {n} reserved sectors.")
-    forms(im, ("BPB-005", "bpb.reserved>=2", "reserved-is-1 reserved-1-on-16"))
-for n in (2, 3, 4, 5, 6):
-    im = vol(f"fat-32-reserved-{n}", 32, "-R", n, variant=str(n), purpose=f"FAT32 with {n} reserved sectors instead of 32.")
-    forms(im, ("BPB-047", "bpb.reserved>=3 & bpb.reserved<=6 & backup.same | bpb.backup_sector=0 & bpb.reserved=2 & info.valid", "reserved-is-32" if n == 2 else "reserved-is-32 reserved-32-on-32"))
-for v in ("0",):                                                # 65535 shows no mistake that can be named
-    im = vol(f"fat-16-geometry-{v}", 16, variant=None if v == "0" else v, purpose=f"A volume whose sectors per track and heads are {v}.")
-    with im.case("BPB-017", "bpb.secs_track=0 & bpb.heads=0 | bpb.secs_track=65535 & bpb.heads=65535", "chs-needed" if v == "0" else "-", "" if v == "0" else UNREAD, root=True):
-        im.ed("put", "bpb+secs_track", "00000000" if v == "0" else "ffffffff")
-im = vol("fat-16-hidden-sectors", 16, "-h", 2048, "-D", 255, purpose="A volume that says it begins at sector 2048 of its disk, and an odd drive number.")
-forms(im, ("BPB-018", "bpb.hidden=2048 | bpb.hidden=4294967295", "hidden-added"), ("BOOT-021", "boot.drive=255 | boot.drive=0", "-", UNREAD))
-im = vol("fat-16-tail-behind", 16, purpose="A volume that ends before its disk does; the sectors behind it hold text.")
-with im.case("BPB-039", "layout.disk_tail>=1", "total-from-disk", root=True):
+im = vol("fat-val-boot-015", 16, "-s", 128, size="320M", clusters=2048, variant="s128", purpose="FAT16 with 128 sectors to a cluster.")
+forms(im, ("FAT-VAL-BOOT-015", " | ".join(f"bpb.sec_per_clus={1 << i}" for i in range(8)), "cluster-signed", ""))
+with im.left("FAT-FILE-021"):
+    for n, z in (("A", 512 * 128), ("B", 512 * 128 + 1), ("C", 768 * 128)):
+        im.w(f"{n}.DAT", z)
+im = vol("fat-val-boot-041", 16, "-S", 4096, "-s", 128, size="2560M", clusters=4096, variant="4096", purpose="Clusters of 512 KiB: 128 sectors of 4096 bytes.")
+with im.case("FAT-VAL-BOOT-041", "layout.cluster_bytes>=131072", "cluster-signed sector-512", root=True):
+    im.w("/PATTERN.BIN", 600000)
+im = vol("fat-val-boot-014", 32, "-S", 4096, size="320M", clusters=4096, variant="4096", purpose="FAT32 with sectors of 4096 bytes: FSInfo and the backup are counted in them.")
+forms(im, ("FAT-VAL-BOOT-014", "bpb.sector_size=1024 | bpb.sector_size=2048 | bpb.sector_size=4096", "sector-512"))
+im = vol("fat-val-boot-017", 12, "-f", 1, purpose="FAT12 with a single FAT.")
+forms(im, ("FAT-VAL-BOOT-017", "bpb.fats=1 | bpb.fats=2", "fats-is-2"))
+im = vol("fat-val-chain-013", 16, "-f", 3, purpose="FAT16 with 3 FATs.")
+forms(im, ("FAT-VAL-CHAIN-013", "bpb.fats>=3", "fats-is-2 two-fats-only"))
+for n, size in ((2, None), (65535, "48M")):
+    im = vol(f"fat-val-16-reserved-{n}", 16, "-a", "-R", n, size=size, variant=None if n == 2 else str(n), purpose=f"FAT16 whose first FAT lies behind {n} reserved sectors.")
+    forms(im, ("FAT-VAL-BOOT-016", "bpb.reserved>=2", "reserved-is-1 reserved-1-on-16"))
+im = vol("fat-val-boot-022", 16, purpose="A volume whose sectors per track and heads are 0.")
+with im.case("FAT-VAL-BOOT-022", "bpb.secs_track=0 & bpb.heads=0 | bpb.secs_track=65535 & bpb.heads=65535", "chs-needed", root=True):
+    im.ed("put", "bpb+secs_track", "00000000")
+im = vol("fat-val-16-hidden-sectors", 16, "-h", 2048, "-D", 255, purpose="A volume that says it begins at sector 2048 of its disk, and an odd drive number.")
+forms(im, ("FAT-VAL-BOOT-023", "bpb.hidden=2048 | bpb.hidden=4294967295", "hidden-added"))
+im = vol("fat-val-boot-034", 16, purpose="A volume that ends before its disk does; the sectors behind it hold text.")
+with im.case("FAT-VAL-BOOT-034", "layout.disk_tail>=1", "total-from-disk", root=True):
     im.ed("sectors", 40000)
-im = vol("fat-12-larger-than-disk", 12, purpose="A volume that is larger than its disk; what is in use lies on the disk.")
-with im.case("BPB-060", "layout.disk_tail<=-1", "total-within-disk", root=True):
+im = vol("fat-val-boot-042", 12, purpose="A volume that is larger than its disk; what is in use lies on the disk.")
+with im.case("FAT-VAL-BOOT-042", "layout.disk_tail<=-1", "total-within-disk", root=True):
     im.ed("set", "bpb+sectors16", 2976)
-im = vol("fat-12-part-cluster", 12, "-s", 2, purpose="A volume whose last sector is no whole cluster.")
-forms(im, ("BPB-011", "layout.lost_sectors>=1 & layout.fat_bits=12", "clusters-rounded-up"))
-for v, name in (("equal", "BPB-044"), ("differ", "BPB-055")):
-    im = vol(f"fat-12-both-counts-{v}", 12, purpose="Both sector counts are given, " + ("and agree." if v == "equal" else "and the 32-bit one is another."))
-    with im.left(name, root=True):
-        im.ed("set", "bpb+sectors32", 2880 if v == "equal" else 2000)
-im = vol("fat-16-only-32-bit-count", 16, variant="32-bit", purpose="FAT16 below 65536 sectors whose count is in the 32-bit field.")
-with im.case("CHAIN-007", None, "total-16-only", root=True, held="the plain volume has the 16-bit count, this one the 32-bit one: both are the case"):
+im = vol("fat-val-boot-019", 12, "-s", 2, purpose="A volume whose last sector is no whole cluster.")
+forms(im, ("FAT-VAL-BOOT-019", "layout.lost_sectors>=1 & layout.fat_bits=12", "clusters-rounded-up"))
+im = vol("fat-val-boot-057", 12, purpose="Both sector counts are given, and the 32-bit one is another.")
+with im.case("FAT-VAL-BOOT-057", "bpb.sectors16>=1 & bpb.sectors32>=1", "total-32-first", root=True):
+    im.ed("set", "bpb+sectors32", 2000)
+im = vol("fat-val-16-only-32-bit-count", 16, variant="32-bit", purpose="FAT16 below 65536 sectors whose count is in the 32-bit field.")
+with im.case("FAT-VAL-CHAIN-003", None, "total-16-only", root=True, held="the plain volume has the 16-bit count, this one the 32-bit one: both are the case"):
     im.ed("set", "bpb+sectors32", 32768)
     im.ed("set", "bpb+sectors16", 0)
-im = vol("fat-32-root-entries", 32, tree=False, purpose="FAT32 whose boot sector names 32 root entries too: the data begins behind them.")
-with im.case("BPB-043", "layout.fat_bits=32 & bpb.root_entries=32", "root-on-32-ignored", root=True):
-    im.ed("fill", "data:/cases:0+0", {"16": 2048, "32": 512}[im.base], "0")
-    im.ed("delete", "/cases")                                  # the data moves by the two sectors of the root region: nothing may be there yet
-    im.ed("set", "bpb+root_entries", 32)
-    im.ed("copy", "0", "bkboot+0", 512)
-used(im)
 
 # ---- the type by the count
-im = vol("fat-12-4084-clusters", 12, "-s", 1, "-r", 512, "-a", size=str(4141 * 512), purpose="The most clusters that FAT12 can have, 4084; a file ends in the last one.")
+im = vol("fat-val-12-4084-clusters", 12, "-s", 1, "-r", 512, "-a", size=str(4141 * 512), purpose="The most clusters that FAT12 can have, 4084; a file ends in the last one.")
 im.ed("move", "/README.TXT", 2, 4085)
-forms(im, ("BPB-019", "layout.clusters=4084 & layout.fat_bits=12", "fat12-below-4078 last-cluster-outside"))
-with im.case("FILE-020", "chain.last_cluster & entry.type=file", "last-cluster-outside", root=True, at="/README.TXT"):
+forms(im, ("FAT-VAL-BOOT-024", "layout.clusters=4084 & layout.fat_bits=12", "fat12-below-4078 last-cluster-outside"))
+with im.case("FAT-VAL-FILE-008", "chain.last_cluster & entry.type=file", "last-cluster-outside", root=True, at="/README.TXT"):
     pass
-im = vol("fat-16-4085-clusters", 16, "-s", 1, size="3M", purpose="The fewest clusters that make a volume FAT16, 4085.")
-with im.case("CHAIN-003", "layout.clusters=4085 & layout.fat_bits=16", "fat12-up-to-4086 last-cluster-outside", root=True):
+im = vol("fat-val-chain-001", 16, "-s", 1, size="3M", purpose="The fewest clusters that make a volume FAT16, 4085.")
+with im.case("FAT-VAL-CHAIN-001", "layout.clusters=4085 & layout.fat_bits=16", "fat12-up-to-4086 last-cluster-outside", root=True):
     im.ed("clusters", 4085)
     im.ed("move", "/README.TXT", 2, 4086)
-im = vol("fat-16-65524-clusters", 16, "-s", 1, "-a", size=str((1 + 512 + 32 + 65524) * 512), clusters=512, purpose="The most clusters that FAT16 can have, 65524; a file ends in the last one.")
+im = vol("fat-val-boot-025", 16, "-s", 1, "-a", size=str((1 + 512 + 32 + 65524) * 512), clusters=512, purpose="The most clusters that FAT16 can have, 65524; a file ends in the last one.")
 im.ed("move", "/README.TXT", 2, 65525)
-forms(im, ("BPB-020", "layout.clusters=65524 & layout.fat_bits=16", "last-cluster-outside"))
-im = vol("fat-32-65525-clusters", 32, purpose="FAT32 with 65525 clusters, the fewest that the specification gives it.")
-with im.case("CHAIN-005", "layout.clusters=65525 & layout.fat_bits=32", "fat16-up-to-65526", root=True):
+forms(im, ("FAT-VAL-BOOT-025", "layout.clusters=65524 & layout.fat_bits=16", "last-cluster-outside"))
+im = vol("fat-val-chain-002", 32, purpose="FAT32 with 65525 clusters, the fewest that the specification gives it.")
+with im.case("FAT-VAL-CHAIN-002", "layout.clusters=65525 & layout.fat_bits=32", "fat16-up-to-65526", root=True):
     im.ed("clusters", 65525)
     im.ed("count")
-im = vol("fat-32-few-clusters", 32, size="8M", purpose="FAT32 by its fields with the clusters of a FAT16 volume.")
-forms(im, ("BPB-021", "layout.fat_bits=32 & layout.clusters<=65524", "fat32-by-count"))
-im = vol("fat-12-one-cluster", 12, readonly=True, purpose="A volume of one single cluster, which a file fills.")
-with im.case("BPB-023", "layout.clusters=1", "last-cluster-outside", root=True):
+im = vol("fat-val-boot-026", 32, size="8M", purpose="FAT32 by its fields with the clusters of a FAT16 volume.")
+forms(im, ("FAT-VAL-BOOT-026", "layout.fat_bits=32 & layout.clusters<=65524", "fat32-by-count"))
+im = vol("fat-val-boot-028", 12, readonly=True, purpose="A volume of one single cluster, which a file fills.")
+with im.case("FAT-VAL-BOOT-028", "layout.clusters=1", "last-cluster-outside", root=True):
     im.src("ONLY.TXT", 512)
     im.host("mcopy", "-i", "$IMG", "$SRC/ONLY.TXT", "::")
     im.ed("clusters", 1)
-with im.left("CHAIN-002", root=True):
+with im.left("FAT-CHAIN-002", root=True):
     im.ed("set", "bpb+hidden", 0)
-im = vol("fat-32-most-clusters-usable", 32, "-s", 1, "-a", "-R", 33, size="136314891K", purpose="FAT32 with 268435445 clusters: the last one has the highest number below the bad mark, and a file ends in it.")
+im = vol("fat-val-boot-027", 32, "-s", 1, "-a", "-R", 33, size="136314891K", purpose="FAT32 with 268435445 clusters: the last one has the highest number below the bad mark, and a file ends in it.")
 im.ed("move", "/README.TXT", 2, 0x0FFFFFF6)
-forms(im, ("BPB-022", "layout.clusters=268435445 & layout.fat_bits=32", "last-cluster-outside"))
-im = vol("fat-32-most-clusters", 32, "-s", 1, "-a", "-R", 32, size="136314891K", purpose="FAT32 with 268435446 clusters, the most there are: the last one has the number of the bad mark.")
-with im.case("BPB-058", "layout.clusters=268435446 & layout.fat_bits=32 & chain.last_cluster", "last-cluster-outside"):
+forms(im, ("FAT-VAL-BOOT-027", "layout.clusters=268435445 & layout.fat_bits=32", "last-cluster-outside"))
+im = vol("fat-val-boot-040", 32, "-s", 1, "-a", "-R", 32, size="136314891K", purpose="FAT32 with 268435446 clusters, the most there are: the last one has the number of the bad mark.")
+with im.case("FAT-VAL-BOOT-040", "layout.clusters=268435446 & layout.fat_bits=32 & chain.last_cluster", "last-cluster-outside"):
     im.w("LAST.TXT", 400)
     im.ed("move", "@/LAST.TXT", 0, 0x0FFFFFF7)
-im = vol("fat-32-chain-to-bad-number", 32, "-s", 1, "-a", "-R", 32, size="136314891K", purpose="FAT32 with 268435446 clusters: a chain leads to the last one, whose number is the bad mark.")
-with im.case("CHAIN-033", "layout.clusters=268435446 & chain.short", "end-from-f8"):
+im = vol("fat-val-chain-010", 32, "-s", 1, "-a", "-R", 32, size="136314891K", purpose="FAT32 with 268435446 clusters: a chain leads to the last one, whose number is the bad mark.")
+with im.case("FAT-VAL-CHAIN-010", "layout.clusters=268435446 & chain.short", "short-chain-is-end"):
     im.w("CHAIN.BIN", 1024)
     im.ed("move", "@/CHAIN.BIN", 1, 0x0FFFFFF7)
-im = vol("fat-32-sectors-above-2g", 32, "-s", 128, size="1200G", clusters=2048, purpose="FAT32 of more than 2^31 sectors.")
-with im.case("BPB-061", "bpb.sectors32>=2147483648", "total-signed sector-number-signed fat-first-64m", held="the format command makes the volume; the edits place a file in it"):
+im = vol("fat-val-boot-043", 32, "-s", 128, size="1200G", clusters=2048, purpose="FAT32 of more than 2^31 sectors.")
+with im.case("FAT-VAL-BOOT-043", "bpb.sectors32>=2147483648", "total-signed sector-number-signed fat-first-64m", held="the format command makes the volume; the edits place a file in it"):
     im.w("HIGH.BIN", 150000)
     for k, n in enumerate((19658390, 19658399, 19658395)):     # behind sector 2^31, the last cluster among them; their FAT entries lie behind 64 MiB
         im.ed("move", "@/HIGH.BIN", k, n)
 
 # ---- the FAT32 fields
-for v in ("0x0100", "0x0001"):
-    im = vol(f"fat-32-version-{v[2:]}", 32, variant=None if v == "0x0100" else "0001", purpose=f"FAT32 of version {int(v[2:4])}.{int(v[4:])}, which no writer makes.")
-    with im.case("BPB-032", "bpb.version>=1", "version-checked", root=True):
-        im.ed("set", "bpb+version", v)
-        im.ed("set", "bkboot+version", v)
-    with im.left("BPB-046", root=True):                         # the same two edits a second time
-        im.ed("set", "bpb+version", v)
-        im.ed("set", "bkboot+version", v)
-im = vol("fat-32-active-fat-2-of-2", 32, purpose="The FAT32 flags name an active FAT that the volume does not have.")
-with im.case("BPB-031", "bpb.mirror_off", "active-fat-by-flags", root=True):
+im = vol("fat-chk-boot-033", 32, variant="0001", purpose="FAT32 of version 0.1, which no writer makes.")
+with im.case("FAT-CHK-BOOT-033", "bpb.version>=1", "version-checked", root=True):
+    im.ed("set", "bpb+version", "0x0001")
+    im.ed("set", "bkboot+version", "0x0001")
+with im.left("FAT-BPB-046", root=True):                         # the same two edits a second time
+    im.ed("set", "bpb+version", "0x0001")
+    im.ed("set", "bkboot+version", "0x0001")
+im = vol("fat-val-boot-032", 32, purpose="The FAT32 flags name an active FAT that the volume does not have.")
+with im.case("FAT-VAL-BOOT-032", "bpb.mirror_off", "active-fat-by-flags", root=True):
     im.ed("set", "bpb+flags", "0x0082")
     im.ed("set", "bkboot+flags", "0x0082")
-im = vol("fat-32-backup-ffff", 32, purpose="FAT32 whose field for the backup boot sector says 0xFFFF, none.")
-with im.case("FSINFO-009", None, "backup-6-only", root=True):
-    im.ed("put", "bpb+backup_sector", "ffff")
-for v, field, val in (("serial", "serial", "0xDEADBEEF"), ("oem", None, "4652444f53352e31")):
-    im = vol(f"fat-32-backup-other-{v}", 32, variant=None if v == "serial" else "oem", purpose=f"The backup boot sector has another {'serial number' if field else 'OEM name'} than the boot sector.")
-    with im.case("BPB-050", "backup.is_boot & !backup.same", "backup-boot-read" if field else "-", "" if field else UNREAD, root=True):
-        im.ed(*(("set", f"bpb+{field}", val) if field else ("put", "bpb+3", val)))
-im = vol("fat-32-unread-fields", 32, purpose="Bytes of the boot sector, FSInfo and the reserved sectors that no reader has a use for, all filled.")
-for cid, rule, edits in (("BPB-051", "boot.reserved52", [("put", "bpb+52", "aa" * 12), ("put", "bkboot+52", "aa" * 12)]),
-                         ("BOOT-029", None, [("put", "sector:2+510", "55aa"), ("put", "sector:8+510", "55aa")]),
-                         ("BOOT-032", None, [("fill", "sector:12+0", 510, "0x66"), ("put", "sector:12+510", "55aa")]),
-                         ("BOOT-031", None, [("text", "bpb+497", 11, "KERNEL  SYS"), ("text", "bkboot+497", 11, "KERNEL  SYS")]),
-                         ("TABLE-025", "bpb.flags>=16 & !bpb.mirror_off", [("set", "bpb+flags", "0xFF70"), ("set", "bkboot+flags", "0xFF70")]),
-                         ("FSINFO-006", None, [("fill", "fsinfo+4", 480, "0xA5"), ("fill", "fsinfo+496", 12, "0xA5")]),
-                         ("FSINFO-012", None, [("put", "fsinfo+next_free", "ffffffff")])):
-    with im.case(cid, rule, "-", UNREAD, root=True) if rule else im.left(cid, root=True):
-        for e in edits:
-            im.ed(*e)
+im = vol("fat-val-boot-036", 32, variant="oem", purpose="The backup boot sector has another OEM name than the boot sector.")
+with im.case("FAT-VAL-BOOT-036", "backup.is_boot & !backup.same", "-", UNREAD, root=True):
+    im.ed("put", "bpb+3", "4652444f53352e31")
 
 # ---- the older forms of the boot sector
-for n, at, slug, b, extra in ((26, 24, "dos-2", 12, []), (28, 36, "dos-331", 16, ["-h", 63])):
-    im = vol(f"fat-{b}-bpb-of-{slug}", b, *extra, size="40M" if b == 16 else None, purpose=f"A boot sector as {'DOS 2.0' if n == 26 else 'DOS 3.31'} wrote it: its fields end at byte {at}, boot code follows.")
-    with im.case(f"BPB-{n:03}", {26: "bpb.secs_track=0x9090 & bpb.sectors32=0x90909090", 28: "boot.bootsig=0x90 & bpb.sectors16=0 & layout.fat_bits=16"}[n], "total-32-first" if n < 28 else "bootsig-needed", root=True):
+for n, cid, at, slug, b, extra, rule, mistakes in (
+        (26, "FAT-VAL-BOOT-030", 24, "fat-val-boot-030", 12, [], "bpb.secs_track=0x9090 & bpb.sectors32=0x90909090", "total-32-first"),
+        (28, "FAT-VAL-BOOT-031", 36, "fat-val-boot-031", 16, ["-h", 63], "boot.bootsig=0x90 & bpb.sectors16=0 & layout.fat_bits=16", "bootsig-needed")):
+    im = vol(slug, b, *extra, size="40M" if b == 16 else None, purpose=f"A boot sector as {'DOS 2.0' if n == 26 else 'DOS 3.31'} wrote it: its fields end at byte {at}, boot code follows.")
+    with im.case(cid, rule, mistakes, root=True):
         im.ed("fill", at, 62 - at, "0x90")
 DOS1 = [{"text": '"fact": "volume_id"', "reason": "the driver takes the layout from its own table and no serial number: it gives 0; the dump reads the bytes of a boot sector that has no such field"},
-        {"text": "reader word of FAT-BPB-025: warn-continue", "reason": "the driver says `This looks like a DOS 1.x volume; assuming default BPB values` and goes on"}]
-for k, jump in ((160, "eb3c90"), (180, "eb3c90"), (320, "eb3c90"), (360, "eb3c90"), (360, "e93b00")):
+        {"text": "reader word of FAT-VAL-BOOT-029: warn-continue", "reason": "the driver says `This looks like a DOS 1.x volume; assuming default BPB values` and goes on"}]
+for k, jump in ((160, "eb3c90"), (360, "eb3c90"), (360, "e93b00")):
     v = f"{k}k" + ("-e9" if jump[0] == "e" and jump[1] == "9" else "")
-    fl = {160: (1, 64, "0xfe"), 180: (1, 64, "0xfc"), 320: (2, 112, "0xff"), 360: (2, 112, "0xfd")}[k]      # sectors to a cluster, root entries, FAT ID
-    im = vol(f"fat-12-no-bpb-{v}", 12, "-s", fl[0], "-r", fl[1], "-a", "-M", fl[2], size=f"{k}K", clusters=512, mount=["dos1xfloppy"], kernel_warnings_expected=True, accepted=DOS1, variant=None if v == "360k" else v, purpose=f"A DOS 1 floppy of {k} KB: no BPB, the layout follows from the size.")
-    with im.case("BPB-025", "boot.no_bpb", "no-bpb-refused", root=True):
+    fl = {160: (1, 64, "0xfe"), 360: (2, 112, "0xfd")}[k]      # sectors to a cluster, root entries, FAT ID
+    im = vol(f"fat-val-12-no-bpb-{v}", 12, "-s", fl[0], "-r", fl[1], "-a", "-M", fl[2], size=f"{k}K", clusters=512, mount=["dos1xfloppy"], kernel_warnings_expected=True, accepted=DOS1, variant=None if v == "360k" else v, purpose=f"A DOS 1 floppy of {k} KB: no BPB, the layout follows from the size.")
+    with im.case("FAT-VAL-BOOT-029", "boot.no_bpb", "no-bpb-refused", root=True):
         im.ed("fill", 11, 25, "0")
         im.ed("put", 0, jump)
+
 
 # ---- boot sector bytes
 def edited(slug, b, cid, rule, mistakes, *edits, shows="", purpose="", variant=None, **k):
@@ -223,26 +176,25 @@ def edited(slug, b, cid, rule, mistakes, *edits, shows="", purpose="", variant=N
     return im
 
 
-edited("fat-12-jump-e9", 12, "BOOT-002", "boot.jump_form=e9", "jump-eb-only", ("put", 0, "e93b00"), purpose="A boot sector that begins with the long jump E9.")
-for v, h in (("000000", "000000"), ("eb3c00", "eb3c00"), ("text", "4a4b4c")):
-    edited(f"fat-16-jump-{v}", 16, "BOOT-027", "boot.jump_form=other | boot.jump_form=eb-other", "jump-known-only", ("put", 0, h), purpose="A boot sector that begins with no jump.", variant=None if v == "000000" else v)
-im = vol("fat-16-partition-table", 16, "--mbr=y", purpose="FAT16 whose boot sector is a partition table too, with one entry for the volume itself.")
-forms(im, ("BOOT-011", "boot.sig55 & boot.code>=40 & layout.fat_bits=16", "mbr-first"))
-edited("fat-16-signature-28", 16, "BOOT-015", "boot.bootsig=0x28 & layout.fat_bits=16", "serial-needs-29 bootsig-needed", ("put", 38, "28"), ("fill", 43, 19, "0"),
+edited("fat-val-boot-001", 12, "FAT-VAL-BOOT-001", "boot.jump_form=e9", "jump-eb-only", ("put", 0, "e93b00"), purpose="A boot sector that begins with the long jump E9.")
+im = vol("fat-val-boot-004", 16, "--mbr=y", purpose="FAT16 whose boot sector is a partition table too, with one entry for the volume itself.")
+forms(im, ("FAT-VAL-BOOT-004", "boot.sig55 & boot.code>=40 & layout.fat_bits=16", "mbr-first"))
+edited("fat-val-boot-007", 16, "FAT-VAL-BOOT-007", "boot.bootsig=0x28 & layout.fat_bits=16", "serial-needs-29 bootsig-needed", ("put", 38, "28"), ("fill", 43, 19, "0"),
        purpose="The older extended boot signature 0x28: a serial number, but no label and no type text.")
-for v in ("0", "ffffffff"):
-    im = Image(f"fat-16-serial-{v}", None, ["mkfs.fat", "--invariant", "-i", v, "-F", "16", "-s", "4", "$IMG"], "16M", variant=None if v == "0" else v, purpose=f"The serial number 0x{int(v, 16):08X}.")
-    im.base = "16"
-    used(im)
-    forms(im, ("BOOT-018", "boot.serial=0 | boot.serial=0xFFFFFFFF", *((("serial-0-is-none",) if v == "0" else ("-", "a serial number like any other: a reader that takes it for none is wrong")))))
-for b, t, h in ((12, "FAT16", "4641543136202020"), (16, "FAT12", "4641543132202020"), (16, "FAT", "4641542020202020"), (16, "spaces", "20" * 8), (16, "zeros", "00" * 8)):
-    edited(f"fat-{b}-type-text-{t.lower()}", b, "BOOT-026", "boot.sig55 & !boot.fstype_fits", "type-by-text" if t in ("FAT16", "FAT12") else "type-text-is-type", ("put", 54, h), purpose=f"FAT{b} whose type text says something else: {t}.",
-           variant=None if b == 12 else t.lower())
-for b in (12, 32):
-    edited(f"fat-{b}-no-55aa", b, "BOOT-028", "!boot.sig55 & bpb.sector_size=512", "needs-55aa", ("put", 510, "0000"), *([("put", "bkboot+510", "0000")] if b == 32 else []), purpose="A boot sector without 55 AA at its end.",
-           variant=None if b == 12 else "32")
-edited("fat-32-media-in-fat-differs", 32, "TABLE-028", "!table.media_fits & table.entry0_ones", "media-matches-fat0", ("fat", 0, "0x0FFFFFF7"),
+im = Image("fat-val-boot-008", None, ["mkfs.fat", "--invariant", "-i", "0", "-F", "16", "-s", "4", "$IMG"], "16M", purpose="The serial number 0x00000000.")
+im.base = "16"
+used(im)
+forms(im, ("FAT-VAL-BOOT-008", "boot.serial=0 | boot.serial=0xFFFFFFFF", "serial-0-is-none"))
+for slug, b, t, h, mistakes, variant in (("fat-val-12-type-text-fat16", 12, "FAT16", "4641543136202020", "type-by-text", None),
+                                         ("fat-val-16-type-text-zeros", 16, "zeros", "00" * 8, "type-text-is-type", "zeros")):
+    edited(slug, b, "FAT-VAL-BOOT-011", "boot.sig55 & !boot.fstype_fits", mistakes, ("put", 54, h), purpose=f"FAT{b} whose type text says something else: {t}.", variant=variant)
+im = vol("fat-chk-boot-059", 16, tree=False, purpose="A boot sector without 55 AA at its end.")
+used(im, 512)
+with im.case("FAT-CHK-BOOT-059", "!boot.sig55 & bpb.sector_size=512 & layout.fat_bits=16", "needs-55aa", root=True):
+    im.ed("put", 510, "0000")
+edited("fat-dmg-chain-023", 32, "FAT-DMG-CHAIN-023", "!table.media_fits & table.entry0_ones", "media-matches-fat0", ("fat", 0, "0x0FFFFFF7"),
        purpose="FAT[0] does not repeat the media byte, as mkfs.fat before 4.0 left it.")
+
 
 # ---- refused by Linux
 def refused(slug, b, cid, rule, mistakes, *edits, purpose="", variant=None, args=(), size=None, **k):
@@ -256,10 +208,9 @@ def refused(slug, b, cid, rule, mistakes, *edits, purpose="", variant=None, args
     return im
 
 
-for v in ("f1",):                                               # F7 shows the same mistake
-    refused(f"fat-12-media-{v}", 12, "BPB-040", "bpb.media>=0xF1 & bpb.media<=0xF7", "media-any", ("put", 21, v), ("put", 512, v), ("put", 512 + 9 * 512, v), purpose=f"The media byte 0x{v.upper()}, which no disk has.", variant=None if v == "f1" else v)
-im = vol("fat-12-cluster-of-256", 12, "-s", 128, "-a", size="16M", readonly=True, refuses=True, purpose="No sectors per cluster, FreeDOS's way to say 256: two files lie in clusters of 128 KiB.")
-with im.case("BPB-056", "bpb.sec_per_clus=0", "cluster-any", root=True):
+refused("fat-chk-boot-035", 12, "FAT-CHK-BOOT-035", "bpb.media>=0xF1 & bpb.media<=0xF7", "media-any", ("put", 21, "f1"), ("put", 512, "f1"), ("put", 512 + 9 * 512, "f1"), purpose="The media byte 0xF1, which no disk has.")
+im = vol("fat-dmg-boot-038", 12, "-s", 128, "-a", size="16M", readonly=True, refuses=True, purpose="No sectors per cluster, FreeDOS's way to say 256: two files lie in clusters of 128 KiB.")
+with im.case("FAT-DMG-BOOT-038", "bpb.sec_per_clus=0", "cluster-any", root=True):
     im.ed("file", "/:0", "README  TXT", 1500, "/README.TXT", "$SEED")                # in cluster 2, which begins at the same place in both sizes
     im.ed("file", "/:1", "BIG     BIN", 140000, "/BIG.BIN", "$SEED")                # clusters 3 to 5 of 64 KiB
     for k, n in ((2, 6), (1, 5), (0, 4)):                                           # 4 to 6 of 64 KiB are 3 and the first half of 4 of 128 KiB
@@ -268,9 +219,8 @@ with im.case("BPB-056", "bpb.sec_per_clus=0", "cluster-any", root=True):
     for n, x in ((3, 4), (4, "0xFFF"), (5, 0), (6, 0)):
         im.ed("fat", n, x)
     im.ed("put", 13, "00")
-im = refused("fat-32-format-stopped", 32, "BPB-052", "table.entry0=0 & info.empty & backup.sector=6", "free-link-is-end", ("fill", "sector:1+0", 512, "0"), ("fill", "sector:6+0", 1024, "0"),
-             ("fill", "sector:32+0", 2 * 630 * 512, "0"), purpose="A format that stopped behind the boot sector: no FAT, no FSInfo, no backup.")
-refused("fat-32-root-marked-ff0", 32, "ROOT-018", "layout.fat_bits=32 & table.reserved>=1", "end-ffffff0-too", ("fat", 2, "0x0FFFFFF0"), purpose="The root's FAT entry holds 0x0FFFFFF0, FreeDOS's bad mark.")
-im = refused("fat-32-mlabel-over-fat", 32, "TABLE-029", "bpb.reserved=7 & table.entry0=0x41615252", "second-fat", args=("-R", 7), purpose="The first FAT begins with a copy of FSInfo and of the sectors behind it, which mlabel wrote one sector too far.")
-with im.case("TABLE-029", root=True):
+refused("fat-dmg-boot-037", 32, "FAT-DMG-BOOT-037", "table.entry0=0 & info.empty & backup.sector=6", "free-link-is-end", ("fill", "sector:1+0", 512, "0"), ("fill", "sector:6+0", 1024, "0"),
+        ("fill", "sector:32+0", 2 * 630 * 512, "0"), purpose="A format that stopped behind the boot sector: no FAT, no FSInfo, no backup.")
+im = refused("fat-dmg-chain-024", 32, "FAT-DMG-CHAIN-024", "bpb.reserved=7 & table.entry0=0x41615252", "second-fat", args=("-R", 7), purpose="The first FAT begins with a copy of FSInfo and of the sectors behind it, which mlabel wrote one sector too far.")
+with im.case("FAT-DMG-CHAIN-024", root=True):
     im.host("mlabel", "-i", "$IMG", "::TESTLABEL")

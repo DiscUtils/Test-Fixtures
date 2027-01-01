@@ -187,6 +187,47 @@ with tempfile.TemporaryDirectory() as tmp:
     check("drop_kept takes either form", not fl.is_kept(a))
     fl.write_sparse(iter([DATA[:1000], DATA[1000:]]), tmp / "s")
     check("write_sparse keeps the bytes", (tmp / "s").read_bytes() == DATA)
+    # ---- the sector size that a stored VHDX says (the logical sector size metadata item), for a log without the note
+    def vhdx_head(sector, log=False):
+        """The first bytes of a VHDX: file identifier, two headers, the region table (BAT, metadata) and the metadata table, [MS-VHDX] 2.2."""
+        b = bytearray(0x110000)
+        b[0:8] = b"vhdxfile"
+        for h in (0x10000, 0x20000):
+            b[h:h + 4] = b"head"
+            if log:
+                b[h + 48:h + 64] = bytes(range(1, 17))
+        b[0x30000:0x30004], b[0x30008:0x3000c] = b"regi", (2).to_bytes(4, "little")
+        for i, (g, off) in enumerate((("2dc27766-f623-4200-9d64-115e9bfd4a08", 0x100000), ("8b7ca206-4790-4b9a-b8fe-575f050f886e", 0x40000))):
+            e = 0x30000 + 16 + 32 * i
+            b[e:e + 16], b[e + 16:e + 24] = fl._guid(g), off.to_bytes(8, "little")
+        b[0x40000:0x40008], b[0x4000a:0x4000c] = b"metadata", (1).to_bytes(2, "little")
+        b[0x40020:0x40030], b[0x40030:0x40034] = fl._guid(fl.VHDX_LOGICAL_SECTOR), (0x10000).to_bytes(4, "little")
+        b[0x50000:0x50004] = sector.to_bytes(4, "little")
+        return bytes(b)
+    v4k = store / "tst-s-img0.vhdx"
+    v4k.write_bytes(vhdx_head(4096))
+    check("a stored VHDX says its logical sector size", fl.stored_sector_size(v4k) == 4096, fl.stored_sector_size(v4k))
+    noted = {"log": [{"kind": "note", "text": f"{fl.SECTOR_NOTE} 512"}]}
+    check("a log without the note takes the stored image's size; the note wins over it; no image: 512",
+          (fl.sector_size({}, v4k), fl.sector_size(noted, v4k), fl.sector_size({}), fl.sector_size({}, None)) == (4096, 512, 512, 512),
+          (fl.sector_size({}, v4k), fl.sector_size(noted, v4k)))
+    fl.use_drives({}, v4k)
+    check("use_drives sets SECTOR from the stored image", fl.SECTOR == 4096, fl.SECTOR)
+    fl.use_drives({})
+    check("and back to 512 without one", fl.SECTOR == 512, fl.SECTOR)
+    (store / "tst-t-img0.vhdx").write_bytes(vhdx_head(1000))
+    (store / "tst-u-img0.vhdx").write_bytes(b"not a vhdx" + bytes(0x40000))
+    check("another size, no VHDX, a file not in the store: None (and 512 for sector_size)",
+          [fl.stored_sector_size(store / n) for n in ("tst-t-img0.vhdx", "tst-u-img0.vhdx", "tst-none-img0.vhdx")] == [None] * 3
+          and fl.sector_size({}, store / "tst-u-img0.vhdx") == 512)
+    (store / "tst-l-img0.vhdx").write_bytes(vhdx_head(4096, log=True))
+    check("a VHDX with a log to replay still says its sector size", fl.stored_sector_size(store / "tst-l-img0.vhdx") == 4096)
+    seekzstd.compress(str(v4k), str(v4k) + ".zst", 3, 1 << 18, 1)
+    v4k.unlink()
+    check("a store file kept as .zst says it too", fl.stored_sector_size(v4k) == 4096 and fl.sector_size({}, v4k) == 4096)
+    Path(str(v4k) + ".zst").rename(v4k)
+    for n in ("tst-s", "tst-t", "tst-u", "tst-l"):
+        (store / f"{n}-img0.vhdx").unlink()
     if shutil.which("qemu-img"):
         raw = tmp / "tst-q-img0.dd"
         raw.write_bytes(bytes(1 << 20) + DATA + bytes((20 << 20) - len(DATA)))
@@ -194,6 +235,7 @@ with tempfile.TemporaryDirectory() as tmp:
         q.with_name(q.name + ".zst").write_bytes(b"of an older image")
         fl.store_image(raw, q)
         check("a stored image takes the older one's .zst away", [p.name for p in store.glob("tst-q*")] == [q.name])
+        check("qemu-img's VHDX says 512-byte sectors", fl.stored_sector_size(q) == 512, fl.stored_sector_size(q))
         fl.unpack_image(q, tmp / "p1" / "d.dd")
         check("the unpacker of large disks gives the same disk, and leaves a small one to qemu-img",
               fl.unpack_large(q, tmp / "large.dd", 0) and (tmp / "large.dd").read_bytes() == raw.read_bytes() and not fl.unpack_large(q, tmp / "none.dd") and not (tmp / "none.dd").exists())
