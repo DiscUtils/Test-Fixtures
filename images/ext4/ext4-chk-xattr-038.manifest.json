@@ -1,0 +1,141 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-chk-xattr-038",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-chk-xattr-038-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "a798573552193132e78f537a1452f076f06cb081357013215b1f0456aae3b280",
+      "published": {
+        "path": "ext4-4/ext4-chk-xattr-038-img0.vhdx.zst",
+        "bytes": 3347,
+        "sha256": "e6cde78f9f9b1091e00792bc8af6f9cdce61b3154cda646919992b0754af47ea"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-chk-xattr-038.view.jsonl",
+      "bytes": 7397,
+      "sha256": "269ba71999a7587cd040b598f06eba446346d32879bdffb0b309b2952b2ccea5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-chk-xattr-038.view.jsonl.zst",
+        "bytes": 1512,
+        "sha256": "e47d648e7dbce0612d1745c7f4e10361f97b83044bad98eb4be69bdc6a931b1d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-chk-xattr-038.dump.txt",
+      "bytes": 6557,
+      "sha256": "9788a67a2ce768318bc7f750745c9e2bb0726ee8867ccf5f2b82620c43181544",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-chk-xattr-038.dump.txt.zst",
+        "bytes": 1769,
+        "sha256": "b285eb32178bb6c135db25cf79d5e40fef1d14f85704d4768a05c157ecaf6181"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-chk-xattr-038.tally.json",
+      "bytes": 34609,
+      "sha256": "e030a3040051967399b8816998264281c537e09952e4bdcaac17c571f9b167b2",
+      "published": {
+        "path": "ext4-4/ext4-chk-xattr-038.tally.json.zst",
+        "bytes": 3369,
+        "sha256": "f5c73ea3d485e18d92e425339dbb7dcd530d7c4c95864265749e12679a10c92e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-CHK-XATTR-038",
+        "class": "CHK",
+        "paths": [
+          "/cases/EXT4-XATTR-017/subject"
+        ],
+        "edit": "The hash of an attribute whose value lies in an inode of its own is wrong: e_hash of its entry is 0x12121212. The checksum of the attribute block is right. Linux checks this hash.",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/EXT4-XATTR-017/subject",
+            "field": "xattrs",
+            "value": {
+              "user.big": {
+                "bytes": 5000,
+                "sha256": "c526c6222044dab5674de9c4ac7f4566ebb5e4d8bf9d8ea34c9cc8a7cc3c869c"
+              },
+              "user.mid": {
+                "bytes": 3800,
+                "sha256": "b728c0cd5d7e8009fd1a3380d75e6ecd3b6f7e53e1f393c7daa7d2b4abb20c39"
+              }
+            }
+          },
+          {
+            "path": "/cases/EXT4-XATTR-017/subject",
+            "field": "errors",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "fails": "the reference reader (Linux 7.3, ro) gets an error at /cases/EXT4-XATTR-017/subject (getxattr:user.big EUCLEAN)",
+        "still_reads": "every other path of the view (6 of 7 paths answer without an error)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that meets the wrong hash drops user.big without an error, or refuses the whole volume.",
+        "proven": true
+      }
+    ]
+  }
+}

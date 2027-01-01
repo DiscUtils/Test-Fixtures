@@ -1,0 +1,93 @@
+{
+ "shows": {
+  "EXT4-DMG-GROUP-032": "A program with the mistake: one that opens the volume returns zeros or a short file for blocks past the end of the image, without an error."
+ },
+ "slug": "ext4-dmg-group-032",
+ "purpose": "Break of EXT4-DMG-GROUP-032: the image file is cut from 12 MiB to 5 MiB, superblock untouched; the file near lies before the cut, far (128 KiB, at 6 MiB) past it.",
+ "configuration": {
+  "size": "12M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "a7a119ab-a9a3-5c79-9350-7944aabdfeff",
+   "-E",
+   "hash_seed=b9d3e572-36a2-58fd-97be-ec2fe8d9139c",
+   "-L",
+   "cutshort"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-DMG-GROUP-032"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-012"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-DMG-GROUP-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-012/near",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LAYOUT-012/near",
+    "--size",
+    "20000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-DMG-GROUP-032"
+   ],
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-DMG-GROUP-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-012/far",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LAYOUT-012/far",
+    "--size",
+    "131072"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-DMG-GROUP-032"
+   ],
+   "argv": [
+    "truncate",
+    "--size",
+    "5M",
+    "$IMG"
+   ],
+   "cut": true
+  }
+ ],
+ "refuses": true,
+ "break_steps": 1
+}

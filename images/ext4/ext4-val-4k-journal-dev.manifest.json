@@ -1,0 +1,146 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-journal-dev",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-journal-dev-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "7b08f56646a00b5e368b9cc0563409402fc2d2ed8671571e034143e3f1acc007",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-journal-dev-img0.vhdx.zst",
+        "bytes": 67628,
+        "sha256": "12eedefc0386282e943d72758d629cde36041c9fbcd9b8ab36fb0846f73e850b"
+      }
+    },
+    {
+      "file": "ext4-val-4k-journal-dev-img1.vhdx",
+      "role": "journal",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "4124f6d7961892dffe592f5272281f519d42ca86d85188c405d7293bf43c458d",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-journal-dev-img1.vhdx.zst",
+        "bytes": 2169,
+        "sha256": "b92b7049018140d59bf9119e8266a13254731652c78fc0a67e21f0fea5358f95"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-journal-dev.view.jsonl",
+      "bytes": 8060,
+      "sha256": "d437e8a342577cbacc76a0a49d23ee09a83c75ed5d243b3ae56df26307ed6b9b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-journal-dev.view.jsonl.zst",
+        "bytes": 1123,
+        "sha256": "c02e907f35c17c5f7896d7f634755b5971fcf0bea3759322e7e32923446c262e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-journal-dev.dump.txt",
+      "bytes": 8664,
+      "sha256": "5fe17e1450efe6a164ba9620baea4c4fb205f9dc831a8f1a2d1000ae855ddbe4",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-journal-dev.dump.txt.zst",
+        "bytes": 1789,
+        "sha256": "fbc6580b15d3726279859897ee2069084e59654c6da7a49a108bd5fce4b69fe2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-journal-dev.tally.json",
+      "bytes": 30997,
+      "sha256": "6571553787c73a2475c5e441be0497aea24cdb9a7cb0485ba718d796b8fa0dda",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-journal-dev.tally.json.zst",
+        "bytes": 3146,
+        "sha256": "4371b47b2c506075f89b4801be6378214be45ff9b17a603561faec266ef04c0b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/EXT4-JOURNAL-064",
+        "was": "EXT4-JOURNAL-064"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-JOURNAL-003",
+        "class": "VAL",
+        "volume": true,
+        "holds": "ext4:sb.feature.journal_dev & ext4:sb.block_size>=2048",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks for the jbd2 superblock at byte 1024 of an external journal device with blocks of 2 KiB or more finds the ext2-style superblock instead and refuses the journal instead of reading it from block 1 with s_first 2.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-JOURNAL-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-JOURNAL-007",
+          "/cases/EXT4-JOURNAL-065",
+          "/cases/EXT4-SB-055"
+        ],
+        "holds": "ext4:sb.feature.has_journal & ext4:journal.external",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks for the log in inode 8 whenever has_journal is set refuses the volume or reads an unused inode as the journal instead of seeing that the log is on an external device.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

@@ -1,0 +1,434 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "ext4-val-4k-fc-default-area",
+  "catalog": "ext4",
+  "built_as": "ext4-4k-fc-default-area",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T18:53:18.405Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/ext4-4k-fc-default-area-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:18.407Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:18.467Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "d4d49ce0-ccf2-5ba8-94c2-0685b5241f1e",
+        "-E",
+        "hash_seed=d5c3e0de-b64b-5cb4-a958-2080b302678f",
+        "-L",
+        "fcdefarea",
+        "-J",
+        "size=5",
+        "-O",
+        "has_journal,^fast_commit",
+        "$WORK/ext4-4k-fc-default-area-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:18.486Z",
+      "cases_introduced": [
+        "EXT4-FC-076",
+        "EXT4-FC-077"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:18.533Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fc-default-area-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        "commit=600"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:20.830Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:20.365Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:20.473Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:20.521Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:20.639Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:20.643Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:20.750Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:20.763Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:20.897Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:20.913Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:20.976Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:21.069Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-O",
+        "fast_commit",
+        "$WORK/ext4-4k-fc-default-area-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:21.074Z",
+      "cases_introduced": [
+        "EXT4-FC-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:21.132Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: tune2fs -O fast_commit $WORK/ext4-4k-fc-default-area-img0.dd",
+      "cases_introduced": [
+        "EXT4-FC-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:21.179Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-fc-default-area-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "commit=600",
+        "--seed",
+        "ext4-4k-fc-default-area",
+        "--file",
+        "$WORK/steps-1.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:24.454Z",
+      "cases_introduced": [
+        "EXT4-FC-076",
+        "EXT4-FC-077"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:23.014Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:23.132Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "commit=600",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:23.160Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:53:23.276Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FC-076"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:23.282Z",
+      "cases_introduced": [
+        "EXT4-FC-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:23.406Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FC-077"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:23.409Z",
+      "cases_introduced": [
+        "EXT4-FC-077"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:23.526Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-FC-076/warmup"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:23.529Z",
+      "cases_introduced": [
+        "EXT4-FC-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:23.666Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-076/warmup"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:23.679Z",
+      "cases_introduced": [
+        "EXT4-FC-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:23.786Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FC-076/subject",
+        "--seed",
+        "ext4-4k-fc-default-area",
+        "--identity",
+        "/cases/EXT4-FC-076/subject",
+        "--size",
+        "5000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:23.893Z",
+      "cases_introduced": [
+        "EXT4-FC-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:24.015Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-076/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:24.027Z",
+      "cases_introduced": [
+        "EXT4-FC-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:24.141Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-FC-077/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:24.143Z",
+      "cases_introduced": [
+        "EXT4-FC-077"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:24.260Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "fallocate",
+        "-l",
+        "64K",
+        "$MOUNT/cases/EXT4-FC-077/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:24.268Z",
+      "cases_introduced": [
+        "EXT4-FC-077"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:24.383Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "$MOUNT/cases/EXT4-FC-077/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:24.390Z",
+      "cases_introduced": [
+        "EXT4-FC-077"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:24.507Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "poweroff",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:24.625Z",
+      "cases_introduced": [
+        "EXT4-FC-076",
+        "EXT4-FC-077"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:24.602Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 1): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log; the boot ended by the crash step (poweroff) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "EXT4-FC-076",
+        "EXT4-FC-077"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:24.650Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-fc-default-area.fill-the-blocks-of-the-range-tag-with-5a.debugfs",
+        "$WORK/ext4-4k-fc-default-area-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:53:24.665Z",
+      "cases_introduced": [
+        "EXT4-FC-077"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:53:24.719Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-4k-fc-default-area.fill-the-blocks-of-the-range-tag-with-5a.debugfs $WORK/ext4-4k-fc-default-area-img0.dd",
+      "cases_introduced": [
+        "EXT4-FC-077"
+      ]
+    }
+  ],
+  "design": "4ab215e4bf7aecf68a49189ff26488c4cc034cccedab69df2c70d5e1be9c5ccb"
+}

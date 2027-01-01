@@ -1,0 +1,76 @@
+{
+ "slug": "ext4-val-journal-078",
+ "purpose": "A 32 MiB volume with an 8 MiB journal of which every block behind the journal's superblock lies in an extent with the unwritten flag, and one unreplayed transaction over a in the first of these extents.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000781",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000782",
+   "-L",
+   "junwr-78",
+   "-J",
+   "size=8"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-078": "A reader that gives zeros for the unwritten extents of the journal finds no log: a keeps the bytes that the log replaces."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-078"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-094"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-078"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-094/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-094/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-078"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-078.one-transaction-for-a-in-journal-extents-that-are-unwritten.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

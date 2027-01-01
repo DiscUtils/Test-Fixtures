@@ -1,0 +1,75 @@
+{
+ "slug": "ext4-val-1k-blockmap-max",
+ "purpose": "A block-mapped file as long as the block tree allows with 1 KiB blocks (17247252480 bytes): its last block is the last pointer of the triple-indirect tree.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "1024",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "^extent,^64bit,huge_file",
+   "-U",
+   "bc542ff2-e0f4-5e0c-a889-e34cb3ca5012",
+   "-E",
+   "hash_seed=3f73e21c-fad5-5996-aa34-908143a88136",
+   "-L",
+   "bmapmax1k"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VAL-BLOCKMAP-005": "A reader that is off by one at the end of the tree finds no pointer for block 16843019 and returns zeros or an error for the last 1024 bytes.",
+  "EXT4-VAL-INODE-001": "A reader with a lower limit (2 GiB, 4 GiB, or the triple-indirect part without the parts before it) cuts the file or refuses it."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-BLOCKMAP-005",
+    "EXT4-VAL-INODE-001"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-BLOCKMAP-007",
+    "$MOUNT/cases/EXT4-FILESIZE-001"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-BLOCKMAP-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-BLOCKMAP-007/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-BLOCKMAP-007/subject",
+    "--ranges",
+    "17247251456:1024"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-INODE-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FILESIZE-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FILESIZE-001/subject",
+    "--ranges",
+    "0:1024,17247251456:1024"
+   ]
+  }
+ ]
+}

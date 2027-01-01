@@ -1,0 +1,68 @@
+{
+ "slug": "ext4-chk-super-025",
+ "purpose": "Break of EXT4-CHK-SUPER-025: s_encryption_level (superblock byte 374) set to 1 on a fresh volume with the encrypt feature; debugfs set_super_value recomputes the superblock checksum.",
+ "configuration": {
+  "size": "64M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "5c0e2a71-3d94-4b6f-a1e8-000000000025",
+   "-E",
+   "hash_seed=5c0e2a71-3d94-4b6f-a1e8-000000000026",
+   "-L",
+   "enclevel",
+   "-O",
+   "encrypt"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-CHK-SUPER-025": "A reader that ignores s_encryption_level mounts the volume and lists /cases/EXT4-CHK-SUPER-025 with its file and folder; the kernel refuses the mount (EINVAL, \"Unsupported encryption level 1\")."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CHK-SUPER-025/folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CHK-SUPER-025/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CHK-SUPER-025/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-CHK-SUPER-025"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "ssv encryption_level 1",
+    "$IMG"
+   ]
+  }
+ ]
+}

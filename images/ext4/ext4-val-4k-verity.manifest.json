@@ -1,0 +1,210 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-verity",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-verity-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "87d5bb1ee52e8134eeb1da81e57ed5d716d23d0674d4813226146781493dffd9",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-verity-img0.vhdx.zst",
+        "bytes": 1025970,
+        "sha256": "ac936072a2573a8fc9b71d3396950322b502b8139ae1d794eaa66a8b5f4e08c7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-verity.view.jsonl",
+      "bytes": 30792,
+      "sha256": "ce5dc21074c514e8d9e8c8a1720193943831896fc87c2677986fa867583b0dbf",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-verity.view.jsonl.zst",
+        "bytes": 2860,
+        "sha256": "13863707f202acde51f3a34676e052974ed17f45a7dc5a11d74c3c2d6b8dc91e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-verity.dump.txt",
+      "bytes": 27854,
+      "sha256": "11e4450b87ced76c75e05e2ebc9810af72f087a7e0f1cb63923f04db6ecde4a4",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-verity.dump.txt.zst",
+        "bytes": 3861,
+        "sha256": "572e644a94cdd630a5aa8dbf8b4173190952f24081f02f12bf3c50ba18226d49"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-verity.tally.json",
+      "bytes": 75814,
+      "sha256": "0942d5bc92ba951d76e23eb6781995df8202fbee8da772dae6c81bcb19132947",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-verity.tally.json.zst",
+        "bytes": 5449,
+        "sha256": "dfe7623759dfb4acb4c7602965532509ffc1722523ee5c5ac14d005c9c63ac0c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-VERITY-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-VERITY-002",
+          "/cases/EXT4-VERITY-003",
+          "/cases/EXT4-VERITY-001",
+          "/cases/EXT4-VERITY-008"
+        ],
+        "holds": "ext4:sb.feature.verity & ext4:inode.flag.verity & ext4:inode.type=file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the file length from the mapped blocks instead of i_size shows the Merkle tree and descriptor as file content past 40960 bytes.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-VERITY-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-VERITY-004"
+        ],
+        "holds": "ext4:sb.feature.verity & ext4:inode.flag.verity & ext4:inode.type=file & ext4:inode.size=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks for the verity descriptor after the file's last data block finds no descriptor in an empty verity file and refuses it, though the descriptor is at offset 0.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-VERITY-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-VERITY-005"
+        ],
+        "holds": "ext4:sb.feature.verity & ext4:inode.flag.verity & ext4:inode.type=file & ext4:inode.size>528384 & ext4:inode.size<=67108864",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that verifies a verity file with its Merkle levels laid out leaf first instead of root first computes wrong hashes and refuses valid reads instead of returning the data.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-VERITY-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-VERITY-009"
+        ],
+        "holds": "ext4:sb.feature.verity & ext4:inode.flag.verity & ext4:inode.type=file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A verifying reader that assumes 4096-byte Merkle blocks instead of log_blocksize 10 computes other hashes and refuses the file data instead of returning it.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-VERITY-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-VERITY-011"
+        ],
+        "holds": "ext4:sb.feature.verity & ext4:inode.flag.verity & ext4:inode.type=file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A verifying reader that assumes SHA-256 32-byte digests refuses the SHA-512 verity file instead of reading its data.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-VERITY-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-VERITY-012"
+        ],
+        "holds": "ext4:sb.feature.verity & ext4:inode.flag.verity & ext4:inode.type=file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A verifying reader that hashes the 16 salt bytes without padding them to the hash block size, or ignores the salt, computes wrong tree hashes and refuses reads of the file.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-VERITY-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-VERITY-013"
+        ],
+        "holds": "ext4:sb.feature.verity & ext4:inode.flag.verity & ext4:inode.type=file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that limits the salt below 32 bytes refuses the descriptor or hashes with a truncated salt and fails every block instead of returning the data.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-VERITY-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-VERITY-018",
+          "/cases/EXT4-VERITY-023",
+          "/cases/EXT4-VERITY-025"
+        ],
+        "holds": "ext4:sb.feature.verity & ext4:inode.flag.verity & ext4:inode.type=file & ext4:extent.hole",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A verifying reader that refuses unallocated blocks inside a verity file instead of hashing them as zero blocks refuses the file whose holes read as zeros.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

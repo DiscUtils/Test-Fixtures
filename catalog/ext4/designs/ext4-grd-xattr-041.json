@@ -1,0 +1,104 @@
+{
+ "slug": "ext4-grd-xattr-041",
+ "purpose": "The attribute block of a file is at block 0xFFFF0000, far past the end of the volume.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "b377724b-65d1-5d91-b39f-8d7e8fbfeecb",
+   "-E",
+   "hash_seed=32c26d19-e733-53dd-a017-7e0e22c0b02e,lazy_itable_init=0",
+   "-L",
+   "aclpast",
+   "-O",
+   "has_journal,orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": [
+   "user_xattr"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-XATTR-020"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-XATTR-020/other",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-XATTR-020/other",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.other",
+    "-v",
+    "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+    "$MOUNT/cases/EXT4-INV-XATTR-020/other"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-XATTR-020/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-XATTR-020/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.subject",
+    "-v",
+    "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+    "$MOUNT/cases/EXT4-INV-XATTR-020/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-GRD-XATTR-041"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-grd-xattr-041.attribute-block-past-the-volume.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-GRD-XATTR-041": "reads the attribute block at a place far outside the image"
+ },
+ "accepted": [
+  {
+   "text": "/cases/EXT4-INV-XATTR-020/subject",
+   "reason": "debugfs cannot stat the broken inode"
+  }
+ ]
+}

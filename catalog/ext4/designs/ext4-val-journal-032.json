@@ -1,0 +1,86 @@
+{
+ "slug": "ext4-val-journal-032",
+ "purpose": "A checksum v3 journal with two committed, unreplayed transactions over the block of one file; the second commit block has an older commit time than the first and a checksum that fails.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-0f000000a781",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f000000a782",
+   "-L",
+   "stale-tx",
+   "-O",
+   "has_journal"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-032"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-078"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-078/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-078/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-032.two-transactions-written-with-the-checksum-v3-journal-by-debugfs.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-032"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-032.second-commit-time-zeroed-with-its-checksum-left-in-journal-block-6.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-JOURNAL-032": "A reader that replays the second transaction too shows its bytes in a; one that stops at the bad checksum with an error refuses the volume."
+ }
+}

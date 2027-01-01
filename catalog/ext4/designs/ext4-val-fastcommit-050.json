@@ -1,0 +1,117 @@
+{
+ "slug": "ext4-val-fastcommit-050",
+ "purpose": "EXT4-VAL-FASTCOMMIT-050: a fast-commit area left from an earlier transaction (HEAD tid below the journal's next tid) whose tags describe a file that was removed before the full commit.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-J",
+   "size=4,fast_commit_size=64",
+   "-O",
+   "has_journal,fast_commit",
+   "-U",
+   "44a8a7ca-7683-52c4-b3f2-000000000050",
+   "-E",
+   "hash_seed=0d9d8316-b304-50c1-b56f-000000000050",
+   "-L",
+   "fc-stale"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-014"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-050"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-014/warmup",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-014/warmup",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-050"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-014/warmup"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-050"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-014/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-014/subject",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-050"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-014/subject"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-050"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/cases/EXT4-FC-014/subject"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-050"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-050"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-050"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-FASTCOMMIT-050": "A reader that replays the fast-commit area without checking the HEAD tid applies the stale CREAT, INODE and ADD_RANGE tags and shows /cases/EXT4-FC-014/subject (100 bytes) again; the kernel stops at the stale HEAD and the file is absent."
+ }
+}

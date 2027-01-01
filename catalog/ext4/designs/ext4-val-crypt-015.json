@@ -1,0 +1,67 @@
+{
+ "slug": "ext4-val-crypt-015",
+ "purpose": "An encrypted directory whose v2 policy states data units of 4096 bytes, the block size, in place of 0 for the default.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "26d17275-533d-53f5-a9ba-f42b9243eefe",
+   "-E",
+   "hash_seed=7123efa5-0af5-5d44-a14a-9dba5b317bcd",
+   "-L",
+   "cryptdu4k",
+   "-O",
+   "encrypt"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CRYPT-022/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "crypt-dir",
+    "$MOUNT/cases/EXT4-CRYPT-022/subject",
+    "--seed",
+    "$SEED",
+    "--version",
+    "2",
+    "--log2-data-unit-size",
+    "12"
+   ],
+   "case": [
+    "EXT4-VAL-CRYPT-015"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CRYPT-022/subject/data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CRYPT-022/subject/data",
+    "--size",
+    "5000"
+   ],
+   "case": [
+    "EXT4-VAL-CRYPT-015"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-CRYPT-015": "a reader that takes a stated data unit size only when it is smaller than the block refuses the directory, or opens none of its files with the key"
+ }
+}

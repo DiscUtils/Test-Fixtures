@@ -1,0 +1,70 @@
+{
+ "slug": "ext4-dmg-symlink-011",
+ "purpose": "Past form: inline_data symlink of exactly 60 bytes without the system.data xattr",
+ "writers": {
+  "e2fsprogs": "1.43.3"
+ },
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-t",
+   "ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "7b77d7fc-c84b-53b6-a35f-4cde8a41c858",
+   "-L",
+   "link60",
+   "-O",
+   "inline_data"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-SYMLINK-013"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SYMLINK-013/other",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SYMLINK-013/other",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-DMG-SYMLINK-011"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-dmg-symlink-011.make-the-link.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-DMG-SYMLINK-011": "takes the inode for a short link and returns 59 of the 60 bytes, or takes the bytes of the target for block numbers"
+ },
+ "accepted": [
+  {
+   "text": "no debugfs stat of its object",
+   "reason": "Linux 7.3 gives an error at the name, so the view has no number of its inode for debugfs"
+  }
+ ]
+}

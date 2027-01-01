@@ -1,0 +1,89 @@
+{
+ "slug": "ext4-val-dir-025",
+ "purpose": "Two entries of one folder have the same name, aa, and point to two files.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "dc1c768d-295e-51f9-8c05-0dafcd644622",
+   "-E",
+   "hash_seed=6c6e79c3-60fc-5eee-8771-be15b43a9bf4,lazy_itable_init=0",
+   "-L",
+   "twicename",
+   "-O",
+   "has_journal,orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-DIR-020/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-DIR-020/subject/aa",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-DIR-020/subject/aa",
+    "--size",
+    "1000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-DIR-020/subject/ab",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-DIR-020/subject/ab",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-DIR-020/subject/zz",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-DIR-020/subject/zz",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-DIR-025"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-dir-025.second-name-becomes-the-first.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-DIR-025": "fails on the second entry of the same name, or loses one of the two, or a name behind them"
+ }
+}

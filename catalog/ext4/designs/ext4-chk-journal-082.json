@@ -1,0 +1,78 @@
+{
+ "slug": "ext4-chk-journal-082",
+ "purpose": "the checksum in the commit block of a transaction with the version 1 journal checksum is 0x5a5a5a5a, not the checksum of the transaction.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000821",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000822",
+   "-L",
+   "v1cs-82",
+   "-O",
+   "^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": [
+   "journal_checksum"
+  ]
+ },
+ "shows": {
+  "EXT4-CHK-JOURNAL-082": "A reader that does not test the checksum replays the copy over a; one that drops the transaction in silence shows a with its old bytes."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-CHK-JOURNAL-082"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-031"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-JOURNAL-082"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-031/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-031/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-CHK-JOURNAL-082"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-chk-journal-082.one-transaction-for-a-then-damage.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-state-recovery",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-state-recovery-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 18874368,
+      "sha256": "5c051a81b19d690887fff129569925d1f0bd5a4f63da5471b6d893164de21504",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-state-recovery-img0.vhdx.zst",
+        "bytes": 226701,
+        "sha256": "a02a5fe6fb7f86af82f7985f9d2261f3d676c920ffe349a4046571c787c9ae48"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-state-recovery.view.jsonl",
+      "bytes": 3487354,
+      "sha256": "09324ca1f5b1132d72f6090f65e785a3f70c9d064587289ab5d796de6eab8300",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-state-recovery.view.jsonl.zst",
+        "bytes": 60609,
+        "sha256": "d743edfe1ae0b7a30e5a9cd5c9aa3af8f214c5190be2f10350244b4500efeee9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-state-recovery.dump.txt",
+      "bytes": 2750805,
+      "sha256": "7265f62e4c604b27c7ebf169714e311a14a530ff192e4bebb8a32ec027ea695b",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-state-recovery.dump.txt.zst",
+        "bytes": 90254,
+        "sha256": "c2aa563e2b67dfeae7aff98b684b13d0805ecb65c10ca5b4d1783fa395c4023f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-state-recovery.tally.json",
+      "bytes": 5146340,
+      "sha256": "1443f5c3be2a5f7f155043c5ff9a87a02795eeaf2ff3809a525589c38e61769e",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-state-recovery.tally.json.zst",
+        "bytes": 94342,
+        "sha256": "00aa8782d4e87d8a50deeef669f0980aeebaeefdbd3a21a14b463950d4167613"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-JOURNAL-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-JOURNAL-025"
+        ],
+        "holds": "ext4:journal.descriptors>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that expects one descriptor block per transaction stops after the first group and leaves the later logged blocks unreplayed, showing stale metadata.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-JOURNAL-021",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-JOURNAL-040"
+        ],
+        "holds": "ext4:journal.commits>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that applies only the first committed transaction, or applies them out of commit-id order, shows an older block content instead of the later transaction's copy.",
+        "proven": true
+      }
+    ]
+  }
+}

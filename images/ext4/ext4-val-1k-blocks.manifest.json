@@ -1,0 +1,136 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-1k-blocks",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-1k-blocks-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "9b8f6477cca54ba6a55d2006f157afe422bfbb30a4d1900985f09d388c7a5c5b",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-blocks-img0.vhdx.zst",
+        "bytes": 7282,
+        "sha256": "b2bd4261ec22b0bdaa74ffa3f505c2175f363427c556630d5d2515a283a68d3a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-1k-blocks.view.jsonl",
+      "bytes": 92655,
+      "sha256": "8fc23a5f3798e993a7231b4abf8235e13d786d6374dcfc9e3cf94d5daeed4443",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-1k-blocks.view.jsonl.zst",
+        "bytes": 2574,
+        "sha256": "a56ccac93ac707bc006369b670f814d712f0f7dc570288a969c33b1268be61b2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-1k-blocks.dump.txt",
+      "bytes": 76302,
+      "sha256": "bceef2fa97d61199a984efbb8d6874cd4fecb4c9de64849c9ee09e2de2834acf",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-blocks.dump.txt.zst",
+        "bytes": 4409,
+        "sha256": "d22c7bd1c99abc9bc169d081451cef988d96e0579c994c9032368d5339514ef8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-1k-blocks.tally.json",
+      "bytes": 173780,
+      "sha256": "a71de9b1a06044134319200a82a3674682fa9d188ecd6d834df4ab222b3c706b",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-blocks.tally.json.zst",
+        "bytes": 9057,
+        "sha256": "976a8f8a689bf65e5a7247cc1b91b96076e7afd86746ede310bde8ed897ff08b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-GROUP-018",
+        "class": "VAL",
+        "volume": true,
+        "holds": "ext4:sb.block_size=1024 & ext4:sb.first_block=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that assumes group 0 starts at block 0 reads every bitmap, inode table and data block one block off on a 1 KiB volume instead of counting from s_first_data_block 1.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-HTREE-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-HTREE-008"
+        ],
+        "form": "Hash collision across a leaf split: parent dx_entry hash has bit 0 set (continued)",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores bit 0 (continued) of a dx_entry hash stops at one leaf and misses a colliding name stored in the next leaf instead of searching on.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-HTREE-016",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-HTREE-016"
+        ],
+        "form": "Directory name whose dx hash (low bit cleared) would be 0xFFFFFFFE, the EOF marker shifted left: the kernel stores 0xFFFFFFFC instead; e2fsprogs does not rem...",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that hashes a name to 0xFFFFFFFE without the kernel's remap to 0xFFFFFFFC searches the wrong leaf and fails the lookup (readdir still lists it) instead of finding the name.",
+        "proven": true
+      }
+    ]
+  }
+}

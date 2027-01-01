@@ -1,0 +1,214 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-fast-commit-replay",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-fast-commit-replay-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "43a2a978a6189d2bdf321da5a967fb813a5c1833e074e59b62dc70b0ecea526f",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-fast-commit-replay-img0.vhdx.zst",
+        "bytes": 38912,
+        "sha256": "64a12512fafe2ec08d211909c045717f68cc0efe8ae109b635231fbdf96236b7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-fast-commit-replay.view.jsonl",
+      "bytes": 63680,
+      "sha256": "353e3f61bd3f4bab0587560a7f803972328991d2edba790239caf2ae44199264",
+      "driver": "linux",
+      "mount": [
+        "rw",
+        "noatime"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-fast-commit-replay.view.jsonl.zst",
+        "bytes": 2960,
+        "sha256": "192c121d6e2414bd59a28784cd77dc31c5c4dc434729a5830fbf7ab5d861af65"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-fast-commit-replay.dump.txt",
+      "bytes": 4948,
+      "sha256": "283b27be09404c4f822a355c02e6939e1a26011fe7ed3010103fb62ee8bd9ae3",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-fast-commit-replay.dump.txt.zst",
+        "bytes": 1661,
+        "sha256": "3dcfa44881056e41defa62be8f9fd7ebfc5bae76d2e29f30484c05add6284109"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-fast-commit-replay.tally.json",
+      "bytes": 20693,
+      "sha256": "964808485be8c623f5c2b77ddbbf016018b49ff21d87a8e9049f55adecff6448",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-fast-commit-replay.tally.json.zst",
+        "bytes": 2771,
+        "sha256": "5ce11e1be3be768b6e87ff911b547243c12c97c3b10dbf6e67c3e44fb4945f43"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "EXT4-VAL-FASTCOMMIT-012",
+        "path": "/cases/EXT4-FC-029/subject",
+        "field": "nlink",
+        "value": 2
+      },
+      {
+        "case": "EXT4-VAL-FASTCOMMIT-012",
+        "path": "/cases/EXT4-FC-029/subject",
+        "field": "ext4:blocks",
+        "value": 8
+      }
+    ],
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode",
+      {
+        "case": "EXT4-VAL-FASTCOMMIT-012",
+        "path": "/cases/EXT4-FC-029/subject",
+        "field": "ext4:fiemap"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-FASTCOMMIT-003",
+        "class": "VAL",
+        "volume": true,
+        "form": "Second fast commit in the same transaction: starts in a new block, no HEAD tag, own TAIL and CRC",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that looks for the second fast commit right after the first TAIL instead of at the next block, or carries the first CRC into it, drops the second fast commit's changes.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-FASTCOMMIT-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-FC-029"
+        ],
+        "form": "CREAT tag for a new directory",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/cases/EXT4-FC-029/subject",
+              "field": "nlink",
+              "value": 1
+            },
+            {
+              "path": "/cases/EXT4-FC-029/subject",
+              "field": "ext4:blocks",
+              "value": 0
+            }
+          ]
+        ],
+        "basis": "written",
+        "mistake": "A replaying reader that only makes the inode of the new folder of a CREAT tag, and not its entries, loses the child f.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-FASTCOMMIT-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-FC-033",
+          "/cases/EXT4-FC-031",
+          "/cases/EXT4-FC-032",
+          "/cases/EXT4-FC-034"
+        ],
+        "form": "Rename of a non-directory: [UNLINK of the replaced name][LINK new name][UNLINK old name]",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that replays the rename tags out of order or takes the LINK as a new file loses the file or keeps both names instead of showing only the new name on the inode.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-FASTCOMMIT-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-FC-035"
+        ],
+        "form": "Directory entry TLV with a 255-byte name",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the name in a dentry tag as NUL-terminated runs into the next tag's bytes and shows a longer name instead of the 255 bytes given by fc_len.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-FASTCOMMIT-015",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-FC-038",
+          "/cases/EXT4-FC-006",
+          "/cases/EXT4-FC-010",
+          "/cases/EXT4-FC-012",
+          "/cases/EXT4-FC-023",
+          "/cases/EXT4-FC-028"
+        ],
+        "holds": "ext4:sb.feature.fast_commit & ext4:journal.needs_recovery",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores the fast-commit area lists /cases/EXT4-FC-015/subject as an empty directory (f00 to f11 missing) and /cases/EXT4-FC-022/subject as 0 bytes instead of 16384, the state of the last full commit.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-FASTCOMMIT-017",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-FC-040",
+          "/cases/EXT4-FC-015"
+        ],
+        "form": "Fast commit spanning two or more area blocks: the first block ends with a PAD tag, the records continue at the start of the next block",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that stops at the PAD tag or leaves the PAD block out of the running CRC rejects or truncates the fast commit and loses its changes instead of continuing in the next block.",
+        "proven": true
+      }
+    ]
+  }
+}

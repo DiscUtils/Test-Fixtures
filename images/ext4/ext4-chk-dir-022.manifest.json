@@ -1,0 +1,127 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-chk-dir-022",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-chk-dir-022-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "651805f22256bf8eb4fbeec5d46b60995ff2075419035a0d522e6a05564a80a7",
+      "published": {
+        "path": "ext4-4/ext4-chk-dir-022-img0.vhdx.zst",
+        "bytes": 2438,
+        "sha256": "733e395f5875210f5bf08ccbd78975634c6723de6fbddd0a96965c895160d2ea"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-chk-dir-022.view.jsonl",
+      "bytes": 5726,
+      "sha256": "f60491db8b603df0841cc4c0a4a5f8fd0d7c4fd843d91dd5d13295fab72346f3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-chk-dir-022.view.jsonl.zst",
+        "bytes": 1017,
+        "sha256": "1d1fbcbe58f6ac3eac5717e21f930dc73e1959a7c32dfe5726baac39b94c488a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-chk-dir-022.dump.txt",
+      "bytes": 6857,
+      "sha256": "3e91a334e6568cf739761b55605fe14d8cceb0a80c493f9ffc61a85e25a76f2f",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-chk-dir-022.dump.txt.zst",
+        "bytes": 1742,
+        "sha256": "32dbc0411847a00a0b4785288823010d4c83fd74d3872adffc098bbca634a142"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-chk-dir-022.tally.json",
+      "bytes": 24295,
+      "sha256": "8a4d0e7d6260281d2c128785b9b34fde15abaf11cccbb2ec5aede91d75f32236",
+      "published": {
+        "path": "ext4-4/ext4-chk-dir-022.tally.json.zst",
+        "bytes": 2834,
+        "sha256": "aaece50a7b9d47a33670976d4326cc0352207675d087a48a53f82f774d9a3a5d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-CHK-DIR-022",
+        "class": "CHK",
+        "paths": [
+          "/cases/EXT4-INV-DIR-015/subject"
+        ],
+        "edit": "the det_checksum (block offsets 4092-4095) of a metadata_csum directory block becomes 0x55555555, not recomputed.",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/EXT4-INV-DIR-015/subject",
+            "field": "errors",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "fails": "the reference reader (Linux 7.3, ro) gets an error at /cases/EXT4-INV-DIR-015/subject (readdir EBADMSG)",
+        "still_reads": "every other path of the view (5 of 6 paths answer without an error)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that does not know the directory block tail lists the 12-byte checksum tail of /cases/EXT4-INV-DIR-015/subject as an entry, or refuses the whole volume over one folder block.",
+        "proven": true
+      }
+    ]
+  }
+}

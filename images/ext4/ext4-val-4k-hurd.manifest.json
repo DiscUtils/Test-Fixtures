@@ -1,0 +1,153 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-hurd",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-hurd-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "3b9f84f999e82c694c2cedfd396e4b4bcfaa4f029106a06b029a4e56ca039edd",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-hurd-img0.vhdx.zst",
+        "bytes": 9974,
+        "sha256": "cdb91c61c751fba831f85d288df63aad0f25d6d919d5681503b96196fb53511d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-hurd.view.jsonl",
+      "bytes": 15066,
+      "sha256": "bdce26ff9a3c409d16aa627e8afd8327e3a99c704cc5c3318beb7b611aff772a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-hurd.view.jsonl.zst",
+        "bytes": 1574,
+        "sha256": "b49c32757e1f2fb25481610e830c5d5e0897a0084fc5df86e2e303131ce0e8b2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-hurd.dump.txt",
+      "bytes": 11590,
+      "sha256": "ca2923204afeb23dc831c53643e7a659fcfcd4e8ebdfad900456a59e005cb6f6",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-hurd.dump.txt.zst",
+        "bytes": 1721,
+        "sha256": "3a55207b162ba67d1057731a84d0838df8edbedd4320d34abe9b1e7dbdd85c55"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-hurd.tally.json",
+      "bytes": 31348,
+      "sha256": "ef2607c1c250dc6e840e1b46693acd556b08bce6c95b444d70714d015fecbdbd",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-hurd.tally.json.zst",
+        "bytes": 2627,
+        "sha256": "39f9e23f7ad15dfe355f035f68531fa8a06e3b0daec51c0d062262453642774e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/EXT4-HURD-004",
+        "was": "EXT4-HURD-004"
+      },
+      {
+        "path": "/cases/EXT4-HURD-006",
+        "was": "EXT4-HURD-006"
+      },
+      {
+        "path": "/cases/EXT4-HURD-011",
+        "was": "EXT4-HURD-011"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-INODE-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-HURD-001"
+        ],
+        "holds": "ext4:sb.filesystem_os_type=Hurd & ext4:inode.uid>65535 | ext4:sb.filesystem_os_type=Hurd & ext4:inode.gid>65535",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the uid and gid high halves at inode offsets 120 and 122 only on a Linux-creator volume ignores them on this Hurd volume and shows /cases/EXT4-HURD-001/subject as owned by 4464:4464 instead of 70000:70000.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-INODE-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-HURD-005"
+        ],
+        "form": "Inode with a nonzero h_i_mode_high (upper 16 bits of the file mode)",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads osd2 bytes 2-3 of a Hurd inode as i_file_acl_high looks for attributes in a wrong block.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-INODE-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-HURD-007"
+        ],
+        "holds": "ext4:xattr.ns.gnu",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not know xattr name index 10 drops the attribute or shows it without the gnu. prefix instead of returning gnu.translator.",
+        "proven": true
+      }
+    ]
+  }
+}

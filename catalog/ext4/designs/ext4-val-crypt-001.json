@@ -1,0 +1,101 @@
+{
+ "slug": "ext4-val-crypt-001",
+ "purpose": "An encrypted folder with a version 1 policy that holds a file of 5000 bytes, a folder and a symbolic link.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c2e9b40-1d68-4fa5-93b7-e80a5c46d21f",
+   "-E",
+   "hash_seed=58d1f3a6-b27c-4e09-8a45-c93e6107fb82",
+   "-L",
+   "cryptfile",
+   "-O",
+   "encrypt"
+  ],
+  "mount": [
+   "nodelalloc"
+  ]
+ },
+ "shows": {
+  "EXT4-VAL-CRYPT-001": "A reader that does not look at the encryption flag returns the encrypted bytes of the file without an error."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-001"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CRYPT-005"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-001"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-CRYPT-005/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-001"
+   ],
+   "argv": [
+    "$FSOP",
+    "crypt-dir",
+    "$MOUNT/cases/EXT4-CRYPT-005/subject",
+    "--seed",
+    "$SEED",
+    "--version",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CRYPT-005/subject/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CRYPT-005/subject/file",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-001"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXT4-CRYPT-005/subject/dir"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-001"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "target-of-the-link",
+    "$MOUNT/cases/EXT4-CRYPT-005/subject/link"
+   ]
+  }
+ ]
+}

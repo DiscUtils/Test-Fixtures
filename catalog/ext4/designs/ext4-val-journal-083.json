@@ -1,0 +1,94 @@
+{
+ "slug": "ext4-val-journal-083",
+ "purpose": "The log holds a finished transaction with other bytes for a file, and the feature needs_recovery, which asks for a replay, is clear.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c1e5a20-0005-4b7e-9a51-000000000001",
+   "-E",
+   "hash_seed=7c1e5a20-0005-4b7e-9a51-000000000002",
+   "-L",
+   "lognotasked",
+   "-O",
+   "has_journal"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-026"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-083"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-026/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-026/subject",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-083"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-083.one-transaction-written-by-debugfs.debugfs",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-083.needs-recovery-cleared.debugfs",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-083"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-JOURNAL-083": "goes by the start of the log alone, replays it and shows the logged bytes in subject"
+ },
+ "accepted": [
+  {
+   "text": "Clearing recovery information on journal",
+   "reason": "the line with which Linux empties a log that no feature asks it to replay"
+  }
+ ]
+}

@@ -1,0 +1,136 @@
+{
+ "slug": "ext4-chk-fastcommit-041",
+ "purpose": "Fast commit TAIL with a wrong CRC behind a good commit of the same transaction",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "0c2961e3-9ad7-5e21-9bb5-d3191727c3a5",
+   "-E",
+   "hash_seed=90c1ef00-136a-5b72-b3fb-4148e468efe0",
+   "-L",
+   "fcbadtail",
+   "-O",
+   "has_journal,fast_commit"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "accepted": [
+  {
+   "text": "invalid superblock checksum",
+   "reason": "what the aborted e2fsck left, met when its copy is mounted"
+  }
+ ],
+ "shows": {
+  "EXT4-CHK-FASTCOMMIT-041": "A program that treats any crc mismatch as fatal refuses the volume or loses 'first'; one that does not check it shows 'second'."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-041"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-078"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-041"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FC-078/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-041"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-078/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-041"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-078/first",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-078/first",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-041"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-078/first"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-041"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-078/second",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-078/second",
+    "--size",
+    "6000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-041"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-078/second"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-041"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-041"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-chk-fastcommit-041.tail-crc-of-the-second-commit-set-to-0x5a5a5a5a.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

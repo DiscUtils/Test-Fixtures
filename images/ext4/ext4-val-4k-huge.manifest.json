@@ -1,0 +1,187 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-huge",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-huge-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 22400729088,
+      "sha256": "318b6abca87843a9742f80b88a73ad9683184a09fd3c0f4732eb445598d7e353",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-huge-img0.vhdx.zst",
+        "bytes": 81334963,
+        "sha256": "cc7b9b21d1dfb2ed46ca6969b3b242d6649b731842ba5fdaa7cb626c622b1197"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-huge.view.jsonl",
+      "bytes": 55765,
+      "sha256": "fe7525a528886c95593ffc46a3260f186fb2341040438e7543d9e3f636ca3419",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-huge.view.jsonl.zst",
+        "bytes": 4268,
+        "sha256": "c109515e9f8d1cb7c61f6b23c538480e32112269123674acc7ba764f17548de0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-huge.dump.txt",
+      "bytes": 138195572,
+      "sha256": "28da01ae3433c3cde349c98b83b95ed7b013f0378d130e00dea008f915ff10ea",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-huge.dump.txt.zst",
+        "bytes": 12148168,
+        "sha256": "e4778567e46ac747bf3cdb346ea9157ab5afc8948d051594870e92453cdd1e50"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-huge.tally.json",
+      "bytes": 280425222,
+      "sha256": "95a3050fca049e70e534b946073024ff6f9a478f50a80c6ca21dc1f4c1603376",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-huge.tally.json.zst",
+        "bytes": 15963476,
+        "sha256": "5d209e748b5c3c439c9170888003727c027be4cb20985fd265caa9c614bef3df"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/EXT4-ALLOC-017",
+        "was": "EXT4-ALLOC-017"
+      },
+      {
+        "path": "/cases/EXT4-SB-032",
+        "was": "EXT4-SB-032"
+      },
+      {
+        "path": "/cases/EXT4-SB-042",
+        "was": "EXT4-SB-042"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-EXTENT-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-EXTENTS-013"
+        ],
+        "form": "Extent whose physical start is beyond block 2^32 (ee_start_hi nonzero)",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores ee_start_hi reads the file from the low 32-bit block number and returns other data instead of the content stored beyond block 2^32.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-EXTENT-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-EXTENTS-014"
+        ],
+        "form": "Index entry whose leaf block is beyond block 2^32 (ei_leaf_hi nonzero)",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores ei_leaf_hi reads the leaf from the low 32-bit block and returns wrong data or refuses instead of walking the leaf above 2^32.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-GROUP-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-EXTENTS-013/ext4-extents-013-p0"
+        ],
+        "holds": "ext4:sb.feature.64bit & ext4:sb.block_size=1024 & ext4:sb.block_count>17179869184 | ext4:sb.feature.64bit & ext4:sb.block_size=2048 & ext4:sb.block_count>8589934592 | ext4:sb.feature.64bit & ext4:sb.block_size=4096 & ext4:sb.block_count>4294967296 | ext4:sb.feature.64bit & ext4:sb.block_size=65536 & ext4:sb.block_count>268435456",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores the hi words reads bitmaps and tables from the wrong block",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-JOURNAL-028",
+        "class": "VAL",
+        "volume": true,
+        "form": "Journal inode whose extents lie above block 2^32 on a 64bit volume (the physical block behind each journal block needs more than 32 bits)",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that keeps the mapped block in 32 bits reads the wrong block for the journal's superblock and refuses the volume.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-SUPER-014",
+        "class": "VAL",
+        "volume": true,
+        "holds": "ext4:sb.feature.64bit & ext4:sb.block_count>=4294967296",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that joins only s_blocks_count reads a volume of the count modulo 2^32",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-XATTR-019",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-XATTR-032",
+          "/cases/EXT4-XATTR-055"
+        ],
+        "holds": "ext4:xattr.block & ext4:inode.file_acl>=4294967296 & ext4:sb.feature.metadata_csum",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that builds the block number from i_file_acl_lo alone reads the wrong block, and shows no attributes or an error; one that seeds the crc with a 4-byte number refuses the attributes.",
+        "proven": true
+      }
+    ]
+  }
+}

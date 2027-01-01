@@ -1,0 +1,113 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-csum-005",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-csum-005-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "084cb64dbfdd8813f330d6d583f891941bc334c79fffdfd19da5c1a95a31c9f6",
+      "published": {
+        "path": "ext4-4/ext4-val-csum-005-img0.vhdx.zst",
+        "bytes": 2309,
+        "sha256": "0a34a9c88bd79ad2cb546c26469715423ad972897d464f683c07a72a6e7df649"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-csum-005.view.jsonl",
+      "bytes": 4083,
+      "sha256": "d51a2c95bb0f0259345579dcf53402e14675480d96b2ed335f11e8b28e5f3b48",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-csum-005.view.jsonl.zst",
+        "bytes": 891,
+        "sha256": "5790d44422b07b2ac2d29abf555f31e2d34b74d9431d5afc3cad77eabbd23a22"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-csum-005.dump.txt",
+      "bytes": 5422,
+      "sha256": "4da90aef993cbd4b6997ed646a8b0f50f972ae095b039d0d13c7d8594bde310e",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-csum-005.dump.txt.zst",
+        "bytes": 1654,
+        "sha256": "cced905007b1ca119b9a9f1ec497b295481fad53de5c3c9f296c4884b52fdaf0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-csum-005.tally.json",
+      "bytes": 21152,
+      "sha256": "2143b0f24992ed2c3c670e888086e6555be23358a727e4f1e07b666390a9e52b",
+      "published": {
+        "path": "ext4-4/ext4-val-csum-005.tally.json.zst",
+        "bytes": 2685,
+        "sha256": "adb0e9acd8ba17f815eada6c052c980124171627ea3bf95b63a0180d2efd2554"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-CSUM-005",
+        "class": "VAL",
+        "volume": true,
+        "holds": "ext4:sb.feature.metadata_csum & !ext4:sb.feature.metadata_csum_seed",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that seeds metadata checksums from s_checksum_seed without the metadata_csum_seed feature computes wrong checksums and refuses the volume instead of seeding from crc32c of the UUID.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

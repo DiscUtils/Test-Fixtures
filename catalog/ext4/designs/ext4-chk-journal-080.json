@@ -1,0 +1,74 @@
+{
+ "slug": "ext4-chk-journal-080",
+ "purpose": "the data block of a one-block checksummed transaction differs from what its tag checksum was computed over.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000801",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000802",
+   "-L",
+   "tagcs-80"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-CHK-JOURNAL-080": "A reader that does not test the checksum replays the copy over a; one that drops the transaction in silence shows a with its old bytes."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-CHK-JOURNAL-080"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-029"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-JOURNAL-080"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-029/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-029/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-CHK-JOURNAL-080"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-chk-journal-080.one-transaction-for-a-then-damage.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

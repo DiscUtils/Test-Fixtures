@@ -1,0 +1,86 @@
+{
+ "slug": "ext4-val-journal-034",
+ "purpose": "A journal marked dirty (s_start 1) whose first log block lost its magic number; the transaction behind it has other bytes for the block of one file.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-0f000000a801",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f000000a802",
+   "-L",
+   "bad-first",
+   "-O",
+   "has_journal"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-034"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-080"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-034"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-080/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-080/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-034.one-transaction-written-into-the-journal-by-debugfs.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-034"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-034.magic-of-the-first-log-block-zeroed-in-journal-block-1.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-JOURNAL-034": "A reader that replays the transaction without the magic number of its first block shows the logged bytes in a."
+ }
+}

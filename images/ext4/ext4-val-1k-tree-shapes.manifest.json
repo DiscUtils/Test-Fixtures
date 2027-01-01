@@ -1,0 +1,161 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-1k-tree-shapes",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-1k-tree-shapes-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "9e3c6b801799a98b9eedc0b03ebe5f5e69d99d18d24e36be3b77d8bb1a0cbf86",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-tree-shapes-img0.vhdx.zst",
+        "bytes": 408066,
+        "sha256": "d8ceaef3d4ad534a42832c638553109a3e1890307738ca7909d12eab7fba256f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-1k-tree-shapes.view.jsonl",
+      "bytes": 332511,
+      "sha256": "dbafcc188c74adc99e805413da23727081f00cf2216bfac26bce078d9541a38b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-1k-tree-shapes.view.jsonl.zst",
+        "bytes": 6456,
+        "sha256": "b3f4b7d60f750b41f0b2d5cfb33ac897bd69f37947574f9cc7698615bb395d9e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-1k-tree-shapes.dump.txt",
+      "bytes": 55399,
+      "sha256": "a8c55fcffd1c55629dc9c02481150139f79b2fa5306003a400da22521ce823e8",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-tree-shapes.dump.txt.zst",
+        "bytes": 7858,
+        "sha256": "414faf1361453f5fdf0f8d0af11b4a78e4605d509c6c445732cb6bb76787d5fe"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-1k-tree-shapes.tally.json",
+      "bytes": 200701,
+      "sha256": "4fe259465dde1ad9b5e6e8c081b99f88518815f094af80f71dd3eb9a8ddf39d3",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-tree-shapes.tally.json.zst",
+        "bytes": 12335,
+        "sha256": "1654594638781e23b20fa983840c998b04f89b730c30cbf1befa408ac7e91a29"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/EXT4-EXTENTS-006",
+        "was": "EXT4-EXTENTS-006"
+      },
+      {
+        "path": "/cases/EXT4-SPARSE-012",
+        "was": "EXT4-SPARSE-012"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-DIR-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-DIR-009",
+          "/cases/EXT4-DIR-024"
+        ],
+        "form": "Deleted first entry of a block: inode set to 0, name_len, type byte and name left in place (fuse2fs unlink; kernel up to v5.12)",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that lists entries whose inode is 0 shows a deleted name.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-HTREE-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-HTREE-001"
+        ],
+        "holds": "ext4:sb.feature.dir_index & ext4:inode.type=dir & !ext4:inode.flag.inline_data & !ext4:dir.htree & ext4:dir.blocks>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that treats a multi-block folder as an htree because dir_index is set, without the inode's index flag, misreads a linear folder.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-HTREE-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-HTREE-003"
+        ],
+        "holds": "ext4:inode.type=dir & ext4:dir.htree & ext4:dir.htree_levels=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the full root index for the whole folder shows none of its names, and one that wants count below limit refuses the folder.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-INODE-022",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-INODE-036"
+        ],
+        "holds": "ext4:inode.type=dir | ext4:inode.type=symlink | ext4:inode.type=chardev | ext4:inode.type=blockdev | ext4:inode.type=fifo | ext4:inode.type=socket",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not tell the S_IFMT types apart shows device, FIFO or socket nodes as regular files or reads their i_block as data.",
+        "proven": true
+      }
+    ]
+  }
+}

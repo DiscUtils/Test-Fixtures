@@ -1,0 +1,74 @@
+{
+ "slug": "ext4-chk-journal-079",
+ "purpose": "the tail checksum of a one-block transaction's descriptor block is 0x5a5a5a5a, not the checksum of its content.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000791",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000792",
+   "-L",
+   "dtail-79"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-CHK-JOURNAL-079": "A reader that does not test the checksum replays the copy over a; one that drops the transaction in silence shows a with its old bytes."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-CHK-JOURNAL-079"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-027"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-JOURNAL-079"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-027/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-027/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-CHK-JOURNAL-079"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-chk-journal-079.one-transaction-for-a-then-damage.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

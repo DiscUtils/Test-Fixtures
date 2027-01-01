@@ -1,0 +1,75 @@
+{
+ "shows": {
+  "EXT4-VAL-XATTR-028": "A program that reads the in-inode attribute magic at 128 + i_extra_isize before any bounds test reads past the record and fails on a sound file."
+ },
+ "slug": "ext4-val-xattr-028",
+ "purpose": "Inodes whose i_extra_isize 128 ends exactly at the end of the 256-byte record (mounted with debug_want_extra_isize=128), and a reserved-block owner above 65535 (uid 70000, gid 80000) set online.",
+ "content_stream": 2,
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "a7c41e90-5b2d-4f63-9e18-000000000003",
+   "-E",
+   "hash_seed=a7c41e90-5b2d-4f63-9e18-100000000003",
+   "-L",
+   "extra128resuid"
+  ],
+  "mount": [
+   "debug_want_extra_isize=128"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-XATTR-028"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-XATTR-060"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-XATTR-028"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-XATTR-060/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-XATTR-060/subject",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-SB-076"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "tune-sb",
+    "$MOUNT",
+    "--reserved-uid",
+    "70000",
+    "--reserved-gid",
+    "80000"
+   ]
+  }
+ ]
+}

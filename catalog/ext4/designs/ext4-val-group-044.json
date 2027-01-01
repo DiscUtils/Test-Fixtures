@@ -1,0 +1,75 @@
+{
+ "slug": "ext4-val-group-044",
+ "purpose": "Group 24 is marked \"no inode in use\" (INODE_UNINIT), and 16 names point to inodes in it.",
+ "configuration": {
+  "size": "40M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-g",
+   "256",
+   "-N",
+   "640",
+   "-U",
+   "46a2af0c-694a-5dd1-90b3-bcff8ad54491",
+   "-E",
+   "hash_seed=add94b97-7aac-5b43-b7b8-ded7c571fc32,lazy_itable_init=0",
+   "-L",
+   "uninitflag"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-023/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-023/subject",
+    "--count",
+    "170",
+    "--seed",
+    "$SEED",
+    "--name-len",
+    "4",
+    "--prefix",
+    "f",
+    "--identity-root",
+    "/cases/EXT4-INV-LAYOUT-023/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-GROUP-044"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-group-044.group-24-marked-without-inodes.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-GROUP-044": "takes the inodes of group 24 for empty and drops the files or gives an error for them"
+ },
+ "accepted": [
+  {
+   "text": "/cases/EXT4-INV-LAYOUT-023/subject/f",
+   "reason": "debugfs takes the inodes of a group with INODE_UNINIT for empty; Linux reads them"
+  }
+ ]
+}

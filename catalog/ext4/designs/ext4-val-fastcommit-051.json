@@ -1,0 +1,97 @@
+{
+ "slug": "ext4-val-fastcommit-051",
+ "purpose": "EXT4-VAL-FASTCOMMIT-051: a fast commit with a DEL_RANGE tag over two blocks that a full commit had mapped (written, synced, then punched and fsynced), left unreplayed by a power cut.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "c3d58a1e-7f04-4b92-a6e1-000000000051",
+   "-E",
+   "hash_seed=9e41b7a2-0d5c-4f38-b1a6-000000000051",
+   "-L",
+   "fcdelrange",
+   "-O",
+   "has_journal,fast_commit,metadata_csum"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-022"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-051"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-022/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-022/subject",
+    "--size",
+    "16384"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-051"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-051"
+   ]
+  },
+  {
+   "argv": [
+    "fallocate",
+    "-p",
+    "-o",
+    "4096",
+    "-l",
+    "8192",
+    "$MOUNT/cases/EXT4-FC-022/subject"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-051"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-022/subject"
+   ],
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-051"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-051"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-FASTCOMMIT-051": "A replaying reader that ignores the DEL_RANGE tag leaves lblk 1-2 of /cases/EXT4-FC-022/subject mapped and shows the old bytes at [4096, 12288) instead of zeros."
+ }
+}

@@ -1,0 +1,108 @@
+{
+ "slug": "ext4-val-journal-072",
+ "purpose": "A metadata_csum volume without 64bit whose checksum v3 journal holds one unreplayed transaction (16-byte tags) over the blocks of a, b and c.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000721",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000722",
+   "-L",
+   "v3no64-72",
+   "-O",
+   "has_journal,metadata_csum,^64bit"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-072": "A reader that sizes the v3 tags by 8 or 12 bytes steps to wrong tags after the first: b and c keep their old bytes, or blocks land in wrong places."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-072"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-022"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-072"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-022/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-022/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-072"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-022/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-022/b",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-072"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-022/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-022/c",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-072"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-072.one-v3-transaction-for-a-b-c.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

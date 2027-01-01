@@ -1,0 +1,78 @@
+{
+ "slug": "ext4-val-journal-075",
+ "purpose": "A volume without metadata_csum whose journal carries checksum version 1, with one unreplayed transaction over a whose commit block has the checksum type, size and first word zeroed.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000751",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000752",
+   "-L",
+   "jv1zero-75",
+   "-O",
+   "^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": [
+   "journal_checksum"
+  ]
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-075": "A reader that checks the v1 checksum against the zero triple drops or refuses the transaction: a keeps its old bytes."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-075"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-075"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-075"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-075/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-075/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-075"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-075.one-v1-transaction-for-a-then-commit-checksum-fields-zeroed.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

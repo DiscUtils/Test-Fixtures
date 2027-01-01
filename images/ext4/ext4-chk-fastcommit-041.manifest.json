@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-chk-fastcommit-041",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-chk-fastcommit-041-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "7065743e8df1706ab64a412c9013d4f800609e1812876858e4d5fbab7ebb13c9",
+      "published": {
+        "path": "ext4-4/ext4-chk-fastcommit-041-img0.vhdx.zst",
+        "bytes": 13646,
+        "sha256": "7a3a793d8917aaa0f1757bb92ecbd99ca11f19994729f6d884a6b1ed234db3ae"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-chk-fastcommit-041.view.jsonl",
+      "bytes": 5602,
+      "sha256": "5ed8bdc79baad996f0cfad2e7b25c1939ec5c6ce4ca06e0f654777bbc756e08c",
+      "driver": "linux",
+      "mount": [
+        "rw",
+        "noatime"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-chk-fastcommit-041.view.jsonl.zst",
+        "bytes": 1089,
+        "sha256": "101e8efefc083a188c4f5226ebce7644033a805de5bf09865135ee176eea02be"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-chk-fastcommit-041.dump.txt",
+      "bytes": 4916,
+      "sha256": "85097500712ef42742c7f5d05df30e2c4c40db2122109b82637ed62c2da61a56",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-chk-fastcommit-041.dump.txt.zst",
+        "bytes": 1658,
+        "sha256": "893e69eedcbae82f2a132ac726ce11064c06fc56f3bdf2a364e01441ce5fbd09"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-chk-fastcommit-041.tally.json",
+      "bytes": 20342,
+      "sha256": "20aa096944f5cb655a5204b772a8e2fecb142abf28c30cc81215b4c2fddd096f",
+      "published": {
+        "path": "ext4-4/ext4-chk-fastcommit-041.tally.json.zst",
+        "bytes": 2732,
+        "sha256": "2ab7d3994c97bf99e96fd86899a5f51faf3f18b42330f990ecbf040eaf08d201"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-CHK-FASTCOMMIT-041",
+        "class": "CHK",
+        "paths": [
+          "/cases/EXT4-FC-078"
+        ],
+        "edit": "Fast commit TAIL with a wrong CRC behind a good commit of the same transaction",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/cases/EXT4-FC-078/second",
+              "line": {
+                "type": "file",
+                "size": 6000,
+                "content": {
+                  "sha256": "b567575bdc0e724477edfbee8d274444adfa3a9fe31992b8a6233a675c842c31",
+                  "holes": []
+                }
+              }
+            }
+          ]
+        ],
+        "basis": "written",
+        "fails": "nothing: the volume opens and every path of it is read",
+        "still_reads": "every path of the volume",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that treats the bad TAIL crc as fatal for the whole log refuses the volume or drops 'first', where the TAIL check ends the replay at the last valid TAIL and keeps 'first' (linux v7.3 fs/ext4/fast_commit.c:2527-2535: JBD2_FC_REPLAY_STOP, -EFSBADCRC only when no TAIL was valid before).",
+        "proven": true
+      }
+    ]
+  }
+}

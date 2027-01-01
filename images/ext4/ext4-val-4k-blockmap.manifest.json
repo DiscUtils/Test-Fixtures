@@ -1,0 +1,243 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-blockmap",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-blockmap-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 24117248,
+      "sha256": "edc881905580d41975ed7fc7ed1c7e735f09e7f09d38fdd2e8a67ac53a38c0d8",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-blockmap-img0.vhdx.zst",
+        "bytes": 8697894,
+        "sha256": "b06be9ff998be1253ef045dfdb3c23c3448d323faab664e88a68fd5327a46eea"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-blockmap.view.jsonl",
+      "bytes": 333939,
+      "sha256": "2f988cb06cd0ffdb8a3ee7ba0f2847eef983a3681e6d9a2253d2b02343682a9a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-blockmap.view.jsonl.zst",
+        "bytes": 7088,
+        "sha256": "50fe54f3fce4821e2afcc78a8864a84037e083a89cc4dc34bee134e72a34a83e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-blockmap.dump.txt",
+      "bytes": 214947,
+      "sha256": "a7340c50e2eaffbe83f765795f8310eac229b673a8908879bcf111d027d22ee1",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-blockmap.dump.txt.zst",
+        "bytes": 10260,
+        "sha256": "5148359793c85c356885b1a1da83d4c9158a50912e67bac1a35e33fcd10cc4ed"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-blockmap.tally.json",
+      "bytes": 441569,
+      "sha256": "632d13242d68d19327cd43449bb747251b52b63c64e84160cb702598e1cdb778",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-blockmap.tally.json.zst",
+        "bytes": 10954,
+        "sha256": "98b01e45aadf723952367cb96ec9fad37f253767069a08576e64a04a9d515c0e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/EXT4-ORPHAN-008",
+        "was": "EXT4-ORPHAN-008"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-BLOCKMAP-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-BLOCKMAP-001"
+        ],
+        "holds": "ext4:inode.map_kind=blocks & !ext4:inode.flag.inline_data & !ext4:blockmap.ind & !ext4:blockmap.dind & !ext4:blockmap.tind & ext4:inode.blockcount>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that parses i_block as an extent header regardless of EXTENTS_FL refuses the block-mapped file or returns wrong data instead of the content of its 12 direct blocks.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-BLOCKMAP-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-BLOCKMAP-002",
+          "/cases/EXT4-BLOCKMAP-009"
+        ],
+        "holds": "ext4:blockmap.ind & !ext4:blockmap.dind & !ext4:blockmap.tind",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that maps only the 12 direct pointers of a block-mapped file returns zeros or an error for file block 12 instead of reading it through the single-indirect block i_block[12].",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-BLOCKMAP-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-BLOCKMAP-004"
+        ],
+        "holds": "ext4:inode.type=file & ext4:blockmap.dind & !ext4:blockmap.tind",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that maps file block 12 + block_size/4 through the single-indirect block (an off-by-one at the threshold) or does not follow i_block[13] returns wrong or zero data for the first double-indirect block instead of the file content.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-BLOCKMAP-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-BLOCKMAP-006"
+        ],
+        "holds": "ext4:inode.type=file & ext4:blockmap.tind",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not follow i_block[14], or starts the triple-indirect range at the wrong file block, returns zeros or another block instead of the data at file block 12 + p + p*p.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-BLOCKMAP-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-SPARSE-001",
+          "/cases/EXT4-SPARSE-002"
+        ],
+        "holds": "ext4:inode.type=file & ext4:inode.map_kind=blocks & !ext4:inode.flag.inline_data & ext4:blockmap.hole",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that stops at the first zero direct pointer, or reads block 0 for it, returns a short file or boot-block bytes instead of zeros for the leading range.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-BLOCKMAP-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-SPARSE-003"
+        ],
+        "holds": "ext4:inode.type=file & ext4:inode.map_kind=blocks & !ext4:inode.flag.inline_data & ext4:inode.blockcount>0 & ext4:inode.size>=102400",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ends a block-mapped file at its last mapped block returns a short file instead of zeros up to i_size.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-BLOCKMAP-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-SPARSE-004"
+        ],
+        "holds": "ext4:inode.type=file & ext4:inode.map_kind=blocks & !ext4:inode.flag.inline_data & ext4:inode.blockcount=0 & ext4:inode.size>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes a block-mapped file with i_blocks 0 for a file without data returns an empty file in place of the i_size zeros of /cases/EXT4-SPARSE-004.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-BLOCKMAP-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-SPARSE-005",
+          "/cases/EXT4-SPARSE-007"
+        ],
+        "holds": "ext4:inode.type=file & ext4:blockmap.ind & ext4:blockmap.hole | ext4:inode.type=file & ext4:blockmap.dind & ext4:blockmap.hole",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that follows a zero entry in an indirect block as block 0 returns boot-block bytes instead of zeros for blocks 13 to 19.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-BLOCKMAP-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-SPARSE-006"
+        ],
+        "holds": "ext4:inode.type=file & ext4:blockmap.dind & ext4:blockmap.hole",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that follows a zero i_block[12] as an indirect block reads block 0 as a pointer table and returns other data instead of zeros for the whole single-indirect range.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-DIR-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-DIR-026"
+        ],
+        "holds": "ext4:inode.type=dir & ext4:inode.map_kind=blocks & !ext4:inode.flag.inline_data & ext4:dir.blocks>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that walks a block-mapped directory only through the 12 direct pointers misses every entry stored in directory block 12 and beyond instead of finding them through i_block[12].",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-SYMLINK-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-SYMLINK-005"
+        ],
+        "holds": "ext4:inode.type=symlink & ext4:symlink.kind=slow & ext4:inode.map_kind=blocks & !ext4:inode.flag.inline_data",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that parses a slow symlink's i_block as an extent header, or as a fast inline target because no extents flag is set, returns garbage or the block number bytes instead of the target read through i_block[0].",
+        "proven": true
+      }
+    ]
+  }
+}

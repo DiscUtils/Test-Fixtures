@@ -1,0 +1,246 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-inline",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-inline-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "ff29affb3e6dc7a88d15a5a0bdfe0783975e29790befa0596d3757fa498fd18f",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-inline-img0.vhdx.zst",
+        "bytes": 4731,
+        "sha256": "a01907306fb0963bc6652c4ad99d0c765e32983c4b5a823056aa929fad681c55"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-inline.view.jsonl",
+      "bytes": 55349,
+      "sha256": "f912be3f545a47809432be16a1b653b8d03df75dceea0759237e1387eedf07cc",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-inline.view.jsonl.zst",
+        "bytes": 3022,
+        "sha256": "e6c27bdd783106988e4f7fc1a7ff262c4220334b5a2fb72135b9c44774698fef"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-inline.dump.txt",
+      "bytes": 43887,
+      "sha256": "4940331effd06b0ec68e7b597933b336e61952ddcd4496dd3f4ae5c63e035fb9",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-inline.dump.txt.zst",
+        "bytes": 3780,
+        "sha256": "d804d04f8c741efb3e0f1817d6d1b1096a1e53d6230be614924f5f0c3d07b2c7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-inline.tally.json",
+      "bytes": 100406,
+      "sha256": "11b09512ce84a448a4ae68d127b4ab4821a54b114bfdc1866ba3c74049a3a2d1",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-inline.tally.json.zst",
+        "bytes": 5544,
+        "sha256": "7a870ecdb3437e4168c53b18c2837286da713494822ffc0b4d1e8d8a1862d648"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "EXT4-VAL-INLINE-003",
+        "path": "/cases/EXT4-INLINE-007/subject",
+        "field": "ext4:blocks",
+        "value": 8
+      }
+    ],
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/EXT4-INLINE-004",
+        "was": "EXT4-INLINE-004"
+      },
+      {
+        "path": "/cases/EXT4-INLINE-018",
+        "was": "EXT4-INLINE-018"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-DIR-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-DIR-023",
+          "/cases/EXT4-INLINE-010"
+        ],
+        "holds": "ext4:sb.feature.inline_data & ext4:inode.type=dir & ext4:inode.flag.inline_data & ext4:sb.inode_size=256",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads only the 60 bytes of i_block, or parses the system.data value as if it began with a 4-byte parent number like i_block, lists only a, b, c and d (or garbage names) in /cases/EXT4-DIR-023/subject instead of the nine names a to i.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-INLINE-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-INLINE-001",
+          "/cases/EXT4-INLINE-014"
+        ],
+        "holds": "ext4:sb.feature.inline_data & ext4:inode.type=file & ext4:inode.flag.inline_data & ext4:inode.size>=1 & ext4:inode.size<=59",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores EXT4_INLINE_DATA_FL and parses i_block as an extent header or block map refuses the file or returns garbage instead of the i_size bytes stored in i_block.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-INLINE-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-INLINE-002"
+        ],
+        "holds": "ext4:sb.feature.inline_data & ext4:inode.type=file & ext4:inode.flag.inline_data & ext4:inode.size=60",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that treats an empty system.data value as missing refuses the inline file, or that caps i_block at 59 bytes truncates it, instead of reading all 60 bytes from i_block.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-INLINE-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-INLINE-003",
+          "/cases/EXT4-INLINE-007"
+        ],
+        "holds": "ext4:sb.feature.inline_data & ext4:inode.type=file & ext4:inode.flag.inline_data & ext4:inode.size=61",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/cases/EXT4-INLINE-007/subject",
+              "field": "ext4:blocks",
+              "value": 9
+            }
+          ]
+        ],
+        "basis": "written",
+        "mistake": "A reader that reads inline data from i_block alone returns 60 bytes instead of 61, dropping the byte stored in system.data.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-INLINE-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-INLINE-008",
+          "/cases/EXT4-INLINE-011"
+        ],
+        "holds": "ext4:sb.feature.inline_data & ext4:inode.type=dir & ext4:inode.flag.inline_data & ext4:dir.entries=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects stored . and .. entries in an inline directory refuses the empty folder or shows it without .., where i_block[0] holds only the parent inode number.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-INLINE-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-INLINE-009",
+          "/cases/EXT4-INLINE-012",
+          "/cases/EXT4-INLINE-019"
+        ],
+        "holds": "ext4:sb.feature.inline_data & ext4:inode.type=dir & ext4:inode.flag.inline_data & ext4:dir.entries>=1 & ext4:inode.size=60",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that parses an inline directory's entries from byte 0 of i_block, not after the 4-byte parent inode number, lists garbage names instead of the entries.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-INLINE-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-INLINE-015",
+          "/cases/EXT4-INLINE-005"
+        ],
+        "holds": "ext4:sb.feature.inline_data & ext4:inode.flag.inline_data & ext4:inode.size=0 & !ext4:xattr.ns.system.data",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that requires a system.data attribute whenever INLINE_DATA_FL is set refuses the emptied file instead of showing it empty.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "EXT4-VAL-SYMLINK-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-SYMLINK-009"
+        ],
+        "holds": "ext4:inode.type=symlink & ext4:symlink.kind=inline & ext4:inode.size>=60",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores INLINE_DATA_FL on a symlink of 60 bytes or more reads i_block as a block map and returns garbage or refuses instead of the 80-byte target from i_block plus system.data.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-SYMLINK-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-SYMLINK-014"
+        ],
+        "holds": "ext4:inode.type=symlink & ext4:symlink.kind=inline & ext4:inode.file_acl>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not look at the inline flag of a link takes i_block for block pointers, and returns garbage or refuses the link.",
+        "proven": true
+      }
+    ]
+  }
+}

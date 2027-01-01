@@ -1,0 +1,171 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-kernel-5-10-fast-commit",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-kernel-5-10-fast-commit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "66efc67844335c4d48cdf941628023eb8d6908474d90ea614007cdb20922d656",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-kernel-5-10-fast-commit-img0.vhdx.zst",
+        "bytes": 3611,
+        "sha256": "408d5de864b471f2c0aea4232ebf25cdfde54a53423b1fce8d467d05dfb9a122"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-kernel-5-10-fast-commit.view.jsonl",
+      "bytes": 31919,
+      "sha256": "1de5f6586265a42d72686a035750e7687c3860e31489e089707af5bb72f3a350",
+      "driver": "linux",
+      "mount": [
+        "rw",
+        "noatime"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-kernel-5-10-fast-commit.view.jsonl.zst",
+        "bytes": 1696,
+        "sha256": "b05c2335915278b3538fd3392a50b2d108f0d69cc7e66a6ba995e5a03232d99d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-kernel-5-10-fast-commit.dump.txt",
+      "bytes": 8297,
+      "sha256": "4d1c16cbe569c5883a37149784d1bd90afbfc3c6366341050f465927ad7dbfaa",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-kernel-5-10-fast-commit.dump.txt.zst",
+        "bytes": 1936,
+        "sha256": "a97dae60ff9b8d07977d9fdccee104b0db4fceb6423fde4dfc457ec8f969ed57"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-kernel-5-10-fast-commit.tally.json",
+      "bytes": 27973,
+      "sha256": "75f51f8cc52cafa7097895e0eb7d87da03134342ff97895b5e130e06a198190e",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-kernel-5-10-fast-commit.tally.json.zst",
+        "bytes": 3181,
+        "sha256": "f3068da51309de05fc1712edc7b4ac9c8d7173d3f3a81828a0b74f85be2ad111"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "EXT4-VAL-FASTCOMMIT-011",
+        "path": "/cases/EXT4-FC-026/subject",
+        "field": "content",
+        "value": {
+          "sha256": "db874dedacf83e36b37ecba8277efbce31393b2d9d48ff648f1bb96294d873f8",
+          "holes": []
+        }
+      },
+      {
+        "case": "EXT4-VAL-FASTCOMMIT-011",
+        "path": "/cases/EXT4-FC-026/subject",
+        "field": "errors",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode",
+      {
+        "case": "EXT4-VAL-FASTCOMMIT-007",
+        "path": "/cases/EXT4-FC-017/subject",
+        "field": "ext4:fiemap"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-FASTCOMMIT-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-FC-017/subject"
+        ],
+        "form": "TAIL tag written by kernels before v6.2: last byte of the block left outside the tag",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that scans the byte left after an old TAIL tag (fc_len up to BS - 1) as another tag header replays a garbage tag or drops the commit.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-FASTCOMMIT-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-FC-017"
+        ],
+        "form": "PAD tag written by kernels before v6.2: last byte of the block left outside the tag",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects the tags of a fast commit block to fill it to the last byte reads the leftover last byte as a tag header and refuses or misparses the area instead of replaying it.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-FASTCOMMIT-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-FC-026/subject"
+        ],
+        "form": "INODE tag of an inline-data inode before v5.16: only 128 + i_extra_isize bytes",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/cases/EXT4-FC-026/subject",
+              "field": "errors",
+              "value": {
+                "seek": "ENOENT"
+              }
+            }
+          ]
+        ],
+        "basis": "written",
+        "mistake": "A reader that copies a full inode-size record from every INODE tag reads past the 164-byte tag into the next tag instead of taking only fc_len bytes and leaving the rest of the inode as on disk.",
+        "proven": true
+      }
+    ]
+  }
+}

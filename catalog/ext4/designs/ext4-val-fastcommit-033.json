@@ -1,0 +1,109 @@
+{
+ "slug": "ext4-val-fastcommit-033",
+ "purpose": "fast_commit and inline_data volume cut after one fast commit that created a 100-byte file: its content, 60 bytes in i_block and 40 in the system.data attribute, is in the whole inode that the INODE tag carries and nowhere else.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-O",
+   "has_journal,fast_commit,inline_data,metadata_csum",
+   "-U",
+   "2ce42374-5720-5cd4-a27b-94946e4c7969",
+   "-E",
+   "hash_seed=f7c1f00e-0a55-5f99-aac5-cfe80413cf35",
+   "-L",
+   "fcinew4k"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "invalid superblock checksum",
+   "reason": "e2fsck 1.47.4 replays the fast commit, fails to reopen the volume (superblock checksum) and leaves it unmountable"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-033"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-070"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-033"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FC-070/neighbour-with-a-long-name-0",
+    "$MOUNT/cases/EXT4-FC-070/neighbour-with-a-long-name-1",
+    "$MOUNT/cases/EXT4-FC-070/neighbour-with-a-long-name-2",
+    "$MOUNT/cases/EXT4-FC-070/neighbour-with-a-long-name-3",
+    "$MOUNT/cases/EXT4-FC-070/neighbour-with-a-long-name-4",
+    "$MOUNT/cases/EXT4-FC-070/neighbour-with-a-long-name-5"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-033"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FC-070/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-033"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-070/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-033"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-070/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-070/subject",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-033"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-070/subject"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-033"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-FASTCOMMIT-033": "A reader that does not take i_block from the logged inode, or copies only 128 + i_extra_isize bytes of it, shows zeros, 60 bytes and no more, or an error instead of the 100 bytes."
+ }
+}

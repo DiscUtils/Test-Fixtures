@@ -1,0 +1,300 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "ext4-val-1k-blockmap-max",
+  "catalog": "ext4",
+  "built_as": "ext4-1k-blockmap-max",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-26T02:36:41.191Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/ext4-1k-blockmap-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:41.192Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:41.257Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "^extent,^64bit,huge_file",
+        "-U",
+        "bc542ff2-e0f4-5e0c-a889-e34cb3ca5012",
+        "-E",
+        "hash_seed=3f73e21c-fad5-5996-aa34-908143a88136",
+        "-L",
+        "bmapmax1k",
+        "$WORK/ext4-1k-blockmap-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:41.277Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-007",
+        "EXT4-FILESIZE-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:36:41.378Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-blockmap-max-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:50.984Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:46.953Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:47.595Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:47.684Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:48.203Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:48.256Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:48.763Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:48.814Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:49.499Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:49.573Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:51.273Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:51.356Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-blockmap-max-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-1k-blockmap-max",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:37:05.908Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-007",
+        "EXT4-FILESIZE-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:36:56.674Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:57.402Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:57.493Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:36:58.022Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-BLOCKMAP-007",
+        "$MOUNT/cases/EXT4-FILESIZE-001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:58.078Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-007",
+        "EXT4-FILESIZE-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:36:58.653Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-BLOCKMAP-007/subject",
+        "--seed",
+        "ext4-1k-blockmap-max",
+        "--identity",
+        "/cases/EXT4-BLOCKMAP-007/subject",
+        "--ranges",
+        "17247251456:1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:36:59.248Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:36:59.845Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FILESIZE-001/subject",
+        "--seed",
+        "ext4-1k-blockmap-max",
+        "--identity",
+        "/cases/EXT4-FILESIZE-001/subject",
+        "--ranges",
+        "0:1024,17247251456:1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:37:00.302Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:37:00.926Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:37:00.993Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:37:01.609Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:37:01.686Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:37:06.107Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "7564f03c47f37c7b3b8905f37225b1ac195cced264acd972d9510d4501e25a0c"
+}

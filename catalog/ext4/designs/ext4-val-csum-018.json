@@ -1,0 +1,69 @@
+{
+ "slug": "ext4-val-csum-018",
+ "purpose": "EXT4-VAL-CSUM-018: a metadata_csum volume whose s_creator_os is FreeBSD (3) and whose file has a wrong inode checksum.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c3e91d0-52ab-4f68-8d14-b0a6e29f3c57",
+   "-E",
+   "hash_seed=3d8a52f1-6b04-4c97-a1e8-95c0f7d2b463",
+   "-L",
+   "creatoros"
+  ],
+  "mount": []
+ },
+ "accepted": [],
+ "shows": {
+  "EXT4-VAL-CSUM-018": "The driver skips the inode checksum when s_creator_os is not Linux (ext4_inode_csum_verify returns 1 at fs/ext4/inode.c:95-98), so the file with a wrong inode checksum is served; a reader that checks the checksum on every metadata_csum volume refuses the inode."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-CSUM-018"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VAL-CSUM-018"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CSUM-018"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-VAL-CSUM-018/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-VAL-CSUM-018/file",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-CSUM-018"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-f",
+    "catalog/ext4/designs/ext4-val-csum-018.inode-checksum-wrong-then-creator-os-freebsd.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

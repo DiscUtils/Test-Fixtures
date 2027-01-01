@@ -1,0 +1,95 @@
+{
+ "slug": "ext4-val-xattr-046",
+ "purpose": "EXT4-VAL-XATTR-046: a 68-byte value of user.a in the in-inode area and a 100-byte value of user.b in the xattr block; the in-inode name byte rewritten from a to b.",
+ "configuration": {
+  "size": "24M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "3c8a5e17-92d4-4b60-a7f1-5e0d6c2b9a38",
+   "-E",
+   "hash_seed=d41b7f60-2a95-4c83-b6e0-9f5a3c18e7d2",
+   "-L",
+   "own026"
+  ],
+  "mount": [
+   "user_xattr"
+  ]
+ },
+ "shows": {
+  "EXT4-VAL-XATTR-046": "A reader that searches the block before the inode returns the block value of user.b instead of the 68-byte in-inode value, and lists user.b twice."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-XATTR-046"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VAL-XATTR-046"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-XATTR-046"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-VAL-XATTR-046/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-XATTR-046"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+    "$MOUNT/cases/EXT4-VAL-XATTR-046/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-XATTR-046"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.b",
+    "-v",
+    "jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj",
+    "$MOUNT/cases/EXT4-VAL-XATTR-046/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-XATTR-046"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-f",
+    "catalog/ext4/designs/ext4-val-xattr-046.name-byte-a-to-b-in-the-inode-then-inode-checksum.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "\"path\": \"/cases/EXT4-VAL-XATTR-046/subject\", \"fact\": \"xattrs\"",
+   "reason": "meant: the kernel view and the dump read the same entries by different rules, the renamed in-inode entry and the block entry both carry the name user.b"
+  }
+ ]
+}

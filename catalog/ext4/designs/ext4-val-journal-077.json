@@ -1,0 +1,76 @@
+{
+ "slug": "ext4-val-journal-077",
+ "purpose": "A journal without checksums (12-byte tags) with one unreplayed transaction over a whose first-tag UUID slot (descriptor bytes 24-39) holds 0x5a bytes, not the journal superblock s_uuid.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000771",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000772",
+   "-L",
+   "uuid-77",
+   "-O",
+   "has_journal,64bit,^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-077": "A reader that compares the first tag's UUID with s_uuid and skips the transaction leaves a with its old bytes."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-077"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-086"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-077"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-086/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-086/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-077"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-077.one-transaction-for-a-then-first-tag-uuid-0x5a.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

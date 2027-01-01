@@ -1,0 +1,158 @@
+{
+ "slug": "ext4-val-fastcommit-032",
+ "purpose": "fast_commit volume on which two fast commits (an append, then the creation of a file) were followed by a full commit that removed that file, then by one fast commit that overwrote only the first block of the area: the second block still holds the old creation with an intact TAIL.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-O",
+   "has_journal,fast_commit,metadata_csum",
+   "-U",
+   "994b4661-5cc1-5567-81ed-8698b1d5a2de",
+   "-E",
+   "hash_seed=491e7c1a-c07f-5a84-9168-d97e68a5afb0",
+   "-L",
+   "fcstale4k"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-FC-069"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-FC-069/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-069/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-069/now",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-069/now",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-069/now"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-069/victim",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-069/victim",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-069/victim"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/EXT4-FC-069/victim"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-FC-069/now",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-FC-069/now",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-FC-069/now"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-032"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-FASTCOMMIT-032": "A reader that checks only the HEAD's transaction id, or none, goes on to the second block and brings the removed file victim back."
+ }
+}

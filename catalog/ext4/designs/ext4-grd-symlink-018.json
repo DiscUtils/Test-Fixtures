@@ -1,0 +1,72 @@
+{
+ "slug": "ext4-grd-symlink-018",
+ "purpose": "The size of a short symbolic link is 0, though its target of 18 bytes is in the inode.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "ee3799f2-79ab-5ab2-977f-5acd24598ed9",
+   "-E",
+   "hash_seed=b6ce93fd-7217-57b0-862e-9ddfb0ad2930,lazy_itable_init=0",
+   "-L",
+   "linksize0",
+   "-O",
+   "^has_journal,^orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LINKS-001"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "target-of-the-link",
+    "$MOUNT/cases/EXT4-INV-LINKS-001/subject"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "a-sound-target",
+    "$MOUNT/cases/EXT4-INV-LINKS-001/other"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-GRD-SYMLINK-018"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-grd-symlink-018.size-0.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-GRD-SYMLINK-018": "takes a length from 0 less one, or returns an empty target without an error"
+ },
+ "accepted": [
+  {
+   "text": "/cases/EXT4-INV-LINKS-001/subject",
+   "reason": "debugfs cannot stat the broken inode"
+  }
+ ]
+}

@@ -1,0 +1,120 @@
+{
+ "slug": "ext4-val-journal-084",
+ "purpose": "The superblock of the journal is version 1 and has a bit set where version 2 keeps its incompatible features (0x10, checksums of version 3); the log has a transaction to replay.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c1e5a20-0908-4b7e-9a51-000000000001",
+   "-E",
+   "hash_seed=7c1e5a20-0908-4b7e-9a51-000000000002",
+   "-L",
+   "oldloghead",
+   "-J",
+   "v1_superblock",
+   "-O",
+   "^64bit,^metadata_csum"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-084": "takes the bit for a feature, steps by 16 bytes from tag to tag and wants checksums: it refuses the log or replays it wrongly"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-013"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-084"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-013/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-013/a",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-084"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-013/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-013/b",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-084"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-JOURNAL-013/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-JOURNAL-013/c",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-084"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-084.one-transaction.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-084.journal-superblock-v1-incompat-0x10.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-084"
+   ]
+  }
+ ]
+}
