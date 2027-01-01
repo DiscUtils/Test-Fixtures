@@ -1,0 +1,152 @@
+{
+ "slug": "iso9660-val-rock-version-1-12",
+ "purpose": "Rock Ridge 1.12 as xorriso writes it",
+ "seed": "iso9660",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "xorriso",
+   "-no_rc",
+   "-compliance",
+   "new_rr",
+   "-hardlinks",
+   "on",
+   "-as",
+   "mkisofs",
+   "-R",
+   "-o",
+   "$IMG",
+   "$SRC"
+  ],
+  "mount": []
+ },
+ "source": [
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/RRNAME007"
+   ],
+   "case": [
+    "ISO9660-VAL-RRNAME-007",
+    "ISO9660-VAL-SUSP-003"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/RRNAME007/sub"
+   ],
+   "case": [
+    "ISO9660-VAL-RRNAME-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/RRNAME007/sub/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/RRNAME007/sub/a.txt",
+    "--size",
+    "700"
+   ],
+   "case": [
+    "ISO9660-VAL-RRNAME-007"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/RRATTR002"
+   ],
+   "case": [
+    "ISO9660-VAL-RRATTR-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/RRATTR002/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/RRATTR002/a.txt",
+    "--size",
+    "700"
+   ],
+   "case": [
+    "ISO9660-VAL-RRATTR-002"
+   ]
+  },
+  {
+   "argv": [
+    "chmod",
+    "0640",
+    "$SRC/RRATTR002/a.txt"
+   ],
+   "case": [
+    "ISO9660-VAL-RRATTR-002"
+   ]
+  },
+  {
+   "argv": [
+    "chown",
+    "1000:100",
+    "$SRC/RRATTR002/a.txt"
+   ],
+   "case": [
+    "ISO9660-VAL-RRATTR-002"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/RRATTR016"
+   ],
+   "case": [
+    "ISO9660-VAL-RRATTR-016"
+   ]
+  },
+  {
+   "argv": [
+    "mknod",
+    "$SRC/RRATTR016/wide",
+    "c",
+    "4",
+    "300"
+   ],
+   "case": [
+    "ISO9660-VAL-RRATTR-016"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "992606400",
+    "2000000000"
+   ],
+   "case": [
+    "ISO9660-VAL-SUSP-003"
+   ]
+  }
+ ],
+ "steps": [],
+ "shows": {
+  "ISO9660-VAL-RRATTR-002": "Rejects the length and loses mode and owner. Linux never reads the serial number; its inode numbers come from the record position. The routes differ in the ER identifier and serial value (xorriso: node number; mkisofs: extent block; bsdtar: extent location), not in the PX form.",
+  "ISO9660-VAL-RRATTR-016": "Returns a wrong major or minor. Linux differs: on the packed form it shows 4:44, because low >> 8 = 0x1004 overflows the 12-bit major of its 32-bit dev_t and low & 0xFF drops minor bit 8. RRIP 4.1.2 does not say how major and minor are packed, so the answer is what was written (rules.md section 3); the packed form needs glibc's layout: major bits 8 to 19, minor bits 0 to 7 and 20 to 31. libarchive and xorriso, on glibc, show the packed form right (4:300) and the split one as 1:4194348. Two byte forms, one per writer family; minor below 256 is ISO9660-VAL-RRATTR-008 and ISO9660-VAL-RRATTR-009. makefs packs NetBSD's dev_t the same way. libarchive and libisofs readers: see traces/others.md (host depend",
+  "ISO9660-VAL-RRNAME-007": "Lists an extra entry with an empty name or a duplicate '.' or '..'. Linux recognises the two records by identifier bytes 00 and 01 before it reads any NM, and ignores a piece with flag 2 or 4 on any record. mkisofs, genisoimage and xorriso's default (RRIP 1.10) write no NM on them.",
+  "ISO9660-VAL-SUSP-003": "Recognises only RRIP_1991A and shows plain names. The stub named mkisofs as a writer; current mkisofs writes RRIP_1991A (that is ISO9660-VAL-SUSP-001). Each route gives one of the two identifiers, so both routes are wanted in images. makefs writes its TF stamps in the wrong order (traces/others.md makefs:attributes). Linux reads no identifier. RRIP 4.3: IEEE_P1282 in the draft, one byte shorter (IEEE_1282) once adopted."
+ },
+ "accepted": [
+  {
+   "text": "/RRATTR016/wide",
+   "reason": "Linux takes a device number that the C library packed for major and minor of 8 bits and loses a part of the minor"
+  }
+ ],
+ "content": {}
+}

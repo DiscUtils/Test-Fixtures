@@ -1,0 +1,95 @@
+{
+  "slug": "iso9660-grd-rrattr-023",
+  "purpose": "A TF entry's length is at least 5 plus 7 (17 with LONG_FORM) for each time stamp its flags announce. Excepted: a short-form TF one byte too short, as Ubuntu's makefs writes it, whose last stamp lacks its zone byte: broken",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-compliance",
+      "rec_mtime_off",
+      "-outdev",
+      "stdio:$IMG",
+      "-rockridge",
+      "on",
+      "-map",
+      "$SRC",
+      "/",
+      "-commit"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/a.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/a.txt",
+        "--size",
+        "8"
+      ],
+      "case": [
+        "ISO9660-GRD-RRATTR-023"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-GRD-RRATTR-023"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "at",
+        "$SRC/a.txt",
+        "978350400",
+        "1012651200"
+      ],
+      "case": [
+        "ISO9660-GRD-RRATTR-023"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "system use entry TF (occurrence 1) of path /a.txt in the rock-ridge tree",
+        "4",
+        "1",
+        "0f"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-GRD-RRATTR-023"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-GRD-RRATTR-023": "Reads past the entry and reports garbage times. The right answer is an error for this object (an overread of the entry); the rest of the disc still reads. Linux: not-detected; a stamp that does not fit the entry is skipped with those after it. Observed on element 0: each stamp is taken for the one before it in the flags, so the time of the last change shows the access time (2002-02-02 12:00:00), the change time the modify time. libisofs rejects the entry ('TF entry too short'). The exception: makefs 20190105-3 writes TF with flags 0E and length 25 for three stamps (ISO9660-VAL-SUSP-006). The right reader takes the byte that is not there as offset 0 and never the first byte of the next entry; the"
+  },
+  "accepted": [
+    {
+      "text": "reader word of ISO9660-GRD-RRATTR-023: reads-as-valid",
+      "reason": "the record says that Linux does not notice this"
+    },
+    {
+      "text": "/a.txt",
+      "reason": "Linux takes the stamps that fit, each from the place that the flags give, and shows the access time as the time of the last change"
+    }
+  ]
+}

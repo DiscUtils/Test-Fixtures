@@ -1,0 +1,143 @@
+{
+  "slug": "iso9660-val-volume-appended",
+  "purpose": "a boot disc with an EFI partition behind the volume, which a boot entry names",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-as",
+      "mkisofs",
+      "--norock",
+      "-append_partition",
+      "2",
+      "0xef",
+      "$SRC/efi.img",
+      "-b",
+      "boot.bin",
+      "-c",
+      "boot.cat",
+      "-no-emul-boot",
+      "-boot-load-size",
+      "4",
+      "-eltorito-alt-boot",
+      "-e",
+      "--interval:appended_partition_2:all::",
+      "-no-emul-boot",
+      "-o",
+      "$IMG",
+      "$SRC/tree"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/tree"
+      ],
+      "case": [
+        "ISO9660-VAL-ELTORITO-024"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/tree/boot.bin",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/tree/boot.bin",
+        "--size",
+        "2048"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-018"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/efi.img",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/efi.img",
+        "--size",
+        "65536"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-018"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/tree/A.DAT",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/tree/A.DAT",
+        "--size",
+        "5000"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-018"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-018"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-VAL-ELTORITO-024": "Bounds the Load RBA by the Volume Space Size: rejects the entry or returns a wrong or cut boot image. With appended partitions libisofs ends the volume space size at the last alignment block, and writes the partitions after it (libisofs:libisofs/ecma119.c:3549). The sector count is the partition's size in 2048-byte blocks times 4; efi.img is 32 blocks, so 128, if no further padding of the partition applies (not traced; the build checks it against the MBR).",
+    "ISO9660-VAL-VD-018": "Rejects the image because its length differs from the volume size, or searches from the end of the image for structures. Linux never looks at bytes after the volume. Linux differs: reads-as-valid, but its default name mapping lists hello.txt."
+  },
+  "content": {
+    "/A.DAT": [
+      {
+        "offset": 0,
+        "length": 5000,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/tree/A.DAT"
+      }
+    ],
+    "/BOOT.BIN": [
+      {
+        "offset": 0,
+        "length": 2048,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/tree/boot.bin"
+      }
+    ],
+    "/BOOT.CAT": [
+      {
+        "offset": 0,
+        "length": 2048,
+        "kind": "other",
+        "what": "what the image has at these blocks",
+        "sha256": "a787c2d9669eda2fa0a4201f545bede3cc56e1064d324991682390bc8196f9aa"
+      }
+    ],
+    "/efi.img": null,
+    "/tree/A.DAT": null,
+    "/tree/boot.bin": null
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "slug": "iso9660-chk-vd-029",
+  "purpose": "The volume descriptor version is 1 in a primary, boot record, partition or supplementary descriptor (2 in an enhanced one), and the file structure version of a primary or supplementary descriptor is 1: broken",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-as",
+      "mkisofs",
+      "--norock",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/HELLO.TXT",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/HELLO.TXT",
+        "--size",
+        "6"
+      ],
+      "case": [
+        "ISO9660-CHK-VD-029"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/SUB"
+      ],
+      "case": [
+        "ISO9660-CHK-VD-029"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/SUB/A.TXT",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/SUB/A.TXT",
+        "--size",
+        "2"
+      ],
+      "case": [
+        "ISO9660-CHK-VD-029"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-CHK-VD-029"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "primary descriptor",
+        "6",
+        "1",
+        "02"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-CHK-VD-029"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-CHK-VD-029": "Interprets an unknown layout silently and returns a listing without any error, or finds no descriptor and lists nothing. ecma-119 9.4.4 and 9.4.31 give 1 for both. A strict reader reports the unknown version; a lenient one reads on with the recorded fields and lists the root as the base: HELLO.TXT ('hello\\n'), SUB holding A.TXT ('a\\n'). The careless reader either says nothing where a strict one must, or looks only for a version 1 descriptor and lists nothing. The terminator's version is ISO9660-CHK-VD-029, the type 2 version pair ISO9660-INV-ENHANCED-003. Linux differs: not-detected, it reads neither field. libisofs refuses both (ISO_WRONG_PVD); libarchive requires version 1; NetBSD checks n"
+  },
+  "accepted": [
+    {
+      "text": "reader word of ISO9660-CHK-VD-029: reads-as-valid",
+      "reason": "the record says that Linux does not notice this"
+    }
+  ]
+}

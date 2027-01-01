@@ -1,0 +1,404 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-rock-ridge-joliet",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-rock-ridge-joliet-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "48e93251bb4096af446d3ccb62adfe6b82e0256a8e12b0d7c780cdca5e614000",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-ridge-joliet-img0.vhdx.zst",
+        "bytes": 10138,
+        "sha256": "7bbfb352dd7708db1bf7c3e739a5f07593748e96d51cfb6171dba5fa5d939618"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-rock-ridge-joliet.view.jsonl",
+      "bytes": 69289,
+      "sha256": "dde4ecfcb19c05709e169229a976acbd5b7656faa5caf3364da9d0ae75241f9a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-ridge-joliet.view.jsonl.zst",
+        "bytes": 2547,
+        "sha256": "ddca05033187832799a52cd4dab94ecc3730346ce05411f19c086b048b2f8e4e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-rock-ridge-joliet.dump.txt",
+      "bytes": 20253,
+      "sha256": "064aaa267f3360fb5f3ea1a809ca4c0b5d0fa5a679add4d3c925de648cdac09c",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-ridge-joliet.dump.txt.zst",
+        "bytes": 1513,
+        "sha256": "221d45f5058085cd63d3c99688dae4b1e009c325c0efd9311f2586aa5ae0b35f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-rock-ridge-joliet.tally.json",
+      "bytes": 372480,
+      "sha256": "b29778ba369991b3eff38532b926e0beb6fee0642a0242fc3d78732200d749bb",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-ridge-joliet.tally.json.zst",
+        "bytes": 6754,
+        "sha256": "a060bdf1c02249867c9b27956460d48ea34de889d01c4eb3d7ec17368411193f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge",
+    "joliet",
+    "enhanced"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-RRATTR-001",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR001/a.txt"
+        ],
+        "holds": "iso9660:px.len=36 & iso9660:entry.type=file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Requires 44 bytes and shows default permissions and owner 0. Linux reads mode, links, uid and gid at fixed offsets from the little-endian halves and does not test the entry length. libisofs takes a serial number only when the length is 44. ER identifier with these routes is RRIP_1991A (xorriso, mkisofs -rrip110).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-003",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR003"
+        ],
+        "holds": "iso9660:dir.alike & iso9660:entry.type=dir",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reports default mode and owner for the root, which no parent describes. RRIP 4.1.1 wants a PX in every record; 4.2 wants those with one serial number identical, so a directory whose two differ is a fault. No document says which one wins (only for a relocated directory: ISO9660-VAL-RELOC-002), and the readers split: Linux and NetBSD take '.', libarchive and libisofs the record in the parent.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-004",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR004/sgid"
+        ],
+        "holds": "iso9660:px.special | iso9660:px.none",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Masks the mode to 0777 or substitutes default permissions. Linux assigns the whole 32-bit PX mode to the inode; mode= and dmode= replace it only with overriderockperm. xorriso and mkisofs store the mode as found (without -r).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-005",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR005/a.txt"
+        ],
+        "holds": "iso9660:px.uid>65535 & iso9660:px.gid>65535",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Truncates to 16 bits and shows the wrong owner. Linux takes the 32-bit value; 0xFFFFFFFF is an invalid id and is shown as the overflow id (VFS behaviour, unobserved).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-007",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR007/pipe"
+        ],
+        "holds": "iso9660:entry.type=fifo | iso9660:entry.type=socket",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Shows them as empty regular files. Linux takes the file type from the PX mode (init_special_inode). mkisofs gives these entries a made-up extent location counting down from 0xFFFFFFF0, beyond the volume; a reader must not read it.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-009",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR009/null"
+        ],
+        "holds": "iso9660:pn.high=0 & iso9660:pn.low>255",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reports major 0 and a large minor. Linux: high 0 and low above 255 gives (low >> 8, low & 0xFF); this matches the writer's encoding only for minors below 256. This is the form of RRIP 4.1.2, the halves of one 64-bit number; how major and minor sit in that number it leaves open, so the answer is what was written (rules.md section 3). makefs writes the same shape in NetBSD's dev_t packing. (takes over ISO9660-VAL-RRATTR-009)",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRNAME-001",
+        "class": "VAL",
+        "paths": [
+          "/RRNAME001/Long Mixed-Case Name.txt"
+        ],
+        "holds": "iso9660:nm.entries=1 & iso9660:nm.differs & iso9660:entry.type=file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Shows the ISO identifier with its ;1 instead of the real name. Under norock,nojoliet Linux shows long_mixed_case_name.txt.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRNAME-003",
+        "class": "VAL",
+        "paths": [
+          "/RRNAME003/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        "holds": "iso9660:nm.entries>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns only the first or last part; or decodes each NM piece to text before joining them, which breaks a character cut between two entries (replacement characters or a conversion error). RRIP 4.1.4 joins the pieces until one has no CONTINUE flag; Linux ignores the flag and appends every NM piece of the record and its continuation areas. The one-area form is made by bsdtar only for names too long for one entry.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRNAME-004",
+        "class": "VAL",
+        "paths": [
+          "/RRNAME004/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "holds": "iso9660:nm.len=255 & iso9660:nm.entries>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Cuts the name or overflows. 255 is Linux NAME_MAX: the total fits exactly. The split positions differ between writers.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRNAME-005",
+        "class": "VAL",
+        "paths": [
+          "/RRNAME005/café"
+        ],
+        "holds": "iso9660:nm.high",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Decodes them as ASCII or as UCS-2 and shows a wrong name. The encoding is not recorded in the image; which characters to show is the caller's choice. RRIP 3.4.1 asks for the portable filename characters in the primary tree; writers record any byte. How xorriso forms the ISO identifier from a byte sequence invalid in the local charset is unobserved.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRNAME-006",
+        "class": "VAL",
+        "paths": [
+          "/RRNAME006/Case.txt"
+        ],
+        "holds": "iso9660:nm.case_twin | iso9660:nm.space | iso9660:nm.dots | iso9660:nm.dot_end | iso9660:nm.version_end",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Folds case or strips the ;1 and returns the wrong file or name. With mount check=relaxed the lookup is case-insensitive; that run is not the one described here. RRIP 3.4.1 asks for the portable filename characters, so the names with a space or a semicolon are outside it; writers record them.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SUSP-001",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:susp.skip=0 & iso9660:susp.er~RRIP_1991A",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Does not recognise SUSP and shows the plain names with version numbers and no POSIX attributes. Linux applies entries also without SP (cases of their own); libarchive, NetBSD and libisofs require SP at offset 0 of the root's '.'.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SUSP-007",
+        "class": "VAL",
+        "paths": [
+          "/SUSP008/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+        ],
+        "holds": "iso9660:sue.areas>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Ignores CE and returns a cut name, a cut link target or missing attributes, or finds no ER. The first area of a block has CE offset 0; other offsets are ISO9660-VAL-SUSP-008. ISO9660-VAL-SUSP-011 and ISO9660-VAL-SUSP-012 edit this image.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SUSP-008",
+        "class": "VAL",
+        "paths": [
+          "/SUSP009/2nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn2222222222"
+        ],
+        "holds": "iso9660:susp.packed>=2 & iso9660:sue.offset>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the area from the block's start (ignores the CE offset) and gives one file another's name or attributes.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SUSP-009",
+        "class": "VAL",
+        "paths": [
+          "/SUSP010/19nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+        ],
+        "holds": "iso9660:sue.areas>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Follows only the first CE and cuts the name or link target. mkisofs and genisoimage are no route: by their code a second-level CE is written with block 0 and offset 0 (traces/mkisofs.md, continuation areas; unobserved), which Linux silently ignores.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SYMLINK-001",
+        "class": "VAL",
+        "paths": [
+          "/RRLINK001/link"
+        ],
+        "holds": "iso9660:sl.components>=2 & !iso9660:sl.root",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns the components without separators or an empty target.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SYMLINK-002",
+        "class": "VAL",
+        "paths": [
+          "/RRLINK002/abs"
+        ],
+        "holds": "iso9660:sl.root",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Doubles or loses the leading slash. The two writers differ by one empty component in the target '/'; Linux returns '/' for both, because it adds no separator after a root component and the empty component adds no text.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SYMLINK-003",
+        "class": "VAL",
+        "paths": [
+          "/RRLINK003/l_dot"
+        ],
+        "holds": "iso9660:sl.current | iso9660:sl.parent",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Drops them or returns an empty component.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SYMLINK-005",
+        "class": "VAL",
+        "paths": [
+          "/RRLINK005/link"
+        ],
+        "holds": "iso9660:sl.goes_on",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Inserts a '/' inside the name. Continuation areas: ISO9660-VAL-SUSP-007.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SYMLINK-006",
+        "class": "VAL",
+        "paths": [
+          "/RRLINK006/link"
+        ],
+        "holds": "iso9660:sl.entries>=2 & iso9660:sl.new_entry",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Loses the '/' at the entry boundary or returns only the first entry.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SYMLINK-007",
+        "class": "VAL",
+        "paths": [
+          "/RRLINK007/link"
+        ],
+        "holds": "iso9660:entry.type=symlink & iso9660:rec.size=0 | iso9660:entry.type=symlink & iso9660:rec.size>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns file data as the target or a wrong size; stat size must be the target length.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SYMLINK-008",
+        "class": "VAL",
+        "paths": [
+          "/RRLINK008/l1"
+        ],
+        "holds": "iso9660:sl.high",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Decodes the target as ASCII or UCS-2 and returns '?' or other characters, so the link no longer matches the name it points to. mkisofs converts NM names from the input to the output charset but copies SL components unconverted (schilytools mkisofs/rock.c:410,672), so charset options on that route could leave a link that no longer resolves to its file.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-VD-002",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:tree.rr & iso9660:tree.names~joliet | iso9660:tree.rr & iso9660:tree.names~enhanced & iso9660:enh.own",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Prefers the Joliet or enhanced descriptor over Rock Ridge because it exists: from Joliet the 200- and 255-character names (/RRNAME003, /SUSP008, /RRNAME004) come cut to 103 characters, and from Joliet or the enhanced tree 'link' is missing and Mixed Name.txt has no owner or mode. Linux takes Rock Ridge (s_rock set) and never reads the enhanced tree.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ZISOFS-005",
+        "class": "VAL",
+        "paths": [
+          "/ZISOFS005/fake.z"
+        ],
+        "holds": "iso9660:zf.magic_only",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Recognizes the magic and decompresses, returning other content and size than the file has. Only the ZF entry marks compression; the magic alone means nothing.",
+        "proven": true
+      }
+    ]
+  }
+}

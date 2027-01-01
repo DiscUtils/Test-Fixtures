@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-rock-names-cut",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-rock-names-cut-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "50172ca60d86fb4aaa337a05c50c876f5e2f01487ef837b62b3c50208e0b8772",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-names-cut-img0.vhdx.zst",
+        "bytes": 2111,
+        "sha256": "4778c28f6647260e8c2b4c5b945ca22532804f26a6122ce2e2729c252403d8ea"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-rock-names-cut.view.jsonl",
+      "bytes": 4476,
+      "sha256": "5bfc3362de868040a16f3608bc4f19d02c6ac17a334c11adbf8c43ebaeee1a30",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-names-cut.view.jsonl.zst",
+        "bytes": 768,
+        "sha256": "d5f87272236265c861ba8e9cd6dcecb8dd6dd59a67b78f580793125709dfc34a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-rock-names-cut.dump.txt",
+      "bytes": 3060,
+      "sha256": "e283384d746a7d5abcce47c2c286d32ae0f51935b222a6e1d000d055698c2c8f",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-names-cut.dump.txt.zst",
+        "bytes": 878,
+        "sha256": "e0c1e43305a4f961c69ab2bbce5ebf15cdb0251121511a89518811e089ac5be4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-rock-names-cut.tally.json",
+      "bytes": 22258,
+      "sha256": "91c47024c7c82a65b2f7b035e782eb8ae86e2d4f3c5d48d824638ed764ebe83f",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-names-cut.tally.json.zst",
+        "bytes": 1893,
+        "sha256": "7203f591d34b02657b79536a98f893250144d89302fbd775e431cb888d358fca"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge",
+    "joliet",
+    "enhanced"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-RRATTR-003",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR003"
+        ],
+        "holds": "iso9660:dir.alike & iso9660:entry.type=dir",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reports default mode and owner for the root, which no parent describes. RRIP 4.1.1 wants a PX in every record; 4.2 wants those with one serial number identical, so a directory whose two differ is a fault. No document says which one wins (only for a relocated directory: ISO9660-VAL-RELOC-002), and the readers split: Linux and NetBSD take '.', libarchive and libisofs the record in the parent.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRNAME-003",
+        "class": "VAL",
+        "paths": [
+          "/RRNAME003/xжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"
+        ],
+        "holds": "iso9660:nm.entries>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns only the first or last part; or decodes each NM piece to text before joining them, which breaks a character cut between two entries (replacement characters or a conversion error). RRIP 4.1.4 joins the pieces until one has no CONTINUE flag; Linux ignores the flag and appends every NM piece of the record and its continuation areas. The one-area form is made by bsdtar only for names too long for one entry.",
+        "proven": true
+      }
+    ]
+  }
+}

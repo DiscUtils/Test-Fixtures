@@ -1,0 +1,143 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-boot-long-catalog",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-boot-long-catalog-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "5bedd470fd0938de9b6ec7337574729da3a39fd70b505df207a11a5e1bda4702",
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-long-catalog-img0.vhdx.zst",
+        "bytes": 6195,
+        "sha256": "34ba9b9aed164f8062277395fbc5b7d6bdf87593e17e9d2ea8697b6d1ea95e13"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-boot-long-catalog.view.jsonl",
+      "bytes": 15989,
+      "sha256": "1e65d8701742979f5ea5a274e63ee8bee0ed83b2951e2aa8b3b65818e95d3a2f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-long-catalog.view.jsonl.zst",
+        "bytes": 3846,
+        "sha256": "df8fa9503bbe0aad51443fab7fad6f503172378ddc426eeed7eb95032ef94305"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-boot-long-catalog.dump.txt",
+      "bytes": 28334,
+      "sha256": "05c9e007fb117dea95d4d70457292908076018e8d321ccfc2dc8cc2072db1cac",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-long-catalog.dump.txt.zst",
+        "bytes": 1304,
+        "sha256": "3f789f2dff280e5f3304f35dbba64e411d18bcd2ab4cb76918edd5e489679305"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-boot-long-catalog.tally.json",
+      "bytes": 27795,
+      "sha256": "f9a64db3268a80592c9052fab7a40709fea473e6f0752e7517c204a28cd6ca43",
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-long-catalog.tally.json.zst",
+        "bytes": 1307,
+        "sha256": "10fbf45a0292c369897697d32490a0e96c02c8aa75678c4a6d0e8c9db8741401"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-ELTORITO-019",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:boot.sectors>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads only the first sector, or stops at a fixed number of entries, and entries are missing: the first sector alone gives 62 of the 70.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "ISO9660-VAL-ELTORITO-025",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:boot.headers>=1 & !iso9660:boot.final",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader waits for a header marked 91 and reads on past the last counted entry, runs to the end of the sector or beyond, or reports the catalog as damaged and shows no entries. Breach of el-torito figure 4: 90 means more headers follow, and none does. Seen from Ubuntu's makefs 20190105-3 with 70 images (ISO9660-VAL-ELTORITO-019); this two-image command has not been run.",
+        "proven": true
+      }
+    ]
+  }
+}

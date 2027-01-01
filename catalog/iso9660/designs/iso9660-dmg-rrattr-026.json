@@ -1,0 +1,156 @@
+{
+  "slug": "iso9660-dmg-rrattr-026",
+  "purpose": "A '..' record two levels below the root holds the grandparent's mode, owner and times, as libisofs before 1.5.8 wrote it: reads as valid",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "mkisofs",
+      "-quiet",
+      "-R",
+      "-rrip110",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/RRATTR026"
+      ],
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/RRATTR026/a",
+        "$SRC/RRATTR026/a/b"
+      ],
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/RRATTR026/a/b/f.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/RRATTR026/a/b/f.txt",
+        "--size",
+        "700"
+      ],
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    },
+    {
+      "argv": [
+        "chown",
+        "1000:100",
+        "$SRC/RRATTR026/a"
+      ],
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    },
+    {
+      "argv": [
+        "chmod",
+        "0750",
+        "$SRC/RRATTR026/a"
+      ],
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    },
+    {
+      "argv": [
+        "chown",
+        "2000:2000",
+        "$SRC/RRATTR026/a/b"
+      ],
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    },
+    {
+      "argv": [
+        "chmod",
+        "0700",
+        "$SRC/RRATTR026/a/b"
+      ],
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "at",
+        "$SRC/RRATTR026/a",
+        "1012651200",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "at",
+        "$SRC/RRATTR026/a/b",
+        "1046692800",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "system use entry PX of path /RRATTR026/a/b/..",
+        "0",
+        "36",
+        "copy: the 36 bytes of system use entry PX of path /RRATTR026/."
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    },
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "system use entry TF of path /RRATTR026/a/b/..",
+        "0",
+        "26",
+        "copy: the 26 bytes of system use entry TF of path /RRATTR026/."
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-DMG-RRATTR-026"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-DMG-RRATTR-026": "Takes a directory's attributes from the '..' record of a child instead of the directory's own record or '.', and returns the grandparent's owner, mode and times. Seen only from two levels below the root. RRIP wants the PX of one file to agree wherever recorded, so the form breaks the text; a writer made it. Fixed in libisofs 1.5.8 (commit c843d41; cause 4d0063f). The old code was not read. Linux takes a directory's attributes from its own '.' record, so it shows the sound values: no difference."
+  },
+  "accepted": [],
+  "content": {}
+}

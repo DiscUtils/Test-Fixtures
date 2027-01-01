@@ -1,0 +1,112 @@
+{
+  "slug": "iso9660-grd-pathtable-010",
+  "purpose": "The type L and type M path table locations of a volume descriptor are not 0, and each table, from its location for the path table size, lies inside the volume space after the volume descriptors: broken",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "mkisofs",
+      "-quiet",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/ABC"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-010"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/ABC/x.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/ABC/x.txt",
+        "--size",
+        "8"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-010"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/ABC/FGH"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-010"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/DE"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-010"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-010"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "primary descriptor",
+        "140",
+        "4",
+        "le32 1048576"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-GRD-PATHTABLE-010"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-GRD-PATHTABLE-010": "Reads the system area or past the image as a path table: garbage directories or an overread. ecma-119 9.4.14, 9.4.15, 9.4.17, 7.9.4. \"Below sector 18\" is the lowest place a table can be after a primary descriptor and a terminator. A reader of the table returns an error for it and reads nothing outside the volume; the rest of the disc reads. Linux differs: not-detected, it reads no path table and lists through the directory records (names with A to Z lowered). libarchive rejects the whole image for an L location below 18 or past the volume and for an M location past it, but accepts M location 0 (other writers omit the M table)."
+  },
+  "accepted": [
+    {
+      "text": "reader word of ISO9660-GRD-PATHTABLE-010: reads-as-valid",
+      "reason": "the record says that Linux does not notice this"
+    }
+  ],
+  "content": {
+    "/ABC/X.TXT": [
+      {
+        "offset": 0,
+        "length": 8,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/ABC/x.txt"
+      }
+    ],
+    "/ABC/x.txt": null
+  }
+}

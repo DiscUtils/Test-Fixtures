@@ -1,0 +1,109 @@
+{
+  "slug": "iso9660-grd-eltorito-030",
+  "purpose": "A boot entry's image, from its Load RBA over the length its media type and Sector Count give (the whole diskette for floppy emulation), lies inside the image: broken",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-as",
+      "mkisofs",
+      "-R",
+      "-b",
+      "boot.bin",
+      "-c",
+      "boot.cat",
+      "-no-emul-boot",
+      "-boot-load-size",
+      "4",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/boot.bin",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/boot.bin",
+        "--size",
+        "2048"
+      ],
+      "case": [
+        "ISO9660-GRD-ELTORITO-030"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/readme.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/readme.txt",
+        "--size",
+        "8"
+      ],
+      "case": [
+        "ISO9660-GRD-ELTORITO-030"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-GRD-ELTORITO-030"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "boot catalog default entry",
+        "6",
+        "2",
+        "le16 65535"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-GRD-ELTORITO-030"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-GRD-ELTORITO-030": "Returns a short or zero-filled image as if whole, crashes or fails the whole open. el-torito 1.0 figure 3: Load RBA is the start address of the virtual disk; a disk that leaves the image is a place outside the image. The right answer is an error for that boot image; the other entries and the file tree still read (a file record of the same image keeps its own extent). libisofs takes a boot image's size from the next known block, not from the Sector Count (fs_image.c:3681), so it does not see an overlong count. Linux: not-detected (fs/isofs has no boot catalog code; the file tree reads as on the base)."
+  },
+  "accepted": [
+    {
+      "text": "reader word of ISO9660-GRD-ELTORITO-030: reads-as-valid",
+      "reason": "the record says that Linux does not notice this"
+    }
+  ],
+  "content": {
+    "/boot.cat": [
+      {
+        "offset": 0,
+        "length": 2048,
+        "kind": "other",
+        "what": "what the image has at these blocks",
+        "sha256": "abc2c7e1ab2113477a3b789e045c578fd814e9cc7a4b560c9b9241da688fce30"
+      }
+    ]
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-rock-long-times",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-rock-long-times-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "e0fa62ba78c08c14c0045fadbce544af3cde4b1d79ca0b83e59c3373ab9fb515",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-long-times-img0.vhdx.zst",
+        "bytes": 2002,
+        "sha256": "3d5ca1296d1d6237eea8507c38bf8068bdbd37e1dc23bcc685667a7319b8cabe"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-rock-long-times.view.jsonl",
+      "bytes": 6832,
+      "sha256": "3d68a2308298e7353adc771dc765dfaa6b84e6a98cbaa4d4c27387033867f0b3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-long-times.view.jsonl.zst",
+        "bytes": 996,
+        "sha256": "29aa717d48e1c174a4bd37885568a8b80d044b5b968ef257858cf6e6768f32c1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-rock-long-times.dump.txt",
+      "bytes": 3017,
+      "sha256": "f61755e89decdf4f376394b9277ccdded0729ae774c9eea199e37e7c9c84ecfa",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-long-times.dump.txt.zst",
+        "bytes": 874,
+        "sha256": "3d8cdcd893b53e673dafb21fe9ef338fb4a643d4a4cd934b582fe09a153d8749"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-rock-long-times.tally.json",
+      "bytes": 17551,
+      "sha256": "d1596b5ff5ac65a60cfb889571b81cf7187bb1c74112ed859d51d15b6f4287b3",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-long-times.tally.json.zst",
+        "bytes": 1435,
+        "sha256": "530e0990ca2fc6de5d8aa1b6918560a6f4d12be5d3ea2e0b55199936a21bd278"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-VAL-RRATTR-013",
+        "path": "/RRATTR013/b.txt",
+        "field": "mtime",
+        "value": "1850-06-15T12:00:00.000000000Z"
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      {
+        "case": "ISO9660-VAL-RRATTR-013",
+        "path": "/RRATTR018/a.txt",
+        "field": "mtime"
+      }
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-RRATTR-013",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR013/a.txt"
+        ],
+        "holds": "iso9660:tf.long & iso9660:tf.odd_year",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads 7-byte fields from the 17-byte text and shows garbage dates. Linux differs: it turns a year before 1900 into time 0 and shows b.txt with 1970-01-01. The 7-byte directory record date of these files cannot hold the year (libisofs clamps it); TF overrides it. libarchive takes only the years 1900 to 2300 in the long form and shows b.txt with the record date 1900-01-01; xorriso shows 1850.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-020",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR022"
+        ],
+        "holds": "iso9660:tf.long & iso9660:tf.zones",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Ignores byte 17 of the long stamp, or reads it as unsigned, and shows local time as GMT.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SUSP-005",
+        "class": "VAL",
+        "paths": [
+          "/SUSP005/a.txt"
+        ],
+        "holds": "iso9660:sue.sigs~AL",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Stops at the unknown entry and loses what is recorded after it (here the TF times; the record date stays). AL is the AAIP field; xorriso writes it also with the default aaip_susp_1_10, without an ER for it. Linux skips any unknown signature by its length.",
+        "proven": true
+      }
+    ]
+  }
+}

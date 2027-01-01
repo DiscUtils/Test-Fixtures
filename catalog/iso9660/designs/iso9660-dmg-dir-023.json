@@ -1,0 +1,128 @@
+{
+  "slug": "iso9660-dmg-dir-023",
+  "purpose": "The two byte orders of a field recorded in both byte orders hold the same number: here the location and length of /A.BIN's directory record and the location of the root record of the primary descriptor differ in their big-endian halves: broken",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-as",
+      "mkisofs",
+      "--norock",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/A.BIN",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/A.BIN",
+        "--size",
+        "4096"
+      ],
+      "case": [
+        "ISO9660-DMG-DIR-023"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/B.BIN",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/B.BIN",
+        "--size",
+        "6144"
+      ],
+      "case": [
+        "ISO9660-DMG-DIR-023"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/SUB"
+      ],
+      "case": [
+        "ISO9660-DMG-DIR-023"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/SUB/C.TXT",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/SUB/C.TXT",
+        "--size",
+        "2"
+      ],
+      "case": [
+        "ISO9660-DMG-DIR-023"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-DMG-DIR-023"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "directory record of path /A.BIN in the plain tree",
+        "6",
+        "4",
+        "copy: the 4 bytes at offset 6 of the directory record of path /B.BIN in the plain tree",
+        "+",
+        "put",
+        "directory record of path /A.BIN in the plain tree",
+        "14",
+        "4",
+        "copy: the 4 bytes at offset 14 of the directory record of path /B.BIN in the plain tree",
+        "+",
+        "put",
+        "primary descriptor",
+        "162",
+        "4",
+        "copy: the 4 bytes at offset 6 of the directory record of path /SUB in the plain tree"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-DMG-DIR-023"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-DMG-DIR-023": "Reads the big-endian halves, as NetBSD's isonum_733 does on a big-endian host (netbsd:sys/fs/cd9660/iso.h isonum_733): /A.BIN shows the 6144 bytes of /B.BIN, and the root lists only C.TXT, the content of /SUB. Right (lenient, rules.md section 7): the little-endian halves, as Linux (linux:fs/isofs/isofs.h:106 isonum_733, 'Ignore bigendian datum due to broken mastering programs'), libarchive and libisofs read them: the root holds A.BIN (4096 bytes of its own), B.BIN and SUB with C.TXT; a strict reader also reports that the halves differ (ecma-119 7.3.3)."
+  },
+  "accepted": [
+    {
+      "text": "reader word of ISO9660-DMG-DIR-023: reads-as-valid",
+      "reason": "the record says that Linux and libarchive take the little-endian halves without a report (the lenient answer)"
+    }
+  ]
+}

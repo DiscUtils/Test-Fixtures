@@ -1,0 +1,24 @@
+{
+ "slug": "iso9660-val-interleave-004",
+ "purpose": "a file of several sections whose sections record different File Unit Size and Interleave Gap Size (one section interleaved, another contiguous or with other values) (field edit)",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.DAT", "--seed", "$SEED", "--identity", "/A.DAT", "--size", "10240"], "case": ["ISO9660-VAL-INTERLEAVE-004"]},
+  {"argv": ["$CONTENT", "write", "$SRC/B.DAT", "--seed", "$SEED", "--identity", "/B.DAT", "--size", "2048"], "case": ["ISO9660-VAL-INTERLEAVE-004"]},
+  {"argv": ["$CONTENT", "write", "$SRC/C.DAT", "--seed", "$SEED", "--identity", "/C.DAT", "--size", "10240"], "case": ["ISO9660-VAL-INTERLEAVE-004"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-VAL-INTERLEAVE-004"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /A.DAT in the plain tree", "26", "1", "01", "+", "put", "directory record of path /A.DAT in the plain tree", "27", "1", "01", "+", "put", "directory record of path /A.DAT in the plain tree", "10", "8", "both32 6144", "+", "put", "directory record of path /A.DAT in the plain tree", "25", "1", "80", "+", "put", "directory record of path /B.DAT in the plain tree", "25", "1", "80", "+", "put", "directory record of path /C.DAT in the plain tree", "26", "1", "02", "+", "put", "directory record of path /C.DAT in the plain tree", "27", "1", "01", "+", "put", "directory record of path /C.DAT in the plain tree", "10", "8", "both32 8192", "+", "put", "directory record identifier of path /B.DAT in the plain tree", "0", "7", "A.DAT;1", "+", "put", "directory record identifier of path /C.DAT in the plain tree", "0", "7", "A.DAT;1"], "where": "host", "case": ["ISO9660-VAL-INTERLEAVE-004"]}
+ ],
+ "shows": {
+  "ISO9660-VAL-INTERLEAVE-004": "A reader takes the unit and gap of one record for the whole file and skips or returns gap blocks."
+ },
+ "accepted": [{"text": "/A.DAT", "reason": "Linux has no interleaved files and shows this one empty"}, {"text": "Interleaved files not (yet) supported", "reason": "Linux has no interleaved files"}, {"text": "File unit size != 0 for ISO file", "reason": "Linux says so of every file with a file unit"}, {"text": "ISO9660-VAL-INTERLEAVE-00", "reason": "Linux has no interleaved files, and says a line about the file unit"}],
+ "content": {
+  "/A.DAT": [{"offset": 0, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/A.DAT"}, {"offset": 2048, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/A.DAT", "at": 4096}, {"offset": 4096, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/A.DAT", "at": 8192}, {"offset": 6144, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/B.DAT", "at": 0}, {"offset": 8192, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/C.DAT", "at": 0}, {"offset": 12288, "length": 4096, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/C.DAT", "at": 6144}],
+  "/B.DAT": null,
+  "/C.DAT": null
+ }
+}

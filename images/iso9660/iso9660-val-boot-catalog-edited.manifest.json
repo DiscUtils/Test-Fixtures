@@ -1,0 +1,143 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-boot-catalog-edited",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-boot-catalog-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "e41534f7f848fcdd60d45af613747e596739004c866edb0bfdd46d75d7f770c9",
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-catalog-edited-img0.vhdx.zst",
+        "bytes": 1989,
+        "sha256": "c0000bc01d84c9a00aeb566d56d38831110cd621b4564c2b9e9dec4bd445ad08"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-boot-catalog-edited.view.jsonl",
+      "bytes": 5149,
+      "sha256": "17d34daa42429a09b08172eb38f7e65a9dd41d2f19c8432a0a6ceaf97ddbddac",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-catalog-edited.view.jsonl.zst",
+        "bytes": 1100,
+        "sha256": "2346e8e415b7c74e0d63a7487445b0cc125f244267279b14cf227d1d035e7692"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-boot-catalog-edited.dump.txt",
+      "bytes": 4815,
+      "sha256": "2f9f732317ba15a0a19e90bc84e33d7e3fd6a3f7f4f7e243d368fdf822e9e3e7",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-catalog-edited.dump.txt.zst",
+        "bytes": 1270,
+        "sha256": "4add9b15cf82bc1fd2500f67741d9e6745f43c02cbdb0170d4460a3d08153384"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-boot-catalog-edited.tally.json",
+      "bytes": 7487,
+      "sha256": "3c560ff14d77c3a879ebdfd639c93641b43b50100426821681488afa148b292d",
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-catalog-edited.tally.json.zst",
+        "bytes": 1153,
+        "sha256": "d37c76b6c575485fb0063f406259606b0aa21a142ba333293884c3276f5356fb"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-ELTORITO-020",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:be.unlisted & iso9660:be.indicator=136",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Finds boot images through the file tree and lists none or an empty hash for this one. libisofs sizes an image with no directory record up to the next known block, not by the sector count (traces/others.md), so its own report is no authority on the size. mkisofs -hide with a boot image is not traced.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ELTORITO-023",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:seq.boot_other & iso9660:boot.entries>=1 & !iso9660:seq.boot_other~17",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader keeps the last type 0 descriptor, finds no El Torito identifier and reports no boot entries.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

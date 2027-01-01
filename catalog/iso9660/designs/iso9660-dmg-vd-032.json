@@ -1,0 +1,89 @@
+{
+  "slug": "iso9660-dmg-vd-032",
+  "purpose": "The image holds the whole volume space that the primary descriptor records: here the image file is cut inside the extent of /B.BIN: broken",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-as",
+      "mkisofs",
+      "--norock",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/A.TXT",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/A.TXT",
+        "--size",
+        "6"
+      ],
+      "case": [
+        "ISO9660-DMG-VD-032"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/B.BIN",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/B.BIN",
+        "--size",
+        "2097152"
+      ],
+      "case": [
+        "ISO9660-DMG-VD-032"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-DMG-VD-032"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "truncate",
+        "--size",
+        "1048576",
+        "$IMG"
+      ],
+      "where": "host",
+      "cut": true,
+      "case": [
+        "ISO9660-DMG-VD-032"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-DMG-VD-032": "Reads the sectors behind the end of the image as zeros: /B.BIN has its size 2097152, but its last 1118208 bytes are zeros, with no error. Right: the volume opens, /A.TXT and the first 978944 bytes of /B.BIN read; reading the rest of /B.BIN reports an error (Linux: EIO)."
+  },
+  "accepted": [
+    {
+      "text": "reader word of ISO9660-DMG-VD-032: reads-as-valid",
+      "reason": "the reader run reads no file of a volume case (CASE_FOLDERS False, no subject); the word says nothing of /B.BIN. Linux's zeros behind the cut are the case's mistake, not an allowed answer"
+    }
+  ]
+}

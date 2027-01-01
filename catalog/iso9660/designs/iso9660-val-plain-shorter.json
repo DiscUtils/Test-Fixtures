@@ -1,0 +1,83 @@
+{
+  "slug": "iso9660-val-plain-shorter",
+  "purpose": "a plain disc on which two records of different names identify one extent, and the second states a shorter data length",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "mkisofs",
+      "-quiet",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/FILE004"
+      ],
+      "case": [
+        "ISO9660-VAL-FILE-004"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/FILE004/A.DAT",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/FILE004/A.DAT",
+        "--size",
+        "3000"
+      ],
+      "case": [
+        "ISO9660-VAL-FILE-004"
+      ]
+    },
+    {
+      "argv": [
+        "ln",
+        "$SRC/FILE004/A.DAT",
+        "$SRC/FILE004/B.DAT"
+      ],
+      "case": [
+        "ISO9660-VAL-FILE-004"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "record",
+        "/FILE004/B.DAT",
+        "size=1000"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-VAL-FILE-004"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-VAL-FILE-004": "Keys files or content by extent location: gives B.DAT the 3000 bytes of A.DAT (the first name's size), lists it as a hard link of A.DAT, or leaves it out or empty; B.DAT's own record says 1000 bytes, the first 1000 of the shared extent."
+  },
+  "content": {
+    "/FILE004/B.DAT": [
+      {
+        "offset": 0,
+        "length": 1000,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/FILE004/A.DAT"
+      }
+    ]
+  }
+}

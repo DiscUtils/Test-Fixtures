@@ -1,0 +1,15 @@
+# Causes of damage in `iso9660`
+
+One row per state that a known cause leaves; a record's `cause.key` names it, and `kind` is the letter of case-rules B. The state is what is on the disk after it, whole sectors
+with stale checksums and counts.
+
+| Key | Kind | Cause | Written | Not written | Source |
+|---|---|---|---|---|---|
+| `directory-sector-lost` | b | a sector inside a directory's extent is lost and reads as zeros | the sectors before and after keep their records; the length in the records still counts the lost sector | the directory records of the lost sector | ecma-119 7.8.1.4; linux:fs/isofs/dir.c:119 do_isofs_readdir |
+| `image-cut` | c | A copy of the volume ends early (a cut-off image file or a short device) | every sector before the cut: descriptors, path tables, directories and the head of the files there | every sector behind the cut, with the data of the files that lie there; Volume Space Size still counts them | any format (case-rules B c); exfat v1.4.0 libexfat/mount.c:273 exfat_mount ("file system in sectors is larger than device") |
+| `last-session-descriptor-lost` | b | the primary descriptor of the last session was lost, or its write never reached the disc | the terminator at sector 17 of the session and the descriptors of the first session | the primary descriptor of the last session at its sector 16 | ecma-119:ECMA-119_6th_edition_december_2025.txt:3877 C.5.1.4; linux:fs/isofs/inode.c:698 isofs_fill_super |
+| `libisofs-dotdot-grandparent` | e | libisofs 0.6.18 to 1.5.6.pl01 wrote the grandparent's Rock Ridge PX and TF in the '..' record of a directory | the PX and TF of the grandparent in the '..' record two levels below the root; the rest is sound | the parent's own PX and TF in the '..' record | libisofs:libisofs/ecma119.c:795 write_one_dir_record; fixed by commit c843d41 (cause 4d0063f) in 1.5.8 |
+| `mastering-program-byte-order` | e | Mastering programs wrote fields recorded in both byte orders with a big-endian half that differs from the little-endian one (the programs are not named) | the little-endian halves | big-endian halves equal to them | linux:fs/isofs/isofs.h:106 isonum_733 ("Ignore bigendian datum due to broken mastering programs"), also isofs.h:93 isonum_723 |
+| `root-length-copies-differ` | d | the two records of the root directory were not updated together | the length in the root's '.' record changed to 2048 | the root directory record of the volume descriptor, which keeps 4096 | ecma-119 7.8.2.3; libisofs:libisofs/fs_image.c:697 read_dir |
+| `second-primary-differs` | d | a second recorded primary descriptor was written differently from the first | a second primary descriptor whose root names another extent (SUB's) | the agreement of the second primary with the first; the first stays whole | ecma-119 7.7.2 a; linux:fs/isofs/inode.c:646 isofs_fill_super |
+| `terminator-lost` | b | the volume descriptor set terminator was lost and reads as zeros | the primary descriptor and all extents | the terminator at sector 17, and no later sector is one | ecma-119 7.7.2 f; linux:fs/isofs/inode.c:626 isofs_fill_super |

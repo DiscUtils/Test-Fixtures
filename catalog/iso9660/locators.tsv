@@ -1,0 +1,73 @@
+structure	size	locator	kind	pointer
+system area	32768	sectors s+0 to s+15 (boot code, partition tables of hybrid images, unused)	fixed	libisofs:libisofs/ecma119.c:3083
+sector	2048	`sector N`: the 2048 bytes at N times 2048, whatever is there (a break puts a copy where a careless reader looks)	fixed	libisofs:libisofs/ecma119.c:3083
+volume descriptor	2048	the volume descriptor at sector s+16+n (s = first sector of the session, 0 for the first; 2048 bytes)	fixed	linux:include/uapi/linux/iso_fs.h:16
+primary descriptor	2048	the primary descriptor (type 1) in the volume descriptor sequence (sector s+16+n)	fixed	linux:include/uapi/linux/iso_fs.h:30
+supplementary descriptor	2048	a supplementary descriptor (type 2, version 1) in the volume descriptor sequence (sector s+16+n)	fixed	linux:include/uapi/linux/iso_fs.h:67
+first supplementary descriptor	2048	the first supplementary descriptor (type 2, version 1) in the volume descriptor sequence (sector s+16+n)	fixed	linux:include/uapi/linux/iso_fs.h:67
+enhanced descriptor	2048	the enhanced descriptor (type 2, version 2) in the volume descriptor sequence (sector s+16+n)	fixed	ecma-119:ECMA-119_6th_edition_december_2025.txt:2056
+boot record descriptor	2048	the boot record descriptor (type 0) in the volume descriptor sequence (sector s+16+n)	fixed	cdrkit:genisoimage/iso9660.h:152
+volume partition descriptor	2048	the volume partition descriptor (type 3) in the volume descriptor sequence (sector s+16+n)	fixed	ecma-119:ECMA-119_6th_edition_december_2025.txt:2302
+volume descriptor set terminator	2048	the terminator (type 255) in the volume descriptor sequence (sector s+16+n)	fixed	ecma-119:ECMA-119_6th_edition_december_2025.txt:1605
+XA marker	8	offset 1024 of the primary or first supplementary descriptor (CD-ROM XA identifier)	fixed	ecma-119:ECMA-119_6th_edition_december_2025.txt:3909
+root directory record	34	offset 156 of the primary, supplementary or enhanced descriptor d	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:1692
+volume date and time	17	a 17-byte date field of descriptor d (offsets 813, 830, 847, 864)	fixed	ecma-119:ECMA-119_6th_edition_december_2025.txt:1895
+High Sierra volume descriptor	2048	a descriptor of a High Sierra disc (identifier CDROM), sector 16+n	fixed	linux:include/uapi/linux/iso_fs.h:106
+High Sierra primary descriptor	2048	the primary descriptor of a High Sierra disc, sector 16+n	fixed	linux:include/uapi/linux/iso_fs.h:115
+path table		the path table (little-endian at le32 offset 140, optional 144; big-endian at be32 offset 148, optional 152) of descriptor d	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:2644
+path table record	8	the path table record n of the path table (little-endian at le32 offset 140, optional 144; big-endian at be32 offset 148, optional 152) of descriptor d; fixed part	field	linux:include/uapi/linux/iso_fs.h:137
+path table record identifier		the directory identifier (LEN_DI bytes at offset 8) of path table record n; offsets from the part's start	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:2644
+path table record padding	1	the padding byte present when LEN_DI is odd of path table record n; offsets from the part's start	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:2644
+directory record	33	the directory record of path P in tree T (walk the parent's extent by the length byte; a zero length skips to the next block); fixed part	field	linux:include/uapi/linux/iso_fs.h:147
+section	33	the directory record of section n of path P (the n-th consecutive record of the name); fixed part	field	linux:include/uapi/linux/iso_fs.h:147
+directory record identifier		the file identifier (LEN_FI bytes at offset 33) of the directory record of P; offsets from the part's start	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:2384
+directory record padding	1	the pad byte present when LEN_FI is even of the directory record of P; offsets from the part's start	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:2384
+system use area		the system use bytes after identifier and pad of the directory record of P; offsets from the part's start	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:2384
+recording date and time	7	offset 18 of the directory record of path P in tree T	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:2413
+extent		the extent of path P: block (extent + ext_attr_length) of its directory record; file data or directory records	field	linux:include/uapi/linux/iso_fs.h:147
+XA attributes	14	the 14-byte CD-ROM XA record at the start of the system use area of the directory record of path P	field	schilytools:mkisofs/iso9660.h:324
+extended attribute record		the extended attribute record of path P: block `extent` of its directory record, ext_attr_length blocks; offsets from its start (fixed part 250 bytes)	field	src:sys/fs/cd9660/iso.h:158
+XAR application use		the application use (from offset 250, LEN_AU bytes) of the extended attribute record of path P: block `extent` of its directory record, ext_attr_length blocks; offsets from the part's start	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:2738
+XAR escape sequences		the escape sequences (after application use, LEN_ESC bytes) of the extended attribute record of path P: block `extent` of its directory record, ext_attr_length blocks; offsets from the part's start	field	ecma-119:ECMA-119_6th_edition_december_2025.txt:2738
+continuation area		the continuation area n of path P: (block, offset, length) of the n-th CE entry	field	linux:fs/isofs/rock.h:15
+system use entry		the system use entry S (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature; any signature (header: signature 2, length 1, version 1)	field	linux:fs/isofs/rock.h:93
+system use entry SP	7	the system use entry SP (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	linux:fs/isofs/rock.h:10
+system use entry CE	28	the system use entry CE (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	linux:fs/isofs/rock.h:15
+system use entry PD		the system use entry PD (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	linux:fs/isofs/rock.h:93
+system use entry ST	4	the system use entry ST (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	src:sys/fs/cd9660/cd9660_rrip.c:588
+system use entry ER		the system use entry ER (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature; fixed part 8 bytes	field	linux:fs/isofs/rock.h:21
+system use entry ES	5	the system use entry ES (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	libisofs:libisofs/rockridge.c:954
+system use entry RR	5	the system use entry RR (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	linux:fs/isofs/rock.h:29
+system use entry PX	44	the system use entry PX (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature; 36 bytes without the file serial number	field	linux:fs/isofs/rock.h:33
+system use entry PN	20	the system use entry PN (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	linux:fs/isofs/rock.h:40
+system use entry SL		the system use entry SL (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature; fixed part 5 bytes	field	linux:fs/isofs/rock.h:51
+system use entry NM		the system use entry NM (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature; fixed part 5 bytes	field	linux:fs/isofs/rock.h:56
+system use entry CL	12	the system use entry CL (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	linux:fs/isofs/rock.h:61
+system use entry PL	12	the system use entry PL (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	linux:fs/isofs/rock.h:65
+system use entry RE	4	the system use entry RE (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	libisofs:libisofs/rockridge.c:317
+system use entry TF		the system use entry TF (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature; fixed part 5 bytes	field	linux:fs/isofs/rock.h:69
+system use entry SF		the system use entry SF (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	linux:fs/isofs/rock.h:93
+system use entry ZF	16	the system use entry ZF (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature	field	linux:fs/isofs/rock.h:75
+system use entry AL		the system use entry AL (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature (AAIP)	field	libisofs:libisofs/rockridge.c:688
+system use entry AA		the system use entry AA (occurrence n) of path P: in the system use area of the directory record of P (after 33 + LEN_FI + pad, then SP's skip bytes) or a continuation area of P; offsets from the signature (Apple, or older AAIP)	field	schilytools:mkisofs/rock.c:298
+ER texts		the identifier, descriptor and source strings (from offset 8) of the ER entry of P; offsets from the part's start	field	linux:fs/isofs/rock.h:21
+NM name		the name bytes (from offset 5) of NM occurrence n of P; offsets from the part's start	field	linux:fs/isofs/rock.h:56
+SL components		the component area (from offset 5) of SL occurrence n of P; offsets from the part's start	field	linux:fs/isofs/rock.h:51
+SL component		component i (flags, length, content) of SL occurrence n of P; offsets from the part's start	field	linux:fs/isofs/rock.h:45
+TF stamps		the time stamps (from offset 5, 7 or 17 bytes each, in flag order) of TF occurrence n of P; offsets from the part's start	field	linux:fs/isofs/rock.h:69
+AL components		the AAIP component records (from offset 5) of AL or AA occurrence n of P; offsets from the part's start	field	libisofs:libisofs/rockridge.c:688
+boot catalog		the boot catalog: the block named by le32 at offset 71 of the boot record descriptor	field	libisofs:libisofs/eltorito.h:42
+boot catalog entry	32	the boot catalog entry n (32 bytes at 32*n of the boot catalog: the block named by le32 at offset 71 of the boot record descriptor)	field	libisofs:libisofs/eltorito.h:121
+boot catalog validation entry	32	boot catalog entry 0	field	libisofs:libisofs/eltorito.h:110
+boot catalog default entry	32	boot catalog entry 1 (initial/default entry)	field	libisofs:libisofs/eltorito.h:121
+boot catalog section header	32	the section header entry of section i of the boot catalog	field	libisofs:libisofs/eltorito.h:133
+boot catalog section entry	32	section entry j of section i of the boot catalog	field	libisofs:libisofs/eltorito.h:141
+boot catalog entry extension	32	the extension entry following a section entry of the boot catalog	field	src:usr.sbin/makefs/cd9660/cd9660_eltorito.h:115
+boot image		the boot image of catalog entry n: the block named by the entry's load RBA	field	libisofs:libisofs/eltorito.h:121
+boot info table	56	offset 8 of the boot image of catalog entry n (patched in by the writer)	field	libisofs:libisofs/eltorito.c:32
+zisofs file header	16	the start of the extent of path P when its data is zisofs-compressed	field	libisofs:libisofs/filters/zisofs.c:299
+zisofs block pointers		after the zisofs file header in the extent of path P: one offset per block and an end offset	field	libisofs:libisofs/filters/zisofs.c:881
+TRANS.TBL		the extent of the translation table file of directory P	field	cdrkit:genisoimage/tree.c:654
+directory record interleave fields	2	offsets 26 (file unit size) and 27 (interleave gap size) of the directory record of path P in tree T	field	linux:fs/isofs/inode.c:1376
+session chain		the chain of sessions: the primary descriptor of each session stands at its start sector plus 16, and the next session starts after the volume space size of the one before	field	libisoburn:libisoburn/burn_wrap.c:1569
+zisofs block		stored block i of path P: the bytes of its extent from pointer i to pointer i+1 after the zisofs file header (a zlib stream)	field	libisofs:libisofs/filters/zisofs.c:1075

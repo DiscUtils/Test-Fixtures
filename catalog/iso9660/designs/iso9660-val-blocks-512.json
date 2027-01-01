@@ -1,0 +1,30 @@
+{
+ "slug": "iso9660-val-blocks-512",
+ "purpose": "a boot disc with logical blocks of 512 bytes: a file that begins inside a sector, an attribute record of two blocks",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-iso-level", "3", "-b", "boot.img", "-c", "boot.cat", "-no-emul-boot", "-boot-load-size", "4", "-o", "$IMG", "$SRC"], "mount": ["block=512"]},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/boot.img", "--seed", "$SEED", "--identity", "/boot.img", "--size", "2048"], "case": ["ISO9660-VAL-ELTORITO-026"]},
+  {"argv": ["mkdir", "$SRC/BLOCK001"], "case": ["ISO9660-VAL-VD-001"]},
+  {"argv": ["$CONTENT", "write", "$SRC/BLOCK001/A.DAT", "--seed", "$SEED", "--identity", "/BLOCK001/A.DAT", "--size", "3000"], "case": ["ISO9660-VAL-VD-001"]},
+  {"argv": ["mkdir", "$SRC/XAR002"]},
+  {"argv": ["$CONTENT", "write", "$SRC/XAR002/A.DAT", "--seed", "$SEED", "--identity", "/XAR002/A.DAT", "--size", "4096"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-VAL-ELTORITO-026"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "blocks", "512"], "where": "host", "case": ["ISO9660-VAL-VD-001"]},
+  {"argv": ["$ISOEDIT", "$IMG", "record", "/BLOCK001/A.DAT", "ext=+1", "size=2000"], "where": "host", "case": ["ISO9660-VAL-VD-001"]},
+  {"argv": ["$ISOEDIT", "$IMG", "put", "extent of path /XAR002/A.DAT in the plain tree", "0", "1024", "0000000000000000aaaa303030303030303030303030303030300030303030303030303030303030303030003030303030303030303030303030303000303030303030303030303030303030300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000058020258555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "+", "record", "/XAR002/A.DAT", "xar=2", "size=3000"], "where": "host"}
+ ],
+ "shows": {
+  "ISO9660-VAL-ELTORITO-026": "Scales the catalog pointer or Load RBA by the volume's logical block size, as it does extent locations: no catalog, or a boot image read at a quarter of its offset (byte 13312, zeros in the system area: wrong hash). El Torito defines a sector as 800h (2048) bytes in all cases (line 252) and has no logical block of the volume; this settles the unit. No writer records 512-byte blocks. Linux differs: with default mount options (block=1024) the mount fails (refuses: logical zone size below the block size); with -o block=512 it reads as valid, but the default name mapping lowers A to Z (boot.cat, boot.img, hello.txt). xorriso 1.5.8 cannot load the image (libisofs does not honour a 512-byte block ",
+  "ISO9660-VAL-VD-001": "Multiplies block numbers by 2048, rounds the file extent down to its sector (wrong bytes) or looks for descriptors at block 16: wrong bytes, wrong or no listing. Linux differs: with default mount options (block=1024) the mount fails (refuses: logical zone size below the block size); with -o block=512 it reads as valid, but the default name mapping lowers A to Z. xorriso cannot load the tree (libisofs does not honour a logical block of 512), and Windows and 7zip do not open the disc: ECMA-119 7.2.2 and 9.4.13 (6th edition line 1748) allow a logical block of 512, 1024 or 2048 bytes."
+ },
+ "content": {
+  "/BLOCK001/A.DAT": [{"offset": 0, "length": 2000, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/BLOCK001/A.DAT", "at": 512}],
+  "/BOOT.CAT": [{"offset": 0, "length": 2048, "kind": "other", "what": "what the image has at these blocks", "sha256": "f366797d31b1e4655b7cc8fc8c53ec80b1789f60452b5af2f752877417293cb2"}],
+  "/BOOT.IMG": [{"offset": 0, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/boot.img"}],
+  "/XAR002/A.DAT": [{"offset": 0, "length": 3000, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/XAR002/A.DAT", "at": 1024}],
+  "/boot.img": null
+ }
+}

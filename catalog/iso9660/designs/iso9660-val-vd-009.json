@@ -1,0 +1,150 @@
+{
+  "slug": "iso9660-val-vd-009",
+  "purpose": "a Rock Ridge and Joliet disc whose Joliet root lies below the primary one",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "mkisofs",
+      "-quiet",
+      "-R",
+      "-J",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/Mixed Name.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/Mixed Name.txt",
+        "--size",
+        "200"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-009"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt",
+        "--size",
+        "300"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-009"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-009"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "extent of path / in the plain tree",
+        "0",
+        "2048",
+        "copy: the 2048 bytes of the extent of path / in the joliet tree of the unedited base",
+        "+",
+        "put",
+        "extent of path / in the joliet tree",
+        "0",
+        "2048",
+        "copy: the 2048 bytes of the extent of path / in the plain tree of the unedited base",
+        "+",
+        "put",
+        "extent of path / in the plain tree",
+        "2",
+        "8",
+        "1C0000000000001C",
+        "+",
+        "put",
+        "extent of path / in the plain tree",
+        "36",
+        "8",
+        "1C0000000000001C",
+        "+",
+        "put",
+        "extent of path / in the joliet tree",
+        "2",
+        "8",
+        "1E0000000000001E",
+        "+",
+        "put",
+        "extent of path / in the joliet tree",
+        "146",
+        "8",
+        "1E0000000000001E",
+        "+",
+        "put",
+        "root directory record of the primary descriptor",
+        "2",
+        "8",
+        "1E0000000000001E",
+        "+",
+        "put",
+        "root directory record of the first supplementary descriptor",
+        "2",
+        "8",
+        "1C0000000000001C",
+        "+",
+        "put",
+        "path table record 1 of the path table (little-endian) of the primary descriptor",
+        "2",
+        "4",
+        "1E000000",
+        "+",
+        "put",
+        "path table record 1 of the path table (big-endian) of the primary descriptor",
+        "2",
+        "4",
+        "0000001E",
+        "+",
+        "put",
+        "path table record 1 of the path table (little-endian) of the first supplementary descriptor",
+        "2",
+        "4",
+        "1C000000",
+        "+",
+        "put",
+        "path table record 1 of the path table (big-endian) of the first supplementary descriptor",
+        "2",
+        "4",
+        "0000001C"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-VAL-VD-009"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-VAL-VD-009": "Chooses the tree by extent order and reads Joliet when its root comes first (libarchive choose_volume): the long name is cut to 64 characters and Rock Ridge owner and mode are lost. Writers record the Joliet directories after the primary ones, so the order is made by edit. The first edit's value is a copy of base bytes, which rules.md section 5 does not list as a value kind."
+  }
+}
