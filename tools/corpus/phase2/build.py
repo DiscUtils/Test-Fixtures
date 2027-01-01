@@ -53,6 +53,8 @@ A packing file as --packing (fixtures built per case): one boot runs each case's
 packing's order, logged with --case, with MNT, SEED and CONTENT set; then each case's host step after the driver, when it has one
 (<CASE-ID>.post.sh; `# after: mount` in it has the driver mount and unmount the image once more).
 
+A design with "closed" or "base_fixture" starts from a finished disk instead (fromstore.py).
+
 Prints one line. Exit 0 when built, 1 when a step failed, 2 when it could not run.
 """
 import argparse
@@ -71,10 +73,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import contents  # noqa: E402
 import envlib as el  # noqa: E402
 import formats  # noqa: E402
+import fromstore  # noqa: E402
 import oldkernel  # noqa: E402
 import prepare as pp  # noqa: E402
 import stale  # noqa: E402
 sys.path.insert(0, str(el.COMMON))
+import casebook  # noqa: E402
 import content  # noqa: E402
 import fixturelib as fl  # noqa: E402
 import tally as tl  # noqa: E402
@@ -263,7 +267,8 @@ def check_base(cases, img, fx, slug, bases):
     except Exception as e:   # noqa: BLE001 - no volume yet (the step makes it), or none the dump tools read: no rule holds on it
         print(f"build {slug}: no tally of the disk before the edit of {', '.join(cases)} ({type(e).__name__}: {str(e)[:160]})")
         return
-    folders = {c: el.FMT.case_folder(c, fx["configuration"].get("mount_type") or el.FMT.MOUNT_TYPE) for c in cases}
+    rows = casebook.names(el.CATALOG)
+    folders = {c: fl.stored_folders(el.FMT, fx["configuration"].get("mount_type"), c, rows) for c in cases}
     bases.append({"cases": cases, "folders": folders, "facts": {"volume": facts["volume"], "objects": facts["objects"]}})
     f = base_file(slug)
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -357,7 +362,7 @@ def base_key(fx, shared):
     code = sorted([*Path(__file__).parent.glob("*.py"), el.CONTENT, el.COMMON / "fsop.py", el.COMMON / "loopdev.py", *ops.glob("*.py")])
     made_by = {c: hashlib.sha256(p.read_bytes()).hexdigest() if (p := el.TRIGGERS / f"{c}.sh").is_file() else None for c in fx["cases"]} if by_triggers(fx) else None
     what = {"fs": el.FS, "triggers": made_by and list(made_by.items()), "seed": fx["seed"], "configuration": fx["configuration"], "source": fx.get("source"), "steps": shared, "rows": rows,
-            "writers": fx.get("writers"), "warns": fx.get("kernel_warnings_expected"), "format_cases": pp.format_cases(fx, el.load_cases(el.CATALOG), tool),
+            "writers": fx.get("writers"), "warns": fx.get("kernel_warnings_expected"), "format_cases": pp.format_cases(fx, casebook.cases(el.CATALOG), tool),
             "code": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in code}}
     return hashlib.sha256(json.dumps(what, sort_keys=True).encode()).hexdigest()
 
@@ -447,8 +452,14 @@ def no_pointers(packing, slug):
 def build(slug, packing, work):
     design = json.loads(Path(packing).read_text(encoding="utf-8"))   # as it is now: a person may change it while the build runs
     no_pointers(packing, slug)
-    fx = pp.fixture_entry(packing, slug)
-    if fx.get("seed"):
+    if "closed" in design:
+        img, record = fromstore.closed(slug, design, work)
+        res = None
+    elif "base_fixture" in design:
+        img, record, fx = fromstore.based(slug, design, work)
+        run_steps(fx, img, record, slug)
+        res = None
+    elif (fx := pp.fixture_entry(packing, slug)).get("seed"):
         img, record, done = on_base(slug, fx, work)
         res = None
         run_steps(fx, img, record, slug, done)

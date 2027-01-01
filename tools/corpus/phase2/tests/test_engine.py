@@ -157,12 +157,10 @@ el.use("tsq")
 # ---- a refusal the design or the catalog expects
 el.CATALOG = D / "catalog"
 el.CATALOG.mkdir()
-(el.CATALOG / "cases.jsonl").write_text('{"id": "T-1", "expected": {"reader": "refuses"}}\n{"id": "T-2", "expected": {"reader": "reads-as-valid"}}\n'
-                                        '{"id": "T-3", "expected": {"reader": "read-only-only"}}\n')
-(el.CATALOG / "invariants.jsonl").write_text('{"id": "T-INV-1", "expected": {"reader": [{"path": "mount", "action": "refuses"}]}}\n')
-says = [ob.refusal_expected(ids, d, once) for ids, d, once in ((["T-2", "T-1"], {}, False), (["T-2"], {}, True), (["T-2"], {"refuses": True}, False),
-                                                           (["T-3"], {}, False), (["T-3"], {}, True), (["T-INV-1"], {}, False))]
-check(says == [True, False, True, False, True, True], "a refusal needs the design or a case's expected", says)
+RECORDS = {"T-VAL-A-001": "refuses", "T-VAL-A-002": "reads-as-valid", "T-VAL-A-004": "reads-as-valid", "T-DMG-A-003": "error-on-access", "T-DMG-A-004": "reads-as-valid", "T-DMG-A-005": "refuses"}
+(el.CATALOG / "cases.jsonl").write_text("".join(json.dumps({"id": c, "expected": {"result": r}}) + "\n" for c, r in RECORDS.items()))
+says = [ob.refusal_expected(ids, d) for ids, d in ((["T-VAL-A-002", "T-VAL-A-001"], {}), (["T-VAL-A-002"], {}), (["T-VAL-A-002"], {"refuses": True}), (["T-DMG-A-003"], {}), (["T-DMG-A-005"], {}), (["T-VAL-A-009"], {}))]
+check(says == [True, False, True, False, True, False], "a refusal needs the design or a record's result", says)
 
 # ---- the size is tried on fresh files, and the log makes the same bytes
 if os.name == "posix":
@@ -202,7 +200,7 @@ line = lambda p, **kw: {"path": p, "type": "file", **kw}  # noqa: E731
 word = lambda old, new, **kw: ob.checker_word("fixed", old, new, "TSQ-FILE-001", **kw)  # noqa: E731
 subject = "/cases/TSQ-FILE-001/subject"
 check(word([line(subject, size=1)], [line(subject, size=1)]) == "fix-no-loss" and word([line(subject)], []) == "fix-discards-data"
-      and word([line("/cases/qfile001/subject")], [], mtype="short") == "fix-discards-data"
+      and word([line("/cases/qfile001/subject")], [], folders={"TSQ-FILE-001": ["TSQ-FILE-001", "qfile001"]}) == "fix-discards-data"
       and word([line("/cases/TSQ-FILE-001")], [line("/")]) == "fix-discards-data", "checker word: the case's lines, or its folder")
 check("case_lines" in refused(word, [line("/wide")], [line("/wide")]) and word([], [line(subject)], refused=True) == "unobserved",
       "checker word: nothing to compare is no verdict")
@@ -268,7 +266,7 @@ check([un.edited(x, formats.Format.EDIT_TOOLS) for x in (logged(("mkfs", "$WORK/
       "a volume that nobody edited, by its log")
 # observe's part: no reference, and the word goes to the case
 ob.undamaged.base_disks = lambda *a: None
-nothing = ob.undamaged_volume({"log": []}, "x", D, None, [], [], None, {}, "s")
+nothing = ob.undamaged_volume({"log": []}, D, None, [], [], None, {}, "s")
 none = ob.repair_reference(nothing, {"view": seen(good), "volume": vol})
 check("word" not in none and "content ranges" in none["unknown"] and word([], seen(good), refused=True, made=[subject], reference=none.get("word")) == "unobserved", "repair: no reference is no word", none)
 check([word([], [good], refused=True, reference=w) for w in ("fix-no-loss", "fix-discards-data", "unobserved")] == ["fix-no-loss", "fix-discards-data", "unobserved"], "repair: the reference's word is the case's")
@@ -398,7 +396,7 @@ check((state([root, mine], [root, mine]), state([root, mine], [root]), state([ro
       == ("fix-no-loss", "fix-discards-data", "fix-discards-data", "fix-no-loss"),
       "checker word: a state of the volume by the whole view, without the other cases' folders")
 log = {"log": [{"kind": "run", "argv": ["touch", "$MOUNT/cases/TSQ-FILE-001/subject"]}]}
-got = [word([], [line("/lost+found/131")], refused=True, made=ob.built_in(log, c)) for c in ("TSQ-FILE-001", "TSQ-FILE-002")]
+got = [word([], [line("/lost+found/131")], refused=True, made=ob.built_in(log, [c])) for c in ("TSQ-FILE-001", "TSQ-FILE-002")]
 check(got == ["fix-discards-data", "unobserved"], "checker word: a moved object is a loss too where not every case has a folder", got)
 check("no line of" in refused(state, [], []) and "no line of" in refused(state, [lost], []), "checker word: never from two empty lists")
 vol = {"format": "tsq", "label": "a", "uuid": None, "tsq:write_allowed": "no"}
@@ -424,12 +422,15 @@ check("counts every run" in refused(ob.case_states, dict(runs, state="clean", st
 del el.FMT.case_state
 schemas = fl.Schemas()
 if schemas.available:
+    run = {"argv": ["fsck"], "exit": 0}
     said = lambda case, **top: schemas.errors({"fixture": "tsq-a-b", "where": {}, "timestamp": "2026-12-20T10:00:00Z", "images": {}, "disagreements": [],  # noqa: E731
                                                "cases": {"TSQ-FILE-001": {"present": True, "proof": {"subject": None}, **case}}, **top}, fl.schema_id("observation"))
-    check(not said({"checker": "no-change"}, checker_run={}) and not said({"unchecked": True}, checker_run={}, checker_state="fixed") and not said({}),
-          "observation schema: a checker word, `unchecked`, or a format without a checker", said({"unchecked": True}, checker_run={}))
-    check(said({}, checker_run={}) and said({"checker": "no-change", "unchecked": True}, checker_run={}) and said({"unchecked": False}, checker_run={}),
+    check(not said({"checker": "no-change"}, checker_run=run) and not said({"unchecked": True}, checker_run=run, checker_state="fixed") and not said({}),
+          "observation schema: a checker word, `unchecked`, or a format without a checker", said({"unchecked": True}, checker_run=run))
+    check(said({}, checker_run=run) and said({"checker": "no-change", "unchecked": True}, checker_run=run) and said({"unchecked": False}, checker_run=run),
           "observation schema: a word lost without a reason is an error")
+    check(not said({}, reader_run={"seconds": 1.5, "memory_mb": 12}) and said({}, reader_run={"memory_mb": 12}) and said({}, reader_run={"seconds": -1}),
+          "observation schema: what the reader run took")
 else:
     print("note: jsonschema is not installed; the schema tests are skipped")
 
@@ -554,9 +555,7 @@ if os.name == "posix":
 
 # ---- what an observation shows and nobody expects
 el.CATALOG = D / "catalog"
-with open(el.CATALOG / "cases.jsonl", "a") as f:
-    f.write('{"id": "T-3", "expected": {"reader": "warn-continue"}}\n')
-seen = lambda design=None, cases=("T-2",), **kw: ob.unexpected({"cases": dict.fromkeys(cases, {}), "disagreements": [], "dump_self_inconsistent": [],  # noqa: E731
+seen = lambda design=None, cases=("T-VAL-A-002",), **kw: ob.unexpected({"cases": dict.fromkeys(cases, {}), "disagreements": [], "dump_self_inconsistent": [],  # noqa: E731
                                                                 "kernel_log": {}, **kw}, design or {})
 odd = {"disagreements": [{"path": "/a", "fact": "size", "view": 1, "dump": 2}], "dump_self_inconsistent": [{"path": "/a", "fact": "mtime"}],
        "kernel_log": {"view": ["[ 1.5] TSQ error: a"], "reader": [], "checked": ["[ 2.5] TSQ error: b"]}}
@@ -566,67 +565,66 @@ check([x.split(":")[0] for x in got] == ["disagreement", "dump contradicts itsel
 check(ob.unexpected({"cases": {}, "kernel_log": {}, **{k: odd[k] for k in ("disagreements", "dump_self_inconsistent")}}, {}, refused=True) == [got[1]],
       "unexpected: a refused view disagrees with nothing")
 check(word([line(subject), line(subject + "-b")], [line(subject + "-b"), line(subject)]) == "fix-no-loss", "checker word: the order the driver lists a folder in is no loss")
-of = {"cases": {"T-2": {}}, "kernel_log": odd["kernel_log"], "dump_self_inconsistent": [], "disagreements": [dict(odd["disagreements"][0])]}
+of = {"cases": {"T-VAL-A-002": {}}, "kernel_log": odd["kernel_log"], "dump_self_inconsistent": [], "disagreements": [dict(odd["disagreements"][0])]}
 accepts = {"accepted": [{"text": '"fact": "size"', "reason": "r1"}, {"text": "TSQ error: a", "reason": "r2"}]}
 gave = [ob.unexpected(of, accepts), of["disagreements"], ob.unexpected(of, accepts), of["disagreements"], ob.unexpected(of, {}), of["disagreements"]]
 check(gave[0] == gave[2] == ["kernel (checked): [ 2.5] TSQ error: b"] and gave[1] == gave[3] == [{**odd["disagreements"][0], "accepted": "r1"}, {"what": "kernel (view): [ 1.5] TSQ error: a", "accepted": "r2"}]
       and len(gave[4]) == 3 and gave[5] == odd["disagreements"], "unexpected: what the design accepts is among the disagreements, with its reason", gave)
 check(len(seen({"kernel_warnings_expected": True}, **odd)) == 2, "unexpected: the design expects the kernel lines")
 log = lambda **boots: {"kernel_log": boots}  # noqa: E731
-check(seen(cases=("T-3",), **log(view=["[ 1.5] TSQ error: a comm view", "[ 1.6] TSQ quota reset"], reader=["[ 9.25] TSQ error: a comm cat"])) == ["kernel (view): [ 1.6] TSQ quota reset"],
-      "unexpected: one case with a warning word expects what its own boot shows, in every boot")
-mixed = log(view=["[ 1.5] TSQ error: d", "[ 1.6] TSQ error: d2"], reader=["[ 2.5] TSQ error: d", "[ 2.6] TSQ odd"], reader_alone={"T-3": ["[ 3.5] TSQ error: d"]})
-check(seen(cases=("T-2", "T-3"), **mixed) == ["kernel (view): [ 1.6] TSQ error: d2", "kernel (reader): [ 2.6] TSQ odd"],
-      "unexpected: beside other cases, only what the loud case shows when read alone", seen(cases=("T-2", "T-3"), **mixed))
-check(len(seen(cases=("T-2", "T-3"), **odd)) == 4, "unexpected: a case with a warning word that shows none explains no line")
-alone = {"kernel_log": {"reader_alone": {"T-2": ["TSQ error: c"], "T-3": ["TSQ error: d"]}}}
-check(seen(cases=("T-2", "T-3"), **alone) == ["kernel (reader, T-2): TSQ error: c"], "unexpected: a case read alone answers for its own lines")
+check(seen(cases=("T-DMG-A-003",), **log(view=["[ 1.5] TSQ error: a comm view", "[ 1.6] TSQ quota reset"], reader=["[ 9.25] TSQ error: a comm cat"])) == ["kernel (view): [ 1.6] TSQ quota reset"],
+      "unexpected: a broken case alone expects what its own boot shows, in every boot")
+mixed = log(view=["[ 1.5] TSQ error: d", "[ 1.6] TSQ error: d2"], reader=["[ 2.5] TSQ error: d", "[ 2.6] TSQ odd"], reader_alone={"T-DMG-A-003": ["[ 3.5] TSQ error: d"]})
+check(seen(cases=("T-VAL-A-002", "T-DMG-A-003"), **mixed) == ["kernel (view): [ 1.6] TSQ error: d2", "kernel (reader): [ 2.6] TSQ odd"],
+      "unexpected: beside other cases, only what the loud case shows when read alone", seen(cases=("T-VAL-A-002", "T-DMG-A-003"), **mixed))
+check(len(seen(cases=("T-VAL-A-002", "T-DMG-A-003"), **odd)) == 4, "unexpected: a broken case that shows none explains no line")
+alone = {"kernel_log": {"reader_alone": {"T-VAL-A-002": ["TSQ error: c"], "T-DMG-A-003": ["TSQ error: d"]}}}
+check(seen(cases=("T-VAL-A-002", "T-DMG-A-003"), **alone) == ["kernel (reader, T-VAL-A-002): TSQ error: c"], "unexpected: a case read alone answers for its own lines")
 check(seen({"accepted": [{"text": '"fact": "size"', "reason": "r"}, {"text": "TSQ error: a", "reason": "r"}]}, **odd) == [got[1], got[3]]
       and "reason" in refused(seen, {"accepted": [{"text": "x"}]}), "unexpected: the design accepts a line, with a reason")
-# how the volume opens: a word that is none of the record's is named
-(el.CATALOG / "invariants.jsonl").write_text('{"id": "T-5", "expected": {"reader": "read-only-only"}}\n{"id": "T-6", "expected": {"reader": "unobserved"}}\n'
-                                             '{"id": "T-7", "expected": {"reader": "goes-read-only", "observed": {"reader": "read-only-only"}}}\n'
-                                             '{"id": "T-8", "expected": {"reader": [{"path": "read", "action": "not-detected"}], "checker": "fix-no-loss"}}\n')
-word = lambda case, w, design=None, **more: ob.unexpected({"cases": {case: {"reader": w, **more}}, "disagreements": [], "dump_self_inconsistent": [],  # noqa: E731
-                                                           "kernel_log": {"read_write": ["TSQ error: no write"]}}, design or {})
+# the reader word against the record
+word = lambda case, w, design=None, unbroken=None, **more: ob.unexpected({"cases": {case: {"reader": w, **more}}, "disagreements": [], "dump_self_inconsistent": [],  # noqa: E731
+                                                                          "kernel_log": {"read_write": ["TSQ error: no write"]}}, design or {}, unbroken=unbroken)
 line = "kernel (read_write): TSQ error: no write"
-got = [word("T-5", "read-only-only"), word("T-5", "goes-read-only"), word("T-5", "refuses"), word("T-5", "reads-as-valid"), word("T-7", "read-only-only"),
-       word("T-6", "read-only-only"), word("T-2", "read-only-only"), word("T-3", "error-on-access"), word("T-5", "error-on-access", also=["read-only-only"])]
-name = lambda case, w, want: f"reader word of {case}: {w}, and the catalog expects {want}"  # noqa: E731
-check(got == [[], *([name("T-5", w, "read-only-only")] for w in ("goes-read-only", "refuses", "reads-as-valid")), [], [line],
-              [name("T-2", "read-only-only", "reads-as-valid"), line], [name("T-3", "error-on-access", "warn-continue"), line],
-              [name("T-5", "error-on-access (also read-only-only)", "read-only-only, which holds beside it")]],
-      "unexpected: the reader word differs from the record; a refused read-write open's lines", got)
-got = [word("T-8", "reads-as-valid", checker=c)[:-1] for c in ("fix-no-loss", "fix-discards-data", "unobserved")] + [word("T-8", "warn-continue")[:-1]]
-check(got == [[], ["checker word of T-8: fix-discards-data, and the catalog expects fix-no-loss"], [], [name("T-8", "warn-continue", "not-detected")]],
-      "unexpected: the checker word differs from the record; an invariant nobody notices", got)
-base = lambda got, unbroken, **more: ob.unexpected({"cases": {"T-8": {"reader": got, **more}}, "disagreements": [], "dump_self_inconsistent": [], "kernel_log": {}}, {}, unbroken=unbroken)  # noqa: E731
-got = [base("read-only-only", {"T-8": "read-only-only"}), base("read-only-only", {"T-8": "reads-as-valid"}), base("read-only-only", {}), base("refuses", {"T-8": "refuses"}),
-       base("read-only-only", {"T-8": "read-only-only"}, also=["warn-continue"])]
-check([len(x) for x in got] == [0, 1, 1, 1, 1], "unexpected: read-only-only is no doing of the break when the volume before it gives it too, and no other word is", got)
-with open(el.CATALOG / "invariants.jsonl", "a") as f:
-    f.write('{"id": "T-INV-1", "expected": {"reader": [{"path": "mount", "action": "crashes"}]}}\n{"id": "T-9", "expected": {"reader": "hangs"}}\n')
-got = [word(c, w, d)[:-1] for c, w, d in (("T-INV-1", "crashes", None), ("T-INV-1", "hangs", None), ("T-6", "hangs", None), ("T-2", "crashes", {"refuses": True}), ("T-9", "hangs", None),
-                                          ("T-9", "hangs", {"accepted": [{"text": "of a valid form", "reason": "r"}]}))]
-check(got == [[], [name("T-INV-1", "hangs", "crashes")], ["reader word of T-6: hangs, which the catalog has to expect"], [name("T-2", "crashes", "reads-as-valid")],
-              ["reader word of T-9: hangs, of a valid form"], []], "unexpected: a hang or a crash needs the record's word, and a valid form a reason too", got)
+name = lambda case, w: f"reader word of {case}: {w}, and the record says {RECORDS[case.split(' ')[0]]}"  # noqa: E731
+for case, w, want in (("T-VAL-A-002", "reads-as-valid", [line]), ("T-VAL-A-002", "warn-continue", [line]), ("T-VAL-A-002", "read-only-only", []), ("T-VAL-A-002", "error-on-access", [name("T-VAL-A-002", "error-on-access"), line]),
+                      ("T-VAL-A-001", "refuses", []), ("T-VAL-A-001", "reads-as-valid", [name("T-VAL-A-001", "reads-as-valid")]), ("T-DMG-A-003", "error-on-access", [line]), ("T-DMG-A-003", "goes-read-only", [line]),
+                      ("T-DMG-A-003", "not-detected", [name("T-DMG-A-003", "not-detected"), line]), ("T-DMG-A-004", "not-detected", [line]), ("T-DMG-A-004", "read-only-only", [name("T-DMG-A-004", "read-only-only"), line]),
+                      ("T-DMG-A-009", "refuses", ["reader word of T-DMG-A-009: refuses, and the catalog has no record of it", line])):
+    check(word(case, w) == want, f"unexpected: {case} {w}: the record's result, and a refused read-write open's lines", word(case, w))
+got = word("T-DMG-A-003", "refuses", also=["read-only-only"])[0]
+check(got == "reader word of T-DMG-A-003: refuses (also read-only-only), and the record says error-on-access", "unexpected: the words beside it", got)
+check(word("T-VAL-A-002", "reads-as-valid", checker="fix-discards-data") == [line], "unexpected: what the checker did is the observation's alone")
+got = [len(word(c, w, None, un, **more)) for c, w, un, more in (("T-DMG-A-004", "read-only-only", {"T-DMG-A-004": "read-only-only"}, {}), ("T-DMG-A-004", "read-only-only", {"T-DMG-A-004": "reads-as-valid"}, {}),
+       ("T-DMG-A-004", "refuses", {"T-DMG-A-004": "refuses"}, {}), ("T-DMG-A-003", "read-only-only", {"T-DMG-A-003": "read-only-only"}, {}), ("T-DMG-A-004", "read-only-only", {"T-DMG-A-004": "read-only-only"}, {"also": ["warn-continue"]}))]
+check(got == [1, 2, 2, 2, 2], "unexpected: read-only-only is no doing of the break when the volume before it gives it too, and no other word is", got)
+accept = lambda text: {"accepted": [{"text": text, "reason": "r"}]}  # noqa: E731
+got = [word(c, w, d)[:-1] for c, w, d in (("T-DMG-A-003", "crashes", None), ("T-DMG-A-003", "hangs", accept("reader word of T-DMG-A-003: hangs")), ("T-VAL-A-002", "hangs", {"refuses": True}))]
+check(got == [[name("T-DMG-A-003", "crashes")], [], [name("T-VAL-A-002", "hangs")]], "unexpected: a hang or a crash needs the design's reason", got)
+design_file = el.CATALOG / "designs" / "tsq-alone.json"
+design_file.parent.mkdir()
+said = []
+for d in ({}, {"alone": True}, accept("reader word of T-DMG-A-003: hangs"), accept("other")):
+    design_file.write_text(json.dumps(d))
+    said.append(ob.alone("tsq-alone"))
+check(said == [False, True, True, False] and not ob.alone("tsq-none"), "alone: a design that says so, or accepts a hang", said)
 at = {"stuck": {"view": [{"word": "hangs", "at": "access", "object": "/a", "op": "read"}]}}
 got = [seen(d, over_limit={"/a": "OVER_70_ENTRIES"}) for d in ({}, {"accepted": [{"text": "the list of /a is longer", "reason": "r"}]})]
 check([len(x) for x in got] == [1, 0], "unexpected: a list past our limit needs the design's reason", got)
 check(seen(**at) == ["view: hangs at access of /a"], "unexpected: a view that hangs beside a case that does not", seen(**at))
-check(word("T-5", "refuses", {"accepted": [{"text": "reader word of T-5: refuses", "reason": "r"}]}) == [], "unexpected: the design accepts a word")
+check(word("T-DMG-A-003", "refuses", accept("reader word of T-DMG-A-003: refuses")) == [line], "unexpected: the design accepts a word")
 # "refuses" in a design: of the whole volume it expects every line, of a part only those about the refused case
 part = lambda design, words, lines, **kw: ob.unexpected({"cases": {c: {"reader": w} for c, w in words.items()}, "disagreements": [],  # noqa: E731
                                                          "dump_self_inconsistent": [], "kernel_log": lines}, design, **kw)
-some, lines = {"T-2": "refuses", "T-4": "reads-as-valid"}, {"view": ["pool t-2: bad", "pool t-4: bad", "bad"], "reader_alone": {"T-4": ["bad"], "T-2": ["bad"]}}
+some, lines = {"T-VAL-A-002": "refuses", "T-VAL-A-004": "reads-as-valid"}, {"view": ["pool t-val-a-002: bad", "pool t-val-a-004: bad", "bad"], "reader_alone": {"T-VAL-A-004": ["bad"], "T-VAL-A-002": ["bad"]}}
 check(part({"refuses": True}, dict.fromkeys(some, "refuses"), lines) == part({"refuses": True}, some, lines, refused=True) == [], "refuses: the whole volume")
-left = ["kernel (view): pool t-2: bad", "kernel (view): pool t-4: bad", "kernel (view): bad", "kernel (reader, T-4): bad"]
+left = ["kernel (view): pool t-val-a-002: bad", "kernel (view): pool t-val-a-004: bad", "kernel (view): bad", "kernel (reader, T-VAL-A-004): bad"]
 check(part({"refuses": True}, some, lines) == left, "refuses: a part, and the format names no case: every line of a shared boot", part({"refuses": True}, some, lines))
 check(part({"refuses": True, "accepted": [{"text": "view): bad", "reason": "r"}]}, some, lines) == left[:2] + left[3:], "refuses: a line the design accepts")
 el.FMT.line_case = lambda line, cases: next((c for c in cases if c.lower() in line), None)
 check(part({"refuses": True}, some, lines) == left[1:], "refuses: a part, and the format names the case of a line", part({"refuses": True}, some, lines))
-check(part({}, {"T-3": "warn-continue", "T-4": "reads-as-valid"}, {"view": ["pool t-3: x", "pool t-4: x", "x"], "reader_alone": {"T-3": ["x"]}}) == ["kernel (view): pool t-4: x"],
-      "a line about another case than the one with a warning word")
+check(part({}, {"T-DMG-A-003": "error-on-access", "T-VAL-A-004": "reads-as-valid"}, {"view": ["pool t-dmg-a-003: x", "pool t-val-a-004: x", "x"], "reader_alone": {"T-DMG-A-003": ["x"]}}) == ["kernel (view): pool t-val-a-004: x"],
+      "a line about another case than the broken one")
 del el.FMT.line_case
 
 # ---- a source tree
@@ -776,9 +774,9 @@ check(got[-3:] == [["mkdir", "$MOUNT/a"], ["shutdown", "$MOUNT", "nologflush"], 
       and "crash step 'gdb'" in refused(ok.steps_of, [{"crash": "gdb"}], [], "udf", "s"), "2.6: a crash step ends the job", got)
 
 cased = {"fixture": "tsq-a-b", "catalog": "tsq", "log": [note("mount: -t short")]}
-check(fl.case_folder(cased, "TSQ-FILE-001") == "qfile001" and fl.case_folder({"fixture": "nosuch-a-b"}, "X-001") == "X-001"
-      and tl.preferred("TSQ-FILE-001", ["/a", "/cases/qfile001/subject"], "qfile001") == "/cases/qfile001/subject",
-      "tally: a case's object is under its folder's name")
+renamed = [{"old": "TSQ-OFILE-007", "number": "1", "new": "TSQ-VAL-FILE-001", "old_image": "tsq-a-b", "new_image": "tsq-a-b", "reason": "r"}]
+check(fl.case_folder(cased, "TSQ-FILE-001", []) == ["qfile001"] and fl.case_folder({"fixture": "nosuch-a-b"}, "X-001", []) == ["X-001"]
+      and fl.case_folder(cased, "TSQ-VAL-FILE-001", renamed) == ["lfile001", "ofile007"], "a case's folders, as the driver stores the names", fl.case_folder(cased, "TSQ-VAL-FILE-001", renamed))
 
 # ---- the tally part reads the other disks when it asks for them
 mod = types.SimpleNamespace(SIBLING_FACTS=True, facts=lambda disk, others=(): {"objects": [], "read": (disk, others)})
@@ -796,7 +794,7 @@ else:
 el.use("tsq")
 saved, el.REPO, tl.REPO = (el.REPO, tl.REPO), D / "tree", D / "tree"
 (tl.REPO / "catalog" / "tsq").mkdir(parents=True)
-(tl.REPO / "catalog" / "tsq" / "case-rules.tsv").write_text("id\trule\tnote\nTSQ-A-001\ttsq:sb.n>=1\t\nTSQ-A-002\ttsq:sb.n>=2\t\nTSQ-A-003\t-\tby hand\n")
+(tl.REPO / "catalog" / "tsq" / "tally-rules.tsv").write_text("id\trule\tnote\nTSQ-A-001\ttsq:sb.n>=1\t\nTSQ-A-002\ttsq:sb.n>=2\t\nTSQ-A-003\t-\tby hand\n")
 part = types.SimpleNamespace(VOLUME_PREFIXES=("tsq:sb.",), facts=lambda disk: {"volume": {"tsq:sb.n": 1}, "objects": [], "errors": []})
 keep_plugin, tl.plugin = tl.plugin, lambda fs: part
 base = lambda *cases: refused(b.check_base, list(cases), D / "tsq-a-b-img0.dd", {"configuration": {}}, "tsq-a-b", [])  # noqa: E731
@@ -806,7 +804,7 @@ check(json.loads(b.base_file("tsq-a-b").read_text())["bases"][0]["cases"] == ["T
 check(not base("TSQ-A-001"), "build: accepted with a reason")
 # LVM-like: objects that are no files, several to a volume, a case's own named after it
 own_paths = lambda c, objects: [o["path"] for o in objects if o["path"].split("#")[0] == "/vg/" + c[4:].lower()]  # noqa: E731
-rules_file = tl.REPO / "catalog" / "tsq" / "case-rules.tsv"
+rules_file = tl.REPO / "catalog" / "tsq" / "tally-rules.tsv"
 keep_rules = rules_file.read_text()
 rules_file.write_text("id\trule\tnote\nTSQ-A-001\ttsq:seg.bad\t\nTSQ-A-002\ttsq:seg.bad\t\n")
 (tl.REPO / "catalog" / "tsq" / "rule-ok.tsv").unlink()
@@ -927,6 +925,21 @@ if os.name == "posix":
     (D / "mnt" / "cases" / "qfile001" / "subject").write_text("x")
     check(vj.step_argv(["mkdir", "$MOUNT/cases/TSQ-FILE-001/d"], "s")[1] == f"{D}/mnt/cases/qfile001/d", "VM step: the case's folder name")
     check(vj.entry(b"/cases/qfile001/subject").get("object"), "VM: the object number is in the view")
+    # a stored disk keeps a renamed case's folder under its old name (names.tsv: TSQ-FILE-001 -> TSQ-FILE-009): a plug-in that looks for
+    # /cases/<case_folder> (as udf's and squashfs's read_case do) finds it there, and reads it
+    vj.use_folders({"TSQ-FILE-009": ["qfile009", "qfile001"], "TSQ-FILE-008": ["qfile008", "qfile007"]})
+    plugin_read = lambda c: vj.read_subject(c) if os.path.lexists(f"{vj.MNT}/cases/{vj.FMT.case_folder(c, 'short')}") else "no folder"  # noqa: E731
+    vj.READ.clear()
+    check((vj.FMT.case_folder("TSQ-FILE-009", "short"), plugin_read("TSQ-FILE-009"), sorted(vj.READ))
+          == ("qfile001", "reads-as-valid", ["/cases/qfile001", "/cases/qfile001/subject"]), "VM read: a renamed case's folder by its old name", sorted(vj.READ))
+    check((vj.FMT.case_folder("TSQ-FILE-008", "short"), vj.FMT.case_folder("TSQ-FILE-002", "x"), vj.FMT.case_folder("TSQ-FILE-001", "short"))
+          == ("qfile008", "TSQ-FILE-002", "qfile001"), "VM read: without a stored folder on the volume, the plug-in's own name")
+    vj.use_folders({"TSQ-FILE-002": ["TSQ-FILE-002"]})
+    check(vj.FMT.case_folder.own.__func__ is type(vj.FMT).case_folder and vj.FMT.case_folder("TSQ-FILE-002", "short") == "TSQ-FILE-002",
+          "VM read: --folders twice wraps the plug-in's name once")
+    del vj.FMT.case_folder
+    vj.FOLDERS.clear()
+    vj.READ.clear()
     # a driver that refuses the seek: no hole, no hash, and an error in the view, for the reader run and between two images
     import errno
     subject, lseek, reads = D / "mnt/cases/qfile001/subject", os.lseek, open
@@ -1027,6 +1040,24 @@ if os.name == "posix":
     check(vj.prefix_of(str(subject), 12288, skip=[[100, 4]])[0]["bytes"] == 100, "VM: the prefix ends before an undefined range")
     got = vj.entry(b"/cases/qfile001/subject")
     check(got["content"] and "content_prefix" not in got, "VM: a file that reads has no prefix", got)
+    # an encrypted file without its key: every open gives ENOKEY, which is its `open`, whichever call opened it first; ENOKEY of another call is none
+    def no_key(*a, **k):
+        raise OSError(errno.ENOKEY, "Required key not available")
+    kept = vj.holes_of, os.open, os.listxattr
+    vj.holes_of = os.open = os.listxattr = no_key
+    try:
+        got = vj.entry(b"/cases/qfile001/subject")
+    finally:
+        vj.holes_of, os.open, os.listxattr = kept
+    check((got["errors"], got["content"], "content_prefix" in got, got["xattrs"]) == ({"open": "ENOKEY"}, None, False, None),
+          "VM: a file that opens without its key has open ENOKEY, and nothing else", got)
+    kept = vj.content_of
+    vj.content_of = no_key
+    try:
+        got = vj.entry(b"/cases/qfile001/subject")
+    finally:
+        vj.content_of = kept
+    check(got["errors"] == {"open": "ENOKEY"} and got["content"] is None, "VM: an ENOKEY of the read is the open's too", got)
     # a preallocated range, which the seek calls a hole, is read all the same
     MiB = 1 << 20
     subject.write_bytes(b"x" * MiB + bytes(2 * MiB))
@@ -1179,7 +1210,29 @@ if os.name == "posix":
         os.lstat = lstat
     check(sorted(vj.READ) == ["/cases/qfile001" + x for x in ("", "/loop", "/loop/in", "/loop/in/", "/subject")], "VM: a folder that holds itself is not entered again", vj.READ)
     seen = [{"path": "/cases/qfile001" + x} for x in ("", "/loop/in/x", "/loop/y", "/subject")] + [{"path": "/cases/qfile0012"}]
-    check(ob.not_read(vj.READ, seen, "qfile001") == ["/cases/qfile001/loop/y"] and ob.not_read({None}, seen, "qfile001") == [], "observe: what the view has and the reader run did not read")
+    check(ob.not_read(vj.READ, seen, ["qfile001", "other"]) == ["/cases/qfile001/loop/y"] and ob.not_read({None}, seen, ["qfile001"]) == [], "observe: what the view has and the reader run did not read")
+    # a case with folders of older names: each that is there is read, also when the case has none of its own name
+    old = D / "mnt" / "cases" / "ofile007"
+    old.mkdir()
+    (old / "subject").write_text("x")
+    vj.FOLDERS["TSQ-FILE-001"] = ["qfile001", "ofile007", "gone"]
+    try:
+        for case, want in (("TSQ-FILE-001", ["qfile001", "ofile007"]), ("TSQ-FILE-009", ["qfile009"])):
+            check([Path(p).name for p in vj.case_dirs(case)] == want, f"VM: the folders of {case}", vj.case_dirs(case))
+        vj.READ.clear()
+        vj.read_subject("TSQ-FILE-001")
+        check({"/cases/qfile001/subject", "/cases/ofile007/subject"} <= vj.READ, "VM: every folder of a case is read", vj.READ)
+    finally:
+        vj.FOLDERS.clear()
+        shutil.rmtree(old)
+    free = iter([4096, 1024, *[3072] * 10000])
+    vj.Used.available = staticmethod(lambda: next(free))
+    used = vj.Used(0.001)
+    time.sleep(0.05)
+    took = used.end()
+    check(took["seconds"] >= 0.05 and took["memory_mb"] == 3, "VM: what a run took: the time, and the largest fall of the free memory", took)
+    vj.Used.available = staticmethod(lambda: None)
+    check(set(vj.Used().end()) == {"seconds"}, "VM: a kernel that does not say its free memory")
     lexists, os.path.lexists = os.path.lexists, lambda p: True   # as a driver that cuts names answers
     try:
         vj.check_case_folders([["mkdir", f"{vj.MNT}/cases/TSQ-FILE-001"]])
@@ -1198,6 +1251,14 @@ if os.name == "posix":
     for said in ("mount: /run/m: unknown filesystem type 'x'.", "zstd compression is not supported", "x: Unknown parameter 'y'"):
         vj.FMT.open_commands = lambda *a: [["/bin/sh", "-c", f'echo "{said}" >&2; exit 32']]
         check("says nothing about the volume" in refused(vj.open_volume, [], logged=False), f"VM: no refusal of the driver: {said}")
+    registered, vj.registered = vj.registered, lambda mtype: True
+    vj.FMT.open_commands = lambda *a: [["/bin/sh", "-c", "echo \"mount: /run/m: unknown filesystem type 'x'.\" >&2; exit 32"]]
+    try:
+        vj.open_volume([], logged=False)
+        check(False, "VM: mount's text for ENODEV of a driver that is there is a refusal")
+    except vj.Refused as e:
+        check("unknown filesystem" in str(e), "VM: mount's text for ENODEV of a driver that is there is a refusal", e)
+    vj.registered = registered
     # a text that a tired VM gives too, and the design names: the volume before the break decides
     text = "mount: /run/m: mount(2) system call failed: Cannot allocate memory."
     fails = lambda *broken: lambda dev, *a: [["/bin/sh", "-c", f'echo "{text}" >&2; exit 32'] if dev in broken else ["touch", str(D / "opened-unbroken")]]  # noqa: E731
@@ -1401,23 +1462,24 @@ first, last = plan["steps"][:2], plan["steps"][2]
 others = [edited_plan(steps=first), edited_plan(steps=[*first, {**last, "argv": ["$POKE", "$IMG", "4096", "fe"]}]), edited_plan(steps=[*plan["steps"], {"argv": ["touch", "$MOUNT/g"]}]),
           edited_plan(steps=[first[1], first[0], last]), edited_plan(seed="word"),
           *(edited_plan(configuration={**plan["configuration"], **x}) for x in ({"size": "9M"}, {"format": ["mkfs.tsq", "-q", "-b"]}, {"mount": []}))]
-for name, record in (("the log", {"fixture": "tsq-a-b", "log": ran}), ("the hash", {"fixture": "tsq-a-b", "log": ran, "design": stale.design_hash(plan)})):
+for name, record in (("the log", {"fixture": "tsq-a-b", "log": ran}), ("the hash", {"fixture": "tsq-a-b", "log": ran, "design": stale.design_hash(plan)}),
+                     ("the log of a renamed fixture", {"fixture": "tsq-val-new", "built_as": "tsq-a-b", "log": ran})):
     said = [stale.changed(d, record, fmt) for d in (plan, texts)]
     check(said == [[], []], f"stale by {name}: the same design, and one whose texts changed, are not", said)
     said = [stale.changed(d, record, fmt) for d in others]
     check(all(said), f"stale by {name}: a step gone, changed, added or moved, the seed, the size, the format, the mount options", said)
-check(stale.changed(others[1], {"log": ran}, fmt) == [f"not in the log: $POKE {IMG0} 4096 fe", f"not in the design: python3 $REPO/tools/corpus/common/poke.py {IMG0} 4096 ff"],
-      "stale by the log: what changed is named", stale.changed(others[1], {"log": ran}, fmt))
+check(stale.changed(others[1], {"fixture": "tsq-a-b", "log": ran}, fmt) == [f"not in the log: $POKE {IMG0} 4096 fe", f"not in the design: python3 $REPO/tools/corpus/common/poke.py {IMG0} 4096 ff"],
+      "stale by the log: what changed is named", stale.changed(others[1], {"fixture": "tsq-a-b", "log": ran}, fmt))
 
 # build.py: a seeded design whose first step is a host edit has a base of no steps, the formatted volume alone; a packing's cases have triggers
-kept = {(m, k): getattr(m, k) for m, k in ((b.pp, "prepare"), (b.pp, "read_only"), (b, "run_steps"), (el, "vm_job"), (el, "TRIGGERS"), (el, "env"), (el, "load_cases"), (b.pp, "format_tools"))}
+kept = {(m, k): getattr(m, k) for m, k in ((b.pp, "prepare"), (b.pp, "read_only"), (b, "run_steps"), (el, "vm_job"), (el, "TRIGGERS"), (el, "env"), (b.pp, "format_tools"))}
 ran_steps, booted = [], []
 b.pp.read_only = lambda fx: False
 b.pp.prepare = lambda slug, packing, work, start, fx, record: (D / "img", record, fx, 1 << 20)
 b.run_steps = lambda fx, *a: ran_steps.append(fx["steps"])
 el.vm_job = lambda img, job, **k: booted.append(job) or {"uname": "7.3"}
 el.env = lambda: {"linux": ["7.3"]}
-el.load_cases, b.pp.format_tools = lambda catalog: {}, lambda fx: []
+b.pp.format_tools = lambda fx: []
 el.TRIGGERS = D / "triggers"
 el.TRIGGERS.mkdir()
 for c in ("TSQ-A-001", "TSQ-A-002"):
@@ -1445,7 +1507,9 @@ TMP.cleanup()
 # a tool that a signal ends, that does not end, that writes without end
 py = lambda code: [sys.executable, "-c", code]  # noqa: E731
 r = formats.run_to_end(py("print(1); import sys; print(2, file=sys.stderr); sys.exit(4)"), 60, ["x"])
+used = {k: r.pop(k) for k in ("seconds", "memory_mb") if k in r}
 check(r == {"argv": ["x"], "exit": 4, "output": ["1", "2"]}, "run_to_end: a run to its own end", r)
+check(used["seconds"] >= 0 and ("memory_mb" in used) == (sys.platform == "linux"), "run_to_end: what it took", used)
 r = formats.run_to_end(py("print(1, flush=True); import time; time.sleep(60)"), 1)
 check(r["ended"] == "no end within 1 s" and r["exit"] != 0 and r["output"] == ["1"], "run_to_end: the limit", r)
 r = formats.run_to_end(py("while 1: print('x' * 65536)"), 60)
@@ -1458,6 +1522,18 @@ odd = "import sys; sys.stdout.buffer.write(bytes([0xb5, 10])); sys.exit(%d)"
 step = {"argv": py(odd % 0), "exit": 0}
 check(not refused(replay.run, [("host", step)], 1, None, D, {}, None, 0), "replay: a host step's output need not be UTF-8")
 check("host step 1 exit 3" in refused(replay.run, [("host", dict(step, argv=py(odd % 3)))], 1, None, D, {}, None, 0), "replay: a host step that fails with such output")
+if shutil.which("truncate"):   # a renamed fixture is made again under the names and with the seed of its log
+    with tempfile.TemporaryDirectory() as again:
+        disk = "$WORK/tsq-a-b-img0.dd"
+        log = [{"kind": "run", "on": "linux-host", "exit": 0, "timestamp": f"2026-01-01T00:00:0{n}Z", "argv": a} for n, a in enumerate(
+            (["truncate", "-s", "8", disk], py("import os, sys; open(sys.argv[1], 'w').write(os.environ['SEED'])") + [disk]))]
+        new = {"fixture": "tsq-val-new", "built_as": "tsq-a-b", "catalog": "tsq", "log": log}
+        tool_env, el.tool_env = el.tool_env, lambda: dict(os.environ)
+        try:
+            replay.rebuild(new, Path(again), replay.recipe(new)[1], 2)
+        finally:
+            el.tool_env = tool_env
+        check([(p.name, p.read_text()) for p in Path(again).iterdir()] == [("tsq-a-b-img0.dd", "tsq-a-b")], "replay: a renamed fixture", list(Path(again).iterdir()))
 ended = {"runs": [{"argv": ["fsck", "-n"], "exit": -9, "output": [], "ended": "no end within 600 s"}], "repaired": False}
 check("that is `abort`" in refused(ob.case_states, dict(ended, state="report-only"), []) and ob.case_states(dict(ended, state="abort"), []) == {}, "case_states: a run that did not end is abort")
 
@@ -1479,7 +1555,7 @@ check("the last of the list" in refused(pp.prepare, "tsq-a-b", None, D / "work",
 import stale  # noqa: E402
 many = pp.fill(["mk", "$IMG", "$IMG1", "$IMG12", "$IMG57"], D / "s-a-b-img0.dd", [D / f"s-a-b-img{n}.dd" for n in range(1, 58)], D / "source")
 check([Path(a).name for a in many[1:]] == [f"s-a-b-img{n}.dd" for n in (0, 1, 12, 57)], "format command: $IMG12 is not $IMG1 and a 2", many)
-said = stale.filled(["mk", "$IMG12", "$DEV57", "$DEV1"], {"slug": "s-a-b", "configuration": {}}, formats.Format())
+said = stale.filled(["mk", "$IMG12", "$DEV57", "$DEV1"], {"slug": "s-a-b", "configuration": {}}, formats.Format(), "s-a-b")
 check(said == ["mk", "$WORK/s-a-b-img12.dd", "/dev/vdbf", "/dev/vdb"], "stale: the disks past vdz", said)
 check(formats.Format().reader_options(["a"]) == ["a"] and formats.Format().missing == (), "a plug-in without devices left out")
 if os.name == "posix":
@@ -1542,5 +1618,36 @@ check(sorted(p for p, *_ in found) == ["/2", "/3"] and [f for p, f, *_ in found 
 el.FMT = keep
 shutil.rmtree(D)
 check(fl.sector_size({}) == 512, "a log without the note: 512-byte sectors")
+env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+got = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / "observe.py"), "--help"], capture_output=True, text=True, env=env)
+check(got.returncode == 0, "observe.py starts without PYTHONPATH (casebook after envlib puts common on the path)", got.stderr[-300:])
+
+with tempfile.TemporaryDirectory() as tmp:   # dumpe2fs prints a label caf e9 (EXT4-VAL-SUPER-023): a plug-in's text run keeps the byte
+    (Path(tmp) / "corpus-tby" / "scripts").mkdir(parents=True)
+    (Path(tmp) / "corpus-tby" / "scripts" / "phase2.py").write_text('''
+import subprocess
+import sys
+import formats
+SAY = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(bytes.fromhex(sys.argv[1]))", "4c6162656c3a20636166e90a"]
+class Tby(formats.Format):
+    KERNEL_PROBLEMS = "TBY error"
+    def geometry(self, el, img):
+        return {"text": subprocess.run(SAY, capture_output=True, text=True).stdout,
+                "given": subprocess.run(SAY, capture_output=True, text=True, errors="replace").stdout,
+                "bytes": subprocess.run(SAY, capture_output=True).stdout,
+                "output": subprocess.check_output(SAY, universal_newlines=True),
+                "popen": subprocess.Popen(SAY, stdout=subprocess.PIPE, text=True).communicate()[0]}
+FORMAT = Tby()
+''', encoding="utf-8")
+    keep_plugins = os.environ["CORPUS_PLUGINS"]
+    os.environ["CORPUS_PLUGINS"] = tmp
+    try:
+        geo = formats.load("tby").geometry(None, None)
+    finally:
+        os.environ["CORPUS_PLUGINS"] = keep_plugins
+    check(geo["text"] == geo["output"] == geo["popen"] == "Label: caf\udce9\n" and geo["text"].encode("utf-8", "surrogateescape") == geo["bytes"],
+          "a plug-in's text run (run, check_output, Popen) decodes a byte that is not UTF-8 as a surrogate escape, which gives the byte back", geo)
+    check(geo["given"] == "Label: caf\ufffd\n" and subprocess.PIPE == formats.BYTES_KEPT.PIPE,
+          "a run that names its own errors keeps them; the rest of subprocess is subprocess", geo["given"])
 print(f"{'FAILED' if failures else 'passed'}: {failures} failure(s)")
 sys.exit(1 if failures else 0)

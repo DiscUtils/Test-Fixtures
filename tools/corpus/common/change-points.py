@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Collect the change points of a format for the version survey (corpus-version-survey step 2). It does not check claims (recall
-over proof: check-citations.py checks that pointers exist, Phase 2 builds and observes).
+"""Collect the change points of a format for the version survey (corpus-discover 3d). It does not check claims (recall
+over proof: check-citations.py checks that pointers exist, the images show the rest).
 
 Usage, from the repository root:
     python tools/corpus/common/change-points.py --fs <fs> --out <folder>
@@ -12,17 +12,18 @@ versions and do not run this script) and git. Release lists come from one `git f
 tree from catalog/<fs>/sources.json (`survey.cutoff.<tree>`) or the plug-in; the latest release is the pinned tag of the tree's source in
 sources.json. A release is written `<prefix><tag>` (the primary tree has no prefix), or `<= <prefix><cut-off>`.
 
-Inputs: catalog/<fs>/cases.jsonl, the candidate files (lines {"case", "what", "pointers"}; a candidate is named by a hash of case and
+Inputs: catalog/<fs>/cases.jsonl, the candidate files (lines {"case", "what", "pointers"}, `case` a case name or the key of a
+candidate form; a candidate is named by a hash of case and
 what, which --list-candidates prints with `M` when it carries a change marker), and the keys file, the decision record (a missing
 default `catalog/<fs>/change-keys.json` means no decisions yet and is treated as empty; a missing file given with --keys is an error):
   {"change_points": [{"id", "change_key", "kind", "what", "past_cases": [...], "current_cases": [...], "other_cases": [...],
                       "candidates": [hash, ...], "at": [release, ...], "older_form": [{"from": release, "to": release or null,
                       "writer"}], "areas": [...], "area_reason", "notes"}],
    "not_change_points": [{"candidates": [...], "reason"}], "rejected": [{"candidates": [...], "reason"}]}
-A past-form case is one with `superseded_by` or a `build.era` starting `older:`; its era's release (`older:<writer> <release>`) gives
+A past-form case is one with a `build` route whose `era` starts with `older:`; its era's release (`older:<writer> <release>`) gives
 a one-release range, `older_form` in the keys file gives wider ones (`to` null: the latest still writes it).
 It fails, listing every problem, on: a past-form case in no change point or in two; a listed past case that is not a past form; an
-unknown case or candidate; a candidate classified twice; an unclassified candidate with a change marker; cases of several features
+unknown case or candidate; a candidate classified twice; an unclassified candidate with a change marker; cases of several areas
 without `areas` and `area_reason`; a change point without any release range; a release that is not a release of its tree between
 cut-off and latest.
 Writes to --out: out.jsonl (one change point per line, with `older_form.<tree>.needs_release_in`, read by checkpoints.py),
@@ -113,13 +114,8 @@ class Lines:
         return None
 
 
-def as_list(v):
-    return v if isinstance(v, list) else [] if v is None else [v]
-
-
 def is_past(case):
-    return bool(case.get("superseded_by")) or any(str(b.get("era", "")).startswith("older:")
-                                                  for b in as_list(case.get("build")) if isinstance(b, dict))
+    return any(str(b.get("era", "")).startswith("older:") for b in case.get("build") or [] if isinstance(b, dict))
 
 
 def main():
@@ -182,9 +178,9 @@ def main():
                 err.append(f"past-form case {cid} is in {past_in[cid]} and {cp['id']}")
             past_in[cid] = cp["id"]
             if cid in cases and not is_past(cases[cid]):
-                err.append(f"{cp['id']}: {cid} is listed as a past form but has no superseded_by and no older: era")
+                err.append(f"{cp['id']}: {cid} is listed as a past form but has no older: era")
     for cid, c in sorted(cases.items()):
-        if is_past(c) and c.get("status") != "retired" and cid not in past_in:
+        if is_past(c) and cid not in past_in:
             err.append(f"past-form case {cid} is in no change point")
     for c in cands:
         if c["hash"] not in owner and MARKER.search(c["what"]):
@@ -194,16 +190,13 @@ def main():
         if "past_cases" not in cp:
             continue
         cs = cp["past_cases"] + cp.get("current_cases", []) + cp.get("other_cases", [])
-        feats = sorted({cases[c].get("feature") for c in cs if c in cases})
-        if len(feats) > 1 and not (set(feats) <= set(cp.get("areas", [])) and cp.get("area_reason")):
-            err.append(f"{cp['id']}: cases of several features {feats} without areas and area_reason")
+        areas = sorted({cases[c]["area"] for c in cs if c in cases})
+        if len(areas) > 1 and not (set(areas) <= set(cp.get("areas", [])) and cp.get("area_reason")):
+            err.append(f"{cp['id']}: cases of several areas {areas} without areas and area_reason")
         ranges = {}
         try:
             for cid in cp["past_cases"]:
-                c = cases.get(cid, {})
-                if c.get("status") == "retired":
-                    continue
-                for b in as_list(c.get("build")):
+                for b in cases.get(cid, {}).get("build") or []:
                     if isinstance(b, dict) and str(b.get("era", "")).startswith("older:"):
                         got = lines.era_release(b["era"])
                         if got:
@@ -235,11 +228,9 @@ def main():
                 after = rel[nxt] if nxt < len(rel) else None
                 if t in at and after not in at[t]:
                     disc.append(f"{t}: older form written up to {iv['to']}, next release {after}, change point says {at[t]}")
-        records.append({"id": cp["id"], "change_key": cp["change_key"], "kind": cp["kind"], "what": cp["what"], "areas": feats,
+        records.append({"id": cp["id"], "change_key": cp["change_key"], "kind": cp["kind"], "what": cp["what"], "areas": areas,
                         "at": at, "older_form": older,
-                        "cases": {"past": [c for c in cp["past_cases"] if cases.get(c, {}).get("status") != "retired"],
-                                  "past_retired": [c for c in cp["past_cases"] if cases.get(c, {}).get("status") == "retired"],
-                                  "current": cp.get("current_cases", []), "other": cp.get("other_cases", [])},
+                        "cases": {"past": cp["past_cases"], "current": cp.get("current_cases", []), "other": cp.get("other_cases", [])},
                         "candidates": [{k: by_hash[h].get(k) for k in ("hash", "case", "what", "pointers")} for h in cp.get("candidates", [])
                                        if h in by_hash],
                         "discrepancies": disc + cp.get("discrepancies", []), "notes": cp.get("notes", "")})

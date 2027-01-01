@@ -23,6 +23,9 @@ Strictly, this is a conformance corpus with an independent oracle, not fuzzing. 
 
 The approach is meant to work for any filesystem: ext2, ext3, ext4, Btrfs, XFS, NTFS, FAT, exFAT and others. Each filesystem gets its own catalog and fixtures. The pipeline and the fixture format are shared.
 
+**What applies today** is in the skills under [.claude/skills/](.claude/skills/README.md), above all the rule book [case-rules.md](.claude/skills/_shared/case-rules.md). This document explains how the
+corpus came to be designed; where it differs (separate invariant records, a record's status and confidence, renumbering), the skills are right.
+
 ### Terms used in this document
 
 All terms (case, invariant, image, fixture, writer, reader and the rest) are defined in one place:

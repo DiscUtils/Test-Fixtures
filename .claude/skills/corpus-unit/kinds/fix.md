@@ -1,39 +1,35 @@
 # Kind: fix
 
-Fix unit: a rework made by the driver after a whole re-review found errors, or a fix unit added with `--fix-list` (an audit
-fix, a lint fix, a migration fix). Never a redo (conventions section 0, "Review rounds", "Fix units, never redos"). Common rules:
-corpus-unit, SKILL.md. Sonnet.
+Corrects listed records or finishes a failed unit. Nothing is ever done again from the start: a redo brings as many new errors as it removes. Without a `part:` a rework of the
+driver is part `fix`; a unit requeued with this file as its brief is part `repair`.
 
-## Find your inputs
-The driver's JSON line in your prompt gives: `folder` (yours), `step`, `before` (= `given.jsonl`: the listed records as merged, and every base they start from),
-`fix_list` (= `fix-list.txt`: the IDs you may change; a `+<ID>` line allows a new record with that ID), `errors` (= `errors.tsv`,
-`ID<TAB>what the re-review found wrong`; a hand-added fix has the reason in its brief), `brief_was` (the brief of the step's root
-unit: its `kind:` line names the kind file of the method that wrote the records, and it gives the area), `brief` (a hand-added
-fix's own brief, naming what is being fixed; a rework made by the driver has none: this file is its brief), `packets` when the
-step has one. Read `given.jsonl`, `fix-list.txt`, `errors.tsv`, `brief_was` and the packet in the first turn. The method that wrote
-the records is the kind file named by `brief_was`: its "Check while writing" and format sections apply to what you correct.
-Traces: read only the sections an error needs.
+## Part fix: listed records with errors
+**Inputs, from the driver's line:** `before` (`given.jsonl`: the records and their bases), `fix_list` (IDs that may change; `+<ID>` allows a new record), `errors` (`errors.tsv`,
+`<ID> <what is wrong>`) or the reasons in the brief, `brief_was` (its kind file has the checks that apply), `packets`.
+1. Check each finding against trace and source first. If it does not hold, keep the record: `NOTWRONG <ID> <reason> <pointer>` in `log.md`.
+2. If it holds, correct every field that it touches and every value that follows from it, work out the layout of the image it now makes, and put the record through its method's
+   checks: a fix can break a second rule. A mechanism is at fault more often than a typo: look for the same writer, option, base, constant or claim in the other listed records,
+   and name those outside the list.
+3. A record that cannot be made right stays as given: `back` in `results.tsv` and a row in `back.tsv` (kind `elaborate`: the case name in `old`, and a `reason`).
+   An open question goes in `notes` and your summary.
 
-## What to do
-For each line of `errors.tsv`:
-1. Check the finding against the trace and the sources first. If it holds, correct the record in full: every field the error
-   touches (`variants`, edit values, `expected`, `checksum`, numbers, pointers, links), and every derived value that changes with
-   it. If it does not hold, keep the record as given and log `NOTWRONG <ID> <reason> <source>:<path>:<line>`.
-2. Search `given.jsonl` for the same mistake in the other records of the list and fix those too. The same mistake in a record
-   outside the list is not yours to fix: name its ID in your summary.
-3. A record that cannot be made right is retired with a reason, never dropped. A question the rules do not answer goes in the
-   record's `notes` and your summary, not a ruling.
+## Part lint: a script's report on records or files
+**Brief supplies:** the report and the scope. Group the problems by cause and mend each from the source. A pointer is found again by reading the file at its tag, never by guessing
+a line; a word takes the spelling of its list; a link goes to the case that took over, or out, with a note. A hit of `sibling-scan.py` is changed only when the old text was wrong
+there too.
+**Never change a record to silence a check:** a locator, structure, link or offset that is there only because lint takes it is wrong. A missing row of `locators.tsv` is named in
+your summary. Run the check again: only what needs a ruling is left. A file that is no record file: the mended file, same name, in your folder.
 
-## Output (your folder)
-`out.jsonl`: every record of `given.jsonl`, in its order, with the records of `fix-list.txt` corrected and every other record byte
-for byte as given; a new record (`+<ID>` in the list) is appended in sorted position with that ID, written without the `+`
-(the `+` is list notation only, and lint accepts only final IDs). `log.md`: `READ` lines, one `FIXED <ID> <what>` or `NOTWRONG ...` line per
-error, `RECORDS <n>`.
+## Part repair: a unit or gate that failed
+**Inputs:** its section in `.corpus-work/<fs>/triage.md` (the reason, the last lines of gate and log), its folder, its first brief (`brief_was`, or the one that `triage.md` names),
+whose rules still hold. The folder is your own when the unit was requeued, else the one that your brief names.
+1. Find the cause: a record that fails lint, `RECORDS <n>` that does not match, a change outside the list, a missing file, a run cut short.
+2. Mend it in place. Keep what is right; finish what a cut run left. When nothing true can be written, leave the record failing and say what is missing.
+3. Run the gates. Add `REPAIR <cause and change>` to that folder's `log.md`, and correct its `RECORDS`. `DONE` goes in your own folder.
 
-## Gates
-The step's, normally `lint-catalog.py <out> --kind <cases|invariants|ledger> --catalog <catalog>`, `check-citations.py <out>
---sources <sources.json>`, and `check-fix-scope.py` as its `--help` says for your folder. The driver runs the scope check again on
-`done` and fails the unit on a change outside the list.
+A fault in `tools/corpus/common/`, a question of scope, or a source against `rules.md`: change nothing and say so. Your reply may have five lines.
 
-## Summary-line counts
-errors fixed, errors rejected, other listed records fixed for the same mistake, IDs outside the list that need it.
+## Output, gates (fix, lint)
+`out.jsonl`: every record of `given.jsonl` in its order, those not listed byte for byte as given, new ones in place without the `+`. `log.md`: `FIXED`, `NOTWRONG` or `KEPT` per
+problem, `RECORDS <n>`. **Gates:** the step's: `lint-catalog.py <out> --kind <cases|ledger> --catalog catalog/<fs>`, `check-citations.py <out> --sources catalog/<fs>/sources.json`,
+and `check-fix-scope.py` (the driver runs it again). **Counts:** fixed, rejected, back, others with the same fault.

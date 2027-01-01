@@ -3,8 +3,8 @@
 
 The format part (tally_<catalog>.py) walks the image and returns facts: a volume dict and one dict per inode in use, each mapping a
 fact name to True (a tag), a number, a text, a list or an object. Every name is `<catalog>:<structure>.<field>`; the vocabulary is
-the format part's VOCABULARY, and catalog/<catalog>/facts.md is generated from it (facts-md). The case rules
-(catalog/<catalog>/case-rules.tsv: id, rule, note) are expressions over those facts; a case is held when its rule holds. The rules
+the format part's VOCABULARY, and catalog/<catalog>/facts.md is generated from it (facts-md). The tally rules
+(catalog/<catalog>/tally-rules.tsv: id, rule, note) are expressions over those facts; a case is held when its rule holds. The rules
 only look at facts, so a tally's cases can be recomputed from the facts it stores (rematch), without the image.
 
 Rule syntax: alternatives joined by ` | `, each a conjunction of atoms joined by ` & `. An atom is `name` (the fact is there and
@@ -59,6 +59,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = next((p for p in HERE.parents if (p / "catalog").is_dir() and (p / "tools").is_dir()), HERE.parents[2])
 sys.path.insert(0, str(HERE))
+import casebook  # noqa: E402
 import fixturelib as fl  # noqa: E402
 SCHEMA_ID = fl.schema_ref("tally")
 
@@ -103,11 +104,11 @@ def parse(rule):
 
 
 def rules_path(fs):
-    return REPO / "catalog" / fs / "case-rules.tsv"
+    return REPO / "catalog" / fs / "tally-rules.tsv"
 
 
 def load_rules(fs, path=None):
-    """{id: (rule, note)} from catalog/<fs>/case-rules.tsv."""
+    """{id: (rule, note)} from catalog/<fs>/tally-rules.tsv."""
     p = Path(path) if path else rules_path(fs)
     out = {}
     if not p.is_file():
@@ -180,16 +181,20 @@ def match(facts, rules, prefixes):
     return {cid: w if w == "volume" else w[0] for cid, w in found_all(facts, rules, prefixes).items()}
 
 
-def preferred(cid, paths, folder=None):
-    """The object a case entry points at: the one the build made for the case (/cases/<ID>/subject, then anything under
-    /cases/<ID>/) when it satisfies the rule, else the first whose path has no control character (an encrypted name's raw
+def names_of(fs):
+    """The catalog's names.tsv, for the scripts that ask for the folders of many cases."""
+    return casebook.names(REPO / "catalog" / fs)
+
+
+def preferred(paths, folders):
+    """The object a case entry points at: the one the build made for the case (/cases/<name>/subject for a name in `folders`, then anything under
+    /cases/<name>/) when it satisfies the rule, else the first whose path has no control character (an encrypted name's raw
     bytes can hold a newline, which the tally schema's `at` does not allow), else the first."""
-    under = f"/cases/{folder or cid}/"
-    subject = under + "subject"
-    if subject in paths:
+    subject = next((x for n in folders if (x := f"/cases/{n}/subject") in paths), None)
+    if subject:
         return subject
     plain = next((p for p in paths if not any(ord(ch) < 32 for ch in p)), paths[0])
-    return next((p for p in paths if p.startswith(under)), plain)
+    return next((p for p in paths if p.startswith(tuple(f"/cases/{n}/" for n in folders))), plain)
 
 
 def printable_at(path, facts):
@@ -281,10 +286,11 @@ def sibling_role(fs, build, n):
 
 
 def use_drives_of(fs, path, size=None):
-    """Set fixturelib.SECTOR for one image file: `size` when given, else what the build log of its fixture (<slug>-img<N>) says, else 512."""
+    """Set fixturelib.SECTOR for one image file: `size` when given, else what the build log of its fixture (<slug>-img<N>) says, else what
+    the file says when it is a stored VHDX, else 512."""
     m = re.fullmatch(r"(.+)-img\d+", Path(path).name.split(".")[0])
     made = REPO / "images" / fs / f"{m[1]}.build.json" if m else None
-    fl.use_drives(fl.read_json(made) if made and made.is_file() else {})
+    fl.use_drives(fl.read_json(made) if made and made.is_file() else {}, path)
     if size:
         if size not in fl.SECTOR_SIZES:
             raise Fatal(f"a sector size is one of {fl.SECTOR_SIZES}: {size}")
@@ -337,9 +343,9 @@ def fixture_images(fs, slug, images=None):
 
 
 def build_cases(fs, slug):
-    """The case IDs the fixture's build log introduces ([] without a record)."""
+    """The cases the fixture's build log introduces, under today's names ([] without a record)."""
     p = REPO / "images" / fs / f"{slug}.build.json"
-    return fl.aimed_cases(json.loads(p.read_text(encoding="utf-8"))) if p.is_file() else []
+    return fl.aimed_cases(json.loads(p.read_text(encoding="utf-8")), names_of(fs)) if p.is_file() else []
 
 
 def compute_cases(fs, slug, walked, rules, aimed, proofs=None, variants=None, old_cases=None, view=None):
@@ -348,13 +354,14 @@ def compute_cases(fs, slug, walked, rules, aimed, proofs=None, variants=None, ol
 
     A case entry is {"file"?, "at", "count"}: the first walked file whose facts satisfy the case's rule (`file` only when it is not
     the `image` file), `volume` or the preferred object (an own_paths one, else preferred()), and how many objects satisfy it; a case with a proof is where
-    the proof looked (/cases/<ID>/subject, else the volume). Each case the build aimed at is listed too: where the rule holds nowhere,
-    at its own object (`/cases/<ID>/subject`, `/cases/<ID>`) or the volume, with count 0, or no count when the case has no rule.
+    the proof looked (/cases/<name>/subject, else the volume). Each case the build aimed at is listed too: where the rule holds nowhere,
+    at its own object (`/cases/<name>/subject`, `/cases/<name>`) or the volume, with count 0, or no count when the case has no rule.
     `proofs` and `variants` ({id: {...}}) set the entries' `proof` and `variant`; the old cases' are kept otherwise."""
     mod = plugin(fs)
     record = REPO / "images" / fs / f"{slug}.build.json"
     build = json.loads(record.read_text(encoding="utf-8")) if record.is_file() else {"catalog": fs}
-    folder = lambda cid: fl.case_folder(build, cid)  # noqa: E731
+    rows = names_of(fs)
+    folders = lambda cid: fl.case_folder(build, cid, rows)  # noqa: E731
     cases = {}
     image_file = walked[0][0]
     for name, facts in walked:
@@ -363,15 +370,15 @@ def compute_cases(fs, slug, walked, rules, aimed, proofs=None, variants=None, ol
         for cid, where in found_all(facts, rules, mod.VOLUME_PREFIXES).items():
             if cid not in cases:
                 if where != "volume" and hasattr(mod, "own_paths"):   # the case's own objects first
-                    own = own_paths(mod, cid, None, facts["objects"], ())
+                    own = own_paths(mod, folders(cid), facts["objects"], ())
                     where = sorted(where, key=lambda p: not is_own(p, own))
                 cases[cid] = {"file": name, "at": "volume", "count": 1} if where == "volume" else \
-                    {"file": name, "at": printable_at(preferred(cid, where, folder(cid)), facts), "count": len(where)}
+                    {"file": name, "at": printable_at(preferred(where, folders(cid)), facts), "count": len(where)}
     image_facts = walked[0][1] or {"objects": []}
     image_paths = {o.get("path") for o in image_facts["objects"]}
     for cid in aimed:
         if cid not in cases:
-            at = next((x for x in (f"/cases/{folder(cid)}/subject", f"/cases/{folder(cid)}") if x in image_paths), "volume")
+            at = next((x for end in ("/subject", "") for n in folders(cid) if (x := f"/cases/{n}{end}") in image_paths), "volume")
             cases[cid] = {"file": image_file, "at": at}
             if rules.get(cid, ("-", ""))[0] != "-":
                 cases[cid]["count"] = 0
@@ -386,7 +393,7 @@ def compute_cases(fs, slug, walked, rules, aimed, proofs=None, variants=None, ol
     for cid, c in cases.items():   # a case with a proof is where the proof looked: its subject, or the volume that carries it
         if c.get("proof") and c["file"] == image_file:
             kept = old_cases.get(cid, {}).get("at") if not (proofs and cid in proofs) else None
-            c["at"] = kept or (f"/cases/{folder(cid)}/subject" if f"/cases/{folder(cid)}/subject" in image_paths else "volume")
+            c["at"] = kept or next((x for n in folders(cid) if (x := f"/cases/{n}/subject") in image_paths), "volume")
     # A path is the one a reader sees: where the dump tools name an object differently from the driver (an encrypted name, which
     # debugfs prints as ciphertext), the view's path for the same object number replaces it. The names are those of the volume as it
     # lies, as the facts are: a view after a replay (the fixture's own, when observe gives none) may show another object under a
@@ -455,7 +462,7 @@ def tally_fixture(fs, slug, image=None, facts_out=None, rules_file=None, images=
         images = [(Path(image), "image")]
     files = fixture_images(fs, slug, images)
     made = REPO / "images" / fs / f"{fl.image_owner(files[0][0].name) or slug}.build.json"
-    fl.use_drives(fl.read_json(made) if made.is_file() else {})   # the format's part reads fixturelib.SECTOR
+    fl.use_drives(fl.read_json(made) if made.is_file() else {}, files[0][0])   # the format's part reads fixturelib.SECTOR
     for p, _ in files:
         if not fl.is_kept(p):
             raise Fatal(f"image not found: {p}")
@@ -487,7 +494,7 @@ def tally_fixture(fs, slug, image=None, facts_out=None, rules_file=None, images=
     out, dest = write_tally(fs, slug, entries, cases)
     if facts_out:
         Path(facts_out).write_text(json.dumps(all_facts if len(all_facts) > 1 else next(iter(all_facts.values())),
-                                              ensure_ascii=False) + "\n", encoding="utf-8")
+                                              ensure_ascii=False) + "\n", encoding="utf-8", errors="backslashreplace")
     return out, dest, all_facts
 
 
@@ -510,7 +517,7 @@ def missing_aimed(tally):
 
 
 def rules_ok(fs, checks=None):
-    """{(check, id): reason} from catalog/<fs>/rule-ok.tsv (`check id reason`): what the checks of the case rules (`tally.py elsewhere`,
+    """{(check, id): reason} from catalog/<fs>/rule-ok.tsv (`check id reason`): what the checks of the tally rules (`tally.py elsewhere`,
     rule-check.py) find and a person accepts; `checksum` says that a case is about a wrong checksum (stale_checksums). Raises Fatal for a line without a reason, or a check that is none of `checks`."""
     p = REPO / "catalog" / fs / "rule-ok.tsv"
     out = {}
@@ -524,13 +531,13 @@ def rules_ok(fs, checks=None):
     return out
 
 
-def own_paths(mod, cid, folder, objects, paths):
-    """The paths of the objects a build made for the case, in the facts' `objects` (`paths`: theirs); what lies below one is the case's
-    own too. The tally part's own_paths(id, objects) says it for a format whose objects are not files (LVM: the volumes and groups named
-    after the case); else it is the case's folder, when that has a `subject`. Empty: the case has no object of its own."""
+def own_paths(mod, folders, objects, paths):
+    """The paths of the objects a build made for the case with the `folders` (fixturelib.case_folder), in the facts' `objects` (`paths`: theirs); what lies below one is the case's
+    own too. The tally part's own_paths(name, objects) says it for a format whose objects are not files (LVM: the volumes and groups named
+    after the case); else it is each folder of the case that has a `subject`. Empty: the case has no object of its own."""
     if hasattr(mod, "own_paths"):
-        return set(mod.own_paths(cid, objects))
-    return {f"/cases/{folder}"} & {p.rpartition("/")[0] for p in (f"/cases/{folder}/subject",) if p in paths}
+        return {p for n in folders for p in mod.own_paths(n, objects)}
+    return {f"/cases/{n}" for n in folders if f"/cases/{n}/subject" in paths}
 
 
 def is_own(path, own):
@@ -552,8 +559,9 @@ def elsewhere(fs, cases, build, subjects, folders, facts, rules=None):
     else:
         have = facts() or {"volume": {}, "objects": []}
         where, objects = found_all(have, load_rules(fs) if rules is None else rules, mod.VOLUME_PREFIXES), have["objects"]
-    for cid in fl.aimed_cases(build):
-        if where.get(cid, "volume") != "volume" and (own := own_paths(mod, cid, fl.case_folder(build, cid), objects, subjects)):
+    rows = names_of(fs)
+    for cid in fl.aimed_cases(build, rows):
+        if where.get(cid, "volume") != "volume" and (own := own_paths(mod, fl.case_folder(build, cid, rows), objects, subjects)):
             looked += 1
             if not any(is_own(p, own) for p in where[cid]):
                 out[cid] = where[cid][0]
@@ -586,16 +594,24 @@ def wrong_checksums(mod, facts):
     return out
 
 
+def about_checksums(fs):
+    """The cases about a wrong checksum: a checksum check, one whose edit leaves a checksum stale, and those that rule-ok.tsv names (`checksum`)."""
+    recs = casebook.cases(REPO / "catalog" / fs)
+    return {c for c, r in recs.items() if (r.get("check") or {}).get("kind") == "checksum" or any(b.get("checksum") == "leave-stale" for b in r.get("build") or [])} \
+        | {c for check, c in rules_ok(fs) if check == "checksum"}
+
+
 def stale_checksums(fs, build, walked, about, rules=None):
     """What names each wrong checksum of the images `walked` ([(file, facts)]) that no case explains; None when the tally part names no
-    WRONG_CHECKSUMS. A case explains one when the build aims at it, it is about a wrong checksum (the part's CHECKSUM_CASES, or `about`)
+    WRONG_CHECKSUMS. A case explains one when the build aims at it, it is about a wrong checksum (`about`, about_checksums)
     and it is held on that same object: its own (own_paths) when it has one. For a structure of the volume its rule must name the
     fact. A case that is only held says nothing: a stale checksum makes the case of a wrong one hold."""
     mod = plugin(fs)
     if not hasattr(mod, "WRONG_CHECKSUMS"):
         return None
     rules = load_rules(fs) if rules is None else rules
-    ids = [c for c in fl.aimed_cases(build) if c in about or c in getattr(mod, "CHECKSUM_CASES", ())]
+    rows = names_of(fs)
+    ids = [c for c in fl.aimed_cases(build, rows) if c in about]
     out = []
     for name, facts in walked:
         wrong = wrong_checksums(mod, facts) if facts else []
@@ -603,7 +619,7 @@ def stale_checksums(fs, build, walked, about, rules=None):
             continue
         paths, explained = {o["path"] for o in facts["objects"]}, []
         for c, where in found_all(facts, {c: rules[c] for c in ids if c in rules}, mod.VOLUME_PREFIXES).items():
-            own = own_paths(mod, c, fl.case_folder(build, c), facts["objects"], paths)
+            own = own_paths(mod, fl.case_folder(build, c, rows), facts["objects"], paths)
             if where != "volume":
                 where = [p for p in where if is_own(p, own)] if own else where
             explained.append((where, own if where else set(), {a[1] for alt in parse(rules[c][0]) for a in alt}))
@@ -616,15 +632,15 @@ def stale_checksums(fs, build, walked, about, rules=None):
 
 def held_before(facts, rules, mod, cases, folders):
     """{id: where} of the `cases` whose rule holds on the facts of a volume before the edit that makes them: such a rule cannot tell
-    whether the edit worked. `mod`: the tally part; `folders`: {id: its folder's name under /cases}. A case with an object of its own
+    whether the edit worked. `mod`: the tally part; `folders`: {id: the names of its folders under /cases}. A case with an object of its own
     (own_paths) must hold on that one: another case's object says nothing here (elsewhere does)."""
     paths, out = {o.get("path") for o in facts["objects"]}, {}
     for c, where in found_all(facts, {c: rules[c] for c in cases if c in rules}, mod.VOLUME_PREFIXES).items():
-        own = own_paths(mod, c, folders[c], facts["objects"], paths) if where != "volume" else ()
+        own = own_paths(mod, folders[c], facts["objects"], paths) if where != "volume" else ()
         if own:
             where = [p for p in where if is_own(p, own)]
         if where:
-            out[c] = where if where == "volume" else preferred(c, where, folders[c])
+            out[c] = where if where == "volume" else preferred(where, folders[c])
     return out
 
 
@@ -638,7 +654,7 @@ def main():
     ap.add_argument("--facts")
     ap.add_argument("--all", action="store_true", help="rematch: every tally of images/<fs>/")
     ap.add_argument("--sector-size", type=int, help="image: the disk's sector size")
-    ap.add_argument("--rules", help="default: catalog/<fs>/case-rules.tsv")
+    ap.add_argument("--rules", help="default: catalog/<fs>/tally-rules.tsv")
     a = ap.parse_args()
     if not a.fs and a.cmd != "compare":
         a.fs = Path(a.args[0]).name.split("-")[0] if a.args else ""
@@ -653,9 +669,10 @@ def main():
                 facts = file_facts(plugin(a.fs), raw_disk(Path(a.args[0]), None, work), [])
             text = json.dumps(facts, ensure_ascii=False, indent=1)
             if a.out:
-                Path(a.out).write_text(text + "\n", encoding="utf-8")
+                Path(a.out).write_text(text + "\n", encoding="utf-8", errors="backslashreplace")
                 print(f"tally image: {len(facts['objects'])} objects, {len(facts['volume'])} volume facts -> {a.out}")
             else:
+                sys.stdout.reconfigure(errors="backslashreplace")
                 print(text)
             return 0
         if a.cmd == "fixture":
@@ -711,7 +728,7 @@ def main():
                 print(f"checksums {slug}: not checked: tally_{a.fs}.py names no WRONG_CHECKSUMS")
                 return 0
             got = stale_checksums(a.fs, json.loads((folder / f"{slug}.build.json").read_text(encoding="utf-8")),
-                                  stored_walk(fl.read_json(folder / f"{slug}.tally.json")), {c for check, c in rules_ok(a.fs) if check == "checksum"})
+                                  stored_walk(fl.read_json(folder / f"{slug}.tally.json")), about_checksums(a.fs))
             left = [x for x in got if not any(t in x for t in texts)]
             print("\n".join([f"checksums {slug}: {len(left)} wrong that no case or design expects" + (f", {len(got) - len(left)} accepted" if len(left) < len(got) else ""), *left]))
             return 1 if left else 0

@@ -103,7 +103,7 @@ function To-Json($v, [int]$level, [bool]$compact) {
 function Load-Record([string]$path) {
     if (-not (Test-Path -LiteralPath $path)) {
         $r = New-Object PSObject
-        $r | Add-Member -NotePropertyName '$schema' -NotePropertyValue '../../schemas/fixture-build-4.schema.json'
+        $r | Add-Member -NotePropertyName '$schema' -NotePropertyValue '../../schemas/fixture-build-5.schema.json'
         $r | Add-Member -NotePropertyName log -NotePropertyValue (New-Object object[] 0)
         return $r
     }

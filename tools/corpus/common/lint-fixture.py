@@ -12,6 +12,7 @@ Schema checks need the jsonschema package: without it they are skipped and the o
 
 Per fixture [code]:
   slug-rule                                   the slug rule (fixture.md section 1)
+  slug-case                                   a fixture whose log aims at a broken case aims at no other, and has its name in lower case as the slug
   fixture-mismatch, catalog-mismatch          every file names its fixture: the JSON sidecars' `fixture` (and `catalog`, the
                                               folder's name), the view's first line `fixture`, the dump's first line
                                               `# fixture: <slug>`, each equal to the slug of the file name
@@ -71,17 +72,23 @@ Per fixture [code]:
                                               replay, shows under another name); the proof's fields are
                                               keys of that line or facts at `at`; the proof's `contains` lines are text of the dump
   expect-missing                              no `expect` in a manifest, though another of the folder has one (expect.py writes it)
-  expect-open, expect-case, expect-result, expect-path, expect-not-compared, expect-right, expect-basis, expect-lenient
+  expect-open, expect-case, expect-result, expect-path, expect-not-compared, expect-right, expect-basis, expect-lenient, expect-also
                                               the `expect` block (fixture.md section 3.1) against the view and the build log: `open` says what
                                               the view shows; an entry for each case of `cases_introduced` and no other; its result
                                               and paths are those of the view (expect.problems). Its words and types are the schema's
+  expect-stale                                an answer that was read from another disk than the image now is: a time from before its
+                                              build (expect.old_times), or another image in the catalog's answers-of.tsv
+  closed-job                                    a closed build's job_text against its job_sha256
   build-case-not-in-tally                     every case the build log introduces (`cases_introduced`) has an entry in the tally's cases
+                                              (with `cases_added`, without `cases_dropped`: fixturelib.aimed_cases)
+  build-dropped                               a case of `cases_dropped` that the build log does not aim at, or that `cases_added` names too
 
 Output: one line (fixtures, problems; that schema checks were skipped). The problems, one per line as `slug [code] message`, go to --report FILE, or to stdout with
 --verbose. Exit 0 when clean, 1 when problems were found, 2 when it could not run (no fixture found, unreadable schema).
 Python 3.9+, standard library only (schema checks with jsonschema when it is installed).
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -89,6 +96,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casebook  # noqa: E402
 import content  # noqa: E402
 import expect  # noqa: E402
 import fixturelib as fl  # noqa: E402
@@ -183,6 +191,15 @@ class Lint:
                     add("fixture-mismatch", f"{kind} says fixture {obj.get('fixture')!r}, the file name says {slug!r}")
                 if obj.get("catalog") != fmt:
                     add("catalog-mismatch", f"{kind} says catalog {obj.get('catalog')!r}, the folder is {fmt!r}")
+        aimed = fl.aimed_cases(build) if isinstance(build, dict) else []
+        for p in fl.dropped_problems(build) if isinstance(build, dict) else ():
+            add("build-dropped", p)
+        broken = [c for c in aimed if casebook.class_of(c) not in (None, "VAL")]
+        if broken and (len(aimed) > 1 or slug != broken[0].lower()):
+            add("slug-case", f"a broken image has one case, whose name in lower case is the slug: the log aims at {', '.join(aimed)}")
+        closed = build.get("closed") if isinstance(build, dict) else None
+        if isinstance(closed, dict) and hashlib.sha256(str(closed.get("job_text")).encode()).hexdigest() != closed.get("job_sha256"):
+            add("closed-job", "the record's job_text does not have its job_sha256")
         mdict = manifest if isinstance(manifest, dict) else {}
         bdict = build if isinstance(build, dict) else {}
         tdict = tally if isinstance(tally, dict) else {}
@@ -209,8 +226,9 @@ class Lint:
             made = bdict
             if owner not in (None, slug) and (folder / f"{owner}.build.json").is_file():
                 made = json.loads((folder / f"{owner}.build.json").read_text(encoding="utf-8"))
-            if mdict.get("sector_size", 512) != fl.sector_size(made):
-                add("sector-size", f"the manifest's sector_size {mdict.get('sector_size', 512)} is not the build log's {fl.sector_size(made)}")
+            image = next((store / e["file"] for e in images if e.get("role") == "image"), None)
+            if mdict.get("sector_size", 512) != fl.sector_size(made, image):
+                add("sector-size", f"the manifest's sector_size {mdict.get('sector_size', 512)} is not the build log's or stored image's {fl.sector_size(made, image)}")
             said = [e.get("device") for e in entries("missing_devices")]
             if said != list(fl.missing_devices(made)):
                 add("missing-devices", f"the manifest's missing_devices {said} are not the build log's {list(fl.missing_devices(made))}")
@@ -290,6 +308,11 @@ class Lint:
         try:
             view = expect.load_view(manifest, [folder])
             found = expect.problems(block, fl.aimed_cases(build), view) if view else []   # an absent view has its own problem
+            seen = folder / f"{slug}.view.jsonl"
+            found += [("expect-stale", f"{c}: {p}: {k} {v} is from before this disk was built, and not in the view")
+                      for c, p, k, v in expect.old_times(block, build) if not (seen.is_file() and count_in_file(seen, v[:19].encode()))]
+            if other := expect.other_image(self.root / "catalog" / folder.name, slug, manifest, block):
+                found.append(("expect-stale", other))
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             return   # not of the schema's shape, which manifest-schema says
         for code, msg in found:
@@ -485,12 +508,20 @@ class Lint:
         """Placeholders and machine paths in the build record (its log entries by timestamp), the manifest, the keys file and the
         readme: one problem per code and place."""
         seen = set()
+        # The values of the manifest's `expect` are what the image holds (a junction target C:\target) and tally rules copied
+        # from tally-rules.tsv (the NTFS name $Bad): no paths of this machine and no placeholders. The readme quotes some of them.
+        quoted = [s for s in fl.strings((sidecars.get("manifest") or {}).get("expect")) if fl.path_problems(s)]
         for kind, obj in sidecars.items():
             if not isinstance(obj, dict):
                 continue
             parts = [(f"log entry at {e.get('timestamp')}", e) for e in obj.get("log") or [] if isinstance(e, dict)] \
                 if kind == "build" else []
-            parts.append((f"{slug}.{kind}.json", {k: v for k, v in obj.items() if k != "log"}))
+            rest = {k: v for k, v in obj.items() if k != "log"}
+            if kind == "build" and isinstance(rest.get("closed"), dict):   # job_text: a committed file, word for word
+                rest["closed"] = {k: v for k, v in rest["closed"].items() if k != "job_text"}
+            if kind == "manifest":
+                rest.pop("expect", None)
+            parts.append((f"{slug}.{kind}.json", rest))
             for where, part in parts:
                 for s in fl.strings(part):
                     for code, msg in fl.path_problems(s):
@@ -499,11 +530,14 @@ class Lint:
                             self.add(slug, code, f"{where}: {msg}")
         rp = folder / f"{slug}.readme.md"
         if rp.is_file():
-            for code, msg in fl.path_problems(rp.read_text(encoding="utf-8", errors="replace")):
+            text = rp.read_text(encoding="utf-8", errors="replace")
+            for r in sorted(quoted, key=len, reverse=True):
+                text = text.replace(r.rstrip("."), "")
+            for code, msg in fl.path_problems(text):
                 self.add(slug, code, f"{rp.name}: {msg}")
 
     def rematch(self, folder, slug, tally):
-        """The tally's cases against what the current case rules (<root>/catalog/<format>/case-rules.tsv) give for its stored
+        """The tally's cases against what the current tally rules (<root>/catalog/<format>/tally-rules.tsv) give for its stored
         facts. Skipped for a folder outside <root>/images/ or a catalog without rules."""
         fmt = folder.name
         tl.REPO = self.root.resolve()
@@ -569,6 +603,7 @@ def main():
         schemas = fl.Schemas(a.schemas)
         if schemas.available:
             schemas.validator(fl.schema_id("manifest"))  # an unreadable schemas folder is exit 2
+        fl.CATALOG_ROOT = Path(a.root).resolve() / "catalog"
         lint = Lint(schemas, a.root, a.rules)
         count = 0
         for target in a.targets:

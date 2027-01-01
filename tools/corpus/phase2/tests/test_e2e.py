@@ -103,7 +103,7 @@ def facts(img, others):
     vol = {"tmd:sb.label": re.search(r"volume name:\s+(\S+)", run("dumpe2fs", "-h", str(img))).group(1),
            "tmd:log.uuid": re.search(r"UUID:\s+(\S+)", run("dumpe2fs", "-h", str(log))).group(1), "tmd:log.role": role}
     objects = []
-    for path in ("/cases/TMD-FILE-001/subject", "/cases/TMD-BAD-001/subject"):
+    for path in ("/cases/TMD-VAL-FILE-001/subject", "/cases/TMD-VAL-BAD-001/subject"):
         size = re.search(r"Size: (\d+)", run("debugfs", "-R", f"stat {path}", str(img)))
         objects += [{"path": path, "tmd:inode.size": int(size.group(1))}] if size else []
     return {"volume": vol, "objects": objects, "errors": []}
@@ -186,7 +186,7 @@ class Tvg(formats.Format):
                 {"label": "grp", "uuid": None, "tvg:pvs": len(self.report("pvs", "--noheadings", "-o", "pv_name")),
                  "tvg:loop_nodes": Path("/dev/loop-control").exists() and Path("/dev/loop0").is_block_device()})
     def case_lines(self, lines, case, folder):
-        return [x for x in lines if x["path"] == ("/grp/seg-001" if case == "TVG-SEG-001" else "/grp/wide")]
+        return [x for x in lines if x["path"] == ("/grp/seg-001" if case == "TVG-VAL-SEG-001" else "/grp/wide")]
     def read_case(self, vm, case):
         return "reads-as-valid" if self.report("lvs", "--noheadings", "-o", "stripes", "grp/wide") == ["5"] else "refuses"
     def dump_commands(self, el, disks, numbers):
@@ -215,7 +215,7 @@ class Tft(formats.Format):
     OBJECT_NUMBERS = False   # inode numbers are a counter of the mount
     KERNEL_PROBLEMS = r"FAT-fs \(\S+\): (error|Filesystem has been set read-only)"
     def case_folder(self, case, mtype):
-        return "".join(case.split("-")[1:]).lower() if mtype == "msdos" else case
+        return "".join(case.split("-")[2:]).lower() if mtype == "msdos" else case
     def dump_commands(self, el, disks, numbers):
         return [["minfo", "-i", disks[0], "::"], ["mdir", "-/", "-b", "-i", disks[0], "::"]]
     def oracle(self, lines, facts, volume):
@@ -276,8 +276,8 @@ def view_path(path):
 '''
 DESIGNS = {"tsq": {
     "slug": "tsq-zstd-tree", "purpose": "test", "configuration": {"size": "none", "format": ["mksquashfs", "$SRC", "$IMG", "-comp", "gzip", "-noappend", "-no-progress", "-all-root"]},
-    "source": [{"argv": ["mkdir", "-p", "$SRC/cases/TSQ-FILE-001"]},
-               {"case": ["TSQ-FILE-001"], "argv": ["$CONTENT", "write", "$SRC/cases/TSQ-FILE-001/subject", "--seed", "$SEED", "--identity", "/x", "--size", "70000"]},
+    "source": [{"argv": ["mkdir", "-p", "$SRC/cases/TSQ-VAL-FILE-001"]},
+               {"case": ["TSQ-VAL-FILE-001"], "argv": ["$CONTENT", "write", "$SRC/cases/TSQ-VAL-FILE-001/subject", "--seed", "$SEED", "--identity", "/x", "--size", "70000"]},
                {"argv": ["truncate", "-s", "3M", "$SRC/hole"]}, {"argv": ["mkdir", "$SRC/more"]}, {"argv": ["touch", "$SRC/more/late"]}],
     "steps": [{"where": "host", "argv": ["mksquashfs", "$SRC/more", "$IMG", "-no-progress", "-all-root"]}]},
  "tmd": {
@@ -285,20 +285,20 @@ DESIGNS = {"tsq": {
         "size": "8M", "devices": [{"role": "log", "size": "8M", "format": ["mke2fs", "-q", "-F", "-O", "journal_dev", "-b", "4096"]},
                                    {"role": "spare", "size": "2M", "missing": True}],
         "format": ["mkfs.ext4", "-q", "-F", "-b", "4096", "-J", "device=@LOOP@"], "mount": ["journal_path=/dev/vdb"], "format_env": {"MALLOC_PERTURB_": "85"}},
-    "steps": [{"argv": ["mkdir", "-p", "$MOUNT/cases/TMD-FILE-001", "$MOUNT/cases/TMD-LABEL-001", "$MOUNT/cases/TMD-BAD-001"]},
-              {"case": ["TMD-BAD-001"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TMD-BAD-001/subject", "--seed", "$SEED", "--identity", "/y", "--size", "6000"]},
-              {"case": ["TMD-FILE-001"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TMD-FILE-001/subject", "--seed", "$SEED", "--identity", "/x", "--size", "5000"]},
-              {"case": ["TMD-LABEL-001"], "argv": ["e2label", "$DEV", "twodisks"]},
+    "steps": [{"argv": ["mkdir", "-p", "$MOUNT/cases/TMD-VAL-FILE-001", "$MOUNT/cases/TMD-VAL-LABEL-001", "$MOUNT/cases/TMD-VAL-BAD-001"]},
+              {"case": ["TMD-VAL-BAD-001"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TMD-VAL-BAD-001/subject", "--seed", "$SEED", "--identity", "/y", "--size", "6000"]},
+              {"case": ["TMD-VAL-FILE-001"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TMD-VAL-FILE-001/subject", "--seed", "$SEED", "--identity", "/x", "--size", "5000"]},
+              {"case": ["TMD-VAL-LABEL-001"], "argv": ["e2label", "$DEV", "twodisks"]},
               {"where": "host", "argv": ["e2label", "$IMG", "twodisks"]},
-              {"where": "host", "case": ["TMD-BAD-001"], "argv": ["debugfs", "-w", "-R", "set_inode_field /cases/TMD-BAD-001/subject block[0] 0", "$IMG"]}]},
+              {"where": "host", "case": ["TMD-VAL-BAD-001"], "argv": ["debugfs", "-w", "-R", "set_inode_field /cases/TMD-VAL-BAD-001/subject block[0] 0", "$IMG"]}]},
  "tvg": {
     "slug": "tvg-five-striped", "purpose": "test", "configuration": {"size": "32M", "devices": [{"role": "pv", "size": "32M"}] * 4},
     "steps": [{"argv": ["pvcreate", "-qq", "$DEV", "$DEV1", "$DEV2", "$DEV3", "$DEV4"]},
               {"argv": ["vgcreate", "-qq", "grp", "$DEV", "$DEV1", "$DEV2", "$DEV3", "$DEV4"]},
-              {"case": ["TVG-GROUP-001"], "argv": ["lvcreate", "-qq", "-i", "5", "-l", "5", "-n", "wide", "grp"]},
-              {"case": ["TVG-SEG-001"], "argv": ["lvcreate", "-qq", "-l", "1", "-n", "seg-001", "grp", "$DEV"]},
-              {"case": ["TVG-SEG-001"], "argv": ["lvextend", "-qq", "-l", "+1", "grp/seg-001", "$DEV1"]},
-              {"case": ["TVG-SEG-001"], "argv": ["$CONTENT", "write", "/dev/grp/seg-001", "--seed", "$SEED", "--identity", "/grp/seg-001", "--size", str(8 << 20)]},
+              {"case": ["TVG-VAL-GROUP-001"], "argv": ["lvcreate", "-qq", "-i", "5", "-l", "5", "-n", "wide", "grp"]},
+              {"case": ["TVG-VAL-SEG-001"], "argv": ["lvcreate", "-qq", "-l", "1", "-n", "seg-001", "grp", "$DEV"]},
+              {"case": ["TVG-VAL-SEG-001"], "argv": ["lvextend", "-qq", "-l", "+1", "grp/seg-001", "$DEV1"]},
+              {"case": ["TVG-VAL-SEG-001"], "argv": ["$CONTENT", "write", "/dev/grp/seg-001", "--seed", "$SEED", "--identity", "/grp/seg-001", "--size", str(8 << 20)]},
               {"argv": ["lvcreate", "-qq", "--type", "thin-pool", "-l", "2", "-n", "pool", "grp"]},
               {"argv": ["lvcreate", "-qq", "-l", "2", "-n", "slow", "grp"]},
               {"argv": ["lvcreate", "-qq", "--type", "cache-pool", "-l", "2", "-n", "fast", "grp"]},
@@ -306,32 +306,32 @@ DESIGNS = {"tsq": {
               {"where": "host", "argv": ["$POKE", "$IMG2", "4096", "00000000"]}]}}
 DESIGNS["tft"] = {
     "slug": "tft-msdos-names", "purpose": "test", "configuration": {"size": "4097K", "exact_size": True, "format": ["mkfs.fat", "-F", "12", "-i", "12345678"], "mount_type": "msdos"},
-    "steps": [{"argv": ["mkdir", "-p", "$MOUNT/cases/TFT-NAME-001", "$MOUNT/cases/TFT-NAME-002"]},
-              {"case": ["TFT-NAME-001"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TFT-NAME-001/subject", "--seed", "$SEED", "--identity", "/x", "--size", "100"]},
-              {"case": ["TFT-NAME-002"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TFT-NAME-002/subject", "--seed", "$SEED", "--identity", "/y", "--size", "200"]}]}
+    "steps": [{"argv": ["mkdir", "-p", "$MOUNT/cases/TFT-VAL-NAME-001", "$MOUNT/cases/TFT-VAL-NAME-002"]},
+              {"case": ["TFT-VAL-NAME-001"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TFT-VAL-NAME-001/subject", "--seed", "$SEED", "--identity", "/x", "--size", "100"]},
+              {"case": ["TFT-VAL-NAME-002"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TFT-VAL-NAME-002/subject", "--seed", "$SEED", "--identity", "/y", "--size", "200"]}]}
 DESIGNS["tjr"] = {
     "slug": "tjr-cut-log", "purpose": "test", "configuration": {"size": "16M", "exact_size": True, "format": ["mkfs.ext4", "-q", "-F", "-b", "4096"], "mount": ["commit=600"]},
-    "steps": [{"argv": ["mkdir", "-p", "$MOUNT/cases/TJR-LOG-001", "$MOUNT/raw\udce9"]},
-              {"case": ["TJR-LOG-001"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TJR-LOG-001/subject", "--seed", "$SEED", "--identity", "/x", "--size", "5000"]},
-              {"argv": ["sync", "$MOUNT/cases/TJR-LOG-001/subject"]},
-              {"crash": "poweroff", "case": ["TJR-LOG-001"]}]}
+    "steps": [{"argv": ["mkdir", "-p", "$MOUNT/cases/TJR-VAL-LOG-001", "$MOUNT/raw\udce9"]},
+              {"case": ["TJR-VAL-LOG-001"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TJR-VAL-LOG-001/subject", "--seed", "$SEED", "--identity", "/x", "--size", "5000"]},
+              {"argv": ["sync", "$MOUNT/cases/TJR-VAL-LOG-001/subject"]},
+              {"crash": "poweroff", "case": ["TJR-VAL-LOG-001"]}]}
 DESIGNS["tou"] = {   # three boots: 2.6.12 (IDE disks), the pinned kernel, 2.6.37 (virtio) cut off
     "slug": "tou-old-kernels", "purpose": "test", "configuration": {"size": "16M", "exact_size": True, "format": ["mkudffs", "--blocksize=2048", "--media-type=hd", "--udfrev=0x0201"], "mount": ["bs=2048"]},
-    "steps": [{"kernel": "2.6.12", "argv": ["mkdir", "$MOUNT/cases/TOU-OLD-001"]},
-              {"kernel": "2.6.12", "case": ["TOU-OLD-001"], "argv": ["fill", "$MOUNT/cases/TOU-OLD-001/subject", "5000", "a"]},
-              {"kernel": "2.6.12", "case": ["TOU-OLD-001"], "argv": ["utime", "$MOUNT/cases/TOU-OLD-001/subject", "86400"]},
-              {"argv": ["mkdir", "$MOUNT/cases/TOU-OLD-002"]},
-              {"case": ["TOU-OLD-002"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TOU-OLD-002/subject", "--seed", "$SEED", "--identity", "/x", "--size", "300"]},
-              {"kernel": "2.6.37", "case": ["TOU-OLD-002"], "argv": ["append", "$MOUNT/cases/TOU-OLD-002/subject", "10", "z"]},
-              {"kernel": "2.6.37", "argv": ["fsync", "$MOUNT/cases/TOU-OLD-002/subject"]},
-              {"kernel": "2.6.37", "crash": "poweroff", "case": ["TOU-OLD-002"]}]}
-RULES = {"tou": {"TOU-OLD-001": "tou:vol.files>=1", "TOU-OLD-002": "tou:vol.files>=1"},
-         "tjr": {"TJR-LOG-001": "tjr:sb.dirty=true"},
-         "tsq": {"TSQ-FILE-001": "tsq:sb.compression=gzip & tsq:entry.type=file & tsq:entry.size=70000"},
-         "tmd": {"TMD-FILE-001": "tmd:log.role=log & tmd:inode.size=5000", "TMD-LABEL-001": "tmd:sb.label=twodisks",
-                 "TMD-BAD-001": "tmd:inode.size=6000"},
-         "tvg": {"TVG-GROUP-001": "tvg:label.count=5", "TVG-SEG-001": "tvg:seg.start>=1"},
-         "tft": {"TFT-NAME-001": "tft:file.size=100", "TFT-NAME-002": "tft:file.size=200"}}
+    "steps": [{"kernel": "2.6.12", "argv": ["mkdir", "$MOUNT/cases/TOU-VAL-OLD-001"]},
+              {"kernel": "2.6.12", "case": ["TOU-VAL-OLD-001"], "argv": ["fill", "$MOUNT/cases/TOU-VAL-OLD-001/subject", "5000", "a"]},
+              {"kernel": "2.6.12", "case": ["TOU-VAL-OLD-001"], "argv": ["utime", "$MOUNT/cases/TOU-VAL-OLD-001/subject", "86400"]},
+              {"argv": ["mkdir", "$MOUNT/cases/TOU-VAL-OLD-002"]},
+              {"case": ["TOU-VAL-OLD-002"], "argv": ["$CONTENT", "write", "$MOUNT/cases/TOU-VAL-OLD-002/subject", "--seed", "$SEED", "--identity", "/x", "--size", "300"]},
+              {"kernel": "2.6.37", "case": ["TOU-VAL-OLD-002"], "argv": ["append", "$MOUNT/cases/TOU-VAL-OLD-002/subject", "10", "z"]},
+              {"kernel": "2.6.37", "argv": ["fsync", "$MOUNT/cases/TOU-VAL-OLD-002/subject"]},
+              {"kernel": "2.6.37", "crash": "poweroff", "case": ["TOU-VAL-OLD-002"]}]}
+RULES = {"tou": {"TOU-VAL-OLD-001": "tou:vol.files>=1", "TOU-VAL-OLD-002": "tou:vol.files>=1"},
+         "tjr": {"TJR-VAL-LOG-001": "tjr:sb.dirty=true"},
+         "tsq": {"TSQ-VAL-FILE-001": "tsq:sb.compression=gzip & tsq:entry.type=file & tsq:entry.size=70000"},
+         "tmd": {"TMD-VAL-FILE-001": "tmd:log.role=log & tmd:inode.size=5000", "TMD-VAL-LABEL-001": "tmd:sb.label=twodisks",
+                 "TMD-VAL-BAD-001": "tmd:inode.size=6000"},
+         "tvg": {"TVG-VAL-GROUP-001": "tvg:label.count=5", "TVG-VAL-SEG-001": "tvg:seg.start>=1"},
+         "tft": {"TFT-VAL-NAME-001": "tft:file.size=100", "TFT-VAL-NAME-002": "tft:file.size=200"}}
 TRO = r'''
 import formats
 class Tro(formats.Format):
@@ -340,15 +340,15 @@ class Tro(formats.Format):
     KERNEL_PROBLEMS = "EXT4-fs error|EXT4-fs .*[Cc]ouldn't mount|FAT-fs .*error"
     def read_case(self, vm, case):
         import fcntl, os, struct
-        if case == "TRO-SLOW-001":
+        if case == "TRO-VAL-SLOW-001":
             import time
             time.sleep(30)
         word = vm.read_subject(case)
-        if case == "TRO-SHUT-001":   # FS_IOC_SHUTDOWN after the read: ext4 shows it as an option, XFS in the kernel log
+        if case == "TRO-VAL-SHUT-001":   # FS_IOC_SHUTDOWN after the read: ext4 shows it as an option, XFS in the kernel log
             fd = os.open(vm.MNT, os.O_RDONLY)
             fcntl.ioctl(fd, 0x8004587D, struct.pack("I", 2))
             os.close(fd)
-        return (word, ["uses-redundant-copy"]) if case == "TRO-ALSO-001" else word
+        return (word, ["uses-redundant-copy"]) if case == "TRO-VAL-ALSO-001" else word
 FORMAT = Tro()
 '''
 TRO_RUN = r'''
@@ -359,22 +359,22 @@ import envlib as el
 el.use("tro")
 top = Path(sys.argv[1])
 tree = top / "tree"
-for c in ("TRO-GOOD-001", "TRO-BAD-001", "TRO-SHUT-001", "TRO-ALSO-001"):
+for c in ("TRO-VAL-GOOD-001", "TRO-VAL-BAD-001", "TRO-VAL-SHUT-001", "TRO-VAL-ALSO-001"):
     (tree / "cases" / c).mkdir(parents=True)
     (tree / "cases" / c / "subject").write_bytes(b"x" * 5000)
-(tree / "cases/TRO-BAD-001/near/deep").mkdir(parents=True)
-(tree / "cases/TRO-BAD-001/near/deep/file").write_bytes(b"x" * 5000)
-near = ("set_inode_field /cases/TRO-BAD-001/near/deep/file block[0] 0",)
+(tree / "cases/TRO-VAL-BAD-001/near/deep").mkdir(parents=True)
+(tree / "cases/TRO-VAL-BAD-001/near/deep/file").write_bytes(b"x" * 5000)
+near = ("set_inode_field /cases/TRO-VAL-BAD-001/near/deep/file block[0] 0",)
 run = lambda *a: subprocess.run([str(x) for x in a], check=True, capture_output=True, env=el.tool_env())
-bad = ("set_inode_field /cases/TRO-BAD-001/subject block[0] 0",)
+bad = ("set_inode_field /cases/TRO-VAL-BAD-001/subject block[0] 0",)
 out, seen = {}, {}
 for name, edits, mtype, opts in (("rw", (), "ext4", ""), ("asked-ro", (), "ext4", "ro"), ("refuses-rw", ("ssv feature_ro_compat 0x40000003",), "ext4", ""),
                                  ("sets-ro", ("feature read-only",), "ext4", ""), ("sets-ro-bad", ("feature read-only", *bad), "ext4", ""),
                                  ("falls-back", None, "udf", ""), ("goes-ro", None, "vfat", "errors=remount-ro"),
                                  ("emergency-ro", bad, "ext4", "errors=remount-ro"), ("shut-ext4", (), "ext4", ""), ("shut-xfs", None, "xfs", ""),
                                  ("lists-subject", None, "xfs", ""),
-                                 ("lists-other", ("unlink /cases/TRO-BAD-001/subject", "link <100> /cases/TRO-BAD-001/other"), "ext4", ""),
-                                 ("no-subject", ("unlink /cases/TRO-BAD-001/subject",), "ext4", ""),
+                                 ("lists-other", ("unlink /cases/TRO-VAL-BAD-001/subject", "link <100> /cases/TRO-VAL-BAD-001/other"), "ext4", ""),
+                                 ("no-subject", ("unlink /cases/TRO-VAL-BAD-001/subject",), "ext4", ""),
                                  ("near-bad", near, "ext4", ""), ("near-context", near, "ext4", "errors=remount-ro"), ("both-context", (*near, *bad), "ext4", ""),
                                  ("refuses-both", ("ssv feature_incompat 0x40000042",), "ext4", "")):
     img = top / f"{name}-img0.dd"
@@ -382,7 +382,7 @@ for name, edits, mtype, opts in (("rw", (), "ext4", ""), ("asked-ro", (), "ext4"
         run("truncate", "-s", "16M", img)
         run("mkfs.fat", "-F", "16", "-s", "8", img)
         run("mcopy", "-s", "-i", img, tree / "cases", "::")
-        at = subprocess.run(["mshowfat", "-i", str(img), "::/cases/TRO-BAD-001/subject"], check=True, capture_output=True, text=True, env=el.tool_env()).stdout
+        at = subprocess.run(["mshowfat", "-i", str(img), "::/cases/TRO-VAL-BAD-001/subject"], check=True, capture_output=True, text=True, env=el.tool_env()).stdout
         with open(img, "r+b") as f:
             f.seek(14)
             reserved = int.from_bytes(f.read(2), "little")
@@ -391,12 +391,12 @@ for name, edits, mtype, opts in (("rw", (), "ext4", ""), ("asked-ro", (), "ext4"
     elif mtype == "xfs":
         proto = top / "proto"
         proto.write_text("x\n0 0\nd--755 0 0\ncases d--755 0 0\n" + "".join(f"{c} d--755 0 0\nsubject ---644 0 0 {tree}/cases/{c}/subject\n$\n"
-                                                                            for c in ("TRO-GOOD-001", "TRO-BAD-001", "TRO-SHUT-001")) + "$\n$\n")
+                                                                            for c in ("TRO-VAL-GOOD-001", "TRO-VAL-BAD-001", "TRO-VAL-SHUT-001")) + "$\n$\n")
         run("truncate", "-s", "300M", img)
         xfsprogs = re.search(r"^xfsprogs\t.*?\t([^\t]*)", Path("/opt/corpus/env-xfs.tsv").read_text(), re.M)[1]
         run(xfsprogs + "/sbin/mkfs.xfs", "-q", "-p", proto, img)
         if name == "lists-subject":   # an inode with mode 0: the folder lists the name, and the driver finds nothing there (ENOENT)
-            run(xfsprogs + "/sbin/xfs_db", "-x", "-c", "path /cases/TRO-BAD-001/subject", "-c", "write core.mode 0", img)
+            run(xfsprogs + "/sbin/xfs_db", "-x", "-c", "path /cases/TRO-VAL-BAD-001/subject", "-c", "write core.mode 0", img)
     elif edits is None:
         run("genisoimage", "-quiet", "-udf", "-allow-lowercase", "-l", "-o", img, tree)
     else:
@@ -404,17 +404,17 @@ for name, edits, mtype, opts in (("rw", (), "ext4", ""), ("asked-ro", (), "ext4"
         run("mkfs.ext4", "-q", "-F", "-b", "4096", "-O", "^metadata_csum,^has_journal", "-d", tree, img)
         for e in edits:
             run("debugfs", "-w", "-R", e, img)
-    second = "TRO-SHUT-001" if name.startswith("shut") else "TRO-BAD-001"
-    more = ["--case", "TRO-ALSO-001"] if name == "rw" else ["--context", '{"TRO-BAD-001": ["near"]}'] if "context" in name else []
-    res = el.vm_job(img, ["read", "--type", mtype, "--opts", opts, "--case", "TRO-GOOD-001", "--case", second, *more], work=top, label=name)
+    second = "TRO-VAL-SHUT-001" if name.startswith("shut") else "TRO-VAL-BAD-001"
+    more = ["--case", "TRO-VAL-ALSO-001"] if name == "rw" else ["--context", '{"TRO-VAL-BAD-001": ["near"]}'] if "context" in name else []
+    res = el.vm_job(img, ["read", "--type", mtype, "--opts", opts, "--case", "TRO-VAL-GOOD-001", "--case", second, *more], work=top, label=name)
     first, rest = el.read_write_lines(res["dmesg"])
     rest, context = el.context_lines(rest)
     if name.startswith(("near", "both")):
         seen[name] = [int(bool(el.kernel_problems(context))), [x for x in res["read"] if "BAD" in x]]
-    out[name] = [res["volume_word"], res["words"]["TRO-GOOD-001"], res["words"][second], res["also"], bool(res["read_write"]),
+    out[name] = [res["volume_word"], res["words"]["TRO-VAL-GOOD-001"], res["words"][second], res["also"], bool(res["read_write"]),
                  int(bool(el.kernel_problems(first))), int(bool(el.kernel_problems(rest)))]
 try:
-    seen["slow"] = el.vm_job(top / "rw-img0.dd", ["read", "--case", "TRO-SLOW-001", "--case-limit", "1"], work=top, label="slow")["words"]["TRO-SLOW-001"]
+    seen["slow"] = el.vm_job(top / "rw-img0.dd", ["read", "--case", "TRO-VAL-SLOW-001", "--case-limit", "1"], work=top, label="slow")["words"]["TRO-VAL-SLOW-001"]
 except el.Fatal as e:
     seen["slow"] = str(e)
 print(json.dumps([out, seen]))
@@ -460,8 +460,8 @@ sys.path.insert(0, "tools/corpus/phase2")
 import batch, envlib as el
 el.use("tba")
 top = Path(sys.argv[1])
-(top / "tree/cases/TBA-A-001").mkdir(parents=True)
-(top / "tree/cases/TBA-A-001/subject").write_bytes(b"x" * 5000)
+(top / "tree/cases/TBA-VAL-A-001").mkdir(parents=True)
+(top / "tree/cases/TBA-VAL-A-001/subject").write_bytes(b"x" * 5000)
 names = ["good-1", "oops", "good-2", "hangs-once", "good-3", "taints", "good-4", "late", "good-5", "leaves", "good-6", "chatty", "chatty-2", "flood", "hangs", "good-7"]
 for name in names:
     img = top / f"{name}-img0.dd"
@@ -469,7 +469,7 @@ for name in names:
     subprocess.run(["mkfs.ext4", "-q", "-F", "-L", name.rstrip("-12345678"), "-U", "5f3b1c2a-0d4e-4a6b-9c11-0000000000a1", "-d", top / "tree", img], check=True, capture_output=True, env=el.tool_env())
 def look(name):
     try:
-        res = el.vm_job(top / f"{name}-img0.dd", ["read", "--opts", "", "--case", "TBA-A-001"], work=top, label=name)
+        res = el.vm_job(top / f"{name}-img0.dd", ["read", "--opts", "", "--case", "TBA-VAL-A-001"], work=top, label=name)
         return [res["words"], res["volume_word"], [x.split("] ", 1)[1] for x in el.kernel_problems(res["dmesg"])]]
     except el.Fatal as e:
         return str(e)
@@ -496,7 +496,7 @@ def tba_batch(tree, top):
                        capture_output=True, text=True)
     print("     " + r.stderr.strip().replace("\n", "\n     "))
     got = json.loads(r.stdout.splitlines()[-1]) if r.returncode == 0 else {"new": {}, "old": {}, "late": None, "jobs": 0, "boots": 0, "again": 0}
-    check("did not come back at the access of /cases/TBA-A-001" in str(got["new"].pop("hangs", "")), "tba: an image that hangs alone too fails, and says where", got)
+    check("did not come back at the access of /cases/TBA-VAL-A-001" in str(got["new"].pop("hangs", "")), "tba: an image that hangs alone too fails, and says where", got)
     flood = [got[k].pop("flood", None) for k in ("new", "old")]
     check(flood[0] and len(flood[0][2]) >= 150, "tba: a batch VM's kernel drops no line to a rate limit", flood[0] and len(flood[0][2]))
     check(got["old"] and got["new"] == got["old"], "tba: every other image gives what it gives alone", got)
@@ -533,15 +533,15 @@ def tro_words(tree, top):
     r = subprocess.run([sys.executable, "-c", TRO_RUN, str(top / "tro")], cwd=tree, env=dict(os.environ, CORPUS_ENV="/opt/corpus/env-fat.tsv"),
                        capture_output=True, text=True)
     got, seen = json.loads(r.stdout.splitlines()[-1]) if r.returncode == 0 else ({}, {})
-    folder = ["/cases/TRO-BAD-001" + x for x in ("", "/near", "/near/deep", "/near/deep/file", "/subject")]
+    folder = ["/cases/TRO-VAL-BAD-001" + x for x in ("", "/near", "/near/deep", "/near/deep/file", "/subject")]
     check([seen.get(x) for x in ("near-bad", "near-context", "both-context")] == [[0, folder], [1, folder], [1, folder]],
           "tro: all of the case's folder is read, its context last, with its kernel lines", seen)
     check(seen.get("slow") == "error-on-access" and "once more with a quiet console" in r.stderr, "tro: a slow access gets a second, longer run, which ends with the word of a folder that is not there", (seen.get("slow"), r.stderr[-500:]))
     only, goes = "read-only-only", "goes-read-only"
-    for name, want in {"rw": ["reads-as-valid"] * 3 + [{"TRO-ALSO-001": ["uses-redundant-copy"]}, False, 0, 0], "asked-ro": ["reads-as-valid"] * 3 + [{}, False, 0, 0],
+    for name, want in {"rw": ["reads-as-valid"] * 3 + [{"TRO-VAL-ALSO-001": ["uses-redundant-copy"]}, False, 0, 0], "asked-ro": ["reads-as-valid"] * 3 + [{}, False, 0, 0],
                        "refuses-rw": [only] * 3 + [{}, True, 1, 0], "sets-ro": [only] * 3 + [{}, True, 0, 0],
-                       "sets-ro-bad": [only, only, "error-on-access", {"TRO-BAD-001": [only]}, True, 0, 1],
-                       "falls-back": [only] * 3 + [{}, True, 0, 0], **dict.fromkeys(("goes-ro", "emergency-ro"), [goes, goes, "error-on-access", {"TRO-BAD-001": [goes]}, False, 0, 1]),
+                       "sets-ro-bad": [only, only, "error-on-access", {"TRO-VAL-BAD-001": [only]}, True, 0, 1],
+                       "falls-back": [only] * 3 + [{}, True, 0, 0], **dict.fromkeys(("goes-ro", "emergency-ro"), [goes, goes, "error-on-access", {"TRO-VAL-BAD-001": [goes]}, False, 0, 1]),
                        **dict.fromkeys(("shut-ext4", "shut-xfs"), ["error-on-access"] * 3 + [{}, False, 0, 0]),
                        "lists-subject": ["reads-as-valid", "reads-as-valid", "error-on-access", {}, False, 0, 0],
                        "lists-other": ["reads-as-valid", "reads-as-valid", "error-on-access", {}, False, 0, 1],
@@ -581,7 +581,7 @@ VOLUME_PREFIXES = ("tsb:sb.",)
 VOCABULARY = [("tsb:inode.size", "number", "", "raw", ""), ("tsb:inode.uid", "number", "", "raw", "")]
 def facts(img):
     objects = []
-    for path in ("/cases/TSB-A-001/subject", "/cases/TSB-B-001/subject"):
+    for path in ("/cases/TSB-VAL-A-001/subject", "/cases/TSB-VAL-B-001/subject"):
         said = subprocess.run(["debugfs", "-R", f"stat {path}", str(img)], env=fl.tool_env("tsb"), capture_output=True, text=True).stdout
         m = re.search(r"User:\s+(\d+).*?Size: (\d+)", said, re.S)
         objects += [{"path": path, "tsb:inode.uid": int(m[1]), "tsb:inode.size": int(m[2])}] if m else []
@@ -596,16 +596,16 @@ def tsb_bases(tree, top):
         d.mkdir(parents=True)
     (skill / "phase2.py").write_text(TSB)
     (tree / "tools/corpus/common/tally_tsb.py").write_text(TALLY_TSB)
-    ids = {"tsb-edit-a": "TSB-A-001", "tsb-edit-b": "TSB-B-001", "tsb-edit-own": "TSB-A-001"}
+    ids = {"tsb-edit-a": "TSB-VAL-A-001", "tsb-edit-b": "TSB-VAL-B-001", "tsb-edit-own": "TSB-VAL-A-001"}
     write = lambda c: {"argv": ["$CONTENT", "write", f"$MOUNT/cases/{c}/subject", "--seed", "$SEED", "--identity", f"/cases/{c}/subject", "--size", "9000"]}  # noqa: E731
     for slug, c in ids.items():
         (cat / "designs" / f"{slug}.json").write_text(json.dumps({
             "slug": slug, "purpose": "test", "shows": {c: "test"}, **({"seed": "tsb-edits"} if slug != "tsb-edit-own" else {}),
             "configuration": {"size": "8M", "format": ["mkfs.ext4", "-q", "-F", "-b", "4096", "-U", "5f3b1c2a-0d4e-4a6b-9c11-0000000000b1"]},
-            "steps": [{"argv": ["mkdir", "$MOUNT/cases/TSB-A-001", "$MOUNT/cases/TSB-B-001"]}, write("TSB-A-001"), write("TSB-B-001"),
+            "steps": [{"argv": ["mkdir", "$MOUNT/cases/TSB-VAL-A-001", "$MOUNT/cases/TSB-VAL-B-001"]}, write("TSB-VAL-A-001"), write("TSB-VAL-B-001"),
                       {"where": "host", "case": [c], "argv": ["debugfs", "-w", "-R", f"set_inode_field /cases/{c}/subject uid 77", "$IMG"]}]}))
     (cat / "cases.jsonl").write_text("".join(json.dumps({"id": c}) + "\n" for c in sorted(set(ids.values()))))
-    (cat / "case-rules.tsv").write_text("id\trule\tnote\n" + "".join(f"{c}\ttsb:inode.uid=77\t\n" for c in sorted(set(ids.values()))))
+    (cat / "tally-rules.tsv").write_text("id\trule\tnote\n" + "".join(f"{c}\ttsb:inode.uid=77\t\n" for c in sorted(set(ids.values()))))
     env = dict(os.environ, CORPUS_ENV="/opt/corpus/env.tsv", CORPUS_IMAGE_STORE=str(top / "store"), CORPUS_WORK_ROOT=str(top))
     run = lambda *a: subprocess.run([*a], cwd=tree, env=env, capture_output=True, text=True)  # noqa: E731
     load = lambda p: json.loads((tree / p).read_text())  # noqa: E731
@@ -647,26 +647,26 @@ def trp_repairs(tree, top):
     (skill / "phase2.py").write_text(named(TSB).replace("\nFORMAT", TRP_CHECK))
     (tree / "tools/corpus/common/tally_trp.py").write_text(named(TALLY_TSB).replace('VOCABULARY = [', 'VOCABULARY = [("trp:sb.backup", "number", "", "raw", ""), ').replace(
         '{"volume": {}', '{"volume": {"trp:sb.backup": int("Journal backup" in subprocess.run(["dumpe2fs", "-h", str(img)], env=fl.tool_env("trp"), capture_output=True, text=True).stdout)}'))
-    a, b = "/cases/TRP-A-001/subject", "/cases/TRP-B-001/subject"
+    a, b = "/cases/TRP-VAL-A-001/subject", "/cases/TRP-VAL-B-001/subject"
     edits = {"trp-4k-same": [], "trp-4k-own": [], "trp-4k-lost": [f"unlink {b}", f"clri {b}"], "trp-4k-moved": [f"unlink {a}"], "trp-4k-bytes": [f"zap_block -f {a} -p 0x41 1"],
              "trp-4k-owner": [f"set_inode_field {b} gid 78"], "trp-4k-lost-own": [f"unlink {b}"]}
     edits["trp-4k-lost"].reverse()
     write = lambda p: {"argv": ["$CONTENT", "write", f"$MOUNT{p}", "--seed", "$SEED", "--identity", p, "--size", "9000"]}  # noqa: E731
     for slug, more in edits.items():
         (cat / "designs" / f"{slug}.json").write_text(json.dumps({
-            "slug": slug, "purpose": "test", "refuses": True, "shows": {"TRP-A-001": "test"}, **({"seed": "trp-4k-edits"} if "own" not in slug.split("-") else {}),
+            "slug": slug, "purpose": "test", "refuses": True, "shows": {"TRP-VAL-A-001": "test"}, **({"seed": "trp-4k-edits"} if "own" not in slug.split("-") else {}),
             "configuration": {"size": "8M", "format": ["mkfs.ext4", "-q", "-F", "-b", "4096", "-U", "5f3b1c2a-0d4e-4a6b-9c11-0000000000b2"]},
-            "steps": [{"argv": ["mkdir", "$MOUNT/cases/TRP-A-001", "$MOUNT/cases/TRP-B-001"]}, write(a), write(b),
-                      *({"where": "host", "case": ["TRP-A-001"], "argv": ["debugfs", "-w", "-R", x, "$IMG"]} for x in [*more, "set_inode_field <8> block[0] 0", "set_super_value jnl_backup_type 0"])]}))
-    (cat / "cases.jsonl").write_text(json.dumps({"id": "TRP-A-001"}) + "\n")
-    (cat / "case-rules.tsv").write_text("id\trule\tnote\nTRP-A-001\ttrp:sb.backup=0\t\n")
+            "steps": [{"argv": ["mkdir", "$MOUNT/cases/TRP-VAL-A-001", "$MOUNT/cases/TRP-VAL-B-001"]}, write(a), write(b),
+                      *({"where": "host", "case": ["TRP-VAL-A-001"], "argv": ["debugfs", "-w", "-R", x, "$IMG"]} for x in [*more, "set_inode_field <8> block[0] 0", "set_super_value jnl_backup_type 0"])]}))
+    (cat / "cases.jsonl").write_text(json.dumps({"id": "TRP-VAL-A-001"}) + "\n")
+    (cat / "tally-rules.tsv").write_text("id\trule\tnote\nTRP-VAL-A-001\ttrp:sb.backup=0\t\n")
     env = dict(os.environ, CORPUS_ENV="/opt/corpus/env.tsv", CORPUS_IMAGE_STORE=str(top / "store"), CORPUS_WORK_ROOT=str(top))
     got, said = {}, {}
     for slug in edits:
         r = subprocess.run(["bash", "tools/corpus/phase2/build-design.sh", slug], cwd=tree, env=env, capture_output=True, text=True)
         f = tree / f".corpus-work/trp/observe/{slug}.observation.json"
-        o = json.loads(f.read_text()) if f.is_file() else {"cases": {"TRP-A-001": {}}}
-        got[slug], said[slug] = o.get("repair_reference") or {}, (o["cases"]["TRP-A-001"].get("reader"), o["cases"]["TRP-A-001"].get("checker"))
+        o = json.loads(f.read_text()) if f.is_file() else {"cases": {"TRP-VAL-A-001": {}}}
+        got[slug], said[slug] = o.get("repair_reference") or {}, (o["cases"]["TRP-VAL-A-001"].get("reader"), o["cases"]["TRP-VAL-A-001"].get("checker"))
         if not f.is_file():
             print(r.stdout[-1500:] + r.stderr[-1500:])
     check(said == {s: ("refuses", "fix-no-loss" if s in ("trp-4k-same", "trp-4k-own") else "fix-discards-data") for s in edits}, "trp: the words of a refused volume's repair", (said, got))
@@ -714,7 +714,7 @@ def main():
             (tree / "tools/corpus/common" / f"tally_{fs}.py").write_text(tally)
             (cat / "designs" / f"{slug}.json").write_text(json.dumps(design))
             (cat / "cases.jsonl").write_text("".join(json.dumps({"id": c}) + "\n" for c in RULES[fs]))
-            (cat / "case-rules.tsv").write_text("id\trule\tnote\n" + "".join(f"{c}\t{r}\t\n" for c, r in RULES[fs].items()))
+            (cat / "tally-rules.tsv").write_text("id\trule\tnote\n" + "".join(f"{c}\t{r}\t\n" for c, r in RULES[fs].items()))
             env = dict(os.environ, CORPUS_ENV=f"/opt/corpus/{env_file}", CORPUS_IMAGE_STORE=str(top / "store"),
                        CORPUS_WORK_ROOT=str(top))
             env.pop("CORPUS_PLUGINS", None)
@@ -725,11 +725,11 @@ def main():
                 r = run("tools/corpus/phase2/build.py", slug, "--work", str(top / "cut"))
                 check(r.returncode == 1 and "under another name" in r.stdout, "tft: names the driver cuts fail the build", r.stdout + r.stderr)
                 (skill / "phase2.py").write_text(plugin)
-            if fs == "tmd":   # TMD-BAD-001's rule is the size, which its edit does not change
+            if fs == "tmd":   # TMD-VAL-BAD-001's rule is the size, which its edit does not change
                 run("tools/corpus/common/new-fixture.py", fs, slug)
                 r = run("tools/corpus/phase2/build.py", slug, "--work", str(top / "cut"))
-                check(r.returncode == 1 and "TMD-BAD-001 at /cases/TMD-BAD-001/subject" in r.stdout, "tmd: a rule that holds before the edit fails the build", r.stdout + r.stderr)
-                (cat / "rule-ok.tsv").write_text("check\tid\treason\nheld-before\tTMD-BAD-001\tthe tally does not read the extent header\n")
+                check(r.returncode == 1 and "TMD-VAL-BAD-001 at /cases/TMD-VAL-BAD-001/subject" in r.stdout, "tmd: a rule that holds before the edit fails the build", r.stdout + r.stderr)
+                (cat / "rule-ok.tsv").write_text("check\tid\treason\nheld-before\tTMD-VAL-BAD-001\tthe tally does not read the extent header\n")
             r = subprocess.run(["bash", "tools/corpus/phase2/build-design.sh", slug], cwd=tree, env=env, capture_output=True, text=True)
             r_build = r
             print("     " + r.stdout.strip().replace("\n", "\n     ") + (("\n" + r.stderr.strip()) if r.stderr.strip() else ""))
@@ -748,7 +748,7 @@ def main():
             kinds = {(r["kind"], r.get("stream")) for x in files for r in x["content"].get("ranges", [])}
             check(("content" not in obs and all("ranges" in x["content"] for x in files) and ("content", 2) in kinds) if fs in RANGED else not kinds, f"{fs}: what every byte of a file is",
                   [obs.get("content"), kinds])
-            check(obs["disagreements"] == [] and all(tal["cases"][c]["count"] == (2 if c == "TVG-SEG-001" else 1) for c in RULES[fs]), f"{fs}: every case held, no disagreement")
+            check(obs["disagreements"] == [] and all(tal["cases"][c]["count"] == (2 if c == "TVG-VAL-SEG-001" else 1) for c in RULES[fs]), f"{fs}: every case held, no disagreement")
             volume = json.loads((tree / f"images/{fs}/{slug}.view.jsonl").read_text().splitlines()[0])["volume"]
             kernels = {a[a.index("--kernel") + 1] for e in load(tree / f"images/{fs}/{slug}.build.json")["log"] for a in [e.get("argv") or []]
                        if "--kernel" in a}
@@ -769,14 +769,14 @@ def main():
                 rec = tree / f"images/{fs}/{slug}.build.json"
                 kept = rec.read_text()
                 check("elsewhere" not in r.stdout, "tsq: a case held by its own subject", r.stdout)
-                rec.write_text(kept.replace('"TSQ-FILE-001"', '"TSQ-FILE-001", "TSQ-FILE-002"', 1))
+                rec.write_text(kept.replace('"TSQ-VAL-FILE-001"', '"TSQ-VAL-FILE-001", "TSQ-VAL-FILE-002"', 1))
                 r = subprocess.run([sys.executable, "tools/corpus/phase2/observe.py", slug, "--work", str(top / "again")], cwd=tree, env=env,
                                    capture_output=True, text=True)
-                check(r.returncode == 1 and "no /cases/<ID> for TSQ-FILE-002" in r.stdout, "tsq: a case without its folder is our error", r.stdout + r.stderr)
+                check(r.returncode == 1 and "no /cases/<ID> for TSQ-VAL-FILE-002" in r.stdout, "tsq: a case without its folder is our error", r.stdout + r.stderr)
                 (skill / "phase2.py").write_text(plugin + "FORMAT.CASE_FOLDERS = False\n")
                 r = run("tools/corpus/phase2/observe.py", slug, "--work", str(top / "again"))
                 again = load(tree / f".corpus-work/{fs}/observe/{slug}.observation.json")["cases"] if r.returncode == 0 else {}
-                check(again.get("TSQ-FILE-002", {}).get("reader") == "reads-as-valid", "tsq: a state of the volume has the mount's word", r.stdout + r.stderr)
+                check(again.get("TSQ-VAL-FILE-002", {}).get("reader") == "reads-as-valid", "tsq: a state of the volume has the mount's word", r.stdout + r.stderr)
                 (skill / "phase2.py").write_text(plugin)
                 rec.write_text(kept.replace('"log": [', '"log": [{"timestamp": "2026-01-01T00:00:00.000Z", "on": "linux-host", "kind": "note", "text": "mount: -o nosuchoption"},', 1))
                 r = run("tools/corpus/phase2/observe.py", slug, "--work", str(top / "again"))
@@ -786,18 +786,18 @@ def main():
                 rows = (tree / f".corpus-work/{fs}/observe/{slug}.registry.md").read_text()
                 (cat / "rules.md").write_text("# tsq\n\n## 8. Scoped view keys\n\n| Key | Meaning | Kind | Encoding | Source |\n|---|---|---|---|---|\n" + rows)
                 unsaid = cat / "designs" / "tsq-new.json"
-                unsaid.write_text(json.dumps(dict(design, slug="tsq-new", shows={"TSQ-FILE-001": " "})))
+                unsaid.write_text(json.dumps(dict(design, slug="tsq-new", shows={"TSQ-VAL-FILE-001": " "})))
                 r = subprocess.run(["bash", "tools/corpus/phase2/build-design.sh", "tsq-new"], cwd=tree, env=env, capture_output=True, text=True)
-                check(r.returncode == 1 and 'NOT CLEAN: "shows" has no line for' in r.stdout and "TSQ-FILE-001" in r.stdout and not list((tree / f"images/{fs}").glob("tsq-new*")),
+                check(r.returncode == 1 and 'NOT CLEAN: "shows" has no line for' in r.stdout and "TSQ-VAL-FILE-001" in r.stdout and not list((tree / f"images/{fs}").glob("tsq-new*")),
                       "tsq: a new design that does not say what a wrong reader returns is not built", r.stdout + r.stderr)
                 unsaid.unlink()
                 design_run = lambda: subprocess.run(["bash", "tools/corpus/phase2/build-design.sh", slug], cwd=tree, env=env, capture_output=True, text=True)  # noqa: E731
                 r = design_run()
                 check(r.returncode == 0 and "fill-left" in r.stdout and "NOT CLEAN" not in r.stdout, "tsq: only the readme's purpose left is a clean build", r.stdout + r.stderr)
-                rules = (cat / "case-rules.tsv").read_text()
-                (cat / "case-rules.tsv").write_text(rules.replace("70000", "70001"))
+                rules = (cat / "tally-rules.tsv").read_text()
+                (cat / "tally-rules.tsv").write_text(rules.replace("70000", "70001"))
                 r = design_run()
-                check(r.returncode == 1 and "NOT CLEAN: the tally misses aimed cases after 2 builds: " in r.stdout and "TSQ-FILE-001" in r.stdout.split("NOT CLEAN")[1] and "replay " in r.stdout
+                check(r.returncode == 1 and "NOT CLEAN: the tally misses aimed cases after 2 builds: " in r.stdout and "TSQ-VAL-FILE-001" in r.stdout.split("NOT CLEAN")[1] and "replay " in r.stdout
                       and "build 3 of 3" not in r.stdout, "tsq: two builds that miss the same case fail the build", r.stdout + r.stderr)
                 check(not any(e.get("on") == "build-vm" for e in load(tree / f"images/{fs}/{slug}.build.json")["log"]), "tsq: no VM in the build")
                 check(len(load(tree / f"images/{fs}/{slug}.build.json").get("design", "")) == 64, "tsq: the build record has the design's hash")
@@ -812,16 +812,16 @@ def main():
                       "tvg: a repair of the active group in the VM, between two checks", obs["checker_run"])
                 check([(x["argv"][0], x["exit"]) for x in obs["checker_run"][3:]] == [("thin_check", 0), ("cache_check", 0)],
                       "tvg: thin_check and cache_check on the pools' metadata in the VM", obs["checker_run"][3:])
-                check(obs.get("checker_state") == "fixed" and "unchecked" not in obs["cases"]["TVG-GROUP-001"], "tvg: a case with the whole run's state")
+                check(obs.get("checker_state") == "fixed" and "unchecked" not in obs["cases"]["TVG-VAL-GROUP-001"], "tvg: a case with the whole run's state")
                 for state, want in (("clean", "no-change"), (None, None)):
                     (skill / "phase2.py").write_text(plugin + f"Tvg.case_state = lambda self, case, checked: checked['states']['{'pool' if state else 'raid'}']\n")
                     r = run("tools/corpus/phase2/observe.py", slug, "--work", str(top / "again"))
                     again = load(tree / f".corpus-work/{fs}/observe/{slug}.observation.json") if r.returncode == 0 else {"cases": {c: {} for c in RULES[fs]}}
-                    one = again["cases"]["TVG-GROUP-001"]
+                    one = again["cases"]["TVG-VAL-GROUP-001"]
                     check((one.get("checker"), one.get("unchecked"), again.get("checker_state")) == (want, state is None or None, "fixed") and "checker fixed" in r.stdout,
                           f"tvg: the state of the case's layer from the VM ({state}), the whole run's kept", r.stdout + r.stderr)
                 (skill / "phase2.py").write_text(plugin)
-                check(tal["cases"]["TVG-SEG-001"] == dict(tal["cases"]["TVG-SEG-001"], at="/grp/seg-001#2", count=2) and "case-at" not in r_build.stdout,
+                check(tal["cases"]["TVG-VAL-SEG-001"] == dict(tal["cases"]["TVG-VAL-SEG-001"], at="/grp/seg-001#2", count=2) and "case-at" not in r_build.stdout,
                       "tvg: a volume's second segment is an object of its own, which lint finds, and the case's own goes before LVM's spare", tal["cases"])
                 far = run("tools/corpus/common/tally.py", "elsewhere", slug)
                 check(far.returncode == 0 and "0 case(s)" in far.stdout and "of 1 looked at" in far.stdout, "tvg: a case's own volume by the tally part", far.stdout + far.stderr)
@@ -834,13 +834,13 @@ def main():
             elif fs == "tou":
                 check("elsewhere tou-old-kernels: not checked" in r.stdout, "tou: no objects in the tally: the build says that nothing was looked at", r.stdout)
                 lines = {x["path"]: x for x in map(json.loads, (tree / f"images/{fs}/{slug}.view.jsonl").read_text().splitlines()[1:])}
-                one, two = lines["/cases/TOU-OLD-001/subject"], lines["/cases/TOU-OLD-002/subject"]
+                one, two = lines["/cases/TOU-VAL-OLD-001/subject"], lines["/cases/TOU-VAL-OLD-002/subject"]
                 check((one["size"], one["mtime"][:10], two["size"]) == (5000, "1970-01-02", 310) and words == {("reads-as-valid", None)},
                       "tou: what three kernels wrote is read back", (one, two, words))
                 log = load(tree / f"images/{fs}/{slug}.build.json")["log"]
                 ops = [e["argv"] for e in log if e["on"] == "build-vm" and e["kind"] == "run"]
-                check(["mount", "-t", "udf", "-o", "bs=2048", "/dev/hda", "$MOUNT"] in ops and ["fill", "$MOUNT/cases/TOU-OLD-001/subject", "5000", "a"] in ops
-                      and ops[-1] == ["poweroff"] and any(e.get("cases_introduced") == ["TOU-OLD-001"] and e["on"] == "build-vm" for e in log),
+                check(["mount", "-t", "udf", "-o", "bs=2048", "/dev/hda", "$MOUNT"] in ops and ["fill", "$MOUNT/cases/TOU-VAL-OLD-001/subject", "5000", "a"] in ops
+                      and ops[-1] == ["poweroff"] and any(e.get("cases_introduced") == ["TOU-VAL-OLD-001"] and e["on"] == "build-vm" for e in log),
                       "tou: each operation is a step of the log", ops)
                 jobs = [sorted(f.read_text() for f in (top / f"corpus-{x}-{slug}/{slug}").glob("*.oldjob")) for x in ("build", "replay")]
                 check(jobs[0] == jobs[1] and len(jobs[0]) == 2, "tou: the replay runs the same jobs", jobs)
@@ -851,7 +851,7 @@ def main():
                     run("tools/corpus/common/new-fixture.py", fs, slug, "--rebuild")
                     r = run("tools/corpus/phase2/build.py", slug, "--packing", str(des), "--work", str(top / "bad"))
                     check(r.returncode == 1 and said in r.stdout, f"tou: {said}", r.stdout + r.stderr)
-                des.write_text(json.dumps(dict(design, writers={"linux": "2.6.12"}, steps=[{"case": ["TOU-OLD-001"], "argv": ["fill", "$MOUNT/cases/f", "9", "a"]}])))
+                des.write_text(json.dumps(dict(design, writers={"linux": "2.6.12"}, steps=[{"case": ["TOU-VAL-OLD-001"], "argv": ["fill", "$MOUNT/cases/f", "9", "a"]}])))
                 run("tools/corpus/common/new-fixture.py", fs, slug, "--rebuild")
                 r = run("tools/corpus/phase2/build.py", slug, "--packing", str(des), "--work", str(top / "all-old"))
                 rec = load(tree / f"images/{fs}/{slug}.build.json")
@@ -861,14 +861,14 @@ def main():
                 # a volume whose space table 2.6.12 rewrites in a form it cannot use at a second mount
                 one = {**design["configuration"], "one_boot": True, "format": ["mkudffs", "--u8", "--vid=caf\udce9", *design["configuration"]["format"][1:], "--space=unalloctable"]}
                 des.write_text(json.dumps(dict(design, writers={"linux": "2.6.12"}, configuration=one, steps=[
-                    {"argv": ["mkdir", "$MOUNT/cases/TOU-OLD-001"]}, {"case": ["TOU-OLD-001"], "argv": ["fill", "$MOUNT/cases/TOU-OLD-001/subject", "6144", "a"]}])))
+                    {"argv": ["mkdir", "$MOUNT/cases/TOU-VAL-OLD-001"]}, {"case": ["TOU-VAL-OLD-001"], "argv": ["fill", "$MOUNT/cases/TOU-VAL-OLD-001/subject", "6144", "a"]}])))
                 run("tools/corpus/common/new-fixture.py", fs, slug, "--rebuild")
                 r = [run("tools/corpus/phase2/build.py", slug, "--packing", str(des), "--work", str(top / "one-boot")), run("tools/corpus/common/tally.py", "fixture", slug),
                      run("tools/corpus/common/replay.py", slug, "--work", str(top / "one-boot-replay"))]
                 rec = load(tree / f"images/{fs}/{slug}.build.json")
                 used = [e["argv"][e["argv"].index("--kernel") + 1] for e in rec["log"] if "--kernel" in (e.get("argv") or [])]
                 ops = [e["argv"] for e in rec["log"] if e["on"] == "build-vm" and e["kind"] == "run"]
-                check(not any(x.returncode for x in r) and used == ["2.6.12-all"] and ops[1:3] == [["mkdir", "$MOUNT/cases"], ["mkdir", "$MOUNT/cases/TOU-OLD-001"]]
+                check(not any(x.returncode for x in r) and used == ["2.6.12-all"] and ops[1:3] == [["mkdir", "$MOUNT/cases"], ["mkdir", "$MOUNT/cases/TOU-VAL-OLD-001"]]
                       and any(d["name"] == "linux" and d["version"].startswith("2.6.12") for d in rec["dependencies"]),
                       "tou: /cases and the steps in one boot, built and replayed", (used, ops, [x.stdout + x.stderr for x in r]))
                 made = next(e for e in rec["log"] if "--u8" in (e.get("argv") or []))
@@ -881,7 +881,7 @@ def main():
                 check(r.returncode == 1 and "one_boot" in r.stdout, "tou: one boot needs a VM step first", r.stdout + r.stderr)
             elif fs == "tjr":
                 text = (tree / f"images/{fs}" / man["views"][0]["file"]).read_text()
-                check([v["mount"] for v in man["views"]] == [["ro"]] and "/cases/TJR-LOG-001/subject" in text, "tjr: a file only the log holds is in the view", (man["views"], text))
+                check([v["mount"] for v in man["views"]] == [["ro"]] and "/cases/TJR-VAL-LOG-001/subject" in text, "tjr: a file only the log holds is in the view", (man["views"], text))
                 check(words == {("reads-as-valid", "fix-no-loss")} and "replayed" in obs["kernel_log"], "tjr: the case is judged after the replay", (obs["cases"], obs.get("repair_reference")))
                 made = next(e for e in load(tree / f"images/{fs}/{slug}.build.json")["log"] if e.get("argv_raw"))
                 again = [a for f in (top / f"corpus-replay-{slug}/{slug}").glob("replay-*.jsonl") for x in f.read_text().splitlines() for a in json.loads(x)["argv"]]
@@ -889,7 +889,7 @@ def main():
                 check(made["on"] == "build-vm" and made["argv_raw"] == {"3": b"$MOUNT/raw\xe9".hex()} and any(x.endswith("raw\udce9") for x in again) and b"raw\xe9".hex() in names,
                       "tjr: a name that is not UTF-8 in a VM step", (made, again, names))
                 # the design may say what a file holds once the log is replayed
-                des, path, zeros = cat / "designs" / f"{slug}.json", "/cases/TJR-LOG-001/subject", [{"offset": 0, "length": 5000, "kind": "zero"}]
+                des, path, zeros = cat / "designs" / f"{slug}.json", "/cases/TJR-VAL-LOG-001/subject", [{"offset": 0, "length": 5000, "kind": "zero"}]
                 text = [{"offset": 0, "length": 5000, "kind": "content", "identity": "/x"}]
                 for ranges, want in ((text, None), (zeros, f"content of {path} at 0: "), (None, f"content of {path}: the design says that there is no such file")):
                     des.write_text(json.dumps(dict(design, content={path: ranges})))
@@ -915,13 +915,13 @@ def main():
                 lines = [json.loads(x) for x in (tree / f"images/{fs}/{slug}.view.jsonl").read_text().splitlines()[1:]]
                 check(words == {("reads-as-valid", "no-change")} and not any("object" in x for x in lines)
                       and {x["path"]: x["size"] for x in lines if x["type"] == "file"} == {"/cases/name001/subject": 100, "/cases/name002/subject": 200}
-                      and tal["cases"]["TFT-NAME-002"]["at"] == "/cases/name002/subject", "tft: each case in its own folder, no object numbers", (words, lines))
+                      and tal["cases"]["TFT-VAL-NAME-002"]["at"] == "/cases/name002/subject", "tft: each case in its own folder, no object numbers", (words, lines))
                 rec, des = tree / f"images/{fs}/{slug}.build.json", cat / "designs" / f"{slug}.json"
                 notes = [e["text"] for e in load(rec)["log"] if e["kind"] == "note" and e["text"].startswith("disk cache: ")]
                 check(len(notes) == 2 and f"{slug}-img0.dd has 4195328 bytes" in notes[0], "tft: a disk of an odd size is written, and each boot's note says how", notes)
                 rec.write_text(rec.read_text().replace('"msdos"', '"ext4"'))   # a driver that refuses the volume
                 r = run("tools/corpus/phase2/observe.py", slug, "--work", str(top / "again"))
-                check(r.returncode == 1 and "the driver refuses the volume" in r.stdout and "TFT-NAME-001, TFT-NAME-002" in r.stdout,
+                check(r.returncode == 1 and "the driver refuses the volume" in r.stdout and "TFT-VAL-NAME-001, TFT-VAL-NAME-002" in r.stdout,
                       "tft: a refusal nobody expects stops observe", r.stdout + r.stderr)
                 des.write_text(json.dumps(dict(design, refuses=True)))
                 r = run("tools/corpus/phase2/observe.py", slug, "--work", str(top / "again"))
@@ -929,13 +929,13 @@ def main():
                 check(r.returncode == 0 and "refuses the view (expected), the driver refuses the reader run (expected)" in r.stdout
                       and {c["reader"] for c in again.values()} == {"refuses"}, "tft: an expected one is said in the summary line", r.stdout + r.stderr)
                 rec.write_text(rec.read_text().replace('"ext4"', '"msdos"'))
-                des.write_text(json.dumps(dict(design, context={"TFT-NAME-001": {"near": "to compare with"}})))
+                des.write_text(json.dumps(dict(design, context={"TFT-VAL-NAME-001": {"near": "to compare with"}})))
                 r = run("tools/corpus/phase2/observe.py", slug, "--work", str(top / "again"))
-                check(r.returncode == 1 and "names what the volume does not have: TFT-NAME-001: near" in r.stdout, "tft: context that is not there stops observe", r.stdout + r.stderr)
+                check(r.returncode == 1 and "names what the volume does not have: TFT-VAL-NAME-001: near" in r.stdout, "tft: context that is not there stops observe", r.stdout + r.stderr)
                 des.write_text(json.dumps(design))
                 (skill / "phase2.py").write_text(plugin + "Tft.read_case = lambda self, vm, case: 'reads-as-valid'\n")
                 r = run("tools/corpus/phase2/observe.py", slug, "--work", str(top / "again")), run("tools/corpus/phase2/observe.py", slug, "--unexpected")
-                check(r[0].returncode == 0 and r[1].returncode == 1 and "not read: 2 object(s) of TFT-NAME-001, the first /cases/name001" in r[1].stdout,
+                check(r[0].returncode == 0 and r[1].returncode == 1 and "not read: 2 object(s) of TFT-VAL-NAME-001, the first /cases/name001" in r[1].stdout,
                       "tft: what the reader run does not read ends the build not clean", [x.stdout + x.stderr for x in r])
                 (skill / "phase2.py").write_text(plugin)
                 des.write_text(json.dumps(dict(design, steps=design["steps"] + [{"argv": ["$CONTENT", "write", "$MOUNT/cases/f", "--seed", "$SEED", "--identity", "/z", "--size", "9000000"]}])))
@@ -945,9 +945,9 @@ def main():
             else:
                 check([e["role"] for e in man["images"]] == ["image", "log"], "tmd: the second disk's role is the design's")
                 each = {k: (v["reader"], v["checker"]) for k, v in obs["cases"].items()}
-                check(each == {"TMD-BAD-001": ("error-on-access", "fix-discards-data"), "TMD-FILE-001": ("reads-as-valid", "fix-no-loss"),
-                               "TMD-LABEL-001": ("reads-as-valid", "fix-no-loss")} and len(obs["checker_run"]) == 3
-                      and obs["kernel_log"]["reader"] and list(obs["kernel_log"]["reader_alone"]) == ["TMD-BAD-001"],
+                check(each == {"TMD-VAL-BAD-001": ("error-on-access", "fix-discards-data"), "TMD-VAL-FILE-001": ("reads-as-valid", "fix-no-loss"),
+                               "TMD-VAL-LABEL-001": ("reads-as-valid", "fix-no-loss")} and len(obs["checker_run"]) == 3
+                      and obs["kernel_log"]["reader"] and list(obs["kernel_log"]["reader_alone"]) == ["TMD-VAL-BAD-001"],
                       "tmd: one case's kernel error is not the others', a verdict from three checker runs", (each, obs["kernel_log"]))
                 check(f"checksums {slug}: not checked" in r.stdout, "tmd: a tally part that names no wrong checksum: said", r.stdout)
                 rec = load(tree / f"images/{fs}/{slug}.build.json")
@@ -955,25 +955,25 @@ def main():
                 labels = [e["argv"][0] for e in rec["log"] if e["kind"] == "run" and e["argv"][0].endswith("e2label")]
                 check(len(labels) == 2 and all("1.43.3" in x for x in labels) and rec["dependencies"][0]["version"] == "1.43.3"
                       and man["dependencies"][0]["version"] != "1.43.3", "tmd: the older writer ran in the VM and on the host", labels)
-                check("kernel (view)" in r.stdout and "kernel (reader, TMD-BAD-001)" in r.stdout and "checked" not in obs["kernel_log"],
+                check("kernel (view)" in r.stdout and "kernel (reader, TMD-VAL-BAD-001)" in r.stdout and "checked" not in obs["kernel_log"],
                       "tmd: kernel lines nobody expects end the build not clean", r.stdout)
                 (skill / "phase2.py").write_text(plugin + "Tmd.check = lambda self, el, img, others, volume: {'runs': [el.run_tool(['e2label', img])], "
                                                  "'state': 'report-only', 'repaired': False}\n")
                 des = cat / "designs" / f"{slug}.json"
-                des.write_text(json.dumps(dict(design, stale={"/cases/TMD-FILE-001/subject": "old text"})))
+                des.write_text(json.dumps(dict(design, stale={"/cases/TMD-VAL-FILE-001/subject": "old text"})))
                 r = run("tools/corpus/phase2/observe.py", slug, "--work", str(top / "again")), run("tools/corpus/phase2/observe.py", slug, "--unexpected")
-                check(r[0].returncode == 0 and "stale data: /cases/TMD-FILE-001/subject: under what no read returns, old text should lie: it has no such block" in r[1].stdout,
+                check(r[0].returncode == 0 and "stale data: /cases/TMD-VAL-FILE-001/subject: under what no read returns, old text should lie: it has no such block" in r[1].stdout,
                       "tmd: a file without old data where the design says it has", [x.stdout + x.stderr for x in r])
                 des.write_text(json.dumps(design))
                 look = lambda: (run("tools/corpus/phase2/observe.py", slug, "--work", str(top / "again")), run("tools/corpus/phase2/observe.py", slug, "--unexpected"))  # noqa: E731
                 r, odd = look()
                 check(r.returncode == 0 and "unexpected" in r.stdout and odd.returncode == 1 and "kernel (checked): " in odd.stdout,
                       "tmd: the kernel lines of the view after the repair count too", (r.stdout + r.stderr, odd.stdout + odd.stderr))
-                (cat / "cases.jsonl").write_text("".join(json.dumps({"id": c, "expected": {"reader": "error-on-access" if "BAD" in c else "reads-as-valid"}}) + "\n"
+                (cat / "cases.jsonl").write_text("".join(json.dumps({"id": c, "expected": {"result": "error-on-access" if "BAD" in c else "reads-as-valid"}}) + "\n"
                                                          for c in RULES[fs]))
                 r, odd = look()
                 check(r.returncode == 0 and "unexpected" not in r.stdout and (odd.returncode, odd.stdout) == (0, ""),
-                      "tmd: the case whose word says so expects them", (r.stdout + r.stderr, odd.stdout + odd.stderr))
+                      "tmd: the case whose record says so expects them", (r.stdout + r.stderr, odd.stdout + odd.stderr))
                 (skill / "phase2.py").write_text(plugin)
     finally:
         if "--keep" in sys.argv:

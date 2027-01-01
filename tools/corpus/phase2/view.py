@@ -68,7 +68,7 @@ def view(slug, work, keep_log=None):
     build = json.loads((folder / f"{slug}.build.json").read_text(encoding="utf-8"))
     made = json.loads((folder / f"{owner}.build.json").read_text(encoding="utf-8")) if owner != slug else build
     seed = fl.content_seed(made, owner)
-    fl.use_drives(made)
+    fl.use_drives(made, img)
     cases = fl.aimed_cases(build) or fl.aimed_cases(made)
     mount, mtype = fl.log_mount(made)
     how = ["--type", mtype] if mtype not in (None, fmt.MOUNT_TYPE) else []
@@ -104,7 +104,7 @@ def view(slug, work, keep_log=None):
     refusal, breaks = design.get("refusal"), design.get("break_steps")
     el.UNBROKEN = None
     if refusal:   # as observe: the text is the volume's doing when the volume before the break opens beside it
-        before_break = undamaged.unbroken_disk(made, owner, undamaged.empty(wdir / "unbroken"), breaks)
+        before_break = undamaged.unbroken_disk(made, undamaged.empty(wdir / "unbroken"), breaks)
         el.UNBROKEN = (refusal, before_break)
         how += ["--refusal", refusal]
         subprocess.run(["cp", "--sparse=always", str(before_break), str(copy.with_name(copy.name.replace("-img0.", "-img1.")))], check=True)
@@ -112,7 +112,7 @@ def view(slug, work, keep_log=None):
     if fl.log_notes(made, contents.MARK):
         ran = [e["argv"] for _, x in rp.recipe(made)[1] for e in (x if isinstance(x, list) else [x])]
         want, content_problems = contents.expected(ran, design, seed)
-        (wdir / "contents.json").write_text(json.dumps({"files": want}, ensure_ascii=False), encoding="utf-8")
+        (wdir / "contents.json").write_text(json.dumps({"files": want}, ensure_ascii=False), encoding="utf-8", errors="backslashreplace")
         args += ["--contents", wdir / "contents.json"]
     else:
         content_problems = []
@@ -141,7 +141,7 @@ def view(slug, work, keep_log=None):
     if res["uname"] != linux:
         raise el.Fatal(f"this kernel is {res['uname']}, the fixture was observed with {linux}")
     vol = ob.volume_record(fs, res["volume"], disk.stat().st_size)
-    lines = sorted(res["view"], key=lambda d: d["path"].encode("utf-8"))
+    lines = sorted(res["view"], key=lambda d: d["path"].encode("utf-8", "surrogatepass"))
     if again is not None:
         vol, lines = fmt.without_run_values(vol, lines, since, time.time(), fmt.built_at(made))
     else:

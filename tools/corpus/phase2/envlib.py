@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import formats  # noqa: E402
 sys.path.insert(1, str(Path(__file__).resolve().parents[1] / "common"))
+import casebook  # noqa: E402
 import fixturelib as fl  # noqa: E402
 
 HERE = Path(__file__).resolve().parent          # tools/corpus/phase2
@@ -263,7 +264,8 @@ TOOL_LIMIT = formats.TOOL_LIMIT   # observe.py sets a design's
 
 
 def run_tool(argv, cwd=None, shown=None):
-    """Run a dump, checker or reader command with the tool environment (formats.run_to_end, with TOOL_LIMIT seconds)."""
+    """Run a dump, checker or reader command with the tool environment (formats.run_to_end, with TOOL_LIMIT seconds, which also says how long it
+    took and how much memory)."""
     return formats.run_to_end(resolved(argv), TOOL_LIMIT, shown or argv, cwd=cwd, env=tool_env())
 
 
@@ -318,15 +320,6 @@ def context_lines(lines):
     """A reader run's kernel log in two: (the lines of the cases' reads, those of their context, read last; vmjob.read_context)."""
     n = next((i for i, line in enumerate(lines) if formats.CONTEXT_MARK in line), len(lines))
     return lines[:n], lines[n + 1:]
-
-
-def load_cases(catalog):
-    recs = {}
-    for line in (Path(catalog) / "cases.jsonl").read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            r = json.loads(line)
-            recs[r["id"]] = r
-    return recs
 
 
 def _logger(record, sub, *args):
@@ -426,8 +419,9 @@ def log(record, *args, case=(), check=True, extra_env=None, output=False, timeou
 
 
 def log_note(record, text, case=()):
-    subprocess.run(_logger(record, "note") + [x for c in case for x in ("--case", c)] + [text], check=True,
-                   stdout=subprocess.DEVNULL, env=log_env())
+    """The text goes through stdin: the commands of many host steps are longer than one argument may be (128 KiB)."""
+    subprocess.run(_logger(record, "note") + [x for c in case for x in ("--case", c)] + ["--stdin"], check=True,
+                   input=text.encode("utf-8", "surrogateescape"), stdout=subprocess.DEVNULL, env=log_env())
 
 
 def sibling_disks(disk):

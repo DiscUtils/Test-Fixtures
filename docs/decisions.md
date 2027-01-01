@@ -2800,3 +2800,36 @@ User, 2026-12-29. All three proposals on the finished set:
 3. PARTITIONS-INV-MBR-004, PARTITIONS-INV-MBR-010, PARTITIONS-INV-APM-002, PARTITIONS-INV-APM-003 and PARTITIONS-INV-APM-004 follow the table of faults in the catalog's `rules.md` section 7: an error is right, and so is the list that the table gives.
 
 The mark is a new optional form of a change, so the manifest's schema version stays and no other manifest changes. A program from before it does not take such a manifest silently: the schema refuses it, the code of using-the-sets.md stops with an error, and `expect.judge` asks for the object.
+
+### SI-143: NT 4.0's volume with work left in its log is out (decided)
+
+User, 2026-12-29. An NTFS 1.2 volume that NT 4.0 did not close, with changes only in its log, is no case and no fixture. NT 4.0 replays it; the reference, Windows Server 2025, mounts it without
+a word and shows the state before those changes. Asking every reader for it would be an unreasonable demand for a system this old. Replay of the log is tested on volumes that the current Windows writes. NT 4.0's
+closed volumes stay in.
+
+### SI-144: the rule book on what a good case is (decided; applied to the rules, the sets follow)
+
+Two rounds of asking "can this happen?" of every edited image agreed in four of five cases only. Seven reviewers (forensics, operations, library developer, filesystem author, security, archivist, suite curator)
+judged the rules and voted on the same images; all of them called that question unusable. Decided by the user: every case is valid, damage with a named cause, a guard or a check
+(`.claude/skills/_shared/case-rules.md`); in doubt a rule is a candidate without an image; rules that only a writer or checker uses, padding, hints and text oddities get no image; the same mistake is one case; the
+answer of a broken image says what still reads and has a limit; two outside programs read each broken image. This replaces "in doubt the rule stays" and the quotas of SI-111, and one image per broken rule.
+Rejected by the user: keeping a broken image only because two real readers show different content. The class stands in the name, right after the target, in three letters, and a number is used once per target and area (`FAT-GRD-CHAIN-042`; case-rules, "Names").
+All names change once, together with the removal, and a list of old and new names is kept.
+
+### SI-145: hidden objects of a UDF volume may be missing from a listing (decided)
+
+Coordinator, 2026-12-31, on the terms of SI-142 (2). The Hidden bit of a UDF file identifier says that the existence of the object "need not be made known to the user" (ECMA-167, 4/14.4.3); UDF 2.01 (3.3.1.1.2) has UNIX
+systems list it like any other. Linux leaves it out without the mount option `unhide`. So both listings are right: the object is `optional` in the expected answer, a folder together with what lies below it. A reader that
+lists it has its type, values and content right. It holds for the hidden file `Non-Allocatable Space` of sparable volumes and for the hidden objects of UDF-VAL-DIR-003 and UDF-VAL-DIR-020. The cases stay: a reader that
+stops at the hidden entry, or shows the hidden folder as a file, is still found out.
+
+### SI-146: VHD and VHDX, sets whose container is the thing under test (decided)
+
+User, 2026-12-31. Two targets, `vhd` and `vhdx`. VHD Set files, change-tracking files and full-disk encryption are out, and so is a parent name in another letter case. A pending log of a VHDX: a reader may refuse the disk with a clear message; to show the old data without a word is a failure.
+
+Coordinator, same day; what follows from it in the shared files:
+
+1. The files of such a set are stored as they are (`container` `none`), never converted, each with its `place`: the name that it needs when the fixture is opened.
+2. The view is a list of ranges of the virtual disk, each with a hash, `zeros` or `errors`; it is what was written and no reader's answer.
+3. `may_refuse` in a manifest's case is the second right answer of a disk that reads as listed: a refusal. Its text says why. It is for a log that waits and for a form that the reference reader itself does not open (split disks), not for a form that Windows reads although the text does not allow it.
+4. Where the text and Windows differ, or the text is silent, the answer is what Windows and at least one other reader do, and the basis is `agreed`.

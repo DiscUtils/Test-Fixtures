@@ -36,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import content  # noqa: E402
+import casebook  # noqa: E402
 import expect  # noqa: E402
 import fixturelib as fl  # noqa: E402
 
@@ -254,7 +255,7 @@ class Answer:
             for slug, value in rows.items():
                 if slug != "*" and slug not in self.made:
                     raise Refused("a fixture that was not made for the case has no entry", f"{slug} {key}")
-                if not isinstance(value, str) or key == "result" and value not in expect.RESULTS:
+                if not isinstance(value, str) or key == "result" and value not in casebook.RESULTS:
                     raise Refused(f"no value for `{key}`", str(value)[:80])
                 out.append((slug, key, expect.one_line(value)))
         return out
