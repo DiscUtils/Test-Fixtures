@@ -2,7 +2,7 @@
 
 ## Format
 
-A test format; the authority is `linux` in `sources.json`.
+A made-up format; the authority is `linux` in `sources.json`.
 
 ## Current as of
 
@@ -10,7 +10,7 @@ linux v7.3.
 
 ## State
 
-4 cases, 2 invariants.
+Every class has cases; one candidate is wanted.
 
 ## Known gaps
 
@@ -22,9 +22,9 @@ Nothing.
 
 ## Features
 
-- `T-DIR` (dir): directories.
-- `T-OPS` (ops): operations.
-- `T-INV-DIR` (dir): directory rules.
+- `DIR`: directory blocks, their entries and their index.
+- `FILE`: the block chain of a file.
+- `SB`: the superblock and its copy.
 
 ## See also
 

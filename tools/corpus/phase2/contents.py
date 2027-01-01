@@ -4,7 +4,8 @@ observe.py gives it to the view job, which compares each file with it and writes
 
 The log's commands become operations on paths of the view (operations(), and a plug-in's content_steps for its own commands), and Files
 applies them in order:
-    ("write", path, [(offset, length)...], {"stream", "seed", "identity"})     generated content
+    ("write", path, [(offset, length)...], {"stream", "seed", "identity"})     generated content; what is written to a partition inside a disk
+                                                                               goes to the disk's bytes (on_disk)
     ("zero", path, [(offset, length)...])                                      zeros, inside the size
     ("byte", path, [(offset, length)...], value, what)                         one byte repeated
     ("size", path, n)        cut or grow to n bytes       ("grow", path, n)    at least n bytes
@@ -155,6 +156,9 @@ def operations(argv):
     return el.FMT.content_steps(argv)
 
 
+DISK_PATH = re.compile(r"/@disk\d*")   # a disk itself, as the content writer's target (Format.DISK_WRITES)
+
+
 class Files:
     """The files the operations leave: {path: {"size", "parts"}}, `parts` the sorted ranges that something wrote (the rest is zero)."""
 
@@ -183,6 +187,15 @@ class Files:
         if ln:
             f["parts"] = self.part(f["parts"], 0, off) + new + self.part(f["parts"], off + ln, float("inf"))
 
+    def cut_out(self, inside):
+        """The disks ("/@disk", "/@disk<N>") give way to what is inside the image: each entry with a start and a length has those bytes."""
+        disks = {p: self.files.pop(p) for p in list(self.files) if DISK_PATH.fullmatch(p)}
+        for path, e in (inside or {}).items():
+            start, length = e.get("start"), e.get("length")
+            parts = disks.get(f"/@disk{e.get('disk') or ''}", {"parts": []})["parts"]
+            if start is not None and length is not None and e.get("content", True) is not None:
+                self.files[path] = {"size": length, "parts": self.moved(self.part(parts, start, start + length), -start)}
+
     def under(self, path):
         return [p for p in self.files if p == path or p.startswith(path + "/")]
 
@@ -193,7 +206,7 @@ class Files:
         if op == "folder":
             self.folders.add(a[0])
         elif op == "write":
-            path, ranges, gen = a
+            path, ranges, gen, base = *a[:3], a[3] if len(a) > 3 else 0
             f, key = self.file(path), (gen["seed"], gen["identity"])
             owner, taken = self.written.setdefault(key, (f, []))
             for off, ln in ranges:
@@ -201,8 +214,8 @@ class Files:
                     self.problems.append(f"{path}: the identity {gen['identity']} is used twice; another file or version has its own "
                                          f"({gen['identity']}#2), so that old and new data cannot be confused")
                 taken.append((off, off + ln))
-                self.put(f, off, ln, [{"offset": off, "length": ln, "kind": "content", **gen, "at": off}])
-                f["size"] = max(f["size"], off + ln)
+                self.put(f, base + off, ln, [{"offset": base + off, "length": ln, "kind": "content", **gen, "at": off}])
+                f["size"] = max(f["size"], base + off + ln)
         elif op in ("zero", "byte"):
             f = self.file(a[0])
             for off, ln in a[1]:
@@ -263,13 +276,26 @@ class Files:
         return [{k: v for k, v in r.items() if k != "at" or v != r["offset"]} for r in out]
 
 
-def expected(commands, fx, seed):
+def on_disk(op, inside):
+    """A write to an object of the listing `inside` (a partition's block device), as the disk's own: at the object's start, with the generator's
+    position (`at`) counted from the object's first byte. Any other operation as it is."""
+    e = (inside or {}).get(op[1]) if op[0] == "write" else None
+    if not e or e.get("start") is None:
+        return op
+    return ("write", f"/@disk{e.get('disk') or ''}", op[2], op[3], e["start"])
+
+
+def expected(commands, fx, seed, inside=None):
     """({path: {"size", "ranges"}, or None: no such file}, [problem]) of the commands (argvs, in order), with what the design `fx` says
-    itself."""
+    itself. inside: the format's listing (Format.inside) when the caller has it."""
     files = Files()
+    if el.FMT.DISK_WRITES and inside is None:
+        inside = el.FMT.inside(commands, fx)
     for argv in commands:
         for op in operations([str(a).replace("$SEED", seed) for a in argv]):
-            files.apply(*op)
+            files.apply(*(on_disk(op, inside) if el.FMT.DISK_WRITES else op))
+    if el.FMT.DISK_WRITES:
+        files.cut_out(inside)
     out = {p: {"size": f["size"], "ranges": files.ranges(p)} for p, f in files.files.items()}
     out.update(said(fx, seed))
     return out, files.problems

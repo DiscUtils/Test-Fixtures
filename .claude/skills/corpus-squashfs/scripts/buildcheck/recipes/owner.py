@@ -84,7 +84,7 @@ def limit(ctx, img):
     ctx.unchecked('the mount failing with EINVAL')
 
 
-@route('SQUASHFS-OWNER-006', 0)
+@route('SQUASHFS-VAL-OWNER-006', 0)
 def o006_mk(ctx):
     lines = k_lines('{n} f 644 {i} {i} echo {n}', 65536, 5)
     img = mk_pf(ctx, lines, '-noId', '-root-uid', '1000', '-root-gid', '1000')
@@ -97,7 +97,7 @@ def o006_mk(ctx):
     ctx.expect('a 65537th id stops with Out of uids!', r.rc != 0 and 'Out of uids!' in r.text, r.tail)
 
 
-@route('SQUASHFS-OWNER-006', 1)
+@route('SQUASHFS-VAL-OWNER-006', 1)
 def o006_gen(ctx):
     names = [f'f{k:05d}' for k in range(65536)]
     lines = k_lines('file {n} 0644 {i} {i}', 65536, 5)
@@ -119,7 +119,7 @@ def every_kind(ctx, img):
     all_at(ctx, img, (0, 1), 8, tuple(KINDS))
 
 
-@route('SQUASHFS-OWNER-008', 0)
+@route('SQUASHFS-VAL-OWNER-007', 0)
 def o008_mk(ctx):
     defs = ['dir1 d 755 1000 2000', 'f1 f 644 1000 2000 echo one', 'ln1 s 777 1000 2000 f1',
             'blk1 b 644 1000 2000 8 0', 'chr1 c 644 1000 2000 1 3', 'fifo1 i 644 1000 2000 f',
@@ -127,7 +127,7 @@ def o008_mk(ctx):
     every_kind(ctx, mk(ctx, '-root-uid', '1000', '-root-gid', '2000', defs=defs))
 
 
-@route('SQUASHFS-OWNER-008', 1)
+@route('SQUASHFS-VAL-OWNER-007', 1)
 def o008_gen(ctx):
     every_kind(ctx, gen(ctx, [
         'dir dir1 0755 1000 2000', 'file f1 0644 1000 2000', 'slink ln1 0777 1000 2000 f1',
@@ -147,14 +147,14 @@ def raw_ids(ctx, img):
     ctx.unchecked('the overflow id 65534 shown for 4294967295')
 
 
-@route('SQUASHFS-OWNER-009', 0)
+@route('SQUASHFS-VAL-OWNER-008', 0)
 def o009_mk(ctx):
     words = ('one', 'two', 'three', 'four')
     raw_ids(ctx, mk(ctx, '-root-uid', '65534', '-root-gid', '65534',
                     defs=[f'f{k + 1} f 644 {i} {i} echo {w}' for k, (i, w) in enumerate(zip(RAWIDS, words))]))
 
 
-@route('SQUASHFS-OWNER-009', 1)
+@route('SQUASHFS-VAL-OWNER-008', 1)
 def o009_gen(ctx):
     raw_ids(ctx, gen(ctx, [f'file f{k + 1} 0644 {i} {i}' for k, i in enumerate(RAWIDS)],
                      '--defaults', 'uid=65534,gid=65534', files=('f1', 'f2', 'f3', 'f4')))

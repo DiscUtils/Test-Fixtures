@@ -105,13 +105,13 @@ def empty(ctx, img, tools_ng=False):
     ctx.unchecked('stat and cat on a mount (nlink 1 is what a basic inode gives)')
 
 
-@route('SQUASHFS-FILE-001', 0)
+@route('SQUASHFS-VAL-FILE-003', 0)
 def empty_mk(ctx):
     one(ctx, b'', 'empty')
     empty(ctx, mk(ctx, NOAP))
 
 
-@route('SQUASHFS-FILE-001', 1)
+@route('SQUASHFS-VAL-FILE-003', 1)
 def empty_gen(ctx):
     one(ctx, b'', 'empty')
     empty(ctx, gens(ctx), True)
@@ -123,28 +123,6 @@ def full_block(ctx, img, d):
     ctx.check('no compressor options block', False, img.flag('COMP_OPT'))
 
 
-@route('SQUASHFS-FILE-003', 0)
-def block_mk(ctx):
-    d = ctx.random(BS, 'f003')
-    one(ctx, d)
-    full_block(ctx, mk(ctx, NOAP), d)
-
-
-@route('SQUASHFS-FILE-003', 1)
-def block_gen(ctx):
-    d = ctx.random(BS, 'f003')
-    one(ctx, d)
-    img = gens(ctx)
-    full_block(ctx, img, d)
-    ctx.check('fragment offset field', NONE, img.lookup('/f').offset)
-
-
-@route('SQUASHFS-FILE-003', 2)
-def block_star(ctx):
-    d = ctx.random(BS, 'f003')
-    full_block(ctx, star(ctx, {'f': d}), d)
-
-
 def short_last(ctx, img, d, offset):
     i = reg(ctx, img, '/f', 200000, frag=NONE, off=offset, words=2, data=d)
     ctx.check('decoded block lengths', [BS, 68928], [b.length for b in img.blocks(i)])
@@ -153,14 +131,14 @@ def short_last(ctx, img, d, offset):
     nfrags(ctx, img, 0)
 
 
-@route('SQUASHFS-FILE-007', 0)
+@route('SQUASHFS-VAL-FILE-004', 0)
 def nofrag_mk(ctx):
     d = ctx.random(200000, 'f007')
     one(ctx, d)
     short_last(ctx, mk(ctx, '-no-fragments', NOAP), d, 0)
 
 
-@route('SQUASHFS-FILE-007', 1)
+@route('SQUASHFS-VAL-FILE-004', 1)
 def nofrag_gen(ctx):
     d = ctx.random(200000, 'f007')
     one(ctx, d)
@@ -202,7 +180,7 @@ def huge_zero_file(ctx, img, path, size, typ):
     return i
 
 
-@route('SQUASHFS-FILE-008', 0)
+@route('SQUASHFS-VAL-FILE-005', 0)
 def max32(ctx):
     zeros(ctx, NONE)
     img = mk(ctx, '-no-sparse', NOAP, timeout=800)
@@ -219,13 +197,13 @@ def lreg_4g(ctx, img, tools_ng):
     return i
 
 
-@route('SQUASHFS-FILE-009', 0)
+@route('SQUASHFS-VAL-FILE-006', 0)
 def four_g_mk(ctx):
     zeros(ctx, 1 << 32)
     lreg_4g(ctx, mk(ctx, '-no-sparse', NOAP, timeout=800), False)
 
 
-@route('SQUASHFS-FILE-009', 1)
+@route('SQUASHFS-VAL-FILE-006', 1)
 def four_g_gen(ctx):
     zeros(ctx, 1 << 32)
     ctx.file('sort', '0 [nosparse] big\n')
@@ -242,7 +220,7 @@ def raw_big_tree(ctx, sizes):
             ctx.file(f'src/{name}', ctx.random(size, name))
 
 
-@route('SQUASHFS-FILE-012', 0)
+@route('SQUASHFS-VAL-FILE-007', 0)
 def start_above_4g(ctx):
     sizes = {'a1': 1 << 30, 'a2': 1 << 30, 'a3': 1 << 30, 'a4': 1 << 30, 'a5': 100 << 20, 'z': 4096}
     raw_big_tree(ctx, sizes)
@@ -255,7 +233,7 @@ def start_above_4g(ctx):
     ctx.unchecked('mount and reading z')
 
 
-@route('SQUASHFS-FILE-013', 0)
+@route('SQUASHFS-VAL-FILE-008', 0)
 def start_below_4g(ctx):
     raw_big_tree(ctx, {'a_stuff': 4294967000, 'b_target': 4096})
     img = mk(ctx, NOAP, *ALL_RAW, '-no-fragments', timeout=800)
@@ -291,10 +269,10 @@ def past_4g(ctx):
     ctx.unchecked('reading on a mount')
 
 
-route('SQUASHFS-FILE-012', 1)(past_4g)                          # frag.py takes it too
+route('SQUASHFS-VAL-FILE-007', 1)(past_4g)                          # frag.py takes it too
 
 
-@route('SQUASHFS-FILE-013', 1)
+@route('SQUASHFS-VAL-FILE-008', 1)
 def gap_below_4g(ctx):
     """The gap ends 65536 bytes below 2^32: the file's data starts there, and the whole image ends below 2^32"""
     a, z = ctx.random(4096, 'below4g a'), ctx.random(4096, 'below4g z')
@@ -309,7 +287,7 @@ def gap_below_4g(ctx):
     ctx.unchecked('reading on a mount')
 
 
-@route('SQUASHFS-FILE-046', 0)
+@route('SQUASHFS-VAL-FILE-013', 0)
 def across_4g(ctx):
     """The gap ends 4096 bytes below 2^32: of the file's three blocks the first lies there, the others behind the limit"""
     a, z = ctx.random(4096, 'across4g a'), ctx.random(12288, 'across4g z')
@@ -332,14 +310,14 @@ def mib_raw(ctx, img, d):
     ctx.check('block_size, block_log', (1 << 20, 20), (img.sb.block_size, img.sb.block_log))
 
 
-@route('SQUASHFS-FILE-022', 0)
+@route('SQUASHFS-VAL-FILE-009', 0)
 def mib_mk(ctx):
     d = ctx.random(1 << 20, 'f022')
     one(ctx, d)
     mib_raw(ctx, mk(ctx, NOAP, '-b', '1048576'), d)
 
 
-@route('SQUASHFS-FILE-022', 1)
+@route('SQUASHFS-VAL-FILE-009', 1)
 def mib_gen(ctx):
     d = ctx.random(1 << 20, 'f022')
     one(ctx, d)
@@ -357,58 +335,31 @@ def mixed_data(ctx):
     return ctx.text(BS, 'x') + ctx.random(BS, 'f024') + ctx.text(BS, 'y')
 
 
-@route('SQUASHFS-FILE-024', 0)
+@route('SQUASHFS-VAL-FILE-010', 0)
 def mixed_mk(ctx):
     d = mixed_data(ctx)
     one(ctx, d)
     mixed(ctx, mk(ctx, NOAP), d)
 
 
-@route('SQUASHFS-FILE-024', 1)
+@route('SQUASHFS-VAL-FILE-010', 1)
 def mixed_mk2(ctx):
     d = mixed_data(ctx)
     one(ctx, d)
     mixed(ctx, mk(ctx, NOAP), d)
 
 
-@route('SQUASHFS-FILE-024', 2)
+@route('SQUASHFS-VAL-FILE-010', 2)
 def mixed_gen(ctx):
     d = mixed_data(ctx)
     one(ctx, d)
     mixed(ctx, gens(ctx), d)
 
 
-def two_plus_tail(ctx, img, d, bs, log, flags):
-    i = reg(ctx, img, '/f', len(d), frag=0, off=0, words=len(d) // bs, data=d, start=96)
-    ctx.check('block_size, block_log', (bs, log), (img.sb.block_size, img.sb.block_log))
-    ctx.check('decoded block lengths', [bs] * (len(d) // bs), [len(img.block_data(b)) for b in img.blocks(i)])
-    ctx.check('superblock flags', hex(flags), hex(img.sb.flags))
-    nfrags(ctx, img, 1)
-
-
-def sized(ctx, bs, log, size, use_star=False):
-    d = ctx.random(size, 'f025')
-    if use_star:
-        two_plus_tail(ctx, star(ctx, {'f': d}, '-b', str(bs)), d, bs, log, 0x60)
-    else:
-        one(ctx, d)
-        two_plus_tail(ctx, mk(ctx, NOAP, '-b', str(bs), '-always-use-fragments'), d, bs, log, 0xE0)
-
-
-@route('SQUASHFS-FILE-025', 0)
-def bs4k_mk(ctx):
-    sized(ctx, 4096, 12, 9192)
-
-
-@route('SQUASHFS-FILE-025', 1)
-def bs4k_star(ctx):
-    sized(ctx, 4096, 12, 9192, True)
-
-
 # ---------------------------------------------------------------- long lists
 
 
-@route('SQUASHFS-FILE-040', 0)
+@route('SQUASHFS-VAL-FILE-011', 0)
 def straddle(ctx):
     d = ctx.random(65536, 'f054')
     tree(ctx, {f'e{i:03d}': b'' for i in range(254)} | {'f': d})
@@ -451,7 +402,7 @@ def gen056(ctx):
     return d, stream
 
 
-@route('SQUASHFS-FILE-042', 0)
+@route('SQUASHFS-VAL-FILE-012', 0)
 def full_compressed(ctx):
     d, stream = gen056(ctx)
     ctx.check('the zlib stream is 4096 bytes', 4096, len(stream))
@@ -481,7 +432,7 @@ def lz4_4096(ctx):
     ctx.fail('no content with a 4096-byte lz4 stream was found')
 
 
-@route('SQUASHFS-FILE-042', 1)
+@route('SQUASHFS-VAL-FILE-012', 1)
 def full_lz4(ctx):
     d = lz4_4096(ctx)
     ctx.choice('random bytes with one repeat, found by a search')

@@ -50,7 +50,7 @@ def by_record(ctx, img, d):
              [v['name'] for v in ctx.record['lookup'] if 'absent' in v])
 
 
-@route('SQUASHFS-NAME-001', 0)
+@route('SQUASHFS-VAL-NAME-001', 0)
 def one_byte(ctx):
     files(ctx, ['a', 'b'], [b'1', b'2'])
     ctx.choice('a second 1-byte name b')
@@ -61,7 +61,7 @@ def one_byte(ctx):
     looks_up(ctx, img, d, ['a', 'b'])
 
 
-@route('SQUASHFS-NAME-003', 0)
+@route('SQUASHFS-VAL-NAME-002', 0)
 def longest_linux(ctx):
     n = 'a' * 255
     files(ctx, [n])
@@ -85,13 +85,13 @@ def empty_tree(ctx, *options):
     return ctx.run('mksquashfs', 'src', 'out.sqfs', '-noappend', *options)
 
 
-@route('SQUASHFS-NAME-004', 0)
+@route('SQUASHFS-VAL-NAME-003', 0)
 def pseudo_256(ctx):
     empty_tree(ctx, '-p', f'{NAME256} f 644 0 0 true')
     name_256(ctx, ctx.image())
 
 
-@route('SQUASHFS-NAME-004', 1)
+@route('SQUASHFS-VAL-NAME-003', 1)
 def star_256(ctx):
     ctx.tar('in.tar', [ctx.member(NAME256)])
     ctx.choice('a pax tar')
@@ -99,14 +99,14 @@ def star_256(ctx):
     name_256(ctx, ctx.image())
 
 
-@route('SQUASHFS-NAME-004', 2)
+@route('SQUASHFS-VAL-NAME-003', 2)
 def pseudo_257(ctx):
     r = empty_tree(ctx, '-p', f'{NAME256}q f 644 0 0 true')
     ctx.expect('the truncation is reported', b'Filename is greater than 256 characters, truncating!' in r.err, r.tail)
     name_256(ctx, ctx.image())
 
 
-@route('SQUASHFS-NAME-004', 3)
+@route('SQUASHFS-VAL-NAME-003', 3)
 def gen_256(ctx):
     ctx.file('input', 'x')
     ctx.file('list', f'file /{NAME256} 0644 0 0 input\n')
@@ -114,7 +114,7 @@ def gen_256(ctx):
     name_256(ctx, ctx.image())
 
 
-@route('SQUASHFS-NAME-005', 0)
+@route('SQUASHFS-VAL-NAME-004', 0)
 def non_ascii(ctx):
     values = {'valid UTF-8 multibyte': [b'caf\xc3\xa9', b'\xe2\x82\xac'], 'invalid UTF-8': [b'bad\xff\xfe', b'\x80']}
     for v, names in values.items():
@@ -133,7 +133,6 @@ def edit_base(ctx, names, data=None):
     return img, d
 
 
-@route('SQUASHFS-NAME-006', 0)
 def dots(ctx):
     img, d = edit_base(ctx, ['a', 'bb'])
     ctx.check('entry and name stream offsets', [(12, 20), (21, 29)], [(e.soff, e.soff + 8) for e in d.entries])
@@ -145,53 +144,7 @@ def dots(ctx):
     ctx.unchecked('readdir on a mount')
 
 
-def poke(ctx, img, d, k, value):
-    """Edit 0, whose offset counts from the start of entry k of the root listing."""
-    return ctx.edit(img, 0, img.at(d.entries[k].pos), value)
-
-
-@route('SQUASHFS-NAME-007', 0)
-def nul(ctx):
-    img, d = edit_base(ctx, ['ab'])
-    ctx.check('entry and name stream offsets', (12, 20), (d.entries[0].soff, d.entries[0].soff + 8))
-    img = poke(ctx, img, d, 0, b'\0')
-    d = img.dir(img.root)
-    ctx.check('stored name', [b'a\0'], d.names)
-    ctx.check('size field (2 bytes)', 1, d.entries[0].size)
-    ctx.check('modelled lookup of a', 'absent', img.kernel_lookup(d.inode, b'a')[2])
-    ctx.unchecked('getdents64 on a mount')
-
-
-@route('SQUASHFS-NAME-010', 0)
-def duplicate_written(ctx):
-    ctx.file('dir/one.txt', b'one\n')
-    ctx.file('dir/sub/aa', b'sub\n')
-    ctx.file('list', 'file /aa 0644 0 0 one.txt\nglob / 0644 0 0 -type f sub\n')
-    ctx.run('gensquashfs', '--pack-file', 'list', '--pack-dir', 'dir', 'out.sqfs')
-    img = ctx.image()
-    d = img.dir(img.root)
-    ctx.check('stored names', [b'aa', b'aa'], d.names)
-    ctx.check('inode numbers of the entries, of the root', [1, 2, 3], [e.number for e in d.entries] + [img.root.inode_number])
-    ctx.check('directory file_size', 35, img.root.file_size)
-    ctx.check('contents in stored order', [b'sub\n', b'one\n'], [img.content(img.entry_inode(e)) for e in d.entries])
-    ctx.check('modelled lookup of aa finds the first entry', ('found', 1), img.kernel_lookup(d.inode, b'aa')[2:])
-    ctx.unchecked('readdir and reading on a mount')
-
-
-@route('SQUASHFS-NAME-010', 1)
-def duplicate(ctx):
-    img, d = edit_base(ctx, ['aa', 'ab'], [b'first\n', b'second\n'])
-    ctx.check('entry stream offsets, size of entry 0', [12, 22, 10], [e.soff for e in d.entries] + [d.entries[0].nbytes])
-    img = poke(ctx, img, d, 1, b'a')
-    d = img.dir(img.root)
-    ctx.check('stored names', [b'aa', b'aa'], d.names)
-    found = img.kernel_lookup(d.inode, b'aa')
-    ctx.check('modelled lookup of aa finds the first entry', ('found', d.entries[0].number), found[2:])
-    ctx.check('content of the first entry', b'first\n', img.content(img.entry_inode(d.entries[0])))
-    ctx.unchecked('readdir and reading on a mount')
-
-
-@route('SQUASHFS-NAME-008', 0)
+@route('SQUASHFS-VAL-NAME-005', 0)
 def prefixes(ctx):
     names = ['p' * 100 + 'a', 'p' * 100 + 'b', 'pppp', 'ppppp', 'pppppp']
     files(ctx, names, [n.encode() for n in names])
@@ -203,7 +156,7 @@ def prefixes(ctx):
         ctx.check(f'{n} opens its own file', n.encode(), img.content(img.lookup('/' + n)))
 
 
-@route('SQUASHFS-NAME-013', 0)
+@route('SQUASHFS-VAL-NAME-007', 0)
 def byte_order(ctx):
     names = ['A', 'B', 'a', 'b', 'Ab', 'aB', 'abc', 'ab']
     files(ctx, names)
@@ -227,14 +180,14 @@ def stored_300(ctx, img):
     ctx.unchecked('readdir, stat and lookup on a mount')
 
 
-@route('SQUASHFS-NAME-016', 0)
+@route('SQUASHFS-DMG-NAME-008', 0)
 def gen_300(ctx):
     ctx.file('list', ''.join(f'pipe /{n} 0644 0 0\n' for n in NAMES300))
     ctx.run('gensquashfs', '--pack-file', 'list', 'out.sqfs')
     stored_300(ctx, ctx.image())
 
 
-@route('SQUASHFS-NAME-016', 1)
+@route('SQUASHFS-DMG-NAME-008', 1)
 def tar_300(ctx):
     ctx.tar('in.tar', [ctx.member(n, 'fifo') for n in NAMES300])
     ctx.choice('fifos in a pax tar, the long name in a pax path record')
@@ -258,5 +211,5 @@ def odd_names(ctx):
     ctx.check('size of a/b', 17, img.lookup('/a/b').file_size)
 
 
-for _c in ('SQUASHFS-NAME-017', 'SQUASHFS-NAME-018', 'SQUASHFS-NAME-019'):
+for _c in ('SQUASHFS-VAL-NAME-009', 'SQUASHFS-VAL-NAME-010', 'SQUASHFS-VAL-NAME-011'):
     route(_c, 0)(odd_names)

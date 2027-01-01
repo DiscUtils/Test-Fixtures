@@ -49,7 +49,7 @@ def pair(data, names=('a.bin', 'b.bin')):
     return {n: data for n in names}
 
 
-@route('SQUASHFS-DUP-001', 0)
+@route('SQUASHFS-VAL-FILE-001', 0)
 def two(ctx):
     files = pair(ctx.text(12288))
     img = pack(ctx, 'mksquashfs', files, '-b', '4096', '-comp', 'gzip')
@@ -77,5 +77,5 @@ def two_blocks(ctx, tool):
     readback(ctx, img, files)
 
 
-route('SQUASHFS-DUP-016', 0)(lambda ctx: two_blocks(ctx, 'gensquashfs'))
-route('SQUASHFS-DUP-016', 1)(lambda ctx: two_blocks(ctx, 'tar2sqfs'))
+route('SQUASHFS-VAL-FILE-002', 0)(lambda ctx: two_blocks(ctx, 'gensquashfs'))
+route('SQUASHFS-VAL-FILE-002', 1)(lambda ctx: two_blocks(ctx, 'tar2sqfs'))

@@ -8,7 +8,7 @@ Superblock flag bits (`SQUASHFS_MKFLAGS` squashfs_fs.h:113): NOI bit0, NOD bit1,
 
 ## mksquashfs:-comp
 - Parse: scan of argv for `-comp` (M:7621): `lookup_compressor`; compressor not compiled in -> ERROR "not supported" + exit(1) (M:7625-7631). Two different `-comp` values -> exit(1) (M:7632-7638). sqfstar instead refuses any second `-comp` and any `-comp` after a `-X` (M:6654-6665). No `-comp` -> `lookup_compressor(COMP_DEFAULT)` = gzip (M:7651, Makefile:102,230).
-- Default build (Makefile:225-239): GZIP, XZ, LZO, LZ4, ZSTD on; `LZMA_SUPPORT ?= 0`, `LZMA_XZ_SUPPORT ?= 0`: `-comp lzma` is refused in the default build, so the default build cannot produce id 2 (SQUASHFS-COMP-006 uses gensquashfs).
+- Default build (Makefile:225-239): GZIP, XZ, LZO, LZ4, ZSTD on; `LZMA_SUPPORT ?= 0`, `LZMA_XZ_SUPPORT ?= 0`: `-comp lzma` is refused in the default build, so the default build cannot produce id 2 (SQUASHFS-VAL-COMPRESS-003 uses gensquashfs).
 - Ids (squashfs_fs.h:287-292): gzip 1, lzma 2, lzo 3, xz 4, lz4 5, zstd 6. `write_filesystem_tables` sets `sBlk->compression = comp->id` (M:5949); superblock written by `write_superblock` (M:5959) at offset 0.
 - Options block: `compressor_dump_options` (M:8725; sqfstar M:7407). Non-NULL: writes at offset 96 a u16 `size | 0x8000` (always raw, never compressed) then `size` bytes; position becomes 96+2+size; `comp_opts = TRUE` -> flag bit10 (M:8727-8760; sqfstar M:7430-7440). NULL: position 96, flag clear.
 - Block compression: `mangle2` (M:628): compressed unless the `uncompressed` argument; `c_byte == 0 || c_byte >= size` -> raw copy returned as `size | 0x8000` (metadata) or `size | 1<<24` (data) (M:629-642). So a block that does not shrink is stored raw; stored size equal to block size is possible.
@@ -112,7 +112,7 @@ Path: `dir_scan` -> `do_directory_scans` -> `dir_scan6` (sort, number) -> `dir_s
   - `start_block` = compressed offset of the metadata block (relative to directory_table_start) where the listing starts; `offset` = offset in it.
 - Basic dir inode (type 1, M:1264-1275): u32 start_block, u32 nlink = `directory_count + 2` (SUBDIRECTORY count only), u16 file_size, u16 offset, u32 parent_inode (`get_parent_no` M:1075: root, depth 0 -> `inode_no` = next unassigned = inodes+1; others -> the parent's inode number). Base header (mode, uid idx, gid idx, mtime, inode_number) M:1176-1180.
 - Extended dir inode (type 8, M:1225-1262): u32 nlink (same), u32 file_size (>= 2^32 -> BAD_ERROR "directory greater than 2^32-1 bytes!"), u32 start_block, u32 parent_inode, u16 i_count, u16 offset, u32 xattr (0xFFFFFFFF none), then index entries.
-- Basic file_size is 16-bit but a basic directory's listing stays below about 8192 + 12 per header + overflow, far under 65535; SQUASHFS-DIR-005 (file_size 65535 basic) is not producible by mksquashfs. A listing over 65532 bytes uses the extended inode with 32-bit file_size (extended is chosen already at byte_count >= 8192).
+- Basic file_size is 16-bit but a basic directory's listing stays below about 8192 + 12 per header + overflow, far under 65535; SQUASHFS-VAL-DIR-003 (file_size 65535 basic) is not producible by mksquashfs. A listing over 65532 bytes uses the extended inode with 32-bit file_size (extended is chosen already at byte_count >= 8192).
 - Hard links: later entries for the same inode reuse `dir_ent->inode->inode` (`dir_scan8` else branch ~M:4660-4690): same number difference and (block, offset). Regular files with nlink > 1 become type 9 (M:1124-1127).
 
 ## DIRIDX (check: extended directory index entries)

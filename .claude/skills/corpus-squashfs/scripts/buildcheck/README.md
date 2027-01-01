@@ -1,6 +1,6 @@
 # buildcheck: do the catalog's build routes make what they claim?
 
-One recipe per live route of `catalog/squashfs/cases.jsonl`. It runs the route with the pinned tools, parses the image
+A recipe per writer route or field edit of `catalog/squashfs/cases.jsonl`. It runs the route with the pinned tools, parses the image
 with `sqfs.py` (independent of the tools) and checks what the record states.
 
 ## Run
@@ -8,8 +8,9 @@ with `sqfs.py` (independent of the tools) and checks what the record states.
 From the repository root, in PowerShell (opens no window):
 
     .claude/skills/corpus-squashfs/scripts/buildcheck/buildcheck.ps1 --feature DIRIDX
-    ... --case SQUASHFS-DIRIDX-006          all its routes; SQUASHFS-DIRIDX-006:1 for one route
-    ... --feature DIRIDX --list-missing     live routes without a recipe; runs nothing
+    ... --case SQUASHFS-VAL-DIR-005          all its routes; SQUASHFS-VAL-DIR-005:1 for one route
+    ... --feature diridx                    one recipe file
+    ... --list-missing                      routes without a recipe; runs nothing
     ... --report FILE.tsv --jobs 1          default report: .corpus-work/squashfs/buildcheck/<selection>.tsv
 
 It prints one count line; the report has case, route, status, detail. Exit code 1 means a `recipe-error`.
@@ -24,13 +25,13 @@ Any number of copies may run at once: they share two machine-wide slots.
 
 ## Write a recipe
 
-Feature `SQUASHFS-DIRIDX` lives in `recipes/diridx.py`; only that file may register its cases. `recipes/ipc.py` is the
+A recipe file groups cases of one feature. `recipes/ipc.py` is the
 short example, `recipes/diridx.py` the long one.
 
 ```python
 from buildcheck import route, not_checkable
 
-@route('SQUASHFS-DIRIDX-999', 0)                    # case, index in the record's `build` list
+@route('SQUASHFS-VAL-DIR-999', 0)                    # case, index in the record's `build` list
 def absent_index(ctx):
     for i in range(257):
         ctx.node(f'src/f{i:029d}', 'fifo')          # sources, relative to the route's fresh folder
@@ -42,7 +43,7 @@ def absent_index(ctx):
     ctx.check('entries', 257, len(img.dir(img.root).entries))
     ctx.unchecked('ls on a mount')
 
-not_checkable('SQUASHFS-X-001', 0, 'huge size', 'needs a 2 TiB image')      # form only; a real, live route goes here
+not_checkable('SQUASHFS-VAL-FILE-999', 0, 'huge size', 'needs a 2 TiB image')      # form only; a real route goes here
 ```
 
 ### Rules
@@ -93,16 +94,16 @@ rdsquashfs sqfs2tar sqfsdiff` (tools-ng 1.3.2); from the system only `tar setfac
 
 ## Mount check: what Linux 7.3 does with each image
 
-`mountcheck` mounts the images with the reference reader and compares with `expected.reader`. Images are mounted in the
+`mountcheck` mounts the images with the reference reader and compares with `expected.result`. Images are mounted in the
 corpus VM only (`vm-run.sh --kernel 7.3-all`), never on the host kernel.
 
     .claude/skills/corpus-squashfs/scripts/buildcheck/mountcheck.ps1                     every route (builds, then mounts)
-    ... --feature DIR     or --case SQUASHFS-DIR-045                                    as buildcheck
+    ... --feature dir     or --case SQUASHFS-VAL-DIR-005                                    as buildcheck
     ... --images FOLDER                                                                 images you already have
     ... --out DIR --batch 300 --timeout 90                                              default out: .corpus-work/squashfs/mountcheck
 
 `--images` takes a folder with `manifest.jsonl`, one object per image: `key` (the ID), `file`, and optionally `record`
-(a case or invariant ID, for the expectation), `route`, `variant`, `offset` (where the image starts), `primary`,
+(a case ID, for the expectation), `route`, `variant`, `offset` (where the image starts), `primary`,
 `status`, `probe` (extra paths to look up). Without a manifest every file is an image and its name without extension is both ID and record.
 
 A built image is mounted at offset 0 unless its record has the reader parameter `mount: offset=N`; an image of your own

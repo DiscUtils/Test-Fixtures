@@ -132,7 +132,7 @@ def names_index(ctx, names, opener, ends, size):
     return img, d
 
 
-@route('SQUASHFS-DIRIDX-006', 0)
+@route('SQUASHFS-VAL-DIR-014', 0)
 def names_mksquashfs(ctx):
     pseudo(ctx, ONE_BYTE)
     img, d = names_index(ctx, ONE_BYTE, 'l', [8144, 8153, 8162, 8171, 8180, 8189], 0)
@@ -140,7 +140,7 @@ def names_mksquashfs(ctx):
     ctx.check('i_count', 1, d.inode.i_count)
 
 
-@route('SQUASHFS-DIRIDX-006', 1)
+@route('SQUASHFS-VAL-DIR-014', 1)
 def names_gensquashfs(ctx):
     names = ONE_BYTE + [f'zz{i:02d}' for i in range(30)]
     ctx.check('entries planned', 264, len(names))
@@ -150,7 +150,6 @@ def names_gensquashfs(ctx):
     ctx.check('an index entry for every header', [h.lpos for h in d.headers], [x.index for x in d.inode.index])
 
 
-@route('SQUASHFS-DIRIDX-007', 0)
 def straddle(ctx):
     fifos(ctx, 406, 'src/d')
     ctx.run('mksquashfs', 'src', 'out.sqfs', '-noappend')
@@ -170,7 +169,7 @@ def straddle(ctx):
     lookups(ctx, img, d, d.names)
 
 
-@route('SQUASHFS-DIRIDX-008', 0)
+@route('SQUASHFS-VAL-DIR-015', 0)
 def between(ctx):
     fifos(ctx, 768)
     ctx.run('mksquashfs', 'src', 'out.sqfs', '-noappend')
@@ -184,7 +183,7 @@ def between(ctx):
               [img.kernel_lookup(d.inode, f(i))[0] for i in (0, 300, 500, 767)])
 
 
-@route('SQUASHFS-DIRIDX-011', 0)
+@route('SQUASHFS-VAL-DIR-016', 0)
 def wrap(ctx):
     ctx.node('src/a/x', 'fifo')
     fifos(ctx, 256)
@@ -205,7 +204,7 @@ def wrap(ctx):
     lookups(ctx, img, d, d.names)
 
 
-@route('SQUASHFS-DIRIDX-015', 0)
+@route('SQUASHFS-GRD-DIR-017', 0)
 def index_size(ctx):
     img, d = edited_base(ctx)
     img = ctx.edit(img, 0, d.inode.index[0], 256)

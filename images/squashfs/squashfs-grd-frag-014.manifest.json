@@ -1,0 +1,171 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-grd-frag-014",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-grd-frag-014-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "37fed51dc60f3cc06cffe575c630ce387c7bc4ee99d3fb99107f632d14727097",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-014-img0.vhdx.zst",
+        "bytes": 1397,
+        "sha256": "17239a777907346f3d438b3f9644a0fa7d0e285ad346db4cf21212074ba0d223"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-grd-frag-014.view.jsonl",
+      "bytes": 136,
+      "sha256": "8c6ca6793358189c50fcaf5d279f7acd9df7f68742ab197f2c29d47c0b368cbc",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-014.view.jsonl.zst",
+        "bytes": 144,
+        "sha256": "e7b3aaae92c403dab8e3155443180e2bd1c7d0cb22579b1ec96eb98c19f73d91"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-grd-frag-014.dump.txt",
+      "bytes": 760,
+      "sha256": "ce37b2adc83d1a4f19394f9d29f4880491cb005939ca802615c09d4eb0229803",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-014.dump.txt.zst",
+        "bytes": 455,
+        "sha256": "c58fadb46344687b46c5760ac73181d515d9c76c69517e230e6a933a9160b463"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-grd-frag-014.tally.json",
+      "bytes": 7591,
+      "sha256": "a61f28878f7f5e91be3fd44b73f264e020a1f5693eec04acfb2d49dfe03e965c",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-014.tally.json.zst",
+        "bytes": 1553,
+        "sha256": "55e883aaea7bd1ff0e6dd5ce7a3f7e1ea1697eb91146ed27e59c490689551d4f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-GRD-FRAG-014",
+        "class": "GRD",
+        "volume": true,
+        "edit": "set sb fragment_table_start=0xffffffffffffffff. the value that says `no table` in the other fields; the number of fragments stays 1",
+        "result": "refuses",
+        "lenient": [
+          {
+            "path": "/",
+            "line": {
+              "type": "dir",
+              "size": 33,
+              "mode_octal": "040755",
+              "owner": {
+                "uid": 0,
+                "gid": 0
+              },
+              "nlink": 2,
+              "object": 3,
+              "mtime": "2001-09-09T01:46:40.000000000Z"
+            }
+          },
+          {
+            "path": "/f",
+            "line": {
+              "type": "file",
+              "size": 5000,
+              "mode_octal": "0100644",
+              "owner": {
+                "uid": 0,
+                "gid": 0
+              },
+              "nlink": 1,
+              "object": 1,
+              "mtime": "2001-09-09T01:46:40.000000000Z",
+              "errors": {
+                "read": "EIO"
+              }
+            }
+          },
+          {
+            "path": "/g",
+            "line": {
+              "type": "file",
+              "size": 4096,
+              "mode_octal": "0100644",
+              "owner": {
+                "uid": 0,
+                "gid": 0
+              },
+              "nlink": 1,
+              "object": 2,
+              "mtime": "2001-09-09T01:46:40.000000000Z",
+              "content": {
+                "sha256": "c81f752ca98b751e9cbf2c38473c22c42e3e30f47e67a4cefc8f95c852041c23",
+                "holes": []
+              }
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the volume",
+        "still_reads": "nothing: the volume does not open",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader whose start plus length wraps passes its bound test and reads the fragment index from outside the image.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -8,13 +8,14 @@
   make-designs.py lighter [ID...]       survey images of over 100 KB packed made again with data that compresses, where the case stays the same
   make-designs.py distinct [ID...]      survey images whose files are empty or equal made again with files that say their own names, where the case stays the same
   make-designs.py sibling [ID...]       for each named reader a volume that differs only in the case, on which it reads as the right one does
+  make-designs.py near [ID...]          the same among the stored valid disks, for each named reader that has none: a disk without the case. Completes reader-siblings.tsv
   make-designs.py stronger [ID...]      the images of STRONGER, whose trees show more of a careless reader than the recipe's
   make-designs.py write [ID...]         write catalog/squashfs/designs/squashfs-<feature>-<nnn>.json from the survey, one image per case and per
                                         variant value (-v1, -v2, ...). Cases whose images are the same byte for byte share one
   make-designs.py content [SLUG...]     complete each design's `content` from its surveyed image: what the steps do not say of a file, and the
                                         files that the driver does not show
   make-designs.py plan                  write fixture-plan.tsv and .md from the designs and the survey: every case has a home or a reason
-  make-designs.py breaks [RULE...]      try the broken forms of breaks.py and write their designs, break-shows.tsv and break-plan.tsv
+  make-designs.py breaks [ID...]        try the broken forms of breaks.py and write their designs, break-shows.tsv and break-plan.tsv
   make-designs.py store [SLUG...]       each named reader on the images in the store, packed or not: store.tsv, and those that show nothing
   make-designs.py linux [SLUG...]       the driver's model on the stored images against the views (what Linux gave): names, errors, attributes, data
   make-designs.py readmes [SLUG...]     fill in the purpose in the readmes of the built fixtures, after `store`
@@ -50,7 +51,7 @@ CATALOG, WORK = ROOT / "catalog" / "squashfs", ROOT / ".corpus-work" / "squashfs
 JOBS = int(os.environ.get("SQFS_JOBS", "1"))                  # processes; few, for the host has other work
 LEFT_OUT = {}                                                  # {(case, unit): why}: images that another case has already
 OTHER_KERNEL = {}                                              # {case: why}: cases about a kernel built otherwise
-SKIP = {("SQUASHFS-FILE-012", 0): "4 GiB of real data before the file: route 1 has a gap in its place", ("SQUASHFS-FILE-013", 0): "4 GiB of real data before the file: route 1 has a gap in its place"}   # {(case, route): why}: routes a design is not made from
+SKIP = {("SQUASHFS-VAL-FILE-007", 0): "4 GiB of real data before the file: route 1 has a gap in its place", ("SQUASHFS-VAL-FILE-008", 0): "4 GiB of real data before the file: route 1 has a gap in its place"}   # {(case, route): why}: routes a design is not made from
 
 
 def execute(design, work):
@@ -172,13 +173,7 @@ def convert(key, folder=None, names=None):
 
 
 ACCEPTED = {  # {design: [(text, reason)]}: what the build saw and what was judged to be right; `content` puts it into the design
-    "squashfs-dir-040": [('"path": "/a/f1", "fact": "entry"', "unsquashfs stops at a folder that is in itself, so the dump ends there")],
-    "squashfs-xattr-006": [('"fact": "xattrs", "view": []', "Linux leaves an attribute of an unknown type out of the list; the dump has all that is stored")],
-    "squashfs-name-006": [('"path": "/.', "the stored . and .. are given beside those that the driver makes up; a walk goes into neither")],
-    "squashfs-name-007": [('"path": "/a', "the view has the name up to its 0 byte, as the C library does; the dump has all of its bytes")],
-    "squashfs-name-010": [("content of /aa at 0", "two entries have this name, and a lookup gives the first")],
-    "squashfs-dir-045": [('"fact": "entry", "view": "not shown", "dump": "present"', "the C library's readdir leaves out an entry with the inode number 0, here /a"),
-                         ("content of /a/f1:", "in /a, which the listing leaves out")],
+    "squashfs-grd-dir-029": [('"path": "/a/f1", "fact": "entry"', "unsquashfs stops at a folder that is in itself, so the dump ends there")],
 }
 
 
@@ -291,7 +286,7 @@ def check(case):
     import tally
     import tally_squashfs as T
     rec = json.loads((WORK / f"{case}.json").read_text(encoding="utf-8"))
-    rule, want = tally.load_rules("squashfs")[case][0], records()[case]["expected"]["reader"]
+    rule, want = tally.load_rules("squashfs")[case][0], records()[case]["expected"]["result"]
     alts, out, ever = tally.parse(rule), [], {}
 
     def held(p):
@@ -481,21 +476,18 @@ def smaller(steps, _):
 
 
 STRONGER = {  # {(case, unit): the tree and options in place of the recipe's, or a function of (source, image)}: where a careless reader shows more
-    ("SQUASHFS-DIR-030", 5): ([["mkdir", "$SRC/d"], ["$OPS", "named", "$SRC/d", "20+3", "n{00000000000000000000000..00000000000000000000253}"],
+    ("SQUASHFS-VAL-DIR-010", 5): ([["mkdir", "$SRC/d"], ["$OPS", "named", "$SRC/d", "20+3", "n{00000000000000000000000..00000000000000000000253}"],
                                ["$OPS", "named", "$SRC/d", "31", "o" + "o" * 43], TIMES], MK, "a compressed block, and behind it the root's listing in one that is stored"),
-    **{(f"SQUASHFS-DUP-{n}", 0): (one_more("2" if n == "008" else "1", size), None, "another file's blocks lie behind the duplicate's")
-       for n, size in (("001", 12288),)},
-    **{(f"SQUASHFS-DUP-{n}", 0): (one_more("1", size), small_blocks, "another file's blocks lie behind the duplicate's")
-       for n, size in (("016", 8192),)},
-    **{(f"SQUASHFS-SPARSE-{n}", 0): (one_more("1", 8192), small_blocks, "another file's blocks lie where a hole that takes room leads")
-       for n in ("009",)},
-    **{(f"SQUASHFS-{n}", k): (smaller, small_blocks, "small blocks: the case needs blocks that do not shrink, not large ones")
-       for n, units in (("COMP-031", 1), ("FILE-024", 1), ("SPARSE-004", 1),) for k in range(units)},
-    ("SQUASHFS-INODE-033", 0): ([["mkdir", "-p", "$SRC/dirA", "$SRC/dirB/d"], ["$OPS", "files", "$SRC/dirA", b"dirA/a line".hex(), "a"],
+    ("SQUASHFS-VAL-FILE-001", 0): (one_more("1", 12288), None, "another file's blocks lie behind the duplicate's"),
+    ("SQUASHFS-VAL-FILE-002", 0): (one_more("1", 8192), small_blocks, "another file's blocks lie behind the duplicate's"),
+    ("SQUASHFS-VAL-FILE-015", 0): (one_more("1", 8192), small_blocks, "another file's blocks lie where a hole that takes room leads"),
+    **{(c, 0): (smaller, small_blocks, "small blocks: the case needs blocks that do not shrink, not large ones")
+       for c in ("SQUASHFS-VAL-COMPRESS-009", "SQUASHFS-VAL-FILE-010")},
+    ("SQUASHFS-VAL-INODE-010", 0): ([["mkdir", "-p", "$SRC/dirA", "$SRC/dirB/d"], ["$OPS", "files", "$SRC/dirA", b"dirA/a line".hex(), "a"],
                                  ["$OPS", "files", "$SRC/dirA", b"dirA/b line".hex(), "b"], ["$OPS", "files", "$SRC/dirB", b"dirB/c line".hex(), "c"],
                                  ["ln", "$SRC/dirB/c", "$SRC/dirB/d/e"], TIMES], None,
                                 "a folder is appended, and the file in it has its inode already: the folder's has the highest number"),
-    ("SQUASHFS-SYMLINK-002", 0): ([["ln", "-s", "-n", "/share/lib/target", "$SRC/link"], TIMES], None, "a target that is no path of the machine that built it"),
+    ("SQUASHFS-VAL-SYMLINK-001", 0): ([["ln", "-s", "-n", "/share/lib/target", "$SRC/link"], TIMES], None, "a target that is no path of the machine that built it"),
 }
 
 
@@ -521,7 +513,7 @@ def stronger(case):
             first, made = execute(design_of(v, "squashfs-x"), work)
             facts, word = T.facts(made), wrongreaders.predict(made)[0]
             held = {k for k, a in enumerate(alts) if tally.evaluate_all([a], facts, T.VOLUME_PREFIXES) is not None}
-            if not held or word != records()[case]["expected"]["reader"]:
+            if not held or word != records()[case]["expected"]["result"]:
                 raise SystemExit(f"{img.name}: holds {held}, {word}")
             shutil.copyfile(made, img)
             if u["edits"]:
@@ -669,6 +661,48 @@ def siblings(case):
     return [f"{case}\t{r}\t{got.get(r, 'NO SIBLING')}" for r in names]
 
 
+def lone(only=()):
+    """[(case, reader)] of the named readers of the valid forms without a sibling"""
+    near = {tuple(x.split("\t")[:2]) for x in (CATALOG / "reader-siblings.tsv").read_text(encoding="utf-8").splitlines()[1:] if not x.endswith("\tNO SIBLING")}
+    return [(c, r) for c, names in wrongreaders.named().items() for r in names if c.split("-")[1] == "VAL" and (c, r) not in near and (not only or c in only)]
+
+
+def near_ones(slug, pairs):
+    """[(case, reader, slug)] of the pairs for which a stored disk is a sibling: a sound one without the case that has the case's structure, and is read right"""
+    import fixturelib as fl
+    said = json.loads((ROOT / "images" / "squashfs" / f"{slug}.manifest.json").read_text(encoding="utf-8"))["expect"]
+    f = next(iter(fl.kept_files(fl.image_dir("squashfs"), f"{slug}-img*.vhdx")), None)
+    if f is None or said["open"] != "ok" or any(x["class"] != "VAL" for x in said["cases"]):
+        return []
+    held, kept, alike = {x["id"] for x in said["cases"]}, {}, {}
+    with tempfile.TemporaryDirectory(prefix="sqnear.", dir=os.environ.get("CORPUS_UNPACK_DIR")) as d:
+        img = fl.unpack_image(f, Path(d) / "raw")
+        right = wrongreaders.shown(wrongreaders.look(img, wrongreaders.Right))
+        if right is None or len(right) > 3000:                 # a tree of thousands takes minutes each time
+            return []
+        for case, reader in pairs:
+            area = wrongreaders.area_of(case)
+            if area not in kept:
+                kept[area] = wrongreaders.keeps(img, case)
+            if case not in held and kept[area] and reader not in alike:
+                alike[reader] = right == wrongreaders.shown(wrongreaders.look(img, wrongreaders.readers()[reader]))
+    return [(c, r, slug) for c, r in pairs if c not in held and kept[wrongreaders.area_of(c)] and alike.get(r)]
+
+
+def near(only):
+    pairs, found, table = lone(only), {}, CATALOG / "reader-siblings.tsv"
+    slugs = sorted(p.name.removesuffix(".manifest.json") for p in (ROOT / "images" / "squashfs").glob("squashfs-val-*.manifest.json"))
+    with ProcessPoolExecutor(JOBS) as ex:
+        for got in ex.map(near_ones, slugs, [pairs] * len(slugs)):
+            for c, r, slug in got:
+                found.setdefault((c, r), f"the disk {slug}")
+    head, *rows = table.read_text(encoding="utf-8").splitlines()
+    said = {tuple(x.split("\t")[:2]): x for x in rows} | {(c, r): f"{c}\t{r}\t{found.get((c, r), 'NO SIBLING')}" for c, r in pairs}
+    table.write_text("\n".join([head, *said.values()]) + "\n", encoding="utf-8", newline="\n")
+    print(*(f"{c}\t{r}\tNO SIBLING" for c, r in pairs if (c, r) not in found), f"{len(pairs)} readers, {len(found)} with a sibling", sep="\n")
+    return 0
+
+
 RANK = {wrongreaders.OTHER: 2, wrongreaders.REFUSES: 1}
 
 
@@ -680,7 +714,7 @@ def told_apart(case):
     rec, out = json.loads(f.read_text(encoding="utf-8")), []
     B.read_catalog() if not B.LIVE else None
     alts = tally.parse(tally.load_rules("squashfs")[case][0])
-    if SAME_DATA.search(records()[case]["scenario"]) or case.startswith("SQUASHFS-DUP"):
+    if SAME_DATA.search(records()[case]["scenario"]) or case in ("SQUASHFS-VAL-FILE-001", "SQUASHFS-VAL-FILE-002"):
         return [f"{case}\tleft: it is about files with the same data"]
 
     def seen(img, first):
@@ -748,14 +782,14 @@ def good(rec):
 
 def records():
     lines = (CATALOG / "cases.jsonl").read_text(encoding="utf-8").splitlines()
-    return {c["id"]: c for c in map(json.loads, lines) if c["status"] != "retired"}
+    return {c["id"]: c for c in map(json.loads, lines)}
 
 
 def shows():
     out = {}
     for x in (CATALOG / "case-shows.tsv").read_text(encoding="utf-8").splitlines()[1:]:
         c = x.split("\t")
-        out["SQUASHFS-" + c[0]] = c[1]
+        out[c[0]] = c[1]
     return out
 
 
@@ -768,7 +802,7 @@ def told_gone(key, base, img):
     import breaks
     b, out = breaks.BREAKS[key], []
     if "word" in b:
-        out.append({"text": f"reader word of SQUASHFS-INV-{key[0]}: {b['word']}", "reason": "Linux logs the fault and goes on: what the call gave before it is all that the user gets"})
+        out.append({"text": f"reader word of {key}: {b['word']}", "reason": "Linux logs the fault and goes on: what the call gave before it is all that the user gets"})
     out += [{"text": SAYS[x], "reason": why} for x, why in (("lost", b.get("dump_lost")), ("more", b.get("dump_more"))) if why]
     had, has = wrongreaders.look(base, wrongreaders.Right), wrongreaders.look(img, wrongreaders.Right)
     if not has:
@@ -792,7 +826,7 @@ def edits_of(key):
     import breaks
     b = breaks.BREAKS[key]
     if callable(b["edits"]):
-        name, work = f"{key[0]}-b{key[1]}", Path(f"/run/sqfscorpus/design.plain.{os.getpid()}")
+        name, work = key, Path(f"/run/sqfscorpus/design.plain.{os.getpid()}")
         f, b["edits"] = b["edits"], []
         try:
             _, made = execute(break_design(key), work)
@@ -809,20 +843,18 @@ def edits_of(key):
 def break_design(key, only=None):
     """The design of a break of breaks.py; `only`: with its first edits, 0 for the unbroken volume"""
     import breaks
-    rule, n = key
-    b, case = breaks.BREAKS[key], f"SQUASHFS-INV-{rule}"
-    slug = f"squashfs-inv-{rule.lower()}" + (f"-b{n}" if n else "")
+    b, slug = breaks.BREAKS[key], key.lower()
     made = edits_of(key)
     edits = made if only is None else made[:only]
-    text = invariants()[case]["rule"]
+    text = records()[key]["scenario"]
     source = [["$OPS", "times", "$SRC", "1000000000"]]
     content = {**told_content(b["source"]), **b.get("content", {})}
-    return {"slug": slug, "purpose": f"Break of {case} ({text}): " + "; ".join(" ".join(e)[:200] for e in made) + (f". {b['note']}" if b["note"] else ""),
+    return {"slug": slug, "purpose": f"{key} ({text}): " + "; ".join(" ".join(e)[:200] for e in made) + (f". {b['note']}" if b["note"] else ""),
             "seed": R.SEED, "configuration": {"size": "none", "format": ["mksquashfs", "$SRC", "$IMG", "-mkfs-time", "1700000000", "-noappend", *b["format"]]},
-            "source": tagged(b["source"] + source, case),
-            **({"steps": tagged([["$SQFSEDIT", "$IMG", *e] for e in edits], case)} if edits else {}),
+            "source": tagged(b["source"] + source, key),
+            **({"steps": tagged([["$SQFSEDIT", "$IMG", *e] for e in edits], key)} if edits else {}),
             **({"content": content} if content else {}),
-            "shows": {case: b["shows"]}, **({"accepted": b["accept"]} if b.get("accept") else {})}   # told_gone, and what the entry says itself
+            "shows": {key: b["shows"]}, **({"accepted": b["accept"]} if b.get("accept") else {})}   # told_gone, and what the entry says itself
 
 
 def told_content(source):
@@ -863,10 +895,6 @@ def told_content(source):
     return out
 
 
-def invariants():
-    return {x["id"]: x for x in map(json.loads, (CATALOG / "invariants.jsonl").read_text(encoding="utf-8").splitlines())}
-
-
 def broken(only):
     """Tries the breaks of breaks.py: the volume before the edit is sound, the reader agrees on it, and on the broken one it gives other
     data where the driver gives an error; `breaks/ID.sqfs` and `.base` keep the images"""
@@ -874,8 +902,8 @@ def broken(only):
     out, bad = WORK / "breaks", 0
     out.mkdir(exist_ok=True)
     for key, b in breaks.BREAKS.items():
-        name = f"{key[0]}-b{key[1]}"
-        if only and name not in only and key[0] not in only:
+        name = key
+        if only and key not in only:
             continue
         work = Path(f"/run/sqfscorpus/design.break.{os.getpid()}")
         base, img = out / f"{name}.base", out / f"{name}.sqfs"
@@ -892,13 +920,11 @@ def broken(only):
         finally:
             shutil.rmtree(work, ignore_errors=True)
         word, why = wrongreaders.predict(img)
-        acts = [x for x in as_list(invariants()[f"SQUASHFS-INV-{key[0]}"]["expected"]["reader"]) if x.get("element", key[1]) == key[1]]
-        acts = [x for x in acts if x["path"] == "read"] or acts
-        wants = sorted({"reads-as-valid" if x["action"] == "not-detected" else x["action"] for x in acts})
+        wants = records()[key]["expected"]["result"]
         plain, faults = wrongreaders.predict(base), []
         if plain[0] != "reads-as-valid":
             faults.append(f"the unbroken volume: {plain}")
-        if word not in ([b["word"]] if "word" in b else wants):
+        if word != b.get("word", wants):
             faults.append(f"expected {wants}")
         got, where = "", ""
         if b["reader"]:
@@ -919,7 +945,7 @@ def broken(only):
 
 def made_break(key, b, base, word, got, where):
     """Its design, and its lines in break-shows.tsv and break-plan.tsv"""
-    name, slug = f"{key[0]}-b{key[1]}", break_design(key)["slug"]
+    name, slug = key, key.lower()
     f = CATALOG / "designs" / f"{slug}.json"
     text = json.dumps(break_design(key), ensure_ascii=False, indent=1) + "\n"
     if not f.is_file():
@@ -931,7 +957,7 @@ def made_break(key, b, base, word, got, where):
     told = re.sub(r"[\x00-\x1f\x7f]", lambda m: " " if m[0] == "\t" else f"\\x{ord(m[0]):02x}", told)
     for path, head, row in ((CATALOG / "break-shows.tsv", "break\tshows\taccept\treader", [name, b["shows"], "; ".join(x["text"] for x in b["accept"])[:200], b["reader"]]),
                             (CATALOG / "break-plan.tsv", "break\thome\tbase\tlinux\tnote",
-                             [f"SQUASHFS-INV-{name}", slug, hashlib.sha256(base.read_bytes()).hexdigest()[:8], word, f"{told}" + (f". {b['note']}" if b["note"] else "")])):
+                             [name, slug, hashlib.sha256(base.read_bytes()).hexdigest()[:8], word, f"{told}" + (f". {b['note']}" if b["note"] else "")])):
         rows = {x.split("\t")[0]: x for x in path.read_text(encoding="utf-8").splitlines()[1:]} if path.is_file() else {}
         rows[row[0]] = "\t".join(row)
         path.write_text("\n".join([head, *(rows[k] for k in sorted(rows))]) + "\n", encoding="utf-8", newline="\n")
@@ -954,12 +980,12 @@ def counted(rows):
     """The lines that say what the images prove, by case and by break: the strongest verdict of a case's named readers over its images. Only a reader
     with a sibling (reader-siblings.tsv) makes a case proven; the others are `reader named, no sibling`"""
     near = {tuple(x.split("\t")[:2]) for x in (CATALOG / "reader-siblings.tsv").read_text(encoding="utf-8").splitlines()[1:] if not x.endswith("\tNO SIBLING")}
-    kinds = ["other data", "silent zeros", "an error at a wrong place", "too strict"]
+    kinds = ["other data", "silent zeros", "an error at a wrong place", "too strict", wrongreaders.OPENS]
     best = {"breaks": {}, "cases": {}, "reader named, no sibling": {}}
     for slug, case, reader, verdict, where in rows:
         kind = verdict if verdict != wrongreaders.REFUSES else kinds[2] if where.startswith(kinds[2]) else kinds[3]
         rank = kinds.index(kind) if kind in kinds else 10 if verdict == "judged" else 9 if reader == "-" else 8
-        part = "breaks" if "-inv-" in slug else "cases" if (case.removeprefix("SQUASHFS-"), reader) in near else "reader named, no sibling"
+        part = "breaks" if wrongreaders.is_break(slug) else "cases" if (case, reader) in near else "reader named, no sibling"
         key = slug if part == "breaks" else case
         best[part][key] = min(rank, best[part].get(key, 10))
     proven = {c for c, n in best["cases"].items() if n < 8}
@@ -1065,10 +1091,6 @@ def readmes(only):
     return 0
 
 
-def as_list(x):
-    return x if isinstance(x, list) else [x]
-
-
 def with_form(case, units):
     """[(number, unit)] of the units whose image has the form: `check` found its rule to hold there"""
     f = WORK / f"{case}.held"
@@ -1078,17 +1100,16 @@ def with_form(case, units):
 
 
 def merged():
-    """{image that a merged disk took the place of: the disk}, of merged.tsv (merge-designs.py)"""
+    """{case: the shared disk that holds it}, of merged.tsv (disk, topic, case)"""
     f = CATALOG / "merged.tsv"
-    return {x[3]: x[0] for x in (y.split("\t") for y in f.read_text(encoding="utf-8").splitlines()[1:])} if f.is_file() else {}
+    return {x[2]: x[0] for x in (y.split("\t") for y in f.read_text(encoding="utf-8").splitlines()[1:])} if f.is_file() else {}
 
 
 def home_slug(case, n):
     return case.lower() + (f"-v{n}" if n else "")
 
 
-ALIKE = {"squashfs-inode-013": {"/b": "/b"},   # unsquashfs takes /b for a second name of /a, Linux does not
-         "squashfs-dir-048": {"/a/f1": "/a/f1", "/b/f1": "/a/f1"}}   # an inode with two folders' names: unsquashfs writes its files twice and leaves them empty
+ALIKE = {}   # {design: {path: the path whose bytes it has}}: where unsquashfs takes one file for another's second name
 HIDDEN = "the driver ends the listing at the entry it does not take, and gives no name behind it"
 
 
@@ -1101,10 +1122,10 @@ def contents_of(slug):
     import tally_squashfs as T
     p = CATALOG / "designs" / f"{slug}.json"
     fx = json.loads(p.read_text(encoding="utf-8"))
-    m = re.fullmatch(r"(squashfs-[a-z]+-\d+)(?:-v(\d+))?", slug)
+    m = re.fullmatch(r"(squashfs-(?:val|dmg|grd|chk)-[a-z]+-\d+)(?:-v(\d+))?", slug)
     case = m[1].upper()
     unit = dict(with_form(case, json.loads((WORK / f"{case}.json").read_text(encoding="utf-8"))["units"]))[int(m[2] or 0)]
-    img, word = unit["image"], records()[case]["expected"]["reader"]
+    img, word = unit["image"], records()[case]["expected"]["result"]
     if word == "refuses":
         return slug, [], {}
     files, problems = contents.expected([s["argv"] for k in ("source", "steps") for s in fx.get(k) or [] if s.get("argv")], fx, fx["seed"])
@@ -1161,7 +1182,7 @@ def envlib_tool():
 def told(only):
     """The `content` of the designs completed, and what they accept: names the driver hides"""
     disks = set(merged().values())                             # their content comes from the designs that they are made of
-    todo = only or sorted(p.stem for p in (CATALOG / "designs").glob("squashfs-*.json") if "-inv-" not in p.name and p.stem not in disks)
+    todo = only or sorted(p.stem for p in (CATALOG / "designs").glob("squashfs-*.json") if not wrongreaders.is_break(p.stem) and p.stem not in disks)
     n = 0
     envlib_tool()
     with ProcessPoolExecutor(JOBS) as ex:
@@ -1180,9 +1201,6 @@ def told(only):
             p.write_text(json.dumps(fx, ensure_ascii=True, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(todo)} designs, {n} completed")
     return 0
-
-
-SLOW = {f"squashfs-diridx-{n}": t for n, t in {"010": ". One lookup takes Linux about 18 ms here (half of 65535 index entries read each time), so the view of all names takes longer than the engine's limit: build it with CORPUS_VM_LIMIT=7200", "017": ". One lookup takes Linux about 19 ms here (the listing is read from its third index entry on), so the view of all names takes longer than the engine's limit: build it with CORPUS_VM_LIMIT=7200"}.items()}
 
 
 def write(only):
@@ -1214,7 +1232,7 @@ def write(only):
         d = design_of(u, slug)
         for x in [*d["source"], *d.get("steps", [])]:
             x["case"] = ids
-        d["purpose"] = "; ".join(f"{c}: {cases[c]['scenario']}" for c in ids) + (f" [{u['variant']}]" if u["variant"] else "") + SLOW.get(slug, "")
+        d["purpose"] = "; ".join(f"{c}: {cases[c]['scenario']}" for c in ids) + (f" [{u['variant']}]" if u["variant"] else "")
         d["shows"] = {c: lines[c] for c in ids}
         text = json.dumps(d, ensure_ascii=True, indent=1) + "\n"
         p = out / f"{slug}.json"
@@ -1248,18 +1266,22 @@ def lack():
 
 def plan():
     """fixture-plan.tsv (id, home, method, note) and fixture-plan.md"""
-    import breaks
     got, cases = surveyed(), records()
-    designs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((CATALOG / "designs").glob("squashfs-*.json")) if "-inv-" not in p.name and p.stem not in breaks.OLD_NAMES.values()]
+    designs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((CATALOG / "designs").glob("squashfs-*.json"))]
     homes, how = {}, {}
     for d in designs:
         for c in d["shows"]:
             homes.setdefault(c, []).append(d["slug"])
         how[d["slug"]] = "field-edit" if d.get("steps") else "older writer" if d.get("writers") else "writer"
+    for slug in list(how):                                     # a case that a fixture holds beside those its design aims at
+        build = ROOT / "images" / "squashfs" / f"{slug}.build.json"
+        for c in json.loads(build.read_text(encoding="utf-8")).get("cases_added", []) if build.is_file() else []:
+            if slug not in homes.setdefault(c, []):
+                homes[c].append(slug)
     homes = {c: sorted(h, key=lambda x: (len(x), x)) for c, h in homes.items()}   # the image without -v<n> first
     odd = sorted(set(homes) - set(cases))
     if odd:
-        raise SystemExit(f"designs name cases that are not live: {', '.join(odd)}")
+        raise SystemExit(f"designs name cases that the catalog does not have: {', '.join(odd)}")
     rows = []
     for c in sorted(cases):
         h = homes.get(c)
@@ -1268,10 +1290,10 @@ def plan():
     placed = [r for r in rows if r[1] != "-"]
     n = collections.Counter(r[2] for r in placed)
     text = ["# SquashFS fixture plan", "", "Generated by `.claude/skills/corpus-squashfs/scripts/make-designs.py plan` from the designs and the converter's survey; do not edit by hand.",
-            "Each live case has one home in [fixture-plan.tsv](fixture-plan.tsv). A writer decides the layout of the whole volume in one run, so most cases",
+            "Each case has one home in [fixture-plan.tsv](fixture-plan.tsv). A writer decides the layout of the whole volume in one run, so most cases",
             "have an image of their own; cases whose images are the same byte for byte share one, and a case with variant values has one image for each.",
-            "Cases about single files and folders, made with the same options, stand together on a few disks, each in `/cases/<ID>/` ([merged.tsv](merged.tsv)).", "",
-            "## Totals", "", f"- **{len(designs)} fixtures** of valid forms; {sum(len(d['shows']) == 1 for d in designs)} hold a single case.",
+            "Cases about single files and folders, made with the same options, stand together on a few disks, each in a folder of its own under `/cases` ([merged.tsv](merged.tsv)).", "",
+            "## Totals", "", f"- **{len(designs)} fixtures**; {sum(len(d['shows']) == 1 for d in designs)} hold a single case.",
             f"- **{len(placed)} cases placed**, **{len(rows) - len(placed)} without an image**, {len(rows)} in all.",
             "- Methods: " + ", ".join(f"{k} {v}" for k, v in sorted(n.items())) + ".", "", "## Without an image", "", "| Case | Why |", "|---|---|",
             *(f"| {r[0]} | {r[3].replace('|', chr(92) + '|')} |" for r in rows if r[1] == "-"), ""]
@@ -1360,6 +1382,8 @@ def main():
             (CATALOG / "image-proofs.tsv").write_text("fixture\tcase\treader\tverdict\n" + "".join("\t".join(x[:4]) + "\n" for x in rows), encoding="utf-8", newline="\n")
         print(f"{len(todo)} fixtures, {len(weak)} findings")
         return 1 if weak else 0
+    if cmd == "near":
+        return near(args)
     if cmd == "breaks":
         return broken(args)
     if cmd == "write":

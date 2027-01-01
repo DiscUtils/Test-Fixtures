@@ -135,7 +135,7 @@ class Handle(ctypes.Structure):
     _fields_ = [("handle_bytes", ctypes.c_uint), ("handle_type", ctypes.c_int), ("f_handle", ctypes.c_ubyte * 8)]
 
 
-LOOKED_UP = {"SQUASHFS-NAME-016": ("c",)}   # names that a case's listing leaves out and its record expects an error of
+LOOKED_UP = {"SQUASHFS-DMG-NAME-008": ("c",)}   # names that a case's listing leaves out and its record expects an error of
 
 
 class Squashfs(formats.Format):
@@ -333,10 +333,11 @@ def unbroken(design):
     if not design.get("steps"):
         return None
     slug, work = design["slug"], EDITOR.parents[4] / ".corpus-work" / "squashfs" / "survey"
-    m = re.fullmatch(r"squashfs-inv-([a-z]+-\d+)(?:-b(\d+))?", slug)
-    base = work / "breaks" / f"{m[1].upper()}-b{m[2] or 0}.base" if m else work / "bases" / f"{slug}.first"
+    import wrongreaders
+    broken = wrongreaders.is_break(slug)
+    base = work / "breaks" / f"{slug.upper()}.base" if broken else work / "bases" / f"{slug}.first"
     if not base.is_file():
-        raise RuntimeError(f"{base} is not there: make-designs.py {'breaks' if m else 'write'} makes it")
+        raise RuntimeError(f"{base} is not there: make-designs.py {'breaks' if broken else 'write'} makes it")
     return base
 
 

@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-grd-xattr-029",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-grd-xattr-029-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "8cceb572477c1bf5aad7e0eb79f5bd92da7f2f7e6d275bcaca629d69b6e111c5",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-xattr-029-img0.vhdx.zst",
+        "bytes": 1155,
+        "sha256": "55c6ca578b515e3e79b4896c699e5d9d3b9e9755ffb575041a4116f7a35b2b5c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-grd-xattr-029.view.jsonl",
+      "bytes": 3987,
+      "sha256": "8d902e8c0aeba7e6f28c2c9974b79034c3ba35a9378f2c96bb1632b9e36b19cc",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-grd-xattr-029.view.jsonl.zst",
+        "bytes": 938,
+        "sha256": "42a90d7dbad6d46a508733eb750e47048cf2b596a18a0b288147bae0ae228e50"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-grd-xattr-029.dump.txt",
+      "bytes": 1013,
+      "sha256": "1542140415ab4b733027fec118371b69a14b0321914ecda64aaa27f65891adf2",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-xattr-029.dump.txt.zst",
+        "bytes": 451,
+        "sha256": "b73affabbd4f9eacbba5da8fb58e564974937ddafe7da19e59b3778aa0bfd7e4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-grd-xattr-029.tally.json",
+      "bytes": 11568,
+      "sha256": "ab6e71699ed5c8569380a24213a8ae79abf0af8ed83baed4592cfe80b6d418c5",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-xattr-029.tally.json.zst",
+        "bytes": 1766,
+        "sha256": "2f4b4bf8ea28adf67b3f339f47c58001ecefb68a46d075420852b4de5368def4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "SQUASHFS-GRD-XATTR-029",
+        "path": "/f",
+        "field": "xattrs",
+        "value": {
+          "user.a": null
+        }
+      },
+      {
+        "case": "SQUASHFS-GRD-XATTR-029",
+        "path": "/f",
+        "field": "errors",
+        "value": {
+          "getxattr:user.a": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-GRD-XATTR-029",
+        "class": "GRD",
+        "paths": [
+          "/f"
+        ],
+        "edit": "set xval:/f:0 vsize=0x40000000",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the attribute value of /f and the attribute list of /f",
+        "still_reads": "every other path of the tree (4 of 5 entries)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that allocates or skips vsize bytes without a bound allocates 1 GiB or reads past the image.",
+        "proven": true
+      }
+    ]
+  }
+}

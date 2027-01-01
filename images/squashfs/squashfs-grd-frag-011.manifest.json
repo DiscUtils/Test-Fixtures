@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-grd-frag-011",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-grd-frag-011-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "6837618317cd8e8299805132a05d691f0735fab42e7b9ee2078d3064a84b2711",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-011-img0.vhdx.zst",
+        "bytes": 1108,
+        "sha256": "87099208d44d420fcc532fab563f81c2377cc0efffc8bf3a620e0267a5bfce62"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-grd-frag-011.view.jsonl",
+      "bytes": 2085,
+      "sha256": "8e091c58e5fb12e93e4741f6fa2b1491c544f562729b2b244baae7803cabfd16",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-011.view.jsonl.zst",
+        "bytes": 583,
+        "sha256": "83aca2feec3173367f18cbd4a634db8df21d8958517408ef507c77f0c4585bb8"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-grd-frag-011.dump.txt",
+      "bytes": 868,
+      "sha256": "f9a52f0069704329590ef0e83aca7914edaca4b0d04a6f16690b40f47ea28e12",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-011.dump.txt.zst",
+        "bytes": 441,
+        "sha256": "677bfec840722b3146eff8377cb557214bb4a2a97b1bef5eac0b46164c53dbee"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-grd-frag-011.tally.json",
+      "bytes": 7392,
+      "sha256": "33688a5c7a362085b2190ccac16a729a9706225e869698b55376d15cf75ae1f6",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-011.tally.json.zst",
+        "bytes": 1403,
+        "sha256": "e8861a5ee36be1f1103aeceb73c00b8b8f5d3b1ddc31835494212f5d9626803c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-GRD-FRAG-011",
+        "class": "GRD",
+        "paths": [
+          "/a",
+          "/b"
+        ],
+        "edit": "pad 4d61726b; set frag:0 start_block=pos:meta:id:0. The block begins inside the volume and ends outside",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the content of /a, /b",
+        "still_reads": "every other path of the tree (1 of 3 entries)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that does not check that a fragment block ends inside the volume reads past the end of the image or returns the bytes of the id table as the tail of /a.",
+        "proven": true
+      }
+    ]
+  }
+}

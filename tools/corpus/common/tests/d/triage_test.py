@@ -38,7 +38,7 @@ try:
     cmd = "python lint.py x/out.jsonl"
     gate_folder = W / "s" / "a1.gate-produce"
     gate_folder.mkdir(parents=True)
-    (gate_folder / "gates.log").write_text(f"$ {cmd}\nexit 1\n" + "".join(f"noise {i}\n" for i in range(20)) + "BAD RECORD T-A-002\n",
+    (gate_folder / "gates.log").write_text(f"$ {cmd}\nexit 1\n" + "".join(f"noise {i}\n" for i in range(20)) + "BAD RECORD T-VAL-A-002\n",
                                            encoding="utf-8")
     w1 = W / "s" / "b1"
     w1.mkdir(parents=True)
@@ -47,7 +47,7 @@ try:
     (w1 / "run.out").write_text(json.dumps(dict(type="result", result="You have hit your usage limit " + "x" * 700)), encoding="utf-8")
     w2 = W / "s" / "c1"
     w2.mkdir(parents=True)
-    (w2 / "fix-scope.log").write_text("outside the list: T-A-009\n", encoding="utf-8")
+    (w2 / "fix-scope.log").write_text("outside the list: T-VAL-A-009\n", encoding="utf-8")
     units = {u["id"]: u for u in (
         unit("s/a1.gate-produce", "gate", "failed", then="review", out="x/out.jsonl", gates=[dict(cmd=cmd, rc=1, s=0.1)]),
         unit("s/b1", "produce", "failed", reason="exit 1, no DONE, error"),
@@ -61,13 +61,13 @@ try:
     out = (W / "triage.md").read_text(encoding="utf-8")
     check(p.returncode == 0 and p.stdout.strip() == f"triage: 3 failure(s), 1 question(s): {(W / 'triage.md').as_posix()}",
           f"one line printed: {p.stdout.strip()}")
-    check("## s/a1.gate-produce" in out and f"failing gate command (exit 1): {cmd}" in out and "BAD RECORD T-A-002" in out
+    check("## s/a1.gate-produce" in out and f"failing gate command (exit 1): {cmd}" in out and "BAD RECORD T-VAL-A-002" in out
           and "noise 12" not in out and "noise 13" in out, "the gate section has the command and the last 8 output lines")
     check("retry-gate s/a1.gate-produce" in out, "the gate's next line is retry-gate")
     check("## s/b1" in out and "exit 1, turns 7, stop reason error" in out and "  two\n  three\n  four\n" in out and "  one" not in out
           and "worker result: You have hit your usage limit" in out and "x" * 571 not in out and "x" * 570 in out, "the worker section has run.json, log.md and the result (600 chars)")
     check("requeue s/b1\n" in out, "a usage limit is requeued as it is")
-    check("## s/c1" in out and "T-A-009" in out and "requeue s/c1 --brief .claude/skills/corpus-unit/kinds/repair.md\n" in out,
+    check("## s/c1" in out and "T-VAL-A-009" in out and "requeue s/c1 --brief .claude/skills/corpus-unit/kinds/fix.md\n" in out,
           "a refused fix scope names the IDs and requeues with the repair brief")
     check("s/d1" not in out and "Q1 (s/b1): which form?" in out, "done units are left out and the question has a line")
     check(max(len(l) for l in out.splitlines() if not l.startswith("worker result")) <= 400, "lines stay short")

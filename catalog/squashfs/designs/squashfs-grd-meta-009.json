@@ -1,0 +1,75 @@
+{
+ "slug": "squashfs-grd-meta-009",
+ "purpose": "Break of SQUASHFS-GRD-META-009 (The blocks of one metadata table are contiguous: each block starts right after the previous block's stored bytes, so a stream offset (block start, offset) walks the whole table): set meta:inode:0 header=0x9ffe",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-pf",
+   "$SRC/pf",
+   "-e",
+   "pf"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-GRD-META-009"
+   ],
+   "argv": [
+    "$OPS",
+    "series",
+    "$SRC/pf",
+    "000",
+    "200",
+    "l{n} s 777 0 0 the-target-of-link-{n}-which-is-as-long-as-this"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-META-009"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-GRD-META-009"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "meta:inode:0",
+    "header=0x9ffe"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-GRD-META-009": "goes to the block's real end, two bytes on: what lies across the border lacks two bytes"
+ },
+ "accepted": [
+  {
+   "text": "\"view\": \"present\", \"dump\": \"no inode of this path or number\"",
+   "reason": "the dump's parser gives no record of an inode that the break makes unreadable"
+  }
+ ]
+}

@@ -1,0 +1,151 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-val-blocks-4096",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-val-blocks-4096-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "8d94d525685f3540da2cc2c44d2bd2e07ceb4cb524ecd3e9da268cc87ea94303",
+      "published": {
+        "path": "squashfs-3/squashfs-val-blocks-4096-img0.vhdx.zst",
+        "bytes": 73200,
+        "sha256": "8e6611d1b37613274c84f05371a5d23ca57be65b66d73c5836f533f7387c6d51"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-val-blocks-4096.view.jsonl",
+      "bytes": 21229,
+      "sha256": "aa51560f672c41d79e582a0d649a05c94f45a2fd58c4f2e79e2ae9e5e837dbdf",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-val-blocks-4096.view.jsonl.zst",
+        "bytes": 2188,
+        "sha256": "184fe3ed4b88d4e6e6d6af805649b3bbec2866193730247b1b048f2a2405d0fb"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-val-blocks-4096.dump.txt",
+      "bytes": 3586,
+      "sha256": "640f2cd8d0c7db6d57fc2af085f0e56b4ffa1b0a590cff7c1b14e33907031a28",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-val-blocks-4096.dump.txt.zst",
+        "bytes": 670,
+        "sha256": "8bd5887128bd85dc8caa12a5c9205dfca2429f6562b968d5df27be3246036223"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-val-blocks-4096.tally.json",
+      "bytes": 43516,
+      "sha256": "df24c05344db4a6b9593ffdc1ee5a18824eb22e5e50e7e936301da1e2b1720f3",
+      "published": {
+        "path": "squashfs-3/squashfs-val-blocks-4096.tally.json.zst",
+        "bytes": 2996,
+        "sha256": "3cb1270b15a6c6c34b331baf07648f1624545538a9f16cb77aacdcad66923c3b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/SQUASHFS-ID-001",
+        "was": "SQUASHFS-ID-001"
+      },
+      {
+        "path": "/cases/SQUASHFS-XATTR-057",
+        "was": "SQUASHFS-XATTR-057"
+      }
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-VAL-FILE-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-FILE-024",
+          "/cases/SQUASHFS-COMP-020",
+          "/cases/SQUASHFS-COMP-021"
+        ],
+        "holds": "squashfs:file.raw>=1 & squashfs:file.compressed>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "goes by the superblock's flag: the raw blocks among the compressed ones fail",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-FILE-015",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-SPARSE-009",
+          "/cases/SQUASHFS-SPARSE-007",
+          "/cases/SQUASHFS-SPARSE-021"
+        ],
+        "holds": "squashfs:file.hole_inside",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "gives a hole a place among the stored blocks: the data behind it is wrong",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-FRAG-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-FRAG-024"
+        ],
+        "holds": "squashfs:file.tail=fragment & squashfs:file.tail_bytes=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "does not read the tail: zeros in its place",
+        "proven": true
+      }
+    ]
+  }
+}

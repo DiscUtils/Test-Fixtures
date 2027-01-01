@@ -1,0 +1,96 @@
+{
+ "slug": "squashfs-dmg-super-015",
+ "purpose": "A cut-off image: the image file ends at byte 65536, inside the first data block of /big; the rest of /big, /f and every metadata table (inodes, directories, fragments, ids) lie behind the end, while bytes_used still counts them.",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noD"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-DMG-SUPER-015"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/big",
+    "200000",
+    "0=2:17:200000:big"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DMG-SUPER-015"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "100",
+    "0=2:17:100:f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-DMG-SUPER-015"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "cut": true,
+   "case": [
+    "SQUASHFS-DMG-SUPER-015"
+   ],
+   "argv": [
+    "truncate",
+    "--size",
+    "65536",
+    "$IMG"
+   ]
+  }
+ ],
+ "content": {
+  "/big": [
+   {
+    "offset": 0,
+    "length": 200000,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/big",
+    "at": 17
+   }
+  ],
+  "/f": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f",
+    "at": 17
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-DMG-SUPER-015": "a reader that does not compare bytes_used with the length of the image takes the missing bytes for zeros and shows an empty or garbled root without an error; right: the volume is refused (bytes_used > device size)"
+ }
+}

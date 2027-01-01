@@ -1,0 +1,119 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-grd-file-019",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-grd-file-019-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "ec2d0a179f5a3504727478f18b9bb42107b03690a638b91ff31f91c4e148c825",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-file-019-img0.vhdx.zst",
+        "bytes": 1354,
+        "sha256": "9283fde8fdfd1ca238f7b67c37ac7db142b60fa3f269999202bc9398314284bd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-grd-file-019.view.jsonl",
+      "bytes": 2283,
+      "sha256": "d5c36311cf27fa1a8d3c82b685c9f3e77894844f7c5936e4a3a7ec17306f059a",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-grd-file-019.view.jsonl.zst",
+        "bytes": 698,
+        "sha256": "121dae37f07e7b022c35f0c3685afbd0959de2355217b4cb43d5f83a9baa54a7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-grd-file-019.dump.txt",
+      "bytes": 866,
+      "sha256": "9d63d80d79d3ea2077c064f619df54b4435f6bff3267582c0524dbe8c004e4fa",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-file-019.dump.txt.zst",
+        "bytes": 446,
+        "sha256": "dc7b95cf1ad560cdfee1b6cbfa13a1ce2f79c5a40d2ee757fbf181abcd88ac04"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-grd-file-019.tally.json",
+      "bytes": 6757,
+      "sha256": "c76f6dbf081e5fb6cc5f60009000f895375c74df77253754d909308812a87c91",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-file-019.tally.json.zst",
+        "bytes": 1345,
+        "sha256": "eded0f776976989ed02d425fcad93a70af6257e3b303ae3fd4e93aaa3c015dce"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-GRD-FILE-019",
+        "class": "GRD",
+        "paths": [
+          "/f"
+        ],
+        "edit": "grow 20480 4d61726b; pad 4d61726b; set inode:/f start_block=16384. The block is behind bytes_used and inside the image",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the content of /f",
+        "still_reads": "every other path of the tree (2 of 3 entries)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A careless reader reads the data of /f from behind bytes_used and returns the marker bytes as its content instead of failing the read.",
+        "proven": true
+      }
+    ]
+  }
+}

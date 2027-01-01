@@ -1,0 +1,227 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-val-topic-links-names",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-val-topic-links-names-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "721909fc5d6d858fc20256f92c2fb5efdc0bbdf0b11936b0e9192d8101c80962",
+      "published": {
+        "path": "squashfs-3/squashfs-val-topic-links-names-img0.vhdx.zst",
+        "bytes": 2347,
+        "sha256": "cad8d08b505fb8a508c86cc7d49a0d09415482717a429fd50214ecd6e6af7a4d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-val-topic-links-names.view.jsonl",
+      "bytes": 42897,
+      "sha256": "95deb290447812641fdb1f1a7cf20a5a5725f23c457fd73ba1d40c576ef0b5cc",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-val-topic-links-names.view.jsonl.zst",
+        "bytes": 2477,
+        "sha256": "4e6d60a991b5bccaa48bcb84739155238d28f15f4ab4288b9a65f22b10da8696"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-val-topic-links-names.dump.txt",
+      "bytes": 11028,
+      "sha256": "0456506d698372276c8ccbd42ea01884520d4e5a553da83e1f75ad5ca1a72df5",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-val-topic-links-names.dump.txt.zst",
+        "bytes": 833,
+        "sha256": "19629097e47db5962c498485ac040947652661905a1e1321eab8e813a6597a28"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-val-topic-links-names.tally.json",
+      "bytes": 78892,
+      "sha256": "3d022e2864732d6cea6f94cb166566f2a6fa055d12e56de253693e2c3a244ff4",
+      "published": {
+        "path": "squashfs-3/squashfs-val-topic-links-names.tally.json.zst",
+        "bytes": 3983,
+        "sha256": "4c11e0350e946c939095aecce61d257f9bf00cd417f74e8374cdd2adffc94988"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-VAL-NAME-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-NAME-003"
+        ],
+        "holds": "squashfs:entry.name_bytes=255",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes the size for a signed byte: the listing breaks off at the name",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-NAME-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-NAME-005",
+          "/cases/SQUASHFS-NAME-009"
+        ],
+        "holds": "squashfs:entry.name_utf8 | squashfs:entry.name_invalid",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "orders names by signed bytes: a lookup ends before it gets to them",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-NAME-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-NAME-013"
+        ],
+        "holds": "squashfs:inode.type=dir & squashfs:dir.case_pair",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes upper and lower case for alike: one file for two names",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-NAME-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-NAME-017/a\\b"
+        ],
+        "holds": "squashfs:entry.name_backslash",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes the backslash for a separator: gives the data of the file in the folder",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-NAME-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-NAME-018/...",
+          "/cases/SQUASHFS-NAME-018/..a",
+          "/cases/SQUASHFS-NAME-018/.a"
+        ],
+        "holds": "squashfs:entry.name_dot_first",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "leaves out every name that begins with a dot",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-NAME-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-NAME-019/c d\n"
+        ],
+        "holds": "squashfs:entry.name_space_end",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "trims names: the line feed is lost, and the file does not open",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-SYMLINK-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-SYMLINK-002",
+          "/cases/SQUASHFS-SYMLINK-001",
+          "/cases/SQUASHFS-SYMLINK-003",
+          "/cases/SQUASHFS-SYMLINK-008"
+        ],
+        "holds": "squashfs:inode.kind=3 & squashfs:symlink.absolute",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "leaves out the target's last byte",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-SYMLINK-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-SYMLINK-007"
+        ],
+        "holds": "squashfs:inode.type=symlink & squashfs:symlink.dangling & squashfs:symlink.dotdot | squashfs:inode.type=symlink & squashfs:symlink.dangling",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that normalises `..` or checks that the target exists shows a changed target or refuses the dangling link instead of the stored text.",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-SYMLINK-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-SYMLINK-010"
+        ],
+        "holds": "squashfs:inode.kind=10 & squashfs:xattr.id>=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "gives an extended link no attributes: the word behind the target is not read",
+        "proven": true
+      },
+      {
+        "id": "SQUASHFS-VAL-SYMLINK-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/SQUASHFS-SYMLINK-019"
+        ],
+        "holds": "squashfs:symlink.invalid",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "decodes the target as UTF-8: other bytes",
+        "proven": true
+      }
+    ]
+  }
+}

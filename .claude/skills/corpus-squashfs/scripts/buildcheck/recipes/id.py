@@ -104,12 +104,12 @@ def full_block(ctx, img):
     ctx.check('payload bytes', 8192, sum(len(b.data) for b in img.ids.stream.blocks))
 
 
-@route('SQUASHFS-ID-003', 0)
+@route('SQUASHFS-VAL-OWNER-001', 0)
 def block_mksquashfs(ctx):
     full_block(ctx, many_mksquashfs(ctx, 2047))
 
 
-@route('SQUASHFS-ID-003', 1)
+@route('SQUASHFS-VAL-OWNER-001', 1)
 def block_gensquashfs(ctx):
     full_block(ctx, many_gensquashfs(ctx, 2047))
 
@@ -119,12 +119,12 @@ def two_blocks(ctx, img):
     ctx.check('index array length', 16, img.sb.bytes_used - img.sb.id_table_start)
 
 
-@route('SQUASHFS-ID-004', 0)
+@route('SQUASHFS-VAL-OWNER-002', 0)
 def spill_mksquashfs(ctx):
     two_blocks(ctx, many_mksquashfs(ctx, 2048))
 
 
-@route('SQUASHFS-ID-004', 1)
+@route('SQUASHFS-VAL-OWNER-002', 1)
 def spill_gensquashfs(ctx):
     two_blocks(ctx, many_gensquashfs(ctx, 2048))
 
@@ -137,12 +137,12 @@ def most(ctx, img):
     ctx.check('the block that holds id 65534', 31, ids(img).index(65534) * 4 // 8192)
 
 
-@route('SQUASHFS-ID-005', 0)
+@route('SQUASHFS-VAL-OWNER-003', 0)
 def most_mksquashfs(ctx):
     most(ctx, many_mksquashfs(ctx, 65534))
 
 
-@route('SQUASHFS-ID-005', 1)
+@route('SQUASHFS-VAL-OWNER-003', 1)
 def most_gensquashfs(ctx):
     most(ctx, many_gensquashfs(ctx, 65534))
 
@@ -166,12 +166,12 @@ def two(ctx, img):
     ctx.unchecked('mount')
 
 
-@route('SQUASHFS-ID-012', 0)
+@route('SQUASHFS-VAL-OWNER-004', 0)
 def two_mksquashfs(ctx):
     forced(ctx)
 
 
-@route('SQUASHFS-ID-012', 1)
+@route('SQUASHFS-VAL-OWNER-004', 1)
 def two_gensquashfs(ctx):
     small_tree(ctx, 0, 0)
     ctx.run('gensquashfs', '-D', 'src', '--set-uid', '1000', '--set-gid', '2000', 'out.sqfs')
@@ -180,7 +180,7 @@ def two_gensquashfs(ctx):
 
 # ----
 
-@route('SQUASHFS-ID-017', 0)
+@route('SQUASHFS-VAL-OWNER-005', 0)
 def mixed(ctx):
     rng = random.Random('id-017')
     values = set()

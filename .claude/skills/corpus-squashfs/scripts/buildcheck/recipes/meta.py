@@ -58,7 +58,7 @@ def all_raw(ctx, img, tables):
         ctx.check(f'{t} blocks: header == 0x8000|len', [0x8000 | len(b.data) for b in mb[t]], [b.hdr for b in mb[t]])
 
 
-@route('SQUASHFS-META-002', 0)
+@route('SQUASHFS-VAL-META-001', 0)
 def raw_noi(ctx):
     want = texts(ctx)
     img = mks(ctx, '-noI')
@@ -68,7 +68,7 @@ def raw_noi(ctx):
     reads(ctx, img, want)
 
 
-@route('SQUASHFS-META-002', 1)
+@route('SQUASHFS-VAL-META-001', 1)
 def raw_sqfstar(ctx):
     ctx.tar('in.tar', [ctx.member('a', 'file', ctx.text(400)), ctx.member('b', 'file', ctx.text(900, 1))])
     ctx.run('sqfstar', '-no-compression', 'out.sqfs', stdin='in.tar')
@@ -77,7 +77,7 @@ def raw_sqfstar(ctx):
     reads(ctx, img, {'/a': ctx.text(400), '/b': ctx.text(900, 1)})
 
 
-@route('SQUASHFS-META-002', 2)
+@route('SQUASHFS-VAL-META-001', 2)
 def raw_gensquashfs(ctx):
     want = texts(ctx)
     ctx.run('gensquashfs', '-c', 'gzip', '-D', 'src', 'out.sqfs')
@@ -88,7 +88,7 @@ def raw_gensquashfs(ctx):
     reads(ctx, img, want)
 
 
-@route('SQUASHFS-META-003', 0)
+@route('SQUASHFS-VAL-META-002', 0)
 def full_raw(ctx):
     entries = names('f', 3, 600)
     files(ctx, entries)
@@ -102,7 +102,7 @@ def full_raw(ctx):
     listed(ctx, img, entries)
 
 
-@route('SQUASHFS-META-004', 0)
+@route('SQUASHFS-VAL-META-003', 0)
 def one_byte_inode_block(ctx):
     want = {f's{i:03d}': ('t' * 9 if i == 127 else 't' * 40) for i in range(128)}
     for n, t in want.items():
@@ -116,7 +116,7 @@ def one_byte_inode_block(ctx):
     ctx.unchecked('mount')
 
 
-@route('SQUASHFS-META-004', 1)
+@route('SQUASHFS-VAL-META-003', 1)
 def one_byte(ctx):
     want = texts(ctx)
     img = mks(ctx, '-comp', 'gzip', '-Xcompression-level', '1')
@@ -132,7 +132,7 @@ def one_byte(ctx):
     ctx.unchecked('the reader outcome (unobserved in the record)')
 
 
-@route('SQUASHFS-META-015', 0)
+@route('SQUASHFS-VAL-META-004', 0)
 def offset_8191(ctx):
     entries = names('f', 3, 255)
     files(ctx, entries + ['h'])
@@ -150,7 +150,7 @@ def offset_8191(ctx):
 
 # ---- out-of-line values in a later stored block
 
-@route('SQUASHFS-META-025', 0)
+@route('SQUASHFS-VAL-META-005', 0)
 def ool_blocks(ctx):
     letters = b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
     v = [bytes(letters[x % len(letters)] for x in ctx.random(5000, f'V{i}')) for i in range(3)]
@@ -176,7 +176,7 @@ def ool_blocks(ctx):
 # ---- short non-final inode blocks
 
 
-@route('SQUASHFS-META-027', 0)
+@route('SQUASHFS-VAL-META-006', 0)
 def nod_compressed(ctx):
     x, y = (b'abcdefgh' * 40000)[:300000], (b'ijklmnop' * 30000)[:200000]
     ctx.file('src/x', x)
@@ -191,7 +191,7 @@ def nod_compressed(ctx):
     reads(ctx, img, {'/x': x, '/y': y})
 
 
-@route('SQUASHFS-META-028', 0)
+@route('SQUASHFS-VAL-META-007', 0)
 def grown_id_block(ctx):
     want = {'/f': ctx.text(3000, 1)}
     ctx.file('src/f', want['/f'])

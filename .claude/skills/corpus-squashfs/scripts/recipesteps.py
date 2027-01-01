@@ -483,9 +483,6 @@ class Recording(B.Ctx):
         if name not in B.WRITERS:
             return super().run(tool, *args, stdin=stdin, **kw)
         args = list(args)
-        if getattr(self, "case", None) in BIGGER and os.path.isdir(self.path("src")) and not os.path.exists(self.path("src/blocks")):
-            size = int(args[args.index("-b") + 1]) if "-b" in args else 131072
-            Path(os.fsdecode(self.path("src/blocks"))).write_bytes(self.text(size * 2 + size // 3, "blocks"))
         self.settle()
         if name in ("mksquashfs", "sqfstar") and not version and not TIMED & {str(a) for a in args} and "SOURCE_DATE_EPOCH" not in (kw.get("env") or {}):
             at = next((n for n, a in enumerate(args) if str(a)[:1] == "-" and str(a) != "-"), len(args)) if name == "mksquashfs" else 0
@@ -557,7 +554,7 @@ class Recording(B.Ctx):
         return super().gap(img, pos, n)
 
     def base(self, case, index=0, which=-1):
-        B.load(B.feature_file(case))
+        B.load_all()
         sub = Recording((case, index), tempfile.mkdtemp(dir=self.tmp), self.blobs, self.folder, self.want_steps)
         sub.began = self.began
         try:
@@ -852,14 +849,10 @@ def primary(ctx):
     return {**out, **{prefix: (p, 0) for prefix, p in gone.items()}}
 
 
-# cases about the block size whose recipe has small files only: a file of two blocks and a third shows a user the block size
-BIGGER = {"SQUASHFS-SB-005"}
-
-
 def play(cls, key, names, folder=None, limit=240, steps=True, **more):
     """Run a recipe; (ctx, error text or None). The caller removes ctx.tmp."""
     import time
-    B.load(B.feature_file(key[0]))
+    B.load_all()
     os.makedirs("/run/sqfscorpus", exist_ok=True)                # a tmpfs: ext4 caps the attributes of a file at about 4 KiB; $CONTENT makes no file under /dev
     if key not in B.ROUTES:
         return None, B.SKIPPED.get(key, "no recipe")
@@ -886,6 +879,4 @@ def play(cls, key, names, folder=None, limit=240, steps=True, **more):
     finally:
         signal.alarm(0)
         os.chdir(old)
-    if key[0] in BIGGER and not error:                          # the recipe's counts are of its own tree
-        return ctx, None
     return ctx, error or (ctx.failed[0] if ctx.failed else None)

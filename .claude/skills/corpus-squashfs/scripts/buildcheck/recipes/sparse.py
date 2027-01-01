@@ -79,36 +79,14 @@ def reg(ctx, img, path, itype, data, words, sparse=None, frag=False, size=B, rea
     return ino
 
 
-def six(ctx, *opts):
-    data = make(ctx, 'src/s6.bin', blocks(ctx, 'rhrhhr'), holes={1, 3, 4})
-    img = mks(ctx, *opts)
-    ino = reg(ctx, img, '/s6.bin', 9, data, ['nz', 0, 'nz', 0, 0, 'nz'], sparse=393216)
-    ctx.check('inode size', 80, ino.nbytes)
-    return data, img, ino
-
-
-@route('SQUASHFS-SPARSE-004', 0)
-def sparse_too_large(ctx):
-    data, img, ino = six(ctx, '-noI')
-    words = list(ino.block_list)
-    img = ctx.edit(img, 0, ino, 1572864)
-    ino = img.lookup('/s6.bin')
-    ctx.check('the bytes written', '0000180000000000', ino.raw(32, 8).hex())
-    ctx.check('sparse, file_size', (1572864, 786432), (ino.sparse, ino.file_size))
-    ctx.check('the words are untouched', words, ino.block_list)
-    ctx.check('content', True, img.content(ino) == data)
-    ctx.check('st_blocks in u64 arithmetic', 36028797018962432, ((ino.file_size - ino.sparse + 511) % 2 ** 64) >> 9)
-    ctx.unchecked('stat st_blocks on a mount')
-
-
-@route('SQUASHFS-SPARSE-006', 0)
+@route('SQUASHFS-VAL-FILE-014', 0)
 def all_holes(ctx):
     data = make(ctx, 'src/zz.bin', blocks(ctx, '000'))
     reg(ctx, mks(ctx), '/zz.bin', 2, data, [0, 0, 0])
     ctx.unchecked('lseek and st_blocks on a mount')
 
 
-@route('SQUASHFS-SPARSE-009', 0)
+@route('SQUASHFS-VAL-FILE-015', 0)
 def middle_hole(ctx):
     data = make(ctx, 'src/hm.bin', blocks(ctx, 'r0rr'))
     img = mks(ctx)
@@ -118,17 +96,11 @@ def middle_hole(ctx):
     ctx.check('the hole adds 0 to the offsets', b[0].pos + b[0].stored, b[2].pos)
 
 
-@route('SQUASHFS-SPARSE-010', 0)
-def short_hole(ctx):
-    data = make(ctx, 'src/ht.bin', blocks(ctx, 'rr') + [bytes(1000)])
-    reg(ctx, mks(ctx), '/ht.bin', 2, data, ['nz', 'nz', 0])
-
-
 def huge(ctx, rel, size, writes):
     ctx.sparse(rel, size, writes)
 
 
-@route('SQUASHFS-SPARSE-012', 0)
+@route('SQUASHFS-VAL-FILE-017', 0)
 def over_4g(ctx):
     size = 2 ** 32 + B
     huge(ctx, 'src/xl.bin', size, [(0, ctx.random(B, 1)), (32768 * B, ctx.random(B, 2))])

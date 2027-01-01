@@ -137,23 +137,6 @@ def block(ctx, tool, value, log, hexes, opts, files=None):
     valid(ctx, img, files)
 
 
-BLOCKS = {'SQUASHFS-SB-005': (1048576, 20, '00 00 10 00')}
-ORDER = ('mksquashfs', 'gensquashfs', 'sqfstar', 'tar2sqfs')
-
-
-def register_block(case, index, tool):
-    @route(case, index)
-    def f(ctx):
-        value, log, hexes = BLOCKS[case]
-        option = '-b' if tool in ('mksquashfs', 'sqfstar') else '--block-size'
-        block(ctx, tool, value, log, hexes, (option, str(value)))
-
-
-for i, tool in enumerate(ORDER):
-    for case in BLOCKS:
-        register_block(case, i, tool)
-
-
 # ---------------------------------------------------------------- field edits of flags, inodes, mkfs_time
 
 def fresh(ctx, *opts, base_flags=0xC0, files=None):
@@ -171,13 +154,7 @@ def flag_edit(ctx, img, files, value):
     return img
 
 
-@route('SQUASHFS-SB-018', 0)
-def bit_unknown(ctx):
-    img, files = fresh(ctx)
-    flags(ctx, flag_edit(ctx, img, files, 0xF0C0), 0xF0C0)
-
-
-@route('SQUASHFS-SB-020', 0)
+@route('SQUASHFS-VAL-SUPER-001', 0)
 def contra_action(ctx):
     files = {'x': ctx.text(1000)}
     img = mk(ctx, files, '-no-fragments', '-action', 'fragments@name(x)')
@@ -186,14 +163,14 @@ def contra_action(ctx):
     valid(ctx, img, files)
 
 
-@route('SQUASHFS-SB-020', 1)
+@route('SQUASHFS-VAL-SUPER-001', 1)
 def contra_nofrag(ctx):
     img, files = fresh(ctx)
     img = flag_edit(ctx, img, files, 0xD0)
     flags(ctx, img, 0xD0)
 
 
-@route('SQUASHFS-SB-020', 2)
+@route('SQUASHFS-VAL-SUPER-001', 2)
 def contra_export_set(ctx):
     img, files = fresh(ctx, '-no-exports', base_flags=0x40)
     ctx.check('base lookup_table_start', NONE64, img.sb.lookup_table_start)
@@ -202,7 +179,7 @@ def contra_export_set(ctx):
     valid(ctx, img, files)
 
 
-@route('SQUASHFS-SB-020', 3)
+@route('SQUASHFS-VAL-SUPER-001', 3)
 def contra_export_clear(ctx):
     img, files = fresh(ctx)
     ctx.expect('base: export table present', img.sb.lookup_table_start != NONE64)
@@ -211,7 +188,7 @@ def contra_export_clear(ctx):
     valid(ctx, img, files)
 
 
-@route('SQUASHFS-SB-023', 0)
+@route('SQUASHFS-GRD-SUPER-003', 0)
 def inodes_max(ctx):
     img, files = fresh(ctx, '-no-exports', base_flags=0x40)
     ctx.check('base lookup_table_start', NONE64, img.sb.lookup_table_start)
@@ -223,7 +200,7 @@ def inodes_max(ctx):
 
 # ---------------------------------------------------------------- counts
 
-@route('SQUASHFS-SB-021', 0)
+@route('SQUASHFS-VAL-SUPER-002', 0)
 def one_mk(ctx):
     img = mk(ctx, {})
     ctx.check('inodes', 1, img.sb.inodes)
@@ -237,8 +214,8 @@ def one_mk(ctx):
     valid(ctx, img, {})
 
 
-@route('SQUASHFS-SB-021', 1)
-@route('SQUASHFS-SB-021', 2)
+@route('SQUASHFS-VAL-SUPER-002', 1)
+@route('SQUASHFS-VAL-SUPER-002', 2)
 def one_ng(ctx):
     img = build(ctx, ('gensquashfs', 'tar2sqfs')[ctx.index - 1], {})
     ctx.check('inodes', 1, img.sb.inodes)
@@ -262,7 +239,7 @@ def lookup_blocks(ctx, img, inodes, blocks):
               [(a, b) for a, b in zip(img.export.words, img.export.words[1:]) if b - a > 8194])
 
 
-@route('SQUASHFS-SB-043', 0)
+@route('SQUASHFS-VAL-SUPER-007', 0)
 def many_inodes(ctx):
     files = empties(70000)
     img = mk(ctx, files)
@@ -270,18 +247,6 @@ def many_inodes(ctx):
     ctx.check('index array bytes', 552, 8 * len(img.export.words))
     mount(ctx, img)
     ctx.check('names in the root', 70000, len(img.dir(img.root).names))
-    ctx.unchecked('the mount and stat -f')
-
-
-@route('SQUASHFS-SB-043', 1)
-def inodes_max_edit(ctx):
-    files = small(ctx)
-    img = mk(ctx, files, '-no-exports')
-    ctx.check('base lookup_table_start', NONE64, img.sb.lookup_table_start)
-    img = ctx.edit(img, 0, img.sb, 0xFFFFFFFF)
-    ctx.check('inodes', 4294967295, img.sb.inodes)
-    ctx.check('lookup_table_start', NONE64, img.sb.lookup_table_start)
-    reads(ctx, img, files)
     ctx.unchecked('the mount and stat -f')
 
 
@@ -314,22 +279,22 @@ def exact(ctx, tool, args, src, stdin_tar, unit=4096, size=5000):
     valid(ctx, img, {'f': data})
 
 
-@route('SQUASHFS-SB-026', 0)
+@route('SQUASHFS-VAL-SUPER-004', 0)
 def exact_mk(ctx):
     exact(ctx, 'mksquashfs', (), ('src', 'out.sqfs', '-noappend', '-nopad', '-no-fragments', *RAW, '-noId'), False, 1024, 4000)
 
 
-@route('SQUASHFS-SB-026', 1)
+@route('SQUASHFS-VAL-SUPER-004', 1)
 def exact_sqfstar(ctx):
     exact(ctx, 'sqfstar', ('-force', '-nopad'), (), True)
 
 
-@route('SQUASHFS-SB-026', 2)
+@route('SQUASHFS-VAL-SUPER-004', 2)
 def exact_gen(ctx):
     exact(ctx, 'gensquashfs', (), ('--pack-dir', 'src', '--force', '--no-pad', 'out.sqfs'), False)
 
 
-@route('SQUASHFS-SB-026', 3)
+@route('SQUASHFS-VAL-SUPER-004', 3)
 def exact_tar2sqfs(ctx):
     exact(ctx, 'tar2sqfs', ('--force', '--no-pad'), (), True)
 
@@ -342,13 +307,13 @@ def padded(ctx, img, files):
     valid(ctx, img, files)
 
 
-@route('SQUASHFS-SB-039', 1)
+@route('SQUASHFS-VAL-SUPER-006', 1)
 def pad_mk(ctx):
     files = small(ctx)
     padded(ctx, mk(ctx, files), files)
 
 
-@route('SQUASHFS-SB-039', 0)
+@route('SQUASHFS-VAL-SUPER-006', 0)
 def trailing(ctx):
     files = small(ctx)
     img = mk(ctx, files, '-nopad')
@@ -373,7 +338,7 @@ def root260(ctx, img, files):
     valid(ctx, img, files)
 
 
-@route('SQUASHFS-SB-029', 0)
+@route('SQUASHFS-VAL-SUPER-005', 0)
 def root_mk(ctx):
     files = {f'f{i:03d}': b'' for i in range(260)}
     img = mk(ctx, files, *RAW)
@@ -383,7 +348,7 @@ def root_mk(ctx):
     root260(ctx, img, files)
 
 
-@route('SQUASHFS-SB-029', 1)
+@route('SQUASHFS-VAL-SUPER-005', 1)
 def root_gen(ctx):
     files = put(ctx, {f'f{i:03d}': b'' for i in range(260)})
     ctx.run('gensquashfs', '--pack-dir', 'src', '--force', 'out.sqfs')
@@ -401,7 +366,7 @@ def layout(ctx, img, numbers):
 
 # ---------------------------------------------------------------- a gap after the fragment index
 
-@route('SQUASHFS-SB-055', 0)
+@route('SQUASHFS-VAL-SUPER-008', 0)
 def gap(ctx):
     files = small(ctx)
     img = mk(ctx, files, '-exports', xattrs=K)
@@ -430,7 +395,7 @@ def gap(ctx):
 # ---------------------------------------------------------------- ignored superblock bits
 
 
-@route('SQUASHFS-SB-058', 0)
+@route('SQUASHFS-VAL-SUPER-009', 0)
 def root_high(ctx):
     img, _ = fresh(ctx)
     base = img.raw(0, img.size)

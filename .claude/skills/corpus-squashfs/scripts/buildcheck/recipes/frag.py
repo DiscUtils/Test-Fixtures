@@ -97,17 +97,17 @@ def compressed_entry(ctx, tool):
     ctx.expect('the stored length is a few tens of bytes', 0 < e.size < 100, e.size)
 
 
-@route('SQUASHFS-FRAG-004', 0)
+@route('SQUASHFS-VAL-FRAG-001', 0)
 def compressed(ctx):
     compressed_entry(ctx, 'mksquashfs')
 
 
-@route('SQUASHFS-FRAG-004', 1)
+@route('SQUASHFS-VAL-FRAG-001', 1)
 def compressed_tng(ctx):
     compressed_entry(ctx, 'gensquashfs')
 
 
-@route('SQUASHFS-FRAG-005', 0)
+@route('SQUASHFS-VAL-FRAG-002', 0)
 def raw_no_gain(ctx):
     files = {'f': ctx.random(200, 5)}
     e = one_fragment(ctx, build(ctx, 'mksquashfs', files), files, 'f')
@@ -119,7 +119,7 @@ def raw_table(ctx, img):
     ctx.check('fragment table block header', 0x8010, b.hdr)
 
 
-@route('SQUASHFS-FRAG-005', 1)
+@route('SQUASHFS-VAL-FRAG-002', 1)
 def raw_nof(ctx):
     files = {'f': b'a' * 100}
     img = build(ctx, 'mksquashfs', files, '-noF')
@@ -129,7 +129,7 @@ def raw_nof(ctx):
     ctx.check('UNCOMPRESSED_FRAGMENTS', True, img.flag('NOF'))
 
 
-@route('SQUASHFS-FRAG-005', 2)
+@route('SQUASHFS-VAL-FRAG-002', 2)
 def raw_tng(ctx):
     files = {'f': ctx.random(200, 5)}
     e = one_fragment(ctx, build(ctx, 'gensquashfs', files), files, 'f')
@@ -157,18 +157,6 @@ def many(ctx, tool, n, *opts, rand=False, width=4):
 B = ('-b', '4096')
 
 
-@route('SQUASHFS-FRAG-006', 0)
-def t512(ctx):
-    _, t = many(ctx, 'mksquashfs', 512, *B, width=3)
-    ctx.check('index bytes', 8, 8 * len(t.words))
-
-
-@route('SQUASHFS-FRAG-006', 1)
-def t512_tng(ctx):
-    _, t = many(ctx, 'gensquashfs', 512, *B, width=3)
-    ctx.check('index bytes', 8, 8 * len(t.words))
-
-
 def spill(ctx, tool, n, pointers, *opts):
     img, t = many(ctx, tool, n, *opts)
     ctx.check('index words', pointers, len(t.words))
@@ -179,45 +167,23 @@ def spill(ctx, tool, n, pointers, *opts):
                (t.words, img.sb.fragment_table_start, following))
 
 
-@route('SQUASHFS-FRAG-007', 0)
-@route('SQUASHFS-FRAG-007', 2)
+@route('SQUASHFS-VAL-FRAG-003', 0)
+@route('SQUASHFS-VAL-FRAG-003', 2)
 def t513(ctx):
     spill(ctx, 'mksquashfs', 513, 2, *B)
 
 
-@route('SQUASHFS-FRAG-007', 1)
+@route('SQUASHFS-VAL-FRAG-003', 1)
 def t513_tng(ctx):
     spill(ctx, 'gensquashfs', 513, 2, *B)
 
 
-@route('SQUASHFS-FRAG-007', 3)
+@route('SQUASHFS-VAL-FRAG-003', 3)
 def t513_tng_long(ctx):
     spill(ctx, 'gensquashfs', 513, 2, '--block-size', '4096')
 
 
 # ---------------------------------------------------------------- the table block and field edits
-
-def base100(ctx):
-    files = {'f': b'a' * 100}
-    img = build(ctx, 'mksquashfs', files, '-noF')
-    table(ctx, img, 1)
-    raw_table(ctx, img)
-    ctx.check('entry size word', 0x01000064, img.fragments.entries[0].size)
-    return img, files
-
-
-@route('SQUASHFS-FRAG-009', 0)
-def unused_field(ctx):
-    img, files = base100(ctx)
-    e = img.fragments.entries[0]
-    ctx.check('unused is at block start + 2 + 12', img.fragments.stream.blocks[0].pos + 14, e.byte_pos(12))
-    size = img.size
-    img = ctx.edit(img, 0, e, bytes.fromhex('04030201'))
-    ctx.check('unused', 0x01020304, img.fragments.entries[0].unused)
-    ctx.check('image length', size, img.size)
-    reads(ctx, img, files)
-    ctx.check('sqfscat /f', files['f'], ctx.run('sqfscat', 'out.sqfs', 'f').out)
-    mount(ctx)
 
 
 # ----------------------------------------------------------------
@@ -235,22 +201,22 @@ def two_tails(ctx, tool, *opts):
     mount(ctx)
 
 
-@route('SQUASHFS-FRAG-012', 0)
+@route('SQUASHFS-VAL-FRAG-004', 0)
 def two_tails_mk(ctx):
     two_tails(ctx, 'mksquashfs', '-always-use-fragments')
 
 
-@route('SQUASHFS-FRAG-012', 1)
+@route('SQUASHFS-VAL-FRAG-004', 1)
 def two_tails_sqfstar(ctx):
     two_tails(ctx, 'sqfstar', '-force')
 
 
-@route('SQUASHFS-FRAG-012', 2)
+@route('SQUASHFS-VAL-FRAG-004', 2)
 def two_tails_tng(ctx):
     two_tails(ctx, 'gensquashfs')
 
 
-@route('SQUASHFS-FRAG-012', 3)
+@route('SQUASHFS-VAL-FRAG-004', 3)
 def two_tails_tar2sqfs(ctx):
     two_tails(ctx, 'tar2sqfs')
 
@@ -264,21 +230,6 @@ def full_block(ctx, tool, *opts):
     ctx.check('uncompressed length of the fragment block', 4096, len(img.fragment_data(0)))
     reads(ctx, img, files)
     mount(ctx)
-
-
-@route('SQUASHFS-FRAG-013', 0)
-def full_mk(ctx):
-    full_block(ctx, 'mksquashfs', *B)
-
-
-@route('SQUASHFS-FRAG-013', 1)
-def full_tng(ctx):
-    full_block(ctx, 'gensquashfs', *B)
-
-
-@route('SQUASHFS-FRAG-013', 2)
-def full_sqfstar(ctx):
-    full_block(ctx, 'sqfstar', '-force', *B)
 
 
 # ----------------------------------------------------------------
@@ -295,48 +246,21 @@ def extremes(ctx, tool, *opts):
     return img
 
 
-@route('SQUASHFS-FRAG-024', 0)
+@route('SQUASHFS-VAL-FRAG-005', 0)
 def extremes_mk(ctx):
     img = extremes(ctx, 'mksquashfs', *B)
     at(ctx, img, 'max', 0, 0)
     at(ctx, img, 'one', 0, 4095)
 
 
-@route('SQUASHFS-FRAG-024', 1)
+@route('SQUASHFS-VAL-FRAG-005', 1)
 def extremes_tng(ctx):
     extremes(ctx, 'gensquashfs', '--block-size', '4096')
 
 
 for _k in (0, 1):
-    not_checkable('SQUASHFS-FRAG-028', _k, 'huge size', 'needs a source file of 4.2 GiB and an image above 4 GiB: route 2 has a gap in its place')
-route('SQUASHFS-FRAG-028', 2)(buildcheck.load('file').past_4g)
-
-
-def middle_hole(ctx, tool, *opts):
-    a, b = nonzero(ctx, 4096, 'h0'), nonzero(ctx, 4096, 'h2')
-    ctx.sparse('src/h', 12288, [(0, a), (8192, b)])
-    if tool == 'mksquashfs':
-        ctx.run(*MK, *opts)
-    else:
-        ctx.run('gensquashfs', *opts, '-D', 'src', 'out.sqfs')
-    img = ctx.image()
-    h = img.lookup('h')
-    ctx.check('(type, fragment, sparse, words)', (9, NONE32, 4096, 3), (h.inode_type, h.fragment, getattr(h, 'sparse', None), len(h.block_list)))
-    ctx.check('word 1', 0, h.block_list[1])
-    bl = img.blocks(h)
-    ctx.check('no bytes for the hole', bl[0].pos + bl[0].stored, bl[2].pos)
-    reads(ctx, img, {'h': a + bytes(4096) + b})
-    mount(ctx)
-
-
-@route('SQUASHFS-FRAG-032', 0)
-def hole_mk(ctx):
-    middle_hole(ctx, 'mksquashfs', *B)
-
-
-@route('SQUASHFS-FRAG-032', 1)
-def hole_tng(ctx):
-    middle_hole(ctx, 'gensquashfs', '--block-size', '4096')
+    not_checkable('SQUASHFS-VAL-FRAG-006', _k, 'huge size', 'needs a source file of 4.2 GiB and an image above 4 GiB: route 2 has a gap in its place')
+route('SQUASHFS-VAL-FRAG-006', 2)(buildcheck.load('file').past_4g)
 
 
 # ----------------------------------------------------------------
@@ -347,7 +271,7 @@ def short_blocks(ctx, img, path):
     ctx.check(f'{path}: (fragment, data block lengths)', (NONE32, [131072, 68928]), (i.fragment, [b.length for b in img.blocks(i)]))
 
 
-@route('SQUASHFS-FRAG-042', 0)
+@route('SQUASHFS-VAL-FRAG-008', 0)
 def no_tailend_x(ctx):
     files = {n: nonzero(ctx, 200000, n) for n in 'xy'}
     img = build(ctx, 'mksquashfs', files, '-always-use-fragments', '-action', 'no-tailend@name(x)')
@@ -370,17 +294,17 @@ def all_blocks(ctx, tool, flags, *opts):
     mount(ctx)
 
 
-@route('SQUASHFS-FRAG-042', 1)
+@route('SQUASHFS-VAL-FRAG-008', 1)
 def both_bits(ctx):
     all_blocks(ctx, 'mksquashfs', 0x00F0, '-no-fragments', '-always-use-fragments')
 
 
-@route('SQUASHFS-FRAG-042', 2)
+@route('SQUASHFS-VAL-FRAG-008', 2)
 def both_bits_sqfstar(ctx):
     all_blocks(ctx, 'sqfstar', 0x0070, '-no-fragments')
 
 
-@route('SQUASHFS-FRAG-043', 0)
+@route('SQUASHFS-DMG-FRAG-009', 0)
 def sparse_fragment_block(ctx):
     ctx.file('src/z', bytes(1000))
     ctx.file('sort.txt', '0 [nosparse] z\n')

@@ -1,0 +1,174 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-grd-inode-015",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-grd-inode-015-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "1d4d65c6aecedc6a7b6523c66de3a9a8faaf53797f35160bab2fc7f58b25e52c",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-inode-015-img0.vhdx.zst",
+        "bytes": 2200,
+        "sha256": "8c7307f7aefe99fd8f71d9af1a18300b7237fa099bd77a4bf6b551c131328b83"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-grd-inode-015.view.jsonl",
+      "bytes": 2286,
+      "sha256": "fad690e1ced35d1065a169e4960c495f04d0a32b8b66610a4d1e2a9f3187d9c2",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-grd-inode-015.view.jsonl.zst",
+        "bytes": 821,
+        "sha256": "ca2f14b039239cd7ef71832d51b88bdd1e8b357913d3d1cadf3a9171d2f1e6ac"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-grd-inode-015.dump.txt",
+      "bytes": 809,
+      "sha256": "0b04102093e49ec2f24c448e66fa334f9f1d8c607b96f84d084b1c1326059be5",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-inode-015.dump.txt.zst",
+        "bytes": 475,
+        "sha256": "345750889b553f1d0c00299bde845021d70828aaca7faa2d3b6e9b0777e354e8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-grd-inode-015.tally.json",
+      "bytes": 8901,
+      "sha256": "451986b14e667f63bd9351bd35b459a9309bc92219acd101258555898ab0bf6e",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-inode-015.tally.json.zst",
+        "bytes": 1730,
+        "sha256": "bd6ee0df11f1c16988e1ae7dfd399629c3af5a1782bdfe819653bf8dcca6821e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-GRD-INODE-015",
+        "class": "GRD",
+        "paths": [
+          "/f"
+        ],
+        "edit": "set inode:/f uid=5. the index is a few above the count, not 65535",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/f",
+            "field": "type",
+            "value": "file"
+          },
+          {
+            "path": "/f",
+            "field": "size",
+            "value": 300
+          },
+          {
+            "path": "/f",
+            "field": "mode_octal",
+            "value": "0100644"
+          },
+          {
+            "path": "/f",
+            "field": "owner",
+            "value": {
+              "uid": null,
+              "gid": 0
+            }
+          },
+          {
+            "path": "/f",
+            "field": "nlink",
+            "value": 1
+          },
+          {
+            "path": "/f",
+            "field": "object",
+            "value": 1
+          },
+          {
+            "path": "/f",
+            "field": "mtime",
+            "value": "2001-09-09T01:46:40.000000000Z"
+          },
+          {
+            "path": "/f",
+            "field": "content",
+            "value": {
+              "sha256": "2931d53904d610f96fdd0cc739cb4f8c527916c71f6639367401c662c7ead239",
+              "holes": []
+            }
+          },
+          {
+            "path": "/f",
+            "field": "errors",
+            "value": {
+              "lstat": "EINVAL"
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the attributes of /f",
+        "still_reads": "every other path of the tree (2 of 3 entries)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A careless reader reads the uid past the id table and shows a garbage owner.",
+        "proven": true
+      }
+    ]
+  }
+}

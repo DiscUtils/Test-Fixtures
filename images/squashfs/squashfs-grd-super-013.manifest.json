@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-grd-super-013",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-grd-super-013-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "e6a7a0b5c98aa7ccc698fb1af8c0070d7476a4bd34cc10632ef05741f26b78d6",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-super-013-img0.vhdx.zst",
+        "bytes": 1489,
+        "sha256": "25fc320b061385a54f4a8dd42a0220a56382b4dd9b65e53ea2658a60682f7386"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-grd-super-013.view.jsonl",
+      "bytes": 136,
+      "sha256": "86dacaba68c594e543c7150bd8b6c64125280204764423bb22083621c7d01ad3",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-grd-super-013.view.jsonl.zst",
+        "bytes": 144,
+        "sha256": "15911e83aae1c594420c7448e69e5c64969577fa42cbe8da204624b1960474c2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-grd-super-013.dump.txt",
+      "bytes": 733,
+      "sha256": "05b79523e7557a5fa97705b49e00a28496c0197bc0a33309932cdc401f19261e",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-super-013.dump.txt.zst",
+        "bytes": 442,
+        "sha256": "17eb8758b6b83858281b0141ab13fc23ca85c6f3531b63287258af9607a37962"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-grd-super-013.tally.json",
+      "bytes": 6167,
+      "sha256": "93aebd070a0408aee3c40818281cee51e496173b46bae9965ac3cd3a26bbe621",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-super-013.tally.json.zst",
+        "bytes": 1445,
+        "sha256": "71fd48600e03a47ac666bfbab81bfb8fb4fc07d5532878f78c35d1dd7a482389"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-GRD-SUPER-013",
+        "class": "GRD",
+        "volume": true,
+        "edit": "set sb block_size=2097152 block_log=21",
+        "result": "refuses",
+        "lenient": [
+          {
+            "path": "/",
+            "line": {
+              "type": "dir",
+              "size": 24,
+              "mode_octal": "040755",
+              "owner": {
+                "uid": 0,
+                "gid": 0
+              },
+              "nlink": 2,
+              "object": 2,
+              "mtime": "2001-09-09T01:46:40.000000000Z"
+            }
+          },
+          {
+            "path": "/f",
+            "line": {
+              "type": "file",
+              "size": 3145728,
+              "mode_octal": "0100644",
+              "owner": {
+                "uid": 0,
+                "gid": 0
+              },
+              "nlink": 1,
+              "object": 1,
+              "mtime": "2001-09-09T01:46:40.000000000Z",
+              "errors": {
+                "read": "EIO"
+              }
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the volume",
+        "still_reads": "nothing: the volume does not open",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that trusts block_size allocates block buffers of whatever size the superblock names instead of refusing.",
+        "proven": true
+      }
+    ]
+  }
+}

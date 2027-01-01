@@ -93,13 +93,13 @@ def empty_dir(ctx, img):
     ctx.unchecked('ls -la on a mount')
 
 
-@route('SQUASHFS-DIR-001', 0)
+@route('SQUASHFS-VAL-DIR-001', 0)
 def empty_mk(ctx):
     ctx.mkdir('src/empty')
     empty_dir(ctx, mk(ctx))
 
 
-@route('SQUASHFS-DIR-001', 1)
+@route('SQUASHFS-VAL-DIR-001', 1)
 def empty_gen(ctx):
     ctx.mkdir('src/empty')
     empty_dir(ctx, gen(ctx))
@@ -127,7 +127,7 @@ def later_dirs(ctx, img, offset):
     return ds
 
 
-@route('SQUASHFS-DIR-004', 0)
+@route('SQUASHFS-VAL-DIR-002', 0)
 def later_mk(ctx):
     later_tree(ctx)
     img = mk(ctx, *RAW)
@@ -137,7 +137,7 @@ def later_mk(ctx):
     ctx.check('d3: start_block', 8194, ds['d3'].inode.start_block)
 
 
-@route('SQUASHFS-DIR-004', 1)
+@route('SQUASHFS-VAL-DIR-002', 1)
 def later_gen(ctx):
     later_tree(ctx)
     img = gen(ctx)
@@ -150,7 +150,7 @@ def later_gen(ctx):
              f"d3 start_block {ds['d3'].inode.start_block} offset {ds['d3'].inode.offset}")
 
 
-@route('SQUASHFS-DIR-005', 0)
+@route('SQUASHFS-VAL-DIR-003', 0)
 def basic_max(ctx):
     long = ['a' * 252 + f'{i:03d}' for i in range(248)]
     names = long + ['z' * 120]
@@ -169,29 +169,6 @@ def basic_max(ctx):
 N255 = ['n' * 252 + f'{i:03d}' for i in range(300)]
 
 
-def huge_listing(ctx, img):
-    d = sub(img, '/big')
-    lists(ctx, d, N255)
-    extended(ctx, d, 'big')
-    ctx.expect('file_size is above 65535', d.inode.file_size > 65535, d.inode.file_size)
-    ctx.note(f'listing {d.length} bytes, {len(d.headers)} headers, file_size {d.inode.file_size}, i_count {d.inode.i_count}')
-    return d
-
-
-@route('SQUASHFS-DIR-009', 0)
-def huge_mk(ctx):
-    files(ctx, 'src/big', N255)
-    d = huge_listing(ctx, mk(ctx))
-    ctx.check('i_count (about 9)', 9, d.inode.i_count)
-
-
-@route('SQUASHFS-DIR-009', 1)
-def huge_gen(ctx):
-    files(ctx, 'src/big', N255)
-    d = huge_listing(ctx, gen(ctx))
-    ctx.check('one index entry per header', heads(d), [x.index for x in d.inode.index])
-
-
 # ----------------------------------------------------------------
 
 def run256(ctx, img, itype):
@@ -204,7 +181,7 @@ def run256(ctx, img, itype):
     return d
 
 
-@route('SQUASHFS-DIR-010', 0)
+@route('SQUASHFS-VAL-DIR-004', 0)
 def run256_mk(ctx):
     files(ctx, 'src/d', numbered(256))
     img = mk(ctx)
@@ -214,7 +191,7 @@ def run256_mk(ctx):
     ctx.check("all entries' header start_block", {0}, {h.start_block for h in d.headers})
 
 
-@route('SQUASHFS-DIR-010', 1)
+@route('SQUASHFS-VAL-DIR-004', 1)
 def run256_gen(ctx):
     files(ctx, 'src/d', numbered(256))
     run256(ctx, gen(ctx), 8)
@@ -230,14 +207,14 @@ def two_runs(ctx, img):
     ctx.check('file_size', 3111, d.inode.file_size)
 
 
-@route('SQUASHFS-DIR-011', 0)
+@route('SQUASHFS-VAL-DIR-005', 0)
 def two_runs_mk(ctx):
     for n in numbered(257):
         ctx.node(f'src/d/{n}', 'fifo')
     two_runs(ctx, mk(ctx))
 
 
-@route('SQUASHFS-DIR-011', 1)
+@route('SQUASHFS-VAL-DIR-005', 1)
 def two_runs_gen(ctx):
     ctx.file('list', 'dir /d 0755 0 0\n' + ''.join(f'pipe /d/{n} 644 0 0\n' for n in numbered(257)))
     two_runs(ctx, gen(ctx, '--pack-file', 'list'))
@@ -255,7 +232,7 @@ def block_split(ctx, img, cnt):
     return d
 
 
-@route('SQUASHFS-DIR-012', 0)
+@route('SQUASHFS-VAL-DIR-006', 0)
 def split_mk(ctx):
     files(ctx, 'src/a', numbered(200))
     files(ctx, 'src/b', numbered(100))
@@ -264,7 +241,7 @@ def split_mk(ctx):
     ctx.check('offset of the first entry of run 2', 0, d.headers[1].entries[0].offset)
 
 
-@route('SQUASHFS-DIR-012', 1)
+@route('SQUASHFS-VAL-DIR-006', 1)
 def split_gen(ctx):
     files(ctx, 'src/a', numbered(200))
     files(ctx, 'src/b', numbered(100))
@@ -283,7 +260,7 @@ def seven(ctx, img):
     ctx.unchecked('readdir d_type and ls -la on a mount')
 
 
-@route('SQUASHFS-DIR-018', 0)
+@route('SQUASHFS-VAL-DIR-007', 0)
 def seven_mk(ctx):
     ctx.mkdir('src/sub')
     ctx.file('src/f', 'x\n')
@@ -295,7 +272,7 @@ def seven_mk(ctx):
     seven(ctx, mk(ctx))
 
 
-@route('SQUASHFS-DIR-018', 1)
+@route('SQUASHFS-VAL-DIR-007', 1)
 def seven_gen(ctx):
     ctx.file('in/f', 'x\n')
     ctx.file('in/list', 'dir /sub 0755 0 0\nfile /f 0644 0 0\nslink /l 0777 0 0 f\nnod /b 0644 0 0 b 8 1\n'
@@ -306,7 +283,7 @@ def seven_gen(ctx):
 # ----------------------------------------------------------------
 
 
-@route('SQUASHFS-DIR-021', 0)
+@route('SQUASHFS-CHK-DIR-008', 0)
 def type_0(ctx):
     files(ctx, 'src/d', ['a', 'b'])
     img = mk(ctx, *RAW)
@@ -361,12 +338,12 @@ def edges(ctx, writer):
                 ctx.check('file_size', sizes[i], d.inode.file_size)
 
 
-@route('SQUASHFS-DIR-029', 0)
+@route('SQUASHFS-VAL-DIR-009', 0)
 def edges_mk(ctx):
     edges(ctx, 'mk')
 
 
-@route('SQUASHFS-DIR-029', 1)
+@route('SQUASHFS-VAL-DIR-009', 1)
 def edges_gen(ctx):
     edges(ctx, 'gen')
 
@@ -382,7 +359,7 @@ def stored(ctx, img, compressed):
         ctx.check('bit 15 of the block header is clear (compressed)', compressed, b.compressed)
 
 
-@route('SQUASHFS-DIR-030', 0)
+@route('SQUASHFS-VAL-DIR-010', 0)
 def stored_compressed(ctx):
     ctx.choice('8 files with long similar names, so that the listing shrinks')
     for comp in ('gzip', 'lzo', 'xz', 'lz4', 'zstd'):
@@ -392,22 +369,13 @@ def stored_compressed(ctx):
             stored(ctx, img, True)
 
 
-@route('SQUASHFS-DIR-030', 1)
-def stored_raw(ctx):
-    files(ctx, 'src/d', FEW)
-    img = mk(ctx, '-noI')
-    stored(ctx, img, False)
-    b = img.dir_table.blocks[0]
-    ctx.check('header word is 0x8000 | length', 0x8000 | len(b.data), b.hdr)
-
-
-@route('SQUASHFS-DIR-030', 2)
+@route('SQUASHFS-VAL-DIR-010', 1)
 def stored_gen(ctx):
     files(ctx, 'src/d', FEW)
     stored(ctx, gen(ctx), True)
 
 
-@route('SQUASHFS-DIR-035', 0)
+@route('SQUASHFS-VAL-DIR-011', 0)
 def wide_fields(ctx):
     files(ctx, 'src/a', numbered(70000, 'f{:05d}'))
     for n in numbered(70000, 'd{:05d}'):
@@ -431,64 +399,10 @@ def wide_fields(ctx):
 # ----------------------------------------------------------------
 
 
-def abz(ctx):
-    """The tree of SQUASHFS-DIR-045 and SQUASHFS-DIR-048, uncompressed, with the layout the records state."""
-    ctx.file('src/a/f1', ctx.text(60, 'f1'))
-    ctx.mkdir('src/b')
-    ctx.file('src/z', ctx.text(60, 'z'))
-    img = mk(ctx, *RAW)
-    a, b, r = (sub(img, p) for p in ('/a', '/b', '/'))
-    lists(ctx, a, ['f1'], 'a')
-    lists(ctx, r, ['a', 'b', 'z'], 'root')
-    ino = [img.lookup(p) for p in ('/a', '/a/f1', '/b', '/z', '/')]
-    ctx.check('inode numbers a, f1, b, z, root', [1, 2, 3, 4, 5], [i.inode_number for i in ino])
-    ctx.check('inode stream offsets f1, a, b, z, root', [0, 32, 64, 96, 128], [ino[k].soff for k in (1, 0, 2, 3, 4)])
-    ctx.check("a's listing: offset, bytes; root's: offset, bytes", (0, 22, 22, 39), (a.soff, a.length, r.soff, r.length))
-    ctx.check('directory table: bytes, blocks', (61, 1), (img.dir_table.length, len(img.dir_table.blocks)))
-    ctx.check('file_size, nlink, parent of a', (25, 2, 5), (a.inode.file_size, a.inode.nlink, a.inode.parent_inode))
-    ctx.check('file_size, nlink, parent of b', (3, 2, 5), (b.inode.file_size, b.inode.nlink, b.inode.parent_inode))
-    ctx.check('file_size, nlink, parent of the root', (42, 4, 6), (r.inode.file_size, r.inode.nlink, r.inode.parent_inode))
-    ctx.check('f1 and z are in the fragment block', True, all(i.fragment != 0xFFFFFFFF for i in (ino[1], ino[3])))
-    return img
-
-
-@route('SQUASHFS-DIR-044', 0)
-def bad_type(ctx):
-    img = abz(ctx)
-    img = ctx.edit(img, 0, img.dir(img.root).entries[0], 2)
-    d = img.dir(img.root)
-    ctx.check('entry a: type', 2, d.entries[0].type)
-    ctx.check('inode type of /a', 1, img.lookup('/a').inode_type)
-    lists(ctx, sub(img, '/a'), ['f1'], 'a')
-    ctx.unchecked('d_type, stat and lookup on a mount')
-
-
-def header_value(ctx, value, numbers):
-    img = abz(ctx)
-    d = img.dir(img.root)
-    ctx.check('header inode_number, differences', (1, [0, 2, 3]),
-              (d.headers[0].inode_number, [e.inode_number for e in d.entries]))
-    img = ctx.edit(img, 0, d.headers[0], value)
-    d = img.dir(img.root)
-    lists(ctx, d, ['a', 'b', 'z'], 'after the edit')
-    ctx.check('computed numbers a, b, z (32 bits)', numbers, [e.number & 0xFFFFFFFF for e in d.entries])
-    ctx.unchecked('d_ino, lookup and stat on a mount')
-
-
-@route('SQUASHFS-DIR-045', 0)
-def header_zero(ctx):
-    header_value(ctx, 0, [0, 2, 3])
-
-
-@route('SQUASHFS-DIR-045', 1)
-def header_wrap(ctx):
-    header_value(ctx, 0xFFFFFFFF, [0xFFFFFFFF, 1, 2])
-
-
 F12 = b'\xff\xff\xff\xffzzzzzzzz'
 
 
-@route('SQUASHFS-DIR-047', 0)
+@route('SQUASHFS-VAL-DIR-012', 0)
 def zero_run(ctx):
     ctx.file(b'src/d0/' + F12)
     ctx.file('src/d1/x')
@@ -509,23 +423,7 @@ def zero_run(ctx):
     ctx.unchecked('listing d1 on a mount (the parser refuses a count field above 255)')
 
 
-@route('SQUASHFS-DIR-048', 0)
-def shared_dir(ctx):
-    img = abz(ctx)
-    e = img.dir(img.root).entries[1]
-    ctx.check('entry b: offset, difference', (64, 2), (e.offset, e.inode_number))
-    img = ctx.edit(img, 0, e, 32)
-    img = ctx.edit(img, 1, img.dir(img.root).entries[1], 0)
-    d = img.dir(img.root)
-    lists(ctx, d, ['a', 'b', 'z'], 'root')
-    a, b = img.lookup('/a'), img.lookup('/b')
-    ctx.check('both names lead to one inode, number 1', (a.soff, 1, 1), (b.soff, a.inode_number, d.entries[1].number))
-    ctx.check('entry types of a, b', [1, 1], types(d)[:2])
-    lists(ctx, sub(img, '/b'), ['f1'], 'b')
-    ctx.unchecked('the dentry moves on a mount')
-
-
-@route('SQUASHFS-DIR-049', 0)
+@route('SQUASHFS-VAL-DIR-013', 0)
 def size_below_3(ctx):
     for value in (0, 1, 2):
         with ctx.variant(str(value)):

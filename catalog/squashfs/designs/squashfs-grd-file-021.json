@@ -1,0 +1,102 @@
+{
+ "slug": "squashfs-grd-file-021",
+ "purpose": "Break of SQUASHFS-GRD-FILE-021 (A data block decompresses (or is stored) to exactly the size the file layout expects: block_size for a full block, the remainder for the last block): set inode:/f block_list[0]=0x01000200",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-GRD-FILE-021"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/f",
+    "8192",
+    "0=2:17:8192:f"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-FILE-021"
+   ],
+   "argv": [
+    "$OPS",
+    "data",
+    "$SRC/g",
+    "4096",
+    "0=2:17:4096:g"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-FILE-021"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-GRD-FILE-021"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "inode:/f",
+    "block_list[0]=0x01000200"
+   ]
+  }
+ ],
+ "content": {
+  "/f": [
+   {
+    "offset": 0,
+    "length": 8192,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/f",
+    "at": 17
+   }
+  ],
+  "/g": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/g",
+    "at": 17
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-GRD-FILE-021": "fills the short block up with zeros and reads the second block 3584 bytes too early"
+ }
+}

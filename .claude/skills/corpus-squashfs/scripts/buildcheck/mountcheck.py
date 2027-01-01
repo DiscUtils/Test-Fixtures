@@ -35,18 +35,16 @@ PARSE_CAP = 1 << 28         # the parser's view leaves out the content of larger
 
 def records():
     out = {}
-    for name in ('cases', 'invariants'):
-        with open(os.path.join(REPO, f'catalog/squashfs/{name}.jsonl'), encoding='utf-8') as f:
-            for r in map(json.loads, filter(str.strip, f)):
-                out[r['id']] = r
+    with open(os.path.join(REPO, 'catalog/squashfs/cases.jsonl'), encoding='utf-8') as f:
+        for r in map(json.loads, filter(str.strip, f)):
+            out[r['id']] = r
     return out
 
 
 def expected_words(record):
-    """The reader words a record allows: a case has one, an invariant a list of path entries."""
-    e = (record or {}).get('expected', {}).get('reader')
-    words = [e] if isinstance(e, str) else [x['action'] for x in e or []]
-    return sorted({'reads-as-valid' if w == 'not-detected' else w for w in words})
+    """The reader word a record expects."""
+    word = (record or {}).get('expected', {}).get('result')
+    return [word] if word else []
 
 
 def other_kernel(record):

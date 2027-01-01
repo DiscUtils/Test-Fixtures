@@ -1,0 +1,143 @@
+{
+ "slug": "squashfs-val-super-009",
+ "purpose": "SQUASHFS-VAL-SUPER-009: Superblock root_inode (offset 32, 8 bytes) with bits 48-63 set (value | 0x0001000000000000) on a fresh SQUASHFS-SB-036 base: the kernel drops them via SQUASHFS_INODE_BLK, so the mount succeeds and reads as the unedited base",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-009"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/d"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b",
+    "--size",
+    "200",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/d/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/c",
+    "--size",
+    "300",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-009"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-VAL-SUPER-009"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "sb",
+    "root_inode=281474976710784"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 200,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/b"
+   }
+  ],
+  "/d/c": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/d/c"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-VAL-SUPER-009": "counts all bits of the root's reference: refuses the volume"
+ }
+}

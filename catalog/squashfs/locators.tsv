@@ -75,3 +75,55 @@ id index		the index of the id table at byte offset id_table_start: ceil(ids/2048
 export index		the index of the export (lookup) table at byte offset lookup_table_start: ceil(inodes/1024) little-endian u64 starts of its metadata blocks; word k at offset 8*k	table-start	linux:fs/squashfs/export.c:139 squashfs_read_inode_lookup_table
 fragment index		the index of the fragment table at byte offset fragment_table_start: ceil(fragments/512) little-endian u64 starts of its metadata blocks; word k at offset 8*k	table-start	linux:fs/squashfs/fragment.c:77 squashfs_read_fragment_index_table
 xattr id index		the index after the 16-byte xattr id table header at xattr_id_table_start: ceil(xattr_ids/512) little-endian u64 starts of the xattr id metadata blocks; word k at offset 8*k from the end of the header	table-start	linux:fs/squashfs/xattr_id.c:95 squashfs_read_xattr_id_table
+block-list word		a word of the block list of the regular file at path P: after the fixed part of its inode, word k = block k; bit 24 = stored uncompressed, low 24 bits = stored size	guard	linux:fs/squashfs/block.c:353 squashfs_read_data
+decompressed data block		block k of the regular file at path P after it is decompressed: it is block_size bytes, the last block of a file without a tail fewer	guard	linux:fs/squashfs/file_direct.c:84 squashfs_readpage_block
+directory entry inode reference		the inode reference of an entry of a directory listing of path P: the start_block of its header plus the entry's offset and inode_number delta	guard	linux:fs/squashfs/namei.c:207 squashfs_lookup
+directory entry name		the name bytes of entry i of the directory listing of path P: name_size + 1 bytes directly after the 8-byte entry	guard	linux:fs/squashfs/dir.c:158 squashfs_readdir
+directory entry name size		the name_size field of entry i of the directory listing of path P (name length minus 1)	guard	linux:fs/squashfs/dir.c:180 squashfs_readdir
+directory header count		the count field of header n of the directory listing of path P (entries of the run minus 1)	guard	linux:fs/squashfs/dir.c:165 squashfs_readdir
+directory header start_block		the start_block field of header n of the directory listing of path P: the inode metadata block of the run, relative to inode_table_start	guard	linux:fs/squashfs/dir.c:165 squashfs_readdir
+directory index name size		the size field of index entry i of the extended directory inode of path P (name length minus 1)	guard	linux:fs/squashfs/namei.c:63 get_dir_index_using_name
+directory index start_block		the start_block field of index entry i of the extended directory inode of path P: the directory metadata block, relative to directory_table_start	guard	linux:fs/squashfs/namei.c:102 get_dir_index_using_name
+directory inode file_size		the file_size field of the directory inode of path P: 3 plus the bytes of the listing	guard	linux:fs/squashfs/dir.c:151 length < i_size_read
+directory inode listing reference		the start_block and offset fields of the directory inode of path P: where its listing begins in the directory table	guard	linux:fs/squashfs/dir.c:214 squashfs_readdir
+directory tree		the tree of directories of the volume, entered from the root inode through the listing of each directory	guard	linux:fs/squashfs/dir.c:171 squashfs_readdir
+extended directory index count		the index_count field of the extended directory inode of path P	guard	linux:fs/squashfs/namei.c:80 get_dir_index_using_name
+extended regular inode file_size		the file_size field (u64) of the extended regular inode of path P	guard	linux:fs/squashfs/inode.c:201 squashfs_read_inode
+extended symlink xattr index		the xattr index word that follows the target of the extended symlink inode of path P	guard	linux:fs/squashfs/inode.c:323 squashfs_read_inode LSYMLINK skips i_size bytes then reads xattr
+fragment block		the fragment block that the fragment entry names: start_block plus the stored size of the entry, compressed or not	guard	linux:fs/squashfs/block.c:351 squashfs_read_data
+fragment entry size word		the size word of fragment entry n of the fragment table: bit 24 = stored uncompressed, low 24 bits = stored size	guard	linux:fs/squashfs/squashfs_fs.h:123 squashfs_block_size
+fragment entry start_block		the start_block field of fragment entry n of the fragment table: the place of the fragment block	guard	linux:fs/squashfs/block.c:353 squashfs_read_data
+fragment index word		word k of the fragment index at fragment_table_start (u64 start of a metadata block of the fragment table)	guard	linux:fs/squashfs/fragment.c:83 squashfs_read_fragment_index_table
+fragment table		the fragment table as a whole: its index at fragment_table_start and the metadata blocks that the index names	guard	linux:fs/squashfs/squashfs_fs.h:138 SQUASHFS_FRAGMENT_BYTES
+fragment tail of a regular inode		the tail of the regular file at path P: file_size mod block_size bytes at the fragment offset of the fragment block of its inode	guard	linux:fs/squashfs/file.c:537 squashfs_readahead_fragment
+id index location		the place of the id index as the superblock gives it (id_table_start) and the place where the id index ends	guard	squashfs-tools:squashfs-tools/unsquash-4.c:594 read_filesystem_tables
+id index word		word k of the id index at id_table_start (u64 start of a metadata block of the id table)	guard	linux:fs/squashfs/id.c:108 squashfs_read_id_index_table
+id metadata block		metadata block k of the id table: 4 bytes times the ids it holds, ids 2048 per block	guard	linux:fs/squashfs/id.c:47 squashfs_get_id
+id table count no_ids		the no_ids field of the superblock: the number of ids of the id table	guard	linux:fs/squashfs/id.c:74 squashfs_read_id_index_table
+id table index word		word k of the id index at id_table_start, as a reader uses it to find the metadata block of the id table	guard	linux:fs/squashfs/block.c:316 squashfs_read_data
+inode fragment index into the fragment table		the fragment field of the regular inode of path P: an index into the fragment table, or 0xFFFFFFFF	guard	linux:fs/squashfs/fragment.c:44 squashfs_frag_lookup
+inode uid index into the id table		the uid (or guid) field of the inode of path P: an index into the id table	guard	linux:fs/squashfs/id.c:42 squashfs_get_id index >= ids
+inode-table metadata block header		the 2-byte header of metadata block k of the inode table, at inode_table_start plus the stored sizes of blocks 0..k-1	guard	linux:fs/squashfs/block.c:357 squashfs_read_data next_index
+metadata block		metadata block k of a table or stream after it is decompressed: at most 8192 bytes	guard	linux:fs/squashfs/block.c:351 squashfs_read_data
+regular inode block list		the block list of the regular inode of path P: its words, as many as the file size and the fragment field call for, directly after the fixed part of the inode	guard	squashfs-tools-ng:lib/sqfs/read_inode.c:70 get_block_count
+regular inode start_block		the start_block field of the regular inode of path P: the place of the first data block	guard	linux:fs/squashfs/block.c:353 squashfs_read_data
+superblock block size		the block_size and block_log fields of the superblock, bytes 12..15 and 22..23	guard	linux:fs/squashfs/super.c:265 squashfs_fill_super
+superblock directory_table_start		the directory_table_start field of the superblock, bytes 72..79	guard	linux:fs/squashfs/super.c:384 squashfs_fill_super
+superblock fragment count		the fragments field of the superblock, bytes 52..55	guard	squashfs-tools:squashfs-tools/unsquash-4.c:640 read_filesystem_tables
+superblock fragment_table_start		the fragment_table_start field of the superblock, bytes 80..87	guard	linux:fs/squashfs/fragment.c:74 squashfs_read_fragment_index_table
+superblock id_table_start		the id_table_start field of the superblock, bytes 48..55	guard	linux:fs/squashfs/super.c:384 squashfs_fill_super
+superblock inode count		the inodes field of the superblock, bytes 4..7	guard	linux:fs/squashfs/super.c:294 msblk->inodes
+superblock root_inode reference		the root_inode field of the superblock, bytes 32..39: an inode reference	guard	linux:fs/squashfs/inode.c:122 squashfs_read_inode base header read
+symlink target		the target bytes of the symlink inode of path P: symlink_size bytes directly after the fixed part of the inode	guard	linux:fs/squashfs/symlink.c:74 squashfs_symlink_read_folio Unable to read symlink
+xattr entry name size		the name_size field of xattr entry i of the path P: the length of the name	guard	linux:fs/squashfs/xattr.c:72 squashfs_listxattr
+xattr id entries		the xattr id entries of the xattr id table, as many as xattr_ids says	guard	linux:fs/squashfs/xattr_id.c:39 squashfs_xattr_lookup
+xattr id entry count		the count field of xattr id entry n: how many entries the list has	guard	squashfs-tools:squashfs-tools/read_xattrs.c:355 get_xattr
+xattr id entry list reference		the xattr field of xattr id entry n: a reference to the first entry of the list in the xattr table	guard	linux:fs/squashfs/xattr.c:32 squashfs_listxattr
+xattr id index word		word k of the index after the header of the xattr id table (u64 start of a metadata block of the xattr ids)	guard	linux:fs/squashfs/xattr_id.c:123 squashfs_read_xattr_id_table
+xattr id metadata block		metadata block k of the xattr id table: 16 bytes times the ids it holds, 512 per block	guard	linux:fs/squashfs/squashfs_fs.h:186 SQUASHFS_XATTR_BYTES
+xattr id table count xattr_ids		the xattr_ids field of the xattr id table header	guard	linux:fs/squashfs/xattr_id.c:80 squashfs_read_xattr_id_table
+xattr id table header location		the place of the xattr id table header as the superblock gives it (xattr_id_table_start)	guard	squashfs-tools:squashfs-tools/unsquash-4.c:580 read_filesystem_tables
+xattr key/value metadata block		metadata block k of the xattr key/value table, which starts at xattr_table_start	guard	squashfs-tools:squashfs-tools/read_xattrs.c:284 read_xattrs_from_disk
+xattr key/value table start		the xattr_table_start field of the xattr id table header: where the key/value table begins	guard	linux:fs/squashfs/xattr_id.c:128 squashfs_read_xattr_id_table
+xattr out-of-line value reference		the 8-byte reference (block, offset) of an out-of-line value, inside the value record of entry i of path P	guard	linux:fs/squashfs/xattr.c:160 squashfs_xattr_get
+xattr value record vsize		the vsize field of the value record of xattr entry i of path P: the length of the value	guard	linux:fs/squashfs/xattr.c:93 squashfs_listxattr

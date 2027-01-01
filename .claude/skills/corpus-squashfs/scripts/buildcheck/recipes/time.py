@@ -70,7 +70,7 @@ def by_edit(ctx, value):
     mounted(ctx)
 
 
-@route('SQUASHFS-TIME-001', 0)
+@route('SQUASHFS-VAL-INODE-012', 0)
 def zero_mksquashfs(ctx):
     from_tree(ctx, 0)
     ctx.file('src2/f.txt', 'f\n', mtime=-86400)
@@ -79,7 +79,7 @@ def zero_mksquashfs(ctx):
     ctx.expect('a warning about the time before 1970', '1970' in r.text, r.tail)
 
 
-@route('SQUASHFS-TIME-001', 1)
+@route('SQUASHFS-VAL-INODE-012', 1)
 def zero_gensquashfs(ctx):
     tree_file(ctx, CLOCK)
     ctx.run('gensquashfs', '-D', 'src', 'out.sqfs')
@@ -89,7 +89,7 @@ def zero_gensquashfs(ctx):
     mounted(ctx)
 
 
-@route('SQUASHFS-TIME-001', 2)
+@route('SQUASHFS-VAL-INODE-012', 2)
 def zero_tar2sqfs(ctx):
     ctx.tar('in.tar', [ctx.member('f.txt', data='f\n', mtime=0), ctx.member('old.txt', data='o\n', mtime=-86400)])
     ctx.run('tar2sqfs', 'out.sqfs', stdin='in.tar')
@@ -99,23 +99,23 @@ def zero_tar2sqfs(ctx):
     mounted(ctx)
 
 
-@route('SQUASHFS-TIME-001', 3)
+@route('SQUASHFS-VAL-INODE-012', 3)
 def zero_sqfstar(ctx):
     r = from_tar(ctx, 'sqfstar', -86400, 0)
     ctx.check('the warning is given once', 1, r.text.count('File has timestamp before the epoch'))
 
 
-@route('SQUASHFS-TIME-001', 4)
+@route('SQUASHFS-VAL-INODE-012', 4)
 def zero_edit(ctx):
     by_edit(ctx, 0)
 
 
-@route('SQUASHFS-TIME-002', 0)
+@route('SQUASHFS-VAL-INODE-013', 0)
 def typical_mksquashfs(ctx):
     from_tree(ctx, CLOCK)
 
 
-@route('SQUASHFS-TIME-002', 1)
+@route('SQUASHFS-VAL-INODE-013', 1)
 def typical_gensquashfs(ctx):
     tree_file(ctx, CLOCK)
     ctx.run('gensquashfs', '-D', 'src', '--keep-time', 'out.sqfs')
@@ -123,31 +123,31 @@ def typical_gensquashfs(ctx):
     mounted(ctx)
 
 
-@route('SQUASHFS-TIME-002', 2)
+@route('SQUASHFS-VAL-INODE-013', 2)
 def typical_tar2sqfs(ctx):
     from_tar(ctx, 'tar2sqfs', CLOCK)
 
 
-@route('SQUASHFS-TIME-002', 3)
+@route('SQUASHFS-VAL-INODE-013', 3)
 def typical_sqfstar(ctx):
     from_tar(ctx, 'sqfstar', CLOCK)
 
 
-@route('SQUASHFS-TIME-002', 4)
+@route('SQUASHFS-VAL-INODE-013', 4)
 def typical_edit(ctx):
     by_edit(ctx, CLOCK)
 
 
-@route('SQUASHFS-TIME-005', 0)
+@route('SQUASHFS-VAL-INODE-014', 0)
 def u32max_mksquashfs(ctx):
     from_tree(ctx, 0xFFFFFFFF)
 
 
-@route('SQUASHFS-TIME-005', 1)
+@route('SQUASHFS-VAL-INODE-014', 1)
 def u32max_tar2sqfs(ctx):
     from_tar(ctx, 'tar2sqfs', 4294967296, 0xFFFFFFFF)
 
 
-@route('SQUASHFS-TIME-005', 2)
+@route('SQUASHFS-VAL-INODE-014', 2)
 def u32max_edit(ctx):
     by_edit(ctx, 0xFFFFFFFF)

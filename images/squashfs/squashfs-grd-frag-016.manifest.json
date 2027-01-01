@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "squashfs-grd-frag-016",
+  "catalog": "squashfs",
+  "images": [
+    {
+      "file": "squashfs-grd-frag-016-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "ef396d1d3489fb093551373aaf541d5d5367638500a9e58e19fc0c02cf0c555a",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-016-img0.vhdx.zst",
+        "bytes": 1103,
+        "sha256": "b451718b89118180e89188d4ac9166e01fdc6af072247ef8f0f5865a3e7a3e3d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "squashfs-grd-frag-016.view.jsonl",
+      "bytes": 3892,
+      "sha256": "875b018c02d734e1e9bd5766a559af226762435098ce821b1fcff4461ceddcc7",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-016.view.jsonl.zst",
+        "bytes": 876,
+        "sha256": "0b6390f443d82a17faec1c37550176f75c3fac0de6d0d320b591fd7bf4d635a5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "squashfs-grd-frag-016.dump.txt",
+      "bytes": 767,
+      "sha256": "1b5d8b6397dbf7e3b560436aaf9e82c94b21543730ffd8671aef582ffb7fcd91",
+      "tool": "squashfs-tools",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-016.dump.txt.zst",
+        "bytes": 460,
+        "sha256": "839c0b6c046bae6399c4d6e071ab8f2a68c5800ba001416c166b7f6fd2c4894f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "squashfs-grd-frag-016.tally.json",
+      "bytes": 9814,
+      "sha256": "1459271e5cd19df8c5bd2846648a52c4a96db1211173333bdda6addf052d9201",
+      "published": {
+        "path": "squashfs-3/squashfs-grd-frag-016.tally.json.zst",
+        "bytes": 1512,
+        "sha256": "b86e9894c243a2833700f06fa35375dfdbfb870d3db2bc31e7c4a3e83af5c658"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "squashfs-tools",
+      "version": "4.7.5",
+      "pin": "4.7.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "squashfs-tools-ng",
+      "version": "1.3.2",
+      "pin": "v1.3.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "squashfs:statfs_bfree",
+      "squashfs:statfs_bavail",
+      "squashfs:statfs_ffree",
+      "squashfs:statfs_namemax",
+      "squashfs:statfs_flags",
+      "squashfs:mount_options",
+      "atime",
+      "ctime",
+      "btime",
+      "squashfs:handles",
+      "squashfs:handle",
+      "squashfs:blksize",
+      "squashfs:blocks",
+      "squashfs:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "SQUASHFS-GRD-FRAG-016",
+        "class": "GRD",
+        "volume": true,
+        "edit": "set sb fragments=400",
+        "result": "reads-as-valid",
+        "may_refuse": "the superblock counts more fragments than inodes, and unsquashfs 4.7.5 refuses such a volume (unsquash-4.c:638-642)",
+        "basis": "defined",
+        "fails": "none",
+        "still_reads": "everything",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that loads all 400 fragment entries before it uses one reads past the one-entry table into other tables, and fails the files; the entry of fragment 0, the only one in use, is intact.",
+        "proven": true
+      }
+    ]
+  }
+}

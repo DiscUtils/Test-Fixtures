@@ -92,21 +92,18 @@ def plain(case, target, size, star_force=True, odd=False, extra=None):
         verify(ctx)
 
 
-plain('SQUASHFS-SYMLINK-002', '/usr/lib/target', 15)
-plain('SQUASHFS-SYMLINK-007', '../missing/../x', 15, star_force=False)
-plain('SQUASHFS-SYMLINK-008', 'caf\u00e9/\u65e5\u672c', 12)
-
-
+plain('SQUASHFS-VAL-SYMLINK-001', '/usr/lib/target', 15)
+plain('SQUASHFS-VAL-SYMLINK-004', '../missing/../x', 15, star_force=False)
 # ---------------------------------------------------------------- empty target
 
-@route('SQUASHFS-SYMLINK-004', 0)
+@route('SQUASHFS-VAL-SYMLINK-002', 0)
 def empty_sqfstar(ctx):
     star(ctx, '')
     ctx.check('the tar linkname field is all zero', bytes(100), open(ctx.path('in.tar'), 'rb').read()[157:257])
     symlink(ctx, ctx.image(), '/link', '')
 
 
-@route('SQUASHFS-SYMLINK-004', 1)
+@route('SQUASHFS-VAL-SYMLINK-002', 1)
 def empty_tar2sqfs(ctx):
     t2s(ctx, '')
     symlink(ctx, ctx.image(), '/link', '')
@@ -123,7 +120,7 @@ def base_noi(ctx, name, target):
     return img, ino
 
 
-@route('SQUASHFS-SYMLINK-004', 2)
+@route('SQUASHFS-VAL-SYMLINK-002', 2)
 def empty_edit(ctx):
     img, ino = base_noi(ctx, 'link', 'a')
     img = ctx.edit(img, 0, ino, 0)
@@ -140,25 +137,25 @@ def page(ctx):
     symlink(ctx, ctx.image(), '/link', 'a' * 4096)
 
 
-@route('SQUASHFS-SYMLINK-006', 0)
+@route('SQUASHFS-VAL-SYMLINK-003', 0)
 def page_sqfstar(ctx):
     star(ctx, 'a' * 4096, '-force', fmt='gnu')
     page(ctx)
 
 
-@route('SQUASHFS-SYMLINK-006', 1)
+@route('SQUASHFS-VAL-SYMLINK-003', 1)
 def page_gensquashfs(ctx):
     gen(ctx, 'a' * 4096)
     page(ctx)
 
 
-@route('SQUASHFS-SYMLINK-006', 2)
+@route('SQUASHFS-VAL-SYMLINK-003', 2)
 def page_tar2sqfs(ctx):
     t2s(ctx, 'a' * 4096, fmt='gnu')
     page(ctx)
 
 
-@route('SQUASHFS-SYMLINK-006', 3)
+@route('SQUASHFS-VAL-SYMLINK-003', 3)
 def page_mksquashfs(ctx):
     ctx.mkdir('src')
     ctx.run('mksquashfs', 'src', 'out.sqfs', '-noappend', '-p', 'link s 777 0 0 ' + 'a' * 4096)
@@ -174,7 +171,7 @@ def two_names(ctx, img, excluded_type=10):
     ctx.check('entry inode numbers', [a.inode_number] * 2, [img.entry(p).number for p in ('/link', '/link2')])
 
 
-@route('SQUASHFS-SYMLINK-009', 0)
+@route('SQUASHFS-VAL-SYMLINK-006', 0)
 def nlink_mksquashfs(ctx):
     ctx.symlink('src/link', 'target')
     ctx.hardlink('src/link2', 'src/link')
@@ -182,14 +179,14 @@ def nlink_mksquashfs(ctx):
     two_names(ctx, ctx.image())
 
 
-@route('SQUASHFS-SYMLINK-009', 1)
+@route('SQUASHFS-VAL-SYMLINK-006', 1)
 def nlink_gensquashfs(ctx):
     ctx.file('list', 'slink /link 0777 0 0 target\nlink /link2 0 0 0 /link\n')
     ctx.run('gensquashfs', '-F', 'list', 'out.sqfs')
     two_names(ctx, ctx.image())
 
 
-@route('SQUASHFS-SYMLINK-009', 2)
+@route('SQUASHFS-VAL-SYMLINK-006', 2)
 def nlink_edit(ctx):
     img, ino = base_noi(ctx, 'link', 'target')
     img = ctx.edit(img, 0, ino, 2)
@@ -198,7 +195,7 @@ def nlink_edit(ctx):
 
 # ---------------------------------------------------------------- extended
 
-@route('SQUASHFS-SYMLINK-010', 0)
+@route('SQUASHFS-VAL-SYMLINK-007', 0)
 def ext_mksquashfs(ctx):
     ctx.symlink('src/l', 'abcdef', xattrs={'trusted.k': 'v'})
     ctx.run('mksquashfs', 'src', 'out.sqfs', '-noappend')
@@ -214,7 +211,7 @@ def ext_checked(ctx, path, target, xattr):
     ctx.check('xattr ids', 1, len(img.xattrs.entries))
 
 
-@route('SQUASHFS-SYMLINK-010', 1)
+@route('SQUASHFS-VAL-SYMLINK-007', 1)
 def ext_gensquashfs(ctx):
     ctx.file('list', 'slink /l 0777 0 0 abcdef\n')
     ctx.file('map', '# file: l\ntrusted.k=v\n')
@@ -222,7 +219,7 @@ def ext_gensquashfs(ctx):
     ext_checked(ctx, '/l', 'abcdef', {'trusted.k': b'v'})
 
 
-@route('SQUASHFS-SYMLINK-010', 2)
+@route('SQUASHFS-VAL-SYMLINK-007', 2)
 def ext_added(ctx):
     ctx.symlink('src/subject', 'target')
     ctx.file('src/regular', 'data\n')
@@ -233,7 +230,7 @@ def ext_added(ctx):
     ctx.check('id table entry is 16 bytes', 16, img.xattrs.entries[0].nbytes)
 
 
-@route('SQUASHFS-SYMLINK-010', 3)
+@route('SQUASHFS-VAL-SYMLINK-007', 3)
 def ext_gensquashfs_subject(ctx):
     ctx.file('list', 'slink subject 0777 0 0 target\n')
     ctx.file('map', '# file: subject\ntrusted.corpus=value-0\n')
@@ -264,7 +261,7 @@ def split_target(ctx, img):
     ctx.check('target bytes in block 0 and block 1', (8, 92), (8192 - at, at + 100 - 8192))
 
 
-@route('SQUASHFS-SYMLINK-012', 0)
+@route('SQUASHFS-VAL-SYMLINK-008', 0)
 def long_split_mksquashfs(ctx):
     for n, t in fillers():
         ctx.symlink('src/' + n, t)
@@ -273,7 +270,7 @@ def long_split_mksquashfs(ctx):
     split_target(ctx, ctx.image())
 
 
-@route('SQUASHFS-SYMLINK-012', 1)
+@route('SQUASHFS-VAL-SYMLINK-008', 1)
 def long_split_gensquashfs(ctx):
     ctx.file('list', ''.join(f'slink /{n} 0777 0 0 {t}\n' for n, t in fillers()) + f'slink /z-long 0777 0 0 {az(100)}\n')
     ctx.run('gensquashfs', '-F', 'list', 'out.sqfs')
@@ -283,14 +280,7 @@ def long_split_gensquashfs(ctx):
 # ---------------------------------------------------------------- field edits
 
 
-@route('SQUASHFS-SYMLINK-014', 0)
-def nlink_zero(ctx):
-    img, ino = base_noi(ctx, 'l', 'abcdef')
-    img = ctx.edit(img, 0, ino, 0)
-    symlink(ctx, img, '/l', 'abcdef', nlink=0)
-
-
-@route('SQUASHFS-SYMLINK-016', 0)
+@route('SQUASHFS-VAL-SYMLINK-010', 0)
 def embedded_nul(ctx):
     img, ino = base_noi(ctx, 'l', 'abcdef')
     img = ctx.edit(img, 0, ino, 0)
@@ -311,7 +301,7 @@ def extract(ctx, size):
     return r, got
 
 
-@route('SQUASHFS-SYMLINK-018', 0)
+@route('SQUASHFS-VAL-SYMLINK-011', 0)
 def over_pseudo(ctx):
     ctx.file('defs', 'l s 777 0 0 ' + 'a' * 4097 + '\n')
     ctx.mkdir('src')
@@ -321,7 +311,7 @@ def over_pseudo(ctx):
     extract(ctx, 4097)
 
 
-@route('SQUASHFS-SYMLINK-018', 1)
+@route('SQUASHFS-VAL-SYMLINK-011', 1)
 def over_edit(ctx):
     img, ino = base_noi(ctx, 'l', 't')
     ctx.check('stored byte of symlink_size', img.sb.inode_table_start + 2 + 20, ino.byte_pos(20))
@@ -332,7 +322,7 @@ def over_edit(ctx):
     ctx.unchecked('EINVAL on readlink and stat on a mount')
 
 
-@route('SQUASHFS-SYMLINK-019', 0)
+@route('SQUASHFS-VAL-SYMLINK-012', 0)
 def not_utf8(ctx):
     target = b'latin-\xe9-\xff'
     mk(ctx, target)

@@ -1,407 +1,248 @@
 ---
 name: corpus-discover
-description: Phase 1 of the disk format conformance corpus - discover the scenarios a reader of a filesystem or disk format can meet, and write them as a catalog of numbered cases with enough structure for Phase 2 to build each one. Use this when asked to find, list or enumerate the features, on-disk structures, scenarios or test cases of a format (ext4, Btrfs, XFS, NTFS, VHDX, ...), to start a catalog for a new format, to extend a catalog with missed scenarios, or to rerun discovery against a newer driver version. Also use it when asked "what should we test for <format>?".
+description: Steps 1 to 5 and the closing checks of the disk format conformance corpus - fetch and pin a format's sources, extract its lists, collect every form a reader can meet as candidates (valid forms, older versions, damage, guards, checks), judge them against the rule book and write the records of the cases. Use this when asked to find, list or enumerate the features, on-disk structures, failure scenarios, past versions or test cases of a format (ext4, Btrfs, XFS, NTFS, VHDX, ...), to start or extend a catalog, to rerun it against newer releases, to ask "what should we test for <format>?", or to check a finished catalog for gaps and mistakes.
 ---
 
-# Discover: find every scenario a reader can meet
+# Discover: from the sources to the records
 
-Produce `catalog/<fs>/cases.jsonl`: every form the format can take on disk that a reader might meet and have to handle, each as a
-numbered case that says how to build it. Do not look at any parser's code to decide what is worth listing; a case exists because the
-format has it. The goal, its limit, and why recall beats proof are at the top of
-[../_shared/conventions.md](../_shared/conventions.md); completeness is measured by `catalog/<fs>/variation.tsv` (step 5).
+**[../_shared/case-rules.md](../_shared/case-rules.md) alone says what becomes a case and which class it has.** Here you collect candidates widely (steps 1 to 3), judge them
+strictly (4) and write the records (5). The checks that close a format (8) are at the end. Steps 6 and 7 are `corpus-build`.
 
-Read the conventions first: roles, running the queue and review (section 0), layout (section 1), where cases come from
-(section 3), the default scope (section 7). The record, its vocabulary and placement are in
-[../_shared/record-format.md](../_shared/record-format.md).
+No parser's code decides what is worth listing. A missed form is expensive, since nothing later finds it; a candidate too many costs one judgment. So completeness is asked of the
+candidates, strictness of the cases.
+
+Read first: [conventions](../_shared/conventions.md) sections 0 (roles and the queue), 1 (layout, sources) and 7 (default scope), and [record-format](../_shared/record-format.md).
 
 ## Workers
 
-You are the orchestrator. You choose the sources, write briefs, run the queue, read the driver's tables and exceptions, and report.
-You do not read the source yourself, and you make no rulings: a question the rules file does not answer goes to the user. You
-read status lines only (`driver.py next`, `driver.py status --short`, the line `wave.py` prints and the workers' one-line replies),
-and `triage.md` when dispatch.py stops, never unit outputs or logs. You run dispatch.py in the background and wait for it, and you
-start a fresh session from `.corpus-work/<fs>/PROGRESS.md` at each step's end (conventions
-section 0, "Running the queue").
+You are the orchestrator (conventions section 0): you choose sources, write briefs, run the queue, ask the user and report. You read status lines, not sources or unit outputs, and
+you never rule: a question that the rule book and `rules.md` do not answer goes to the user.
 
-| Step | Unit (kind) | Writes (worker output under `.corpus-work/<fs>/`) | Model |
+| Step | Unit (kind) | Leaves | Model |
 |---|---|---|---|
-| 1. Sources | (orchestrator) | `catalog/<fs>/sources.json` | - |
-| 1. Fetch | one script unit per source: `tools/corpus/common/fetch-sources.sh --fs <fs> --source <name>`; the driver's source also `follow-includes.py` | the cache, headers to add | Sonnet |
-| 2. Anchors | one script unit per anchor list | extractor in its unit folder (`<unit>/scripts/`; the orchestrator installs it in `.claude/skills/corpus-<fs>/scripts/anchors/`: headless workers cannot write under `.claude/`), its TSV, a self-check | Sonnet |
-| 2b. Writers | one produce unit | `writers` in `catalog/<fs>/sources.json` | Sonnet |
-| 2c. Pre-flight | (orchestrator), then the pilot: two areas through steps 3-5 | `catalog/<fs>/rules.md`, `run-plan.json` | - / Sonnet |
-| 3. Enumerate | one produce unit per area (two, sliced differently, in the pilot areas) | `enumerate-<pass>/<area>/out.jsonl` (stubs, provisional keys) | Sonnet |
-| 3. Union | script unit: `union.py`, then `find-dups.py --all-areas --decisions`; one produce unit per area decides the pairs and merges the stubs | IDs, `catalog/<fs>/dups-decided.tsv`, `dups/<unit>/merged.jsonl` (the area's merged stubs: the input of `assemble-stubs.py`) | Haiku / Sonnet |
-| 3a. Reader test | one unit per area that has rule stubs (kind `rule-classes`), before `assemble-stubs.py --seed` | `rule-classes/<area>/classes.tsv` | Sonnet |
-| 3b. Trace | one trace unit per tool area and per reader area | `catalog/<fs>/traces/<tool>.md` | Sonnet |
-| 4. Elaborate | one produce unit per 10-15 stubs, written and checked against the traces | `elaborate/<unit>/out.jsonl` | Sonnet |
-| 4a. Run | one script unit per writer | `runs/<writer>/results.tsv` | Sonnet |
-| 4b. Check (rerun path) | one check unit per 10-15 records written before their traces existed | `trace-check/<unit>/out.jsonl` | Sonnet |
-| 5. Variation | one produce unit per object; script unit `variation.py` | `variation/<object>/rows.tsv`, then `catalog/<fs>/variation.tsv` | Sonnet / Haiku |
-| 6. Interactions | one produce unit per shared resource | `interactions/<resource>/out.jsonl` | Sonnet |
-| 7. Map | script unit `unmapped-anchors.py`; one produce unit per list with unmapped keys | `map/<list>/out.tsv` | Haiku |
-| 8. Coverage | script units `coverage.py`, `triage-uncovered.py`; a skim per directory; one reading unit per flagged group | `coverage/...` | Haiku / Sonnet |
-| Review | every step that writes records or enumeration stubs: the unit's completeness check, then the re-review, whole in the first wave and sampled after (conventions section 0, "Review rounds") | `<step>/<unit>.re-review/`, `<step>/<unit>.review-<i>/` | Sonnet |
-| Waves | `wave.py` per wave of a step: merge, sibling scan, commit, sample, one status line; `set-open.py` for disputes and user questions | the catalog files, `PROGRESS.md` | script |
+| 1 | one per source; then the known questions, keys and locators (`fetch`) | the cache, `sources.json`, the plug-in, `keys.tsv`, `locators.tsv` | Sonnet |
+| 2 | one per list; one for the writers (`lists`) | extractors and their lists; `writers` in `sources.json` | Sonnet |
+| 3 | one per tool or reader area (`trace`) | `traces/<tool>.md`, `traces/<reader>.md` | Sonnet |
+| 3 | one per area and pass, per object, per shared field, per older release (`enumerate`) | candidates, `variation.tsv` rows | Sonnet |
+| 3 | one per format (`causes`) | `causes.md` | Sonnet |
+| 3 | one per list with unmapped keys (`map`); one per directory or reading group (`gaps`) | `map.tsv` rows; more candidates, `sources-skipped.tsv` | Haiku; reading Sonnet |
+| 4 | two per area, blind to each other (`judge`, agent `corpus-judge`), then one that settles and compares across areas | class, sentence, cause or guard | Opus |
+| 5 | one per 10 to 15 candidates (`elaborate`); one per writer that runs its command lines (`trace`) | records; `runs/<writer>/results.tsv` | Sonnet |
+| 5 | made by the driver (`review`, `fix`); records older than their trace (`check`) | corrections | Sonnet |
+| 8 | the blind gap check and the sample (`gaps`) | verdicts | Sonnet; grouping, judging and the sample Opus |
 
-Every unit is a worker that follows [../corpus-unit/SKILL.md](../corpus-unit/SKILL.md) (packets, few turns, citations, where it
-writes, log lines, gates, the reply line) and the method of its kind file in `../corpus-unit/kinds/`. A brief is a reference:
-`kind: <kind>` plus what that kind file says the brief supplies, nothing the kind file already says; a unit the driver makes
-(review, re-review, settle, fix) needs no hand brief. Units read a packet the driver builds from `run-plan.json` (`packet`: the
-rules sections; `traces`), not whole files; give each unit of steps 4 and 4b its area's `--trace-match`.
+A unit follows [corpus-unit](../corpus-unit/SKILL.md) and its kind file; a brief says only what the kind file says a brief supplies. Merging, numbering, sampling and status are
+scripts in `tools/corpus/common/`; each one's `--help` has its options.
 
-## 1. Authority, sources and writers (orchestrator), then fetch (script unit)
+**A headless worker cannot write under `.claude/`.** It leaves an extractor or plug-in as `scripts/<name>.py` in its unit folder, runnable from the skill folder; you copy it to
+`.claude/skills/corpus-<fs>/scripts/` and commit it.
 
-**Name the authority** and its class (conventions section 1). **Name the writers and readers with their roles** (record-format
-section 9): reference writers including predecessor drivers of the same format, common writers whose forms a reader will
-meet, foreign creators, and the reference reader. Write `catalog/<fs>/sources.json` with each source at an exact version, each
-writer's role and its source paths, and the authority. On a rerun, keep the old content as `previous`.
+## 1. Sources
 
-**Work off now.** The newest non-rc mainline tag of the driver, the newest release of the tools, the documentation at the driver's
-tag. Older versions come in through past forms (step 4) and `corpus-version-survey`. Fetch with history (`--filter=blob:none`).
+**Authority.** `catalog/<fs>/sources.json` names the source that defines the format and its class (conventions section 1), and every source at an exact version.
 
-**Paths.** Each kind applies where the format has it. A run names, per source, the paths a reader's behaviour depends on: the
-driver's own directory, its journal or log code, the headers that define its on-disk structures and ioctls (including `uapi`),
-shared code it calls (encryption, verity, name folding, xattrs, quota, code pages), the format documentation and release notes, the
-format specification, and the tools' structure header and format, tune, check and debug programs. `sources.json` holds the
-concrete list and `rules.md` the scope decisions about it (what is in or out). Each writer brings its paths: a predecessor
-driver's code (`until: <tag>`) is fetched at a tag where it exists, and only its files that write on-disk structures need
-coverage. Where one catalog covers several variants of a format, how a variant is told apart is a `rules.md` ruling, and the
-record carries it as a setting in `requires` and `variants` or as a `prose` variant (record-format section 6).
+**Work off now.** The newest non-rc mainline tag of the driver, the newest release of the tools, the documents at the driver's tag. Older versions come in through step 3. Fetch
+with history.
 
-**A closed driver** (a driver only one vendor's OS ships) has only documents: specifications and vendor documentation at recorded revisions.
-Nothing on the session's machine is a source. What the documents do not say about the reader is `unobserved`; Phase 2 observes it.
+**Paths**, per source, are what a reader's behaviour depends on: the driver's folder, its journal or log code, headers with on-disk structures and ioctls (`uapi` too), shared code
+it calls (encryption, verity, name folding, xattrs, quota, code pages), the specification, format documents and release notes, and the tools' structure header and format, tune,
+check and debug programs. A predecessor driver is fetched at a tag where it exists (`until: <tag>`); only its files that write on-disk structures need reading.
 
-**The plug-in.** `.claude/skills/corpus-<fs>/scripts/plugin.py` tells the common tools about the format's git trees (release tags, include roots,
-block-I/O patterns). Only `change-points.py` needs it (`TREES`); `follow-includes.py`, `coverage.py` and `triage-uncovered.py` use
-defaults for what it leaves out, and `checklist.py` needs `CORE_WRITERS` and `VOLUME_KINDS` (conventions section 1). A tree's cache
-folder equals its git source's `name`. A spec-only format needs no plug-in.
+**Writers and readers.** Name the reference writers with predecessor drivers, the common writers, the foreign creators and the reference reader (record-format section 8). Name also
+**two outside readers for broken images** (one where it is the format's original program), neither ours nor the program under test, and the environment that runs each ([environments](../_shared/environments.md)): a format
+without them cannot pass step 7, and that is better known now.
 
-**Fetch** (brief: kind `fetch`; it supplies the source, the downloads the user approved and the versions still to pin). One unit per source, so that a slow
-server holds up only its own: a unit of a later step waits (`driver.py add --after`) for the sources it reads, not for all. The worker runs
-`tools/corpus/common/fetch-sources.sh --fs <fs> --source <name>`, the one fetcher of every catalog: it reads `catalog/<fs>/sources.json`, fetches
-git sources into `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<repo>/<tag>`, writes the resolved commit back, fails if a path is missing,
-and fetches an older tag on request (`--tag v3.16`). A document source (a specification) is downloaded once, with the user's
-approval, into `<name>/<version>/`. The cache is shared by every catalog: a fetch only adds this catalog's paths to a checkout's
-sparse set. The unit of the driver's source also runs `follow-includes.py` and writes the plug-in; the headers it lists are added before that source's anchors.
+**A closed driver** has only documents, at recorded revisions. Nothing on the session's own machine is a source. What the documents do not say is `unobserved` in the traces and a row of `gaps.tsv` for a record, until step 7.
 
-## 2. Extract the anchor lists by script (one script unit per list)
+**Fetch.** One unit per source, so that a slow server holds up only the units that read it (`driver.py add --after`). `fetch-sources.sh --fs <fs> --source <name>` is the only
+fetcher; it writes the commit back and fails on a missing path. Documents and tarballs are downloaded once by the unit. What may be downloaded without asking: conventions,
+"Sources". The driver's unit also runs `follow-includes.py` and writes `plugin.py` (conventions section 1; a format without git trees needs little of it); the headers it finds are
+fetched before that source's lists are made.
 
-Research alone cannot tell you what it missed. Anchor lists can. A headless worker cannot write under `.claude/`: it writes its extractor (and the plug-in, in step 1) into its unit folder as `scripts/<name>.py`, runnable from the skill folder, and the orchestrator copies it into `.claude/skills/corpus-<fs>/scripts/` and commits it. Every row has a `key` column with the full `item|group|value` (empty
-parts allowed: `mkfs.ext4|-O|bigalloc`, `feature-flags|incompat|EXTENTS`) and a pointer; the maps and every check join on the key.
+**Tools.** Install the open writers and the checker at their pinned releases in WSL now, not in step 6: the format's part of `corpus-host-setup`, else a script unit that builds
+them in a folder of the user's own, without root. A missing build dependency is a question, not an install. Put the paths in run-facts. One run gives the exit code of the checker's
+repair command on a fresh, sound volume, before the verdict mapping goes into `rules.md`.
 
-- **`.corpus-work/<fs>/lists/on-disk/*.tsv` are the case sources**: fields of every on-disk struct; feature flag bits with their class;
-  inode or file-record flags and file types; enum values; the format's extension points (xattr namespaces, attribute and stream
-  types). Every key maps to a case or a reason (step 7).
-- **`.corpus-work/<fs>/lists/recipe/*.tsv` are hints**: format-time and tune options, debugging-tool commands, mount options, ioctls,
-  configuration keys, environment variables. They give `build` and `requires` their vocabulary and may point at a meaning no on-disk
-  list shows yet. They are not mapped. The keys records may spell are committed as `catalog/<fs>/keys.tsv` at pre-flight
-  (record-format section 6); the lint checks every key against it.
-- **For a specification**, `spec-anchors.py` writes the layout-table rows (field, offset, size) to `lists/on-disk/spec-layout.tsv`,
-  the struct-field list and the source of field-edit offsets, and the MUST, SHOULD and MAY sentences to
-  `.corpus-work/<fs>/lists/invariant/spec-rules.tsv` for corpus-invariants.
+## 2. Lists
 
-Brief: kind `anchors`, supplying the list, its destination, its groups, sources and oldest tag. The kind file holds what every
-extractor must do (real parser, non-zero exit on a missing input, a self-check, `--at-tag`, `REQUIRED_FROM`, exact offsets).
+Reading alone cannot tell what it missed; lists can. Each list comes from a script that uses a real parser, fails on a missing input and checks its own count (kind `lists`). Every
+row has a `key`, `item|group|value` (`feature-flags|incompat|EXTENTS`, empty parts allowed), and a pointer; every map and check joins on the key.
 
-## 2b. Write the writers (one worker)
+| Lists in `.corpus-work/<fs>/lists/` | What is in them | Their keys |
+|---|---|---|
+| `on-disk/` | fields of every on-disk struct, feature flags with their class, inode or record flags, file types, enum values, extension points (xattr namespaces, stream types); for a specification the layout rows of `spec-anchors.py` | each maps to a case, a candidate or a reason |
+| `invariant/` | the checker's problem table; each place where the driver reports corruption, and each validation function; MUST and SHALL sentences; checksummed and duplicated structures; reserved field groups; the checker's test suite (a damaged image with its expected repair) | the same |
+| `recipe/` | format and tune options, debug commands, mount options, ioctls, configuration keys, environment variables | none: they are the words of `build` and `requires`; `keys.tsv` is made from them |
 
-One worker (brief: kind `writers`, supplying the candidates and the format's open questions about them) writes `writers` in
-`catalog/<fs>/sources.json` (record-format section 9): an entry per writer the sources name, with its role, coarse era and a
-pointer, plus option entries where a form needs an older writer. Peer writers a reader meets (another OS's driver, an independent
-formatter) are `common-writer` entries, each traced like any writer. Records spell writers as the list does; `lint-catalog.py`
-checks it. The unit edits `sources.json` and writes no `out.jsonl`, so its step in the run plan has `"output": "none"` (gate, then done; no review) and its `gates` name that file, not
-`{out}`: `lint-catalog.py catalog/<fs>/sources.json --kind sources --catalog catalog/<fs>` and `check-citations.py
-catalog/<fs>/sources.json --sources catalog/<fs>/sources.json` (each pointer one `<source>:<path>:<line>` or a path with a symbol,
-never a list of files).
+- SHOULD and MAY sentences are leads. A closed driver's documented error codes and event messages take the place of its checks; a format without a checker relies on the error paths
+  of its readers.
+- A checker's problem and a driver's check are candidates, not cases: a read-write driver checks much that a reader never opens. The other way round, that the reference reader
+  misses a break is no reason to drop it: a silent wrong result is what a reader most needs a test for.
+- Extractors run at older tags too (`--at-tag`). An input required only from a later tag gives a row "not present at <tag>"; one that exists in another form makes the script fail
+  until it reads that form, so that a parse failure never looks like absence.
+- The writers unit fills `writers` in `sources.json`. Its gates name that file: `lint-catalog.py catalog/<fs>/sources.json --kind sources --catalog catalog/<fs>`, and
+  `check-citations.py`.
 
-## 2c. Pre-flight: scope, pilot, frozen rules (orchestrator)
+## Before step 3: rules, plan, pilot
 
-0. **A rerun of a format starts from the last run.** When `catalog/<fs>/` exists from an earlier attempt, pre-flight
-   copies its frozen `rules.md` (and its rulings), the record-format version it names, `keys.tsv`, `locators.tsv`, and `writers`
-   and `sources.json`. Items 1 to 3 then only check them against the new sources, and item 4 pilots one area, not two. Records,
-   stubs and traces are written fresh: the earlier catalog is a reference for the pilot's recall count, never copied.
-1. **Scope.** The default scope is conventions section 7: naming the format implies it. Write `catalog/<fs>/rules.md` from
-   [../_shared/rules-template.md](../_shared/rules-template.md), naming the current record-format version. Decide the format
-   family (conventions section 2).
-2. **Known questions.** Go through the checklist of record-format section 12 (the checker and its verdict mapping, the log and
-   what a replay counts as, the writers, peer writers and debugging tools, the reference kinds and edit values, the key spelling,
-   the standard build host, the objects and granularity, the compressed structures, authority against reader). Fill in each answer the sources give into the `rules.md` section the
-   checklist names; the others join the scope questions of item 5. Copy `keys.tsv` and `locators.tsv` from the folder of the `keys-locators` unit into
-   `catalog/<fs>/`, name the pinned environment
-   in `sources.json` `environment`, set the audit wave limit in `rules.md` section 0, and for a closed writer queue the script unit
-   that dumps its default bases (record-format section 12, item 6).
-   **Tools.** Install the format's open writers and checker at their pinned releases in WSL now, not in Phase 2: the format's part of `corpus-host-setup` when it has
-   one, else a script unit that builds them in a folder of the user's own, without root (a build dependency that is missing is a question to the user, not an install). Write the paths into run-facts. A `run` unit then gives the exit code of the
-   checker's repair command on a fresh, sound volume, before the verdict mapping goes into `rules.md`.
-3. **Run plan.** Write `.corpus-work/<fs>/run-plan.json` (conventions section 0, "Running the queue"): the commit `trailer`, the steps, the areas, a
-   budget per step, the gates and review batches; steps 4 and 4b with `"review": "sample"` (the first dispatch of each step queues a small first wave, a few units per area, which is re-reviewed whole before the rest is queued) and `"packet": {"rules": ["rf2",
-   "rf4", "rf5", "rf6", "rf7", "rf8", "2", "3", "4", "5", "7"], "traces": true}` for case units and `["rf3", "rf4", "rf5", "rf7",
-   "rf8", "2", "3", "4", "5", "7"]` for invariant units (record-format sections as `rf<n>`, then the format's own `rules.md`
-   sections). The lint gate of every step that writes case records runs with `--fix-symmetric` (`lint-catalog.py {out} --kind
-   cases --fix-symmetric ...`): a one-way `interacts_with` link inside a unit's output is mirrored by the gate, not by hand. The gates of steps 4 and corpus-invariants 3 include `results-check.py {out}`; the gate of the enumeration steps is
-   `apply-pass-review.py --check {out}`, so that a stub without a `mistake` fails while its worker can still mend it. A changed run plan counts after `driver.py replan`. Steps
-   whose units write no `out.jsonl` take `"output": "none"` from the start: anchors, writers, preflight, dups, rule-classes, run, trace, variation,
-   interactions, map and coverage (their gates name the files those units do write).
-4. **Pilot.** Run two areas through steps 3 to 5, traces included: one structural area and a second area of a different kind (a log,
-   state, encoding or compression area), for example directories, and a journal or log. Never a tool-options area. Collect every scope
-   question the format raises (a wrapper format, a peer writer, a reserved field group, a migration path) and the rules the template
-   lacks, and every known question of record-format section 12 the pilot answers differently. A
-   link into an area not enumerated yet makes no xref unit: the driver lists it in `xref-held.tsv` (`status` counts them). Hand those lines to that area's
-   enumerate brief as leads.
-5. **Ask every scope question and open known question at once.** Write each answer into `rules.md`, marked (user, date). A
-   question about the record itself, not the format, is a record-format question: it goes to the user the same way, and its
-   answer becomes a new record-format version, not a `rules.md` ruling.
-6. **Freeze `rules.md` as version 1**, then queue the other areas. A script unit migrates the pilot's records to version 1.
+1. **Rules.** Write `catalog/<fs>/rules.md` from [rules-template.md](../_shared/rules-template.md); naming a format implies the default scope. The `fetch` unit for the known
+   questions answers what the sources say: the checker, its command and exit codes; the log and what a replay counts as; peer writers; reference kinds and edit values; the spelling
+   of keys; the build host; objects and granularity; compressed structures; where the authority and the reference reader differ. A closed writer gets a script unit that dumps the
+   layout of its default images. Write `areas.tsv` too (`area old structure`): one short, readable word per structure on the disk, `old` empty. An area never changes once a case is named,
+   so the user approves the list with the scope questions.
+2. **Plan.** `.corpus-work/<fs>/run-plan.json` (conventions section 0): areas, a budget per step, gates. Step 5 has `"review": "sample"` and `"packet": {"rules": ["rf1", "rf2",
+   "rf3", "rf4", "rf5", "rf6", "rf8", "2", "3", "4", "5", "7"], "traces": true}`. A step whose units write no `out.jsonl` has `"output": "none"` from the start, and its gates name
+   the files it does write. A changed plan counts after `driver.py replan`.
+3. **Pilot.** Two areas of different kinds go through steps 3 to 5: a structural one (directories), and a log, state, encoding or compression one. Never an area of tool options.
+4. **Ask every scope question at once**, with what the pilot raised, and write each answer into `rules.md` with user and date. A question about the record itself is one for the
+   shared record format.
+5. **Freeze** `rules.md` as version 1, then queue the other areas.
 
-## 3. Enumerate stubs (twice in the pilot) and union them
+A format that was run before starts from its last `rules.md`, `sources.json`, `keys.tsv` and `locators.tsv`, checked against the new sources, and pilots one area. Its old records
+serve to count what the new run misses; they are never copied.
 
-Finding scenarios and filling records are separate steps, so that recall can be measured. Briefs: kind `enumerate` (supplies the
-area, pass, paths, anchor slice, output folder) and kind `dups` (the features it decides, the union folder).
+## 3. Candidates
 
-**A stub** is a provisional key, its `feature` (from the area's feature list in `rules.md`; `union.py` builds the final ID from it), its `area`, its `kind` (`case`, `invariant` or `recipe`; `assemble-stubs.py` and `number-stubs.py` refuse a stub without `area`), the one-line scenario, its anchor keys (`anchors`), one pointer, and the `mistake` it catches: what a plausible reader does wrong, by the defining source or by agreement of unrelated programs (kind `enumerate`), and visibly returns. Nothing else. A form without a nameable mistake is no stub, and `number-stubs.py` and `assemble-stubs.py` refuse a case or a rule without one. Pass 1 writes keys
-`P1-<n>`, pass 2 `P2-<n>`.
+A candidate is a key, one line on what is on the disk, the anchor keys it covers, one pointer and the mistake of a careless reader. Nobody numbers or classes it here, and
+no class is suggested, since the judges must not see one. What has no nameable mistake is left out by the unit, with the reason, and the gate `apply-pass-review.py --check {out}`
+refuses a candidate without one.
 
-**Two passes in the pilot, one after it.** The pilot areas run both passes. If the pass-2-only stubs after the duplicate units' decisions are under 10% of
-the union in every pilot area, the other areas get one pass, sliced by on-disk anchor list: `union.py` still allocates their IDs (its `--pass2` is an empty
-file), and the area's duplicate unit still decides the text matches inside it and writes its `dups/<unit>/merged.jsonl`. Otherwise
-every area runs both.
+**Forms, not features, and not options.** "Extents" is a feature; its forms are: in the inode, tree depth 1, depth 2 or more, an unwritten extent, an extent past block 2^32. Ask in
+how many ways it can look on the disk and where a reader's interpretation changes; each side of a threshold is a form. Values of plain data share one. An operation or a writer's
+inner behaviour goes to `writer-recipes.jsonl`; what it leaves on the disk are forms.
 
-**Two passes, sliced differently.** Pass 1 takes each area by on-disk anchor list (its structs, fields, flags, enums); pass 2 by
-source file (the files the area's code and documents live in). Neither sees the other's output. Both spell `anchors` as keys of
-the anchor lists: pass 2 finds its forms in the files, then looks each form's keys up in the lists (a lookup, not a source to
-enumerate from); a form with no key gets none. `union.py` matches the passes by
-anchor key and scenario similarity, joins the few pairs worded alike, and allocates the IDs `<FS>-<FEATURE>-<NNN>`
-(`<FS>-INV-<FEATURE>-<NNN>` for a stub of kind invariant). Independently worded stubs rarely reach its text ratio: recall is counted by the duplicate units. `find-dups.py --all-areas --decisions catalog/<fs>/dups-decided.tsv` proposes the text matches it
-left (inside an area too); one unit per area (or per group of its features) decides them into that file, then pairs each
-only-pass-2 stub with the only-pass-1 stubs by meaning, merges the pairs (the survivor, the pass-1 stub where the pair spans both
-passes, keeps its ID and both stubs' anchors and pointers; the other's ID stays unused until `renumber.py`), and counts matched,
-only-pass-1 and only-pass-2 after its decisions, and writes the area's merged stubs to `dups/<unit>/merged.jsonl`: those counts are
-the recall measure to report per area. A pair across two areas is decided
-by the unit of the first stub's area.
-**The reader test comes before the catalog.** A `rule-classes` unit per area judges the rule stubs of the merged files (corpus-invariants, "Which rules stay"), and a second
-one looks again at those it prunes. The same holds for the rule stubs of steps 5 to 8, one unit for all of a step's.
-`assemble-stubs.py --fs <fs> --name <batch> <dups/<unit> folders> --classes <classes.tsv files, the second look last> --seed` leaves out the pruned rules (they go to `pruned.tsv`), puts the merged stubs into `catalog/<fs>/cases.jsonl` and
-`invariants.jsonl` by kind, with the fields lint accepts there, so the links elaboration writes resolve (merge.py replaces each stub
-with its record), keeps the recipe stubs for `writer-recipes.jsonl`, and cuts the stubs of each area into the elaboration chunks
-(`elab-<chunk>.jsonl`, `chunks-<batch>.tsv`) that `driver.py add --records` takes. The invariant stubs it seeds, and those it keeps
-in `stubs/<batch>-invariant.jsonl`, are elaborated by corpus-invariants step 3.
-**Review of the passes.** The re-review of an enumeration output writes `missing.jsonl`, `drop.tsv` and `kind.tsv` (kind `re-review`) and an
-empty `errors.tsv`, so no rework unit is queued. `apply-pass-review.py <pass folders>` applies them and writes each pass's `reviewed.jsonl`, the input of
-`union.py`. A broken or refused form found while enumerating is a stub of `kind: invariant` (the rule, in one line), kept in
-the pass's output: `union.py` numbers it `<FS>-INV-...`, `assemble-stubs.py --seed` puts it into `invariants.jsonl`, and
-corpus-invariants step 3 elaborates it. A lead too thin for a stub goes in `invariant-leads.md` in the unit's folder, which
-corpus-invariants step 2 reads.
-**Number cases, not features, and not options.** "Extents" is a feature. Its cases are its distinct on-disk forms: in the inode,
-tree depth 1, depth 2 or more, an unwritten extent, an extent past block 2^32. Ask of each feature: in how many ways can this look on
-disk, and where are the thresholds at which the reader's interpretation changes? Each such form and each side of each threshold is a
-stub. Value classes follow conventions section 3, "Where cases come from: on-disk meaning"; a tool or mount option is never a
-stub of its own.
+**Areas** (data layout, directories, names, links, attributes, timestamps, log, allocation, quotas, encryption, compression, snapshots, ...) are independent units, the same ones
+for every kind of candidate. Together their briefs cover all of `sources.json`. A form that belongs to another area is handed over as a line in the unit's leads file, not written
+twice.
 
-**A case names an on-disk form.** An operation (resize, compact, convert) or invisible writer behaviour goes to
-`writer-recipes.jsonl`; the forms it leaves on disk are stubs.
+### 3a. Traces first
+Half of all serious errors in records were builds that cannot give their form: an option with an unmet precondition, a parameter that a mode forbids, a base with another layout, an
+edit that breaks a second rule. Next came wrong claims about the reader. A record written before its trace is mostly written again.
+- **Tools:** per option or operation the path to the write that reaches the disk, every guard, every default taken from elsewhere, the parameter rules; a pointer for each claim. A
+  closed tool is traced from its documents. An older writer is traced at its own tag.
+- **Readers**, the checker among them: the code of each area, branch by branch.
+- **Base layouts:** offset, size and checksum of each structure in every base that an edit starts from, and the file length. A closed writer's base needs its dump
+  (`traces/base-<writer>.md`); without one, use an open writer's base, or find the structure by a reference kind, never by a literal offset.
+- One `##` heading per option, operation, base or check, named by its key: `packets.py --traces` hands a unit only the sections it names and those of its area (`--trace-match`).
 
-**Areas.** Areas (data layout, directories, names, links, attributes, timestamps, journal or log, allocation, quotas, encryption,
-compression, snapshots, ...) are independent units. Each brief gives the area's paths, its anchor slice and its output folder.
-Together the briefs cover all of `sources.json`.
+A tool or reader that a candidate names later gets its trace before the candidate goes to step 5.
 
-**References between areas.** A worker that meets a topic another area owns does not write a stub for it. Where a record points at a
-case in another area (`interacts_with`, `requires`), it writes `ref:<area>/<short description>`, never a guessed ID. The driver
-turns each placeholder into an xref unit for the owning area, which resolves it to an ID or adds the stub; `merge.py` replaces the
-placeholders and refuses while one is open. A placeholder is a whole list element of a record, never text inside prose and never in a stub. An area not yet
-enumerated (the other areas, during the pilot) has nothing to resolve against: the elaborate unit names the topic in the record's
-`notes` as `(cross-area <area>: <description>)` instead; where one wrote `ref:` all the same, the driver makes no unit, lists it in `xref-held.tsv`, and `merge.py` writes that note. Once that area's stubs have IDs, the orchestrator finds these notes
-(`rg -F '(cross-area <area>:'`) and queues one fix unit per area holding them, which turns each note into the ID of the matching
-stub or a `ref:` placeholder.
+### 3b. Causes
+`causes.md` lists what known causes leave on this format's disks (letters a to e of the rule book), each with its source: the order in which each driver and tool writes, what a
+lost sector leaves, which copies can differ, bug reports, the checker's tests. It comes before the passes, since the write orders are in the traces and each state is a candidate.
 
-## 3b. Trace the builds and the readers (one trace unit per tool area and per reader area)
+### 3c. Two blind passes
+Pass 1 takes an area by its lists, on-disk and invariant together; pass 2 by its source files, and looks the keys of what it found up afterwards. Neither sees the other. Both look
+for every kind at once: valid forms, what the original program accepts beyond the text, the states of `causes.md`, and for each structure that a reader walks or sizes the guards of
+the rule book.
 
-Half the major errors an audit finds are builds that cannot produce their form (an option whose code has a precondition the
-build left out, a parameter not allowed in that mode, a base whose layout differs from what the build assumed, a field edit that
-breaks a second rule), and the next largest class is what the reader does. A record written without its trace is mostly rewritten
-once the trace is read. So the traces come before elaboration: the union's stubs, their anchors and
-pointers name the tools, options, bases and reader areas to trace.
+After the review (`apply-pass-review.py`), `union.py` joins what is worded alike and `find-dups.py` proposes more pairs. A `judge` unit per area (part `pairs`) decides them and
+counts what only pass 2 found: that is the measure of recall, not `union.py`'s own count, since the same form is rarely worded the same. When that share is under 10% in both pilot
+areas, the other areas get one pass (`union.py --pass2` then takes an empty file); else two.
 
-**Trace units** (brief: kind `trace`, Sonnet, one per tool area: a tool and the options the area's stubs use; supplies the
-items to trace and the tags). For each option or operation the worker records, with a pointer for every claim, the path to the
-write, every guard, every default taken from elsewhere, what it writes (to the write that puts it on disk, not an in-memory
-setter) and the parameter rules. A closed tool is traced from its documentation, each claim `documented`; what nothing states is
-`unobserved` for Phase 2. A build with an `older:` era is traced at its tag, else `unobserved`.
+### 3d. Older releases
+A form that no writer makes any more at its latest release needs an older writer. The question is which one builds it, not the exact date.
+1. Units of step 3 write what depends on a version to `ledger-candidates.jsonl` in their folder; you collect them into `.corpus-work/<fs>/ledger-candidates.jsonl`.
+   `change-points.py` makes one change point per change of a form, meaning or default. A feature that is merely new is none: older releases did not write it.
+2. `checkpoints.py` picks the fewest releases that cover all of them, long-term releases first, plus the cut-off (conventions section 7), into `survey` of `sources.json`.
+   `survey.cutoff`, with who decided it, overrides the plug-in's; an -rc tag stands for its release. If there is nearly one release per change point, new features were counted.
+3. One `enumerate` unit per release reads the changes it covers at that tag (`fetch-sources.sh --tag`), finding code by symbol, and compares the extractors' lists with today's. A
+   release older than the git history is a tarball in the cache.
+4. The unit answers for each change which writer builds the old form (kind `enumerate`, part `older`): the latest one with an option where that works, since an option is far
+   cheaper than an old driver; else the older one. Then the latest reader, if it still reads the form, serves as a check; if not, the older one also describes the image. An image
+   is kept from before a mount that would change it; the migrated volume, one that both drivers wrote and an interrupted migration are forms too.
 
-**Sections.** A trace has one `##` heading per option, operation, base or reader check, named by its option key, value, case ID
-or check, so that `packets.py --traces` hands each unit only the sections its records name and those its area's `--trace-match`
-selects.
+One row per change in `ledger.jsonl`: `id` (`<FS>-V-<NNN>`), `change_key`, `cases`, `recorded_as` (`none`, `latest-tools-option`, `latest-driver`, `older-driver`), `driver_needed`
+(`latest`, `none` or the release), `migration` (`none`, `on-mount`, `on-first-write`, `explicit: <command>`), `pointers`, `notes`; "driver" means the reference writer.
 
-**Base layouts.** The trace of the writer of every base a field edit starts from gives its layout (each structure with offset,
-size and checksum, and the file length). A base needs a named writer and options. A base whose only writer is closed and
-`unobserved`, with no base dump (`traces/base-<writer>.md`), is replaced by an open writer's base where the form allows it;
-otherwise the edit locates the structure by a reference kind and its `locators.tsv` row (record-format section 5), never a literal
-offset.
+Versions are mainline and upstream release tags; stable branches, distributions and back-ports are left out. A closed driver goes by the OS builds of its documentation. A format
+with neither tags nor dated documents goes by format versions (`older:<writer> format-version:<value>`).
 
-**Reader traces** (kind `trace`, one per reader area: the reader code the area's `expected` results and invariant checks rely on)
-follow the reader branch by branch into `traces/<reader>.md`; the checker is a reader for this purpose. For a closed reference
-reader the trace is the specification's reader rules plus every outcome the vendor documents, and the rest is `unobserved`.
+### 3e. Is the list complete?
+- **Variation** is the measure (record-format section 10). One unit per object of `rules.md` writes its rows and asks per dimension: could a real image fall outside every class
+  listed here? A class without a case or candidate becomes a candidate. `variation.py` assembles and checks the table.
+- **Pairs.** From the struct fields, find fields, areas and pointers that several features share; one unit per shared thing. Whether a pair is a case is rule A3; most are not.
+- **Map.** `premap-anchors.py` maps the keys that candidates name, `unmapped-anchors.py` reports the rest (on-disk, and `--lists-dir` for the invariant lists), `merge-map.py` adds
+  the units' rows. Repeat with new units until none is left; each round runs `number-stubs.py keys` and `candidates.py <fs> add` over its own units only.
+- **Coverage** is only an aid. `coverage.py` lists the files under `paths` that no pointer and no worker's `READ` line names; `triage-uncovered.py` flags those with on-disk names
+  or block I/O for reading, in groups of about 10,000 lines. The rest is skimmed per directory and set aside in `sources-skipped.tsv` with a reason. Nothing is set aside by a rule
+  fixed in advance, test suites included.
 
-## 4. Elaborate against the traces (10 to 15 records per unit)
+After the variation and map units, `number-stubs.py keys` puts each line's key where its provisional id stands in their rows. It runs before `variation.py`, `merge-map.py`
+and `candidates.py <fs> add`, which puts all the candidates into `candidates.tsv`.
 
-Each unit fills the record fields of record-format section 2 for 10 to 15 stubs of one area, from its packet: the stubs, the trace
-sections they name and those of the area, the rules sections, and the source excerpts. It adds no IDs: a scenario it finds without
-a stub goes in its summary as a lead and becomes a stub by the same route as a cross-area reference. A stub whose tool or reader
-has no trace yet waits for its trace unit.
+## 4. Judge
 
-Brief: kind `elaborate` (supplies the stub IDs or chunk file and the area). The kind file holds the method: how `build`,
-`requires`, `variants` and `expected` are written, the check of every route against the traces, and the errors re-reviews find
-most often. What the orchestrator relies on:
+Two `judge` units read each batch, blind to each other, with the rule book and the cited lines. Each gives class or none, sentence, the fields of the class, and which others have
+the same sentence. A third unit (part `decide`) copies what agrees, rules on what differs and compares across areas. What the rule book leaves open goes to the user, with the
+candidates it touches.
 
-- **Past forms.** When code or documents say "in the past we did X" and no writer in `writers` still produces it at its latest
-  release, the unit records the past form and the current form, linked by `supersedes` / `superseded_by`, the past one with an
-  `older:` era. A form the latest writer still writes is live, however deprecated.
-- **Version-dependent items** go to `ledger-candidates.jsonl` in the unit's folder (the line `change-points.py` reads); the
-  orchestrator collects the units' files into `.corpus-work/<fs>/ledger-candidates.jsonl` for the version survey.
-- **A seeded stub elaboration drops** stays live in `cases.jsonl` and fails `lint --done`, so the unit retires it in `out.jsonl`
-  (`duplicate`, `out-of-scope`, `wrong`).
-- **A stub that turns out to be an invariant** is left out of `out.jsonl` and listed in `invariant-leads.md` in the unit's folder. After the wave,
-  `case-to-rule.py --fs <fs> --out .corpus-work/<fs>/dups/moved-<n> <leads.tsv> --classes <classes.tsv>` (the leads of all units in one file, `case ID<TAB>rule<TAB>mistake`, after a `rule-classes` unit has judged them) numbers and seeds the rules
-  and retires the cases as `moved-to-invariant`; `assemble-stubs.py` without `--seed` cuts that folder into chunks. A case whose rule fails the test (the script names them) is retired as `out-of-scope` by a
-  fix unit. A lead that a rule of the catalog already states is left out of the file and retired by a fix unit too, with that rule in `moved_to`.
-- The summary counts per record `ok`, `fixed` or `unbuildable: <why>` (the list goes to `results.tsv`, which `results-check.py` gates); a form any trace shows
-  and no record covers is a lead.
+- One sentence, one case: the others are merged into the one whose image shows the mistake best. `find-dups.py --all-areas` proposes pairs, also across areas; decisions go to
+  `dups-decided.tsv`.
+- No class, no case: the candidate stays `open` with the judge's reason. When in doubt it stays there too. Nothing is deleted, since the gap check and a later run would find it
+  again.
+- `lint-catalog.py` counts the limits per structure and format. Over a limit, the judge names the one that stays.
+- What has a class is `wanted` until its record is written.
 
-## 4a. Run the writers' command lines (one script unit per writer)
+## 5. Record
 
-After the last wave of step 4, and before corpus-audit, a script unit (kind `run`; the tools are those of pre-flight) runs every complete command line of the live records for each writer that is
-open and scriptable, at its pinned release, on sparse files in WSL. It takes minutes. XFS had 55 of 497 `mkfs.xfs` lines refused, after the
-records had been read several times (SI-120). It writes `runs/<writer>/results.tsv` and
-replies with one line of counts. The refused lines, the forms that differ and the trace differences go to fix units. Needs no mount and no root;
-where the kernel module and the build VM are ready, the check of corpus-audit (mount, apply each break) can follow at once.
+`number-stubs.py names` gives each case its name (case-rules, "Names"), in the candidates, `variation.tsv`, `map.tsv` and `ledger.jsonl` too; then `assemble-stubs.py`, with `--lines` for the
+files of the candidate lines, cuts the units' chunks for `driver.py add --records`. An elaboration unit writes the record of record-format section 1 from its packet: candidate,
+judgment, traces, rules, source excerpts. It invents no name; a new form it meets is a lead for step 3.
+- Every route is checked against the trace of its tool and the layout of its base, with offsets and sizes worked out. A cause decides which bytes are old, which new, and which
+  checksums are stale.
+- The answer comes from its authority, never from what a program happens to do. What is not known goes to `gaps.tsv` or the unit's summary; it is not made up.
+- **Gates:** `lint-catalog.py {out} --kind cases`, `check-citations.py {out}`, `results-check.py {out}` (every candidate given has a record or a reason). Where the pointer of a
+  broken image names a check in code, `check-citations.py --sites` wants the line of the condition or the error call, not the definition of the function.
+- **Review, once**, sampled (conventions section 0, "Review rounds"): nothing beyond a small first wave is queued before that wave's correction rate is known.
+- After each wave `wave.py` runs `sibling-scan.py`: records that still say what a fix removed elsewhere. The next wave's units fix or clear them.
+- **Run the command lines.** After the last wave, one unit per open writer runs every complete command line of the records at the pinned release, on sparse files in WSL, without
+  mount or root. It takes minutes and finds what readers do not: in one format a ninth of the `mkfs` lines was refused after several reviews. The refused ones, and forms that
+  differ, go to fix units. Where a run and a reading of the code differ, the run wins.
+- A record whose trace was corrected later goes to a `check` unit with the records that use it as a base, bases first.
 
-## 4b. Check records written before their traces (rerun path)
+## 8. Close
 
-Records elaborated before their trace existed (an older run, a trace added or corrected since, a record of corpus-invariants or the
-version survey whose tool was traced later) are brought up to date by check units (`fix` units, Sonnet, 10-15 records of one area):
-step 4's check on the records as they stand (brief: kind `check`). The set is those records plus every base they start from,
-whatever its area. Order the units so a base is checked before the records built on it, or give each unit the bases finished units
-changed. The driver queues a check unit as `fix` with a `given.jsonl` of its records only, never the whole catalog file; the
-per-record results go to `results.tsv`, which the driver does not overwrite. A first run on a new format does not need this step.
+When steps 6 and 7 are through ([corpus-build](../corpus-build/SKILL.md)), two checks look at the whole set. Both have their end fixed before they start (conventions section 0,
+"Reviewing ends").
 
-**After each wave** of step 4 or 4b, `wave.py --step <step>` merges the wave, commits it, runs `sibling-scan.py catalog/<fs> --since
-<the wave's base commit>` (records that still carry text a fix removed from another; the hits go to the next wave's units, or one
-unit after the last wave, to fix or clear in one line each) and draws the wave's re-review sample.
+### The gap check: what did nobody think of?
+`blind-review.py --fs <fs> --round 1 run` runs it (kind `gaps`). It is the one step that does not use `dispatch.py`: a worker started inside the repository loads the skills and sees
+the catalog, so listers run in a folder outside it, without shell, skills or memory.
+1. **List.** Sonnet workers with different lenses each read one slice of 1,500 to 2,500 lines, reader and layout code first, then checkers, then writers, and list what a reader
+   must get right. Three Opus workers list without slices, from the documents and what they know of real disks: the author of an independent reader, someone who recovers old and
+   foreign disks, an attacker.
+2. **Match.** Its step `check` (`blind-review.py --fs <fs> --round 1 check`) drops what is not quoted correctly and names listers that skipped lines: resume those (one that is through in a few minutes has skimmed). Other workers
+   compare each need with cases **and candidates**; a second one repeats 5% of the "held" answers, and a matcher with more than one in ten wrong does its lines again.
+3. **Group and judge.** One Opus worker groups the open needs, Opus judges rule on the groups. A need that a candidate already names with a good reason is no gap.
+4. A gap becomes a candidate and goes through steps 4 to 7.
 
-## 5. Partition each object's variation (one unit per object)
+One round over everything; a second one, with other lenses, only for files where two or more serious gaps fell into one slice. Then stop.
 
-This step is the completeness criterion: transcribing the sources misses the forms where readers fail. Brief: kind `variation`
-(supplies the object, its slug and features). After elaboration, one unit
-per object (record-format section 11: the fixed dimensions, the boundary rule and a worked example; `rules.md` section 6: the
-objects and granularity) writes the object's
-rows to `variation/<object>/rows.tsv`: its member structs, then every dimension with its classes or an `n/a` reason, each class with
-a case, an invariant or an `out-of-limit` invariant. A class with no ID yet gets a new stub, elaborated as in step 4: the unit
-writes it to `variation/<object>/stubs.jsonl` (the stub of step 3) under a provisional key `V-<object>-<n>` (object lower case),
-and names that key in the row's `ids` column. When the units are done, `number-stubs.py --fs <fs> --out .corpus-work/<fs>/dups/variation
-.corpus-work/<fs>/variation/*` gives every stub its final ID (the next free number of its feature after the catalog's highest; an
-invariant stub `<FS>-INV-...`), replaces the keys in `rows.tsv` and in `interacts_with`, writes `merged.jsonl` and the map
-`ids.tsv`, and refuses to run again once `ids.tsv` exists; `assemble-stubs.py` then takes that folder like a duplicate unit's. Each
-class goes where record-format section 8 puts it.
+### The sample: is what we wrote right?
+One small sample per format: about 30 finished cases, drawn at random by `audit-sample.py` so that every class is in it. An Opus judge who has not worked on the format checks each
+against rule book, sources and image: does the disk hold what `scenario` says, is the class right, does the answer follow from its authority, are `fails` and `still_reads` true? It
+sees no notes of earlier workers.
+- **Material** is a mistake that changes a test: a wrong class, offset, value, version, writer or answer, or an image that does not hold its form. Wording and weak pointers are
+  not.
+- No material mistake: done. Else fix it, look for the same mistake in all records with the same writer, base or mechanism, change the step that should have caught it, and draw a
+  new sample. A kind of mistake that returns becomes a check in lint. If a second sample is no better than the first, stop and tell the user.
 
-`variation.py` assembles `catalog/<fs>/variation.tsv` and reports objects missing a dimension, `n/a` rows without a reason and
-classes without IDs; those go back to the object's unit as a fix. The step has no re-review (`"output": "none"`): the unit answers the
-completeness question itself, its stubs are reviewed when they are elaborated, and the audit waves look for missing classes.
+### Done means
+- `lint-catalog.py --done` reports nothing for `cases.jsonl`, `variation.tsv`, `ledger.jsonl`, `rules.md` and the README; `gaps.tsv` is empty; no record has an `open` entry.
+- `check-citations.py` finds every pointer in the catalog and the lists; `find-dups.py --decisions catalog/<fs>/dups-decided.tsv --done` and `variation.py --check --done` pass.
+- `unmapped-anchors.py` reports nothing, `coverage.py` has every file read or set aside, every change point has its ledger row.
+- `candidates.py <fs> check` passes and `candidates.py <fs> report` has written `not-covered.md`, which a person has reviewed.
+- Every case has its image and its readers (`corpus-build`, step 7).
+- `driver.py status --short` shows no open unit and no unsampled wave; nothing a later run needs exists only in a reply or in `.corpus-work/`.
 
-## 6. Interactions (one unit per shared resource)
+A step that stopped at its budget is not done, and the report says what is left.
 
-Test components, not combinations: once a part is right on its own, it isn't tested again under every value of another part (every file name under every recovery mode, every tree on every
-storage layout). A pair is a case only when a reader that gets both parts right alone can still get the pair wrong, and its `scenario` names that mistake.
-A feature that applies to several kinds of object is one set of cases with `applies_to`. A separate interaction case exists only when
-combining two features changes the on-disk form or the logic to read it: they share a field, a fixed-size area or a pointer. From the
-struct-field anchors, find the fields more than one area touches, and give each such shared resource to one worker (brief: kind `interactions`, supplying the resource). A new
-interaction stub goes to `interactions/<resource>/stubs.jsonl` under a provisional key `I-<resource>-<n>`, and is numbered with
-`number-stubs.py --out .corpus-work/<fs>/dups/interactions` over the resource folders, as in step 5, then elaborated as in step 4. `number-stubs.py` numbers after the highest ID in the
-catalog files only, so step 5's stubs are seeded (`assemble-stubs.py --seed`) before this numbering.
+### Report
+A `readme` unit rewrites `catalog/<fs>/README.md` (conventions section 1), also when a run only pauses, so that the next one can go on from the repository alone. State has the
+cases per class, the candidates per state, and of both checks: slices and lines read, needs, gaps, how many listers named each gap (gaps that one of several named say how much is
+likely left), sample size and mistakes. Known gaps has what was not read. A low number is never called proof. "Current as of" is written only when everything above passes.
 
-## 7. Map every on-disk anchor key
-
-`catalog/<fs>/map.tsv` (columns `list key cases not_relevant_reason`) maps each key of the on-disk lists to case IDs, or to a
-reason. Many keys share a case: a field of plain data maps to its representative case, an enum value the reader does not branch on
-to the representative. `premap-anchors.py` first maps every key a stub named in its `anchors` to that stub's case (elaborated
-records do not keep `anchors`); `unmapped-anchors.py` reports the keys left, joining on the full key. For each list with unmapped keys, one
-worker (kind `map`; its brief supplies the todo file) maps each key or writes the missing stub. When the units are done, a script
-unit runs `number-stubs.py` over their folders (it rewrites their `out.tsv`), then `merge-map.py --fs <fs> <unit folders>` adds
-their rows to `map.tsv`. Repeat until the report is empty.
-
-## 8. Source coverage: a recall aid
-
-Source coverage is not the measure of completeness (step 5 is); it finds structures and meanings the other steps missed. Every file
-under the `paths` is triaged once, and nothing is set aside by a rule fixed in advance, test suites included:
-
-1. `coverage.py --logs .corpus-work/<fs>` lists every file under `paths`, marked read (a worker log's `READ` line) or pointed to.
-2. `triage-uncovered.py` greps each uncovered file for the names of structures, fields, flags and enum values from the on-disk
-   anchors, and for block I/O calls. Flagged files go to reading.
-3. A Haiku unit per directory (kind `coverage-skim`) skims the unflagged files by name and first lines, and sets aside those that cannot affect the on-disk
-   format (build glue, translations, man pages, harness code, in-memory-only code). Anything unsure goes to reading. Set-aside rows
-   go to `sources-skipped.tsv`.
-4. A Sonnet unit per reading group of about 10,000 lines (kind `coverage-read`) reads the flagged files, adds stubs (elaborated as in step 4), and adds any
-   object or class it finds to step 5.
-
-## Review
-
-**Steps 4 and 4b** have no review batch and no settle: the record is checked against the traces while it is written. What checks
-them:
-1. the in-unit check (step 4);
-2. the re-review (conventions section 0, "Review rounds"): the first dispatch of the step queues a small first wave (a few units per area),
-   and that wave is re-reviewed whole, on Sonnet with the same
-   questions and the same trace sections, each record's before and after side by side and the unit's worked numbers recomputed.
-   Its correction rate (records corrected over records re-reviewed) decides the rest, and nothing else of the step is queued before it: below 10%, the orchestrator queues the rest of the step, `dispatch.py --step-loop` runs it, and its waves are sampled (one unit
-   in four, a few records each; a unit whose sample shows errors is re-reviewed whole); 10% or more, fix the brief or the traces
-   and re-review the next wave whole too (`wave.py --whole`). Errors go back as a `rework` fix unit, not as disputes;
-3. corpus-audit, which measures what is left.
-
-**Step 3** has the unit's completeness check ("could a real image fall outside every stub listed here", record-format section 11), then the
-re-review of conventions section 0. **Steps 2b and 5 to 8**, and the duplicate, reader-test and run units, write no records (`"output": "none"`): the unit's own completeness check and the
-scripts named in the step are their review, and their stubs are reviewed when elaborated. Later changes are fix units; no area is redone.
-
-## Done means
-
-The completeness criterion comes first: every object has its rows in `variation.tsv`, every class there names a case or invariant,
-and each object's unit answered "no" to "could a real image fall outside every class listed here?" (or its yes became a
-case). The rest is checked by script:
-
-- `lint-catalog.py catalog/<fs>/cases.jsonl --done` reports nothing: schema and vocabulary, every link resolves and is mirrored, no
-  duplicate ID, writer names from `sources.json` `writers`, every live case has a `build` and an `expected.reader`, no `open` entry
-- `lint-catalog.py` on `variation.tsv` reports nothing: every ID exists, every on-disk struct belongs to exactly one object, every
-  object has every dimension; `variation.py --check --done` reports nothing on the committed table (no row files needed)
-- `check-citations.py` finds every pointer in `cases.jsonl` and every anchor TSV
-- `find-dups.py --decisions catalog/<fs>/dups-decided.tsv --done` exits 0
-- `lint-catalog.py catalog/<fs>/README.md` reports nothing: the sections of conventions section 1 in order, and a Features line
-  for every case feature prefix and invariant area in use, none for one that is not
-- `unmapped-anchors.py` reports nothing
-- `coverage.py` reports every file under `paths` triaged: read, or in `sources-skipped.tsv` with a reason
-- `driver.py status --short` shows no open unit and no unsampled wave, and every settle and fix unit passed `check-fix-scope.py`
-- `rules.md` is frozen, names the current record-format version (`lint-catalog.py catalog/<fs>/rules.md` reports nothing), and
-  every record was written under its current version
-- `catalog/<fs>/` holds only the files listed in conventions section 1; kept scripts run from a fresh shell with only `CORPUS_SRC` set
-- nothing a later phase needs exists only in a reply
-- corpus-audit reached the wave limit of `rules.md` section 0 (default three whole-catalog waves, plus one targeted wave per fix
-  round) and the report says "accepted at the wave limit" with the last wave's yield; it runs after corpus-invariants and
-  corpus-version-survey, its fixes go back through this skill's gates, and what it leaves is Phase 2's to find
-- `renumber.py catalog/<fs>` has run after the audit and been committed: no retired record and no gap in any prefix (conventions
-  section 2). First the short forms it lists are written out in full; the format's own skill follows by itself, `--follow` takes other files along
-
-A step that reached its budget first is not done: the report says so, with what is left.
-
-## Rerunning
-
-1. Update `sources.json`; run `fetch-sources.sh --fs <fs>`, `follow-includes.py` and the anchor scripts, and diff the lists against
-   `map.tsv` by key. One worker checks `writers` in `sources.json` against the new sources.
-2. Enumerate stubs for the unmapped keys and for the areas whose source changed; trace the changed tools and readers (step 3b),
-   elaborate the new stubs (step 4), and bring the records whose traces changed up to date (step 4b).
-3. Add new cases at the lowest free number of their prefix and retire what is wrong; the run ends with `renumber.py`
-   (conventions section 2).
-
-## Report
-
-Before the run ends, paused or not, bring `catalog/<fs>/README.md` up to date (a unit of kind `readme`, whose brief supplies the facts no script counts) (conventions section 1): Format, Current as of (only
-when the checks pass), State, Known gaps, For the next phase, and a Features line for every case feature prefix. Rewrite the
-sections, never append; no earlier runs, rounds or amendments (git has them). A run that cannot finish still updates State and
-Known gaps, so the next run can resume from the repository alone.
-
-Questions for the user go to the user as soon as they arise, not into the repository.
+## A newer release
+1. Update `sources.json`, fetch, run `follow-includes.py` and the extractors, and compare the lists with `map.tsv` by key. One unit checks `writers`.
+2. Trace what changed. Enumerate the new keys and the areas whose source changed; then steps 4 to 8 for what is new, and `check` units for records whose trace changed.

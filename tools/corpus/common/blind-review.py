@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Run a blind gap review (corpus-audit, "Blind gap review"): start the listers, matchers and judges, and check what they wrote.
+"""Run the gap check that closes a format (corpus-discover 8, "The gap check"): start the listers, matchers and judges, and check what they wrote.
 
 Usage, from the repository root (state in .corpus-work/<fs>/blind/<round>/):
-    blind-review.py --fs FS --round N list  --plan plan.json      write one brief and folder per lister, from blind-list-brief.md
+    blind-review.py --fs FS --round N list  --plan plan.json      write one brief and folder per lister
     blind-review.py --fs FS --round N check                       quotes and chunks of the listers; writes needs.jsonl, numbered
     blind-review.py --fs FS --round N match [--per 50] [--again 0.05]   briefs for the matchers (or a second matcher on a share of `held`)
     blind-review.py --fs FS --round N verdicts                    verdict per need, open needs to open.jsonl (with those that the
                                                                   second matcher took back), its agreement
-    blind-review.py --fs FS --round N group                       brief for the one worker that groups the open needs (blind-group-brief.md)
+    blind-review.py --fs FS --round N group                       brief for the one worker that groups the open needs
     blind-review.py --fs FS --round N judge  [--per 12]           checks that every open need is in one group; briefs for the judges
     blind-review.py --fs FS --round N result                      the judges' verdicts in one file, with the count and `listed_by`,
                                                                   how many listers named the group
@@ -17,18 +17,23 @@ Usage, from the repository root (state in .corpus-work/<fs>/blind/<round>/):
 plan.json: [{"unit": "l01", "name": "...", "lens": "...", "model": "sonnet", "material": ["linux:fs/fat/inode.c", "kernel:sys/sys.c:1-1200"],
 "free": false}]. A `free` lister has no slices; its needs may give `knowledge: <where>` as the source, with an empty quote.
 
+The briefs are the parts `list`, `match`, `group` and `judge` of .claude/skills/corpus-unit/kinds/gaps.md, with the words in braces filled.
+`match` first writes view/<ID>.json (each case whole) and index.tsv (a line per case), which matchers and judges search beside
+candidates.tsv; `held` counts only with a case in it.
+
 Listers run in a folder outside the repository, with no shell, no skill, no agent and no memory: a worker started inside it (as dispatch.py does)
 loads the project's skills and sees the catalog. Units of the other steps run in the repository. The runner ends when the queue is empty, and
 starts nothing more after a usage limit or three failures in a row. Python 3.9+, stdlib only.
 """
-import argparse, collections, concurrent.futures as cf, importlib.util, json, os, random, re, subprocess, sys, tempfile
+import argparse, collections, concurrent.futures as cf, json, os, random, re, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import casebook  # noqa: E402
 import dispatch  # noqa: E402  (its pinned models and no-window flag)
 
-BRIEFS = Path(".claude/skills/corpus-audit")
+BRIEFS = Path(".claude/skills/corpus-unit/kinds/gaps.md")
 VERDICTS = ("held", "partly", "absent", "ruled-out", "not-a-need")
 
 
@@ -36,11 +41,39 @@ def load(p):
     return [json.loads(x) for x in Path(p).read_text(encoding="utf-8").splitlines() if x.strip()] if Path(p).exists() else []
 
 
-def fill(template, **kw):
-    t = (BRIEFS / template).read_text(encoding="utf-8")
-    for k, v in kw.items():
-        t = t.replace("{" + k + "}", str(v))
-    return t
+def fill(part, **kw):
+    """the text under `## Part <part>` of the kind file, with the words in braces filled"""
+    m = re.search(rf"^## Part {part}\b[^\n]*\n(.*?)(?=^## |\Z)", BRIEFS.read_text(encoding="utf-8"), re.M | re.S)
+    if not m:
+        raise SystemExit(f"{BRIEFS}: no part `{part}`")
+    t = m[1].strip() + "\n"
+    if lost := [k for k in kw if "{" + k + "}" not in t]:
+        raise SystemExit(f"{BRIEFS}: part `{part}` has no place for {', '.join(lost)}")
+    return re.sub(r"\{(" + "|".join(kw) + r")\}", lambda x: str(kw[x[1]]), t)
+
+
+def routes(case):
+    """a short summary of how the case is built: the writer and its options, or the edited fields with their offsets"""
+    out = []
+    for b in case.get("build") or []:
+        edits = b.get("edits") or []
+        out.append(f"edit {b.get('base', '?')}: " + ", ".join(f"{e.get('field', '?')}@{e.get('offset', '?')}" for e in edits[:3]) + (" ..." if len(edits) > 3 else "")
+                   if b.get("by") == "field-edit" else f"{b.get('writer', '?')} {' '.join(map(str, b.get('options') or []))}".strip())
+    return "; ".join(out)[:160]
+
+
+def write_view(cases, view):
+    """a pretty-printed file per case, for workers that read one whole"""
+    view.mkdir(parents=True, exist_ok=True)
+    for old in view.glob("*.json"):
+        old.unlink()
+    for i, r in cases.items():
+        (view / f"{i}.json").write_text(json.dumps(r, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def write_index(cases, path):
+    rows = [{**r, "build": routes(r), "pointers": " ".join((r.get("pointers") or [])[:2])} for r in cases.values()]
+    path.write_text(casebook.table_text(("id", "scenario", "mistake", "build", "pointers"), rows), encoding="utf-8", newline="\n")
 
 
 class Review:
@@ -106,7 +139,7 @@ class Review:
                         "\n\nA need that no source line says gets the source `knowledge: <program, device or document you know it from>` and an empty quote. "
                         "Write 60 to 120 needs, the ones least likely to be thought of by someone who reads the code line by line; `chunks.tsv` names what you opened.")
             (f / "material.json").write_text(json.dumps(rows), encoding="utf-8")
-            brief = fill("blind-list-brief.md", name=p["name"], fs=p.get("fs", self.a.fs.upper()), lens=p["lens"], material=text + "\n", folder=f.as_posix())
+            brief = fill("list", name=p["name"], fs=p.get("fs", self.a.fs.upper()), lens=p["lens"], material=text + "\n", folder=f.as_posix())
             self.unit("list", p["unit"], brief, p.get("model", "sonnet"), f, f)
         print(f"{total} lines of material")
 
@@ -158,12 +191,10 @@ class Review:
 
     # ---- match
     def match(self):
-        spec = importlib.util.spec_from_file_location("audit_seed", HERE / "audit-seed.py")
-        seed = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(seed)
         cat = Path(f"catalog/{self.a.fs}").resolve()
-        seed.write_view(cat, self.dir / "view")
-        seed.write_index(cat, self.dir / "index.tsv")
+        cases = casebook.cases(cat)
+        write_view(cases, self.dir / "view")
+        write_index(cases, self.dir / "index.tsv")
         needs = load(self.dir / "needs.jsonl")
         step, by = "match", needs
         if self.a.again:
@@ -177,10 +208,10 @@ class Review:
             d.mkdir(parents=True, exist_ok=True)
             (d / "needs.jsonl").write_text("".join(json.dumps({k: n[k] for k in ("n", "kind", "need", "wrong", "source")}, ensure_ascii=False) + "\n"
                                                    for n in by[i:i + self.a.per]), encoding="utf-8")
-            brief = fill("blind-match-brief.md", fs=self.a.fs, needs=(d / "needs.jsonl").as_posix(), index=(self.dir / "index.tsv").as_posix(),
+            brief = fill("match", fs=self.a.fs, needs=(d / "needs.jsonl").as_posix(), index=(self.dir / "index.tsv").as_posix(),
                          view=(self.dir / "view").as_posix(), folder=d.as_posix())
-            brief += (f"\nThe number of a need is its `n`. The catalog's texts are in `{cat.as_posix()}`: `rules.md`, `pruned.tsv`, `left-out.md`, `not-covered.md`; "
-                      "`fixture-plan.tsv` has the disks of each record. A break of a rule that is marked retired doesn't hold a need.\n")
+            brief += (f"\nThe number of a need is its `n`. The candidates are in `{(cat / 'candidates.tsv').as_posix()}`, one per line (`{' '.join(casebook.CANDIDATE_COLUMNS)}`); "
+                      f"what the format leaves out is in `{(cat / 'rules.md').as_posix()}`, the rule book is `.claude/skills/_shared/case-rules.md`.\n")
             self.unit(step, d.name, brief, "sonnet", Path.cwd())
         print(f"{step}: {len(by)} needs, {-(-len(by) // self.a.per)} matchers")
 
@@ -192,7 +223,7 @@ class Review:
                 if c[0].strip().isdigit() and c[1].strip() in VERDICTS:
                     word = c[1].strip()
                     if word == "held" and not any(x in ids for x in re.findall(r"[A-Z0-9]+(?:-[A-Z0-9]+)+", c[2])):
-                        word = "partly"                       # held by no live record: someone else decides
+                        word = "partly"                       # held by no case: someone else decides
                     v[int(c[0])] = (word, c[2], c[3])
         return v
 
@@ -217,7 +248,7 @@ class Review:
         d.mkdir(parents=True, exist_ok=True)
         (d / "open.tsv").write_text("".join("\t".join([str(x["n"]), x["unit"], x["verdict"], x["need"], x["records"], x["reason"]]).replace("\n", " ") + "\n" for x in n),
                                     encoding="utf-8")
-        self.unit("group", "g01", fill("blind-group-brief.md", fs=self.a.fs, needs=(d / "open.tsv").as_posix(), folder=d.as_posix()), "opus", Path.cwd())
+        self.unit("group", "g01", fill("group", needs=(d / "open.tsv").as_posix(), folder=d.as_posix()), "opus", Path.cwd())
         print(f"{len(n)} open needs to group")
 
     def judge(self):
@@ -239,12 +270,12 @@ class Review:
             d = self.dir / "judge" / f"j{i // self.a.per + 1:02d}"
             d.mkdir(parents=True, exist_ok=True)
             (d / "groups.jsonl").write_text("".join(json.dumps(g, ensure_ascii=False) + "\n" for g in groups[i:i + self.a.per]), encoding="utf-8")
-            brief = fill("blind-judge-brief.md", fs=self.a.fs, batch=(d / "groups.jsonl").as_posix(), index=(self.dir / "index.tsv").as_posix(),
+            brief = fill("judge", fs=self.a.fs, batch=(d / "groups.jsonl").as_posix(), index=(self.dir / "index.tsv").as_posix(),
                          verdicts=(d / "verdicts.jsonl").as_posix())
             cat = Path(f"catalog/{self.a.fs}").resolve().as_posix()
-            brief += (f"\nThe views of the records are `{(self.dir / 'view').as_posix()}/<ID>.json`. The catalog is `{cat}`: `fixture-plan.tsv` says which disk proves which record, `designs/` how a disk "
-                      f"is made, `rules.md`, `pruned.tsv`, `left-out.md` and `not-covered.md` what is left out on purpose. Sources: `{self.src.as_posix()}/<tree>/`.\n"
-                      "What a disk shows counts, not what its record hopes: when the plan has no proof for a record, or its proof is only that the reference refuses the disk, say so. "
+            brief += (f"\nThe views of the cases are `{(self.dir / 'view').as_posix()}/<ID>.json`. The catalog is `{cat}`: `candidates.tsv` has the forms without a case and why, `rules.md` what the format "
+                      f"leaves out, `fixture-plan.tsv` which disk holds which case, `designs/` how a disk is made, `readers.tsv` what programs did with it. Sources: `{self.src.as_posix()}/<tree>/`.\n"
+                      "What a disk shows counts, not what its record hopes: when a case has no disk, say so. "
                       f"The set tests what a program lists and reads: names, attributes, times, sizes, contents, labels, refusals. End with an empty `{(d / 'DONE').as_posix()}`.\n")
             self.unit("judge", d.name, brief, "opus", Path.cwd())
         print(f"{len(groups)} groups of {len(needs)} needs, {-(-len(groups) // self.a.per)} judges")

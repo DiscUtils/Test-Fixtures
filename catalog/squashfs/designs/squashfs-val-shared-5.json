@@ -1,0 +1,161 @@
+{
+ "slug": "squashfs-val-shared-5",
+ "purpose": "SQUASHFS-VAL-FILE-007: Extended regular file with start_block above 2^32 (data beyond 4 GiB in the image); SQUASHFS-VAL-FRAG-006: fragment start_block above 4 GiB (64-bit)",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId",
+   "-b",
+   "4096"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-VAL-FILE-007",
+    "SQUASHFS-VAL-FRAG-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "16384",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-FILE-007",
+    "SQUASHFS-VAL-FRAG-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/m",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/m",
+    "--size",
+    "8192",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-FILE-007",
+    "SQUASHFS-VAL-FRAG-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/t",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/t",
+    "--size",
+    "100",
+    "--stream",
+    "1"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-FILE-007",
+    "SQUASHFS-VAL-FRAG-006"
+   ],
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "user.k",
+    "-v",
+    "0x76",
+    "$SRC/m"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-FILE-007",
+    "SQUASHFS-VAL-FRAG-006"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-VAL-FILE-007",
+    "SQUASHFS-VAL-FRAG-006"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "gap",
+    "16480",
+    "4294950912"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 16384,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/m": [
+   {
+    "offset": 0,
+    "length": 8192,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/m"
+   }
+  ],
+  "/t": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 1,
+    "seed": "squashfs",
+    "identity": "/t"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-VAL-FILE-007": "keeps 32 bits of the place: another file's data",
+  "SQUASHFS-VAL-FRAG-006": "keeps 32 bits of the fragment block's place: other bytes"
+ }
+}

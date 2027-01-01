@@ -1,0 +1,90 @@
+{
+ "slug": "squashfs-grd-dir-019",
+ "purpose": "Break of SQUASHFS-GRD-DIR-019 (A directory entry's size field plus one (the name length) is at most 256 bytes (SQUASHFS_NAME_LEN), so the stored size field is at most 255; a longer stored name is treated as corruption, and a lookup of a name longer than 256 bytes is refused with -ENAMETOOLONG.): set dirent:/d/n100-of-the-long-list size=256",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-noI",
+   "-noD",
+   "-noF",
+   "-noX",
+   "-noId"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-GRD-DIR-019"
+   ],
+   "argv": [
+    "$OPS",
+    "folders",
+    "$SRC/d"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-DIR-019"
+   ],
+   "argv": [
+    "$OPS",
+    "numbered",
+    "$SRC/d",
+    "100",
+    "30",
+    "n{n}-of-the-long-list",
+    "@20+3"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-GRD-DIR-019"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-GRD-DIR-019"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "set",
+    "dirent:/d/n100-of-the-long-list",
+    "size=256"
+   ]
+  }
+ ],
+ "shows": {
+  "SQUASHFS-GRD-DIR-019": "gives a name of 257 bytes: its own and the entries behind it, which are lost"
+ },
+ "accepted": [
+  {
+   "text": "reader word of SQUASHFS-GRD-DIR-019: warn-continue",
+   "reason": "Linux logs the fault and goes on: what the call gave before it is all that the user gets"
+  },
+  {
+   "text": "\"view\": \"not shown\", \"dump\": \"present\"",
+   "reason": "the dump's parser takes a name of any length"
+  },
+  {
+   "text": "content of /d/",
+   "reason": "the listing no longer gives this name"
+  }
+ ]
+}

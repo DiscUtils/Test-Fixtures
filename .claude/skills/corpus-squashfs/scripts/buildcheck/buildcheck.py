@@ -56,14 +56,13 @@ _loading = None
 # ---------------------------------------------------------------- what recipes import
 
 def _register(table, case, index, value):
-    if feature_file(case) != _loading:
-        raise ValueError(f'{case} belongs in recipes/{feature_file(case)}.py, not in {_loading}.py')
     key = (case, index)
     if key in ROUTES or key in SKIPPED:
         raise ValueError(f'{case} route {index} is registered twice')
     if key not in LIVE:
         raise ValueError(f'{case} has no live route {index}')
     table[key] = value
+    OF_FILE.setdefault(_loading, []).append(key)
 
 
 def route(case, index):
@@ -403,7 +402,7 @@ class Ctx:
     def base(self, case, index=0, which=-1):
         """The image another case's recipe makes, copied to base.sqfs: for a field edit whose `base` is a case ID.
         `which` picks one of the images that recipe opened. Its failed checks end this route."""
-        load(feature_file(case))
+        load_all()
         if (case, index) not in ROUTES:
             raise RecipeError(f'the base {case} route {index} has no recipe')
         sub = Ctx((case, index), tempfile.mkdtemp(dir=self.tmp))
@@ -521,21 +520,25 @@ def _die_with_parent():
 
 # ---------------------------------------------------------------- records and recipes
 
-RECORDS, LIVE, PINS, LOAD_ERRORS, _loaded = {}, {}, {}, {}, {}
+RECORDS, LIVE, PINS, LOAD_ERRORS, _loaded, OF_FILE = {}, {}, {}, {}, {}, {}
 
 
-def feature_file(case):
-    """SQUASHFS-DIRIDX-006 -> diridx."""
-    return case.split('-')[1].lower()
+def features():
+    """The names of the recipe files."""
+    return sorted(x[:-3] for x in os.listdir(os.path.join(HERE, 'recipes')) if x.endswith('.py'))
+
+
+def load_all():
+    for f in features():
+        load(f)
 
 
 def read_catalog():
     with open(os.path.join(REPO, 'catalog/squashfs/cases.jsonl'), encoding='utf-8') as f:
         for r in map(json.loads, filter(str.strip, f)):
             RECORDS[r['id']] = r
-            if r['status'] != 'retired':
-                for i, b in enumerate(r['build'] if isinstance(r['build'], list) else [r['build']]):
-                    LIVE[r['id'], i] = b
+            for i, b in enumerate(r['build']):
+                LIVE[r['id'], i] = b
     with open(ENV_TSV) as f:
         for line in f:
             name, _, path = line.rstrip('\n').split('\t')[:3]
@@ -707,7 +710,7 @@ def clean_stale():
 def main():
     p = argparse.ArgumentParser(description='Check that the SquashFS build routes make the form their case names.')
     p.add_argument('--case', action='append', help='case ID, or ID:route; repeatable, commas allowed')
-    p.add_argument('--feature', action='append', help='for example DIRIDX; repeatable, commas allowed')
+    p.add_argument('--feature', action='append', help='recipe file, for example diridx; repeatable, commas allowed')
     p.add_argument('--jobs', type=int, default=2, choices=(1, 2))
     p.add_argument('--report', help='default: .corpus-work/squashfs/buildcheck/<selection>.tsv')
     p.add_argument('--keep', help='keep every route\'s images in this folder, with manifest.jsonl (for mountcheck.py)')
@@ -718,13 +721,12 @@ def main():
 
     read_catalog()
     cases = [c.upper() for x in a.case or [] for c in x.split(',')]
-    features = [f.upper().removeprefix('SQUASHFS-') for x in a.feature or [] for f in x.split(',')]
-    want = [k for k in sorted(LIVE) if not (cases or features) or k[0] in cases or f'{k[0]}:{k[1]}' in cases
-            or feature_file(k[0]).upper() in features]
+    load_all()
+    named = [f.lower() for x in a.feature or [] for f in x.split(',')]
+    at = {key: f for f in features() for key in OF_FILE.get(f, ())}
+    want = [k for k in sorted(LIVE) if not (cases or named) or k[0] in cases or f'{k[0]}:{k[1]}' in cases or at.get(k) in named]
     if not want:
-        sys.exit('no live route is selected')
-    for f in sorted({feature_file(c) for c, _ in want}):
-        load(f)
+        sys.exit('no route is selected')
     known = {**ROUTES, **SKIPPED}
     missing = [k for k in want if k not in known]
     if a.list_missing:
@@ -739,7 +741,7 @@ def main():
         return 0
 
     report = a.report or os.path.join(REPO, '.corpus-work/squashfs/buildcheck',
-                                      '-'.join(cases + features).replace(':', '.')[:80].lower() + '.tsv' if cases or features else 'all.tsv')
+                                      '-'.join(cases + named).replace(':', '.')[:80].lower() + '.tsv' if cases or named else 'all.tsv')
     os.makedirs(os.path.dirname(os.path.abspath(report)), exist_ok=True)
     clean_stale()
     start = time.monotonic()
@@ -768,8 +770,7 @@ def main():
     finally:
         shutil.rmtree(root, ignore_errors=True)
     for f, text in LOAD_ERRORS.items():
-        rows.update({k: ['recipe-error', f'recipes/{f}.py does not load: {text}']
-                     for k in want if feature_file(k[0]) == f and k not in known})
+        print(f'recipes/{f}.py does not load: {text}')
     clean = str.maketrans({'\t': ' ', '\n': ' / ', '\r': ' '})
     with open(report, 'w', encoding='utf-8', errors='backslashreplace', newline='\n') as f:
         f.write('case\troute\tstatus\tdetail\n')
@@ -778,7 +779,7 @@ def main():
     n = collections.Counter(s for s, _ in rows.values())
     print(', '.join(f'{n[s]} {s}' for s in ('made', 'not-made', 'not-checkable', 'recipe-error'))
           + f', {len([k for k in want if k not in rows])} without a recipe; {time.monotonic() - start:.0f} s; {report}')
-    return 1 if n['recipe-error'] else 0
+    return 1 if n['recipe-error'] or LOAD_ERRORS else 0
 
 
 if __name__ == '__main__':

@@ -77,19 +77,19 @@ def basic_file(ctx, img):
     ctx.unchecked('st_nlink 1 on a mount')
 
 
-@route('SQUASHFS-INODE-001', 0)
+@route('SQUASHFS-VAL-INODE-001', 0)
 def f001_mk(ctx):
     ctx.file('src/f', data('f1', 100))
     basic_file(ctx, mk(ctx))
 
 
-@route('SQUASHFS-INODE-001', 1)
+@route('SQUASHFS-VAL-INODE-001', 1)
 def f001_gen(ctx):
     ctx.file('src/f', data('f1', 100))
     basic_file(ctx, gen_dir(ctx))
 
 
-@route('SQUASHFS-INODE-001', 2)
+@route('SQUASHFS-VAL-INODE-001', 2)
 def f001_tar(ctx):
     basic_file(ctx, tar(ctx, 'tar2sqfs', [ctx.member('f', data=data('f1', 100))]))
 
@@ -107,7 +107,7 @@ def sparse_file(ctx, img, content):
     ctx.unchecked('stat on a mount')
 
 
-@route('SQUASHFS-INODE-002', 0)
+@route('SQUASHFS-VAL-INODE-002', 0)
 def s002_mk(ctx):
     content = data('s2', 131072)
     ctx.sparse('src/s', 262144, [(131072, content)])
@@ -118,14 +118,14 @@ def s002_mk(ctx):
     ctx.check('with written zeros instead of a hole: inode_type', 2, img.lookup('/s').inode_type)
 
 
-@route('SQUASHFS-INODE-002', 1)
+@route('SQUASHFS-VAL-INODE-002', 1)
 def s002_gen(ctx):
     content = data('s2', 131072)
     ctx.file('src/s', bytes(131072) + content)
     sparse_file(ctx, gen_dir(ctx), content)
 
 
-@route('SQUASHFS-INODE-002', 2)
+@route('SQUASHFS-VAL-INODE-002', 2)
 def x002_mk(ctx):
     ctx.file('src/x', data('x1', 100), xattrs={'user.k': 'v'})
     img = mk(ctx)
@@ -152,7 +152,7 @@ def linked_files(ctx, img, a='/a', b='/b'):
     return x
 
 
-@route('SQUASHFS-INODE-003', 0)
+@route('SQUASHFS-VAL-INODE-003', 0)
 def h003_mk(ctx):
     ctx.file('src/a', data('h1', 100))
     ctx.hardlink('src/b', 'src/a')
@@ -165,12 +165,12 @@ def h003_members(ctx):
     return [ctx.member('a', data=data('h1', 100)), ctx.member('b', 'hardlink', link='a')]
 
 
-@route('SQUASHFS-INODE-003', 1)
+@route('SQUASHFS-VAL-INODE-003', 1)
 def h003_tar(ctx):
     linked_files(ctx, tar(ctx, 'tar2sqfs', h003_members(ctx)))
 
 
-@route('SQUASHFS-INODE-003', 2)
+@route('SQUASHFS-VAL-INODE-003', 2)
 def h003_sqfstar(ctx):
     linked_files(ctx, tar(ctx, 'sqfstar', h003_members(ctx), '-force'))
 
@@ -181,7 +181,7 @@ def edit_base(ctx, *options):
     return ctx.image('base.sqfs')
 
 
-@route('SQUASHFS-INODE-004', 0)
+@route('SQUASHFS-VAL-INODE-004', 0)
 def e004(ctx):
     ctx.file('src/a', data('h1', 100))
     ctx.hardlink('src/b', 'src/a')
@@ -214,19 +214,19 @@ def tree005(ctx):
     ctx.mkdir('src/d2')
 
 
-@route('SQUASHFS-INODE-005', 0)
+@route('SQUASHFS-VAL-INODE-005', 0)
 def d005_mk(ctx):
     tree005(ctx)
     dirs005(ctx, mk(ctx), 4)
 
 
-@route('SQUASHFS-INODE-005', 1)
+@route('SQUASHFS-VAL-INODE-005', 1)
 def d005_gen(ctx):
     tree005(ctx)
     dirs005(ctx, gen_dir(ctx), 5)
 
 
-@route('SQUASHFS-INODE-005', 2)
+@route('SQUASHFS-VAL-INODE-005', 2)
 def d005_tar(ctx):
     dirs005(ctx, tar(ctx, 'tar2sqfs', [ctx.member('d1', 'dir', mode=0o755), ctx.member('d2', 'dir', mode=0o755),
                                        ctx.member('f', data=data('f1'))]), 5)
@@ -246,34 +246,7 @@ def nlink_edit(ctx, value):
     ctx.unchecked('stat, readdir and lookup on a mount')
 
 
-@route('SQUASHFS-INODE-008', 0)
-def d008(ctx):
-    nlink_edit(ctx, NONE)
-
-
 # ---------------------------------------------------------------- inode numbers and entry types
-
-
-def two_files(ctx):
-    ctx.file('src/a', data('a'))
-    ctx.file('src/b', data('b'))
-    img = edit_base(ctx)
-    ctx.check('superblock inodes', 3, img.sb.inodes)
-    return img
-
-
-@route('SQUASHFS-INODE-013', 0)
-def n013(ctx):
-    img = two_files(ctx)
-    a, b = img.lookup('/a'), img.lookup('/b')
-    before = [img.entry(p).number for p in ('/a', '/b')]
-    img = ctx.edit(img, 0, b, a.raw(12, 4))
-    ctx.check('one inode number', img.lookup('/a').inode_number, img.lookup('/b').inode_number)
-    ctx.expect('two inodes, not one', img.lookup('/a').ref != img.lookup('/b').ref, img.lookup('/a').ref)
-    ctx.check('entries keep the original numbers', before, [img.entry(p).number for p in ('/a', '/b')])
-    for n in 'ab':
-        ctx.check(f'/{n} reads', data(n), img.content(img.lookup('/' + n)))
-    ctx.unchecked('stat on a mount')
 
 
 def f12(ctx):
@@ -295,7 +268,7 @@ def renumber(ctx, value):
     ctx.unchecked('stat and readdir on a mount')
 
 
-@route('SQUASHFS-INODE-014', 0)
+@route('SQUASHFS-VAL-INODE-006', 0)
 def n014(ctx):
     renumber(ctx, NONE)
 
@@ -310,7 +283,7 @@ def mode_is(ctx, img, path, mode, content=None):
         ctx.check(f'{path}: size and content', content, img.content(f))
 
 
-@route('SQUASHFS-INODE-028', 0)
+@route('SQUASHFS-VAL-INODE-007', 0)
 def m028_mk(ctx):
     ctx.file('src/f', data('f'), mode=0)
     mode_is(ctx, mk(ctx), '/f', 0, data('f'))
@@ -325,49 +298,26 @@ def mode_edit(ctx, path, mode, expect):
     ctx.unchecked('stat on a mount')
 
 
-@route('SQUASHFS-INODE-028', 1)
+@route('SQUASHFS-VAL-INODE-007', 1)
 def m028_edit(ctx):
     mode_edit(ctx, '/f', 0, 0)
 
 
-@route('SQUASHFS-INODE-029', 0)
+@route('SQUASHFS-VAL-INODE-008', 0)
 def m029_mk(ctx):
     ctx.file('src/f', data('f'), mode=0o7777)
     mode_is(ctx, mk(ctx), '/f', 0x0FFF, data('f'))
     ctx.unchecked('stat on a mount')
 
 
-@route('SQUASHFS-INODE-029', 1)
+@route('SQUASHFS-VAL-INODE-008', 1)
 def m029_edit(ctx):
     mode_edit(ctx, '/f', 0x0FFF, 0o7777)
 
 
-SPECIAL = (('04000 setuid', 'suid', 0o4000), ('02000 setgid', 'sgid', 0o2000), ('01000 sticky', 'sticky', 0o1000))
-
-
-@route('SQUASHFS-INODE-030', 0)
-def m030_mk(ctx):
-    for _, n, mode in SPECIAL:
-        ctx.file('src/' + n, data(n), mode=mode)
-    img = mk(ctx)
-    for _, n, mode in SPECIAL:
-        mode_is(ctx, img, '/' + n, mode, data(n))
-    ctx.choice('one image holds all three variant values')
-    ctx.unchecked('stat on a mount')
-
-
-@route('SQUASHFS-INODE-030', 1)
-def m030_edit(ctx):
-    for value, _, mode in SPECIAL:
-        if mode != 0o4000:
-            ctx.deviation(f'variant {value} writes mode {mode:#06x}, as the how says')
-        with ctx.variant(value):
-            mode_edit(ctx, '/suid', mode, mode)
-
-
 # ----------------------------------------------------------------
 
-@route('SQUASHFS-INODE-033', 0)
+@route('SQUASHFS-VAL-INODE-010', 0)
 def r034(ctx):
     for n in ('dirA/a', 'dirA/b', 'dirB/c'):
         ctx.file(n, data(n))
@@ -407,7 +357,7 @@ def split038(ctx, img):
     return d
 
 
-@route('SQUASHFS-INODE-037', 0)
+@route('SQUASHFS-VAL-INODE-011', 0)
 def p038_mk(ctx):
     syms(ctx)
     img = mk(ctx)
@@ -415,7 +365,7 @@ def p038_mk(ctx):
     ctx.check('i_count', 0, getattr(img.root, 'i_count', None))
 
 
-@route('SQUASHFS-INODE-037', 1)
+@route('SQUASHFS-VAL-INODE-011', 1)
 def p038_gen(ctx):
     syms(ctx)
     img = gen_dir(ctx)

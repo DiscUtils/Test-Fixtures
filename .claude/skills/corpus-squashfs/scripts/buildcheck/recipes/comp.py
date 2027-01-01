@@ -90,12 +90,13 @@ def _ident(case, name):
         route(case, k)(lambda ctx, tool=tool: ident(ctx, tool, name))
 
 
-for _case, _name in (('SQUASHFS-COMP-001', 'gzip'), ('SQUASHFS-COMP-002', 'lzo'), ('SQUASHFS-COMP-003', 'xz'),
-                     ('SQUASHFS-COMP-004', 'lz4'), ('SQUASHFS-COMP-005', 'zstd')):
-    _ident(_case, _name)
+_ident('SQUASHFS-VAL-COMPRESS-001', 'gzip')
+_ident('SQUASHFS-VAL-COMPRESS-002', 'xz')
+route('SQUASHFS-VAL-COMPRESS-013', 0)(lambda ctx: ident(ctx, 'mksquashfs', 'zstd'))
+route('SQUASHFS-VAL-COMPRESS-014', 0)(lambda ctx: ident(ctx, 'mksquashfs', 'lzo'))
 
 
-@route('SQUASHFS-COMP-006', 0)
+@route('SQUASHFS-VAL-COMPRESS-003', 0)
 def lzma(ctx):
     img, files = pack(ctx, 'gensquashfs', '-c', 'lzma')
     ctx.check('compression id', 2, img.sb.compression)
@@ -109,10 +110,10 @@ def lzma(ctx):
     ctx.unchecked('the kernel refuses the mount')
 
 
-not_checkable('SQUASHFS-COMP-006', 1, 'special tool build', 'mksquashfs needs LZMA_XZ_SUPPORT=1')
+not_checkable('SQUASHFS-VAL-COMPRESS-003', 1, 'special tool build', 'mksquashfs needs LZMA_XZ_SUPPORT=1')
 
 
-@route('SQUASHFS-COMP-003', 3)
+@route('SQUASHFS-VAL-COMPRESS-002', 3)
 def xz_min_block(ctx):
     with ctx.variant('block size 4096 with xz'):
         img, files = pack(ctx, 'mksquashfs', '-b', '4096', '-comp', 'xz')
@@ -149,17 +150,17 @@ def edit_dict(ctx, value, size):
     ctx.unchecked('mount and reads with this dictionary')
 
 
-route('SQUASHFS-COMP-011', 2)(lambda ctx: edit_dict(ctx, '00000300', 196608))
+route('SQUASHFS-VAL-COMPRESS-004', 2)(lambda ctx: edit_dict(ctx, '00000300', 196608))
 
 
-@route('SQUASHFS-COMP-011', 0)
+@route('SQUASHFS-VAL-COMPRESS-004', 0)
 def xz_three_mk(ctx):
     img, _ = xz(ctx, 'mksquashfs', 196608, ('-comp', 'xz', '-b', '262144', '-Xdict-size', '196608'))
     ctx.check('block size', 262144, img.sb.block_size)
     ctx.expect('the kernel shape test accepts it', kernel_shape(196608))
 
 
-@route('SQUASHFS-COMP-011', 1)
+@route('SQUASHFS-VAL-COMPRESS-004', 1)
 def xz_three_gs(ctx):
     img, _ = xz(ctx, 'gensquashfs', 196608, ('-b', '262144', '--compressor', 'xz', '--comp-extra', 'dictsize=196608'))
     ctx.check('block size', 262144, img.sb.block_size)
@@ -180,7 +181,7 @@ def lz4(ctx, tool, hc):
 
 
 for _k, _tool in enumerate(('mksquashfs', 'sqfstar', 'gensquashfs', 'tar2sqfs')):
-    route('SQUASHFS-COMP-014', _k)(lambda ctx, tool=_tool: lz4(ctx, tool, 1))
+    route('SQUASHFS-VAL-COMPRESS-005', _k)(lambda ctx, tool=_tool: lz4(ctx, tool, 1))
 
 
 # ---- gzip options
@@ -197,10 +198,10 @@ def gzip_all(ctx, tool, *opts):
 
 
 MK15 = ('-comp', 'gzip', '-Xcompression-level', '6', '-Xwindow-size', '12', '-Xstrategy', 'filtered')
-route('SQUASHFS-COMP-015', 0)(lambda ctx: gzip_all(ctx, 'mksquashfs', *MK15))
-route('SQUASHFS-COMP-015', 1)(lambda ctx: gzip_all(ctx, 'sqfstar', *MK15))
+route('SQUASHFS-VAL-COMPRESS-006', 0)(lambda ctx: gzip_all(ctx, 'mksquashfs', *MK15))
+route('SQUASHFS-VAL-COMPRESS-006', 1)(lambda ctx: gzip_all(ctx, 'sqfstar', *MK15))
 
-@route('SQUASHFS-COMP-015', 2)
+@route('SQUASHFS-VAL-COMPRESS-006', 2)
 def gzip_gs(ctx):
     ctx.deviation('--comp-extra takes one comma list: level=6, window=12 and filtered are given in one word')
     gzip_all(ctx, 'gensquashfs', '--compressor', 'gzip', '--comp-extra', 'level=6,window=12,filtered')
@@ -216,17 +217,17 @@ def zstd(ctx, tool, level, *opts):
     readback(ctx, img, files)
 
 
-@route('SQUASHFS-COMP-017', 0)
+@route('SQUASHFS-VAL-COMPRESS-007', 0)
 def zstd_mk(ctx):
     for level in (19, -1, 1, 22):
         with ctx.variant(str(level)):
             zstd(ctx, 'mksquashfs', level, '-comp', 'zstd', '-Xcompression-level', str(level))
 
 
-route('SQUASHFS-COMP-017', 1)(lambda ctx: zstd(ctx, 'gensquashfs', 19, '-c', 'zstd', '-X', 'level=19'))
+route('SQUASHFS-VAL-COMPRESS-007', 1)(lambda ctx: zstd(ctx, 'gensquashfs', 19, '-c', 'zstd', '-X', 'level=19'))
 
 
-@route('SQUASHFS-COMP-018', 0)
+@route('SQUASHFS-VAL-COMPRESS-008', 0)
 def lzo_level(ctx):
     for level in (9, 1, 7):
         with ctx.variant(str(level)):
@@ -249,7 +250,7 @@ def one(ctx, tool, data, *opts, name='f'):
 # ---- stored blocks among compressed ones
 
 
-@route('SQUASHFS-COMP-031', 0)
+@route('SQUASHFS-VAL-COMPRESS-009', 0)
 def expanded_tail(ctx):
     data = ctx.random(132072)
     img, ino = one(ctx, 'gensquashfs', data, '--compressor', 'lz4', '--no-tail-packing')

@@ -1,23 +1,2344 @@
-# SquashFS: cases and invariants no fixture holds
+# What the `squashfs` collection does not cover
 
-Every live case and invariant without an image of its own, with the reason. A person reviews this list (corpus-build, "Done means").
+Every form on disk that we know of and that has no image of its own, with the reason. Written by `candidates.py report` from `candidates.tsv`: change the table,
+not this text. What makes a form a case, and what valid, damage, guard and check mean, is in `.claude/skills/_shared/case-rules.md`.
 
-## Cases
+| Part | Forms |
+|---|---|
+| To become a case | 0 |
+| Cannot be built | 0 |
+| Not decided | 8 |
+| Left out | 568 |
 
-Every live case has an image. Three are proved in the image of another case, which has the same form (the design names both under `shows`).
-The cases on the shared disks of [merged.tsv](merged.tsv) have a folder of their own there and are not listed:
+## Not decided
 
-- SQUASHFS-FILE-003: squashfs-comp-019
-- SQUASHFS-FRAG-028: squashfs-file-012
-- SQUASHFS-SB-021: squashfs-dir-026
+Nobody has judged these yet, or no class of the rule book fits them. The reason says which, where there is one.
 
-The cases taken out on 2026-12-27 are in [reduced.tsv](reduced.tsv), with the reason for each.
+### DIR: directory listings and the index of extended directories
 
-## Invariants
+- **Directory entry type field disagrees with the target inode's real type (reader-only**: Directory entry type field disagrees with the target inode's real type (reader-only field-edit)
+  - Reason: rule B-none: r5: readdir reports the entry type as d_type (dir.c:195, 200-202) and lookup takes the inode type; the two disagree, but this is a mismatch of two copies, not another way of writing one value. Unsure. | r4: Entry type disagrees with the inode type; causes file d says these disagree only | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (type-differs-in-folder: Linux itself shows the wrong type while listing); not among the two doubtful rows that came back, so open, no disk
+  - Mistake of a careless reader: readdir reports a as a regular file (DT_REG) though it is a directory; a reader trusting d_type does not descend into it.
+  - Old name: SQUASHFS-DIR-044
+  - Where it comes from: linux:fs/squashfs/dir.c:195 squashfs_readdir
 
-Every live invariant has an image, one break of it at least.
+### INODE: inode records: type, mode, link count, time
 
-- SQUASHFS-INV-INODE-001, -002, -003, -004, break 1 of each: the same field as break 0, on the root's inode in place of a file's (`break-order.tsv`: a
-  variant). squashfs-inv-volume-026 is the image whose root cannot be loaded.
+- **The mode word of every inode carries permission bits only: no S_IFMT file-type bits (the**: The mode word of every inode carries permission bits only: no S_IFMT file-type bits (the type comes from inode_type), except the past form of squashfs-tools-ng before 0.7.0, which also stores the file type bits
+  - Reason: rule B-none: settled (blind split, rule text): the image lacks the shape its cause leaves (step-2 judge said so too); rebuilt to that shape it comes back as damage | r4 back in: The state (type bits in the mode word, refused by Linux) is what tools-ng \<0.7.0 leaves; doubt because this image's bits n | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (file-type-bits-in-mode: no version of Linux known that reads it (Linux 7.3 refuses)); not among the two doubtful rows that came back, so open, no disk
+  - Mistake of a careless reader: A reader that takes the file type from the mode word shows the regular file /f as a fifo.
+  - Old name: SQUASHFS-INV-INODE-002
+  - Where it comes from: linux:fs/squashfs/inode.c:72 squashfs_new_inode i_mode \& S_IFMT test
 
-The breaks that no plausible reader shows are retired or dropped, with the reason in `pruned.tsv`.
+### NAME: bytes and length of file names
+
+- **Entry name with an embedded NUL byte (reader-only)**: Entry name with an embedded NUL byte (reader-only)
+  - Reason: rule B-none: r5: A NUL inside the stored name is emitted with its length; user space sees a and a lookup of a gives ENOENT: the name is listed but unusable. Unsure. | r4: A NUL inside the stored length of a name is odd text grammar; no writer or cause, and it is not old bytes behind a length. | r3: | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (zero-byte-in-name: Linux lists the name but cannot open it); not among the two doubtful rows that came back, so open, no disk
+  - Mistake of a careless reader: User space sees a, and a lookup of a gives ENOENT.
+  - Old name: SQUASHFS-NAME-007
+  - Where it comes from: linux:fs/squashfs/dir.c:179 size > SQUASHFS_NAME_LEN
+- **Two entries of one folder have the same name (at most 255 bytes)**: Two entries of one folder have the same name (at most 255 bytes), each with an inode of its own; gensquashfs 1.3.2 writes it from a pack file with a `file` line and a `glob` line that find the same name
+  - Reason: No class yet. Linux 7.3 lists the name twice and gives the first file for both, since a lookup ends at the first match (namei.c:193-207). unsquashfs 4.7.5 refuses the folder: 'directory has duplicate names or is unsorted' (unsquash-4.c:454-458). No program was seen to give both entries their own file. So there is no agreed answer, and the original driver does what the case called the mistake. The disk squashfs-val-name-006 is in removed/si144-final-review/squashfs.
+  - Mistake of a careless reader: Gives one of the two files for both names, or one entry only, without an error.
+  - Old name: SQUASHFS-VAL-NAME-006 SQUASHFS-NAME-010
+  - Where it comes from: linux:fs/squashfs/namei.c:193 len == size \&\& !strncmp
+
+### SUPER: superblock: version, flags, table positions
+
+- **flags: bit 2 (the retired check bit) and bits 12 to 15 are zero**: flags: bit 2 (the retired check bit) and bits 12 to 15 are zero
+  - Reason: rule E: r5: Flag bit 2 is never read; flags are used only for bit 10 in squashfs_decompressor_setup. | r4: Retired flag bit 2 that no reader acts on; no mistake sentence. | r3: Flag no reader acts on (rule E); no mistake sentence exists. | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (retired-check-flag (with SQUASHFS-SB-017): no reader known that acts on flag 2); not among the two doubtful rows that came back, so open, no disk
+  - Mistake of a careless reader: takes the bit as the old check-data flag, skips one more byte after each metadata block header, and returns wrong names, owners or contents without an error
+  - Old name: SQUASHFS-INV-VOLUME-021
+  - Where it comes from: linux:fs/squashfs/squashfs_fs.h:42 SQUASHFS_NOI
+- **SQUASHFS-SB-017 a case of an earlier round**: SQUASHFS-SB-017, a case of an earlier round
+  - Reason: A reader that refuses a volume over a flag it does not know fails SQUASHFS-SB-018, and nothing in version 4.0 gives bit 2 a meaning to act on.; kept: SQUASHFS-SB-018 | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (retired-check-flag (with SQUASHFS-INV-VOLUME-021): no reader known that acts on flag 2); not among the two doubtful rows that came back, so open, no disk
+  - Old name: SQUASHFS-SB-017
+- **The id index words are strictly increasing and each step is at most 8194 bytes**: The id index words are strictly increasing and each step is at most 8194 bytes
+  - Reason: rule B-none: settled (blind split, rule text): the image lacks the shape its cause leaves (step-2 judge said so too); rebuilt to that shape it comes back as damage | r4 back in: The causes file names this rule as what a lost index sector leaves; doubt because the image holds a repeated word, not zer | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (sector-of-owner-index-lost: needs a rebuild; old form refused by Linux; the reader only has to notice it); not among the two doubtful rows that came back, so open, no disk
+  - Mistake of a careless reader: A reader that does not check that id index words ascend shows block 0's owners for ids 2048 and above.
+  - Old name: SQUASHFS-INV-VOLUME-011
+  - Where it comes from: linux:fs/squashfs/id.c:100 squashfs_read_id_index_table
+
+### XATTR: extended attribute table, lists and values
+
+- **Consecutive xattr id index entries are strictly ascending and at most**: Consecutive xattr id index entries are strictly ascending and at most SQUASHFS_METADATA_SIZE + 2 bytes apart
+  - Reason: rule B-none: settled (blind split, rule text): the image lacks the shape its cause leaves (step-2 judge said so too); rebuilt to that shape it comes back as damage | r4 back in: The causes file names this rule as what a lost index sector leaves; doubt because the image holds a repeated word, not zer | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (sector-of-attribute-index-lost: needs a rebuild; old form refused by Linux; the reader only has to notice it); not among the two doubtful rows that came back, so open, no disk
+  - Mistake of a careless reader: A reader that does not check that xattr id index words ascend shows block 0's xattr sets for ids 512 and above.
+  - Old name: SQUASHFS-INV-XATTR-003
+  - Where it comes from: linux:fs/squashfs/xattr_id.c:115 squashfs_read_xattr_id_table
+
+## Left out
+
+These were cases once, or say the same as another one. They stay here so that nobody adds them again.
+
+### COMPRESS: compressor id, compressor options and compressed streams
+
+- **Basic regular file of exactly block_size bytes: one full block fragment 0xFFFFFFFF block** (valid): Basic regular file of exactly block_size bytes: one full block, fragment 0xFFFFFFFF, block list of one word
+  - Reason: Same mistake (takes a fixed block size, here 64 KiB), only another value; SQUASHFS-VAL-COMPRESS-002 holds it at 4096 bytes
+  - Mistake of a careless reader: takes 64 KiB for the block size: finds two blocks where there is one, and the read fails
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FILE-003
+  - Where it comes from: linux:fs/squashfs/inode.c:147 squashfs_read_inode
+- **block size 1048576 (block_log 20): the stated maximum SQUASHFS_FILE_MAX_SIZE accepted** (valid): block size 1048576 (block_log 20): the stated maximum SQUASHFS_FILE_MAX_SIZE, accepted
+  - Reason: Same mistake (takes 128 KiB for the block size), only another value (1 MiB)
+  - Mistake of a careless reader: takes 128 KiB for the block size: the files fail
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-SB-005
+  - Where it comes from: linux:fs/squashfs/super.c:265 block_size check
+- **Image with block_size 4096 (block_log 12): a file of two blocks plus tail data blocks and** (valid): Image with block_size 4096 (block_log 12): a file of two blocks plus tail, data blocks and fragment at that size
+  - Reason: Same mistake: SQUASHFS-VAL-COMPRESS-002 already says it for block size 4096 (takes 128 KiB for it)
+  - Mistake of a careless reader: takes 128 KiB for the block size: the file fails
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FILE-025
+  - Where it comes from: linux:fs/squashfs/squashfs_fs.h:245 squashfs_super_block.block_size
+- **SQUASHFS-COMP-007 a case of an earlier round**: SQUASHFS-COMP-007, a case of an earlier round
+  - Reason: Reading options at byte 96 whatever the flag says is meant; the survivor is a gzip image at defaults without an options block, and the differing result comes only from the other compressors.
+  - Same as: SQUASHFS-VAL-COMPRESS-001
+  - Old name: SQUASHFS-COMP-007
+- **SQUASHFS-COMP-008 a case of an earlier round**: SQUASHFS-COMP-008, a case of an earlier round
+  - Reason: Expecting data or a table right behind the superblock is meant; the survivor has the same framed options block at byte 96, and the differing result comes only from the lz4 decoder.
+  - Same as: SQUASHFS-VAL-COMPRESS-006
+  - Old name: SQUASHFS-COMP-008
+- **SQUASHFS-COMP-009 a case of an earlier round**: SQUASHFS-COMP-009, a case of an earlier round
+  - Reason: Knowing options for xz and lz4 only is meant; the survivor is the gzip form, and the lzo and zstd blocks are kept as SQUASHFS-VAL-COMPRESS-008 and SQUASHFS-VAL-COMPRESS-007.
+  - Same as: SQUASHFS-VAL-COMPRESS-006
+  - Old name: SQUASHFS-COMP-009
+- **SQUASHFS-COMP-010 a case of an earlier round**: SQUASHFS-COMP-010, a case of an earlier round
+  - Reason: The stored dictionary equals the block size, which is also the default, so a reader that reads, ignores or defaults the field returns the same files.; kept: -
+  - Old name: SQUASHFS-COMP-010
+- **SQUASHFS-COMP-012 a case of an earlier round**: SQUASHFS-COMP-012, a case of an earlier round
+  - Reason: A reader that accepts only the block size as dictionary refuses the volume; the survivor stores 196608 at block size 262144, also a dictionary below the block size, and fails the same way.
+  - Same as: SQUASHFS-VAL-COMPRESS-004
+  - Old name: SQUASHFS-COMP-012
+- **SQUASHFS-COMP-013 a case of an earlier round**: SQUASHFS-COMP-013, a case of an earlier round
+  - Reason: Version 1 with flags 0 is what every plain lz4 image stores, the survivor included.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-COMP-013
+- **SQUASHFS-COMP-016 a case of an earlier round**: SQUASHFS-COMP-016, a case of an earlier round
+  - Reason: Refusing an xz options block longer than 8 bytes is meant, but the only such form is a vendor layout that is not in the sources and is only imitated here by a field edit; no corpus writer stores it.; kept: - | NOTE-14 (2026-12-31): back as SQUASHFS-VAL-COMPRESS-015 (r13-rules/list.tsv, approved)
+  - Same as: SQUASHFS-VAL-COMPRESS-015
+  - Old name: SQUASHFS-COMP-016
+- **SQUASHFS-COMP-019 a case of an earlier round**: SQUASHFS-COMP-019, a case of an earlier round
+  - Reason: Returning stored bytes without decompressing is meant; the survivor has compressed data blocks.
+  - Same as: SQUASHFS-VAL-COMPRESS-001
+  - Old name: SQUASHFS-COMP-019
+- **SQUASHFS-COMP-022 a case of an earlier round**: SQUASHFS-COMP-022, a case of an earlier round
+  - Reason: The assumed 128 KiB block size is shown by FRAG-016; the xz image alone adds a decoder limited to a dictionary of one block, which is worth keeping as a value of the xz case. Value kept: block size 4096 with xz (squashfs-val-v3-2).
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-COMP-022
+- **SQUASHFS-COMP-023 a case of an earlier round**: SQUASHFS-COMP-023, a case of an earlier round
+  - Reason: Looking for an lz4 frame in a bare block is meant; the survivor's data and metadata are bare lz4 blocks.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-COMP-023
+- **SQUASHFS-COMP-024 a case of an earlier round**: SQUASHFS-COMP-024, a case of an earlier round
+  - Reason: Linux refuses this dictionary shape, but a reader that returns the true files is recorded as right too, so neither refusing nor reading is a mistake.; kept: -
+  - Old name: SQUASHFS-COMP-024
+- **SQUASHFS-COMP-025 a case of an earlier round**: SQUASHFS-COMP-025, a case of an earlier round
+  - Reason: Only a field edit sets lz4 flag bits other than HC; refusing an unknown option is caution, and refusing a flag that is really written is SQUASHFS-VAL-COMPRESS-005.; kept: -
+  - Old name: SQUASHFS-COMP-025
+- **SQUASHFS-COMP-026 a case of an earlier round**: SQUASHFS-COMP-026, a case of an earlier round
+  - Reason: Refusing unknown xz filter bits is meant, but no writer stores them, the filter comes from the xz stream itself, and refusing an unknown option is caution, not a wrong reading.; kept: -
+  - Old name: SQUASHFS-COMP-026
+- **SQUASHFS-COMP-027 a case of an earlier round**: SQUASHFS-COMP-027, a case of an earlier round
+  - Reason: Accepting only the block size as dictionary is meant and the survivor shows it; no writer stores more than 1 MiB, so the larger number is no limit of a real form.
+  - Same as: SQUASHFS-VAL-COMPRESS-004
+  - Old name: SQUASHFS-COMP-027
+- **SQUASHFS-COMP-028 a case of an earlier round**: SQUASHFS-COMP-028, a case of an earlier round
+  - Reason: Not expecting the options block is meant and the survivor shows it; raw inode blocks are SB-007, and the recorded errors come from the symlinks in the tree, as in the symlink cases.
+  - Same as: SQUASHFS-VAL-COMPRESS-006
+  - Old name: SQUASHFS-COMP-028
+- **SQUASHFS-COMP-029 a case of an earlier round**: SQUASHFS-COMP-029, a case of an earlier round
+  - Reason: Only a field edit pairs a gzip-style block with the xz id; a reader that rejects dictionary size 1 as impossible for xz makes no mistake a user could meet.; kept: -
+  - Old name: SQUASHFS-COMP-029
+- **SQUASHFS-COMP-032 a case of an earlier round**: SQUASHFS-COMP-032, a case of an earlier round
+  - Reason: Linux refuses because the streams need 8192 bytes where the options say 4096, but a reader that uses the stream's own dictionary and returns the files is right too, so no result is wrong.; kept: -
+  - Old name: SQUASHFS-COMP-032
+- **SQUASHFS-FILE-006 a case of an earlier round**: SQUASHFS-FILE-006, a case of an earlier round
+  - Reason: Reading one block word too many at a whole multiple of the block size is meant; one block shows it as well as three.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FILE-006
+- **SQUASHFS-FILE-026 a case of an earlier round**: SQUASHFS-FILE-026, a case of an earlier round
+  - Reason: A block size fixed at some other number is meant; the survivor at 4096 shows it, and 131072 is the default that most kept images use.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FILE-026
+- **SQUASHFS-FILE-028 a case of an earlier round**: SQUASHFS-FILE-028, a case of an earlier round
+  - Reason: A fixed block size is meant; the survivor sits at the smallest size and SQUASHFS-VAL-FILE-009 at the largest, so a middle size adds no limit.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FILE-028
+- **SQUASHFS-FILE-035 a case of an earlier round**: SQUASHFS-FILE-035, a case of an earlier round
+  - Reason: A fixed block size is meant; the survivor shows it, and the two unpacking paths are build settings of Linux and not forms on disk.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FILE-035
+- **SQUASHFS-FILE-043 a case of an earlier round**: SQUASHFS-FILE-043, a case of an earlier round
+  - Reason: A reader that returns stored bytes as data fails SQUASHFS-VAL-COMPRESS-001, whose data and metadata are compressed, and SQUASHFS-VAL-COMPRESS-002 to SQUASHFS-VAL-COMPRESS-002 hold the other four compressors; several blocks per file are in SQUASHFS-VAL-FILE-010.
+  - Same as: SQUASHFS-VAL-COMPRESS-001
+  - Old name: SQUASHFS-FILE-043
+- **SQUASHFS-FRAG-002 a case of an earlier round**: SQUASHFS-FRAG-002, a case of an earlier round
+  - Reason: Reading a fragment table because NO_FRAG is clear though the count is 0 is meant; the survivor's default mksquashfs image, one file of exactly one block, has the same count 0 and clear flag.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FRAG-002
+- **SQUASHFS-FRAG-014 a case of an earlier round**: SQUASHFS-FRAG-014, a case of an earlier round
+  - Reason: Expects one more word or a tail where the size is a multiple of the block size: the survivor is such a file with no fragment; three full blocks without a tail are in SQUASHFS-VAL-FILE-010.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FRAG-014
+- **SQUASHFS-FRAG-016 a case of an earlier round**: SQUASHFS-FRAG-016, a case of an earlier round
+  - Reason: Takes 128 KiB for the block size when it splits off the tail: the survivor has a tail in a fragment at 4096, and the largest size is in SQUASHFS-VAL-FILE-009.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FRAG-016
+- **SQUASHFS-FRAG-034 a case of an earlier round**: SQUASHFS-FRAG-034, a case of an earlier round
+  - Reason: The lzo decoder is shown by the survivor's data and metadata, and the compressed fragment branch by SQUASHFS-VAL-FRAG-001; no mistake needs both.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FRAG-034
+- **SQUASHFS-FRAG-035 a case of an earlier round**: SQUASHFS-FRAG-035, a case of an earlier round
+  - Reason: The xz decoder is shown by the survivor's data and metadata, and the compressed fragment branch by SQUASHFS-VAL-FRAG-001; no mistake needs both.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FRAG-035
+- **SQUASHFS-FRAG-036 a case of an earlier round**: SQUASHFS-FRAG-036, a case of an earlier round
+  - Reason: The lz4 decoder is shown by the survivor's data and metadata, including blocks of unknown length, and the compressed fragment branch by SQUASHFS-VAL-FRAG-001; no mistake needs both.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FRAG-036
+- **SQUASHFS-FRAG-037 a case of an earlier round**: SQUASHFS-FRAG-037, a case of an earlier round
+  - Reason: The zstd decoder is shown by the survivor's data and metadata, and the compressed fragment branch by SQUASHFS-VAL-FRAG-001; no mistake needs both.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-FRAG-037
+- **SQUASHFS-GRD-META-008 a case of round 13** (guard): SQUASHFS-GRD-META-008, a case of round 13 (image squashfs-grd-meta-008, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as COMPRESS-012, metadata block; the check it shared stands in SQUASHFS-GRD-COMPRESS-012
+  - Same as: SQUASHFS-GRD-COMPRESS-012
+  - Old name: SQUASHFS-GRD-META-008
+- **SQUASHFS-ID-008 a case of an earlier round**: SQUASHFS-ID-008, a case of an earlier round
+  - Reason: A plain gzip image without attributes: the id table is the last table and ends the volume, the same end of the bounds check.
+  - Same as: SQUASHFS-VAL-COMPRESS-001
+  - Old name: SQUASHFS-ID-008
+- **SQUASHFS-META-001 a case of an earlier round**: SQUASHFS-META-001, a case of an earlier round
+  - Reason: Taking every metadata block for raw is meant; the survivor's metadata is compressed, so its mount fails.
+  - Same as: SQUASHFS-VAL-COMPRESS-001
+  - Old name: SQUASHFS-META-001
+- **SQUASHFS-META-021 a case of an earlier round**: SQUASHFS-META-021, a case of an earlier round
+  - Reason: A wrong compressor id table is meant; the survivor has xz metadata, and SQUASHFS-VAL-COMPRESS-002, SQUASHFS-VAL-COMPRESS-002 and SQUASHFS-VAL-COMPRESS-002 hold the other compressors.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-META-021
+- **SQUASHFS-META-022 a case of an earlier round**: SQUASHFS-META-022, a case of an earlier round
+  - Reason: Not expecting the framed options block at byte 96 is meant; the survivor has the same framing.
+  - Same as: SQUASHFS-VAL-COMPRESS-006
+  - Old name: SQUASHFS-META-022
+- **SQUASHFS-SB-003 a case of an earlier round**: SQUASHFS-SB-003, a case of an earlier round
+  - Reason: A reader with a fixed block size fails SQUASHFS-SB-004 or SQUASHFS-VAL-COMPRESS-002, and 131072 is the default of nearly every other kept image. (SQUASHFS-SB-004 goes as well; SQUASHFS-VAL-COMPRESS-002 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-SB-003
+- **SQUASHFS-SB-004 a case of an earlier round**: SQUASHFS-SB-004, a case of an earlier round
+  - Reason: Takes 128 KiB for the block size: the survivor has the same smallest size 4096 and reads both full blocks and a tail at it.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-SB-004
+- **SQUASHFS-SB-006 a case of an earlier round**: SQUASHFS-SB-006, a case of an earlier round
+  - Reason: A reader that assumes 128 KiB fails SQUASHFS-SB-004; the values between the limits 4096 and 1 MiB use the same field and shift. (SQUASHFS-SB-004 goes as well; SQUASHFS-VAL-COMPRESS-002 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-SB-006
+- **SQUASHFS-SB-015 a case of an earlier round**: SQUASHFS-SB-015, a case of an earlier round
+  - Reason: Expects data right behind the superblock and trips over the options block: the survivor is the same lz4 image with the HC flag, and SQUASHFS-VAL-COMPRESS-002 has the plain lz4 block.
+  - Same as: SQUASHFS-VAL-COMPRESS-005
+  - Old name: SQUASHFS-SB-015
+- **SQUASHFS-SB-032 a case of an earlier round**: SQUASHFS-SB-032, a case of an earlier round
+  - Reason: A reader that does not expect an options block fails SQUASHFS-SB-015, which has the same 8-byte lz4 block; the inode table is found by its start field either way. (SQUASHFS-SB-015 goes as well; SQUASHFS-VAL-COMPRESS-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-COMPRESS-005
+  - Old name: SQUASHFS-SB-032
+- **SQUASHFS-SB-049 a case of an earlier round**: SQUASHFS-SB-049, a case of an earlier round
+  - Reason: A wrong compressor id table: each of the five ids has its own kept case (SQUASHFS-VAL-COMPRESS-001 to SQUASHFS-VAL-COMPRESS-002), so every wrong number fails there; the differing result is only that this case spans several compressors.
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-SB-049
+- **superblock compression_id=3 (LZO) data and metadata blocks compressed with it (mksquashfs** (valid): superblock compression_id=3 (LZO), data and metadata blocks compressed with it (mksquashfs -comp lzo)
+  - Reason: Same mistake (numbers the compressors with no gap for lzma), only another id (3 instead of 4). Note: this is the only lzo sample once SQUASHFS-VAL-COMPRESS-008 goes too, and section E keeps one sample per algorithm
+  - Mistake of a careless reader: numbers the compressors without a gap for lzma: 3 is xz, and the mount fails
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-COMP-002
+  - Where it comes from: linux:fs/squashfs/squashfs_fs.h:236 LZO_COMPRESSION
+- **superblock compression_id=5 (LZ4) data and metadata blocks compressed with it (mksquashfs** (valid): superblock compression_id=5 (LZ4), data and metadata blocks compressed with it (mksquashfs -comp lz4)
+  - Reason: Same mistake (no gap for lzma), only another id (5). lz4 is still sampled by SQUASHFS-VAL-COMPRESS-005 and SQUASHFS-VAL-COMPRESS-009
+  - Mistake of a careless reader: numbers the compressors without a gap for lzma: 5 is zstd, and the mount fails
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-COMP-004
+  - Where it comes from: linux:fs/squashfs/squashfs_fs.h:238 LZ4_COMPRESSION
+- **superblock compression_id=6 (ZSTD) data and metadata blocks compressed with it** (valid): superblock compression_id=6 (ZSTD), data and metadata blocks compressed with it (mksquashfs -comp zstd)
+  - Reason: Same mistake (no gap for lzma), only another id (6). Note: this is the only zstd sample once SQUASHFS-VAL-COMPRESS-007 goes too (section E)
+  - Mistake of a careless reader: numbers the compressors without a gap for lzma: 6 is unknown, and the mount fails
+  - Same as: SQUASHFS-VAL-COMPRESS-002
+  - Old name: SQUASHFS-COMP-005
+  - Where it comes from: linux:fs/squashfs/squashfs_fs.h:239 ZSTD_COMPRESSION
+
+### DIR: directory listings and the index of extended directories
+
+- **A directory entry's inode_number is the header's inode_number plus a signed 16-bit**: A directory entry's inode_number is the header's inode_number plus a signed 16-bit difference, and the sum is the inode number stored in the referenced inode; the header's inode_number is an inode number present in the filesystem.
+  - Reason: rule B-none: r5: The entry number is reported as d_ino only; lookup reads the inode by its block and offset and stat shows the stored number. Only the d_ino number differs. Unsure. | r4: Entry inode difference points past every inode; Linux shows only the number; no cause rewrites one 2-byte delta.
+  - Mistake of a careless reader: readdir reports a d_ino above every inode of the image; a reader keyed on it can mix up inodes.
+  - Old name: SQUASHFS-INV-DIRECTORY-010
+  - Where it comes from: linux:fs/squashfs/dir.c:193 squashfs_readdir
+- **A directory entry's type matches the type of the inode it references (the basic code of**: A directory entry's type matches the type of the inode it references (the basic code of that inode's type).
+  - Reason: r7 step 3: Group (DIR-044 is out, INV-DIRECTORY-011 merged into it): entry type d_type disagreeing with the inode type is a hint no cause leaves and no reader walks or sizes by (rule E hints; no class of B fits).
+  - Mistake of a careless reader: readdir reports the file with a wrong d_type; a reader trusting d_type mishandles it.
+  - Old name: SQUASHFS-INV-DIRECTORY-011
+  - Where it comes from: linux:fs/squashfs/dir.c:198 squashfs_readdir
+- **A directory index entry's index field is the byte offset from the first header of the** (guard): A directory index entry's index field is the byte offset, from the first header of the listing, of a directory header; the values are strictly ascending across entries.
+  - Reason: Guard limit: pointer-outside of the directory index is held by SQUASHFS-GRD-DIR-028; torn because the field differs. | NOTE-14 (2026-12-31): SQUASHFS-GRD-DIR-028 removed (guard out); judged again: an index entry pointing outside the listing is garbage in an index entry, which SQUASHFS-GRD-DIR-017 holds
+  - Mistake of a careless reader: A reader trusting the index starts its scan past the listing and fails lookups that a scan from the start finds.
+  - Same as: SQUASHFS-GRD-DIR-017
+  - Old name: SQUASHFS-INV-DIRECTORY-016
+  - Where it comes from: linux:fs/squashfs/dir.c:66 get_dir_index_using_offset
+- **A directory index entry's name is the name of the first entry after the header it indexes**: A directory index entry's name is the name of the first entry after the header it indexes (size+1 bytes, no NUL).
+  - Reason: rule B-none: r5: The off-by-one index name makes lookup of one name fail with ENOENT (namei.c:98-99): the program fails, nothing is read with a meaning. | r4: Directory index name off by one; causes d says index and listing disagree only through b or e and a 4-byte change is neither; no outside read
+  - Mistake of a careless reader: A lookup of f..428 returns ENOENT although readdir lists it.
+  - Old name: SQUASHFS-INV-DIRECTORY-017
+  - Where it comes from: linux:fs/squashfs/namei.c:98 get_dir_index_using_name
+- **A directory's entries are stored in ascending byte order of their names; equal names**: A directory's entries are stored in ascending byte order of their names; equal names, which gensquashfs can store, are adjacent.
+  - Reason: rule B-none: r4: Unsorted names with a non-adjacent duplicate; the e lines (mksquashfs 4.7.5, gensquashfs) leave adjacent duplicates, which stay valid; one name byte is no sector loss. | r3: Wrong answer without hang, crash or outside read; no cause; candidate list.
+  - Mistake of a careless reader: Every lookup in d1 fails with ENOENT although readdir lists the names.
+  - Old name: SQUASHFS-INV-DIRECTORY-007
+  - Where it comes from: linux:fs/squashfs/namei.c:191 squashfs_lookup
+- **A metadata reference (block start in-block offset) from which at least one byte is read** (guard): A metadata reference (block start, in-block offset) from which at least one byte is read addresses a readable metadata block: the in-block offset is below 8192 and below the decompressed length of the block. Exception: the listing reference of an empty directory (file_size 3, SQUASHFS-VAL-SUPER-002) holds the writer's current position and is never read.
+  - Reason: Same field and kind as SQUASHFS-GRD-DIR-025; merged. | NOTE-14 (2026-12-31): SQUASHFS-GRD-DIR-025 removed (guard out); judged again: the same check stands in SQUASHFS-GRD-DIR-021
+  - Mistake of a careless reader: A careless reader reads the inode from outside its metadata block and shows a garbage inode for that name.
+  - Same as: SQUASHFS-GRD-DIR-021
+  - Old name: SQUASHFS-INV-PACKING-014
+  - Where it comes from: linux:fs/squashfs/cache.c:450 squashfs_read_metadata
+- **directory header count -1 before real entries** (guard): The first header of the listing of d has the count -1, which is 4294967295 entries.
+  - Reason: Round 11 (coordinator verdict, r11/squashfs-verdicts.md): settled with SQUASHFS-VAL-DIR-012, which gave the opposite answer for count 0xFFFFFFFF: count + 1 is computed in unsigned int and wraps to 0 (linux:fs/squashfs/dir.c:162, namei.c:163), so the header is an empty run and VAL-DIR-012 (reads-as-valid) stays. This disk failed only because its 100 entries are then read as a header with a count above 256, which is SQUASHFS-GRD-DIR-018. Its disk squashfs-grd-dir-023 moved to removed/si144-round-11.
+  - Mistake of a careless reader: Listing d1 returns only 99 names without an errno, and a lookup of the 100th returns EIO.
+  - Same as: SQUASHFS-VAL-DIR-012
+  - Old name: SQUASHFS-GRD-DIR-023
+  - Where it comes from: linux:fs/squashfs/dir.c:162 squashfs_readdir
+- **Directory header inode_number plus entry inode_number delta overflows 32 bits or yields 0**: Directory header inode_number plus entry inode_number delta overflows 32 bits or yields 0 (reader-only field-edit)
+  - Reason: rule B-none: r5: Header inode_number 0 gives a computed d_ino of 0 and cache aliasing that depends on lookup order (dir.c:193-194): wrong contents, not a reading with a meaning. | r4: Header inode_number 0 alone; a zeroed sector would also zero the count and entries; no program named, no hang or out
+  - Mistake of a careless reader: A reader keyed on the computed inode number returns another cached inode's contents, and the C library drops the entry whose d_ino is 0.
+  - Old name: SQUASHFS-DIR-045
+  - Where it comes from: linux:fs/squashfs/dir.c:155 squashfs_readdir
+- **Extended directory inode with 32-bit file_size above 65535 (listing larger than a basic** (valid): Extended directory inode with 32-bit file_size above 65535 (listing larger than a basic inode describes)
+  - Reason: Same mistake (reads only the first header's entries: names are missing), only another length. The 32-bit file_size is not in its sentence
+  - Mistake of a careless reader: reads the first header's entries only: names are missing
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIR-009
+  - Where it comes from: linux:fs/squashfs/inode.c:282 le32 file_size
+- **One directory inode named by two directory entries no cycle (reader-only)**: One directory inode named by two directory entries, no cycle (reader-only)
+  - Reason: rule B-none: r5: Two entries naming one directory inode: the dentry moves between paths; no value is read with another meaning. | r4: Two entries name one directory inode: no cycle, so no loop guard; no writer and no cause leaves a rewritten entry with the rest intact. | r3: Between guard loop and o
+  - Mistake of a careless reader: Both /a and /b show the same directory; a reader that assumes one parent per directory loses or moves one of the paths.
+  - Old name: SQUASHFS-DIR-048
+  - Where it comes from: linux:fs/dcache.c:3217-3219 \__d_unalias
+- **SQUASHFS-DIR-002 a case of an earlier round**: SQUASHFS-DIR-002, a case of an earlier round
+  - Reason: Takes the header count for the number of entries and loses the last or only name: the survivor holds a basic folder z with one file and folders of 100; the differing result against SQUASHFS-VAL-DIR-005 comes from the fifos there, not from the count.
+  - Same as: SQUASHFS-VAL-DIR-002
+  - Old name: SQUASHFS-DIR-002
+- **SQUASHFS-DIR-003 a case of an earlier round**: SQUASHFS-DIR-003, a case of an earlier round
+  - Reason: Ignores the folder's offset field: the survivor's folder d3 starts at a nonzero offset (1432 or 1444) in its block, and so do ordinary root folders.
+  - Same as: SQUASHFS-VAL-DIR-002
+  - Old name: SQUASHFS-DIR-003
+- **SQUASHFS-DIR-006 a case of an earlier round**: SQUASHFS-DIR-006, a case of an earlier round
+  - Reason: Only the number given for '..' is stored here, stat of the parent does not repeat it, and every ordinary mksquashfs image already has a root whose parent number names no inode.; kept: -
+  - Old name: SQUASHFS-DIR-006
+- **SQUASHFS-DIR-008 a case of an earlier round**: SQUASHFS-DIR-008, a case of an earlier round
+  - Reason: A reader that takes the last or first element of an empty index, or insists on an index, also fails SQUASHFS-VAL-DIR-005, whose mksquashfs folder of 257 short names is the same extended inode with i_count 0.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIR-008
+- **SQUASHFS-DIR-013 a case of an earlier round**: SQUASHFS-DIR-013, a case of an earlier round
+  - Reason: Only the inode number that the listing gives beside a name changes, and that is not compared.; kept: -
+  - Old name: SQUASHFS-DIR-013
+- **SQUASHFS-DIR-014 a case of an earlier round**: SQUASHFS-DIR-014, a case of an earlier round
+  - Reason: Only the inode number that the listing gives beside a name changes, and that is not compared.; kept: -
+  - Old name: SQUASHFS-DIR-014
+- **SQUASHFS-DIR-016 a case of an earlier round**: SQUASHFS-DIR-016, a case of an earlier round
+  - Reason: An entry whose fixed part ends at the block end with its name in the next block is the second image of SQUASHFS-VAL-DIR-009, so a reader that reads an entry from one block fails there.
+  - Same as: SQUASHFS-VAL-DIR-009
+  - Old name: SQUASHFS-DIR-016
+- **SQUASHFS-DIR-017 a case of an earlier round**: SQUASHFS-DIR-017, a case of an earlier round
+  - Reason: A reader that stops after the first header also loses names in SQUASHFS-VAL-DIR-005, whose headers are started by size in the same way; the existing reader's different result on SQUASHFS-VAL-DIR-005 does not matter as SQUASHFS-VAL-DIR-005 passes there too.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIR-017
+- **SQUASHFS-DIR-019 a case of an earlier round**: SQUASHFS-DIR-019, a case of an earlier round
+  - Reason: A reader that picks the inode layout by the entry's basic type, or knows basic types only, also misreads the extended folder of SQUASHFS-VAL-DIR-005 (entry type 1) and the extended file of SQUASHFS-VAL-INODE-002.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIR-019
+- **SQUASHFS-DIR-020 a case of an earlier round**: SQUASHFS-DIR-020, a case of an earlier round
+  - Reason: Entry type 8 is damage no writer makes: Linux ends the listing there with a logged message, so stopping, reporting an error or going on by the inode are all defensible; that the type is not trusted is DIR-044.; kept: -
+  - Old name: SQUASHFS-DIR-020
+- **SQUASHFS-DIR-022 a case of an earlier round**: SQUASHFS-DIR-022, a case of an earlier round
+  - Reason: Taking the count field for the number of entries empties the folder of SQUASHFS-DIR-002, and a lookup that ends early because it orders names by culture or without case fails SQUASHFS-VAL-NAME-007, which mixes A, Ab, B, a, aB. (SQUASHFS-DIR-002 goes as well; SQUASHFS-VAL-DIR-002 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-DIR-002
+  - Old name: SQUASHFS-DIR-022
+- **SQUASHFS-DIR-023 a case of an earlier round**: SQUASHFS-DIR-023, a case of an earlier round
+  - Reason: One folder with two headers that name different inode blocks is exactly SQUASHFS-VAL-DIR-006, so a one-header reader or one that keeps the first header's block fails there; the existing reader passes both.
+  - Same as: SQUASHFS-VAL-DIR-006
+  - Old name: SQUASHFS-DIR-023
+- **SQUASHFS-DIR-024 a case of an earlier round**: SQUASHFS-DIR-024, a case of an earlier round
+  - Reason: A reader that goes on behind file_size instead of stopping there also gives the empty folder of SQUASHFS-VAL-DIR-001 a header and names of the next listing; the wrong size itself is SQUASHFS-GRD-DIR-022.
+  - Same as: SQUASHFS-VAL-DIR-001
+  - Old name: SQUASHFS-DIR-024
+- **SQUASHFS-DIR-025 a case of an earlier round**: SQUASHFS-DIR-025, a case of an earlier round
+  - Reason: The count is damage (SQUASHFS-GRD-DIR-023): a reader that stops at file_size gives the same three names as Linux, and one that reports an error is right too.; kept: -
+  - Old name: SQUASHFS-DIR-025
+- **SQUASHFS-DIR-028 a case of an earlier round**: SQUASHFS-DIR-028, a case of an earlier round
+  - Reason: A reader that ignores the listing's offset gives another folder's entries in SQUASHFS-DIR-003 already, and depth adds only repeats of the same step. (SQUASHFS-DIR-003 goes as well; SQUASHFS-VAL-DIR-002 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-DIR-002
+  - Old name: SQUASHFS-DIR-028
+- **SQUASHFS-DIR-031 a case of an earlier round**: SQUASHFS-DIR-031, a case of an earlier round
+  - Reason: A reader that knows basic folders only fails the large folder of SQUASHFS-VAL-DIR-005 while its basic root reads, which is the same mix.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIR-031
+- **SQUASHFS-DIR-032 a case of an earlier round**: SQUASHFS-DIR-032, a case of an earlier round
+  - Reason: The 257-name folder is the form of SQUASHFS-VAL-DIR-005 and the 256-name folder that of SQUASHFS-VAL-DIR-004; at which count a writer changes the inode type is not seen by a reader.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIR-032
+- **SQUASHFS-DIR-033 a case of an earlier round**: SQUASHFS-DIR-033, a case of an earlier round
+  - Reason: A reader that knows basic folders only also fails SQUASHFS-VAL-DIR-005; the 8192-byte switch is a writer's choice that no reader has code for.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIR-033
+- **SQUASHFS-DIR-034 a case of an earlier round**: SQUASHFS-DIR-034, a case of an earlier round
+  - Reason: Giving all entries the header's number shows only in a reader that takes inode numbers from the listing, which SQUASHFS-DIR-045 catches; listing and opening five sorted names is in every other image.; kept: SQUASHFS-DIR-045
+  - Old name: SQUASHFS-DIR-034
+- **SQUASHFS-DIR-036 a case of an earlier round**: SQUASHFS-DIR-036, a case of an earlier round
+  - Reason: Reading a header from the empty folder shows in SQUASHFS-VAL-DIR-001, and a reader that expects '.' and '..' in the table fails on every image.
+  - Same as: SQUASHFS-VAL-DIR-001
+  - Old name: SQUASHFS-DIR-036
+- **SQUASHFS-DIR-037 a case of an earlier round**: SQUASHFS-DIR-037, a case of an earlier round
+  - Reason: Taking the count field 0 for no entries empties the one-entry folder of SQUASHFS-DIR-002 just as it empties this root; position 0 in the table is read by the same code. (SQUASHFS-DIR-002 goes as well; SQUASHFS-VAL-DIR-002 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-DIR-002
+  - Old name: SQUASHFS-DIR-037
+- **SQUASHFS-DIR-038 a case of an earlier round**: SQUASHFS-DIR-038, a case of an earlier round
+  - Reason: A reader that stops after the first header also loses names in SQUASHFS-VAL-DIR-005, and 300 entries of one type use no other code; the existing reader passes both.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIR-038
+- **SQUASHFS-DIR-039 a case of an earlier round**: SQUASHFS-DIR-039, a case of an earlier round
+  - Reason: Deriving numbers from the entry order or the header shows only in a reader that takes inode numbers from the listing, which SQUASHFS-DIR-045 catches.; kept: SQUASHFS-DIR-045
+  - Old name: SQUASHFS-DIR-039
+- **SQUASHFS-DIR-040 a case of an earlier round**: SQUASHFS-DIR-040, a case of an earlier round
+  - Reason: A folder that contains its own ancestor is damage that Linux refuses with ELOOP and no writer makes, and no damage rule names a cycle yet; the valid form with one folder inode under two names is SQUASHFS-DIR-048. | NOTE-14 (2026-12-31): SQUASHFS-GRD-DIR-029 removed (guard out); judged again: a loop in a format written once is not realistic (guards.tsv, DIR-029); it goes with it
+  - Old name: SQUASHFS-DIR-040
+- **SQUASHFS-DIR-041 a case of an earlier round**: SQUASHFS-DIR-041, a case of an earlier round
+  - Reason: The damage rule SQUASHFS-GRD-DIR-021 has an image of the same broken field (a listing offset past the block) with the same mistake: another folder's names are given.
+  - Same as: SQUASHFS-GRD-DIR-021
+  - Old name: SQUASHFS-DIR-041
+- **SQUASHFS-DIR-042 a case of an earlier round**: SQUASHFS-DIR-042, a case of an earlier round
+  - Reason: The listing cut off by the table end is damage (SQUASHFS-GRD-DIR-020): giving the names read so far is what Linux shows, and reporting an error is right too.; kept: -
+  - Old name: SQUASHFS-DIR-042
+- **SQUASHFS-DIR-046 a case of an earlier round**: SQUASHFS-DIR-046, a case of an earlier round
+  - Reason: A reader that stops after the first header also loses names in the many-header folder of SQUASHFS-VAL-DIR-005, the full run of 256 is SQUASHFS-VAL-DIR-004 and lookup through the index is SQUASHFS-VAL-DIR-015.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIR-046
+- **SQUASHFS-DIR-050 a case of an earlier round**: SQUASHFS-DIR-050, a case of an earlier round
+  - Reason: Only the number given for '..' differs; a reader that refuses a parent number above the inode count already refuses the root of every ordinary mksquashfs image.; kept: -
+  - Old name: SQUASHFS-DIR-050
+- **SQUASHFS-DIRIDX-001 a case of an earlier round**: SQUASHFS-DIRIDX-001, a case of an earlier round
+  - Reason: A reader that starts at the entry above the wanted name fails SQUASHFS-VAL-DIR-015, and one that leaves out the listing's offset fails SQUASHFS-VAL-DIR-016, which also has a single index entry; the existing reader only happens to pass the simplest index.
+  - Same as: SQUASHFS-VAL-DIR-015
+  - Old name: SQUASHFS-DIRIDX-001
+- **SQUASHFS-DIRIDX-002 a case of an earlier round**: SQUASHFS-DIRIDX-002, a case of an earlier round
+  - Reason: A reader that cannot look up names in an extended folder with no index entries also fails SQUASHFS-VAL-DIR-005, which has i_count 0 and two headers.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIRIDX-002
+- **SQUASHFS-DIRIDX-003 a case of an earlier round**: SQUASHFS-DIRIDX-003, a case of an earlier round
+  - Reason: SQUASHFS-VAL-DIR-015 is built from the same 768-fifo tree with the same three index entries, so the wrong choice of entry shows there identically.
+  - Same as: SQUASHFS-VAL-DIR-015
+  - Old name: SQUASHFS-DIRIDX-003
+- **SQUASHFS-DIRIDX-004 a case of an earlier round**: SQUASHFS-DIRIDX-004, a case of an earlier round
+  - Reason: A wrong choice of entry, or taking the index field for something else than a listing position, loses names in SQUASHFS-VAL-DIR-015, whose positions run to 24520, well past 8192.
+  - Same as: SQUASHFS-VAL-DIR-015
+  - Old name: SQUASHFS-DIRIDX-004
+- **SQUASHFS-DIRIDX-005 a case of an earlier round**: SQUASHFS-DIRIDX-005, a case of an earlier round
+  - Reason: A reader that ignores the index entry's start_block loses the names of later blocks in SQUASHFS-VAL-DIR-015; this listing begins at block 0 of the table, so it does not show a wrong base either (SQUASHFS-VAL-DIR-011 does).
+  - Same as: SQUASHFS-VAL-DIR-015
+  - Old name: SQUASHFS-DIRIDX-005
+- **SQUASHFS-DIRIDX-009 a case of an earlier round**: SQUASHFS-DIRIDX-009, a case of an earlier round
+  - Reason: A wrong choice of index entry loses names in SQUASHFS-VAL-DIR-015; one entry for each header only makes the same list longer.
+  - Same as: SQUASHFS-VAL-DIR-015
+  - Old name: SQUASHFS-DIRIDX-009
+- **SQUASHFS-DIRIDX-010 a case of an earlier round**: SQUASHFS-DIRIDX-010, a case of an earlier round
+  - Reason: No disk was built; the entries are read by the loop of SQUASHFS-VAL-DIR-015, only longer.
+  - Same as: SQUASHFS-VAL-DIR-015
+  - Old name: SQUASHFS-DIRIDX-010
+- **SQUASHFS-DIRIDX-012 a case of an earlier round**: SQUASHFS-DIRIDX-012, a case of an earlier round
+  - Reason: The same image form as SQUASHFS-VAL-DIR-005: 257 fifos with 4-byte names in an extended folder with i_count 0, so any fault with an empty index shows there.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-DIRIDX-012
+- **SQUASHFS-DIRIDX-013 a case of an earlier round**: SQUASHFS-DIRIDX-013, a case of an earlier round
+  - Reason: The second index entry read here is junk with an oversize name size, so a reader that takes it for an error of the folder fails SQUASHFS-GRD-DIR-017 in the same check; the wrong count is SQUASHFS-GRD-DIR-027.
+  - Same as: SQUASHFS-GRD-DIR-017
+  - Old name: SQUASHFS-DIRIDX-013
+- **SQUASHFS-DIRIDX-014 a case of an earlier round**: SQUASHFS-DIRIDX-014, a case of an earlier round
+  - Reason: The index is damaged (SQUASHFS-GRD-DIR-028 and 016): a reader that follows it misses names as Linux does, and one that ignores it finds them all, so both are right.; kept: -
+  - Old name: SQUASHFS-DIRIDX-014
+- **SQUASHFS-DIRIDX-016 a case of an earlier round**: SQUASHFS-DIRIDX-016, a case of an earlier round
+  - Reason: A reader that fails the folder over an absurd index name size, by check or by a huge buffer, also fails SQUASHFS-GRD-DIR-017; what the wrap to 0 adds is only names that Linux itself then misses.
+  - Same as: SQUASHFS-GRD-DIR-017
+  - Old name: SQUASHFS-DIRIDX-016
+- **SQUASHFS-DIRIDX-017 a case of an earlier round**: SQUASHFS-DIRIDX-017, a case of an earlier round
+  - Reason: No disk was built, and only a reader that walks the inode table in sequence, which no reader of files does, meets the bytes that the count leaves out.; kept: -
+  - Old name: SQUASHFS-DIRIDX-017
+- **SQUASHFS-GRD-DIR-025 a case of round 13** (guard): SQUASHFS-GRD-DIR-025, a case of round 13 (image squashfs-grd-dir-025, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as DIR-021 (offset inside a metadata block); the check it shared stands in SQUASHFS-GRD-DIR-021
+  - Same as: SQUASHFS-GRD-DIR-021
+  - Old name: SQUASHFS-GRD-DIR-025
+- **SQUASHFS-GRD-DIR-028 a case of round 13** (guard): SQUASHFS-GRD-DIR-028, a case of round 13 (image squashfs-grd-dir-028, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as DIR-026 (a block where none begins); the check it shared stands in SQUASHFS-GRD-DIR-026
+  - Same as: SQUASHFS-GRD-DIR-026
+  - Old name: SQUASHFS-GRD-DIR-028
+- **SQUASHFS-GRD-DIR-029 a case of round 13** (guard): SQUASHFS-GRD-DIR-029, a case of round 13 (image squashfs-grd-dir-029, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): a loop in a format that is written once: garbage does not lead back, and there are no leftover entries; nothing holds it
+  - Old name: SQUASHFS-GRD-DIR-029
+- **SQUASHFS-GRD-XATTR-031 a case of round 13** (guard): SQUASHFS-GRD-XATTR-031, a case of round 13 (image squashfs-grd-xattr-031, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as DIR-021; the check it shared stands in SQUASHFS-GRD-DIR-021
+  - Same as: SQUASHFS-GRD-DIR-021
+  - Old name: SQUASHFS-GRD-XATTR-031
+- **SQUASHFS-INODE-006 a case of an earlier round**: SQUASHFS-INODE-006, a case of an earlier round
+  - Reason: Knows basic folders only or reads the extended fields at the wrong place: the survivor is such a folder with its link count compared, and a link count above 2 in this layout is in SQUASHFS-VAL-DIR-011.
+  - Same as: SQUASHFS-VAL-DIR-005
+  - Old name: SQUASHFS-INODE-006
+- **SQUASHFS-INODE-017 a case of an earlier round**: SQUASHFS-INODE-017, a case of an earlier round
+  - Reason: A reader that lacks a basic type fails that node in SQUASHFS-VAL-DIR-007, which holds all seven kinds in one folder, and each kind has its own case.
+  - Same as: SQUASHFS-VAL-DIR-007
+  - Old name: SQUASHFS-INODE-017
+- **SQUASHFS-IPC-002 a case of an earlier round**: SQUASHFS-IPC-002, a case of an earlier round
+  - Reason: Type 7 unknown: the survivor's folder holds a basic socket as an object of its own, and the 20-byte record is the fifo's, kept in SQUASHFS-VAL-SPECIAL-006.
+  - Same as: SQUASHFS-VAL-DIR-007
+  - Old name: SQUASHFS-IPC-002
+- **SQUASHFS-NAME-012 a case of an earlier round**: SQUASHFS-NAME-012, a case of an earlier round
+  - Reason: A reader that stays in a used-up block, or loads the next one too early, meets the same position in SQUASHFS-VAL-DIR-009, whose third image has a listing of exactly 8192 bytes; here too a valid metadata block (export table) follows, so early loading does no more harm.
+  - Same as: SQUASHFS-VAL-DIR-009
+  - Old name: SQUASHFS-NAME-012
+- **SQUASHFS-XATTR-086 a case of an earlier round**: SQUASHFS-XATTR-086, a case of an earlier round
+  - Reason: A reader that looks for the attribute index behind the index entries starts them 4 bytes early and garbles them in any indexed folder; the attribute of a folder itself is in XATTR-004.
+  - Same as: SQUASHFS-VAL-DIR-015
+  - Old name: SQUASHFS-XATTR-086
+- **The parent_inode of a directory inode other than the root is the inode number of the**: The parent_inode of a directory inode other than the root is the inode number of the directory that contains it, except in a former squashfs-tools-ng root that mksquashfs -root-becomes made a subdirectory, which keeps parent_inode 0, and in the directories directly under a root that mksquashfs -cpiostyle creates with no source left, which store inodes + 1; the root's value is as the writer stores it; '..' is not stored.
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-DIRECTORY-013
+  - Where it comes from: linux:fs/squashfs/dir.c:135 squashfs_readdir
+- **The parent_inode of a directory inode other than the root is the inode number of the (2)**: The parent_inode of a directory inode other than the root is the inode number of the directory that contains it, except in a former squashfs-tools-ng root that mksquashfs -root-becomes made a subdirectory, which keeps parent_inode 0, and in the directories directly under a root that mksquashfs -cpiostyle creates with no source left, which store inodes + 1; t
+  - Reason: no-effect; The way up is the one the walk came down: only the number shown for `..` and an NFS client's `..` use the field, and Linux shows it as stored.
+  - Old name: SQUASHFS-INV-DIRECTORY-013
+
+### FILE: data blocks of a file: block list, start, holes, shared blocks
+
+- **64-bit start of file data kept in 32 bits on a damaged disk** (guard): The start of the data of /f is 4294971488, above 4 GiB; its low half is the place of the block of g.
+  - Reason: Round 11 (coordinator verdict, r11/squashfs-verdicts.md): its mistake, the 64-bit start of the data kept in 32 bits, is that of SQUASHFS-VAL-FILE-007, where the place above 4 GiB is written and the right answer is the data; one case per mistake. Its disk squashfs-grd-file-020 moved to removed/si144-round-11.
+  - Mistake of a careless reader: A reader that truncates the 64-bit start of the data to 32 bits reads the block of g and returns g's content as the content of /f instead of failing.
+  - Same as: SQUASHFS-VAL-FILE-007
+  - Old name: SQUASHFS-GRD-FILE-020
+  - Where it comes from: linux:fs/squashfs/block.c:353 squashfs_read_data
+- **A compressed data block's stream ends cleanly (stream end reached) and decompresses to** (guard): A compressed data block's stream ends cleanly (stream end reached) and decompresses to exactly the expected output length (the block size for a non-final block, or the rest of the file); a valid stream that ends after fewer bytes is refused where the reader checks the length
+  - Reason: Same mistake as SQUASHFS-GRD-FILE-021 (block shorter than the layout); torn with out E (codec).
+  - Mistake of a careless reader: A reader that does not check the decompressed length returns the few hundred bytes and stale buffer for the rest of the block.
+  - Same as: SQUASHFS-GRD-FILE-021
+  - Old name: SQUASHFS-INV-PACKING-013
+  - Where it comes from: linux:fs/squashfs/zlib_wrapper.c:110 zlib_uncompress
+- **A file tail stored in a fragment (fragment offset plus tail length) ends within the**: A file tail stored in a fragment (fragment offset plus tail length) ends within the fragment block's decompressed length
+  - Reason: same-mistake; The reader misses the same check of offset plus tail against the fragment length.; whole rule
+  - Same as: SQUASHFS-GRD-FILE-023
+- **A fragment index used by an inode (the fragment field of a regular file inode other than**: A fragment index used by an inode (the fragment field of a regular file inode, other than 0xFFFFFFFF) is below the superblock fragment count
+  - Reason: same-mistake; The reader misses the same bound on the fragment index; only the value and the inode form differ.; whole rule
+  - Same as: SQUASHFS-GRD-FILE-022
+- **A regular file inode with a fragment (fragment field not 0xFFFFFFFF) has a file_size that**: A regular file inode with a fragment (fragment field not 0xFFFFFFFF) has a file_size that is not a multiple of block_size
+  - Reason: rule B-none: r4: Block-multiple file_size with a fragment; readers differ (EINVAL vs no tail) but no cause leaves it (gensquashfs SQUASHFS-VAL-FRAG-009 has file_size 1000) and nothing hangs or reads outside. | r3: Between guard zero-size (empty tail) and out; readers differ but nobody names a cause and no guard
+  - Mistake of a careless reader: A strict reader refuses the file while a lenient one shows it without its tail.
+  - Old name: SQUASHFS-INV-DATA-004
+  - Where it comes from: linux:fs/squashfs/inode.c:154 squashfs_read_inode
+- **Each block-list word has bits 25-31 clear: bit 24 is the uncompressed flag and bits 0-23** (guard): Each block-list word has bits 25-31 clear: bit 24 is the uncompressed flag and bits 0-23 the on-disk size
+  - Reason: Between zero-size and length-past; both kinds of the block-list word are already held (SQUASHFS-GRD-FILE-024, DATA-001-b1), so merged. | NOTE-14 (2026-12-31): SQUASHFS-GRD-FILE-024 removed (guard out); judged again: the same check stands in SQUASHFS-GRD-FILE-021
+  - Mistake of a careless reader: A reader that masks the word to 24 bits sees size 0 and returns zeros as a hole instead of failing the read.
+  - Same as: SQUASHFS-GRD-FILE-021
+  - Old name: SQUASHFS-INV-DATA-009
+  - Where it comes from: linux:fs/squashfs/squashfs_fs.h:123 squashfs_block_size
+- **Extended regular file with sparse larger than file_size or inconsistent with the block**: Extended regular file with sparse larger than file_size or inconsistent with the block list (reader-only; only st_blocks changes)
+  - Reason: rule E: r5: sparse only changes st_blocks, a statistic; file data and names are right. | r4: sparse above file_size changes only st_blocks, a statistic; file data and names are right. | r3: Hints and statistics; no file data or name is wrong.
+  - Mistake of a careless reader: A reader that computes allocated blocks as size minus sparse underflows and reports a huge st_blocks.
+  - Old name: SQUASHFS-SPARSE-004
+  - Where it comes from: linux:fs/squashfs/inode.c:232 squashfs_read_inode
+- **hole word in the middle of a block list beside fragments** (valid): data block size word zero in a file's block list: sparse hole block, no bytes on disk, reader zero-fills
+  - Reason: Round 11 (coordinator verdict, r11/squashfs-verdicts.md): taking the zero word of a hole for an error is shown by SQUASHFS-VAL-FILE-014, kept as the better disk (squashfs-val-topic-holes holds only it, squashfs-val-blocks-4096 four cases); placing a hole at its offset stays in SQUASHFS-VAL-FILE-015. The disk squashfs-val-blocks-4096 stays.
+  - Mistake of a careless reader: A reader that takes the zero word of a hole in the middle of a block list for an error fails the file instead of filling that block with zeros.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-VAL-FRAG-007
+  - Where it comes from: linux:fs/squashfs/file.c:456 squashfs_readpage_sparse
+- **short last block of a file stored as a hole** (valid): Final short block (no fragment) is a hole: size word 0 for the partial last block
+  - Reason: Round 11 (coordinator verdict, r11/squashfs-verdicts.md): taking a block of no bytes for an error is shown by SQUASHFS-VAL-FILE-014 (a file of holes only); placing a hole at its offset stays in SQUASHFS-VAL-FILE-015. The disk squashfs-val-topic-holes stays with SQUASHFS-VAL-FILE-014.
+  - Mistake of a careless reader: takes a block of no bytes for an error: the file's end cannot be read
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-VAL-FILE-016
+  - Where it comes from: linux:fs/squashfs/file.c:456 squashfs_readpage_sparse
+- **SQUASHFS-COMP-020 a case of an earlier round**: SQUASHFS-COMP-020, a case of an earlier round
+  - Reason: Decompresses a data block that is stored raw while the superblock flag is clear: the survivor's middle block is exactly that.
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-COMP-020
+- **SQUASHFS-COMP-021 a case of an earlier round**: SQUASHFS-COMP-021, a case of an earlier round
+  - Reason: Decompressing a raw block, or refusing one as large as the block size, is meant; the survivor stores the same 131072-byte raw block, size word 0x01020000. (SQUASHFS-COMP-020 goes as well; SQUASHFS-VAL-FILE-010 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-COMP-021
+- **SQUASHFS-COMP-030 a case of an earlier round**: SQUASHFS-COMP-030, a case of an earlier round
+  - Reason: Going by the superblock flag instead of each block's bit is meant; the survivor mixes raw and compressed blocks with the flag clear, and the differing result comes from other compressors and the symlinks in the tree.
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-COMP-030
+- **SQUASHFS-DUP-003 a case of an earlier round**: SQUASHFS-DUP-003, a case of an earlier round
+  - Reason: Looking for blocks behind the previous file instead of at start_block is meant; the survivor's second file also starts at the first file's data.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-DUP-003
+- **SQUASHFS-DUP-004 a case of an earlier round**: SQUASHFS-DUP-004, a case of an earlier round
+  - Reason: Two files with their own stored blocks and a clear informational flag are what most images hold; reading them needs nothing beyond start_block.; kept: -
+  - Old name: SQUASHFS-DUP-004
+- **SQUASHFS-DUP-005 a case of an earlier round**: SQUASHFS-DUP-005, a case of an earlier round
+  - Reason: Ignoring start_block is meant; the survivor is the same two-file tree with the same default flag set.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-DUP-005
+- **SQUASHFS-DUP-006 a case of an earlier round**: SQUASHFS-DUP-006, a case of an earlier round
+  - Reason: Ignoring start_block is meant; a third sharer runs the same code as the second one in the survivor.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-DUP-006
+- **SQUASHFS-DUP-008 a case of an earlier round**: SQUASHFS-DUP-008, a case of an earlier round
+  - Reason: Giving a hole room among the stored blocks shows in the survivor and ignoring start_block in SQUASHFS-VAL-FILE-001; neither changes the other.
+  - Same as: SQUASHFS-VAL-FILE-015
+  - Old name: SQUASHFS-DUP-008
+- **SQUASHFS-DUP-009 a case of an earlier round**: SQUASHFS-DUP-009, a case of an earlier round
+  - Reason: Ignoring start_block is meant; a start inside another file's data is just another start_block value, and the survivor already has one that does not follow the file before.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-DUP-009
+- **SQUASHFS-DUP-010 a case of an earlier round**: SQUASHFS-DUP-010, a case of an earlier round
+  - Reason: Going by the superblock flag instead of bit 24 of each word is meant; the survivor mixes raw and compressed words in one list.
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-DUP-010
+- **SQUASHFS-DUP-011 a case of an earlier round**: SQUASHFS-DUP-011, a case of an earlier round
+  - Reason: Reading a block word for an empty file is meant; one empty file already shows it and more of them run the same code.
+  - Same as: SQUASHFS-VAL-FILE-003
+  - Old name: SQUASHFS-DUP-011
+- **SQUASHFS-DUP-012 a case of an earlier round**: SQUASHFS-DUP-012, a case of an earlier round
+  - Reason: Ignoring start_block is meant; sharing one block instead of three runs the same code, and the one-block layout is in SQUASHFS-VAL-COMPRESS-002.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-DUP-012
+- **SQUASHFS-DUP-013 a case of an earlier round**: SQUASHFS-DUP-013, a case of an earlier round
+  - Reason: Ignoring start_block shows in the survivor and ignoring the fragment offset shows in SQUASHFS-FILE-017; the two fields are read independently.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-DUP-013
+- **SQUASHFS-DUP-014 a case of an earlier round**: SQUASHFS-DUP-014, a case of an earlier round
+  - Reason: Failing on a file without stored data is meant; the survivor shows it, and since no data is read a shared start_block has no effect.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-DUP-014
+- **SQUASHFS-DUP-015 a case of an earlier round**: SQUASHFS-DUP-015, a case of an earlier round
+  - Reason: Two independent files with raw blocks, each found by its own start_block; equal leading content is invisible to a reader.; kept: -
+  - Old name: SQUASHFS-DUP-015
+- **SQUASHFS-DUP-017 a case of an earlier round**: SQUASHFS-DUP-017, a case of an earlier round
+  - Reason: Unpacking a raw block is meant; the survivor has the same raw full block, and equal content stored twice is invisible to a reader. (SQUASHFS-FILE-020 goes as well; SQUASHFS-VAL-FILE-010 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-DUP-017
+- **SQUASHFS-DUP-018 a case of an earlier round**: SQUASHFS-DUP-018, a case of an earlier round
+  - Reason: Ignoring start_block is meant; the volume that fails to open is a gensquashfs image built without naming a compressor, so xz by default, and the difference says nothing about overlap.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-DUP-018
+- **SQUASHFS-DUP-020 a case of an earlier round**: SQUASHFS-DUP-020, a case of an earlier round
+  - Reason: Ignoring start_block shows in the survivor and the short last hole in SQUASHFS-VAL-FILE-016; only a cache keyed on start_block plus block list that also stores the file length would fail here alone, which is contrived.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-DUP-020
+- **SQUASHFS-DUP-021 a case of an earlier round**: SQUASHFS-DUP-021, a case of an earlier round
+  - Reason: Giving a hole room shows in the survivor and ignoring start_block in SQUASHFS-VAL-FILE-001; only a block map cached under start_block alone would fail here alone, which is contrived.
+  - Same as: SQUASHFS-VAL-FILE-015
+  - Old name: SQUASHFS-DUP-021
+- **SQUASHFS-DUP-022 a case of an earlier round**: SQUASHFS-DUP-022, a case of an earlier round
+  - Reason: Data and fragment reads each follow their own stored position and size, shown by the survivor and SQUASHFS-FILE-002; a cache of unpacked blocks by position gives the right bytes for both uses.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-DUP-022
+- **SQUASHFS-EXPORT-002 a case of an earlier round**: SQUASHFS-EXPORT-002, a case of an earlier round
+  - Reason: The put-back gzip image has the export table start at -1 with the flag clear; a reader that wants the table refuses it.
+  - Same as: SQUASHFS-VAL-FILE-002
+  - Old name: SQUASHFS-EXPORT-002
+- **SQUASHFS-FILE-011 a case of an earlier round**: SQUASHFS-FILE-011, a case of an earlier round
+  - Reason: Cutting the file position or the size to 32 bits is meant; the survivor also has a size above 2^32 with nonzero low bits, and its data at both ends shows either fault.
+  - Same as: SQUASHFS-VAL-FILE-017
+  - Old name: SQUASHFS-FILE-011
+- **SQUASHFS-FILE-020 a case of an earlier round**: SQUASHFS-FILE-020, a case of an earlier round
+  - Reason: Decompresses a data block that is stored raw: the survivor's middle block has the same word 0x01020000.
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-FILE-020
+- **SQUASHFS-FILE-023 a case of an earlier round**: SQUASHFS-FILE-023, a case of an earlier round
+  - Reason: Takes every data block for raw: the survivor's first and last blocks are compressed; the size limits of a compressed block are in SQUASHFS-VAL-FILE-012 and SQUASHFS-VAL-COMPRESS-009.
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-FILE-023
+- **SQUASHFS-FILE-027 a case of an earlier round**: SQUASHFS-FILE-027, a case of an earlier round
+  - Reason: Assuming 128 KiB blocks or too small a buffer is meant; the survivor has a full block at 1 MiB, and tails at that size are in SQUASHFS-FRAG-016.
+  - Same as: SQUASHFS-VAL-FILE-009
+  - Old name: SQUASHFS-FILE-027
+- **SQUASHFS-FILE-030 a case of an earlier round**: SQUASHFS-FILE-030, a case of an earlier round
+  - Reason: Keeping 32 bits of the size is meant; the survivor is the same file of exactly 2^32 zero bytes in an extended inode.
+  - Same as: SQUASHFS-VAL-FILE-006
+  - Old name: SQUASHFS-FILE-030
+- **SQUASHFS-FILE-032 a case of an earlier round**: SQUASHFS-FILE-032, a case of an earlier round
+  - Reason: Keeping 32 bits of start_block is meant; the survivor has the same extended inode with data behind 4 GiB.
+  - Same as: SQUASHFS-VAL-FILE-007
+  - Old name: SQUASHFS-FILE-032
+- **SQUASHFS-FILE-033 a case of an earlier round**: SQUASHFS-FILE-033, a case of an earlier round
+  - Reason: Reads the block list from one metadata block only: the survivor's list crosses a block end in a small image, and a list over many metadata blocks (32768 words) is in SQUASHFS-VAL-FILE-005.
+  - Same as: SQUASHFS-VAL-FILE-011
+  - Old name: SQUASHFS-FILE-033
+- **SQUASHFS-FILE-038 a case of an earlier round**: SQUASHFS-FILE-038, a case of an earlier round
+  - Reason: SQUASHFS-VAL-FILE-002 has the unused fragment offset FFFFFFFF on gzip.
+  - Same as: SQUASHFS-VAL-FILE-002
+  - Old name: SQUASHFS-FILE-038
+- **SQUASHFS-FILE-041 a case of an earlier round**: SQUASHFS-FILE-041, a case of an earlier round
+  - Reason: A reader that keeps to one metadata block loses the list in SQUASHFS-FILE-033 as well; 2048 words is a cache threshold of Linux and no limit of the format. (SQUASHFS-FILE-033 goes as well; SQUASHFS-VAL-FILE-011 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FILE-011
+  - Old name: SQUASHFS-FILE-041
+- **SQUASHFS-FILE-044 a case of an earlier round**: SQUASHFS-FILE-044, a case of an earlier round
+  - Reason: Assuming that a file's blocks follow the file before is meant; the survivor's second file breaks the same assumption, by sharing instead of by a gap.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-FILE-044
+- **SQUASHFS-FILE-045 a case of an earlier round**: SQUASHFS-FILE-045, a case of an earlier round
+  - Reason: Refusing the over-long raw last block is no fault: Linux itself logs a read error and, from its source, returns EIO in its other build setting, and SQUASHFS-GRD-FILE-021 already states the rule that is broken.; kept: -
+  - Old name: SQUASHFS-FILE-045
+- **SQUASHFS-FRAG-001 a case of an earlier round**: SQUASHFS-FRAG-001, a case of an earlier round
+  - Reason: Reads a fragment table though the count is 0, or wants tails in fragments: the survivor has count 0, the flag and a short last block; a file below one block held in a data block is in SQUASHFS-VAL-FILE-008.
+  - Same as: SQUASHFS-VAL-FILE-004
+  - Old name: SQUASHFS-FRAG-001
+- **SQUASHFS-FRAG-027 a case of an earlier round**: SQUASHFS-FRAG-027, a case of an earlier round
+  - Reason: Placing each file's blocks behind those of the file before instead of using start_block is meant; the survivor's second file shares the first one's blocks and is misplaced by the same reader.
+  - Same as: SQUASHFS-VAL-FILE-001
+  - Old name: SQUASHFS-FRAG-027
+- **SQUASHFS-FRAG-030 a case of an earlier round**: SQUASHFS-FRAG-030, a case of an earlier round
+  - Reason: Fills a whole block for a hole at a short file end, or refuses it: SQUASHFS-VAL-FILE-016 is a short last block with the size word 0, and SQUASHFS-VAL-FILE-002 has no fragment table either.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-FRAG-030
+- **SQUASHFS-FRAG-038 a case of an earlier round**: SQUASHFS-FRAG-038, a case of an earlier round
+  - Reason: A used fragment entry with a size of no bytes is damage that no writer makes and Linux answers with a read error; the tail then lies outside its fragment block, which rule SQUASHFS-GRD-FILE-023 already states.
+  - Same as: SQUASHFS-GRD-FILE-023
+  - Old name: SQUASHFS-FRAG-038
+- **SQUASHFS-FRAG-039 a case of an earlier round**: SQUASHFS-FRAG-039, a case of an earlier round
+  - Reason: Filling a whole block for the short last hole is meant; the rescued case is the same 4196-byte file from the same writer command. (SQUASHFS-FRAG-030 goes as well; SQUASHFS-VAL-FILE-016 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-FRAG-039
+- **SQUASHFS-FRAG-040 a case of an earlier round**: SQUASHFS-FRAG-040, a case of an earlier round
+  - Reason: A reader that asks the ALWAYS_FRAG flag of the superblock, and not the file inode, where a tail lies fails on SQUASHFS-VAL-FRAG-008 as well; one of the two is enough, and SQUASHFS-VAL-FRAG-004 has the fragment tail behind a full block.
+  - Same as: SQUASHFS-VAL-FILE-004
+  - Old name: SQUASHFS-FRAG-040
+- **SQUASHFS-GRD-FILE-024 a case of round 13** (guard): SQUASHFS-GRD-FILE-024, a case of round 13 (image squashfs-grd-file-024, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as FILE-021 (a block that gives less than a full block); the check it shared stands in SQUASHFS-GRD-FILE-021
+  - Same as: SQUASHFS-GRD-FILE-021
+  - Old name: SQUASHFS-GRD-FILE-024
+- **SQUASHFS-GRD-FILE-026 a case of round 13** (guard): SQUASHFS-GRD-FILE-026, a case of round 13 (image squashfs-grd-file-026, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): the size is chosen so that just the next inode is read as a block word; FILE-025 has the garbage size; the check it shared stands in SQUASHFS-GRD-FILE-025
+  - Same as: SQUASHFS-GRD-FILE-025
+  - Old name: SQUASHFS-GRD-FILE-026
+- **SQUASHFS-META-007 a case of an earlier round**: SQUASHFS-META-007, a case of an earlier round
+  - Reason: Decompressing raw data blocks is meant; the survivor is the same image form, NOD set with raw data. (SQUASHFS-SB-008 goes as well; SQUASHFS-VAL-FILE-010 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-META-007
+- **SQUASHFS-META-011 a case of an earlier round**: SQUASHFS-META-011, a case of an earlier round
+  - Reason: Treating all data blocks alike or by the superblock flag is meant; the survivor has both kinds in one block list.
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-META-011
+- **SQUASHFS-META-012 a case of an earlier round**: SQUASHFS-META-012, a case of an earlier round
+  - Reason: Keeps 20 bits of the stored size: the survivor holds the same raw 1 MiB block with the word 0x01100000; the hole beside it is the ordinary one of SQUASHFS-VAL-FILE-015.
+  - Same as: SQUASHFS-VAL-FILE-009
+  - Old name: SQUASHFS-META-012
+- **SQUASHFS-META-023 a case of an earlier round**: SQUASHFS-META-023, a case of an earlier round
+  - Reason: SQUASHFS-VAL-FILE-002 has the three absent tables on gzip.
+  - Same as: SQUASHFS-VAL-FILE-002
+  - Old name: SQUASHFS-META-023
+- **SQUASHFS-SB-008 a case of an earlier round**: SQUASHFS-SB-008, a case of an earlier round
+  - Reason: Decompresses data blocks that are stored raw: the survivor's middle block shows it, and a reader misled by the NOD flag itself is caught by SQUASHFS-VAL-META-006.
+  - Same as: SQUASHFS-VAL-FILE-010
+  - Old name: SQUASHFS-SB-008
+- **SQUASHFS-SB-010 a case of an earlier round**: SQUASHFS-SB-010, a case of an earlier round
+  - Reason: Expects each tail in a fragment: the survivor is written with the same option and ends in a short data block; a file below one block held in a data block is in SQUASHFS-VAL-FILE-008.
+  - Same as: SQUASHFS-VAL-FILE-004
+  - Old name: SQUASHFS-SB-010
+- **SQUASHFS-SB-014 a case of an earlier round**: SQUASHFS-SB-014, a case of an earlier round
+  - Reason: Same flag and same -1 attribute table start, on gzip.
+  - Same as: SQUASHFS-VAL-FILE-002
+  - Old name: SQUASHFS-SB-014
+- **SQUASHFS-SB-033 a case of an earlier round**: SQUASHFS-SB-033, a case of an earlier round
+  - Reason: The put-back gzip image has no fragments and the fragment table start at -1.
+  - Same as: SQUASHFS-VAL-FILE-002
+  - Old name: SQUASHFS-SB-033
+- **SQUASHFS-SB-034 a case of an earlier round**: SQUASHFS-SB-034, a case of an earlier round
+  - Reason: The put-back gzip image has the attribute table start at -1; a reader that takes it for a place refuses the volume.
+  - Same as: SQUASHFS-VAL-FILE-002
+  - Old name: SQUASHFS-SB-034
+- **SQUASHFS-SB-037 a case of an earlier round**: SQUASHFS-SB-037, a case of an earlier round
+  - Reason: Same writer and same three absent tables, on gzip.
+  - Same as: SQUASHFS-VAL-FILE-002
+  - Old name: SQUASHFS-SB-037
+- **SQUASHFS-SB-038 a case of an earlier round**: SQUASHFS-SB-038, a case of an earlier round
+  - Reason: Same absent export table with the flag clear, on gzip.
+  - Same as: SQUASHFS-VAL-FILE-002
+  - Old name: SQUASHFS-SB-038
+- **SQUASHFS-SB-046 a case of an earlier round**: SQUASHFS-SB-046, a case of an earlier round
+  - Reason: Keeps 32 bits of bytes_used or of a table start: the survivor's data lies above 4 GiB with the tables behind it, so bytes_used and the table starts are above 2^32 too.
+  - Same as: SQUASHFS-VAL-FILE-007
+  - Old name: SQUASHFS-SB-046
+- **SQUASHFS-SB-053 a case of an earlier round**: SQUASHFS-SB-053, a case of an earlier round
+  - Reason: A reader that reads a fragment table because its start is a real position, though the count is 0, fails SQUASHFS-SB-010, a -no-fragments image with the default export table; the -1 start in SQUASHFS-SB-033 is another form. (SQUASHFS-SB-010 goes as well; SQUASHFS-VAL-FILE-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FILE-004
+  - Old name: SQUASHFS-SB-053
+- **SQUASHFS-SPARSE-002 a case of an earlier round**: SQUASHFS-SPARSE-002, a case of an earlier round
+  - Reason: Subtracting the sparse field from the size or misreading the extended layout is meant; the survivor is an extended file with one hole between data blocks and its sparse count set.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-SPARSE-002
+- **SQUASHFS-SPARSE-003 a case of an earlier round**: SQUASHFS-SPARSE-003, a case of an earlier round
+  - Reason: Leaving the sparse field out of the used block count is meant; the survivor's nonzero sparse count shows it with one hole as well as with three.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-SPARSE-003
+- **SQUASHFS-SPARSE-005 a case of an earlier round**: SQUASHFS-SPARSE-005, a case of an earlier round
+  - Reason: Knows holes in extended files only: the survivor is a basic file with a hole between data blocks, made the same way.
+  - Same as: SQUASHFS-VAL-FILE-015
+  - Old name: SQUASHFS-SPARSE-005
+- **SQUASHFS-SPARSE-007 a case of an earlier round**: SQUASHFS-SPARSE-007, a case of an earlier round
+  - Reason: Giving a hole room among the stored blocks is meant; the hole in the survivor moves the later blocks in the same sum.
+  - Same as: SQUASHFS-VAL-FILE-015
+  - Old name: SQUASHFS-SPARSE-007
+- **SQUASHFS-SPARSE-008 a case of an earlier round**: SQUASHFS-SPARSE-008, a case of an earlier round
+  - Reason: Hole handling shows in the survivor and the tail behind full blocks in SQUASHFS-FILE-004; the fragment is found without the block list.
+  - Same as: SQUASHFS-VAL-FILE-015
+  - Old name: SQUASHFS-SPARSE-008
+- **SQUASHFS-SPARSE-011 a case of an earlier round**: SQUASHFS-SPARSE-011, a case of an earlier round
+  - Reason: Reading the block list from one metadata block only is meant; the survivor's list crosses too, and the 32768-word lists of SQUASHFS-VAL-FILE-005 and SQUASHFS-VAL-FILE-006 cross many times. (SQUASHFS-FILE-033 goes as well; SQUASHFS-VAL-FILE-011 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FILE-011
+  - Old name: SQUASHFS-SPARSE-011
+- **SQUASHFS-SPARSE-014 a case of an earlier round**: SQUASHFS-SPARSE-014, a case of an earlier round
+  - Reason: A stored block of zeros is read and unpacked like any other block; a wrong raw or compressed choice already shows in SQUASHFS-VAL-FILE-010.; kept: -
+  - Old name: SQUASHFS-SPARSE-014
+- **SQUASHFS-SPARSE-015 a case of an earlier round**: SQUASHFS-SPARSE-015, a case of an earlier round
+  - Reason: Failing on a file without stored data is meant; one hole instead of three runs the same code, and an extended inode with one hole is in SQUASHFS-META-012.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-SPARSE-015
+- **SQUASHFS-SPARSE-016 a case of an earlier round**: SQUASHFS-SPARSE-016, a case of an earlier round
+  - Reason: Filling a whole block of zeros for the short last hole is meant; the survivor has the same short last zero word, and files of holes only are in SQUASHFS-VAL-FILE-014.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-SPARSE-016
+- **SQUASHFS-SPARSE-017 a case of an earlier round**: SQUASHFS-SPARSE-017, a case of an earlier round
+  - Reason: Expecting each tail in a fragment is meant; the survivor has the same short last data block, and its content being zero changes nothing.
+  - Same as: SQUASHFS-VAL-FILE-004
+  - Old name: SQUASHFS-SPARSE-017
+- **SQUASHFS-SPARSE-018 a case of an earlier round**: SQUASHFS-SPARSE-018, a case of an earlier round
+  - Reason: Subtracting the sparse field from the size is meant; the survivor has the same three blocks with the middle one a hole in an extended inode, and the differing result comes from the default xz compressor of gensquashfs.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-SPARSE-018
+- **SQUASHFS-SPARSE-019 a case of an earlier round**: SQUASHFS-SPARSE-019, a case of an earlier round
+  - Reason: Wrapping the file position at 32 bits is meant; the survivor has data behind 4 GiB as well, and a list of 40960 words has no limit of the format that 32769 words lack.
+  - Same as: SQUASHFS-VAL-FILE-017
+  - Old name: SQUASHFS-SPARSE-019
+- **SQUASHFS-SPARSE-020 a case of an earlier round**: SQUASHFS-SPARSE-020, a case of an earlier round
+  - Reason: Giving a hole room among the stored blocks is meant; readahead is a path inside Linux, and a run of holes adds 0 each time like the one in the survivor.
+  - Same as: SQUASHFS-VAL-FILE-015
+  - Old name: SQUASHFS-SPARSE-020
+- **SQUASHFS-SPARSE-021 a case of an earlier round**: SQUASHFS-SPARSE-021, a case of an earlier round
+  - Reason: Hole handling shows in the survivor and the choice by bit 24 of each word in SQUASHFS-VAL-FILE-010; each word is judged alone.
+  - Same as: SQUASHFS-VAL-FILE-015
+  - Old name: SQUASHFS-SPARSE-021
+- **SQUASHFS-SPARSE-022 a case of an earlier round**: SQUASHFS-SPARSE-022, a case of an earlier round
+  - Reason: Refusing a zero word in a basic inode is meant; the survivor is the same all-zero basic file with three blocks instead of one.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-SPARSE-022
+- **SQUASHFS-SPARSE-023 a case of an earlier round**: SQUASHFS-SPARSE-023, a case of an earlier round
+  - Reason: Allowing holes only where a sparse count is above 0 is meant; the survivor's basic inode has a hole and no sparse count at all, so shared block code with that test fails there too. (SQUASHFS-SPARSE-005 goes as well; SQUASHFS-VAL-FILE-015 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FILE-015
+  - Old name: SQUASHFS-SPARSE-023
+- **SQUASHFS-SPARSE-024 a case of an earlier round**: SQUASHFS-SPARSE-024, a case of an earlier round
+  - Reason: Failing on holes shows in the survivor and losing the tail behind full blocks in SQUASHFS-FILE-004; the fragment is found without the block list.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-SPARSE-024
+- **SQUASHFS-SPARSE-025 a case of an earlier round**: SQUASHFS-SPARSE-025, a case of an earlier round
+  - Reason: Filling a whole block of zeros for a short hole shows in the survivor, and taking each small file for a fragment shows in SQUASHFS-FRAG-001, whose small files are data blocks.
+  - Same as: SQUASHFS-VAL-FILE-014
+  - Old name: SQUASHFS-SPARSE-025
+- **SQUASHFS-VAL-FRAG-008 a case of round 12**: SQUASHFS-VAL-FRAG-008, a case of round 12 (image squashfs-val-frag-008, moved to removed/si144-round-11/squashfs)
+  - Reason: merged: NOTE-13: the same mistake (expects each tail in a fragment: the end of the file is missing), the same inode shape and the same wrong reader tail-block-lost
+  - Same as: SQUASHFS-VAL-FILE-004
+  - Old name: SQUASHFS-VAL-FRAG-008
+
+### FRAG: fragment table and fragment blocks
+
+- **64-bit start of a fragment block kept in 32 bits on a damaged disk** (guard): The start of the fragment block is 4294970392, above 4 GiB; its low half is the place of the other fragment block.
+  - Reason: Round 11 (coordinator verdict, r11/squashfs-verdicts.md): its mistake, the fragment block's 64-bit start kept in 32 bits, is that of SQUASHFS-VAL-FRAG-006, where the place above 4 GiB is written; one case per mistake. Its disk squashfs-grd-frag-012 moved to removed/si144-round-11.
+  - Mistake of a careless reader: A reader that truncates start_block to 32 bits returns the other fragment block's data as the tail of /a.
+  - Same as: SQUASHFS-VAL-FRAG-006
+  - Old name: SQUASHFS-GRD-FRAG-012
+  - Where it comes from: linux:fs/squashfs/block.c:353 squashfs_read_data
+- **A metadata block's stored length (header low 15 bits) is 1..8192 the uncompressed**: A metadata block's stored length (header low 15 bits) is 1..8192, the uncompressed metadata size: header low bits 0 map to 32768 and 8193..32767 exceed it: refused
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-009
+  - Where it comes from: linux:fs/squashfs/block.c:351 squashfs_read_data
+- **A metadata block's stored length (header low 15 bits) is 1..8192 the uncompressed (2)**: A metadata block's stored length (header low 15 bits) is 1..8192, the uncompressed metadata size: header low bits 0 map to 32768 and 8193..32767 exceed it: refused
+  - Reason: no-effect; A stored block that says 32768 bytes begins with the right 8192 or fewer: who takes any length gives the right data.
+  - Old name: SQUASHFS-INV-PACKING-009
+- **An lz4 image carries a compressor options block (COMP_OPT flag set) of at least 8 bytes**: An lz4 image carries a compressor options block (COMP_OPT flag set) of at least 8 bytes
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-006
+  - Where it comes from: linux:fs/squashfs/lz4_wrapper.c:39 lz4_comp_opts
+- **An lz4 image carries a compressor options block (COMP_OPT flag set) of at least 8 bytes (2)**: An lz4 image carries a compressor options block (COMP_OPT flag set) of at least 8 bytes
+  - Reason: no-effect; Who does not need the options does not read them, and the data comes out right.
+  - Old name: SQUASHFS-INV-PACKING-006
+- **An xz compressor options block is at least 8 bytes (dictionary_size le32 flags le32)**: An xz compressor options block is at least 8 bytes (dictionary_size le32, flags le32)
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-004
+  - Where it comes from: linux:fs/squashfs/xz_wrapper.c:54 squashfs_xz_comp_opts
+- **An xz compressor options block is at least 8 bytes (dictionary_size le32 flags le32) (2)**: An xz compressor options block is at least 8 bytes (dictionary_size le32, flags le32)
+  - Reason: no-effect; Each xz stream names its own dictionary: who passes over the options, or takes them as they are, gives the right data.
+  - Old name: SQUASHFS-INV-PACKING-004
+- **Bit 15 of a metadata block header says how the block is stored: set when the body is**: Bit 15 of a metadata block header says how the block is stored: set when the body is stored uncompressed, clear when it is a compressed stream
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-029
+  - Where it comes from: linux:fs/squashfs/block.c:364 squashfs_read_data
+- **Bit 15 of a metadata block header says how the block is stored: set when the body is (2)**: Bit 15 of a metadata block header says how the block is stored: set when the body is stored uncompressed, clear when it is a compressed stream
+  - Reason: no-effect; A stored block flagged compressed cannot be unpacked: a reader ends in an error, or takes it as it is and gives the right data. Compressed bytes flagged stored are no inodes: a reader ends in an error, or unpacks them.
+  - Old name: SQUASHFS-INV-PACKING-029
+- **Fragment block lies in the data area after the superblock (and compressor options)**: Fragment block lies in the data area, after the superblock (and compressor options)
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-026
+  - Where it comes from: squashfs-tools-ng:doc/format.adoc:81 Packing File Data
+- **Fragment block lies in the data area after the superblock (and compressor options) (2)**: Fragment block lies in the data area, after the superblock (and compressor options)
+  - Reason: no-effect; Every reader goes where the entry says and gives the superblock's bytes as file content, Linux too: there is no other answer to hold a reader to.
+  - Old name: SQUASHFS-INV-PACKING-026
+- **Fragment entry start_block (offset 0 le64) is the byte offset of the fragment block and**: Fragment entry start_block (offset 0, le64) is the byte offset of the fragment block and start_block + stored size lies inside the image
+  - Reason: same-mistake; The reader misses the same check that the fragment block lies inside the image; only the value differs.; whole rule
+  - Same as: SQUASHFS-GRD-FRAG-011
+- **Fragment entry with a nonzero unused field (writers write 0; the reader ignores it)**: Fragment entry with a nonzero unused field (writers write 0; the reader ignores it)
+  - Reason: rule E: r5: The unused u32 of a fragment entry is never read (squashfs_frag_lookup uses start_block and size only). | r4: Unused u32 of a fragment entry that no reader reads and no writer leaks into; no mistake sentence. | r3: Reserved field no reader acts on; no mistake sentence exists.
+  - Mistake of a careless reader: takes the unused word for damage: the files of that fragment fail
+  - Old name: SQUASHFS-FRAG-009
+  - Where it comes from: linux:fs/squashfs/squashfs_fs.h:427 unused
+- **Fragment table of exactly 512 entries (8192 bytes = one full metadata block): one index** (valid): Fragment table of exactly 512 entries (8192 bytes = one full metadata block): one index pointer
+  - Reason: Same sentence as SQUASHFS-VAL-FRAG-005 in squashfs-val-blocks-4096 (does not read the tail: zeros). The table of exactly 512 entries is not in its sentence
+  - Mistake of a careless reader: does not read the tail: the files are zeros
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FRAG-006
+  - Where it comes from: linux:fs/squashfs/squashfs_fs.h:141 SQUASHFS_FRAGMENT_INDEX
+- **sb.fragments (offset 16 le32) equals the number of 16-byte fragment table entries; it is**: sb.fragments (offset 16, le32) equals the number of 16-byte fragment table entries; it is 0 exactly when there is no fragment entry (fragment_table_start may then still hold a position)
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-024
+  - Where it comes from: linux:fs/squashfs/super.c:412 squashfs_fill_super
+- **sb.fragments (offset 16 le32) equals the number of 16-byte fragment table entries; it is (2)**: sb.fragments (offset 16, le32) equals the number of 16-byte fragment table entries; it is 0 exactly when there is no fragment entry (fragment_table_start may then still hold a position)
+  - Reason: no-effect; Who does not compare a file's fragment index with the count reads the table that is still there, and gives the right data; who compares ends in an error, as Linux.
+  - Old name: SQUASHFS-INV-PACKING-024
+- **Several files packed into one fragment block at increasing offsets; the last tail ends** (valid): Several files packed into one fragment block at increasing offsets; the last tail ends exactly at block_size (full fragment block)
+  - Reason: Same sentence word for word (takes the fragment block's first bytes: another file's tail), only another offset and length
+  - Mistake of a careless reader: takes the fragment block's first bytes: another file's tail
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-FRAG-013
+  - Where it comes from: linux:fs/squashfs/file.c:1 fragment offset
+- **SQUASHFS-DMG-FRAG-018 a case of round 11**: SQUASHFS-DMG-FRAG-018, a case of round 11 (image squashfs-dmg-frag-018, moved to removed/si144-round-11/squashfs)
+  - Reason: renamed to DMG-FRAG-009, rule book line 36 (on a class change only the class word changes); the number 018 is not used again
+  - Same as: SQUASHFS-DMG-FRAG-009
+  - Old name: SQUASHFS-DMG-FRAG-018
+- **SQUASHFS-DUP-002 a case of an earlier round**: SQUASHFS-DUP-002, a case of an earlier round
+  - Reason: Not using the inode's fragment offset is meant; the survivor shows it for a tail at offset 1000, and only a reader that lays tails out by counting instead of reading the offset would fail here alone, which is contrived. (SQUASHFS-FILE-017 goes as well; SQUASHFS-VAL-FRAG-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-DUP-002
+- **SQUASHFS-DUP-019 a case of an earlier round**: SQUASHFS-DUP-019, a case of an earlier round
+  - Reason: Not using the inode's fragment offset is meant; an offset inside another file's tail is just another value of the field the survivor tests. (SQUASHFS-FILE-017 goes as well; SQUASHFS-VAL-FRAG-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-DUP-019
+- **SQUASHFS-FILE-002 a case of an earlier round**: SQUASHFS-FILE-002, a case of an earlier round
+  - Reason: Loses the tail of a one-byte file: the survivor holds a one-byte file in a fragment.
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FILE-002
+- **SQUASHFS-FILE-004 a case of an earlier round**: SQUASHFS-FILE-004, a case of an earlier round
+  - Reason: Drops the tail behind a full block: the survivor has two basic files of one block and a tail in a fragment; a tail of one byte is in SQUASHFS-VAL-FRAG-005.
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-FILE-004
+- **SQUASHFS-FILE-005 a case of an earlier round**: SQUASHFS-FILE-005, a case of an earlier round
+  - Reason: Gets the longest tail wrong: the survivor holds a file of block size minus 1 in a fragment.
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FILE-005
+- **SQUASHFS-FILE-016 a case of an earlier round**: SQUASHFS-FILE-016, a case of an earlier round
+  - Reason: Not reading the tail from the fragment is meant; the survivor's one-byte file also sits at offset 0 of fragment 0. (SQUASHFS-FILE-002 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FILE-016
+- **SQUASHFS-FILE-017 a case of an earlier round**: SQUASHFS-FILE-017, a case of an earlier round
+  - Reason: Takes the fragment block's first bytes for each tail: the survivor has small basic files at offsets 1000 and 2000.
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-FILE-017
+- **SQUASHFS-FILE-018 a case of an earlier round**: SQUASHFS-FILE-018, a case of an earlier round
+  - Reason: Refuses a tail that ends exactly at the end of a full fragment block: the survivor's last tail does, at offset 2000 with 2096 bytes of 4096.
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-FILE-018
+- **SQUASHFS-FILE-019 a case of an earlier round**: SQUASHFS-FILE-019, a case of an earlier round
+  - Reason: A bounds check that refuses the last fragment index also refuses index 0 of 1 in the survivor, and larger indexes are in SQUASHFS-VAL-FRAG-003. (SQUASHFS-FILE-002 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FILE-019
+- **SQUASHFS-FILE-029 a case of an earlier round**: SQUASHFS-FILE-029, a case of an earlier round
+  - Reason: Not reading a tail-only file from its fragment is meant; the layout is the same with another size, and the nonzero offset is in SQUASHFS-FILE-017. (SQUASHFS-FILE-002 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FILE-029
+- **SQUASHFS-FILE-034 a case of an earlier round**: SQUASHFS-FILE-034, a case of an earlier round
+  - Reason: Not reading the tail from the fragment is meant; the 4096-byte page is a matter of the Linux cache and not of the format. (SQUASHFS-FILE-002 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FILE-034
+- **SQUASHFS-FILE-036 a case of an earlier round**: SQUASHFS-FILE-036, a case of an earlier round
+  - Reason: Losing the tail behind full blocks is meant; the other writer leaves the same inode layout. (SQUASHFS-FILE-004 goes as well; SQUASHFS-VAL-FRAG-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-FILE-036
+- **SQUASHFS-FILE-039 a case of an earlier round**: SQUASHFS-FILE-039, a case of an earlier round
+  - Reason: Not reading a tail-only file from its fragment is meant; readahead is a path inside Linux and not a form on disk. (SQUASHFS-FILE-005 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FILE-039
+- **SQUASHFS-FRAG-003 a case of an earlier round**: SQUASHFS-FRAG-003, a case of an earlier round
+  - Reason: Does not read a tail from the fragment block: the survivor also has one fragment block, one table entry and one index word.
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FRAG-003
+- **SQUASHFS-FRAG-008 a case of an earlier round**: SQUASHFS-FRAG-008, a case of an earlier round
+  - Reason: Looking for all entries in the first metadata block is meant; the survivor already needs the second index word, and a third runs the same code.
+  - Same as: SQUASHFS-VAL-FRAG-003
+  - Old name: SQUASHFS-FRAG-008
+- **SQUASHFS-FRAG-011 a case of an earlier round**: SQUASHFS-FRAG-011, a case of an earlier round
+  - Reason: Losing the tail of a file with full blocks is meant; the survivor has such files with the same flag set.
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-FRAG-011
+- **SQUASHFS-FRAG-015 a case of an earlier round**: SQUASHFS-FRAG-015, a case of an earlier round
+  - Reason: Each inode stores its fragment index and offset; only a contrived reader would skip them and count tails up in order to miss a shared tail.; kept: -
+  - Old name: SQUASHFS-FRAG-015
+- **SQUASHFS-FRAG-017 a case of an earlier round**: SQUASHFS-FRAG-017, a case of an earlier round
+  - Reason: Not reading the tail, or a bounds check that rejects a block ending at the inode table, is meant; the survivor's only fragment block also lies directly before the inode table. (SQUASHFS-FRAG-003 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FRAG-017
+- **SQUASHFS-FRAG-019 a case of an earlier round**: SQUASHFS-FRAG-019, a case of an earlier round
+  - Reason: The DUPLICATE flag tells how the writer worked and describes nothing stored, so no reader has a use for it that could go wrong.; kept: -
+  - Old name: SQUASHFS-FRAG-019
+- **SQUASHFS-FRAG-020 a case of an earlier round**: SQUASHFS-FRAG-020, a case of an earlier round
+  - Reason: An index word too many at an exact multiple of 512 is what this count could show; the survivor sits at that limit with 512, and SQUASHFS-VAL-FRAG-003 needs the second word.
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FRAG-020
+- **SQUASHFS-FRAG-021 a case of an earlier round**: SQUASHFS-FRAG-021, a case of an earlier round
+  - Reason: The two values 512 and 513 are exactly the kept cases SQUASHFS-VAL-FRAG-005 and SQUASHFS-VAL-FRAG-003.
+  - Same as: SQUASHFS-VAL-FRAG-003
+  - Old name: SQUASHFS-FRAG-021
+- **SQUASHFS-FRAG-022 a case of an earlier round**: SQUASHFS-FRAG-022, a case of an earlier round
+  - Reason: Refusing a fragment block as large as the block size is meant; the survivor's fragment block is raw with size word 0x01001000, also full.
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-FRAG-022
+- **SQUASHFS-FRAG-023 a case of an earlier round**: SQUASHFS-FRAG-023, a case of an earlier round
+  - Reason: Ignoring a nonzero fragment index is meant; in the survivor each of 513 files has its own fragment index at offset 0.
+  - Same as: SQUASHFS-VAL-FRAG-003
+  - Old name: SQUASHFS-FRAG-023
+- **SQUASHFS-FRAG-026 a case of an earlier round**: SQUASHFS-FRAG-026, a case of an earlier round
+  - Reason: Taking the tail from the start of the fragment block is meant; the survivor shows it, and the folder a file lies in plays no part.
+  - Same as: SQUASHFS-VAL-FRAG-004
+  - Old name: SQUASHFS-FRAG-026
+- **SQUASHFS-FRAG-029 a case of an earlier round**: SQUASHFS-FRAG-029, a case of an earlier round
+  - Reason: Misplacing the fragment index array loses the tail; the survivor has the same table and one-word index, and the differing result comes only from the image writer's compressor. (SQUASHFS-FRAG-003 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FRAG-029
+- **SQUASHFS-FRAG-031 a case of an earlier round**: SQUASHFS-FRAG-031, a case of an earlier round
+  - Reason: Not reading the tail is meant; the survivor is a small image whose one partial fragment block is also flushed last, directly before the inode table. (SQUASHFS-FRAG-003 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-FRAG-031
+- **SQUASHFS-FRAG-033 a case of an earlier round**: SQUASHFS-FRAG-033, a case of an earlier round
+  - Reason: Taking a compressed fragment block for raw is meant; the survivor stores exactly that with gzip.
+  - Same as: SQUASHFS-VAL-FRAG-001
+  - Old name: SQUASHFS-FRAG-033
+- **SQUASHFS-FRAG-041 a case of an earlier round**: SQUASHFS-FRAG-041, a case of an earlier round
+  - Reason: Each entry stores its own start and size, so only a contrived reader takes lengths from the next entry or demands ascending starts.; kept: -
+  - Old name: SQUASHFS-FRAG-041
+- **SQUASHFS-META-008 a case of an earlier round**: SQUASHFS-META-008, a case of an earlier round
+  - Reason: Decompressing a raw fragment block is meant; the survivor is the same form, NOF set with raw fragments. (SQUASHFS-SB-009 goes as well; SQUASHFS-VAL-FRAG-002 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-002
+  - Old name: SQUASHFS-META-008
+- **SQUASHFS-META-018 a case of an earlier round**: SQUASHFS-META-018, a case of an earlier round
+  - Reason: Looking for all entries in the first block shows for fragments in SQUASHFS-VAL-FRAG-003 and for ids in SQUASHFS-VAL-OWNER-002; for the export table it shows only in a lookup by inode number, which is not compared.
+  - Same as: SQUASHFS-VAL-FRAG-003
+  - Old name: SQUASHFS-META-018
+- **SQUASHFS-SB-009 a case of an earlier round**: SQUASHFS-SB-009, a case of an earlier round
+  - Reason: Decompresses a fragment block that is stored raw: the survivor has one, and ignoring the NOF flag is right.
+  - Same as: SQUASHFS-VAL-FRAG-002
+  - Old name: SQUASHFS-SB-009
+- **SQUASHFS-SB-024 a case of an earlier round**: SQUASHFS-SB-024, a case of an earlier round
+  - Reason: The kept gzip image has volume time 0 too, so a reader that fails on it fails there.
+  - Same as: SQUASHFS-DMG-FRAG-009
+  - Old name: SQUASHFS-SB-024
+- **SQUASHFS-SB-036 a case of an earlier round**: SQUASHFS-SB-036, a case of an earlier round
+  - Reason: A reader that does not read tails from fragments returns zeros for the file of SQUASHFS-FRAG-003, a default mksquashfs image too. (SQUASHFS-FRAG-003 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-SB-036
+- **SQUASHFS-SPARSE-013 a case of an earlier round**: SQUASHFS-SPARSE-013, a case of an earlier round
+  - Reason: Not reading the tail is meant; zeros in a fragment are read like other bytes, and taking a compressed fragment block for raw shows in SQUASHFS-VAL-FRAG-001. (SQUASHFS-FILE-002 goes as well; SQUASHFS-VAL-FRAG-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-FRAG-005
+  - Old name: SQUASHFS-SPARSE-013
+- **Superblock flags 'uncompressed inodes' 'uncompressed fragments' and 'uncompressed ids'**: Superblock flags 'uncompressed inodes', 'uncompressed fragments' and 'uncompressed ids' (bits 0, 3, 11) are set only when every block of that kind is stored uncompressed (bit 15 / bit 24 set)
+  - Reason: rule E: r5: The kernel never branches on NOI/NOF (flags are informational); each block is decoded by its own bit. | r4: NOI/NOF flags that Linux never branches on; the only flag-lie writer (tar2sqfs NO_XATTRS) is another flag; no mistake sentence in the record. | r3: Between E (hint flag) and B-none
+  - Mistake of a careless reader: A reader that trusts the uncompressed flags reads compressed blocks as raw and shows garbage.
+  - Old name: SQUASHFS-INV-PACKING-023
+  - Where it comes from: linux:fs/squashfs/squashfs_fs.h:54 SQUASHFS_UNCOMPRESSED_INODES
+- **The compressor options block exists exactly when the COMP_OPT flag (superblock flags bit**: The compressor options block exists exactly when the COMP_OPT flag (superblock flags bit 10, mask 0x0400) is set, and the block is a readable metadata block that ends at or before bytes_used. Exception: a gensquashfs or tar2sqfs image cut off after the options block is written and before the final superblock write has the block at 96 and the flag clear. A block is written always for lz4, only with some settings for gzip, lzo, xz (also default options at block size 4096) and zstd, and never for lzma
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-002
+  - Where it comes from: linux:fs/squashfs/decompressor.c:115 get_comp_opts
+- **The compressor options block exists exactly when the COMP_OPT flag (superblock flags bit (2)**: The compressor options block exists exactly when the COMP_OPT flag (superblock flags bit 10, mask 0x0400) is set, and the block is a readable metadata block that ends at or before bytes_used. Exception: a gensquashfs or tar2sqfs image cut off after the options block is written and before the final superblock write has the block at 96 and the flag clear. A block is written always
+  - Reason: no-effect; Who does not need the options does not read them, and the data comes out right.
+  - Old name: SQUASHFS-INV-PACKING-002
+- **The compressor options block is stored as a metadata block whose 2-byte header has bit 15**: The compressor options block is stored as a metadata block whose 2-byte header has bit 15 set (stored uncompressed); a header with bit 15 clear fails the mount because the decompression stream does not exist yet while the options are read
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-003
+  - Where it comes from: linux:fs/squashfs/block.c:366 squashfs_read_data
+- **The compressor options block is stored as a metadata block whose 2-byte header has bit 15 (2)**: The compressor options block is stored as a metadata block whose 2-byte header has bit 15 set (stored uncompressed); a header with bit 15 clear fails the mount because the decompression stream does not exist yet while the options are read
+  - Reason: no-effect; Who does not need the options does not read them, and the data comes out right.
+  - Old name: SQUASHFS-INV-PACKING-003
+- **The compressor-options block is one metadata block stored uncompressed (header 0x8000 |**: The compressor-options block is one metadata block stored uncompressed (header 0x8000 | n) whose length n is not less than the options structure of the compressor id (gzip 8, xz 8, lzo 8, lz4 8, zstd 4)
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-019
+  - Where it comes from: linux:fs/squashfs/lz4_wrapper.c:38 lz4_comp_opts
+- **The compressor-options block is one metadata block stored uncompressed (header 0x8000 | (2)**: The compressor-options block is one metadata block stored uncompressed (header 0x8000 | n) whose length n is not less than the options structure of the compressor id (gzip 8, xz 8, lzo 8, lz4 8, zstd 4)
+  - Reason: no-effect; Who does not need the options does not read them, and the data comes out right.
+  - Old name: SQUASHFS-INV-PACKING-019
+- **The stored compressor-options block length is at most PAGE_SIZE (4096 on the x86-64 build**: The stored compressor-options block length is at most PAGE_SIZE (4096 on the x86-64 build host), the one page the kernel reads it into
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-027
+  - Where it comes from: linux:fs/squashfs/decompressor.c:98 get_comp_opts one-page actor
+- **The stored compressor-options block length is at most PAGE_SIZE (4096 on the x86-64 build (2)**: The stored compressor-options block length is at most PAGE_SIZE (4096 on the x86-64 build host), the one page the kernel reads it into
+  - Reason: no-effect; Who takes any length finds the right options at the beginning of the block.
+  - Old name: SQUASHFS-INV-PACKING-027
+- **The superblock fragment count agrees with the fragment table extent: ceil(fragments/512)**: The superblock fragment count agrees with the fragment table extent: ceil(fragments/512) index entries of 8 bytes span fragment_table_start up to the next table
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-016
+  - Where it comes from: squashfs-tools:squashfs-tools/unsquash-4.c:73 read_fragment_table
+- **The superblock fragment count agrees with the fragment table extent: ceil(fragments/512) (2)**: The superblock fragment count agrees with the fragment table extent: ceil(fragments/512) index entries of 8 bytes span fragment_table_start up to the next table
+  - Reason: no-effect; No file uses the fragment entries that are not there: who does not compare the count with the table gives the right data.
+  - Old name: SQUASHFS-INV-PACKING-016
+- **The xz dictionary_size in the compressor options block (le32 at payload offset 0) is**: The xz dictionary_size in the compressor options block (le32 at payload offset 0) is positive and of the form 2^n or 2^n + 2^(n+1). Exception: gensquashfs also writes sizes of three or more consecutive one bits, which the driver refuses.
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-005
+  - Where it comes from: linux:fs/squashfs/xz_wrapper.c:64 squashfs_xz_comp_opts
+- **The xz dictionary_size in the compressor options block (le32 at payload offset 0) is (2)**: The xz dictionary_size in the compressor options block (le32 at payload offset 0) is positive and of the form 2^n or 2^n + 2^(n+1). Exception: gensquashfs also writes sizes of three or more consecutive one bits, which the driver refuses.
+  - Reason: no-effect; Each xz stream names its own dictionary: who passes over the options, or takes them as they are, gives the right data.
+  - Old name: SQUASHFS-INV-PACKING-005
+- **The xz dictionary_size in the compressor options block is at least the dictionary size**: The xz dictionary_size in the compressor options block is at least the dictionary size declared by every xz stream of the image. Exception: mksquashfs and sqfstar with -b 4096 -comp xz and an -Xbcj filter store 4096 while their metadata streams declare 8192, which the driver refuses
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-PACKING-028
+  - Where it comes from: linux:lib/xz/xz_dec_lzma2.c:1171 xz_dec_lzma2_reset
+- **The xz dictionary_size in the compressor options block is at least the dictionary size (2)**: The xz dictionary_size in the compressor options block is at least the dictionary size declared by every xz stream of the image. Exception: mksquashfs and sqfstar with -b 4096 -comp xz and an -Xbcj filter store 4096 while their metadata streams declare 8192, which the driver refuses
+  - Reason: no-effect; Each xz stream names its own dictionary: who passes over the options, or takes them as they are, gives the right data.
+  - Old name: SQUASHFS-INV-PACKING-028
+
+### INODE: inode records: type, mode, link count, time
+
+- **A structure addressed as (block offset) in a metadata table has offset \< the uncompressed**: A structure addressed as (block, offset) in a metadata table has offset \< the uncompressed length of that block
+  - Reason: same-mistake; It is the same offset 8191 in root_inode, past the same short inode block.; whole rule
+  - Same as: SQUASHFS-GRD-INODE-017
+- **A symlink inode's symlink_size is at most 4096 (the symlink target length bound)** (guard): A symlink inode's symlink_size is at most 4096 (the symlink target length bound)
+  - Reason: 4097 is above the kernel's PAGE_SIZE only, not the format's limit; the effect is SQUASHFS-GRD-INODE-018's.
+  - Mistake of a careless reader: A careless reader reads 4097 target bytes past the inode table and returns garbage as the link target.
+  - Same as: SQUASHFS-GRD-INODE-018
+  - Old name: SQUASHFS-INV-INODE-007
+  - Where it comes from: linux:fs/squashfs/inode.c:308 squashfs_read_inode i_size = symlink_size
+- **An extended symlink inode's trailing xattr word lies inside the inode table**: An extended symlink inode's trailing xattr word lies inside the inode table
+  - Reason: same-mistake; The same too large target size carries the reader past the inode table in the same symlink parser.; whole rule
+  - Same as: SQUASHFS-GRD-INODE-018
+- **directory inode nlink at 32-bit maximum 0xFFFFFFFF** (valid): directory inode nlink at 32-bit maximum 0xFFFFFFFF
+  - Reason: r5 valid: A reader that bounds nlink shows another count or refuses the inode, where linux shows st_nlink as stored. | Same unchecked nlink read as SQUASHFS-VAL-SYMLINK-009; 0xFFFFFFFF is another value of it. | r4 out: r4: nlink stored and shown as is; the record names no reader mistake (VFS effect unob
+  - Mistake of a careless reader: takes the link count for a signed number: the folder fails
+  - Same as: SQUASHFS-VAL-INODE-004
+  - Old name: SQUASHFS-INODE-008
+  - Where it comes from: linux:fs/squashfs/inode.c:256 set_nlink
+- **Each inode uid and gid index is below no_ids** (guard): Each inode uid and gid index is below no_ids
+  - Reason: Index past the table; one pointer-outside guard for id entries. | set merge: Same mistake on the same field: inode uid index at or above no_ids read past the id table; another value only.
+  - Mistake of a careless reader: A reader that does not test the uid index against no_ids reads an owner from past the id table and shows a wrong uid or crashes.
+  - Same as: SQUASHFS-GRD-INODE-015
+  - Old name: SQUASHFS-INV-VOLUME-014
+  - Where it comes from: linux:fs/squashfs/id.c:42 squashfs_get_id
+- **Every inode's inode_number is non-zero**: Every inode's inode_number is non-zero
+  - Reason: rule B-none: r4: inode_number 0 alone; a zeroed raw inode sector would also zero the type (refused differently); no program named; zero is no size or divisor. | r3: Between guard and out; zero here is no size or divisor; the kernel refuses it with EINVAL.
+  - Mistake of a careless reader: A reader that uses inode_number minus 1 as an index reads entry -1 of a per-inode table.
+  - Old name: SQUASHFS-INV-INODE-001
+  - Where it comes from: linux:fs/squashfs/inode.c:52 squashfs_new_inode inode_number zero test
+- **Extended directory inode whose index straddles an inode metadata block boundary: inode** (valid): Extended directory inode whose index straddles an inode metadata block boundary: inode size 40 + sum(12 + name_len) with the next inode following the index
+  - Reason: Same sentence (reads an inode from one metadata block only), only another place in the inode where the block ends (in the directory index)
+  - Mistake of a careless reader: reads an inode from one metadata block only: the index is not read to its end
+  - Same as: SQUASHFS-VAL-INODE-011
+  - Old name: SQUASHFS-DIRIDX-007
+  - Where it comes from: linux:fs/squashfs/inode.c:272 SQUASHFS_LDIR_TYPE
+- **root_inode: its offset within the metadata block is at most 8192 (SQUASHFS_METADATA_SIZE)**: root_inode: its offset within the metadata block is at most 8192 (SQUASHFS_METADATA_SIZE)
+  - Reason: same-mistake; It is the same root offset 8193 past the same limit of 8192.; whole rule | NOTE-14 (2026-12-31): SQUASHFS-GRD-INODE-020 removed (guard out); judged again: the same check stands in SQUASHFS-GRD-INODE-017
+  - Same as: SQUASHFS-GRD-INODE-017
+- **setuid setgid and sticky each alone in a mode** (valid): mode with each of setuid, setgid, sticky alone
+  - Reason: Round 11 (coordinator verdict, r11/squashfs-verdicts.md): keeping nine bits of the mode is shown by SQUASHFS-VAL-INODE-008 on the same disk (mode 07777, all three bits at once); the disk squashfs-val-topic-inodes stays.
+  - Mistake of a careless reader: keeps nine bits of the mode: setuid, setgid or sticky is gone
+  - Same as: SQUASHFS-VAL-INODE-008
+  - Old name: SQUASHFS-VAL-INODE-009
+  - Where it comes from: linux:fs/squashfs/inode.c:68 i_mode
+- **SQUASHFS-DIR-007 a case of an earlier round**: SQUASHFS-DIR-007, a case of an earlier round
+  - Reason: Gives every folder two links: the survivor is a basic folder with a stored link count of 4.
+  - Same as: SQUASHFS-VAL-INODE-005
+  - Old name: SQUASHFS-DIR-007
+- **SQUASHFS-DIR-027 a case of an earlier round**: SQUASHFS-DIR-027, a case of an earlier round
+  - Reason: A reader that gives a hard-linked file one link, or fails its extended inode, also fails SQUASHFS-VAL-INODE-003, where two names in one folder lead to one inode.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-DIR-027
+- **SQUASHFS-DIR-043 a case of an earlier round**: SQUASHFS-DIR-043, a case of an earlier round
+  - Reason: A reader that gives every folder two links, or counts subfolders without adding them to the stored value, is wrong on the stored values of SQUASHFS-DIR-007; one that counts correctly differs here only because the stored count is damaged. (SQUASHFS-DIR-007 goes as well; SQUASHFS-VAL-INODE-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-INODE-005
+  - Old name: SQUASHFS-DIR-043
+- **SQUASHFS-DUP-007 a case of an earlier round**: SQUASHFS-DUP-007, a case of an earlier round
+  - Reason: Knowing basic inodes only shows in the survivor and ignoring start_block shows in SQUASHFS-VAL-FILE-001; the inode type does not change how start_block is used. (SQUASHFS-FILE-010 goes as well; SQUASHFS-VAL-INODE-003 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-DUP-007
+- **SQUASHFS-EXPORT-017 a case of an earlier round**: SQUASHFS-EXPORT-017, a case of an earlier round
+  - Reason: A reader that reports the handle's number as the inode's own, or refuses when the two differ, also fails SQUASHFS-EXPORT-018, where the export entry of a small number leads to an inode that says 100. (SQUASHFS-EXPORT-018 goes as well; SQUASHFS-VAL-INODE-006 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-INODE-006
+  - Old name: SQUASHFS-EXPORT-017
+- **SQUASHFS-EXPORT-018 a case of an earlier round**: SQUASHFS-EXPORT-018, a case of an earlier round
+  - Reason: Holds the inode's number against the inode count or indexes an array by it: the survivor's number 4294967295 lies above the count too.
+  - Same as: SQUASHFS-VAL-INODE-006
+  - Old name: SQUASHFS-EXPORT-018
+- **SQUASHFS-FILE-010 a case of an earlier round**: SQUASHFS-FILE-010, a case of an earlier round
+  - Reason: Knows basic files only: the survivor is the same small hard-linked extended file of 100 bytes.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-FILE-010
+- **SQUASHFS-FILE-014 a case of an earlier round**: SQUASHFS-FILE-014, a case of an earlier round
+  - Reason: Gives a file one link: the survivor is a hard-linked extended file with 2, and link count 1 in this layout is SQUASHFS-VAL-INODE-002.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-FILE-014
+- **SQUASHFS-FILE-015 a case of an earlier round**: SQUASHFS-FILE-015, a case of an earlier round
+  - Reason: The gzip image has an attribute table and a hard-linked extended file with index FFFFFFFF; a reader that uses the value as an index fails on that file, and the test is common to all types.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-FILE-015
+- **SQUASHFS-FILE-031 a case of an earlier round**: SQUASHFS-FILE-031, a case of an earlier round
+  - Reason: Knowing basic file inodes only is meant; the survivor has the same extended inode, and the attributes of an extended file are read in SQUASHFS-CHK-XATTR-001.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-FILE-031
+- **SQUASHFS-FILE-037 a case of an earlier round**: SQUASHFS-FILE-037, a case of an earlier round
+  - Reason: Giving a file one link is meant; the survivor stores link count 2 for a file with two names. (SQUASHFS-FILE-014 goes as well; SQUASHFS-VAL-INODE-003 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-FILE-037
+- **SQUASHFS-FRAG-018 a case of an earlier round**: SQUASHFS-FRAG-018, a case of an earlier round
+  - Reason: Taking 0xFFFFFFFF for an attribute index is meant; the survivor is also an extended file with a fragment tail and no attributes. (SQUASHFS-FRAG-025 goes as well; SQUASHFS-VAL-INODE-003 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-FRAG-018
+- **SQUASHFS-FRAG-025 a case of an earlier round**: SQUASHFS-FRAG-025, a case of an earlier round
+  - Reason: Misses the fragment fields of the extended file layout: the 100 bytes of the survivor lie in a fragment, and block words of an extended file with a hole are in SQUASHFS-VAL-INODE-002.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-FRAG-025
+- **SQUASHFS-GRD-INODE-019 a case of round 13** (guard): SQUASHFS-GRD-INODE-019, a case of round 13 (image squashfs-grd-inode-019, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): a length changed from right to 3 in a sound inode: no crash and no hang, and no damage does it; nothing holds it
+  - Old name: SQUASHFS-GRD-INODE-019
+- **SQUASHFS-GRD-INODE-020 a case of round 13** (guard): SQUASHFS-GRD-INODE-020, a case of round 13 (image squashfs-grd-inode-020, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same field as INODE-017, value above 4 GiB with a planted second root; the check it shared stands in SQUASHFS-GRD-INODE-017
+  - Same as: SQUASHFS-GRD-INODE-017
+  - Old name: SQUASHFS-GRD-INODE-020
+- **SQUASHFS-INODE-007 a case of an earlier round**: SQUASHFS-INODE-007, a case of an earlier round
+  - Reason: A reader that gives every folder two links is wrong on the root of SQUASHFS-VAL-INODE-005, and one that raises a stored 0 is wrong in SQUASHFS-VAL-INODE-004.
+  - Same as: SQUASHFS-VAL-INODE-005
+  - Old name: SQUASHFS-INODE-007
+- **SQUASHFS-INODE-010 a case of an earlier round**: SQUASHFS-INODE-010, a case of an earlier round
+  - Reason: This is the default mksquashfs numbering of every ordinary image, and a reader that takes numbers from the entry or header instead of the inode is caught by SQUASHFS-INODE-015.; kept: -
+  - Old name: SQUASHFS-INODE-010
+- **SQUASHFS-INODE-011 a case of an earlier round**: SQUASHFS-INODE-011, a case of an earlier round
+  - Reason: A reader returns the stored number whatever order the writer chose, and no mistake depends on the order; the root not being the highest number is SQUASHFS-VAL-INODE-010.; kept: -
+  - Old name: SQUASHFS-INODE-011
+- **SQUASHFS-INODE-012 a case of an earlier round**: SQUASHFS-INODE-012, a case of an earlier round
+  - Reason: A reader that bounds an inode number by the inode count fails the file numbered 100 of 3 in SQUASHFS-EXPORT-018; the differing result comes from the compressor of the tools-ng base image. (SQUASHFS-EXPORT-018 goes as well; SQUASHFS-VAL-INODE-006 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-INODE-006
+  - Old name: SQUASHFS-INODE-012
+- **SQUASHFS-INODE-015 a case of an earlier round**: SQUASHFS-INODE-015, a case of an earlier round
+  - Reason: The stored inode number 4294967295 differs from the number in the entry on this kept gzip image, a clearer place for the difference than DIR-045.
+  - Same as: SQUASHFS-VAL-INODE-006
+  - Old name: SQUASHFS-INODE-015
+- **SQUASHFS-INODE-016 a case of an earlier round**: SQUASHFS-INODE-016, a case of an earlier round
+  - Reason: Takes the object's type from the directory entry: the survivor has an entry that disagrees with its inode, and a reader that dispatches on or cross-checks the entry type fails on either direction.; kept: SQUASHFS-DIR-044
+  - Old name: SQUASHFS-INODE-016
+- **SQUASHFS-INODE-019 a case of an earlier round**: SQUASHFS-INODE-019, a case of an earlier round
+  - Reason: A reader that knows only basic types fails the extended file in SQUASHFS-VAL-INODE-002; types are read per inode, so a basic neighbour adds no path.
+  - Same as: SQUASHFS-VAL-INODE-002
+  - Old name: SQUASHFS-INODE-019
+- **SQUASHFS-INODE-020 a case of an earlier round**: SQUASHFS-INODE-020, a case of an earlier round
+  - Reason: A reader that takes an inode from one metadata block only fails the split symlink inode in SQUASHFS-VAL-INODE-011.
+  - Same as: SQUASHFS-VAL-INODE-011
+  - Old name: SQUASHFS-INODE-020
+- **SQUASHFS-INODE-023 a case of an earlier round**: SQUASHFS-INODE-023, a case of an earlier round
+  - Reason: A reader that gives a file one link is wrong on the hard-linked pair of SQUASHFS-VAL-INODE-003, which is the same form.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-INODE-023
+- **SQUASHFS-INODE-024 a case of an earlier round**: SQUASHFS-INODE-024, a case of an earlier round
+  - Reason: A missing extended type or a fixed link count shows on SQUASHFS-VAL-INODE-003, the same inode with link count 2; the differing result comes from the default compressor of the tools-ng image.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-INODE-024
+- **SQUASHFS-INODE-025 a case of an earlier round**: SQUASHFS-INODE-025, a case of an earlier round
+  - Reason: A reader that derives a folder's count from its subfolders instead of returning the stored one gives 2 for 4294967295 in SQUASHFS-VAL-SYMLINK-009; the differing result comes from the default compressor of the tools-ng image.
+  - Same as: SQUASHFS-VAL-INODE-004
+  - Old name: SQUASHFS-INODE-025
+- **SQUASHFS-INODE-027 a case of an earlier round**: SQUASHFS-INODE-027, a case of an earlier round
+  - Reason: A reader that wants file type bits in the mode fails on SQUASHFS-VAL-INODE-001 and on every other image, because no mode word carries them.
+  - Same as: SQUASHFS-VAL-INODE-001
+  - Old name: SQUASHFS-INODE-027
+- **SQUASHFS-INODE-031 a case of an earlier round**: SQUASHFS-INODE-031, a case of an earlier round
+  - Reason: A reader that wants type bits in the mode fails on SQUASHFS-VAL-INODE-001 as well; the differing result comes from the symlink and fifo in the tree, which SQUASHFS-SYMLINK-001 and SQUASHFS-IPC-001 show.
+  - Same as: SQUASHFS-VAL-INODE-001
+  - Old name: SQUASHFS-INODE-031
+- **SQUASHFS-INODE-034 a case of an earlier round**: SQUASHFS-INODE-034, a case of an earlier round
+  - Reason: The root's parent number names no inode in any mksquashfs image, so a reader that follows it fails everywhere, and the value 0 of tools-ng changes nothing that stat or a listing returns.; kept: -
+  - Old name: SQUASHFS-INODE-034
+- **SQUASHFS-INODE-035 a case of an earlier round**: SQUASHFS-INODE-035, a case of an earlier round
+  - Reason: A link count held in a signed number is negative or fails on the folder in SQUASHFS-VAL-SYMLINK-009, and that the fifo's field is read at all is SQUASHFS-VAL-SPECIAL-006.
+  - Same as: SQUASHFS-VAL-INODE-004
+  - Old name: SQUASHFS-INODE-035
+- **SQUASHFS-INODE-036 a case of an earlier round**: SQUASHFS-INODE-036, a case of an earlier round
+  - Reason: A reader that rounds inode positions up to 4 or 8 bytes goes wrong among the packed 25-byte symlink inodes of SQUASHFS-VAL-INODE-011, and the sizes of the types show in their own cases.
+  - Same as: SQUASHFS-VAL-INODE-011
+  - Old name: SQUASHFS-INODE-036
+- **SQUASHFS-INODE-038 a case of an earlier round**: SQUASHFS-INODE-038, a case of an earlier round
+  - Reason: A reader that uses FFFFFFFF as an attribute index fails the hard-linked file of the survivor, which carries that word beside a real attribute table.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-INODE-038
+- **SQUASHFS-INODE-040 a case of an earlier round**: SQUASHFS-INODE-040, a case of an earlier round
+  - Reason: No disk was built, and only a reader more lenient than Linux would be told apart: it opens a volume that Linux refuses.; kept: -
+  - Old name: SQUASHFS-INODE-040
+- **SQUASHFS-IPC-007 a case of an earlier round**: SQUASHFS-IPC-007, a case of an earlier round
+  - Reason: A reader that raises a stored link count of 0 to 1 shows it in SQUASHFS-VAL-INODE-004, and one that ignores the fifo's field shows it in SQUASHFS-VAL-SPECIAL-006; the differing result is only that the existing reader fails every fifo.
+  - Same as: SQUASHFS-VAL-INODE-004
+  - Old name: SQUASHFS-IPC-007
+- **SQUASHFS-SB-045 a case of an earlier round**: SQUASHFS-SB-045, a case of an earlier round
+  - Reason: A reader that takes the highest inode number for the root fails SQUASHFS-VAL-INODE-010, which is the same kind of appended image.
+  - Same as: SQUASHFS-VAL-INODE-010
+  - Old name: SQUASHFS-SB-045
+- **SQUASHFS-SPARSE-001 a case of an earlier round**: SQUASHFS-SPARSE-001, a case of an earlier round
+  - Reason: Knowing basic file inodes only is meant; the survivor has the same type, and a block list behind the extended fixed part is in SQUASHFS-VAL-FRAG-007 and SQUASHFS-VAL-FILE-006. (SQUASHFS-FILE-010 goes as well; SQUASHFS-VAL-INODE-003 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-SPARSE-001
+- **SQUASHFS-TIME-003 a case of an earlier round**: SQUASHFS-TIME-003, a case of an earlier round
+  - Reason: The largest positive signed value is read like the time in SQUASHFS-VAL-INODE-013, and a signed read shows in SQUASHFS-VAL-INODE-014.
+  - Same as: SQUASHFS-VAL-INODE-013
+  - Old name: SQUASHFS-TIME-003
+- **SQUASHFS-TIME-004 a case of an earlier round**: SQUASHFS-TIME-004, a case of an earlier round
+  - Reason: A signed read gives a time before 1970 for 0xFFFFFFFF in SQUASHFS-VAL-INODE-014 just as for 0x80000000.
+  - Same as: SQUASHFS-VAL-INODE-014
+  - Old name: SQUASHFS-TIME-004
+- **SQUASHFS-TIME-006 a case of an earlier round**: SQUASHFS-TIME-006, a case of an earlier round
+  - Reason: The time sits in the header common to all types, so a wrong source for it shows on the file of SQUASHFS-VAL-INODE-013; the differing result comes from the symlink, fifo and socket themselves.
+  - Same as: SQUASHFS-VAL-INODE-013
+  - Old name: SQUASHFS-TIME-006
+- **SQUASHFS-TIME-007 a case of an earlier round**: SQUASHFS-TIME-007, a case of an earlier round
+  - Reason: A reader that shows the volume's time instead of the inode's is wrong in SQUASHFS-VAL-INODE-013; equal times on all inodes can only hide mistakes.
+  - Same as: SQUASHFS-VAL-INODE-013
+  - Old name: SQUASHFS-TIME-007
+- **SQUASHFS-TIME-008 a case of an earlier round**: SQUASHFS-TIME-008, a case of an earlier round
+  - Reason: Clamping happens in the writer and leaves two ordinary times, so a wrong source for the time shows in SQUASHFS-VAL-INODE-013.
+  - Same as: SQUASHFS-VAL-INODE-013
+  - Old name: SQUASHFS-TIME-008
+- **SQUASHFS-TIME-009 a case of an earlier round**: SQUASHFS-TIME-009, a case of an earlier round
+  - Reason: A reader that leaves access and change time unset shows it on the file of SQUASHFS-VAL-INODE-013, whose stored form is the same.
+  - Same as: SQUASHFS-VAL-INODE-013
+  - Old name: SQUASHFS-TIME-009
+- **SQUASHFS-TIME-010 a case of an earlier round**: SQUASHFS-TIME-010, a case of an earlier round
+  - Reason: A reader that gives objects the volume's time is wrong in SQUASHFS-VAL-INODE-013, whose file time of 2023 differs from the volume's build time.
+  - Same as: SQUASHFS-VAL-INODE-013
+  - Old name: SQUASHFS-TIME-010
+- **SQUASHFS-TIME-011 a case of an earlier round**: SQUASHFS-TIME-011, a case of an earlier round
+  - Reason: Time 1 is read like any other, the special value 0 is SQUASHFS-VAL-INODE-012, and a wrong source for the time shows in SQUASHFS-VAL-INODE-013; the differing result comes from the default compressor of the tools-ng image.
+  - Same as: SQUASHFS-VAL-INODE-013
+  - Old name: SQUASHFS-TIME-011
+- **SQUASHFS-XATTR-044 a case of an earlier round**: SQUASHFS-XATTR-044, a case of an earlier round
+  - Reason: The gzip image has an attribute table and a hard-linked extended file with index FFFFFFFF; a reader that uses the value as an index fails on that file, and the test is common to all types.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-XATTR-044
+- **SQUASHFS-XATTR-047 a case of an earlier round**: SQUASHFS-XATTR-047, a case of an earlier round
+  - Reason: The gzip image has an attribute table and a hard-linked extended file with index FFFFFFFF; a reader that uses the value as an index fails on that file, and the test is common to all types.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-XATTR-047
+- **SQUASHFS-XATTR-049 a case of an earlier round**: SQUASHFS-XATTR-049, a case of an earlier round
+  - Reason: The gzip image has an attribute table and a hard-linked extended file with index FFFFFFFF; a reader that uses the value as an index fails on that file, and the test is common to all types.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-XATTR-049
+- **SQUASHFS-XATTR-052 a case of an earlier round**: SQUASHFS-XATTR-052, a case of an earlier round
+  - Reason: The gzip image has an attribute table and a hard-linked extended file with index FFFFFFFF; a reader that uses the value as an index fails on that file, and the test is common to all types.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-XATTR-052
+- **SQUASHFS-XATTR-055 a case of an earlier round**: SQUASHFS-XATTR-055, a case of an earlier round
+  - Reason: The gzip image has an attribute table and a hard-linked extended file with index FFFFFFFF; a reader that uses the value as an index fails on that file, and the test is common to all types.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-XATTR-055
+- **SQUASHFS-XATTR-056 a case of an earlier round**: SQUASHFS-XATTR-056, a case of an earlier round
+  - Reason: INODE-003 has the index FFFFFFFF beside an attribute table on gzip.
+  - Same as: SQUASHFS-VAL-INODE-003
+  - Old name: SQUASHFS-XATTR-056
+- **squashfs_dir_inode (linux) of the root directory (root_inode) . inode_type = 0f00**: squashfs_dir_inode (linux) of the root directory (root_inode) . inode_type = 0f00
+  - Reason: same-mistake; The same missing test as break 0, met at the root: a reader that takes an unknown type for a known one shows it on the file already.; SQUASHFS-CHK-INODE-016 break 1
+  - Same as: SQUASHFS-CHK-INODE-016
+- **symlink inode with link count 0** (valid): symlink inode nlink 0 (reader-only; the kernel set_nlink(0))
+  - Reason: Round 11 (coordinator verdict, r11/squashfs-verdicts.md): taking link count 0 for a deleted inode is shown by SQUASHFS-VAL-INODE-004 (a file with nlink 0); the inode type adds no other reading. Its disk squashfs-val-symlink-009 moved to removed/si144-round-11.
+  - Mistake of a careless reader: A reader that treats link count 0 as a deleted inode hides the symlink /l.
+  - Same as: SQUASHFS-VAL-INODE-004
+  - Old name: SQUASHFS-VAL-SYMLINK-009
+  - Where it comes from: linux:fs/squashfs/inode.c:314 set_nlink
+- **The guid index of every inode is below the superblock no_ids (it indexes the id table)** (guard): The guid index of every inode is below the superblock no_ids (it indexes the id table)
+  - Reason: Same table and kind as the uid index; merged by the guard limit.
+  - Mistake of a careless reader: A careless reader reads the gid past the id table and shows a garbage group.
+  - Same as: SQUASHFS-GRD-INODE-015
+  - Old name: SQUASHFS-INV-INODE-004
+  - Where it comes from: linux:fs/squashfs/id.c:42 squashfs_get_id index >= ids
+- **the offset within its metadata block of root_inode (low 16 bits of the reference) is at**: the offset within its metadata block of root_inode (low 16 bits of the reference) is at most 8192
+  - Reason: same-mistake; The reader misses the same limit of 8192 on the root offset; only the value differs.; whole rule | NOTE-14 (2026-12-31): SQUASHFS-GRD-INODE-020 removed (guard out); judged again: the same check stands in SQUASHFS-GRD-INODE-017
+  - Same as: SQUASHFS-GRD-INODE-017
+- **The offset within its metadata block of the superblock root_inode reference (low 16 bits)** (guard): The offset within its metadata block of the superblock root_inode reference (low 16 bits) is below 8192 (a metadata block holds at most 8192 uncompressed bytes)
+  - Reason: Between guard and out B-none: offset is outside any metadata block, though a decoy lies behind it. | set merge: Second pointer-outside guard on the superblock root_inode reference; the offset-past-block mistake stays held by SQUASHFS-GRD-DIR-025. | NOTE-14 (2026-12-31): SQUASHFS-GRD-INODE-020 removed (guard out); judged again: the same check stands in SQUASHFS-GRD-INODE-017
+  - Mistake of a careless reader: A reader that adds the offset to a continuous inode stream shows z's inode as the root instead of refusing.
+  - Same as: SQUASHFS-GRD-INODE-017
+  - Old name: SQUASHFS-INV-VOLUME-027
+  - Where it comes from: linux:fs/squashfs/cache.c:449 squashfs_read_metadata
+- **the root inode in place of a file inode as the second break of the old invariants INODE-001 to INODE-004** (damage): the same field as the first break of each, on the root's inode in place of a file's
+  - Reason: folded into the first break (a variant in break-order.tsv); squashfs-inv-volume-026 is the image whose root cannot be loaded
+  - Mistake of a careless reader: a reader that tests the field on files only; the root's inode is a variant of the first break, not a form of its own
+  - Old name: SQUASHFS-INV-INODE-001 SQUASHFS-INV-INODE-002 SQUASHFS-INV-INODE-003 SQUASHFS-INV-INODE-004
+- **two inodes sharing one inode number (not hard-linked)**: two inodes sharing one inode number (not hard-linked)
+  - Reason: rule B-none: r5: Two inodes sharing a number: same st_ino and, by source, wrong data through the i_ino-keyed block-list cache (file.c:64); a corruption effect, not a lenient reading. | r4: Two inodes share one number; quiet wrong data by source, but no writer and no cause rewrites one inode_number a
+  - Mistake of a careless reader: After /a was read past block 2048, a read of /b from block 2048 on returns /a's data without an error.
+  - Old name: SQUASHFS-INODE-013
+  - Where it comes from: linux:fs/squashfs/inode.c:51 i_ino
+
+### META: metadata blocks and references into them
+
+- **SQUASHFS-DIR-015 a case of an earlier round**: SQUASHFS-DIR-015, a case of an earlier round
+  - Reason: Keeps 12 bits of an inode offset: the survivor's entries reach the largest offset 8191, and its other files lie in the upper half of the block too.
+  - Same as: SQUASHFS-VAL-META-004
+  - Old name: SQUASHFS-DIR-015
+- **SQUASHFS-FILE-021 a case of an earlier round**: SQUASHFS-FILE-021, a case of an earlier round
+  - Reason: Copying a whole block for each raw block fails on file y of SQUASHFS-VAL-META-006, whose last block is raw, 68928 bytes long and without a fragment; a raw middle block is in SQUASHFS-VAL-FILE-010.
+  - Same as: SQUASHFS-VAL-META-006
+  - Old name: SQUASHFS-FILE-021
+- **SQUASHFS-FRAG-010 a case of an earlier round**: SQUASHFS-FRAG-010, a case of an earlier round
+  - Reason: Taking a raw metadata block for compressed is meant; the fragment table goes through the same block reader and header bit 15.
+  - Same as: SQUASHFS-VAL-META-001
+  - Old name: SQUASHFS-FRAG-010
+- **SQUASHFS-GRD-XATTR-026 a case of round 13** (guard): SQUASHFS-GRD-XATTR-026, a case of round 13 (image squashfs-grd-xattr-026, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as META-009; the check it shared stands in SQUASHFS-GRD-META-009
+  - Same as: SQUASHFS-GRD-META-009
+  - Old name: SQUASHFS-GRD-XATTR-026
+- **SQUASHFS-INODE-021 a case of an earlier round**: SQUASHFS-INODE-021, a case of an earlier round
+  - Reason: A reader that takes the 16-byte header from one block only fails the inode at offset 8191 in SQUASHFS-VAL-META-004, where a single header byte lies in the first block; SQUASHFS-META-009 splits a header too.
+  - Same as: SQUASHFS-VAL-META-004
+  - Old name: SQUASHFS-INODE-021
+- **SQUASHFS-META-005 a case of an earlier round**: SQUASHFS-META-005, a case of an earlier round
+  - Reason: Taking every metadata block for compressed is meant; the survivor is the same form, NOI set with a raw inode table. (SQUASHFS-SB-007 goes as well; SQUASHFS-VAL-META-001 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-META-001
+  - Old name: SQUASHFS-META-005
+- **SQUASHFS-META-006 a case of an earlier round**: SQUASHFS-META-006, a case of an earlier round
+  - Reason: Going by the NOI flag instead of header bit 15 is meant; the survivor also has raw blocks with the flag clear, and the differing result comes from the random-byte names (SQUASHFS-VAL-NAME-004).
+  - Same as: SQUASHFS-VAL-META-001
+  - Old name: SQUASHFS-META-006
+- **SQUASHFS-META-009 a case of an earlier round**: SQUASHFS-META-009, a case of an earlier round
+  - Reason: Reads an inode from one metadata block only: the survivor's inode at offset 8191 has all but one byte in the next block; listings and block lists over a block end are in SQUASHFS-VAL-DIR-009 and SQUASHFS-VAL-FILE-011.
+  - Same as: SQUASHFS-VAL-META-004
+  - Old name: SQUASHFS-META-009
+- **SQUASHFS-META-010 a case of an earlier round**: SQUASHFS-META-010, a case of an earlier round
+  - Reason: The two header bytes are split only over a device block; a reader that reads byte ranges from a stream never sees that boundary, and one that cannot cross it fails on all larger data too.; kept: -
+  - Old name: SQUASHFS-META-010
+- **SQUASHFS-META-013 a case of an earlier round**: SQUASHFS-META-013, a case of an earlier round
+  - Reason: Refusing a stored size of 8192 is meant; the survivor has the same 0xA000 header on an inode block.
+  - Same as: SQUASHFS-VAL-META-002
+  - Old name: SQUASHFS-META-013
+- **SQUASHFS-META-014 a case of an earlier round**: SQUASHFS-META-014, a case of an earlier round
+  - Reason: Not moving on when a block is read to its end is meant; the survivor's 32-byte inodes also fill the first block exactly and the next one starts at offset 0 of the second.
+  - Same as: SQUASHFS-VAL-META-002
+  - Old name: SQUASHFS-META-014
+- **SQUASHFS-META-016 a case of an earlier round**: SQUASHFS-META-016, a case of an earlier round
+  - Reason: Taking every metadata block for compressed is meant; the survivor's raw blocks show it.
+  - Same as: SQUASHFS-VAL-META-001
+  - Old name: SQUASHFS-META-016
+- **SQUASHFS-META-017 a case of an earlier round**: SQUASHFS-META-017, a case of an earlier round
+  - Reason: Deciding raw or compressed once for all tables is meant; SQUASHFS-VAL-OWNER-005 and the survivor's raw blocks with a clear flag show it, and the differing result fits the names, not the storage.
+  - Same as: SQUASHFS-VAL-META-001
+  - Old name: SQUASHFS-META-017
+- **SQUASHFS-META-019 a case of an earlier round**: SQUASHFS-META-019, a case of an earlier round
+  - Reason: Reading the fragment table's blocks in a row is right for every written image, as rule SQUASHFS-GRD-META-009 makes them contiguous; only a field edit makes the gap.; kept: - | NOTE-14 (2026-12-31): back as SQUASHFS-VAL-META-011 (r13-rules/list.tsv, approved)
+  - Same as: SQUASHFS-VAL-META-011
+  - Old name: SQUASHFS-META-019
+- **SQUASHFS-META-026 a case of an earlier round**: SQUASHFS-META-026, a case of an earlier round
+  - Reason: A reader that turns block starts into multiples of 8192 is right for every written image, since writers fill all inner blocks; only a field edit makes short ones.; kept: - | NOTE-14 (2026-12-31): back as SQUASHFS-VAL-META-010 (r13-rules/list.tsv, approved)
+  - Same as: SQUASHFS-VAL-META-010
+  - Old name: SQUASHFS-META-026
+- **SQUASHFS-SB-007 a case of an earlier round**: SQUASHFS-SB-007, a case of an earlier round
+  - Reason: Takes every metadata block for compressed: the survivor has raw metadata blocks, and ignoring the NOI flag is right.
+  - Same as: SQUASHFS-VAL-META-001
+  - Old name: SQUASHFS-SB-007
+- **SQUASHFS-XATTR-016 a case of an earlier round**: SQUASHFS-XATTR-016, a case of an earlier round
+  - Reason: Ignores the block part of an out-of-line reference: the survivor's value lies in a later metadata block too; the differing result is that this other writer's image does not open, which is not about the reference.
+  - Same as: SQUASHFS-VAL-META-005
+  - Old name: SQUASHFS-XATTR-016
+- **SQUASHFS-XATTR-037 a case of an earlier round**: SQUASHFS-XATTR-037, a case of an earlier round
+  - Reason: Going by a superblock flag instead of each block's header fails there too, since its incompressible values are stored raw with the raw flag clear; deciding once per table also shows in SQUASHFS-VAL-OWNER-005. (SQUASHFS-XATTR-016 goes as well; SQUASHFS-VAL-META-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-META-005
+  - Old name: SQUASHFS-XATTR-037
+
+### NAME: bytes and length of file names
+
+- **SQUASHFS-NAME-002 a case of an earlier round**: SQUASHFS-NAME-002, a case of an earlier round
+  - Reason: Taking the size field for the length cuts the last byte of any name and shows as an empty name in SQUASHFS-VAL-NAME-001.
+  - Same as: SQUASHFS-VAL-NAME-001
+  - Old name: SQUASHFS-NAME-002
+- **SQUASHFS-NAME-009 a case of an earlier round**: SQUASHFS-NAME-009, a case of an earlier round
+  - Reason: A lookup that orders bytes as signed ends at 'bad..' or 'caf..' before the names of SQUASHFS-VAL-NAME-004 that begin with 0x80 and 0xE2, so the same names are lost there.
+  - Same as: SQUASHFS-VAL-NAME-004
+  - Old name: SQUASHFS-NAME-009
+- **SQUASHFS-NAME-011 a case of an earlier round**: SQUASHFS-NAME-011, a case of an earlier round
+  - Reason: A signed name size breaks the 255-byte entry name of SQUASHFS-VAL-NAME-002, and index names of 1 and 256 bytes are in SQUASHFS-VAL-DIR-014.
+  - Same as: SQUASHFS-VAL-NAME-002
+  - Old name: SQUASHFS-NAME-011
+- **SQUASHFS-NAME-014 a case of an earlier round**: SQUASHFS-NAME-014, a case of an earlier round
+  - Reason: Taking the size field for the length shows in SQUASHFS-VAL-NAME-001, and names of mixed length with an early end of the lookup are in SQUASHFS-VAL-NAME-005 and SQUASHFS-VAL-NAME-007.
+  - Same as: SQUASHFS-VAL-NAME-001
+  - Old name: SQUASHFS-NAME-014
+- **SQUASHFS-NAME-015 a case of an earlier round**: SQUASHFS-NAME-015, a case of an earlier round
+  - Reason: A limit of 255 bytes loses the 256-byte name of SQUASHFS-VAL-NAME-003, and a listing that crosses blocks is SQUASHFS-VAL-DIR-009.
+  - Same as: SQUASHFS-VAL-NAME-003
+  - Old name: SQUASHFS-NAME-015
+- **Stored '.' and '..' entry names in a directory listing (reader-only: the reader**: Stored '.' and '..' entry names in a directory listing (reader-only: the reader synthesises these itself, stored ones are returned verbatim)
+  - Reason: r7 step 5: One name guard per format: stored . and .. names lead nowhere (the VFS resolves them) and SQUASHFS-GRD-DIR-024 already holds the kind.
+  - Mistake of a careless reader: readdir lists . and .. twice.
+  - Old name: SQUASHFS-NAME-006
+  - Where it comes from: linux:fs/squashfs/dir.c:124 ctx->pos \< 3
+
+### OWNER: id table and the owners that it gives
+
+- **A lookup (export) table exists only with inodes >= 1**: A lookup (export) table exists only with inodes >= 1
+  - Reason: same-mistake; It is the same inode count 0 beside a stored export table.; whole rule | NOTE-14 (2026-12-31): SQUASHFS-GRD-SUPER-014 removed (guard out); judged again: the same check stands in SQUASHFS-GRD-OWNER-011
+  - Same as: SQUASHFS-GRD-OWNER-011
+- **fragment_table_start (offset 80 le64) points at an array of ceil(fragments\*16/8192) le64**: fragment_table_start (offset 80, le64) points at an array of ceil(fragments\*16/8192) le64 block offsets that lies inside the image and ends at or before the next table's start; with fragments = 0 the field is not read (writers may store a position or 0xFFFFFFFFFFFFFFFF)
+  - Reason: same-mistake; The reader misses the same check that the fragment index lies inside the image.; whole rule | NOTE-14 (2026-12-31): SQUASHFS-GRD-FRAG-013 removed (guard out); judged again: the same check stands in SQUASHFS-GRD-OWNER-010
+  - Same as: SQUASHFS-GRD-OWNER-010
+- **SQUASHFS-EXPORT-004 a case of an earlier round**: SQUASHFS-EXPORT-004, a case of an earlier round
+  - Reason: A wrong index word shows only in a lookup by inode number, which is not compared, or as a refusal of the volume; SQUASHFS-VAL-OWNER-001 has 2048 inodes, so its export table fills two blocks exactly and shows a refusal as well.
+  - Same as: SQUASHFS-VAL-OWNER-001
+  - Old name: SQUASHFS-EXPORT-004
+- **SQUASHFS-EXPORT-005 a case of an earlier round**: SQUASHFS-EXPORT-005, a case of an earlier round
+  - Reason: Looking for all entries in the first block shows only in a lookup by inode number, which is not compared; a refusal of a table with one entry in its last block shows on SQUASHFS-VAL-OWNER-002, which has 2049 inodes.
+  - Same as: SQUASHFS-VAL-OWNER-002
+  - Old name: SQUASHFS-EXPORT-005
+- **SQUASHFS-GRD-FRAG-013 a case of round 13** (guard): SQUASHFS-GRD-FRAG-013, a case of round 13 (image squashfs-grd-frag-013, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-010, fragment table; the check it shared stands in SQUASHFS-GRD-OWNER-010
+  - Same as: SQUASHFS-GRD-OWNER-010
+  - Old name: SQUASHFS-GRD-FRAG-013
+- **SQUASHFS-GRD-FRAG-015 a case of round 13** (guard): SQUASHFS-GRD-FRAG-015, a case of round 13 (image squashfs-grd-frag-015, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-009, fragment table; the check it shared stands in SQUASHFS-GRD-OWNER-009
+  - Same as: SQUASHFS-GRD-OWNER-009
+  - Old name: SQUASHFS-GRD-FRAG-015
+- **SQUASHFS-GRD-FRAG-017 a case of round 13** (guard): SQUASHFS-GRD-FRAG-017, a case of round 13 (image squashfs-grd-frag-017, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-015, fragment table; the check it shared stands in SQUASHFS-GRD-OWNER-015
+  - Same as: SQUASHFS-GRD-OWNER-015
+  - Old name: SQUASHFS-GRD-FRAG-017
+- **SQUASHFS-GRD-OWNER-012 a case of round 13** (guard): SQUASHFS-GRD-OWNER-012, a case of round 13 (image squashfs-grd-owner-012, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-009, planted table; the check it shared stands in SQUASHFS-GRD-OWNER-009
+  - Same as: SQUASHFS-GRD-OWNER-009
+  - Old name: SQUASHFS-GRD-OWNER-012
+- **SQUASHFS-GRD-OWNER-013 a case of round 13** (guard): SQUASHFS-GRD-OWNER-013, a case of round 13 (image squashfs-grd-owner-013, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-010, directory table; the check it shared stands in SQUASHFS-GRD-OWNER-010
+  - Same as: SQUASHFS-GRD-OWNER-010
+  - Old name: SQUASHFS-GRD-OWNER-013
+- **SQUASHFS-GRD-OWNER-014 a case of round 13** (guard): SQUASHFS-GRD-OWNER-014, a case of round 13 (image squashfs-grd-owner-014, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): a table out of order with a planted copy: chosen; nothing holds it
+  - Old name: SQUASHFS-GRD-OWNER-014
+- **SQUASHFS-GRD-SUPER-012 a case of round 13** (guard): SQUASHFS-GRD-SUPER-012, a case of round 13 (image squashfs-grd-super-012, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-010, attribute table; the check it shared stands in SQUASHFS-GRD-OWNER-010
+  - Same as: SQUASHFS-GRD-OWNER-010
+  - Old name: SQUASHFS-GRD-SUPER-012
+- **SQUASHFS-GRD-SUPER-014 a case of round 13** (guard): SQUASHFS-GRD-SUPER-014, a case of round 13 (image squashfs-grd-super-014, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): the same half-written image as OWNER-011; readers stop at the owner count first; the check it shared stands in SQUASHFS-GRD-OWNER-011
+  - Same as: SQUASHFS-GRD-OWNER-011
+  - Old name: SQUASHFS-GRD-SUPER-014
+- **SQUASHFS-GRD-XATTR-021 a case of round 13** (guard): SQUASHFS-GRD-XATTR-021, a case of round 13 (image squashfs-grd-xattr-021, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-011 (a count of 0), attribute table; the check it shared stands in SQUASHFS-GRD-OWNER-011
+  - Same as: SQUASHFS-GRD-OWNER-011
+  - Old name: SQUASHFS-GRD-XATTR-021
+- **SQUASHFS-GRD-XATTR-022 a case of round 13** (guard): SQUASHFS-GRD-XATTR-022, a case of round 13 (image squashfs-grd-xattr-022, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-009, attribute table; the check it shared stands in SQUASHFS-GRD-OWNER-009
+  - Same as: SQUASHFS-GRD-OWNER-009
+  - Old name: SQUASHFS-GRD-XATTR-022
+- **SQUASHFS-GRD-XATTR-023 a case of round 13** (guard): SQUASHFS-GRD-XATTR-023, a case of round 13 (image squashfs-grd-xattr-023, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-010, attribute table; the check it shared stands in SQUASHFS-GRD-OWNER-010
+  - Same as: SQUASHFS-GRD-OWNER-010
+  - Old name: SQUASHFS-GRD-XATTR-023
+- **SQUASHFS-GRD-XATTR-024 a case of round 13** (guard): SQUASHFS-GRD-XATTR-024, a case of round 13 (image squashfs-grd-xattr-024, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-010, attribute table; the check it shared stands in SQUASHFS-GRD-OWNER-010
+  - Same as: SQUASHFS-GRD-OWNER-010
+  - Old name: SQUASHFS-GRD-XATTR-024
+- **SQUASHFS-GRD-XATTR-034 a case of round 13** (guard): SQUASHFS-GRD-XATTR-034, a case of round 13 (image squashfs-grd-xattr-034, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as OWNER-015, attribute table; the check it shared stands in SQUASHFS-GRD-OWNER-015
+  - Same as: SQUASHFS-GRD-OWNER-015
+  - Old name: SQUASHFS-GRD-XATTR-034
+- **SQUASHFS-ID-001 a case of an earlier round**: SQUASHFS-ID-001, a case of an earlier round
+  - Reason: Any volume with one owner has a one-entry id table (SQUASHFS-VAL-SUPER-002 for one), so a reader that is wrong here opens almost nothing.; kept: -
+  - Old name: SQUASHFS-ID-001
+- **SQUASHFS-ID-002 a case of an earlier round**: SQUASHFS-ID-002, a case of an earlier round
+  - Reason: A reader that returns the index instead of the id gives 0 and 1 for 1000 and 2000 in SQUASHFS-VAL-OWNER-004.
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-ID-002
+- **SQUASHFS-ID-006 a case of an earlier round**: SQUASHFS-ID-006, a case of an earlier round
+  - Reason: A reader that takes id blocks for raw returns compressed bytes as owners in SQUASHFS-VAL-OWNER-005, whose first block is compressed.
+  - Same as: SQUASHFS-VAL-OWNER-005
+  - Old name: SQUASHFS-ID-006
+- **SQUASHFS-ID-007 a case of an earlier round**: SQUASHFS-ID-007, a case of an earlier round
+  - Reason: A reader that goes by a flag, NOID or NOI, instead of the block header fails the raw block of SQUASHFS-VAL-OWNER-005, where both flags are clear.
+  - Same as: SQUASHFS-VAL-OWNER-005
+  - Old name: SQUASHFS-ID-007
+- **SQUASHFS-ID-009 a case of an earlier round**: SQUASHFS-ID-009, a case of an earlier round
+  - Reason: A reader that ignores the second index word fails owner index 2048 in SQUASHFS-VAL-OWNER-002; a third word runs the same division.
+  - Same as: SQUASHFS-VAL-OWNER-002
+  - Old name: SQUASHFS-ID-009
+- **SQUASHFS-ID-010 a case of an earlier round**: SQUASHFS-ID-010, a case of an earlier round
+  - Reason: Takes an id for a signed number: the survivor holds 4294967295 too; the ids 0 and 1000 are in SQUASHFS-VAL-OWNER-001 and SQUASHFS-VAL-OWNER-004, and the differing result is that this other writer's image does not open.
+  - Same as: SQUASHFS-VAL-OWNER-008
+  - Old name: SQUASHFS-ID-010
+- **SQUASHFS-ID-011 a case of an earlier round**: SQUASHFS-ID-011, a case of an earlier round
+  - Reason: A reader only goes from index to id, so two entries with one value need no code; only a reader that builds a reverse map it never uses could fail.; kept: -
+  - Old name: SQUASHFS-ID-011
+- **SQUASHFS-ID-013 a case of an earlier round**: SQUASHFS-ID-013, a case of an earlier round
+  - Reason: Returning the index, or keeping separate owner and group tables, gives wrong ids in SQUASHFS-VAL-OWNER-004 too, where the group is entry 1 of the one table.
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-ID-013
+- **SQUASHFS-ID-014 a case of an earlier round**: SQUASHFS-ID-014, a case of an earlier round
+  - Reason: A bounds check that refuses index no_ids-1 fails SQUASHFS-VAL-OWNER-004, where every inode's group, the root's included, is the last of two entries; the existing reader passes that, so its open failure here is not this check.
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-ID-014
+- **SQUASHFS-ID-016 a case of an earlier round**: SQUASHFS-ID-016, a case of an earlier round
+  - Reason: Missing the second block shows in SQUASHFS-VAL-OWNER-002, and an extra index word at an exactly full block shows in SQUASHFS-VAL-OWNER-001.
+  - Same as: SQUASHFS-VAL-OWNER-002
+  - Old name: SQUASHFS-ID-016
+- **SQUASHFS-ID-018 a case of an earlier round**: SQUASHFS-ID-018, a case of an earlier round
+  - Reason: A reader that takes id blocks for compressed, or goes by the NOID flag, fails the raw block of SQUASHFS-VAL-OWNER-005, where NOID is clear as well.
+  - Same as: SQUASHFS-VAL-OWNER-005
+  - Old name: SQUASHFS-ID-018
+- **SQUASHFS-ID-019 a case of an earlier round**: SQUASHFS-ID-019, a case of an earlier round
+  - Reason: Returning the index instead of the id shows in SQUASHFS-VAL-OWNER-004, and entries that no inode names are never looked up.
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-ID-019
+- **SQUASHFS-OWNER-001 a case of an earlier round**: SQUASHFS-OWNER-001, a case of an earlier round
+  - Reason: A reader that counts ids from 1 is wrong on uid index 0 in SQUASHFS-OWNER-003, and the id value 0 is in SQUASHFS-ID-010. (SQUASHFS-OWNER-003 goes as well; SQUASHFS-VAL-OWNER-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-OWNER-001
+- **SQUASHFS-OWNER-002 a case of an earlier round**: SQUASHFS-OWNER-002, a case of an earlier round
+  - Reason: A reader that returns the index for the id gives 0 and 1 for 1000 and 2000 in SQUASHFS-OWNER-003, and a separate group table would fail there too. (SQUASHFS-OWNER-003 goes as well; SQUASHFS-VAL-OWNER-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-OWNER-002
+- **SQUASHFS-OWNER-003 a case of an earlier round**: SQUASHFS-OWNER-003, a case of an earlier round
+  - Reason: Takes the uid for the gid or the index for the id: both hold the table 1000, 2000 with the indexes 0 and 1.
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-OWNER-003
+- **SQUASHFS-OWNER-004 a case of an earlier round**: SQUASHFS-OWNER-004, a case of an earlier round
+  - Reason: A reader that keeps 16 bits of an id gives 0 for 65536 in SQUASHFS-VAL-OWNER-008.
+  - Same as: SQUASHFS-VAL-OWNER-008
+  - Old name: SQUASHFS-OWNER-004
+- **SQUASHFS-OWNER-005 a case of an earlier round**: SQUASHFS-OWNER-005, a case of an earlier round
+  - Reason: Looks for all ids in the first metadata block: both hold 2049 ids in two blocks and an owner at index 2048.
+  - Same as: SQUASHFS-VAL-OWNER-002
+  - Old name: SQUASHFS-OWNER-005
+- **SQUASHFS-OWNER-007 a case of an earlier round**: SQUASHFS-OWNER-007, a case of an earlier round
+  - Reason: Forced ownership leaves an ordinary one-entry id table, and a wrong index base shows on SQUASHFS-OWNER-003. (SQUASHFS-OWNER-003 goes as well; SQUASHFS-VAL-OWNER-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-OWNER-007
+- **SQUASHFS-OWNER-010 a case of an earlier round**: SQUASHFS-OWNER-010, a case of an earlier round
+  - Reason: A reader that takes the index for the id is wrong in SQUASHFS-OWNER-003 already, and no reader that looks up by index notices the order of the table. (SQUASHFS-OWNER-003 goes as well; SQUASHFS-VAL-OWNER-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-OWNER-010
+- **SQUASHFS-OWNER-011 a case of an earlier round**: SQUASHFS-OWNER-011, a case of an earlier round
+  - Reason: SQUASHFS-VAL-OWNER-001 has exactly 2048 ids in one full block, and the owner of a symlink is read in SQUASHFS-VAL-OWNER-007.
+  - Same as: SQUASHFS-VAL-OWNER-001
+  - Old name: SQUASHFS-OWNER-011
+- **SQUASHFS-OWNER-012 a case of an earlier round**: SQUASHFS-OWNER-012, a case of an earlier round
+  - Reason: The owner words sit in the header common to basic and extended inodes; owners of links and special files are read in SQUASHFS-VAL-OWNER-007, and a wrong layout of an extended type shows in SQUASHFS-VAL-SPECIAL-005, SQUASHFS-VAL-SPECIAL-005, SQUASHFS-VAL-SPECIAL-007, SQUASHFS-VAL-SPECIAL-008 and SQUASHFS-VAL-SYMLINK-007.
+  - Same as: SQUASHFS-VAL-OWNER-007
+  - Old name: SQUASHFS-OWNER-012
+- **SQUASHFS-SB-016 a case of an earlier round**: SQUASHFS-SB-016, a case of an earlier round
+  - Reason: A reader that goes by a flag, NOID or NOI, instead of the block header fails the raw block of SQUASHFS-VAL-OWNER-005, where both flags are clear.
+  - Same as: SQUASHFS-VAL-OWNER-005
+  - Old name: SQUASHFS-SB-016
+- **SQUASHFS-SB-047 a case of an earlier round**: SQUASHFS-SB-047, a case of an earlier round
+  - Reason: A reader that counts ids from 1 or returns the index gives wrong owners in SQUASHFS-VAL-OWNER-004 already; one id and three ids run the same lookup.
+  - Same as: SQUASHFS-VAL-OWNER-004
+  - Old name: SQUASHFS-SB-047
+- **SQUASHFS-SB-050 a case of an earlier round**: SQUASHFS-SB-050, a case of an earlier round
+  - Reason: Same count of 65535 and 32 index words, so a signed 16-bit count fails SQUASHFS-VAL-OWNER-003; the open failure here fits gensquashfs's default xz, which the existing reader lacks.
+  - Same as: SQUASHFS-VAL-OWNER-003
+  - Old name: SQUASHFS-SB-050
+- **SQUASHFS-SB-061 a case of an earlier round**: SQUASHFS-SB-061, a case of an earlier round
+  - Reason: Linux refuses this cut-off image for its id count of 0, the state of the image of rule SQUASHFS-GRD-OWNER-011; the rule names this case as an exception, so its text needs the words when the case goes.
+  - Same as: SQUASHFS-GRD-OWNER-011
+  - Old name: SQUASHFS-SB-061
+- **SQUASHFS-VAL-OWNER-006 a case of round 12**: SQUASHFS-VAL-OWNER-006, a case of round 12 (image squashfs-val-owner-006, moved to removed/si144-round-11/squashfs)
+  - Reason: merged: NOTE-13: the same stored state (no_ids 0) and check (id.c:73-75); a reader that shows owner 0 fails GRD-OWNER-011; a writer leaves the 0 with 65536 ids; r6 fault SQUASHFS-F14 stays on squashfs-grd-owner-011
+  - Same as: SQUASHFS-GRD-OWNER-011
+  - Old name: SQUASHFS-VAL-OWNER-006
+- **The id index table and each id metadata block it points at are readable** (guard): The id index table and each id metadata block it points at are readable
+  - Reason: Between guard and out 5: the kernel refuses first on the export length rule, not on the id block.
+  - Mistake of a careless reader: A reader that follows an id index word into the middle of a block reads an 8576-byte stored length past the block and the image.
+  - Same as: SQUASHFS-GRD-OWNER-015
+  - Old name: SQUASHFS-INV-VOLUME-013
+  - Where it comes from: squashfs-tools:squashfs-tools/unsquash-4.c:516 read_id_table
+- **the superblock is 96 bytes; the image holds at least that many bytes and bytes_used**: the superblock is 96 bytes; the image holds at least that many bytes and bytes_used covers them and every table
+  - Reason: same-mistake; A reader that holds its reads against bytes_used stops here too; the kept value is also too small but passes a plain minimum check.; whole rule
+  - Same as: SQUASHFS-GRD-OWNER-009
+- **when fragments is not 0 fragment_table_start is below the next table start (the kernel**: when fragments is not 0, fragment_table_start is below the next table start (the kernel checks fragment_table_start + index length \<= next table, fragment.c:74) and fragments is at most inodes (checked by unsquashfs only; the kernel never compares them)
+  - Reason: same-mistake; The reader misses the same check that the fragment index lies inside the image.; whole rule | NOTE-14 (2026-12-31): SQUASHFS-GRD-FRAG-013 removed (guard out); judged again: the same check stands in SQUASHFS-GRD-OWNER-010
+  - Same as: SQUASHFS-GRD-OWNER-010
+
+### SPECIAL: device nodes, FIFOs and sockets
+
+- **extended block device inode (type 11) with xattr index** (valid): extended block device inode (type 11) with xattr index
+  - Reason: Same sentence (knows the basic types only: the device fails or loses its attribute). Extended block device and extended char device share one layout; SQUASHFS-VAL-SPECIAL-005 is held in squashfs-val-topic-special-files
+  - Mistake of a careless reader: knows the basic types only: the device fails, or loses its attribute
+  - Same as: SQUASHFS-VAL-SPECIAL-005
+  - Old name: SQUASHFS-DEV-009
+  - Where it comes from: linux:fs/squashfs/inode.c:365 LBLKDEV
+- **rdev 0xFFFFFFFF (all bits set): major 0xfff minor 0xfffff** (valid): rdev 0xFFFFFFFF (all bits set): major 0xfff, minor 0xfffff
+  - Reason: The two SQUASHFS-VAL-SPECIAL-002 and SQUASHFS-VAL-SPECIAL-003 mistakes together (8 bits of the minor and of the major). A reader that gets each right alone gets all-ones right, so the pair is not a case of its own (rule 3, last sentence)
+  - Mistake of a careless reader: reads 8 bits of each number: 255:255 for 4095:1048575
+  - Same as: SQUASHFS-VAL-SPECIAL-002
+  - Old name: SQUASHFS-DEV-006
+  - Where it comes from: linux:fs/squashfs/inode.c:358 new_decode_dev
+- **SQUASHFS-DEV-001 a case of an earlier round**: SQUASHFS-DEV-001, a case of an earlier round
+  - Reason: Unknown type 4 or a misdecoded 8:0: the survivor is the same basic block device 8:0, only with two names.
+  - Same as: SQUASHFS-VAL-SPECIAL-004
+  - Old name: SQUASHFS-DEV-001
+- **SQUASHFS-DEV-002 a case of an earlier round**: SQUASHFS-DEV-002, a case of an earlier round
+  - Reason: Unknown type 5, swapped or kernel-internal major and minor: the survivor is a basic char device 300:5 and gives a wrong number under each of these.
+  - Same as: SQUASHFS-VAL-SPECIAL-003
+  - Old name: SQUASHFS-DEV-002
+- **SQUASHFS-DEV-007 a case of an earlier round**: SQUASHFS-DEV-007, a case of an earlier round
+  - Reason: Signed bytes or 16 bits in the decoding of 0xFFFF: the survivor with all bits set shows the sign and SQUASHFS-VAL-SPECIAL-002 the width; old and new encoding give the same number here, so 65535 is no layout border for a reader.
+  - Same as: SQUASHFS-VAL-SPECIAL-002
+  - Old name: SQUASHFS-DEV-007
+- **SQUASHFS-DEV-011 a case of an earlier round**: SQUASHFS-DEV-011, a case of an earlier round
+  - Reason: A wrong split of the rdev word shows on 8:0 in SQUASHFS-DEV-001 just as on 4:64; the word is the same encoding, and the differing result comes from the default compressor of the tools-ng image. (SQUASHFS-DEV-001 goes as well; SQUASHFS-VAL-SPECIAL-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SPECIAL-004
+  - Old name: SQUASHFS-DEV-011
+- **SQUASHFS-DEV-012 a case of an earlier round**: SQUASHFS-DEV-012, a case of an earlier round
+  - Reason: A minor of 255 taken for signed or masked wrongly shows on 255:255 in SQUASHFS-DEV-007, which has the same low byte. (SQUASHFS-DEV-007 goes as well; SQUASHFS-VAL-SPECIAL-002 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SPECIAL-002
+  - Old name: SQUASHFS-DEV-012
+- **SQUASHFS-DEV-013 a case of an earlier round**: SQUASHFS-DEV-013, a case of an earlier round
+  - Reason: SQUASHFS-VAL-SPECIAL-002 stores the same all-ones word, so a cut major or minor shows there; block or char does not change the decoding.
+  - Same as: SQUASHFS-VAL-SPECIAL-002
+  - Old name: SQUASHFS-DEV-013
+- **SQUASHFS-DEV-014 a case of an earlier round**: SQUASHFS-DEV-014, a case of an earlier round
+  - Reason: On disk it is char device 1:5 in an ordinary small word, so a misdecoded word shows on 1:3 in SQUASHFS-DEV-002; the truncation happened in the writer. (SQUASHFS-DEV-002 goes as well; SQUASHFS-VAL-SPECIAL-003 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SPECIAL-003
+  - Old name: SQUASHFS-DEV-014
+- **SQUASHFS-DEV-015 a case of an earlier round**: SQUASHFS-DEV-015, a case of an earlier round
+  - Reason: A reader that keeps 8 bits of the minor gives 8:44 for 8:300 in SQUASHFS-VAL-SPECIAL-002, which stores the same rdev word.
+  - Same as: SQUASHFS-VAL-SPECIAL-002
+  - Old name: SQUASHFS-DEV-015
+- **SQUASHFS-DEV-016 a case of an earlier round**: SQUASHFS-DEV-016, a case of an earlier round
+  - Reason: A cut major shows on 300:5 in SQUASHFS-VAL-SPECIAL-003 and a cut minor on 8:300 in SQUASHFS-VAL-SPECIAL-002, by separate shifts; the differing result comes from the default compressor of the tools-ng image.
+  - Same as: SQUASHFS-VAL-SPECIAL-003
+  - Old name: SQUASHFS-DEV-016
+- **SQUASHFS-DEV-017 a case of an earlier round**: SQUASHFS-DEV-017, a case of an earlier round
+  - Reason: A reader that takes the kind from the mode or mixes up types 4 and 5 is wrong on SQUASHFS-DEV-001 (block) and SQUASHFS-DEV-002 (char), whose modes carry no type bits either. (SQUASHFS-DEV-002 goes as well; SQUASHFS-VAL-SPECIAL-003 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SPECIAL-003
+  - Old name: SQUASHFS-DEV-017
+- **SQUASHFS-DEV-018 a case of an earlier round**: SQUASHFS-DEV-018, a case of an earlier round
+  - Reason: It is block device 8:0 as in SQUASHFS-DEV-001; the pseudo definition leaves no trace on disk and the group id is SQUASHFS-OWNER-003. (SQUASHFS-DEV-001 goes as well; SQUASHFS-VAL-SPECIAL-004 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SPECIAL-004
+  - Old name: SQUASHFS-DEV-018
+- **SQUASHFS-INODE-018 a case of an earlier round**: SQUASHFS-INODE-018, a case of an earlier round
+  - Reason: Each extended type has a gzip case of its own (INODE-002, SQUASHFS-VAL-SYMLINK-007, SQUASHFS-VAL-SPECIAL-005, SQUASHFS-VAL-SPECIAL-005, SQUASHFS-VAL-SPECIAL-007, SQUASHFS-VAL-SPECIAL-008), so a missing type fails there.
+  - Same as: SQUASHFS-VAL-SPECIAL-005
+  - Old name: SQUASHFS-INODE-018
+- **SQUASHFS-IPC-001 a case of an earlier round**: SQUASHFS-IPC-001, a case of an earlier round
+  - Reason: Does not know the basic fifo record: the survivor is one, with link count 2.
+  - Same as: SQUASHFS-VAL-SPECIAL-006
+  - Old name: SQUASHFS-IPC-001
+- **SQUASHFS-IPC-006 a case of an earlier round**: SQUASHFS-IPC-006, a case of an earlier round
+  - Reason: A reader that takes the kind from the mode fails the fifo of SQUASHFS-IPC-001, whose mode has permission bits only; another permission value is read the same way. (SQUASHFS-IPC-001 goes as well; SQUASHFS-VAL-SPECIAL-006 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SPECIAL-006
+  - Old name: SQUASHFS-IPC-006
+- **SQUASHFS-XATTR-050 a case of an earlier round**: SQUASHFS-XATTR-050, a case of an earlier round
+  - Reason: The put-back gzip image is an extended device with its own attribute.
+  - Same as: SQUASHFS-VAL-SPECIAL-005
+  - Old name: SQUASHFS-XATTR-050
+- **SQUASHFS-XATTR-053 a case of an earlier round**: SQUASHFS-XATTR-053, a case of an earlier round
+  - Reason: The put-back gzip image has an extended socket with an attribute, and SQUASHFS-VAL-SPECIAL-007 has the fifo.
+  - Same as: SQUASHFS-VAL-SPECIAL-008
+  - Old name: SQUASHFS-XATTR-053
+
+### SUPER: superblock: version, flags, table positions
+
+- **block_size equals 1 \<\< block_log** (guard): block_size equals 1 \<\< block_log
+  - Reason: Between guard and out B-none (may be quiet wrong data); same structure and kind as block size limit.
+  - Mistake of a careless reader: A reader that uses block_log in one place and block_size in another splits file data at the wrong boundaries and shows wrong content or overruns its buffer.
+  - Same as: SQUASHFS-GRD-SUPER-013
+  - Old name: SQUASHFS-INV-VOLUME-019
+  - Where it comes from: linux:fs/squashfs/super.c:284 squashfs_fill_super
+- **block_size is at least 4096 and at least the reader's PAGE_SIZE for the kernel**: block_size is at least 4096, and at least the reader's PAGE_SIZE for the kernel
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-VOLUME-004
+  - Where it comes from: linux:fs/squashfs/super.c:272 squashfs_fill_super
+- **block_size is at least 4096 and at least the reader's PAGE_SIZE for the kernel (2)**: block_size is at least 4096, and at least the reader's PAGE_SIZE for the kernel
+  - Reason: no-effect; Files smaller than the block size come out right with any size, and the image has no larger one; the disagreement of block_size and block_log is SQUASHFS-GRD-SUPER-013.
+  - Old name: SQUASHFS-INV-VOLUME-004
+- **bytes_used is not negative and is not larger than the device or image size**: bytes_used is not negative and is not larger than the device or image size
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-VOLUME-003
+  - Where it comes from: linux:fs/squashfs/super.c:259 squashfs_fill_super
+- **bytes_used is not negative and is not larger than the device or image size (2)**: bytes_used is not negative and is not larger than the device or image size
+  - Reason: no-effect; No table lies beyond the end of the image: who does not compare bytes_used with the size gives the right data.
+  - Old name: SQUASHFS-INV-VOLUME-003
+- **directory_table_start is not beyond the next table start (fragment export id or xattr**: directory_table_start is not beyond the next table start (fragment, export, id or xattr table, else bytes_used)
+  - Reason: rule B-none: r4: directory_table_start moved onto a planted listing inside the volume; the superblock is written whole and last, so no cause rewrites one start; nothing read outside. | r3: Between guard pointer-outside and out: pointer stays inside the image on plausible data; table order is no cont
+  - Mistake of a careless reader: A reader that does not check table order lists the decoy listing instead of the real tree.
+  - Old name: SQUASHFS-INV-VOLUME-005
+  - Where it comes from: linux:fs/squashfs/super.c:435 squashfs_fill_super
+- **export table entry n (1 to inodes) is the inode reference (metadata block start \<\< 16 |**: export table entry n (1 to inodes) is the inode reference (metadata block start \<\< 16 | offset) of the inode with inode number n; every number 1..inodes has an entry
+  - Reason: rule 1: r5: Export table entries serve only NFS handles (export.c:50-76); lookup, readdir and read never use them. | No mistake sentence: lookup, readdir and read never use the export table (rule 1).
+  - Mistake of a careless reader: opens the root directory for the handle of inode number 1 (/f) without an error, or fails the volume or /f by path because of an export table entry that path access never uses
+  - Old name: SQUASHFS-INV-VOLUME-025
+  - Where it comes from: linux:fs/squashfs/export.c:62 squashfs_inode_lookup
+- **flags bits 12-15 (0xF000 undefined) set: the kernel ignores unknown flag bits**: flags bits 12-15 (0xF000, undefined) set: the kernel ignores unknown flag bits
+  - Reason: rule E: r5: Flag bits 12-15 are never read; only bit 10 is tested. | r4: Undefined flag bits 12-15 that no reader acts on; no writer sets them. | r3: Reserved flag bits no reader acts on; rule E.
+  - Mistake of a careless reader: A strict reader that refuses unknown superblock flag bits refuses a volume the kernel reads.
+  - Old name: SQUASHFS-SB-018
+  - Where it comes from: linux:fs/squashfs/super.c:297 flags = le16_to_cpu(sblk->flags)
+- **inode_table_start is below directory_table_start**: inode_table_start is below directory_table_start
+  - Reason: rule B-none: r4: inode_table_start moved onto a planted table inside the volume; no cause rewrites one superblock field; nothing read outside. | r3: Between guard pointer-outside and out: pointer stays inside the image on plausible data.
+  - Mistake of a careless reader: A reader that does not check table order reads inodes from the decoy table and shows wrong files.
+  - Old name: SQUASHFS-INV-VOLUME-006
+  - Where it comes from: linux:fs/squashfs/super.c:441 squashfs_fill_super
+- **lookup_table_start is either the 64-bit all-ones sentinel 0xffffffffffffffff or below the**: lookup_table_start is either the 64-bit all-ones sentinel 0xffffffffffffffff or below the next table start; the 48-bit value 0xffffffffffff is not the sentinel
+  - Reason: retired in the catalog
+  - Old name: SQUASHFS-INV-VOLUME-009
+  - Where it comes from: linux:fs/squashfs/super.c:393 squashfs_fill_super
+- **lookup_table_start is either the 64-bit all-ones sentinel 0xffffffffffffffff or below the (2)**: lookup_table_start is either the 64-bit all-ones sentinel 0xffffffffffffffff or below the next table start; the 48-bit value 0xffffffffffff is not the sentinel
+  - Reason: no-effect; Who takes the 48-bit value for `none` gives the right data, without file handles.
+  - Old name: SQUASHFS-INV-VOLUME-009
+- **SQUASHFS-DIR-026 a case of an earlier round**: SQUASHFS-DIR-026, a case of an earlier round
+  - Reason: A reader that reads a header from an empty root also fails SQUASHFS-VAL-SUPER-002, which is the same image of an empty tree.
+  - Same as: SQUASHFS-VAL-SUPER-002
+  - Old name: SQUASHFS-DIR-026
+- **SQUASHFS-EXPORT-003 a case of an earlier round**: SQUASHFS-EXPORT-003, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; the same disk stays for SQUASHFS-VAL-SUPER-002, whose table has one entry.
+  - Same as: SQUASHFS-VAL-SUPER-002
+  - Old name: SQUASHFS-EXPORT-003
+- **SQUASHFS-EXPORT-013 a case of an earlier round**: SQUASHFS-EXPORT-013, a case of an earlier round
+  - Reason: EXPORT set with start -1 is one of the listed forms of SQUASHFS-VAL-SUPER-001, whose recorded wrong readers include the one that goes by the export flag; the existing reader fails SQUASHFS-EXPORT-002, where flag and start agree, in the same way, so its failure is not about the flag.
+  - Same as: SQUASHFS-VAL-SUPER-001
+  - Old name: SQUASHFS-EXPORT-013
+- **SQUASHFS-EXPORT-014 a case of an earlier round**: SQUASHFS-EXPORT-014, a case of an earlier round
+  - Reason: EXPORT clear beside a table is one of the listed forms of SQUASHFS-VAL-SUPER-001, whose recorded wrong readers include the one that goes by the export flag; the existing reader fails SQUASHFS-EXPORT-001, where flag and table agree, in the same way, so its failure is not about the flag.
+  - Same as: SQUASHFS-VAL-SUPER-001
+  - Old name: SQUASHFS-EXPORT-014
+- **SQUASHFS-INODE-009 a case of an earlier round**: SQUASHFS-INODE-009, a case of an earlier round
+  - Reason: SQUASHFS-VAL-SUPER-002 is the same image, a volume holding only the root with inode number 1, so any trouble with number 1 or a one-inode volume shows there.
+  - Same as: SQUASHFS-VAL-SUPER-002
+  - Old name: SQUASHFS-INODE-009
+- **SQUASHFS-INODE-022 a case of an earlier round**: SQUASHFS-INODE-022, a case of an earlier round
+  - Reason: Looks for inodes in the first metadata block or mishandles offset 0 of a later one: the survivor's root lies in the second block and its file 256 starts at offset 0 of it; the differing result comes from the symlinks in this tree.
+  - Same as: SQUASHFS-VAL-SUPER-005
+  - Old name: SQUASHFS-INODE-022
+- **SQUASHFS-META-020 a case of an earlier round**: SQUASHFS-META-020, a case of an earlier round
+  - Reason: Looking for every inode in the first metadata block is meant; the survivor has several inode blocks, and nine or more matter only to a cache size that is no format property. (SQUASHFS-SB-022 goes as well; SQUASHFS-VAL-SUPER-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SUPER-005
+  - Old name: SQUASHFS-META-020
+- **SQUASHFS-META-024 a case of an earlier round**: SQUASHFS-META-024, a case of an earlier round
+  - Reason: Ignoring the block part of a reference is meant; the survivor shows it for inodes and SQUASHFS-VAL-DIR-002, EXPORT-008 and SQUASHFS-VAL-XATTR-009 for the other tables, while the options shift is SQUASHFS-VAL-COMPRESS-006. (SQUASHFS-INODE-022 goes as well; SQUASHFS-VAL-SUPER-005 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SUPER-005
+  - Old name: SQUASHFS-META-024
+- **SQUASHFS-SB-001 a case of an earlier round**: SQUASHFS-SB-001, a case of an earlier round
+  - Reason: Every volume has this magic, so a reader with the wrong byte order opens none of the kept images.; kept: -
+  - Old name: SQUASHFS-SB-001
+- **SQUASHFS-SB-002 a case of an earlier round**: SQUASHFS-SB-002, a case of an earlier round
+  - Reason: Every volume has version 4.0, so a reader that swaps the two fields opens none of the kept images.; kept: -
+  - Old name: SQUASHFS-SB-002
+- **SQUASHFS-SB-011 a case of an earlier round**: SQUASHFS-SB-011, a case of an earlier round
+  - Reason: The flag only tells how the writer worked and is set in every default mksquashfs image; reading shared blocks by start_block is held by SQUASHFS-VAL-FILE-001.; kept: -
+  - Old name: SQUASHFS-SB-011
+- **SQUASHFS-SB-012 a case of an earlier round**: SQUASHFS-SB-012, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-SB-012
+- **SQUASHFS-SB-019 a case of an earlier round**: SQUASHFS-SB-019, a case of an earlier round
+  - Reason: A reader that decides by flags whether fragments or an export table exist fails SQUASHFS-VAL-SUPER-001, where the flags contradict the tables; with all flags clear the plain reading is right.
+  - Same as: SQUASHFS-VAL-SUPER-001
+  - Old name: SQUASHFS-SB-019
+- **SQUASHFS-SB-022 a case of an earlier round**: SQUASHFS-SB-022, a case of an earlier round
+  - Reason: Looks for every inode in the first metadata block: the survivor has files and the root in the second, and a third block is the same code.
+  - Same as: SQUASHFS-VAL-SUPER-005
+  - Old name: SQUASHFS-SB-022
+- **SQUASHFS-SB-025 a case of an earlier round**: SQUASHFS-SB-025, a case of an earlier round
+  - Reason: The volume time is not compared.; kept: -
+  - Old name: SQUASHFS-SB-025
+- **SQUASHFS-SB-027 a case of an earlier round**: SQUASHFS-SB-027, a case of an earlier round
+  - Reason: A reader that wants the disk to end at bytes_used fails SQUASHFS-VAL-SUPER-006, and zero padding is in nearly every other kept image.
+  - Same as: SQUASHFS-VAL-SUPER-006
+  - Old name: SQUASHFS-SB-027
+- **SQUASHFS-SB-028 a case of an earlier round**: SQUASHFS-SB-028, a case of an earlier round
+  - Reason: A reader that takes root reference 0 for none given fails SQUASHFS-VAL-SUPER-002, whose only inode is the root and so lies at block 0, offset 0 too.
+  - Same as: SQUASHFS-VAL-SUPER-002
+  - Old name: SQUASHFS-SB-028
+- **SQUASHFS-SB-031 a case of an earlier round**: SQUASHFS-SB-031, a case of an earlier round
+  - Reason: A reader that expects data or options between superblock and inode table fails SQUASHFS-VAL-SUPER-002, which has no data and no options, so its inode table also starts at 96.
+  - Same as: SQUASHFS-VAL-SUPER-002
+  - Old name: SQUASHFS-SB-031
+- **SQUASHFS-SB-040 a case of an earlier round**: SQUASHFS-SB-040, a case of an earlier round
+  - Reason: Refusing (Linux) and finding the superblock behind the tables are both accepted answers, so no reader can be wrong in a definite way; the magic at offset 0 is held by SQUASHFS-CHK-SUPER-010.; kept: -
+  - Old name: SQUASHFS-SB-040
+- **SQUASHFS-SB-042 a case of an earlier round**: SQUASHFS-SB-042, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-SB-042
+- **SQUASHFS-SB-051 a case of an earlier round**: SQUASHFS-SB-051, a case of an earlier round
+  - Reason: The volume time is not compared.; kept: -
+  - Old name: SQUASHFS-SB-051
+- **SQUASHFS-SB-052 a case of an earlier round**: SQUASHFS-SB-052, a case of an earlier round
+  - Reason: Data and tables are found by their own stored positions, so bytes at 96 that no flag announces are never looked at.; kept: -
+  - Old name: SQUASHFS-SB-052
+- **SQUASHFS-SB-057 a case of an earlier round**: SQUASHFS-SB-057, a case of an earlier round
+  - Reason: No writer makes it, and refusing a minor version other than 0 is what the format text says and what unsquashfs does; only a signed comparison in Linux lets it pass.; kept: -
+  - Old name: SQUASHFS-SB-057
+- **SQUASHFS-SB-059 a case of an earlier round**: SQUASHFS-SB-059, a case of an earlier round
+  - Reason: As in SQUASHFS-SB-040, refusing and finding the superblock at the end are both accepted answers; only its position differs.; kept: -
+  - Old name: SQUASHFS-SB-059
+- **SQUASHFS-SB-060 a case of an earlier round**: SQUASHFS-SB-060, a case of an earlier round
+  - Reason: The offset belongs to the container: a reader given the part of the file that starts at the superblock sees an ordinary volume, and refusing at offset 0 is right.; kept: -
+  - Old name: SQUASHFS-SB-060
+- **squashfs_super_block (linux) bytes 0..95 of the image . block_log = 1500**: squashfs_super_block (linux) bytes 0..95 of the image . block_log = 1500
+  - Reason: same-mistake; The reader misses the same comparison of block_log with block_size.; SQUASHFS-GRD-SUPER-013 break 1
+  - Same as: SQUASHFS-GRD-SUPER-013
+- **the export flag (bit 7) agrees with lookup_table_start: set when an export table exists**: the export flag (bit 7) agrees with lookup_table_start: set when an export table exists, clear when the start is the invalid-block value
+  - Reason: rule 1: r5: The export flag is never consulted (super.c:393-408 tests lookup_table_start); the export table is not used for listing or reading. | Same form as SQUASHFS-VAL-SUPER-001 v1; between out 1 and guard pointer-outside.
+  - Mistake of a careless reader: A reader that trusts the EXPORT flag reads an export table at lookup_table_start -1 and fails.
+  - Old name: SQUASHFS-INV-VOLUME-022
+  - Where it comes from: linux:fs/squashfs/super.c:394 squashfs_fill_super
+- **The last lookup index word is below lookup_table_start and within 8194 bytes of it**: The last lookup index word is below lookup_table_start and within 8194 bytes of it
+  - Reason: rule 1: No mistake sentence: listing and reading never use the export table (rule 1).
+  - Mistake of a careless reader: follows the word behind the table: opens g by the handle of f, and f by that of g. Handles are not compared: a reader that opens the volume and gives the true files by path is the lenient one
+  - Old name: SQUASHFS-INV-VOLUME-017
+  - Where it comes from: linux:fs/squashfs/export.c:164 squashfs_read_inode_lookup_table
+- **The lookup index array length implied by inodes (ceil(inodes\*8/8192) words of 8 bytes)**: The lookup index array length implied by inodes (ceil(inodes\*8/8192) words of 8 bytes) equals next_table - lookup_table_start
+  - Reason: rule 1: No mistake sentence: a reader that ignores the export table reads every name and byte correctly (rule 1).
+  - Mistake of a careless reader: opens g by the handle of f, and f by that of g. Handles are not compared: a reader that opens the volume and gives the true files by path is the lenient one
+  - Old name: SQUASHFS-INV-VOLUME-015
+  - Where it comes from: linux:fs/squashfs/export.c:136 squashfs_read_inode_lookup_table
+- **The lookup index words are strictly increasing and each step is at most 8194 bytes**: The lookup index words are strictly increasing and each step is at most 8194 bytes
+  - Reason: rule 1: No mistake sentence: listing and reading never use the export table (rule 1).
+  - Mistake of a careless reader: follows the first word to the inode table: some handles open the first file. Handles are not compared: a reader that opens the volume and gives the true files by path is the lenient one
+  - Old name: SQUASHFS-INV-VOLUME-016
+  - Where it comes from: linux:fs/squashfs/export.c:155 squashfs_read_inode_lookup_table
+- **the superblock compression id is 1 to 6 (gzip 1 lzma 2 lzo 3 xz 4 lz4 5 zstd 6); the**: the superblock compression id is 1 to 6 (gzip 1, lzma 2, lzo 3, xz 4, lz4 5, zstd 6); the kernel as built on the standard host also refuses lzma, a writer-made form covered by SQUASHFS-VAL-COMPRESS-003
+  - Reason: same-mistake; It is the same compression id 7 in the same field.; whole rule
+  - Same as: SQUASHFS-CHK-SUPER-016
+- **The superblock root_inode reference names a directory inode (inode_type 1 or 8)**: The superblock root_inode reference names a directory inode (inode_type 1 or 8)
+  - Reason: rule B-none: r4: root_inode names a file inode; the type is known, so no check; no cause rewrites one superblock reference; no hang or outside read. | r3: Between check (type) and out: the type is known, only misplaced; no guard shape.
+  - Mistake of a careless reader: A reader that does not test the root inode type lists d's entries as the root.
+  - Old name: SQUASHFS-INV-VOLUME-026
+  - Where it comes from: linux:fs/squashfs/super.c:453 squashfs_fill_super
+
+### SYMLINK: symlink targets
+
+- **SQUASHFS-INODE-026 a case of an earlier round**: SQUASHFS-INODE-026, a case of an earlier round
+  - Reason: It is a plain symlink with link count 1, so a lost last byte or a misread layout shows in SQUASHFS-SYMLINK-001. (SQUASHFS-SYMLINK-001 goes as well; SQUASHFS-VAL-SYMLINK-001 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SYMLINK-001
+  - Old name: SQUASHFS-INODE-026
+- **SQUASHFS-INODE-032 a case of an earlier round**: SQUASHFS-INODE-032, a case of an earlier round
+  - Reason: The symlink of SQUASHFS-SYMLINK-001 has mode 0777 without type bits too, so a reader that wants type bits fails there. (SQUASHFS-SYMLINK-001 goes as well; SQUASHFS-VAL-SYMLINK-001 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SYMLINK-001
+  - Old name: SQUASHFS-INODE-032
+- **SQUASHFS-SYMLINK-001 a case of an earlier round**: SQUASHFS-SYMLINK-001, a case of an earlier round
+  - Reason: Leaves out the target's last byte or miscounts it: the survivor is a basic link with a short target too, and a short relative target is in SQUASHFS-VAL-SYMLINK-006.
+  - Same as: SQUASHFS-VAL-SYMLINK-001
+  - Old name: SQUASHFS-SYMLINK-001
+- **SQUASHFS-SYMLINK-003 a case of an earlier round**: SQUASHFS-SYMLINK-003, a case of an earlier round
+  - Reason: A reader that drops the target's last byte shows it in SQUASHFS-SYMLINK-001, the lower limit is the empty target of SQUASHFS-VAL-SYMLINK-002, and SQUASHFS-VAL-INODE-011 holds one-byte targets. (SQUASHFS-SYMLINK-001 goes as well; SQUASHFS-VAL-SYMLINK-001 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SYMLINK-001
+  - Old name: SQUASHFS-SYMLINK-003
+- **SQUASHFS-SYMLINK-005 a case of an earlier round**: SQUASHFS-SYMLINK-005, a case of an earlier round
+  - Reason: A reader with a cap below 4095 fails the longer target of SQUASHFS-VAL-SYMLINK-003 too.
+  - Same as: SQUASHFS-VAL-SYMLINK-011
+  - Old name: SQUASHFS-SYMLINK-005
+- **SQUASHFS-SYMLINK-011 a case of an earlier round**: SQUASHFS-SYMLINK-011, a case of an earlier round
+  - Reason: A reader that does not carry on into the next metadata block fails SQUASHFS-VAL-SYMLINK-008 and the split link inode of SQUASHFS-VAL-INODE-011, and one that skips the word behind the target fails SQUASHFS-VAL-SYMLINK-007; the split word needs both abilities and no third.
+  - Same as: SQUASHFS-VAL-SYMLINK-008
+  - Old name: SQUASHFS-SYMLINK-011
+- **SQUASHFS-SYMLINK-013 a case of an earlier round**: SQUASHFS-SYMLINK-013, a case of an earlier round
+  - Reason: A reader has only symlink_size to go by, so taking one byte less than it says shows in SQUASHFS-SYMLINK-001; the unused bytes behind are never reached because inodes are found by reference. (SQUASHFS-SYMLINK-001 goes as well; SQUASHFS-VAL-SYMLINK-001 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-SYMLINK-001
+  - Old name: SQUASHFS-SYMLINK-013
+- **SQUASHFS-SYMLINK-015 a case of an earlier round**: SQUASHFS-SYMLINK-015, a case of an earlier round
+  - Reason: A reader with a short target buffer fails the 4096-byte target of SQUASHFS-VAL-SYMLINK-003; the 100-byte limit belongs to tar and not to the volume.
+  - Same as: SQUASHFS-VAL-SYMLINK-011
+  - Old name: SQUASHFS-SYMLINK-015
+- **SQUASHFS-SYMLINK-017 a case of an earlier round**: SQUASHFS-SYMLINK-017, a case of an earlier round
+  - Reason: A reader without the limit of 4096 returns a target for 4097 bytes in SQUASHFS-VAL-SYMLINK-011 where an error is due, just as for 65535.
+  - Same as: SQUASHFS-VAL-SYMLINK-011
+  - Old name: SQUASHFS-SYMLINK-017
+- **SQUASHFS-VAL-SYMLINK-003 a case of round 12**: SQUASHFS-VAL-SYMLINK-003, a case of round 12 (image squashfs-val-symlink-003, moved to removed/si144-round-11/squashfs)
+  - Reason: merged: NOTE-13: every reader that takes 4095 bytes for the most, or loses the last byte, fails the 4097-byte target of VAL-SYMLINK-011 too (case-rules A3); unsquashfs -lln reads both; Linux's cut at 4095 is a host limit
+  - Same as: SQUASHFS-VAL-SYMLINK-011
+  - Old name: SQUASHFS-VAL-SYMLINK-003
+- **symlink target with non-ASCII UTF-8 bytes** (valid): Symlink target with non-ASCII UTF-8 bytes
+  - Reason: Round 11 (coordinator verdict, r11/squashfs-verdicts.md): the same mistake as SQUASHFS-VAL-SYMLINK-001 (leaves out the target's last byte) on the same disk; 001 stays because its plain ASCII target makes the lost byte the only difference, while a lost UTF-8 byte also changes how a viewer decodes the rest. The disk squashfs-val-topic-links-names stays.
+  - Mistake of a careless reader: leaves out the target's last byte: no valid UTF-8
+  - Same as: SQUASHFS-VAL-SYMLINK-001
+  - Old name: SQUASHFS-VAL-SYMLINK-005
+  - Where it comes from: linux:fs/squashfs/symlink.c:41 squashfs_symlink_read_folio
+
+### XATTR: extended attribute table, lists and values
+
+- **Entry type security|OOL** (valid): Entry type security|OOL
+  - Reason: Same sentence word for word (takes the reference for the value: 8 bytes of it), only another prefix (security)
+  - Mistake of a careless reader: takes the reference for the value: 8 bytes of it
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-067
+  - Where it comes from: linux:fs/squashfs/xattr.c:140 getxattr OOL
+- **entry type with a bit outside prefix mask and OOL (e.g. 0x200): reader ignores entry as** (check): entry type with a bit outside prefix mask and OOL (e.g. 0x200): reader ignores entry as unrecognised in list; get compares prefix = type\&0xff (reader-only)
+  - Reason: Between own case (list/get disagree) and merge; one type check per structure.
+  - Mistake of a careless reader: A reader that masks the type with 0xff in get but not in list returns user.test by name while listing none.
+  - Same as: SQUASHFS-CHK-XATTR-001
+  - Old name: SQUASHFS-XATTR-006
+  - Where it comes from: linux:fs/squashfs/xattr.c:248 squashfs_xattr_handler type \& \~
+- **entry type with prefix id 255 (maximum of the prefix mask) no handler (reader-only)** (check): entry type with prefix id 255 (maximum of the prefix mask), no handler (reader-only)
+  - Reason: Another value of the same unknown xattr type; one check per structure.
+  - Mistake of a careless reader: A reader that maps the prefix id without a bound shows an invented name or crashes on prefix 255, where a strict one refuses the file's xattrs.
+  - Same as: SQUASHFS-CHK-XATTR-001
+  - Old name: SQUASHFS-XATTR-005
+  - Where it comes from: linux:fs/squashfs/xattr.c:248 squashfs_xattr_handler
+- **SQUASHFS-EXPORT-010 a case of an earlier round**: SQUASHFS-EXPORT-010, a case of an earlier round
+  - Reason: A reader that wants the id table to reach bytes_used fails SQUASHFS-ID-015; the other tables each have their own case and are found by their own start fields. (SQUASHFS-ID-015 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-EXPORT-010
+- **SQUASHFS-GRD-XATTR-025 a case of round 10**: SQUASHFS-GRD-XATTR-025, a case of round 10 (image squashfs-grd-xattr-025, moved to removed/si144-round-11/squashfs)
+  - Reason: round 11: rebuilt as SQUASHFS-GRD-XATTR-035
+  - Same as: SQUASHFS-GRD-XATTR-035
+  - Old name: SQUASHFS-GRD-XATTR-025
+- **SQUASHFS-GRD-XATTR-030 a case of round 13** (guard): SQUASHFS-GRD-XATTR-030, a case of round 13 (image squashfs-grd-xattr-030, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same field as XATTR-029, top bit set; the check it shared stands in SQUASHFS-GRD-XATTR-029
+  - Same as: SQUASHFS-GRD-XATTR-029
+  - Old name: SQUASHFS-GRD-XATTR-030
+- **SQUASHFS-GRD-XATTR-032 a case of round 13** (guard): SQUASHFS-GRD-XATTR-032, a case of round 13 (image squashfs-grd-xattr-032, moved to removed/si144-round-14/squashfs)
+  - Reason: guard out, NOTE-14 (2026-12-31): same check as XATTR-033, planted second value; the check it shared stands in SQUASHFS-GRD-XATTR-033
+  - Same as: SQUASHFS-GRD-XATTR-033
+  - Old name: SQUASHFS-GRD-XATTR-032
+- **SQUASHFS-ID-015 a case of an earlier round**: SQUASHFS-ID-015, a case of an earlier round
+  - Reason: Wants the id table to end the volume: the survivor, as every image with attributes, has the attribute tables behind the id table.
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-ID-015
+- **SQUASHFS-INODE-039 a case of an earlier round**: SQUASHFS-INODE-039, a case of an earlier round
+  - Reason: Takes the last attribute index for one too many, or index 0 for none: the survivor's 512 files use the indexes 0 to 511.
+  - Same as: SQUASHFS-VAL-XATTR-007
+  - Old name: SQUASHFS-INODE-039
+- **SQUASHFS-SB-013 a case of an earlier round**: SQUASHFS-SB-013, a case of an earlier round
+  - Reason: SQUASHFS-VAL-XATTR-013 is the same -noX form, and a reader that uses the inode table's flag for attribute blocks loses the attributes there.
+  - Same as: SQUASHFS-VAL-XATTR-013
+  - Old name: SQUASHFS-SB-013
+- **SQUASHFS-SB-030 a case of an earlier round**: SQUASHFS-SB-030, a case of an earlier round
+  - Reason: All tables in the usual order add only the xattr table behind the ids, which SQUASHFS-ID-015 shows to a reader that wants the id table last. (SQUASHFS-ID-015 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-SB-030
+- **SQUASHFS-SB-035 a case of an earlier round**: SQUASHFS-SB-035, a case of an earlier round
+  - Reason: The id table ends at the xattr table in SQUASHFS-ID-015 as well, so a reader that bounds it by bytes_used fails both. (SQUASHFS-ID-015 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-SB-035
+- **SQUASHFS-SB-041 a case of an earlier round**: SQUASHFS-SB-041, a case of an earlier round
+  - Reason: Goes by the no-attributes flag though there is a table: the survivor is that state; the other state, no table with that flag clear, is what plain mksquashfs images without attributes hold.
+  - Same as: SQUASHFS-VAL-XATTR-014
+  - Old name: SQUASHFS-SB-041
+- **SQUASHFS-SB-044 a case of an earlier round**: SQUASHFS-SB-044, a case of an earlier round
+  - Reason: It is the same form as SQUASHFS-ID-015: one attribute, with the xattr table right behind the id table. (SQUASHFS-ID-015 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-SB-044
+- **SQUASHFS-SB-048 a case of an earlier round**: SQUASHFS-SB-048, a case of an earlier round
+  - Reason: gensquashfs writes the same table order, so the wrong bound shows in SQUASHFS-ID-015; the open failure fits its default xz, which the existing reader lacks. (SQUASHFS-ID-015 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-SB-048
+- **SQUASHFS-SB-054 a case of an earlier round**: SQUASHFS-SB-054, a case of an earlier round
+  - Reason: The id bound shows in SQUASHFS-ID-015 and the two -1 starts in SQUASHFS-EXPORT-002 and SQUASHFS-SB-033; each table is tested by its own field, and the open failure fits gensquashfs's default xz. (SQUASHFS-ID-015 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-SB-054
+- **SQUASHFS-SB-056 a case of an earlier round**: SQUASHFS-SB-056, a case of an earlier round
+  - Reason: The id bound shows in SQUASHFS-ID-015, and zero fragments beside an export table is the default form of SQUASHFS-SB-010. (SQUASHFS-ID-015 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-SB-056
+- **SQUASHFS-XATTR-001 a case of an earlier round**: SQUASHFS-XATTR-001, a case of an earlier round
+  - Reason: Losing the prefix because the name is taken as stored whole shows on all three names of the mixed list, which includes an ordinary inline user entry. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-001
+- **SQUASHFS-XATTR-002 a case of an earlier round**: SQUASHFS-XATTR-002, a case of an earlier round
+  - Reason: Taking type 1 for a user attribute shows on the trusted entry of the mixed list. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-002
+- **SQUASHFS-XATTR-003 a case of an earlier round**: SQUASHFS-XATTR-003, a case of an earlier round
+  - Reason: Taking type 2 for a user attribute shows on the security entry of the mixed list. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-003
+- **SQUASHFS-XATTR-007 a case of an earlier round**: SQUASHFS-XATTR-007, a case of an earlier round
+  - Reason: Takes every attribute for a user one, or stops after the first entry: the survivor has the same three prefixes in one list.
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-007
+- **SQUASHFS-XATTR-008 a case of an earlier round**: SQUASHFS-XATTR-008, a case of an earlier round
+  - Reason: A reader that refuses the empty name or leaves it out is as right as one that lists the bare prefix (Linux cannot get it either), and the image holds no second attribute that could be lost with it.; kept: -
+  - Old name: SQUASHFS-XATTR-008
+- **SQUASHFS-XATTR-010 a case of an earlier round**: SQUASHFS-XATTR-010, a case of an earlier round
+  - Reason: The size field is read as 16 bits by any reader of the format text, and a reader that caps names at 255 bytes does what the Linux get does, so no answer here is a mistake; a one-byte size read is near the 255-byte name of SQUASHFS-VAL-XATTR-002.; kept: -
+  - Old name: SQUASHFS-XATTR-010
+- **SQUASHFS-XATTR-012 a case of an earlier round**: SQUASHFS-XATTR-012, a case of an earlier round
+  - Reason: The mixed list holds three short inline values read by the same code. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-012
+- **SQUASHFS-XATTR-013 a case of an earlier round**: SQUASHFS-XATTR-013, a case of an earlier round
+  - Reason: 128 is a threshold of one writer and not of the format; the reader takes the same inline path as for the short values of the mixed list. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-013
+- **SQUASHFS-XATTR-014 a case of an earlier round**: SQUASHFS-XATTR-014, a case of an earlier round
+  - Reason: The value size is a threshold of one writer that no reader tests; taking the reference for the value fails on the 500 references of this gzip image.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-014
+- **SQUASHFS-XATTR-015 a case of an earlier round**: SQUASHFS-XATTR-015, a case of an earlier round
+  - Reason: The gzip image has 500 out-of-line references in a row; taking the 8 reference bytes for the value, or stepping wrongly over them, gives wrong values or loses names there.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-015
+- **SQUASHFS-XATTR-017 a case of an earlier round**: SQUASHFS-XATTR-017, a case of an earlier round
+  - Reason: The gzip image has 500 out-of-line references in a row; taking the 8 reference bytes for the value, or stepping wrongly over them, gives wrong values or loses names there.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-017
+- **SQUASHFS-XATTR-018 a case of an earlier round**: SQUASHFS-XATTR-018, a case of an earlier round
+  - Reason: A reader that takes a value from one block, or crosses only once, fails on the 65536-byte value there, which spans nine blocks.
+  - Same as: SQUASHFS-VAL-XATTR-004
+  - Old name: SQUASHFS-XATTR-018
+- **SQUASHFS-XATTR-022 a case of an earlier round**: SQUASHFS-XATTR-022, a case of an earlier round
+  - Reason: The gzip image has 500 out-of-line references in a row; taking the 8 reference bytes for the value, or stepping wrongly over them, gives wrong values or loses names there.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-022
+- **SQUASHFS-XATTR-023 a case of an earlier round**: SQUASHFS-XATTR-023, a case of an earlier round
+  - Reason: 512 files each with an inline value of their own on gzip.
+  - Same as: SQUASHFS-VAL-XATTR-007
+  - Old name: SQUASHFS-XATTR-023
+- **SQUASHFS-XATTR-024 a case of an earlier round**: SQUASHFS-XATTR-024, a case of an earlier round
+  - Reason: The mixed-prefix image also has exactly one list, number 0, so a reader that counts lists from 1 or computes no index word fails there. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-024
+- **SQUASHFS-XATTR-027 a case of an earlier round**: SQUASHFS-XATTR-027, a case of an earlier round
+  - Reason: Looking only in the first id block fails on the put-back gzip image with 513 lists; more index words go through the same division.
+  - Same as: SQUASHFS-VAL-XATTR-008
+  - Old name: SQUASHFS-XATTR-027
+- **SQUASHFS-XATTR-028 a case of an earlier round**: SQUASHFS-XATTR-028, a case of an earlier round
+  - Reason: Its only list is also the first, with reference 0, so counting lists from 1 fails there too. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-028
+- **SQUASHFS-XATTR-030 a case of an earlier round**: SQUASHFS-XATTR-030, a case of an earlier round
+  - Reason: Only the block count changes; the Linux driver makes it up, and it is not compared.; kept: -
+  - Old name: SQUASHFS-XATTR-030
+- **SQUASHFS-XATTR-032 a case of an earlier round**: SQUASHFS-XATTR-032, a case of an earlier round
+  - Reason: There the root and the file share one list number, and a reader looks up a shared number like any other. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-032
+- **SQUASHFS-XATTR-034 a case of an earlier round**: SQUASHFS-XATTR-034, a case of an earlier round
+  - Reason: Every image with attributes has the value blocks, list blocks, header and index in this order, so a reader that wants the id table to end the volume refuses it. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-034
+- **SQUASHFS-XATTR-038 a case of an earlier round**: SQUASHFS-XATTR-038, a case of an earlier round
+  - Reason: This is the default mksquashfs output of every volume without attributes, so a reader that takes the clear flag for a table fails on nearly every kept image.; kept: -
+  - Old name: SQUASHFS-XATTR-038
+- **SQUASHFS-XATTR-039 a case of an earlier round**: SQUASHFS-XATTR-039, a case of an earlier round
+  - Reason: This is the normal superblock state of every image with attributes, so a reader that gives none fails there. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-039
+- **SQUASHFS-XATTR-041 a case of an earlier round**: SQUASHFS-XATTR-041, a case of an earlier round
+  - Reason: That kept case is the same form, an id table followed by the attribute table, and the same wrong bound refuses it. (SQUASHFS-ID-015 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-041
+- **SQUASHFS-XATTR-042 a case of an earlier round**: SQUASHFS-XATTR-042, a case of an earlier round
+  - Reason: On the gzip disk of SQUASHFS-VAL-XATTR-005 the root folder is an extended directory with attribute index 0, so a reader that counts lists from 1 or misses the field gives it wrong attributes.
+  - Same as: SQUASHFS-VAL-XATTR-005
+  - Old name: SQUASHFS-XATTR-042
+- **SQUASHFS-XATTR-043 a case of an earlier round**: SQUASHFS-XATTR-043, a case of an earlier round
+  - Reason: Refusing the last list number shows on the file of SQUASHFS-VAL-XATTR-007, whose check is common to all types, and attributes of a folder are read in XATTR-004.
+  - Same as: SQUASHFS-VAL-XATTR-007
+  - Old name: SQUASHFS-XATTR-043
+- **SQUASHFS-XATTR-045 a case of an earlier round**: SQUASHFS-XATTR-045, a case of an earlier round
+  - Reason: The gzip image has an extended file with list number 0; counting from 1 loses its attributes.
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-045
+- **SQUASHFS-XATTR-046 a case of an earlier round**: SQUASHFS-XATTR-046, a case of an earlier round
+  - Reason: That kept case is the same form, an extended file with the last valid list number. (SQUASHFS-INODE-039 goes as well; SQUASHFS-VAL-XATTR-007 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-007
+  - Old name: SQUASHFS-XATTR-046
+- **SQUASHFS-XATTR-048 a case of an earlier round**: SQUASHFS-XATTR-048, a case of an earlier round
+  - Reason: Refusing the last list number shows there and the check is common to all types; the symlink layout is in SQUASHFS-VAL-SYMLINK-007. (SQUASHFS-INODE-039 goes as well; SQUASHFS-VAL-XATTR-007 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-007
+  - Old name: SQUASHFS-XATTR-048
+- **SQUASHFS-XATTR-051 a case of an earlier round**: SQUASHFS-XATTR-051, a case of an earlier round
+  - Reason: Refusing the last list number shows on the file of SQUASHFS-VAL-XATTR-007, whose check is common to all types, and attributes of devices are read in SQUASHFS-VAL-SPECIAL-005 and SQUASHFS-VAL-SPECIAL-005.
+  - Same as: SQUASHFS-VAL-XATTR-007
+  - Old name: SQUASHFS-XATTR-051
+- **SQUASHFS-XATTR-054 a case of an earlier round**: SQUASHFS-XATTR-054, a case of an earlier round
+  - Reason: Refusing the last list number shows on the file of SQUASHFS-VAL-XATTR-007, whose check is common to all types, and attributes of a fifo and a socket are read in SQUASHFS-VAL-SPECIAL-007 and SQUASHFS-VAL-SPECIAL-008.
+  - Same as: SQUASHFS-VAL-XATTR-007
+  - Old name: SQUASHFS-XATTR-054
+- **SQUASHFS-XATTR-057 a case of an earlier round**: SQUASHFS-XATTR-057, a case of an earlier round
+  - Reason: Basic inodes have no attribute field and occur in nearly every kept image, so a reader that expects one there reads nothing at all.; kept: -
+  - Old name: SQUASHFS-XATTR-057
+- **SQUASHFS-XATTR-059 a case of an earlier round**: SQUASHFS-XATTR-059, a case of an earlier round
+  - Reason: The survivors hold the extended types one by one on gzip.
+  - Same as: SQUASHFS-CHK-XATTR-001
+  - Old name: SQUASHFS-XATTR-059
+- **SQUASHFS-XATTR-060 a case of an earlier round**: SQUASHFS-XATTR-060, a case of an earlier round
+  - Reason: On gzip, lists that lie in later blocks and cross a block edge are in SQUASHFS-VAL-XATTR-009 and SQUASHFS-VAL-XATTR-006.
+  - Same as: SQUASHFS-VAL-XATTR-009
+  - Old name: SQUASHFS-XATTR-060
+- **SQUASHFS-XATTR-061 a case of an earlier round**: SQUASHFS-XATTR-061, a case of an earlier round
+  - Reason: Two id blocks are in the put-back gzip image, one list is any small image, and several value blocks are SQUASHFS-VAL-XATTR-009.
+  - Same as: SQUASHFS-VAL-XATTR-008
+  - Old name: SQUASHFS-XATTR-061
+- **SQUASHFS-XATTR-062 a case of an earlier round**: SQUASHFS-XATTR-062, a case of an earlier round
+  - Reason: With noX the blocks of the list table are raw as well, so taking them for compressed fails there; compressed list blocks are in the 512-list image SQUASHFS-VAL-XATTR-007.
+  - Same as: SQUASHFS-VAL-XATTR-013
+  - Old name: SQUASHFS-XATTR-062
+- **SQUASHFS-XATTR-063 a case of an earlier round**: SQUASHFS-XATTR-063, a case of an earlier round
+  - Reason: 512 files with a list each on gzip: taking the wrong list for a number fails there.
+  - Same as: SQUASHFS-VAL-XATTR-007
+  - Old name: SQUASHFS-XATTR-063
+- **SQUASHFS-XATTR-064 a case of an earlier round**: SQUASHFS-XATTR-064, a case of an earlier round
+  - Reason: A reader that takes only the first pair or ignores the count loses two of the three attributes of the mixed list; the differing result comes from the compressor. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-064
+- **SQUASHFS-XATTR-065 a case of an earlier round**: SQUASHFS-XATTR-065, a case of an earlier round
+  - Reason: Many short lists share a metadata block on this gzip image, so ignoring the offset gives all files of a block the first list.
+  - Same as: SQUASHFS-VAL-XATTR-007
+  - Old name: SQUASHFS-XATTR-065
+- **SQUASHFS-XATTR-066 a case of an earlier round**: SQUASHFS-XATTR-066, a case of an earlier round
+  - Reason: A reader that compares the whole type word instead of masking the out-of-line bit loses the 500 entries of this gzip image; another prefix goes through the same mask.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-066
+- **SQUASHFS-XATTR-068 a case of an earlier round**: SQUASHFS-XATTR-068, a case of an earlier round
+  - Reason: The gzip image has 500 out-of-line references in a row; taking the 8 reference bytes for the value, or stepping wrongly over them, gives wrong values or loses names there.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-068
+- **SQUASHFS-XATTR-070 a case of an earlier round**: SQUASHFS-XATTR-070, a case of an earlier round
+  - Reason: An 8-byte value without the out-of-line bit is a plain inline value kept so by one writer's policy; only a contrived reader would tell a reference by its size instead of the type bit, and the differing result comes from the compressor. (SQUASHFS-XATTR-007 goes as well; SQUASHFS-VAL-XATTR-020 shows the same mistake.)
+  - Same as: SQUASHFS-VAL-XATTR-020
+  - Old name: SQUASHFS-XATTR-070
+- **SQUASHFS-XATTR-071 a case of an earlier round**: SQUASHFS-XATTR-071, a case of an earlier round
+  - Reason: The value size is a threshold of one writer that no reader tests; taking the reference for the value fails on the 500 references of this gzip image.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-071
+- **SQUASHFS-XATTR-072 a case of an earlier round**: SQUASHFS-XATTR-072, a case of an earlier round
+  - Reason: A value over many metadata blocks is read by the same loop in SQUASHFS-VAL-XATTR-004, and the 500 entries of one list in SQUASHFS-VAL-XATTR-006 cross a block as well.
+  - Same as: SQUASHFS-VAL-XATTR-004
+  - Old name: SQUASHFS-XATTR-072
+- **SQUASHFS-XATTR-073 a case of an earlier round**: SQUASHFS-XATTR-073, a case of an earlier round
+  - Reason: The gzip image has 500 out-of-line references in a row; taking the 8 reference bytes for the value, or stepping wrongly over them, gives wrong values or loses names there.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-073
+- **SQUASHFS-XATTR-074 a case of an earlier round**: SQUASHFS-XATTR-074, a case of an earlier round
+  - Reason: The value there is out of line and crosses metadata blocks, so a reader that takes a referenced value from one block fails; nonzero offsets are in SQUASHFS-XATTR-015.
+  - Same as: SQUASHFS-VAL-XATTR-004
+  - Old name: SQUASHFS-XATTR-074
+- **SQUASHFS-XATTR-075 a case of an earlier round**: SQUASHFS-XATTR-075, a case of an earlier round
+  - Reason: A reader that compares the whole type word instead of masking the out-of-line bit loses the 500 entries of this gzip image; another prefix goes through the same mask.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-075
+- **SQUASHFS-XATTR-080 a case of an earlier round**: SQUASHFS-XATTR-080, a case of an earlier round
+  - Reason: On squashfs-val-xattr-009 (gzip) the entry of /f075 starts at 8175 and its value crosses the end of the metadata block; a long list in one object is SQUASHFS-VAL-XATTR-006.
+  - Same as: SQUASHFS-VAL-XATTR-009
+  - Old name: SQUASHFS-XATTR-080
+- **SQUASHFS-XATTR-081 a case of an earlier round**: SQUASHFS-XATTR-081, a case of an earlier round
+  - Reason: The writer stores nothing on the symlink and the device, which are plain basic inodes, so there is nothing to misread.; kept: -
+  - Old name: SQUASHFS-XATTR-081
+- **SQUASHFS-XATTR-082 a case of an earlier round**: SQUASHFS-XATTR-082, a case of an earlier round
+  - Reason: The skipped attribute is not in the image, which is then one plain user attribute; stored unknown prefixes are SQUASHFS-CHK-XATTR-001.; kept: -
+  - Old name: SQUASHFS-XATTR-082
+- **SQUASHFS-XATTR-083 a case of an earlier round**: SQUASHFS-XATTR-083, a case of an earlier round
+  - Reason: Taking attribute blocks for raw shows there, and each decoder is tested on data and metadata by SQUASHFS-VAL-COMPRESS-001 to SQUASHFS-VAL-COMPRESS-002; the parts meet only in the common metadata block reader.
+  - Same as: SQUASHFS-VAL-XATTR-012
+  - Old name: SQUASHFS-XATTR-083
+- **SQUASHFS-XATTR-084 a case of an earlier round**: SQUASHFS-XATTR-084, a case of an earlier round
+  - Reason: A signed or unsigned 16-bit size turns 65536 into 0 and loses the value there as well; the field is 32 bits, so 65535 is no limit of the format.
+  - Same as: SQUASHFS-VAL-XATTR-004
+  - Old name: SQUASHFS-XATTR-084
+- **SQUASHFS-XATTR-085 a case of an earlier round**: SQUASHFS-XATTR-085, a case of an earlier round
+  - Reason: A one-byte stored name is there too, so a wrong name length or a lost prefix shows on it.
+  - Same as: SQUASHFS-VAL-XATTR-013
+  - Old name: SQUASHFS-XATTR-085
+- **SQUASHFS-XATTR-087 a case of an earlier round**: SQUASHFS-XATTR-087, a case of an earlier round
+  - Reason: SQUASHFS-VAL-XATTR-008 has 513 lists, so its last one lies in the second block too, on gzip.
+  - Same as: SQUASHFS-VAL-XATTR-008
+  - Old name: SQUASHFS-XATTR-087
+- **SQUASHFS-XATTR-088 a case of an earlier round**: SQUASHFS-XATTR-088, a case of an earlier round
+  - Reason: Looks for every list in the first metadata block: SQUASHFS-VAL-XATTR-009 shows it, and a list number in the second id block is SQUASHFS-VAL-XATTR-008; the two together add no mistake.
+  - Same as: SQUASHFS-VAL-XATTR-009
+  - Old name: SQUASHFS-XATTR-088
+- **SQUASHFS-XATTR-089 a case of an earlier round**: SQUASHFS-XATTR-089, a case of an earlier round
+  - Reason: Only the block count changes, which is not compared, and no writer stores size 0.; kept: -
+  - Old name: SQUASHFS-XATTR-089
+- **SQUASHFS-XATTR-090 a case of an earlier round**: SQUASHFS-XATTR-090, a case of an earlier round
+  - Reason: It tests a kernel built without attribute support on an ordinary image, not a form that a reader can misread.; kept: -
+  - Old name: SQUASHFS-XATTR-090
+- **SQUASHFS-XATTR-091 a case of an earlier round**: SQUASHFS-XATTR-091, a case of an earlier round
+  - Reason: A reader that gives the name whole, cuts it at the NUL or leaves it out each matches a right reading; the limit is the C string interface, and the same bug in file names shows in SQUASHFS-NAME-007.; kept: -
+  - Old name: SQUASHFS-XATTR-091
+- **SQUASHFS-XATTR-092 a case of an earlier round**: SQUASHFS-XATTR-092, a case of an earlier round
+  - Reason: Listing or refusing user attributes on a symlink or device are both right (the VFS decides), and attributes on those inode types are read in SQUASHFS-VAL-SYMLINK-007, SQUASHFS-VAL-SPECIAL-005, SQUASHFS-VAL-SPECIAL-005, SQUASHFS-VAL-SPECIAL-007 and SQUASHFS-VAL-SPECIAL-008.; kept: -
+  - Old name: SQUASHFS-XATTR-092
+- **SQUASHFS-XATTR-093 a case of an earlier round**: SQUASHFS-XATTR-093, a case of an earlier round
+  - Reason: The value size is a threshold of one writer that no reader tests; taking the reference for the value fails on the 500 references of this gzip image.
+  - Same as: SQUASHFS-VAL-XATTR-006
+  - Old name: SQUASHFS-XATTR-093
+- **SQUASHFS-XATTR-094 a case of an earlier round**: SQUASHFS-XATTR-094, a case of an earlier round
+  - Reason: The 64 KiB limit is that of the host's list call; the stored form is a long inline list over several metadata blocks, as in SQUASHFS-VAL-XATTR-006.; kept: -
+  - Old name: SQUASHFS-XATTR-094
+- **SQUASHFS-XATTR-095 a case of an earlier round**: SQUASHFS-XATTR-095, a case of an earlier round
+  - Reason: The name size has wrapped, so the bytes cannot be read as meant and the value runs past the table; that damage is already in SQUASHFS-GRD-XATTR-029 (which names this case as its exception), and what a reader gives first is its own choice.; kept: -
+  - Old name: SQUASHFS-XATTR-095
+- **SQUASHFS-XATTR-096 a case of an earlier round**: SQUASHFS-XATTR-096, a case of an earlier round
+  - Reason: No inode names the list, so only a contrived reader that checks use or hands out unused lists goes wrong; taking the no-attributes mark for an index shows in INODE-003.; kept: -
+  - Old name: SQUASHFS-XATTR-096
+- **SQUASHFS-XATTR-097 a case of an earlier round**: SQUASHFS-XATTR-097, a case of an earlier round
+  - Reason: Only a reader that resolves a reference repeatedly goes wrong, and it already fails on every ordinary out-of-line value such as SQUASHFS-XATTR-015.; kept: -
+  - Old name: SQUASHFS-XATTR-097
+- **the value record of an out-of-line entry (type bit 0x100) holds after its 4-byte vsize**: the value record of an out-of-line entry (type bit 0x100) holds, after its 4-byte vsize word, the 8-byte reference to the value
+  - Reason: rule B-none: r4: OOL bit set on an inline entry with a planted reference inside the table; no writer or cause, nothing read outside. | r3: Between guard and out: the reference lands on valid data inside the table.
+  - Mistake of a careless reader: A reader that trusts the out-of-line bit returns g's value for user.test.
+  - Old name: SQUASHFS-INV-XATTR-013
+  - Where it comes from: linux:fs/squashfs/xattr.c:148 squashfs_xattr_get
+- **The xattr id index length SQUASHFS_XATTR_BLOCK_BYTES(xattr_ids) equals bytes_used minus**: The xattr id index length SQUASHFS_XATTR_BLOCK_BYTES(xattr_ids) equals bytes_used minus (xattr_id_table_start + 16)
+  - Reason: rule B-none: r4: xattr_ids count one word short; nothing read outside, and no cause rewrites one header count. | r3: Between guard length-past and out: the count is smaller than the content, nothing is read outside.
+  - Mistake of a careless reader: A reader that trusts xattr_ids reports no xattrs, or an error, for the inodes with index 512 to 519.
+  - Old name: SQUASHFS-INV-XATTR-002
+  - Where it comes from: linux:fs/squashfs/xattr_id.c:93 squashfs_read_xattr_id_table
+
+### Other
+
+- **an absent xattr id table or export table holds 0xFFFFFFFFFFFFFFFF in its start field**: an absent xattr id table or export table holds 0xFFFFFFFFFFFFFFFF in its start field
+  - Reason: same-mistake; It is the same 48-bit value in the export table start, taken as a position.; kept: SQUASHFS-INV-VOLUME-009; whole rule
+- **Every xattr id index entry points at a metadata block of the id table that is readable**: Every xattr id index entry points at a metadata block of the id table that is readable and decompresses
+  - Reason: same-mistake; The reader ignores a failed decompression in the metadata block reader that all tables share.; kept: SQUASHFS-INV-PACKING-029; whole rule
+- **fragments is the number of entries of the fragment table**: fragments is the number of entries of the fragment table
+  - Reason: same-mistake; It is the same fragment count 0 with a file that has a tail.; kept: SQUASHFS-INV-PACKING-024; whole rule
+- **SQUASHFS-EXPORT-001 a case of an earlier round**: SQUASHFS-EXPORT-001, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-EXPORT-001
+- **SQUASHFS-EXPORT-006 a case of an earlier round**: SQUASHFS-EXPORT-006, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-EXPORT-006
+- **SQUASHFS-EXPORT-007 a case of an earlier round**: SQUASHFS-EXPORT-007, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-EXPORT-007
+- **SQUASHFS-EXPORT-008 a case of an earlier round**: SQUASHFS-EXPORT-008, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-EXPORT-008
+- **SQUASHFS-EXPORT-009 a case of an earlier round**: SQUASHFS-EXPORT-009, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-EXPORT-009
+- **SQUASHFS-EXPORT-011 a case of an earlier round**: SQUASHFS-EXPORT-011, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-EXPORT-011
+- **SQUASHFS-EXPORT-012 a case of an earlier round**: SQUASHFS-EXPORT-012, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-EXPORT-012
+- **SQUASHFS-EXPORT-015 a case of an earlier round**: SQUASHFS-EXPORT-015, a case of an earlier round
+  - Reason: A wrong export table shows only in a lookup by inode number, which is not compared; it needs no other survivor.; kept: -
+  - Old name: SQUASHFS-EXPORT-015
+- **SQUASHFS-EXPORT-016 a case of an earlier round**: SQUASHFS-EXPORT-016, a case of an earlier round
+  - Reason: The export entry leads to the one shared inode whichever name was used, so a reader needs no code for this pairing; the link count and shared content of a hard-linked file are held by SQUASHFS-VAL-INODE-003.; kept: -
+  - Old name: SQUASHFS-EXPORT-016
+- **squashfs_lreg_inode (linux) of path /b_sparse . file_size = f401000000000000**: squashfs_lreg_inode (linux) of path /b_sparse . file_size = f401000000000000
+  - Reason: no-effect; Every reader counts the blocks from file_size and never meets the left-over word.; SQUASHFS-GRD-FILE-026 break 1
+- **squashfs_reg_inode (linux) of path /a_small . file_size = 00000200**: squashfs_reg_inode (linux) of path /a_small . file_size = 00000200
+  - Reason: same-mistake; The reader accepts a tail of zero length as in the extended inode of break 1; the shared field layout and tail arithmetic are the same.; kept: SQUASHFS-INV-DATA-004; SQUASHFS-INV-DATA-004 break 0
+- **squashfs_super_block (linux) . flags = 331**: squashfs_super_block (linux) . flags = 331
+  - Reason: same-mistake; The same trust in the flag instead of the table start makes the reader ignore the table.; kept: SQUASHFS-INV-VOLUME-022; SQUASHFS-INV-VOLUME-022 break 0
+- **squashfs_super_block (linux) . flags = 33227**: squashfs_super_block (linux) . flags = 33227
+  - Reason: no-effect; Another unused bit of the same field has no meaning for a reader.; kept: SQUASHFS-INV-VOLUME-021; SQUASHFS-INV-VOLUME-021 break 1
+- **squashfs_super_block (linux) . inodes = 01000020**: squashfs_super_block (linux) . inodes = 01000020
+  - Reason: no-effect; Who multiplies in 32 bits finds the length of the table right: names and data come out right, and only the file count of statfs shows the wrong number.; SQUASHFS-INV-VOLUME-015 break 1
+- **squashfs_super_block (linux) . inodes = 3**: squashfs_super_block (linux) . inodes = 3
+  - Reason: no-effect; One inode more than there are changes only the file count of statfs; Linux mounts it and reads everything too.; SQUASHFS-GRD-SUPER-014 break 1
+- **The lookup index table is readable: its words point at valid metadata blocks**: The lookup index table is readable: its words point at valid metadata blocks
+  - Reason: same-mistake; The word is in range, so only a bad block header or stream shows it, in the metadata block reader that all tables share.; kept: SQUASHFS-INV-PACKING-029; whole rule
+- **The xattr metadata blocks from xattr_table_start up to the first id index entry are**: The xattr metadata blocks from xattr_table_start up to the first id index entry are readable, decompress and are consecutive
+  - Reason: same-mistake; The reader ignores a failed decompression in the metadata block reader that all tables share.; kept: SQUASHFS-INV-PACKING-029; whole rule
+- **when the COMP_OPT flag (0x0400 of flags) is set a readable metadata block holding the**: when the COMP_OPT flag (0x0400 of flags) is set, a readable metadata block holding the compressor options follows the superblock at byte 96
+  - Reason: same-mistake; It is the same options flag set on an image without an options block.; kept: SQUASHFS-INV-PACKING-002; whole rule
+- **when the uncompressed-ids flag (bit 11) is set the id table's metadata blocks are stored**: when the uncompressed-ids flag (bit 11) is set, the id table's metadata blocks are stored uncompressed
+  - Reason: same-mistake; The same trust in an uncompressed flag over the block header misleads the shared metadata block reader.; kept: SQUASHFS-INV-PACKING-023; whole rule
+- **when the uncompressed-inodes or uncompressed-fragments flag (bit 0 3) is set every inode**: when the uncompressed-inodes or uncompressed-fragments flag (bit 0, 3) is set, every inode metadata block or fragment block is stored uncompressed
+  - Reason: same-mistake; The same trust in the uncompressed flags for inodes and fragments makes the reader take compressed blocks as raw.; kept: SQUASHFS-INV-PACKING-023; whole rule

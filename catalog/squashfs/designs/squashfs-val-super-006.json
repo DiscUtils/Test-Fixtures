@@ -1,0 +1,144 @@
+{
+ "slug": "squashfs-val-super-006",
+ "purpose": "SQUASHFS-VAL-SUPER-006: Container larger than bytes_used with trailing data after the filesystem",
+ "seed": "squashfs",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "mksquashfs",
+   "$SRC",
+   "$IMG",
+   "-mkfs-time",
+   "1700000000",
+   "-noappend",
+   "-nopad"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-006"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$SRC/d"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a",
+    "--size",
+    "100",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b",
+    "--size",
+    "200",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/d/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/c",
+    "--size",
+    "300",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "SQUASHFS-VAL-SUPER-006"
+   ],
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "1000000000"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "SQUASHFS-VAL-SUPER-006"
+   ],
+   "argv": [
+    "$SQFSEDIT",
+    "$IMG",
+    "grow",
+    "4458",
+    "a5"
+   ]
+  }
+ ],
+ "content": {
+  "/a": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/a"
+   }
+  ],
+  "/b": [
+   {
+    "offset": 0,
+    "length": 200,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/b"
+   }
+  ],
+  "/d/c": [
+   {
+    "offset": 0,
+    "length": 300,
+    "kind": "content",
+    "stream": 2,
+    "seed": "squashfs",
+    "identity": "/d/c"
+   }
+  ]
+ },
+ "shows": {
+  "SQUASHFS-VAL-SUPER-006": "wants the disk to end at bytes_used: refuses the volume"
+ }
+}

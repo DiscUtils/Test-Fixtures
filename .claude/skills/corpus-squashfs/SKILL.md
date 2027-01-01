@@ -1,6 +1,6 @@
 ---
 name: corpus-squashfs
-description: The SquashFS catalog's own scripts and guidance for the disk format conformance corpus - the plug-in the common tools load, the anchor extractors, the keys and locators tables, and the build allow-list. Use this with corpus-discover, corpus-invariants, corpus-version-survey or corpus-build whenever the format is SquashFS - to rerun a SquashFS extractor, read or change a SquashFS locator or key, or plan a SquashFS build.
+description: The SquashFS catalog's own scripts and guidance for the disk format conformance corpus - the plug-in the common tools load, the anchor extractors, the keys and locators tables, and the build allow-list. Use this with corpus-pipeline, corpus-unit, corpus-version-survey or corpus-build whenever the format is SquashFS - to rerun a SquashFS extractor, read or change a SquashFS locator or key, or plan a SquashFS build.
 ---
 
 # corpus-squashfs: what is particular to SquashFS
@@ -60,19 +60,25 @@ One command does the whole flow, in WSL as root from the repository root: `bash 
 | `scripts/phase2.py` | The engine's plug-in: the read-only view with every inode number asked for by handle, the comparison of the driver's view with the tally, the registry of `rules.md` section 8 |
 | `scripts/sqfsedit.py` | The field editor, the host step `$SQFSEDIT $IMG COMMAND ...`. Its header says how a place, a field and a value are named |
 | `scripts/ops.py` | `$OPS`, source steps no common program does: a tar stream from a list of its members, files and nodes by the hundred, a socket, a file of given parts, one time for a tree |
-| `tools/corpus/common/tally_squashfs.py` | The facts, read from the disk's bytes. `catalog/squashfs/case-rules.tsv` has the rule of each case |
-| `scripts/make-designs.py` | Makes the designs from the build check's recipes. `survey` runs a recipe, writes its source tree, writer command and edited bytes down as steps, runs those steps, and compares the two images byte for byte; `write` writes the designs of the cases that came out the same, `plan` the fixture plan, `check` runs the rule and the wrong readers on every image, `stronger` takes a better tree from `STRONGER`, `lack` the cases without a design and why |
-| `scripts/merge-designs.py` | The shared disks of `catalog/squashfs/merged.tsv` (disk, topic, case, old design): many cases made with the same options, each in `/cases/<ID>/`. `write` makes a disk's design from the cases' own designs, `try` compares an image made here, `compare` the built one, with the old images: each case's rule must hold on the same files, and each wrong reader must go wrong on the same files in the same way. A case stays on its own image when its form is the whole volume (root, number of ids, no data), when its reader spoils other cases' files or never gets as far as `/cases/<ID>`, or when its files come from writer options. The replaced designs and images are in `$CORPUS_REMOVED` |
+| `tools/corpus/common/tally_squashfs.py` | The facts, read from the disk's bytes. `catalog/squashfs/tally-rules.tsv` has the rule of each case |
+| `scripts/make-designs.py` | Makes the designs from the build check's recipes (its header lists the commands). `survey` runs a recipe, writes its source tree, writer command and edited bytes down as steps, runs those steps, and compares the two images byte for byte; `write` writes the designs of the cases that came out the same, `breaks` those of `breaks.py`, `plan` the fixture plan, `check` runs the rule and the wrong readers on every image, `stronger` takes a better tree from `STRONGER`, `lack` the cases without a design and why |
 | `scripts/recipesteps.py` | How a recipe becomes steps; used by `make-designs.py` |
 | `catalog/squashfs/case-shows.tsv` | What a wrong reader returns, a line per case; `make-designs.py write` puts it into the designs. The third column names the readers that prove it; without one the line is judged only |
 | `scripts/wrongreaders.py` | A model of the kernel driver's reader (`Right`), and readers with one mistake each. `--predict IMAGE` gives the word the driver should give, `--every IMAGE` the mistakes that show on it. An image that none of its case's named readers misreads stops the observation. A verdict is other data, right data, an error at a wrong place, too strict, or nothing; a failed read is never other data |
-| `scripts/breaks.py` | The broken forms, one entry per invariant and break, with edits worked out on the unbroken volume; `make-designs.py breaks` tries them and writes their designs and `break-shows.tsv`, `break-plan.tsv`. A break without the check must lead to visible other data: plant it where the spoiled value points. A break on which nobody can go wrong gets no image, a gate (magic, version, compressor) excepted |
-| `catalog/squashfs/reader-siblings.tsv` | For each named reader a volume close by, or another one without the case, that it reads right (`make-designs.py sibling`) |
+| `scripts/breaks.py` | The broken forms, one entry per case, with edits worked out on the unbroken volume; `make-designs.py breaks` tries them and writes their designs and `break-shows.tsv`, `break-plan.tsv`. A break without the check must lead to visible other data: plant it where the spoiled value points. A break on which nobody can go wrong gets no image, a gate (magic, version, compressor) excepted |
+| `catalog/squashfs/reader-siblings.tsv` | For each named reader a volume close by, or another one without the case, that it reads right (`make-designs.py sibling`; `near [ID...]` looks among the stored valid images for the readers that have none yet) |
 | `catalog/squashfs/image-proofs.tsv` | What each named reader gives on each stored image; `expect.py` takes `proven` from it. Written by `make-designs.py store` over the whole set: run it after images or readers change, before `expect.py` |
 | `scripts/test_squashfs.py` | Tests of the verdicts, and that tables, designs and readers name each other |
 
 **The image is made in one run.** Nothing is written to a mounted volume, so a case is a source tree, a writer command and at most some edits.
-A case decides the layout of the whole volume, so it has an image of its own; one without a folder under `/cases` is read as the whole tree.
+A case decides the layout of the whole volume, so it has an image of its own. Cases about single files and folders that are made with the same
+options stand together on shared disks (`catalog/squashfs/merged.tsv`), each in a folder under `/cases`, named as the case was when the disk was built
+(`names.tsv`). A case without a folder is read as the whole tree.
+
+The unbroken volumes that the wrong readers compare with are kept under `.corpus-work/squashfs/survey/` (`bases/`, `breaks/`); `make-designs.py`
+`write` and `breaks` make them.
+
+**Older writer.** Only SQUASHFS-VAL-XATTR-011 needs one, squashfs-tools 4.4.
 
 **Same bytes in two builds.** mksquashfs and sqfstar take `-mkfs-time 1700000000`, except the pinned old versions and a case about the time itself.
 The squashfs-tools-ng writers give the same bytes without an option. The source tree's times are set by the last steps.

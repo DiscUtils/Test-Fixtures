@@ -55,14 +55,15 @@ class Tables(unittest.TestCase):
         named = {r for x in w.named().values() for r in x} | {b["reader"] for b in breaks.BREAKS.values() if b["reader"]}
         self.assertEqual(named - set(w.readers()), set())
 
-    def test_the_breaks_are_the_designs(self):
-        want = {f"squashfs-inv-{r.lower()}" + (f"-b{n}" if n else "") for r, n in breaks.BREAKS}
-        self.assertEqual({f.stem for f in (CATALOG / "designs").glob("squashfs-inv-*.json")}, want)
+    def test_the_breaks_are_cases_with_designs(self):
+        cases = {json.loads(x)["id"] for x in (CATALOG / "cases.jsonl").read_text(encoding="utf-8").splitlines()}
+        self.assertEqual(set(breaks.BREAKS) - cases, set())
+        self.assertEqual([c for c in breaks.BREAKS if not (CATALOG / "designs" / f"{c.lower()}.json").is_file()], [])
 
     def test_the_break_tables_have_the_breaks(self):
-        for name, before in (("break-shows.tsv", ""), ("break-plan.tsv", "SQUASHFS-INV-")):
+        for name in ("break-shows.tsv", "break-plan.tsv"):
             lines = (CATALOG / name).read_text(encoding="utf-8").split("\n")[1:-1]
-            self.assertEqual({x.split("\t")[0] for x in lines}, {f"{before}{r}-b{n}" for r, n in [*breaks.BREAKS, *breaks.OLD_NAMES]})
+            self.assertEqual({x.split("\t")[0] for x in lines}, set(breaks.BREAKS))
 
     def test_no_text_is_taken_for_a_placeholder(self):
         for f in (CATALOG / "designs").glob("squashfs-*.json"):

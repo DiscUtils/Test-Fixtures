@@ -20,6 +20,8 @@ UNIT = 512   # the smallest block
 def unsaid(fx):
     """The cases of the design's steps, sorted, that have no "shows" line."""
     aimed = {c for k in ("source", "steps") for s in fx.get(k) or [] for c in s.get("case") or []}
+    if "closed" in fx:   # no steps: the design names its cases
+        aimed |= set(fx.get("cases") or [])
     shows = fx.get("shows") or {}
     return sorted(c for c in aimed if not str(shows.get(c) or "").strip()), len(aimed)
 

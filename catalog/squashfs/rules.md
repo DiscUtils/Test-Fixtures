@@ -1,6 +1,6 @@
 # Rules for `squashfs` records
 
-**Version:** 3, frozen 2026-12-18. **Record format:** version 5. **Changes:** 3, 2026-12-18: compression scope (section 1); 39 cases and 6 invariants retired as out-of-scope. 2, 2026-12-18: squashfs-tools tree cut-off tag 4.4 in place of 3.2-r2, which writes format 3 (orchestrator correction of the tag; the user's cut-off, format 4.0, is unchanged); no migration.
+**Version:** 4, 2026-12-30 (version 1 frozen 2026-12-18). **Record format:** version 6. **Changes:** 4, 2026-12-30: the records follow record format 6 and the renaming of SI-144 (names, class limits); no ruling changes. 3, 2026-12-18: compression scope (section 1); 39 cases and 6 invariants retired as out-of-scope. 2, 2026-12-18: squashfs-tools tree cut-off tag 4.4 in place of 3.2-r2, which writes format 3 (orchestrator correction of the tag; the user's cut-off, format 4.0, is unchanged); no migration.
 
 The record, its vocabulary, placement and the general rulings are in `.claude/skills/_shared/record-format.md`, at the version
 above. This file holds only what is specific to `squashfs`. A rule marked (user, date) is a user decision and is not reopened by a

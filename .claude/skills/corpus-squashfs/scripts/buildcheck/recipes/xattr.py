@@ -46,13 +46,6 @@ def gdir(ctx, blocks, *extra):
     return ctx.image()
 
 
-def gpack(ctx, listing, blocks):
-    ctx.file('list', ''.join(x + '\n' for x in listing).encode())
-    name = write_map(ctx, blocks)
-    ctx.run('gensquashfs', '-F', 'list', '--xattr-file', name, 'out.sqfs')
-    return ctx.image()
-
-
 def content(ctx, name, data=None):
     """A content file outside the tree; returns the list-file line of /name."""
     ctx.file('content/' + name, ctx.text(100, name) if data is None else data)
@@ -102,10 +95,6 @@ def ids(img):
     return [(x.xattr, x.count, x.size) for x in img.xattrs.entries] if img.xattrs else []
 
 
-def idx(img, path):
-    return getattr(node(img, path), 'xattr', None)
-
-
 def need_table(ctx, img):
     ctx.need('an xattr id table is written', True, img.xattrs is not None)
 
@@ -144,34 +133,8 @@ def mounted(ctx, text='what the mounted reader returns (list, get, errors)'):
 
 # ---------------------------------------------------------------- edits of one entry
 
-def base_one(ctx):
-    """One file with user.test=value, -noX: the layout the how states."""
-    one_file(ctx)
-    img = mk(ctx, '-noX', *add('user.test=value'))
-    n_ids(ctx, img, 1)
-    ctx.check('superblock flags', '0x01c0', f'{img.sb.flags:#06x}')
-    id_entry(ctx, img, 0, ref=0, count=1)
-    e = xl(img, '/a')[0]
-    ctx.check('entry 0 stream offset', 0, e.soff)
-    ctx.check('entry (type, size, name)', (0, 4, b'test'), (e.type, e.size, e.name))
-    ctx.check('name offset', (4, 4), e.layout['name'])
-    ctx.check('vsize stream offset, vsize', (8, 5), (e.val.soff, e.val.vsize))
-    ctx.check('value', b'value', e.value)
-    return img, e
 
-
-def type_edit(case, value, hexed):
-    @route(case, 0)
-    def f(ctx):
-        img, e = base_one(ctx)
-        img = ctx.edit(img, 0, e, value)
-        e = xl(img, '/a')[0]
-        ctx.check('type bytes', hexed, e.raw(0, 2).hex())
-        ctx.check('the rest of the entry', (b'test', b'value'), (e.name, e.value))
-        mounted(ctx)
-
-
-@route('SQUASHFS-XATTR-004', 0)
+@route('SQUASHFS-CHK-XATTR-001', 0)
 def unknown_then_known(ctx):
     one_file(ctx)
     img = mk(ctx, '-noX', *add('user.test=value'), *add('user.zz=other'))
@@ -186,10 +149,6 @@ def unknown_then_known(ctx):
     mounted(ctx)
 
 
-type_edit('SQUASHFS-XATTR-005', 255, 'ff00')
-type_edit('SQUASHFS-XATTR-006', 512, '0002')
-
-
 # ----------------------------------------------------------------
 
 
@@ -201,7 +160,7 @@ def long_name(ctx, img, n):
     return e
 
 
-@route('SQUASHFS-XATTR-009', 0)
+@route('SQUASHFS-VAL-XATTR-002', 0)
 def x009_mk(ctx):
     one_file(ctx)
     img = mk(ctx, *add(f'user.{"a" * 250}=value'))
@@ -215,7 +174,7 @@ def x009_mk(ctx):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-009', 1)
+@route('SQUASHFS-VAL-XATTR-002', 1)
 def x009_gen(ctx):
     one_file(ctx)
     img = gdir(ctx, [('a', [f'user.{"a" * 250}=value'])])
@@ -232,7 +191,7 @@ def empty_value(ctx, img, path='/a.txt'):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-011', 0)
+@route('SQUASHFS-VAL-XATTR-003', 0)
 def x011_mk(ctx):
     one_file(ctx, 'a.txt', xattrs={'user.e': b''})
     img = mk(ctx, '-xattrs')
@@ -240,23 +199,23 @@ def x011_mk(ctx):
     ctx.check('stream length', 9, img.xattr_table.length)
 
 
-@route('SQUASHFS-XATTR-011', 1)
+@route('SQUASHFS-VAL-XATTR-003', 1)
 def x011_star(ctx):
     empty_value(ctx, sfs(ctx, [ctx.member('a.txt', data=b'x\n', xattrs={'user.e': ''})]))
 
 
-@route('SQUASHFS-XATTR-011', 2)
+@route('SQUASHFS-VAL-XATTR-003', 2)
 def x011_gen(ctx):
     one_file(ctx, 'a.txt')
     empty_value(ctx, gdir(ctx, [('a.txt', ['user.e=""'])]))
 
 
-@route('SQUASHFS-XATTR-011', 3)
+@route('SQUASHFS-VAL-XATTR-003', 3)
 def x011_t2s(ctx):
     empty_value(ctx, t2s(ctx, [ctx.member('a.txt', data=b'x\n', xattrs={'user.e': ''})]))
 
 
-@route('SQUASHFS-XATTR-011', 4)
+@route('SQUASHFS-VAL-XATTR-003', 4)
 def x011_edit(ctx):
     one_file(ctx, 'a.txt')
     img = mk(ctx, '-noX', '-xattrs', *add('user.e=x'))
@@ -270,7 +229,7 @@ def x011_edit(ctx):
 # ----------------------------------------------------------------
 
 
-@route('SQUASHFS-XATTR-019', 0)
+@route('SQUASHFS-VAL-XATTR-004', 0)
 def x019_mk(ctx):
     v = ctx.random(65536, 'huge')
     one_file(ctx, 'a.txt')
@@ -286,7 +245,7 @@ def x019_mk(ctx):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-019', 1)
+@route('SQUASHFS-VAL-XATTR-004', 1)
 def x019_gen(ctx):
     v = ctx.random(65536, 'huge')
     one_file(ctx, 'a.txt')
@@ -308,13 +267,13 @@ def binary(ctx, img):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-020', 0)
+@route('SQUASHFS-VAL-XATTR-005', 0)
 def x020_mk(ctx):
     one_file(ctx, 'a.txt')
     binary(ctx, mk(ctx, '-xattrs', *add('user.bin=0x00ff0180fe00ab')))
 
 
-@route('SQUASHFS-XATTR-020', 1)
+@route('SQUASHFS-VAL-XATTR-005', 1)
 def x020_gen(ctx):
     one_file(ctx, 'a.txt')
     binary(ctx, gdir(ctx, [('a.txt', ['user.bin=0x00ff0180fe00ab'])]))
@@ -345,7 +304,7 @@ def over_target(ctx, img, vals):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-021', 0)
+@route('SQUASHFS-VAL-XATTR-006', 0)
 def x021_mk(ctx):
     vals = v500(ctx)
     one_file(ctx, 'a.txt')
@@ -355,7 +314,7 @@ def x021_mk(ctx):
     over_target(ctx, img, vals)
 
 
-@route('SQUASHFS-XATTR-021', 1)
+@route('SQUASHFS-VAL-XATTR-006', 1)
 def x021_star(ctx):
     vals = v500(ctx)
     img = sfs(ctx, [ctx.member('a.txt', data=b'x\n', xattrs={f'user.k{i:03d}': v for i, v in enumerate(vals)})], '-noX')
@@ -418,10 +377,10 @@ def x026(writer):
     return f
 
 
-route('SQUASHFS-XATTR-025', 0)(x025('mk'))
-route('SQUASHFS-XATTR-025', 1)(x025('gen'))
-route('SQUASHFS-XATTR-026', 0)(x026('mk'))
-route('SQUASHFS-XATTR-026', 1)(x026('gen'))
+route('SQUASHFS-VAL-XATTR-007', 0)(x025('mk'))
+route('SQUASHFS-VAL-XATTR-007', 1)(x025('gen'))
+route('SQUASHFS-VAL-XATTR-008', 0)(x026('mk'))
+route('SQUASHFS-VAL-XATTR-008', 1)(x026('gen'))
 
 
 def hundred(ctx):
@@ -439,7 +398,7 @@ def later_blocks(ctx, img, vals):
     return start
 
 
-@route('SQUASHFS-XATTR-029', 0)
+@route('SQUASHFS-VAL-XATTR-009', 0)
 def x029_mk(ctx):
     vals = hundred(ctx)
     for n, v in vals.items():
@@ -449,7 +408,7 @@ def x029_mk(ctx):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-029', 1)
+@route('SQUASHFS-VAL-XATTR-009', 1)
 def x029_gen(ctx):
     vals = hundred(ctx)
     for n in vals:
@@ -464,7 +423,7 @@ def x029_gen(ctx):
 # ---------------------------------------------------------------- id entry and header fields
 
 
-@route('SQUASHFS-XATTR-031', 0)
+@route('SQUASHFS-VAL-XATTR-010', 0)
 def x031(ctx):
     one_file(ctx, 'f')
     img = mk(ctx, '-xattrs', *add('security.k=v'), '-noX')
@@ -477,7 +436,7 @@ def x031(ctx):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-033', 1)
+@route('SQUASHFS-VAL-XATTR-011', 1)
 def x033(ctx):
     v = b'k' * 200
     one_file(ctx, 'f', xattrs={'user.k': v, 'user.s': b'small'})
@@ -520,17 +479,17 @@ def compressed_big(ctx, run):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-035', 0)
+@route('SQUASHFS-VAL-XATTR-012', 0)
 def x035_mk(ctx):
     compressed_big(ctx, lambda c: mk(c, '-xattrs'))
 
 
-@route('SQUASHFS-XATTR-035', 1)
+@route('SQUASHFS-VAL-XATTR-012', 1)
 def x035_gen(ctx):
     compressed_big(ctx, gkeep)
 
 
-@route('SQUASHFS-XATTR-036', 0)
+@route('SQUASHFS-VAL-XATTR-013', 0)
 def x036(ctx):
     a1_tree(ctx, True)
     img = mk(ctx, '-xattrs', '-noX')
@@ -546,7 +505,7 @@ def x036(ctx):
 # ---------------------------------------------------------------- superblock
 
 
-@route('SQUASHFS-XATTR-040', 0)
+@route('SQUASHFS-VAL-XATTR-014', 0)
 def x040(ctx):
     one_file(ctx, 'f', xattrs={'user.a': b'1'})
     img = mk(ctx, '-xattrs')
@@ -560,7 +519,7 @@ def x040(ctx):
 # ---------------------------------------------------------------- mixed and none
 
 
-@route('SQUASHFS-XATTR-058', 0)
+@route('SQUASHFS-VAL-XATTR-015', 0)
 def x058(ctx):
     one_file(ctx, 'a', xattrs={'user.k': b'v1'})
     one_file(ctx, 'b')
@@ -584,37 +543,6 @@ def x058(ctx):
 # ----------------------------------------------------------------
 
 
-def prefixed_ool(case, prefix, ptype, hexed):
-    @route(case, 0)
-    def gen(ctx):
-        v = 'V' * 20
-        img = gpack(ctx, [content(ctx, 'a'), content(ctx, 'b')], [('a', [f'{prefix}.a={v}']), ('b', [f'{prefix}.b={v}'])])
-        n_ids(ctx, img, 2)
-        a, b = xl(img, '/a')[0], xl(img, '/b')[0]
-        ctx.check('a type', ptype, a.type)
-        ctx.need('b type', ptype | OOL, b.type)
-        ctx.check('b type bytes', hexed, f'{b.type & 0xFF:02x} {b.type >> 8:02x}')
-        ctx.check('b vsize', 8, b.val.vsize)
-        ctx.check('b ref is a value record', img.xattr_table.ref(a.val.soff), (b.val.ref >> 16, b.val.ref & 0xFFFF))
-        ctx.check('b value', v.encode(), b.value)
-        mounted(ctx)
-
-    @route(case, 1)
-    def mks(ctx):
-        one_file(ctx, 'a')
-        t = 'a' * 200
-        img = mk(ctx, *add(f'{prefix}.big={t}'))
-        n_ids(ctx, img, 1)
-        e = xl(img, '/a')[0]
-        ctx.check('type', ptype | OOL, e.type)
-        ctx.check('value', t.encode(), e.value)
-        ctx.check('root shares the set', idx(img, '/a'), idx(img, '/'))
-        mounted(ctx)
-
-
-prefixed_ool('SQUASHFS-XATTR-067', 'security', SECURITY, '02 01')
-
-
 # ---------------------------------------------------------------- OOL seen by list; names
 
 
@@ -626,19 +554,19 @@ def cafe(ctx, img):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-069', 0)
+@route('SQUASHFS-VAL-XATTR-016', 0)
 def x069_mk(ctx):
     one_file(ctx)
     cafe(ctx, mk(ctx, *add(ctx.route['options'][1])))
 
 
-@route('SQUASHFS-XATTR-069', 1)
+@route('SQUASHFS-VAL-XATTR-016', 1)
 def x069_gen(ctx):
     one_file(ctx)
     cafe(ctx, gdir(ctx, [('a', ['user.café=v'])]))
 
 
-@route('SQUASHFS-XATTR-069', 2)
+@route('SQUASHFS-VAL-XATTR-016', 2)
 def x069_edit(ctx):
     one_file(ctx)
     img = mk(ctx, '-noI', '-noD', '-noF', '-noX', *add('user.ab=v'))
@@ -655,7 +583,7 @@ def x069_edit(ctx):
 
 # ----------------------------------------------------------------
 
-@route('SQUASHFS-XATTR-076', 0)
+@route('SQUASHFS-VAL-XATTR-017', 0)
 def x076(ctx):
     one_file(ctx)
     img = mk(ctx, '-noI', '-noD', '-noF', '-noX', *add('user.big=' + A200))
@@ -670,7 +598,7 @@ def x076(ctx):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-077', 0)
+@route('SQUASHFS-VAL-XATTR-018', 0)
 def x077(ctx):
     one_file(ctx)
     img = mk(ctx, '-noI', '-noD', '-noF', '-noX', *add('user.aa=v1', 'user.ab=v2'))
@@ -690,13 +618,13 @@ def ab_abc(ctx, img):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-078', 0)
+@route('SQUASHFS-VAL-XATTR-019', 0)
 def x078_mk(ctx):
     one_file(ctx)
     ab_abc(ctx, mk(ctx, *add('user.ab=v1', 'user.abc=v2')))
 
 
-@route('SQUASHFS-XATTR-078', 1)
+@route('SQUASHFS-VAL-XATTR-019', 1)
 def x078_gen(ctx):
     one_file(ctx)
     ab_abc(ctx, gdir(ctx, [('a', ['user.abc=v2', 'user.ab=v1'])]))
@@ -705,7 +633,7 @@ def x078_gen(ctx):
 XS = [(0, b'x', b'u'), (1, b'x', b't'), (2, b'x', b's')]
 
 
-@route('SQUASHFS-XATTR-079', 0)
+@route('SQUASHFS-VAL-XATTR-020', 0)
 def x079_mk(ctx):
     one_file(ctx, 'f', xattrs={'user.x': b'u', 'trusted.x': b't', 'security.x': b's'})
     img = mk(ctx, '-xattrs')
@@ -719,7 +647,7 @@ def x079_mk(ctx):
     mounted(ctx)
 
 
-@route('SQUASHFS-XATTR-079', 1)
+@route('SQUASHFS-VAL-XATTR-020', 1)
 def x079_gen(ctx):
     one_file(ctx, 'f')
     img = gdir(ctx, [('f', ['security.x=s', 'trusted.x=t', 'user.x=u'])])
@@ -732,5 +660,5 @@ def x079_gen(ctx):
 # ----------------------------------------------------------------
 
 
-not_checkable('SQUASHFS-XATTR-033', 0, 'special tool build',
+not_checkable('SQUASHFS-VAL-XATTR-011', 0, 'special tool build',
               'needs squashfs-tools 4.4 (built and run by hand 2026-12-22: the field held three different nonzero values in three runs)')

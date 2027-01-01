@@ -70,24 +70,19 @@ def pseudo(ctx, kind, major, minor, word):
     dev(ctx, one_file(ctx, f'dev1 {kind} 644 0 0 {major} {minor}'), '/dev1', kind, major, minor, word)
 
 
-@route('SQUASHFS-DEV-003', 0)
+@route('SQUASHFS-VAL-SPECIAL-001', 0)
 def zero(ctx):
     pseudo(ctx, 'c', 0, 0, 0)
 
 
-@route('SQUASHFS-DEV-004', 0)
+@route('SQUASHFS-VAL-SPECIAL-002', 0)
 def high_minor(ctx):
     pseudo(ctx, 'b', 8, 300, 0x10082C)
 
 
-@route('SQUASHFS-DEV-005', 0)
+@route('SQUASHFS-VAL-SPECIAL-003', 0)
 def high_major(ctx):
     pseudo(ctx, 'c', 300, 5, 0x12C05)
-
-
-@route('SQUASHFS-DEV-006', 0)
-def all_ones(ctx):
-    pseudo(ctx, 'b', 4095, 1048575, 0xFFFFFFFF)
 
 
 # ---- nlink 2
@@ -102,7 +97,7 @@ def two_links(ctx, img):
     ctx.check('both names share one inode', a.ref, b.ref)
 
 
-@route('SQUASHFS-DEV-008', 0)
+@route('SQUASHFS-VAL-SPECIAL-004', 0)
 def links_mksquashfs(ctx):
     with ctx.variant('1'):
         one_link(ctx, one_file(ctx, 'dev1 b 644 0 0 8 0'))
@@ -110,7 +105,7 @@ def links_mksquashfs(ctx):
         two_links(ctx, one_file(ctx, 'dev1 b 644 0 0 8 0', 'dev2 L dev1'))
 
 
-@route('SQUASHFS-DEV-008', 1)
+@route('SQUASHFS-VAL-SPECIAL-004', 1)
 def links_gensquashfs(ctx):
     with ctx.variant('1'):
         one_link(ctx, pack(ctx, ['nod /dev1 0644 0 0 b 8 0']))
@@ -118,7 +113,7 @@ def links_gensquashfs(ctx):
         two_links(ctx, pack(ctx, ['nod /dev1 0644 0 0 b 8 0', 'link /dev2 0 0 0 /dev1']))
 
 
-@route('SQUASHFS-DEV-008', 2)
+@route('SQUASHFS-VAL-SPECIAL-004', 2)
 def links_edit(ctx):
     with ctx.variant('2'):      # the only value the edit describes
         img = one_file(ctx, 'dev1 b 644 0 0 8 0', extra=('-noI',))
@@ -131,31 +126,18 @@ def links_edit(ctx):
 XATTR = {'trusted.k': b'v'}
 
 
-@route('SQUASHFS-DEV-009', 0)
-def lblock_mksquashfs(ctx):
-    img = one_file(ctx, 'dev1 b 644 0 0 8 0', 'dev1 x trusted.k=v')
-    dev(ctx, img, '/dev1', 'b', 8, 0, 0x800, xattr=XATTR)
-
-
-@route('SQUASHFS-DEV-009', 1)
-def lblock_gensquashfs(ctx):
-    ctx.file('map', '# file: /dev1\ntrusted.k=v\n')
-    img = pack(ctx, ['nod /dev1 0644 0 0 b 8 0'], '-A', 'map')
-    dev(ctx, img, '/dev1', 'b', 8, 0, 0x800, xattr=XATTR)
-
-
 def cdev_source(ctx):
     ctx.node('src/cdev', 'char', 1, 3, mode=0o644, xattrs={'trusted.k': 'v'})
 
 
-@route('SQUASHFS-DEV-010', 0)
+@route('SQUASHFS-VAL-SPECIAL-005', 0)
 def lchar_mksquashfs(ctx):
     cdev_source(ctx)
     ctx.run('mksquashfs', 'src', 'out.sqfs', '-noappend', '-xattrs')
     dev(ctx, ctx.image(), '/cdev', 'c', 1, 3, 0x103, xattr=XATTR)
 
 
-@route('SQUASHFS-DEV-010', 1)
+@route('SQUASHFS-VAL-SPECIAL-005', 1)
 def lchar_gensquashfs(ctx):
     cdev_source(ctx)
     ctx.run('gensquashfs', '--pack-dir', 'src', '--keep-xattr', 'out.sqfs')

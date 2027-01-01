@@ -32,9 +32,12 @@ sys.path.insert(1, str(ROOT / "tools" / "corpus" / "common"))
 if __name__ == "__main__":
     os.environ.setdefault("CORPUS_MEMORY_GB", "3")
 import memlimit  # noqa: E402,F401: a mistake here must not take the host's memory
+import breaks  # noqa: E402
+import casebook  # noqa: E402
 from sqfs import SqfsError, decompress  # noqa: E402
 
 SHOWS = ROOT / "catalog" / "squashfs" / "case-shows.tsv"
+CATALOG = SHOWS.parent
 BREAKS = SHOWS.with_name("break-shows.tsv")                    # the same of the breaks: the reader is the fourth column
 META, NAME_LEN, PAGE = 8192, 256, 4096
 NONE32, NONE64 = 0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF
@@ -800,6 +803,10 @@ class Right:
         """A name that cannot be asked for"""
         return not name or len(name) > 256 or b"/" in name
 
+    def path(self, at, name):
+        """Where a name of a folder goes in the tree"""
+        return at + "/" + name
+
     def child(self, folder, name):
         """The inode of a name that the listing gave"""
         return self.lookup(folder, name.split(b"\0")[0])
@@ -820,7 +827,7 @@ class Right:
                 out[at or "/"]["errors"].append(("readdir", "EIO"))
             step = folder["size"] // self.SAMPLE + 1               # the same names for every reader
             for name, kind, number in names:
-                p, k = at + "/" + os.fsdecode(name), 0
+                p, k = self.path(at, os.fsdecode(name)), 0
                 if step > 1 and zlib.crc32(name) % step and p not in out:
                     out[p] = {"entry": kind, "ino": number, "errors": []}
                     continue
@@ -831,7 +838,7 @@ class Right:
                     if name in (b".", b".."):                  # the VFS walks these itself
                         out[p] = {"entry": kind, "ino": number, "errors": []}
                         continue
-                    if self.no_name(name):   # 256: seen on Linux 7.3 (SQUASHFS-NAME-004)
+                    if self.no_name(name):   # 256: seen on Linux 7.3 (SQUASHFS-VAL-NAME-003)
                         raise Bad("ENAMETOOLONG" if len(name) > 256 else "ENOENT")
                     child = self.child(folder, name)
                 except Bad as e:
@@ -926,9 +933,8 @@ def look(img, cls, lax=True, faults=None, sample=None):
         r.f.close()
 
 
-OWN = {"DIR": {"dir"}, "NAME": {"dir"}, "DIRIDX": {"dir", "inode"}, "XATTR": {"xattr", "inode"}, "EXPORT": {"export"}, "FRAG": {"fragment", "data"},
-       "DUP": {"fragment", "data"}, "FILE": {"data", "inode", "fragment"}, "SPARSE": {"data", "inode"}, "DATA": {"data", "inode", "fragment"},
-       "ID": {"id", "inode"}, "OWNER": {"id", "inode"}, "TIME": {"inode"}, "INODE": {"inode"}, "SYMLINK": {"inode"}, "DEV": {"inode"}, "IPC": {"inode"}}
+OWN = {"DIR": {"dir", "inode"}, "NAME": {"dir"}, "XATTR": {"xattr", "inode"}, "FRAG": {"fragment", "data"}, "FILE": {"data", "inode", "fragment"},
+       "OWNER": {"id", "inode"}, "INODE": {"inode"}, "SYMLINK": {"inode"}, "SPECIAL": {"inode"}}
 
 OWN_OF = {}                                                    # {feature-number: tables}: a case whose first error may lie elsewhere
 
@@ -937,32 +943,45 @@ def elsewhere(case, right, wrong):
     """The structure of a reader's first error that the right one does not have, when the case is not about it; "" when it is"""
     known = set(right)
     first = next((p for p in wrong if p not in known), None)
-    mine = OWN_OF.get(case.removeprefix("SQUASHFS-"), OWN.get(case.split("-")[1]))
+    mine = OWN_OF.get(case, OWN.get(area_of(case)))
     return first[0] if first and mine and first[0] not in mine and first[0] not in ("superblock", "mistake") else ""
+
+
+def area_of(case):
+    return case.split("-")[2]
+
+
+def is_break(slug):
+    """Whether a design is that of a broken case: break-shows.tsv names it"""
+    return BREAKS.is_file() and any(x.split("\t")[0].lower() == slug for x in BREAKS.read_text(encoding="utf-8").splitlines()[1:])
 
 
 def named(slug=""):
     """{case: [reader, ...]} of the lines that name one; for the design of a break those of that break"""
     out = {}
-    inv = "-inv-" in slug
-    p = BREAKS if inv else SHOWS
+    broken = is_break(slug)
+    entry = breaks.BREAKS.get(slug.upper())
+    if entry is not None:
+        return {slug.upper(): [entry["reader"]]} if entry["reader"] else {}
+    p = BREAKS if broken else SHOWS
     for x in p.read_text(encoding="utf-8").splitlines()[1:] if p.is_file() else []:
         c = x.split("\t")
-        if inv:
-            m = re.search(r"-b(\d+)$", slug)
-            if len(c) > 3 and c[3] and c[0].endswith(f"-b{m[1] if m else 0}"):
-                out["SQUASHFS-INV-" + c[0].rpartition("-b")[0]] = c[3].split(",")
+        if broken:
+            if len(c) > 3 and c[3] and c[0].lower() == slug:
+                out[c[0]] = c[3].split(",")
         elif len(c) > 2 and c[2]:
-            out["SQUASHFS-" + c[0]] = c[2].split(",")
+            out[c[0]] = c[2].split(",")
     return out
 
 
 def of_case(tree, case):
-    home = f"/cases/{case}"
-    return {p: x for p, x in tree.items() if p == home or p.startswith(home + "/")}
+    """What the tree holds in the case's folder; a disk that was built under an older name has the folder of that name (names.tsv)"""
+    homes = [f"/cases/{n}" for n in casebook.folders(CATALOG, case)]
+    return {p: x for p, x in tree.items() if any(p == home or p.startswith(home + "/") for home in homes)}
 
 
 ZEROS = "silent zeros"                                         # where Linux gives data, zeros or nothing, and no error
+OPENS = "opens what has to be refused"                         # a check that a reader has to make, and the files behind it as they were
 OTHER, RIGHT, REFUSES, NOTHING, ASTRAY = "other data", "right data", "refuses what Linux reads", "nothing", "stops elsewhere"
 NO_PROOF = (RIGHT, NOTHING, ASTRAY)
 SEEN = ("entry", "type", "mode", "uid", "gid", "mtime", "nlink", "size", "blocks", "rdev", "number", "xattrs", "content", "target")
@@ -1049,12 +1068,13 @@ def verdict(right, wrong, base=None):
 
 DATA = {"content", "size", "blocks"}
 # what a user sees go wrong when the mistake is in the case's own structure; an area that is not here is about the whole volume
-SHOWS_IN = {"EXPORT": {"handles"}, "XATTR": {"xattrs"}, "TIME": {"mtime"}, "OWNER": {"uid", "gid"}, "ID": {"uid", "gid"}, "DEV": {"rdev", "type", "entry"},
-            "SYMLINK": {"target", "size"}, "FRAG": DATA, "DUP": DATA, "SPARSE": DATA, "FILE": DATA, "DATA": DATA, "COMP": DATA, "DIRIDX": {"lookup", "number"},
+SHOWS_IN = {"XATTR": {"xattrs"}, "OWNER": {"uid", "gid"}, "SPECIAL": {"rdev", "type", "entry"}, "SYMLINK": {"target", "size"},
+            "FRAG": DATA, "FILE": DATA, "COMPRESS": DATA,
             "DIR": {"names", "lookup", "type", "number", "entry", "size", "nlink"}, "NAME": {"names", "lookup", "type", "number", "entry", "size"}}
 
-SHOWS_IN_CASE = {**{f"SQUASHFS-{c}": {"nlink"} for c in ("DEV-008", "SYMLINK-009", "SYMLINK-014")}, "SQUASHFS-SYMLINK-010": {"xattrs"}, "SQUASHFS-SYMLINK-018": {"lookup"},
-                 "SQUASHFS-DUP-016": {"content", "entry", "type", "names", "lookup"}}
+SHOWS_IN_CASE = {**{c: {"nlink"} for c in ("SQUASHFS-VAL-SPECIAL-004", "SQUASHFS-VAL-SPECIAL-006", "SQUASHFS-VAL-SYMLINK-006")},
+                 **{f"SQUASHFS-VAL-INODE-{n}": {"mtime"} for n in ("012", "013", "014")},
+                 "SQUASHFS-VAL-SYMLINK-007": {"xattrs"}, "SQUASHFS-VAL-SYMLINK-011": {"lookup"}, "SQUASHFS-VAL-FILE-002": {"content", "entry", "type", "names", "lookup"}}
 
 
 def left_out(k, right, wrong):
@@ -1092,7 +1112,7 @@ def differs(right, wrong):
 
 def keeps(img, case):
     """Whether a volume has the structure that the case is about, so that a reader that is right on it can go wrong by the case's value alone"""
-    r, area = Right(img), case.split("-")[1]
+    r, area = Right(img), area_of(case)
     try:
         tree = r.tree()
     except FAILS:
@@ -1100,16 +1120,14 @@ def keeps(img, case):
     own = [x for p, x in tree.items() if p not in ("", "/")]
     files = [x for x in own if x.get("type") == "file" and any(h != "zeros" for _, h in x.get("content") or [])]
     kinds = {x.get("type") for x in own}
-    return len(own) > 0 and {"EXPORT": lambda: tree[""]["export"] is not None, "XATTR": lambda: any(x.get("xattrs") for x in tree.values()),
-                             "DIRIDX": lambda: any(x[0] for x in r.indexes.values()), "DIR": lambda: len(own) > 1, "NAME": lambda: len(own) > 1,
-                             "FRAG": lambda: files and r.sb["fragments"] > 0, "DUP": lambda: len(files) > 1, "SPARSE": lambda: files, "FILE": lambda: files,
-                             "DATA": lambda: files, "COMP": lambda: files, "SYMLINK": lambda: "symlink" in kinds, "DEV": lambda: kinds & {"blockdev", "chardev"},
-                             "IPC": lambda: kinds & {"fifo", "socket"}}.get(area, lambda: True)()
+    return len(own) > 0 and {"XATTR": lambda: any(x.get("xattrs") for x in tree.values()), "DIR": lambda: len(own) > 1, "NAME": lambda: len(own) > 1,
+                             "FRAG": lambda: files and r.sb["fragments"] > 0, "FILE": lambda: files, "COMPRESS": lambda: files,
+                             "SYMLINK": lambda: "symlink" in kinds, "SPECIAL": lambda: kinds & {"blockdev", "chardev", "fifo", "socket"}}.get(area, lambda: True)()
 
 
 def proofs(img, cases, slug="", base=None):
     """[(case, reader, verdict, where it shows)] of the named readers on an image"""
-    want = named(slug)
+    want, broken = named(slug), is_break(slug)
     if not set(cases) & set(want):
         return []
     all_of, wrong, out, ours, theirs = readers(), {}, [], [], {}
@@ -1122,18 +1140,20 @@ def proofs(img, cases, slug="", base=None):
             # a slow reader opens fewer names, and the right one then the same
             right = first if all_of[r].SAMPLE == Right.SAMPLE else look(img, Right, sample=all_of[r].SAMPLE)
             a, b = of_case(right, case), of_case(wrong[r], case)
-            if "-inv-" in slug or len(a) < 2:                  # no folder, or an empty one: the case is the volume's
+            if broken or len(a) < 2:                  # no folder, or an empty one: the case is the volume's
                 a, b = right, wrong[r]
             v, where = verdict(a, b, before)
             if v == NOTHING and any("type" not in x and not x.get("errors") for p, x in right.items() if p):   # not in the sample: all of it
                 more = 1 << 62 if all_of[r].SAMPLE == Right.SAMPLE else all_of[r].SAMPLE << 3   # a slow one: eight times as many
                 v, where = verdict(look(img, Right, sample=more), look(img, all_of[r], sample=more), before)
+            if broken and v == RIGHT and not right and case.split("-")[1] == "CHK":
+                v = OPENS
             if a is right:
                 strict = verdict(a, look(img, all_of[r], lax=False), before)[0]
                 where += f" [with the driver's checks of the tables: {strict}]" if strict != v else ""
             if v == OTHER:
                 fields, zeros = differs(a, b)
-                mine = None if "-inv-" in slug else SHOWS_IN_CASE.get(case) or SHOWS_IN.get(case.split("-")[1])
+                mine = None if broken else SHOWS_IN_CASE.get(case) or SHOWS_IN.get(area_of(case))
                 if mine and not mine & fields:
                     v, where = ASTRAY, f"goes wrong in {', '.join(sorted(fields))}, which the case is not about: {where}"
                 elif zeros:
@@ -1141,7 +1161,7 @@ def proofs(img, cases, slug="", base=None):
             if v == REFUSES:
                 fault = next((p for p in theirs[r] if p not in set(ours)), ("mistake", 0))
                 where = ("too strict: " if fault[0] == "mistake" else "an error at a wrong place: ") + where
-            at = elsewhere(case, ours, theirs[r]) if v == REFUSES and "-inv-" not in slug else ""
+            at = elsewhere(case, ours, theirs[r]) if v == REFUSES and not broken else ""
             out.append((case, r, ASTRAY, f"stops in the {at} table, which the case is not about") if at else (case, r, v, where))
     return out
 
@@ -1353,6 +1373,8 @@ MISTAKES = {
                                  tail=lambda self, i, n: self.stored(i["frag"][0], i["frag"][1] & 0xFFFFFF | (self.sb["flags"] & 8) << 21, self.bs)[i["frag"][2]:][:n]),
     "EmptyFragmentIsHole": mistake("a fragment block of no bytes holds zeros",
                                    tail=lambda self, i, n: Right.tail(self, i, n) if i["frag"][1] & 0xFFFFFF else bytes(n)),
+    "EmptyFragmentIsRaw": mistake("a fragment block of no bytes lies there as it is, up to the end of the volume", short=lambda self, data, want: data,
+                                  tail=lambda self, i, n: Right.tail(self, i, n) if i["frag"][1] & 0xFFFFFF else self.raw(i["frag"][0], min(i["frag"][2] + n, self.end() - i["frag"][0]))[i["frag"][2]:]),
     "FragmentsOneBlock": mistake("the fragment entries are in one metadata block",
                                  fragment=lambda self, n: self.fields((self.frag_index[0], n * 16), "QII")[0][:2]),
     "FragmentUnusedChecked": mistake("the unused word of a fragment entry is 0",
@@ -1393,7 +1415,7 @@ MISTAKES = {
     "XattrValueSigned": mistake("a value's size is a signed 16-bit number", shown=lambda self, b: _bad(len(b) > 0x7FFF) or Right.shown(self, b)),
     "XattrEmptyDropped": mistake("an attribute without a value is none", given=lambda self, out, i: {k: v for k, v in out.items() if v[0] != 0}),
     "XattrNameToNul": mistake("an attribute's name ends at its first 0 byte", given=lambda self, out, i: {k.split(b"\0")[0]: v for k, v in out.items()}),
-    "XattrNameUtf8": mistake("an attribute's name is UTF-8", given=lambda self, out, i: {k.decode(errors="replace"): v for k, v in out.items()}),
+    "XattrNameLatin1": mistake("an attribute's name is Latin-1", given=lambda self, out, i: {k.decode("latin-1").encode(): v for k, v in out.items()}),
     # the export table
     "ExportFromZero": mistake("inode number N is entry N", export=lambda self, n: Right.export(self, n + 1)),
     "ExportOneBlock": mistake("the export entries are in one metadata block", export=lambda self, n: self.fields((self.export_index[0], n * 8), "Q")[0][0]),
@@ -1706,6 +1728,13 @@ class Places32(Right):
     """The places of a file's blocks are summed up in 32 bits"""
     def advance(self, pos, w):
         return super().advance(pos, w) & NONE32
+
+
+class FileOffsets32(Right):
+    """A place in a file is a number of 32 bits: at 4 GiB the file begins again"""
+    def content(self, i):
+        low = [(at, x) for at, x in super().content(i) if at <= NONE32]
+        return [(at + (n << 32), x) for n in range((i["size"] >> 32) + 1) for at, x in low if at + (n << 32) < i["size"]]
 
 
 class BackslashSplits(Right):
@@ -2138,6 +2167,39 @@ class WalksTheListing(Right):
         return self.iget(*folder["found"][name])
 
 
+class NameJoined(WalksTheListing):
+    """A name is joined to its folder as an operating system joins paths: one that begins with a slash is a path of its own"""
+    def path(self, at, name):
+        return name if name.startswith("/") else super().path(at, name)
+
+
+class FailedNamesLeftOut(Right):
+    """A name that cannot be opened is left out of the listing, without a word"""
+    def listing(self, i):
+        out = []
+        for entry in super().listing(i):
+            try:
+                self.child(i, entry[0])
+                out.append(entry)
+            except Bad:
+                pass
+        return out
+
+
+class EntryTypeShown(Right):
+    """What a name is, its entry in the listing says; the inode is not asked"""
+    def listing(self, i):
+        kinds = self.__dict__.setdefault("kinds", {})
+        for _, _, kind, ref, _ in _quiet(self.runs(i, (0, self.folder_at(i)))):
+            kinds[ref] = kind
+        return super().listing(i)
+
+    def one(self, i):
+        out = super().one(i)
+        kind = self.__dict__.get("kinds", {}).get(i["ref"])
+        return out if kind is None else {**out, "type": KINDS[kind] if kind < len(KINDS) else "?"}
+
+
 class LookupPastSize(Right):
     """A lookup that starts from an index entry goes on until it finds the name, also behind the listing's end"""
     past = False
@@ -2369,11 +2431,103 @@ class FragmentsBound(Right):
         _no(sb["fragments"] > sb["inodes"])
 
 
+class FileLinkCount(Right):
+    """A basic file has a link count behind the common fields, as the other basic inodes have"""
+    def fields(self, at, form):
+        if form != "HHHHIIIIII":
+            return super().fields(at, form)
+        v, behind = super().fields(at, form[:6] + "IIIII")
+        return v[:6] + v[7:], behind
+
+
+class FragmentsAllRead(Right):
+    """All fragment entries that the superblock counts are read before one is used"""
+    def fragment(self, n):
+        for k in range(self.sb["fragments"]):
+            super().fragment(k)
+        return super().fragment(n)
+
+
 class UnknownFlagsRefused(Right):
     """A flag that is not known is an error"""
     def checks(self, sb):
         super().checks(sb)
         _no(sb["flags"] & 0xF004)
+
+
+class MagicIgnored(Right):
+    """The magic is not looked at"""
+    def checks(self, sb):
+        super().checks({**sb, "magic": 0x73717368})
+
+
+class VersionIgnored(Right):
+    """The version is not looked at"""
+    def checks(self, sb):
+        super().checks({**sb, "major": 4, "minor": 0})
+
+
+class OptionsVersionIgnored(Right):
+    """The version in the lz4 options is not looked at"""
+    def options(self, sb):
+        if sb["comp"] != 5:
+            super().options(sb)
+
+
+class XattrUnknownShown(Right):
+    """A prefix that is not known gives a name too"""
+    def prefix(self, kind):
+        return PREFIX.get(kind & 0xFF, b"unknown.")
+
+
+class FolderSizeSigned(Right):
+    """The size of a basic folder's listing is a signed 16-bit number"""
+    def inode_read(self, ref):
+        i = super().inode_read(ref)
+        if i["kind"] == 1 and i["size"] >> 15:
+            i["size"] -= 1 << 16
+        return i
+
+
+class InnerBlocksFull(Right):
+    """The blocks of the inode table are unpacked into one buffer, and block n is taken to begin at n * 8192 in it"""
+    def read(self, at, n):
+        pos, off = at
+        if self.sb is None or pos >= 0 and not self.sb["inode_at"] <= pos < self.sb["dir_at"]:
+            return super().read(at, n)
+        if "flat" not in self.__dict__:
+            block, flat, self.nth = self.sb["inode_at"], b"", {}
+            while block < self.sb["dir_at"]:
+                self.nth[block] = len(self.nth)
+                data, block = self.meta(block)
+                flat += data
+            self.flat = flat
+        _bad(pos >= 0 and pos not in self.nth)
+        start = self.nth[pos] * META + off if pos >= 0 else off    # a place inside the buffer is told as block -1
+        _bad(start + n > len(self.flat))
+        return self.flat[start:start + n], (-1, start + n)
+
+
+class FolderStart16(Right):
+    """The place of a folder's listing in the table is a number of 16 bits"""
+    def folder_at(self, i):
+        return super().folder_at({**i, "start": i["start"] & 0xFFFF})
+
+
+class NoZstdDecoder(Right):
+    """Only the decoders of the other compressors are there"""
+    MISSING = 6
+
+    def checks(self, sb):
+        super().checks(sb)
+        if sb["comp"] == self.MISSING:
+            _own()
+            raise Refused("compressor")
+
+
+class NoLzoDecoder(NoZstdDecoder):
+    """Only the decoders of the other compressors are there"""
+    MISSING = 3
 
 
 _MISTAKEN |= {c.__name__ for c in readers().values()}

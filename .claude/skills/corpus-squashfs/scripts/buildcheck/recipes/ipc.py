@@ -37,7 +37,7 @@ def linked(ctx, img):
     ctx.check('entry inode numbers', [a.inode_number] * 2, [img.entry(p).number for p in ('/f', '/g')])
 
 
-@route('SQUASHFS-IPC-003', 0)
+@route('SQUASHFS-VAL-SPECIAL-006', 0)
 def nlink_mksquashfs(ctx):
     with ctx.variant('1'):
         ctx.node('src/f', 'fifo')
@@ -57,12 +57,12 @@ def nlink_tar(ctx, tool):
         linked(ctx, ctx.image())
 
 
-@route('SQUASHFS-IPC-003', 1)
+@route('SQUASHFS-VAL-SPECIAL-006', 1)
 def nlink_sqfstar(ctx):
     nlink_tar(ctx, 'sqfstar')
 
 
-@route('SQUASHFS-IPC-003', 2)
+@route('SQUASHFS-VAL-SPECIAL-006', 2)
 def nlink_tar2sqfs(ctx):
     nlink_tar(ctx, 'tar2sqfs')
 
@@ -74,26 +74,26 @@ def extended(ctx, kind, *command):
     ipc(ctx, ctx.image(), f'/{name}', kind, xattr={'trusted.k': b'v'})
 
 
-@route('SQUASHFS-IPC-004', 0)
+@route('SQUASHFS-VAL-SPECIAL-007', 0)
 def lfifo_tree(ctx):
     extended(ctx, 'fifo', 'mksquashfs', 'src', 'out.sqfs', '-noappend', '-xattrs')
 
 
-@route('SQUASHFS-IPC-004', 1)
+@route('SQUASHFS-VAL-SPECIAL-007', 1)
 def lfifo_added(ctx):
     extended(ctx, 'fifo', 'mksquashfs', 'src', 'out.sqfs', '-noappend', '-xattrs-add', 'trusted.k=v')
 
 
-@route('SQUASHFS-IPC-004', 2)
+@route('SQUASHFS-VAL-SPECIAL-007', 2)
 def lfifo_gensquashfs(ctx):
     extended(ctx, 'fifo', 'gensquashfs', '-D', 'src', '--keep-xattr', 'out.sqfs')
 
 
-@route('SQUASHFS-IPC-005', 0)
+@route('SQUASHFS-VAL-SPECIAL-008', 0)
 def lsocket_tree(ctx):
     extended(ctx, 'socket', 'mksquashfs', 'src', 'out.sqfs', '-noappend', '-xattrs')
 
 
-@route('SQUASHFS-IPC-005', 1)
+@route('SQUASHFS-VAL-SPECIAL-008', 1)
 def lsocket_gensquashfs(ctx):
     extended(ctx, 'socket', 'gensquashfs', '-D', 'src', '--keep-xattr', 'out.sqfs')

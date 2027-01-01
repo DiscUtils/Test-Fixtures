@@ -1,323 +1,225 @@
 # squashfs coverage report
 
-Forms contained in a fixture against forms listed (catalog/squashfs/checklist.tsv, made by tools/corpus/common/checklist.py). `tally`: a fixture's image satisfies the form's case rule (catalog/squashfs/case-rules.tsv); `proven`: a per-case trigger and proof proved it in a fixture; `claimed`: only a build log introduces it.
+Forms contained in a fixture against forms listed (catalog/squashfs/checklist.tsv, made by tools/corpus/common/checklist.py). `tally`: a fixture's image satisfies the form's tally rule (catalog/squashfs/tally-rules.tsv); `claimed`: only a build log introduces it.
 
-**Total: 258 of 258 forms contained (100%).**
+**Total: 177 of 177 forms contained (100%).**
 
 ## By kind
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| case | 166 | 166 (100%) | 166 | 0 | 0 | 166 | 0 |
-| invariant | 92 | 92 (100%) | 1 | 0 | 91 | 1 | 91 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| check | 8 | 8 (100%) | 2 | 6 | 2 | 6 |
+| damage | 3 | 3 (100%) | 2 | 1 | 2 | 1 |
+| guard | 35 | 35 (100%) | 2 | 33 | 2 | 33 |
+| valid | 131 | 131 (100%) | 131 | 0 | 131 | 0 |
 
 ## By origin
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| broken | 92 | 92 (100%) | 1 | 0 | 91 | 1 | 91 |
-| field-edit | 31 | 31 (100%) | 31 | 0 | 0 | 31 | 0 |
-| old | 1 | 1 (100%) | 1 | 0 | 0 | 1 | 0 |
-| writer | 134 | 134 (100%) | 134 | 0 | 0 | 134 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| field-edit | 61 | 61 (100%) | 21 | 40 | 21 | 40 |
+| old | 1 | 1 (100%) | 1 | 0 | 1 | 0 |
+| writer | 115 | 115 (100%) | 115 | 0 | 115 | 0 |
 
 ## By scope
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| object | 210 | 210 (100%) | 121 | 0 | 89 | 121 | 89 |
-| volume | 48 | 48 (100%) | 46 | 0 | 2 | 46 | 2 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| - | 40 | 40 (100%) | 0 | 40 | 0 | 40 |
+| object | 94 | 94 (100%) | 94 | 0 | 94 | 0 |
+| volume | 43 | 43 (100%) | 43 | 0 | 43 | 0 |
 
 ## By area
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| data | 27 | 27 (100%) | 18 | 0 | 9 | 18 | 9 |
-| directory | 52 | 52 (100%) | 36 | 0 | 16 | 36 | 16 |
-| inode | 51 | 51 (100%) | 41 | 0 | 10 | 41 | 10 |
-| packing | 46 | 46 (100%) | 30 | 0 | 16 | 30 | 16 |
-| volume | 43 | 43 (100%) | 19 | 0 | 24 | 19 | 24 |
-| xattr | 39 | 39 (100%) | 23 | 0 | 16 | 23 | 16 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| COMPRESS | 15 | 15 (100%) | 12 | 3 | 12 | 3 |
+| DIR | 25 | 25 (100%) | 17 | 8 | 17 | 8 |
+| FILE | 22 | 22 (100%) | 16 | 6 | 16 | 6 |
+| FRAG | 11 | 11 (100%) | 7 | 4 | 7 | 4 |
+| INODE | 17 | 17 (100%) | 13 | 4 | 13 | 4 |
+| META | 10 | 10 (100%) | 9 | 1 | 9 | 1 |
+| NAME | 10 | 10 (100%) | 10 | 0 | 10 | 0 |
+| OWNER | 11 | 11 (100%) | 7 | 4 | 7 | 4 |
+| SPECIAL | 8 | 8 (100%) | 8 | 0 | 8 | 0 |
+| SUPER | 14 | 14 (100%) | 9 | 5 | 9 | 5 |
+| SYMLINK | 9 | 9 (100%) | 9 | 0 | 9 | 0 |
+| XATTR | 25 | 25 (100%) | 20 | 5 | 20 | 5 |
 
 ## Forms per fixture
 
 | fixture | forms |
 |---|---:|
-| squashfs-dir-035 | 19 |
-| squashfs-topic-inodes | 19 |
-| squashfs-topic-links-names | 19 |
-| squashfs-inv-directory-015 | 16 |
-| squashfs-topic-folders | 16 |
-| squashfs-blocks-4096 | 15 |
-| squashfs-inv-directory-004 | 15 |
-| squashfs-inv-directory-001 | 14 |
-| squashfs-inv-directory-012 | 14 |
-| squashfs-inv-directory-017 | 14 |
-| squashfs-over-4g | 14 |
-| squashfs-zeros-4g | 14 |
-| squashfs-dir-004 | 13 |
-| squashfs-dir-009 | 13 |
-| squashfs-id-005 | 13 |
-| squashfs-inv-directory-016 | 13 |
-| squashfs-inv-directory-016-b1 | 13 |
-| squashfs-topic-special-files | 13 |
-| squashfs-inv-packing-014 | 12 |
-| squashfs-topic-files | 12 |
-| squashfs-topic-holes | 12 |
-| squashfs-meta-015 | 11 |
-| squashfs-owner-006 | 11 |
-| squashfs-owner-008 | 11 |
-| squashfs-sb-043 | 11 |
-| squashfs-comp-031 | 10 |
-| squashfs-dir-005 | 10 |
-| squashfs-dir-012 | 10 |
-| squashfs-diridx-007 | 10 |
-| squashfs-id-003 | 10 |
-| squashfs-id-004 | 10 |
-| squashfs-id-017 | 10 |
-| squashfs-inv-directory-002 | 10 |
-| squashfs-inv-packing-017 | 10 |
-| squashfs-inv-volume-007 | 10 |
-| squashfs-inv-volume-013 | 10 |
-| squashfs-inv-volume-023-b1 | 10 |
-| squashfs-inv-volume-023-b2 | 10 |
-| squashfs-inv-xattr-002 | 10 |
-| squashfs-inv-xattr-014 | 10 |
-| squashfs-xattr-021 | 10 |
-| squashfs-xattr-026 | 10 |
-| squashfs-dir-010 | 9 |
-| squashfs-dir-030-v5 | 9 |
-| squashfs-diridx-008 | 9 |
-| squashfs-file-012 | 9 |
-| squashfs-inv-data-001-b3 | 9 |
-| squashfs-inv-directory-009 | 9 |
-| squashfs-inv-directory-014 | 9 |
-| squashfs-inv-inode-003 | 9 |
-| squashfs-inv-inode-004 | 9 |
-| squashfs-inv-inode-009 | 9 |
-| squashfs-inv-packing-015 | 9 |
-| squashfs-inv-packing-022 | 9 |
-| squashfs-inv-volume-005 | 9 |
-| squashfs-inv-volume-008-b1 | 9 |
-| squashfs-inv-volume-011 | 9 |
-| squashfs-inv-volume-012 | 9 |
-| squashfs-inv-volume-014 | 9 |
-| squashfs-inv-volume-015 | 9 |
-| squashfs-inv-volume-016 | 9 |
-| squashfs-inv-volume-016-b1 | 9 |
-| squashfs-inv-volume-017 | 9 |
-| squashfs-inv-volume-019-b1 | 9 |
-| squashfs-inv-volume-024 | 9 |
-| squashfs-inv-xattr-003 | 9 |
-| squashfs-inv-xattr-008 | 9 |
-| squashfs-inv-xattr-015-b1 | 9 |
-| squashfs-inv-xattr-016 | 9 |
-| squashfs-ng-xattr-list | 9 |
-| squashfs-sb-005 | 9 |
-| squashfs-xattr-025 | 9 |
-| squashfs-dev-006 | 8 |
-| squashfs-dir-029 | 8 |
-| squashfs-dir-029-v1 | 8 |
-| squashfs-dir-040 | 8 |
-| squashfs-dir-044 | 8 |
-| squashfs-dir-045 | 8 |
-| squashfs-dir-047 | 8 |
-| squashfs-dir-048 | 8 |
-| squashfs-diridx-011 | 8 |
-| squashfs-dup-016 | 8 |
-| squashfs-file-040 | 8 |
-| squashfs-file-042 | 8 |
-| squashfs-frag-043 | 8 |
-| squashfs-inode-033 | 8 |
-| squashfs-inv-directory-005 | 8 |
-| squashfs-inv-directory-006 | 8 |
-| squashfs-inv-inode-006 | 8 |
-| squashfs-inv-inode-007 | 8 |
-| squashfs-inv-inode-010 | 8 |
-| squashfs-inv-packing-012 | 8 |
-| squashfs-inv-packing-013 | 8 |
-| squashfs-inv-packing-021 | 8 |
-| squashfs-inv-packing-025 | 8 |
-| squashfs-inv-volume-008 | 8 |
-| squashfs-inv-volume-008-b2 | 8 |
-| squashfs-inv-volume-019 | 8 |
-| squashfs-inv-volume-023 | 8 |
-| squashfs-inv-volume-026 | 8 |
-| squashfs-inv-volume-027 | 8 |
-| squashfs-inv-xattr-001 | 8 |
-| squashfs-inv-xattr-004 | 8 |
-| squashfs-inv-xattr-006 | 8 |
-| squashfs-inv-xattr-007 | 8 |
-| squashfs-inv-xattr-009 | 8 |
-| squashfs-inv-xattr-010 | 8 |
-| squashfs-inv-xattr-011 | 8 |
-| squashfs-inv-xattr-011-b1 | 8 |
-| squashfs-inv-xattr-012 | 8 |
-| squashfs-inv-xattr-013 | 8 |
-| squashfs-inv-xattr-015 | 8 |
-| squashfs-meta-025 | 8 |
-| squashfs-sb-023 | 8 |
-| squashfs-sb-055 | 8 |
-| squashfs-xattr-019 | 8 |
-| squashfs-xattr-058 | 8 |
-| squashfs-comp-006 | 7 |
-| squashfs-dev-003 | 7 |
-| squashfs-dev-004 | 7 |
-| squashfs-dev-005 | 7 |
-| squashfs-dev-008 | 7 |
-| squashfs-dev-009 | 7 |
-| squashfs-dir-021 | 7 |
-| squashfs-dir-030 | 7 |
-| squashfs-dir-030-v1 | 7 |
-| squashfs-dir-030-v2 | 7 |
-| squashfs-dir-030-v3 | 7 |
-| squashfs-dir-030-v4 | 7 |
-| squashfs-dir-049 | 7 |
-| squashfs-dir-049-v1 | 7 |
-| squashfs-dir-049-v2 | 7 |
-| squashfs-diridx-006 | 7 |
-| squashfs-diridx-015 | 7 |
-| squashfs-file-022 | 7 |
-| squashfs-file-046 | 7 |
-| squashfs-frag-007 | 7 |
-| squashfs-frag-042 | 7 |
-| squashfs-id-012 | 7 |
-| squashfs-inode-005 | 7 |
-| squashfs-inode-008 | 7 |
-| squashfs-inode-013 | 7 |
-| squashfs-inode-014 | 7 |
-| squashfs-inv-data-001 | 7 |
-| squashfs-inv-data-001-b2 | 7 |
-| squashfs-inv-data-003 | 7 |
-| squashfs-inv-data-004 | 7 |
-| squashfs-inv-data-007 | 7 |
-| squashfs-inv-data-008 | 7 |
-| squashfs-inv-data-008-b1 | 7 |
-| squashfs-inv-data-009 | 7 |
-| squashfs-inv-directory-005-b1 | 7 |
-| squashfs-inv-directory-007 | 7 |
-| squashfs-inv-directory-008 | 7 |
-| squashfs-inv-directory-010 | 7 |
-| squashfs-inv-inode-001 | 7 |
-| squashfs-inv-inode-005 | 7 |
-| squashfs-inv-inode-008 | 7 |
-| squashfs-inv-packing-008 | 7 |
-| squashfs-inv-packing-011 | 7 |
-| squashfs-inv-packing-011-b1 | 7 |
-| squashfs-inv-volume-018 | 7 |
-| squashfs-inv-volume-022 | 7 |
-| squashfs-inv-xattr-005 | 7 |
-| squashfs-inv-xattr-014-b1 | 7 |
-| squashfs-meta-003 | 7 |
-| squashfs-meta-028 | 7 |
-| squashfs-name-006 | 7 |
-| squashfs-name-010 | 7 |
-| squashfs-name-016 | 7 |
-| squashfs-ng-list | 7 |
-| squashfs-sb-018 | 7 |
-| squashfs-sb-020-v1 | 7 |
-| squashfs-sb-020-v2 | 7 |
-| squashfs-sb-029 | 7 |
-| squashfs-sb-039 | 7 |
-| squashfs-sb-058 | 7 |
-| squashfs-symlink-012 | 7 |
-| squashfs-xattr-004 | 7 |
-| squashfs-xattr-005 | 7 |
-| squashfs-xattr-006 | 7 |
-| squashfs-xattr-009 | 7 |
-| squashfs-xattr-029 | 7 |
-| squashfs-xattr-031 | 7 |
-| squashfs-xattr-033 | 7 |
-| squashfs-xattr-076 | 7 |
-| squashfs-xattr-077 | 7 |
-| squashfs-xattr-079-v1 | 7 |
-| squashfs-comp-011 | 6 |
-| squashfs-comp-014 | 6 |
-| squashfs-comp-015 | 6 |
-| squashfs-comp-017 | 6 |
-| squashfs-comp-017-v1 | 6 |
-| squashfs-comp-017-v2 | 6 |
-| squashfs-comp-017-v3 | 6 |
-| squashfs-comp-018 | 6 |
-| squashfs-comp-018-v1 | 6 |
-| squashfs-comp-018-v2 | 6 |
-| squashfs-comp-019 | 6 |
-| squashfs-dir-011 | 6 |
-| squashfs-file-007 | 6 |
-| squashfs-file-013 | 6 |
-| squashfs-file-025 | 6 |
-| squashfs-frag-006 | 6 |
-| squashfs-frag-009 | 6 |
-| squashfs-frag-012 | 6 |
-| squashfs-inode-037 | 6 |
-| squashfs-inv-data-002 | 6 |
-| squashfs-inv-data-002-b1 | 6 |
-| squashfs-inv-data-005 | 6 |
-| squashfs-inv-data-006 | 6 |
-| squashfs-inv-directory-003 | 6 |
-| squashfs-inv-directory-011 | 6 |
-| squashfs-inv-inode-002 | 6 |
-| squashfs-inv-packing-007 | 6 |
-| squashfs-inv-packing-010 | 6 |
-| squashfs-inv-packing-012-b1 | 6 |
-| squashfs-inv-packing-015-b1 | 6 |
-| squashfs-inv-packing-018 | 6 |
-| squashfs-inv-packing-020 | 6 |
-| squashfs-inv-packing-023 | 6 |
-| squashfs-inv-volume-002 | 6 |
-| squashfs-inv-volume-002-b1 | 6 |
-| squashfs-inv-volume-002-b2 | 6 |
-| squashfs-inv-volume-010 | 6 |
-| squashfs-inv-volume-020 | 6 |
-| squashfs-inv-volume-021 | 6 |
-| squashfs-inv-volume-025 | 6 |
-| squashfs-meta-004 | 6 |
-| squashfs-meta-027 | 6 |
-| squashfs-name-001 | 6 |
-| squashfs-name-004 | 6 |
-| squashfs-owner-009 | 6 |
-| squashfs-sb-020 | 6 |
-| squashfs-sb-026 | 6 |
-| squashfs-sparse-004 | 6 |
-| squashfs-symlink-018 | 6 |
-| squashfs-xattr-035 | 6 |
-| squashfs-xattr-040 | 6 |
-| squashfs-xattr-069 | 6 |
-| squashfs-xattr-078 | 6 |
-| squashfs-comp-001 | 5 |
-| squashfs-comp-002 | 5 |
-| squashfs-comp-003 | 5 |
-| squashfs-comp-004 | 5 |
-| squashfs-comp-005 | 5 |
-| squashfs-comp-022-v3 | 5 |
-| squashfs-frag-004 | 5 |
-| squashfs-frag-005 | 5 |
-| squashfs-frag-013 | 5 |
-| squashfs-inode-004 | 5 |
-| squashfs-inv-data-001-b1 | 5 |
-| squashfs-inv-volume-006 | 5 |
-| squashfs-name-005-v1 | 5 |
-| squashfs-name-007 | 5 |
-| squashfs-name-008 | 5 |
-| squashfs-symlink-014 | 5 |
-| squashfs-symlink-016 | 5 |
-| squashfs-xattr-020 | 5 |
-| squashfs-xattr-036 | 5 |
-| squashfs-dup-001 | 4 |
-| squashfs-inv-packing-001 | 4 |
-| squashfs-ipc-003-v1 | 4 |
-| squashfs-meta-002 | 4 |
-| squashfs-symlink-006 | 4 |
-| squashfs-dir-026 | 3 |
-| squashfs-symlink-004 | 3 |
-| squashfs-inv-volume-001 | 1 |
-| squashfs-inv-volume-001-b1 | 1 |
+| squashfs-val-dir-011 | 18 |
+| squashfs-val-topic-inodes | 18 |
+| squashfs-val-topic-links-names | 18 |
+| squashfs-val-dir-001 | 16 |
+| squashfs-grd-dir-021 | 15 |
+| squashfs-grd-dir-026 | 14 |
+| squashfs-val-zeros-4g | 14 |
+| squashfs-grd-dir-018 | 13 |
+| squashfs-val-blocks-4096 | 13 |
+| squashfs-val-dir-002 | 13 |
+| squashfs-val-file-017 | 13 |
+| squashfs-val-topic-special-files | 13 |
+| squashfs-val-file-003 | 12 |
+| squashfs-val-meta-004 | 11 |
+| squashfs-val-owner-003 | 11 |
+| squashfs-val-owner-007 | 11 |
+| squashfs-grd-meta-009 | 10 |
+| squashfs-grd-owner-015 | 10 |
+| squashfs-val-dir-003 | 10 |
+| squashfs-val-dir-006 | 10 |
+| squashfs-val-owner-001 | 10 |
+| squashfs-val-owner-002 | 10 |
+| squashfs-val-owner-005 | 10 |
+| squashfs-val-super-007 | 10 |
+| squashfs-val-topic-holes | 10 |
+| squashfs-val-xattr-006 | 10 |
+| squashfs-val-xattr-008 | 10 |
+| squashfs-grd-dir-027 | 9 |
+| squashfs-grd-inode-015 | 9 |
+| squashfs-grd-xattr-033 | 9 |
+| squashfs-val-compress-009 | 9 |
+| squashfs-val-dir-004 | 9 |
+| squashfs-val-dir-015 | 9 |
+| squashfs-val-meta-011 | 9 |
+| squashfs-val-shared-5 | 9 |
+| squashfs-val-v5 | 9 |
+| squashfs-val-xattr-007 | 9 |
+| squashfs-dmg-frag-009 | 8 |
+| squashfs-grd-dir-019 | 8 |
+| squashfs-grd-inode-017 | 8 |
+| squashfs-grd-owner-010 | 8 |
+| squashfs-grd-super-003 | 8 |
+| squashfs-grd-xattr-027 | 8 |
+| squashfs-grd-xattr-028 | 8 |
+| squashfs-grd-xattr-029 | 8 |
+| squashfs-grd-xattr-035 | 8 |
+| squashfs-val-dir-012 | 8 |
+| squashfs-val-dir-016 | 8 |
+| squashfs-val-file-002 | 8 |
+| squashfs-val-file-011 | 8 |
+| squashfs-val-inode-010 | 8 |
+| squashfs-val-meta-005 | 8 |
+| squashfs-val-shared-3 | 8 |
+| squashfs-val-super-008 | 8 |
+| squashfs-val-v1-3 | 8 |
+| squashfs-val-v2-3 | 8 |
+| squashfs-val-v4 | 8 |
+| squashfs-val-xattr-004 | 8 |
+| squashfs-val-xattr-015 | 8 |
+| squashfs-chk-dir-008 | 7 |
+| squashfs-chk-inode-016 | 7 |
+| squashfs-chk-xattr-001 | 7 |
+| squashfs-dmg-name-008 | 7 |
+| squashfs-grd-dir-017 | 7 |
+| squashfs-grd-dir-024 | 7 |
+| squashfs-grd-file-025 | 7 |
+| squashfs-grd-frag-011 | 7 |
+| squashfs-grd-inode-018 | 7 |
+| squashfs-grd-owner-009 | 7 |
+| squashfs-val-compress-003 | 7 |
+| squashfs-val-compress-015 | 7 |
+| squashfs-val-dir-013 | 7 |
+| squashfs-val-dir-014 | 7 |
+| squashfs-val-file-012 | 7 |
+| squashfs-val-frag-003 | 7 |
+| squashfs-val-inode-005 | 7 |
+| squashfs-val-meta-002 | 7 |
+| squashfs-val-meta-007 | 7 |
+| squashfs-val-meta-010 | 7 |
+| squashfs-val-owner-004 | 7 |
+| squashfs-val-shared-4 | 7 |
+| squashfs-val-special-001 | 7 |
+| squashfs-val-special-002 | 7 |
+| squashfs-val-special-003 | 7 |
+| squashfs-val-special-004 | 7 |
+| squashfs-val-super-005 | 7 |
+| squashfs-val-super-006 | 7 |
+| squashfs-val-super-009 | 7 |
+| squashfs-val-symlink-006 | 7 |
+| squashfs-val-symlink-008 | 7 |
+| squashfs-val-v1-4 | 7 |
+| squashfs-val-v1-7 | 7 |
+| squashfs-val-v3-3 | 7 |
+| squashfs-val-xattr-002 | 7 |
+| squashfs-val-xattr-009 | 7 |
+| squashfs-val-xattr-010 | 7 |
+| squashfs-val-xattr-011 | 7 |
+| squashfs-val-xattr-017 | 7 |
+| squashfs-val-xattr-018 | 7 |
+| squashfs-chk-compress-010 | 6 |
+| squashfs-chk-super-011 | 6 |
+| squashfs-grd-compress-012 | 6 |
+| squashfs-grd-dir-022 | 6 |
+| squashfs-grd-file-019 | 6 |
+| squashfs-grd-file-022 | 6 |
+| squashfs-grd-file-023 | 6 |
+| squashfs-grd-frag-010 | 6 |
+| squashfs-grd-frag-016 | 6 |
+| squashfs-val-compress-004 | 6 |
+| squashfs-val-compress-006 | 6 |
+| squashfs-val-dir-005 | 6 |
+| squashfs-val-file-004 | 6 |
+| squashfs-val-file-008 | 6 |
+| squashfs-val-file-013 | 6 |
+| squashfs-val-frag-004 | 6 |
+| squashfs-val-inode-006 | 6 |
+| squashfs-val-inode-011 | 6 |
+| squashfs-val-meta-003 | 6 |
+| squashfs-val-meta-006 | 6 |
+| squashfs-val-name-001 | 6 |
+| squashfs-val-name-003 | 6 |
+| squashfs-val-owner-008 | 6 |
+| squashfs-val-super-001 | 6 |
+| squashfs-val-super-004 | 6 |
+| squashfs-val-symlink-011 | 6 |
+| squashfs-val-xattr-012 | 6 |
+| squashfs-val-xattr-014 | 6 |
+| squashfs-val-xattr-016 | 6 |
+| squashfs-val-xattr-019 | 6 |
+| squashfs-chk-compress-011 | 5 |
+| squashfs-grd-dir-020 | 5 |
+| squashfs-grd-file-018 | 5 |
+| squashfs-grd-file-021 | 5 |
+| squashfs-grd-frag-014 | 5 |
+| squashfs-grd-owner-011 | 5 |
+| squashfs-grd-super-013 | 5 |
+| squashfs-val-compress-001 | 5 |
+| squashfs-val-compress-005 | 5 |
+| squashfs-val-file-009 | 5 |
+| squashfs-val-frag-001 | 5 |
+| squashfs-val-frag-002 | 5 |
+| squashfs-val-inode-004 | 5 |
+| squashfs-val-name-005 | 5 |
+| squashfs-val-shared | 5 |
+| squashfs-val-shared-2 | 5 |
+| squashfs-val-symlink-010 | 5 |
+| squashfs-val-v1 | 5 |
+| squashfs-val-v1-2 | 5 |
+| squashfs-val-v1-6 | 5 |
+| squashfs-val-v2 | 5 |
+| squashfs-val-v2-2 | 5 |
+| squashfs-val-v3 | 5 |
+| squashfs-val-v3-2 | 5 |
+| squashfs-val-xattr-005 | 5 |
+| squashfs-val-xattr-013 | 5 |
+| squashfs-chk-super-016 | 4 |
+| squashfs-val-file-001 | 4 |
+| squashfs-val-meta-001 | 4 |
+| squashfs-val-v1-5 | 4 |
+| squashfs-dmg-super-015 | 3 |
+| squashfs-val-super-002 | 3 |
+| squashfs-val-symlink-002 | 3 |
+| squashfs-chk-super-010 | 1 |
 
-## Uncovered forms with a case rule (the next gap fixtures)
+## Uncovered forms with a tally rule (the next gap fixtures)
 
 Writer-produced first; each line: id, origin, scope, rule, form.
 
 
-## Uncovered forms without a case rule (0)
+## Uncovered forms without a tally rule (0)
 
 These need a fixture built for them whose log introduces them (or a richer tally).
 
