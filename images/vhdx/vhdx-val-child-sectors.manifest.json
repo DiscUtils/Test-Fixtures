@@ -1,0 +1,102 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vhdx-val-child-sectors",
+  "catalog": "vhdx",
+  "images": [
+    {
+      "file": "vhdx-val-child-sectors-img0.vhdx",
+      "role": "image",
+      "container": "none",
+      "place": "disk.vhdx",
+      "bytes": 8388608,
+      "sha256": "fd9a72cac533b2c5ac1b79d90c2780ffaa35aca5745af0ea47fb332858ef3fe1",
+      "published": {
+        "path": "vhdx-1/vhdx-val-child-sectors-img0.vhdx.zst",
+        "bytes": 63291,
+        "sha256": "f8f015718df8a8101a76cd28922baf2aecb878ff9d54b968dd65af8423fb5a96"
+      }
+    },
+    {
+      "file": "vhdx-val-child-sectors-img1.vhdx",
+      "role": "parent",
+      "container": "none",
+      "place": "parent.vhdx",
+      "bytes": 10485760,
+      "sha256": "136b2dae14dfd09c48ea2c0714f03c36ddf78a985acfdf8354c2a1813d71adca",
+      "published": {
+        "path": "vhdx-1/vhdx-val-child-sectors-img1.vhdx.zst",
+        "bytes": 207840,
+        "sha256": "2675c2afaa6f0bc093199410ba14e82de9f27abba1e0decd1409f81f64fd6929"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vhdx-val-child-sectors.view.jsonl",
+      "bytes": 1055,
+      "sha256": "b663b343fd9e35e16b89bec2c8f92dc88e3b4e6b61f1234217948ab4913a66e3",
+      "driver": "windows",
+      "mount": [],
+      "published": {
+        "path": "vhdx-1/vhdx-val-child-sectors.view.jsonl.zst",
+        "bytes": 576,
+        "sha256": "60abf33f05acca04de8733fd20a8e410651b82fd1378ce4b0e1c628a1fd08bbd"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vhdx-val-child-sectors.tally.json",
+      "bytes": 603,
+      "sha256": "fb3660ed6ac951f94e3563e74f6afb07551ea4af28b5b9fac9419afa5f784b49",
+      "published": {
+        "path": "vhdx-1/vhdx-val-child-sectors.tally.json.zst",
+        "bytes": 289,
+        "sha256": "2152749752f2cfcf90a8c36265d16ee64f0e0c5a55ed712d2930f42b3ce35921"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "windows",
+      "version": "Server 2025, 10.0.26100.32230 (vhdmp.sys 10.0.26100.1591)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VHDX-VAL-BAT-007",
+        "class": "VAL",
+        "volume": true,
+        "form": "Differencing disk with a PARTIALLY_PRESENT block that mixes child and parent sectors, its sector bitmap block present",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that treats the block as whole shows unwritten bytes of the child's file where the parent's sectors are due",
+        "proven": true
+      },
+      {
+        "id": "VHDX-VAL-BITMAP-001",
+        "class": "VAL",
+        "volume": true,
+        "form": "A PARTIALLY_PRESENT block whose bitmap bytes are not symmetric, for example sector 0 present and sector 7 absent; child and parent data differ",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the most significant bit first mixes sectors of child and parent within each eight",
+        "proven": true
+      },
+      {
+        "id": "VHDX-VAL-BITMAP-002",
+        "class": "VAL",
+        "volume": true,
+        "form": "A PARTIALLY_PRESENT block that is not the first of its chunk, while the bits of the first block differ",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that starts at the head of the bitmap block for every payload block takes the bits of another block and returns sectors from the wrong disk",
+        "proven": true
+      }
+    ]
+  }
+}

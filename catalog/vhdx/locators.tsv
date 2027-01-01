@@ -1,0 +1,85 @@
+structure	size	locator	kind	pointer
+header section	1048576	file offset 0	fixed	ms-vhdx 2.2
+file type identifier	65536	file offset 0	fixed	ms-vhdx 2.2
+header	4096	file offset 65536 (64 KiB, header 1) or 131072 (128 KiB, header 2); the current one has the valid checksum and the higher SequenceNumber	fixed	ms-vhdx 2.2.2
+header 1	4096	file offset 65536 (64 KiB)	fixed	ms-vhdx 2.2.2
+header 2	4096	file offset 131072 (128 KiB)	fixed	ms-vhdx 2.2.2
+region table	65536	file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2)	fixed	ms-vhdx 2.2.3
+region table 1	65536	file offset 196608 (192 KiB)	fixed	ms-vhdx 2.2.3
+region table 2	65536	file offset 262144 (256 KiB)	fixed	ms-vhdx 2.2.3
+region table header	16	file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2)	fixed	ms-vhdx 2.2.3.1
+region table entry	32	file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2), plus 16 + i * 32	fixed	ms-vhdx 2.2.3.2
+region table entries		file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2), plus 16; region table header.EntryCount entries	fixed	ms-vhdx 2.2.3
+log		header.LogOffset, header.LogLength bytes	field	ms-vhdx 2.3
+log entry		an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence	field	ms-vhdx 2.3.1
+log entry header	64	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence	field	ms-vhdx 2.3.1.1
+log descriptor	32	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; descriptor i follows the 64-byte entry header, running on into further 4 KiB descriptor sectors	field	ms-vhdx 2.3.1
+zero descriptor	32	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; descriptor i follows the 64-byte entry header, running on into further 4 KiB descriptor sectors	field	ms-vhdx 2.3.1.2
+data descriptor	32	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; descriptor i follows the 64-byte entry header, running on into further 4 KiB descriptor sectors	field	ms-vhdx 2.3.1.3
+log descriptors		an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence, plus 64; DescriptorCount entries of 32 bytes	field	ms-vhdx 2.3.1
+data sector	4096	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; the 4 KiB sectors after the descriptor sectors, one per data descriptor	field	ms-vhdx 2.3.1.4
+data sectors		an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; the 4 KiB sectors after the descriptor sectors, one per data descriptor	field	ms-vhdx 2.3.1.4
+metadata region		the file offset of the region table entry with the metadata GUID	field	ms-vhdx 2.6
+metadata table	65536	the file offset of the region table entry with the metadata GUID	field	ms-vhdx 2.6
+metadata table header	32	the file offset of the region table entry with the metadata GUID	field	ms-vhdx 2.6.1.1
+metadata table entry	32	the file offset of the region table entry with the metadata GUID, plus 32 + i * 32	field	ms-vhdx 2.6.1.2
+metadata table entries		the file offset of the region table entry with the metadata GUID, plus 32; EntryCount entries	field	ms-vhdx 2.6.1
+metadata item		metadata region offset + Offset of the metadata table entry with the item's ItemID	field	ms-vhdx 2.6.1.2
+File Parameters	8	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	ms-vhdx 2.6.2.1
+Virtual Disk Size	8	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	ms-vhdx 2.6.2.2
+Virtual Disk ID	16	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	ms-vhdx 2.6.2.3
+Logical Sector Size	4	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	ms-vhdx 2.6.2.4
+Physical Sector Size	4	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	ms-vhdx 2.6.2.5
+Parent Locator		metadata region offset + Offset of the metadata table entry with the item's ItemID	field	ms-vhdx 2.6.2.6
+Parent Locator header	20	metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator)	field	ms-vhdx 2.6.2.6.1
+Parent Locator entry	12	metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator), plus 20 + i * 12	field	ms-vhdx 2.6.2.6.2
+Parent Locator entries		metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator), plus 20; KeyValueCount entries	field	ms-vhdx 2.6.2.6
+Parent Locator strings		metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator), plus KeyOffset or ValueOffset of an entry	field	ms-vhdx 2.6.2.6.2
+parent chain		walked: the file a differencing disk's Parent Locator paths name, matched by parent_linkage to its DataWriteGuid, repeated to a disk without a parent	field	ms-vhdx 2.6.2.6.3
+BAT		the file offset of the region table entry with the BAT GUID	field	ms-vhdx 2.5
+BAT entry	8	the file offset of the region table entry with the BAT GUID, plus index * 8 (one sector bitmap entry after every chunk ratio of payload entries)	field	ms-vhdx 2.5.1
+payload block		FileOffsetMB * 1 MiB of the payload BAT entry	field	ms-vhdx 2.4
+sector bitmap block	1048576	FileOffsetMB * 1 MiB of the chunk's sector bitmap BAT entry	field	ms-vhdx 2.4
+VHDXFileIdentifier	65536	file offset 0	fixed	qemu:block/vhdx.h:65
+vhdi_file_information	65536	file offset 0	fixed	libvhdi:libvhdi/vhdi_file_information.h:40
+VhdxFileIdentifier	65536	file offset 0	fixed	virtualbox:src/VBox/Storage/VHDX.cpp:59
+VHDXHeader	4096	file offset 65536 (64 KiB, header 1) or 131072 (128 KiB, header 2); the current one has the valid checksum and the higher SequenceNumber	fixed	qemu:block/vhdx.h:96
+vhdi_image_header	4096	file offset 65536 (64 KiB, header 1) or 131072 (128 KiB, header 2); the current one has the valid checksum and the higher SequenceNumber	fixed	libvhdi:libvhdi/vhdi_image_header.h:40
+VhdxHeader	4096	file offset 65536 (64 KiB, header 1) or 131072 (128 KiB, header 2); the current one has the valid checksum and the higher SequenceNumber	fixed	virtualbox:src/VBox/Storage/VHDX.cpp:79
+VHDXRegionTableHeader	16	file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2)	fixed	qemu:block/vhdx.h:137
+vhdi_region_table_header	16	file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2)	fixed	libvhdi:libvhdi/vhdi_region_table.h:40
+VhdxRegionTblHdr	16	file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2)	fixed	virtualbox:src/VBox/Storage/VHDX.cpp:123
+VHDXRegionTableEntry	32	file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2), plus 16 + i * 32	fixed	qemu:block/vhdx.h:154
+vhdi_region_table_entry	32	file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2), plus 16 + i * 32	fixed	libvhdi:libvhdi/vhdi_region_table.h:66
+VhdxRegionTblEntry	32	file offset 196608 (192 KiB, copy 1) or 262144 (256 KiB, copy 2), plus 16 + i * 32	fixed	virtualbox:src/VBox/Storage/VHDX.cpp:151
+VHDXLogEntryHeader	64	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence	field	qemu:block/vhdx.h:167
+VhdxLogEntryHdr	64	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence	field	virtualbox:src/VBox/Storage/VHDX.cpp:177
+VHDXLogDescriptor	32	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; descriptor i follows the 64-byte entry header, running on into further 4 KiB descriptor sectors	field	qemu:block/vhdx.h:191
+VhdxLogZeroDesc	32	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; descriptor i follows the 64-byte entry header, running on into further 4 KiB descriptor sectors	field	virtualbox:src/VBox/Storage/VHDX.cpp:212
+VhdxLogDataDesc	32	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; descriptor i follows the 64-byte entry header, running on into further 4 KiB descriptor sectors	field	virtualbox:src/VBox/Storage/VHDX.cpp:236
+VHDXLogDataSector	4096	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; the 4 KiB sectors after the descriptor sectors, one per data descriptor	field	qemu:block/vhdx.h:211
+VhdxLogDataSector	4096	an entry in the log: the ring of header.LogLength bytes at header.LogOffset, 4 KiB aligned, found by signature, LogGuid and sequence; the 4 KiB sectors after the descriptor sectors, one per data descriptor	field	virtualbox:src/VBox/Storage/VHDX.cpp:260
+VhdxBatEntry	8	the file offset of the region table entry with the BAT GUID, plus index * 8 (one sector bitmap entry after every chunk ratio of payload entries)	field	virtualbox:src/VBox/Storage/VHDX.cpp:282
+VHDXMetadataTableHeader	32	the file offset of the region table entry with the metadata GUID	field	qemu:block/vhdx.h:252
+vhdi_metadata_table_header	32	the file offset of the region table entry with the metadata GUID	field	libvhdi:libvhdi/vhdi_metadata_table.h:40
+VhdxMetadataTblHdr	32	the file offset of the region table entry with the metadata GUID	field	virtualbox:src/VBox/Storage/VHDX.cpp:320
+VHDXMetadataTableEntry	32	the file offset of the region table entry with the metadata GUID, plus 32 + i * 32	field	qemu:block/vhdx.h:264
+vhdi_metadata_table_entry	32	the file offset of the region table entry with the metadata GUID, plus 32 + i * 32	field	libvhdi:libvhdi/vhdi_metadata_table.h:66
+VhdxMetadataTblEntry	32	the file offset of the region table entry with the metadata GUID, plus 32 + i * 32	field	virtualbox:src/VBox/Storage/VHDX.cpp:344
+VHDXFileParameters	8	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	qemu:block/vhdx.h:283
+VhdxFileParameters	8	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	virtualbox:src/VBox/Storage/VHDX.cpp:385
+VHDXVirtualDiskSize	8	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	qemu:block/vhdx.h:291
+VhdxVDiskSize	8	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	virtualbox:src/VBox/Storage/VHDX.cpp:405
+VHDXPage83Data	16	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	qemu:block/vhdx.h:297
+VhdxPage83Data	16	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	virtualbox:src/VBox/Storage/VHDX.cpp:418
+VHDXVirtualDiskLogicalSectorSize	4	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	qemu:block/vhdx.h:302
+VhdxVDiskLogicalSectorSize	4	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	virtualbox:src/VBox/Storage/VHDX.cpp:431
+VHDXVirtualDiskPhysicalSectorSize	4	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	qemu:block/vhdx.h:307
+VhdxVDiskPhysicalSectorSize	4	metadata region offset + Offset of the metadata table entry with the item's ItemID	field	virtualbox:src/VBox/Storage/VHDX.cpp:444
+VHDXParentLocatorHeader	20	metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator)	field	qemu:block/vhdx.h:312
+vhdi_parent_locator_header	20	metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator)	field	libvhdi:libvhdi/vhdi_parent_locator.h:40
+VhdxParentLocatorHeader	20	metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator)	field	virtualbox:src/VBox/Storage/VHDX.cpp:457
+VHDXParentLocatorEntry	12	metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator), plus 20 + i * 12	field	qemu:block/vhdx.h:320
+vhdi_parent_locator_entry	12	metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator), plus 20 + i * 12	field	libvhdi:libvhdi/vhdi_parent_locator.h:60
+VhdxParentLocatorEntry	12	metadata region offset + Offset of the metadata table entry with the item's ItemID (parent locator), plus 20 + i * 12	field	virtualbox:src/VBox/Storage/VHDX.cpp:477
+file		file offset 0, the whole file: for a cut, or bytes that no structure of the base names	fixed	ms-vhdx 2.2

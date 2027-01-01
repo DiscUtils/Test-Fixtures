@@ -1,0 +1,827 @@
+# What the `vhdx` collection does not cover
+
+Every form on disk that we know of and that has no image of its own, with the reason. Written by `candidates.py report` from `candidates.tsv`: change the table,
+not this text. What makes a form a case, and what valid, damage, guard and check mean, is in `.claude/skills/_shared/case-rules.md`.
+
+| Part | Forms |
+|---|---|
+| To become a case | 0 |
+| Cannot be built | 0 |
+| Not decided | 71 |
+| Left out | 89 |
+
+## Not decided
+
+Nobody has judged these yet, or no class of the rule book fits them. The reason says which, where there is one.
+
+### BAT: block allocation table: payload block states and placement
+
+- **bat sector zeroed in differencing**: A 4 KiB sector of a differencing disk's BAT reads as zeros, so that its 512 entries are NOT_PRESENT and sound to look at
+  - Reason: A2: the cause vhdx-bat-sector-zeroed is known, but the result is a well-formed BAT without checksum or copy, so no reader can do better and none is careless; its detectable form is the line partial block without bitmap block
+  - Where it comes from: ms-vhdx 2.5.1.1
+- **block offset inside metadata structures**: FULLY_PRESENT entry that points into the header section, the log, the BAT or the metadata region
+  - Reason: B last paragraph: forbidden, no cause in causes.md leaves it, and the read stays inside the file, so nothing hangs, crashes or leaves its bounds
+  - Mistake of a careless reader: A reader that does not check for overlap returns structures of the container as disk data
+  - Where it comes from: ms-vhdx 2.5.1
+- **duplicate known region entry**: Two entries carry the BAT or the Metadata GUID and name different regions
+  - Reason: B, last paragraph: the text forbids it, no writer or cause leaves it, nothing hangs or crashes. Windows Server 2025 refuses it, in either order.
+  - Mistake of a careless reader: A reader that takes the first or the last in silence shows one of two states without saying so
+  - Where it comes from: ms-vhdx 2.2.3.2; qemu:block/vhdx.c:591 vhdx_open_region_tables
+- **known region missing**: The region table has no BAT entry or no Metadata entry, all else sound
+  - Reason: B: a table with a right checksum and an entry missing has no cause; a missing entry is none of the guard's kinds (loop, pointer outside, zero size, length past), and no real reader was seen to crash
+  - Mistake of a careless reader: A reader that does not check for both goes on with offset and length zero, reads the header section as the structure or crashes
+  - Where it comes from: ms-vhdx 2.2.3.2
+- **log region overlaps another structure**: The log region named by the current header shares bytes with the BAT, the metadata region or the header section
+  - Reason: B: the format forbids it (R35), no cause in causes.md leaves it, and nothing hangs, crashes or leaves the file; wrong data without a cause that can be named gets no image
+  - Mistake of a careless reader: A reader that replays in place destroys log entries or metadata while it applies them and shows wrong data
+  - Where it comes from: ms-vhdx 2.2.2; qemu:block/vhdx.c:581 vhdx_open_region_tables
+- **qemu write allocates block at end**: No form of its own: a recipe by which qemu appends a block at the end of the file rounded up to 1 MiB and logs the BAT sector
+  - Reason: A1 and A2: a recipe is no form on the disk; the disks it makes are the lines blocks out of virtual order and block offset not block aligned
+  - Where it comes from: qemu:block/vhdx.c:1284 vhdx_allocate_block
+- **region offset or length unaligned**: A BAT or Metadata entry has a FileOffset or Length that is no multiple of 1 MiB, inside the file, checksum right
+  - Reason: B: the text forbids it, no writer or cause leaves it, and the place is inside the file, so no guard. Windows Server 2025 refuses it, for the BAT's offset and length and the metadata region's offset.
+  - Mistake of a careless reader: A reader that rounds the value parses from the wrong place and returns wrong data without a report
+  - Where it comes from: ms-vhdx 2.2.3.2; qemu:block/vhdx.c:573 vhdx_open_region_tables
+- **region tables differ both valid**: Both region tables are valid but name different places for the BAT or the metadata region; the old region still stands in the file
+  - Reason: B Damage d asks for a cause that leaves this shape: vhdx-region-copies-differ stops at creation, where the second table is not yet there and not a valid older one, and later updates go through the log. Question: add a row for a region table whose in-place write was lost after the log was retired (as vhdx-bat-sector-stale has for the BAT)? Then DMG
+  - Mistake of a careless reader: A reader that takes the stale copy, or does not compare the two, reads old structures and returns old data without saying so
+  - Where it comes from: ms-vhdx 2.2.3; qemu:block/vhdx.c:1890 vhdx_create_new_region_table
+- **regions overlap each other**: The BAT and Metadata regions share bytes, or an unknown region overlaps one of them
+  - Reason: B: the text forbids it, no writer or cause leaves it, and nothing hangs or reads outside. Windows Server 2025 refuses it.
+  - Mistake of a careless reader: A reader that does not check for overlap reads one structure as another and returns wrong data without a report
+  - Where it comes from: ms-vhdx 2.2.3.2; qemu:block/vhdx.c:581 vhdx_open_region_tables
+- **reserved bits set in entry**: BAT entry with a valid state and offset and bits 3 to 19 not zero
+  - Reason: B and E: the bits must be zero, nothing is known to write them, no cause in causes.md leaves them and no reader hangs or crashes, so the form is neither valid nor damage nor guard
+  - Mistake of a careless reader: A reader that does not mask the bits computes a wrong offset and returns wrong data
+  - Where it comes from: ms-vhdx 2.5.1
+- **sector bitmap block lost**: One sector of a differencing disk's sector bitmap block reads as zeros or stale; payload, BAT and metadata are right
+  - Reason: A2: the shape fits cause b, key vhdx-bitmap-block-lost, but no mistake can be named: a clear bit means ask the parent, the bitmap has no checksum or copy, so a right reader returns the same parent data as a careless one. Question: does a named damage that no reader can detect become a case, and with which answer?
+  - Where it comes from: ms-vhdx 2.4; ms-vhdx 2.5.1.2
+- **surplus entries in bat region**: BAT region longer than needed whose bytes behind the last required entry are not zero
+  - Reason: B valid not shown: the text says only that the region may be larger, nothing of old entries in it, and no writer is known to leave them; question: does Resize-VHD leave old entries behind after a shrink
+  - Mistake of a careless reader: A reader that checks every entry the region has room for refuses a disk that reads correctly
+  - Where it comes from: ms-vhdx 2.5
+
+### IDENT: file type identifier
+
+- **creator without a null character** (valid): Creator fills all 512 bytes with UTF-16 text and no null character
+  - Reason: The mistake does not show in the content of the disk, which is all that the listing has; the listing would need the creator
+  - Mistake of a careless reader: A reader that takes it for a terminated string runs past the field and crashes or shows a creator with foreign bytes at its end
+  - Old name: VHDX-VAL-IDENT-002
+  - Where it comes from: ms-vhdx 2.2.1
+
+### LOG: the log: entries, descriptors, replay
+
+- **a valid sequence takes every 4 kib sector** (valid): A valid sequence takes every 4 KiB sector of the log, so that the position after the head is that of the tail
+  - Reason: A sequence fills the whole log. No line and no writer; if Windows reads it, it is a valid disk on which qemu may loop. Windows Server 2025 refuses a log that is full (error 1392).
+  - Mistake of a careless reader: A reader that takes equal positions for an empty log replays nothing or fails, and its user gets old metadata or a needless refusal
+  - Old name: VHDX-VAL-LOG-008
+  - Where it comes from: ms-vhdx 2.3.2
+
+### METADATA: metadata table and the system items (file parameters, sizes, sector sizes, page 83)
+
+- **virtualdisksize is 0 a disk without sectors with** (valid): VirtualDiskSize is 0, a disk without sectors, with the BAT region that its writer made
+  - Reason: A disk of size 0 (qemu-img makes it). Waits on Windows opening it. Windows Server 2025 refuses a disk of size 0 (error 1392).
+  - Mistake of a careless reader: A reader that takes one from the number of blocks wraps to a huge BAT count and refuses the empty disk or allocates without limit
+  - Old name: VHDX-VAL-METADATA-018
+  - Where it comes from: ms-vhdx 2.6.2.2
+
+### PARENT: parent locator and the differencing chain
+
+- **parent_linkage differs from the parent s datawriteguid and** (valid): parent_linkage differs from the parent's DataWriteGuid and parent_linkage2 equals it
+  - Reason: Only the second parent id matches. The text contradicts itself. Windows always writes the second id, as zeros. Windows Server 2025 reads it; it stays out, since the text contradicts itself and no writer leaves it.
+  - Mistake of a careless reader: A reader that looks only at parent_linkage refuses the parent; its user sees a needless refusal of a sound chain
+  - Old name: VHDX-VAL-PARENT-007
+  - Where it comes from: ms-vhdx 2.6.2.6.3 note 12
+- **the locator has no relative_path the parent is** (valid): The locator has no relative_path; the parent is named only by absolute_win32_path
+  - Reason: The parent is named only by a full Windows path. Needs an answer that does not hang on a path of the host.
+  - Mistake of a careless reader: A reader that knows only relative_path finds no parent; its user sees a needless refusal, or a chain reported as broken
+  - Old name: VHDX-VAL-PARENT-010
+  - Where it comes from: ms-vhdx 2.6.2.6.3
+- **two differencing disks name each other as parent** (guard): Two differencing disks name each other as parent, and each parent_linkage equals the other's DataWriteGuid
+  - Reason: Two disks name each other as parent. Realistic only if a user can make it, for example by giving a disk a new parent with Hyper-V's Set-VHD; not tried.
+  - Mistake of a careless reader: A reader without a cycle check opens parents for ever; its user sees a hang or a crash when stack or memory runs out
+  - Old name: VHDX-GRD-PARENT-013
+  - Where it comes from: libvhdi:vhditools/mount_handle.c:722 mount_handle_open_parent
+
+### REGION: the two region tables and their entries
+
+- **the region table at 256 kib reads as** (damage): The region table at 256 KiB reads as zeros; the first is sound
+  - Reason: The second region table is lost; the first is sound. As REGION-001; at most one of the two stays. Windows Server 2025 reads it; VHDX-DMG-REGION-001 has the same mistake.
+  - Mistake of a careless reader: A reader that wants both copies valid refuses a disk although the table it uses is sound
+  - Old name: VHDX-DMG-REGION-002
+  - Where it comes from: ms-vhdx 2.2.3
+
+### Other
+
+- **bitmap bits past disk end**: A partially present last block of a disk that ends inside it, with bits set for sectors behind the end
+  - Reason: B Valid not shown: the text gives bits a meaning only for virtual sectors, and no writer is known to set them behind the end. Question: does Hyper-V leave such bits after a shrink (Resize-VHD of a differencing disk)? Nobody looked at what it leaves. Windows Server 2025 reads a disk with such bits
+  - Mistake of a careless reader: A reader that follows the bits instead of the disk size returns sectors past the end
+  - Where it comes from: ms-vhdx 2.4; ms-vhdx 2.6.2.2
+- **bitmap entry present in non-differencing**: Dynamic or fixed disk whose sector bitmap entry is in state SB_BLOCK_PRESENT
+  - Reason: B damage e lacks its program: the comment says that such images are out there but names no writer or version, and causes.md has no key for it; question: which program writes them, and does the Windows reader accept them
+  - Mistake of a careless reader: A reader that checks the unused bitmap entry refuses a disk whose data all reads correctly
+  - Where it comes from: virtualbox:src/VBox/Storage/VHDX.cpp:1201 vhdxLoadBatRegion
+- **chain deeper than a reader limit**: A chain of more than 256 differencing disks, all identities right
+  - Reason: B: no guard, since the format does not forbid it; for valid, the text names no depth, and 256 is one reader's own number (A4). Windows Server 2025 makes and opens a chain of 1024 children.
+  - Mistake of a careless reader: A reader that recurses without a bound overflows its stack, or one with a small limit refuses the chain
+  - Where it comes from: 7zip:CPP/7zip/Archive/VhdxHandler.cpp:1850 CHandler::Open2; libvhdi:vhditools/mount_handle.c:722 mount_handle_open_parent
+- **data sector with a wrong signature**: An entry with a right checksum has a data sector that does not start with data
+  - Reason: B: the format forbids it (R89), but vhdx-log-entry-torn leaves a whole stale sector and a wrong CRC, not this field alone under a right one; no hang, crash or read outside
+  - Mistake of a careless reader: A reader that does not look at the signature writes other bytes as the update
+  - Where it comes from: ms-vhdx 2.3.1.4; qemu:block/vhdx-log.c:446 vhdx_log_flush_desc
+- **descriptor file offset not sector aligned**: An entry with a right checksum has a descriptor whose FileOffset is not a multiple of 4 KiB
+  - Reason: B: the format forbids it (R84, R86), no cause leaves it, and the write stays inside the file; wrong data without a named cause gets no image
+  - Mistake of a careless reader: A reader that applies it as stored changes parts of two sectors and shows wrong data
+  - Where it comes from: ms-vhdx 2.3.1.2; ms-vhdx 2.3.1.3; qemu:block/vhdx-log.c:283 vhdx_log_desc_is_valid
+- **descriptor targets the header section**: An entry with a right checksum has a data descriptor whose FileOffset is that of the file identifier or of a header
+  - Reason: B: headers are never logged (R57), no writer or cause leaves such an entry, and nothing hangs, crashes or leaves the file; region tables in the same section are a proper target
+  - Mistake of a careless reader: A reader that applies it in place replaces the header it works from and at the next open refuses the disk or shows another state
+  - Where it comes from: ms-vhdx 2.3; qemu:block/vhdx-log.c:476 vhdx_log_flush_desc
+- **descriptor targets the log itself**: An entry with a right checksum has a descriptor whose FileOffset lies in the log region
+  - Reason: B: the log is no target of its own updates, no writer or cause leaves this, and the replay ends after a fixed number of entries inside the file
+  - Mistake of a careless reader: A reader that applies entries one by one in place overwrites a later entry before it reads it and leaves out that update
+  - Where it comes from: ms-vhdx 2.3; qemu:block/vhdx-log.c:476 vhdx_log_flush_desc
+- **differing headers equal sequence**: Both headers are valid with the same SequenceNumber but differ in GUIDs or log fields
+  - Reason: B, last paragraph: the text names no current header here, every update adds 1, so no writer and no row of causes.md leaves it, and nothing hangs or crashes. Windows Server 2025 opens it and takes the header at 128 KiB.
+  - Mistake of a careless reader: A reader that picks either one in silence may read a state that the file does not settle
+  - Where it comes from: ms-vhdx 2.2.2; qemu:block/vhdx.c:498 vhdx_parse_header
+- **disk identifier or physical sector item missing**: The table has no entry for Virtual Disk ID or for Physical Sector Size
+  - Reason: B, last paragraph: the text requires both items, no writer or cause in causes.md leaves them out, and reading needs neither. Windows Server 2025 opens the disk without either one; the missing sector size is VHDX-VAL-METADATA-029.
+  - Mistake of a careless reader: A reader that demands all items refuses a disk whose data can all be read, or one that uses the absent value shows sector size zero
+  - Where it comes from: ms-vhdx 2.6.2; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:539 CMetaHeader::Parse
+- **duplicate metadata item**: Two entries have the same ItemID and IsUser for a known item, with different values
+  - Reason: B, last paragraph: forbidden, no row of causes.md leaves it, and it does not hang or crash a reader. Windows Server 2025 refuses it, also when both have the same value.
+  - Mistake of a careless reader: A reader that lets the first or the last entry win shows a size that the other entry contradicts, without a report
+  - Where it comes from: ms-vhdx 2.6.1.2; qemu:block/vhdx.c:690 vhdx_parse_metadata
+- **entry length not a multiple of 4 KiB**: A log entry has an EntryLength that is not a multiple of 4 KiB
+  - Reason: B: the format forbids it (R72), no cause leaves it, and the reader only loses entries without a hang or a read outside; the one impossible size of the entry is the line entry length zero
+  - Mistake of a careless reader: A reader that steps by the stored length looks for the next entry inside a sector, finds none and leaves out the rest of the sequence
+  - Where it comes from: ms-vhdx 2.3.1.1; qemu:block/vhdx-log.c:234 vhdx_log_hdr_is_valid
+- **file parameters reserved bits set**: Reserved bits 2 to 31 of the File Parameters flags are not zero
+  - Reason: E: reserved bits are no case; the text demands zero, no cause sets them, and a reader that never looks at them shows no leniency (B)
+  - Mistake of a careless reader: A reader that takes the whole word as the disk type refuses the disk or reads it as another type
+  - Where it comes from: ms-vhdx 2.6.2.1
+- **first found path has the wrong identity**: relative_path opens a file whose DataWriteGuid does not match; a later path names the right parent
+  - Reason: A4: the answer has no authority: the text orders the paths and demands the identity check, but the notes do not say whether to go on after a mismatch. Windows Server 2025 goes on to the next path and opens the disk.
+  - Mistake of a careless reader: A reader that stops at the first file that opens gives up on a chain that a later path completes
+  - Where it comes from: ms-vhdx 2.6.2.6.3; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:1901 CHandler::OpenParent
+- **has parent without a parent locator**: HasParent set and no parent locator entry in the metadata table; all else sound
+  - Reason: B: forbidden (a locator must exist), and no cause leaves it: vhdx-metadata-sector-zeroed takes a whole sector of entries, not this one. No hang, crash or outside read, so no guard; quiet wrong data without a cause stays out
+  - Mistake of a careless reader: A reader that opens it as dynamic shows zeros for every block the parent holds
+  - Where it comes from: ms-vhdx 2.6.2.6; ms-vhdx 2.6
+- **known item flags differ from the text**: A known item has other IsRequired, IsVirtualDisk or IsUser bits than the text lists, for example Physical Sector Size without IsRequired
+  - Reason: B: a comment in VirtualBox says that early images lack IsRequired on Physical Sector Size but names no program, and causes.md has no key, so neither a writer nor cause e is proven. Windows Server 2025 opens a disk whose physical sector size is not marked as required (VHDX-VAL-METADATA-030), and refuses one whose virtual disk size is not marked as an item of the disk. Open: which program wrote such disks.
+  - Mistake of a careless reader: A reader that demands the listed flags refuses a disk whose values can all be read
+  - Where it comes from: ms-vhdx 2.6.2; virtualbox:src/VBox/Storage/VHDX.cpp:1452 vhdxLoadMetadataRegion
+- **LastFileOffset huge**: The head entry has a right checksum and a 1 MiB-aligned LastFileOffset of about 2^62 in a file of a few MiB
+  - Reason: B guard needs a form that the format forbids: the smallest value is only a SHOULD (R82) and growth to at least this value is a MUST (R106), so no line read forbids it. Question: is a size that no VHDX file can need forbidden enough for a guard (past, log entry header, volume)?
+  - Mistake of a careless reader: A reader that grows the file or a buffer to the stored size runs out of disk or memory
+  - Where it comes from: ms-vhdx 2.3.1.1; ms-vhdx 2.3.3; qemu:block/vhdx-log.c:559 vhdx_log_flush
+- **log entry with a wrong signature**: A 4 KiB sector where the next entry of the sequence is due does not start with loge although the rest is a sound entry
+  - Reason: B: the check of a wrong magic is one per format and belongs to the file identifier; a sector lost as a whole falls under the torn entry, one changed signature has no cause, and nothing hangs or crashes
+  - Mistake of a careless reader: A reader that does not look at the signature replays a sector that is no entry
+  - Where it comes from: ms-vhdx 2.3.1.1; qemu:block/vhdx-log.c:223 vhdx_log_hdr_is_valid
+- **LogLength zero**: The current header has LogGuid zero and LogLength 0, so the file has no log region
+  - Reason: B valid needs a writer or a line that gives the form its meaning, and neither was found: qemu-img refuses a log size of 0. Question: does the text's multiple of 1 MB include 0 for a file without a log, and does Windows open it?
+  - Mistake of a careless reader: A reader that demands a log of at least 1 MiB refuses a disk that has nothing to replay
+  - Where it comes from: ms-vhdx 2.2.2; qemu:block/vhdx-log.c:790 vhdx_parse_log
+- **LogOffset not a multiple of 1 MiB**: The current header has a LogOffset inside the file that is not a multiple of 1 MiB, checksum right
+  - Reason: B: the format forbids it (R34), no row of causes.md leaves it, and the region is still inside the file, so nothing hangs, crashes or reads outside; Windows Server 2025 refuses it, so it is no leniency either
+  - Mistake of a careless reader: A reader that rounds the offset down or up looks for the log in the wrong place and refuses the disk or shows its state before the pending update
+  - Where it comes from: ms-vhdx 2.2.2
+- **metadata entry offset below 64 KiB**: An entry with a nonzero Length has an Offset inside the 64 KiB table
+  - Reason: B, last paragraph: forbidden, no cause, and the read stays inside the region, so no guard. libvhdi and 7-Zip refuse it, qemu does not look, so rules.md 7 sends it to Windows. Windows Server 2025 refuses it.
+  - Mistake of a careless reader: A reader that does not check the lower bound takes table bytes for the value and shows a wrong size
+  - Where it comes from: ms-vhdx 2.6.1.2; libvhdi:libvhdi/libvhdi_metadata_table_entry.c:287 libvhdi_metadata_table_entry_read_data
+- **metadata items overlapping**: Two metadata items whose byte ranges overlap inside the region
+  - Reason: B: forbidden (no item overlaps another), no writer or cause in causes.md, all reads stay inside the region: no guard, stays out
+  - Mistake of a careless reader: A reader that trusts both takes one value for two meanings
+  - Where it comes from: ms-vhdx 2.6.1.2
+- **metadata table reserved fields set**: Reserved fields of the table header or of an entry, or flag bits 3 to 31, are not zero
+  - Reason: E: reserved bytes are no case; the text demands zero, no cause sets them, and nobody shows something wrong by them
+  - Mistake of a careless reader: A reader that checks them refuses a disk whose values can all be read
+  - Where it comes from: ms-vhdx 2.6.1.1; ms-vhdx 2.6.1.2
+- **more than 1024 user items**: More than 1024 entries have IsUser set, with EntryCount at most 2047
+  - Reason: B: no guard, since the count stays inside its container and the table has its one count (EntryCount); no writer or cause leaves it. The text calls the table invalid, but qemu never reads IsUser and so accepts it, which rules.md 7 sends to Windows. Windows Server 2025 opens a disk with 1025.
+  - Mistake of a careless reader: A reader with an array for 1024 user items writes past it and crashes
+  - Where it comes from: ms-vhdx 2.6.1.2
+- **newer header unknown version**: The header with the larger SequenceNumber is valid by signature and checksum and has an unknown Version; the older one has Version 1
+  - Reason: B Check allows one unknown version per structure and the key unknown header version holds it, with one answer for every reader; no writer and no cause leaves this pair, so no other class fits
+  - Mistake of a careless reader: A reader that counts Version as part of validity falls back to the older header and shows a stale state of a file it must not process
+  - Where it comes from: ms-vhdx 2.2.2; qemu:block/vhdx.c:455 vhdx_parse_header
+- **nonzero header reserved bytes**: The reserved bytes of the current header are not zero and the checksum over 4 KiB is right
+  - Reason: E: reserved bytes are never a case, and no reader takes them for content; no writer known that fills them
+  - Mistake of a careless reader: A reader that demands zeros, or sums only the named fields, refuses the disk
+  - Where it comes from: ms-vhdx 2.2.2
+- **nonzero region header reserved**: The reserved word of the region table header is not zero in both copies, checksums right
+  - Reason: E: reserved bytes are never a case, and no reader takes them for content; no writer known that fills them
+  - Mistake of a careless reader: A reader that demands zero refuses the disk
+  - Where it comes from: ms-vhdx 2.2.3.1
+- **parent file missing**: A whole child whose parent file is at none of its paths: only the child was copied
+  - Reason: B: sentence and state are real, but the child breaks no rule and is not cut, no working system can read it (D9), and causes.md has no key for it. Question: add a key under c for a chain copied without its parent, as there is one for the missing piece of a split VHD? Then DMG c
+  - Mistake of a careless reader: A reader that goes on without the parent fills its blocks with zeros; its user sees a damaged disk shown as sound
+  - Where it comes from: ms-vhdx 2.6.2.6.3; ms-vhdx 2.5.1.1; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:1859 CHandler::Open2
+- **parent is a VHD file**: A VHDX parent locator whose path names a file in VHD format
+  - Reason: B: the VHDX locator identifies the parent by its VHDX header's DataWriteGuid, which a VHD file does not have, so it is forbidden; no writer or cause, and the identifier check of any file already refuses it: no guard
+  - Mistake of a careless reader: A reader that does not check the format reads VHD bytes as VHDX structures
+  - Where it comes from: ms-vhdx 2.6.2.6.3
+- **parent linkage malformed or other spelling**: parent_linkage in upper case, without braces, or not a GUID
+  - Reason: A5 and rules.md 7: several forms, all outside the text (lower case with braces), no known writer; a text that is no GUID has no class. Windows Server 2025 takes capital letters (VHDX-VAL-PARENT-019), and refuses a GUID without braces and a text that is no GUID.
+  - Mistake of a careless reader: A reader that compares the text to the letter refuses a chain whose identity is right
+  - Where it comes from: ms-vhdx 2.6.2.6.3; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:118 CGuid::ParseFromFormatedHexString
+- **parent linkage missing**: A locator with a path but without parent_linkage
+  - Reason: B: forbidden (the key must be present), no writer or cause in causes.md, no hang, crash or outside read: quiet wrong data without a cause stays out
+  - Mistake of a careless reader: A reader that skips the identity check takes any file at that path for the parent and shows its data
+  - Where it comes from: ms-vhdx 2.6.2.6.3
+- **parent locator duplicate key**: The same key twice in the locator with different values
+  - Reason: rules.md 7: forbidden (keys are unique), no writer or cause; the open readers take the first. Windows Server 2025 takes the first relative_path (VHDX-VAL-PARENT-018). Of two parent_linkage it opens the disk when the first is the right one, and refuses it when the second is.
+  - Mistake of a careless reader: A reader that lets the other entry win follows another parent
+  - Where it comes from: ms-vhdx 2.6.2.6.2; libvhdi:libvhdi/libvhdi_parent_locator.c:474 libvhdi_parent_locator_get_entry_by_utf8_key; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:399
+- **parent locator key in other case**: A locator whose key is spelled Relative_Path or Parent_Linkage
+  - Reason: E: keys are case sensitive, no writer makes the form, and the open readers compare exactly, so none treats it differently. Windows Server 2025 refuses it.
+  - Mistake of a careless reader: A reader that folds case takes a key the format does not define and follows its value
+  - Where it comes from: ms-vhdx 2.6.2.6.2
+- **parent locator reserved set**: The Reserved field of the parent locator header is not zero
+  - Reason: E: reserved bytes are never a case; no reader takes them for content, and a field that is not looked at is no leniency (B Valid)
+  - Mistake of a careless reader: A reader that refuses it loses a chain that is otherwise whole
+  - Where it comes from: ms-vhdx 2.6.2.6.1
+- **parent locator string with trailing NUL or odd length**: A key or value whose length counts a trailing NUL (or that holds a NUL inside, or has an odd length)
+  - Reason: A5 and rules.md 7: three forms in one line, all forbidden, no cause and no crash. Only the counted trailing NUL could be a leniency. Windows Server 2025 refuses all of them.
+  - Mistake of a careless reader: A reader that keeps the NUL compares the key or opens the path wrongly; its user sees no parent
+  - Where it comes from: ms-vhdx 2.6.2.6.2; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:466 GetString16
+- **parent locator with extra unknown key**: A locator with one more key that the format does not define, beside the known ones
+  - Reason: B Valid needs a writer or a line that gives the form its meaning: none is known, and the notes of the text say nothing on unknown keys (2.2 speaks of regions and items). Windows Server 2025 opens it.
+  - Mistake of a careless reader: A reader that expects only known keys refuses a sound chain
+  - Where it comes from: ms-vhdx 2.6.2.6.3
+- **parent locator without any path**: A locator with parent_linkage and none of the three path keys
+  - Reason: B: forbidden (at least one path must be present), no writer or cause in causes.md, no hang, crash or outside read: stays out
+  - Mistake of a careless reader: A reader that goes on without a parent shows zeros for the parent's blocks
+  - Where it comes from: ms-vhdx 2.6.2.6.3
+- **parent locator zero offset or length**: KeyOffset, ValueOffset, KeyLength or ValueLength of a locator entry is 0
+  - Reason: B: forbidden (all four must be above zero), no cause in causes.md, and a zero here stays inside the item: no hang, crash or outside read, so no guard; no trace shows a reader that crashes on it
+  - Mistake of a careless reader: A reader that does not check takes the locator header for a string, or an empty string for a path, and finds no parent
+  - Where it comes from: ms-vhdx 2.6.2.6.2; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:572; libvhdi:libvhdi/libvhdi_parent_locator_entry.c:331
+- **parent smaller than child**: A child grown past its parent's size, with NOT_PRESENT blocks behind the parent's end
+  - Reason: decide unit not sure; in doubt no case (orchestrator, rule book). B Valid: each file has its own size item, and a merge replaces the parent's by the child's, so they may differ; Resize-VHD grows a VHDX. Question (the answer, not the class): the text does not say what stands behind the parent's end; zeros, and that the cmdlet grows a differencing disk, are to be seen on Windows (A4)
+  - Mistake of a careless reader: A reader that asks the parent past its end gets an error or a short read; its user sees a read failure where the child has only unwritten space
+  - Where it comes from: ms-vhdx 2.6.2.2; ms-vhdx 2.6.1.2; ms-vhdx 2.5.1.1
+- **parent with other logical sector size**: Parent and child with different logical sector sizes, identity matching
+  - Reason: B: forbidden (the two must be the same), no writer or cause in causes.md, no hang, crash or outside read: quiet wrong data without a cause stays out
+  - Mistake of a careless reader: A reader that does not compare them and addresses the parent in the child's sectors returns other data
+  - Where it comes from: ms-vhdx 2.6.2.4
+- **partially present in non-differencing**: PARTIALLY_PRESENT entry in a dynamic or fixed disk
+  - Reason: B last paragraph: the text forbids it, no cause in causes.md leaves it, and no hang, crash or read outside the file follows; the state is known, so it is no check for an unknown type either
+  - Mistake of a careless reader: A reader that takes the block as whole, or uses a bitmap that does not exist, returns unreliable data without a report
+  - Where it comes from: ms-vhdx 2.5.1.1
+- **payload state five**: Payload entry in state 5, the UNMAPPED of the pre-release format 0.95
+  - Reason: rules.md section 1 keeps it as a candidate without a class: revision 8.0 calls the value reserved, and the pre-release format is out of scope
+  - Mistake of a careless reader: A reader that does not know the old value refuses the disk or fails the read where qemu returns zeros
+  - Where it comes from: qemu:block/vhdx.c:1229 vhdx_co_readv
+- **physical sector size invalid**: PhysicalSectorSize is 0 or another value than 512 and 4096
+  - Reason: B: forbidden and without a cause; no reader walks or sizes a structure by this value, so it is no guard. Windows Server 2025 refuses 0, 520 and 1024.
+  - Mistake of a careless reader: A reader that insists on the two values refuses a disk whose data can all be read, or one that reports it shows an impossible geometry
+  - Where it comes from: ms-vhdx 2.6.2.5; libvhdi:libvhdi/libvhdi_metadata_values.c:641 libvhdi_metadata_values_read_item_data
+- **present block with offset zero**: FULLY_PRESENT entry with FileOffsetMB 0
+  - Reason: B last paragraph: the text forbids it, no cause in causes.md leaves it, and a reader only shows wrong data from inside the file, so it is neither damage nor guard
+  - Mistake of a careless reader: A reader that follows the offset returns the file identifier and the headers as disk data
+  - Where it comes from: ms-vhdx 2.5.1
+- **qemu refuses a parent locator item**: A sound non-differencing disk that carries a well-formed parent locator item while HasParent is clear
+  - Reason: B Valid needs a writer or a line that gives the form its meaning: the text demands a locator when HasParent is set and is silent on one without it, and no writer is known. Windows Server 2025 opens it as a plain disk (VHDX-VAL-PARENT-017).
+  - Mistake of a careless reader: A reader that takes the item, not the flag, as the sign of a parent looks for a file it does not need; its user sees a needless refusal of a whole disk
+  - Where it comes from: ms-vhdx 2.6.2.1; qemu:block/vhdx.c:758 vhdx_parse_metadata; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:1357 CHandler::Open3
+- **region inside header section**: A known region has FileOffset 0, or another value below 1 MiB
+  - Reason: B: the text forbids it, no cause leaves it, and the pointer stays inside the file, so none of a guard's bounds is crossed; quietly wrong data without a cause is out
+  - Mistake of a careless reader: A reader that does not check the minimum parses the identifier or the headers as BAT or metadata and returns invented data
+  - Where it comes from: ms-vhdx 2.2.3.2
+- **region table unknown signature**: Both region tables start with a signature other than regi, checksums made right
+  - Reason: B: a chosen field with the checksum made right has no cause; the wrong magic check is one per format and taken by the file identifier; a signature is no version, type or feature, and nothing hangs or crashes
+  - Mistake of a careless reader: A reader that does not check the signature parses the bytes of another structure as regions
+  - Where it comes from: ms-vhdx 2.2.3.1
+- **required word other than 0 or 1**: An unknown region whose Required word is 2: only bits above bit 0 are set
+  - Reason: A4 and E: the text gives a meaning only to the value 1, and no writer or cause leaves 2. Windows Server 2025 opens a disk whose unknown region has the value 2 there, as with 0.
+  - Mistake of a careless reader: A reader that tests the whole word for non-zero refuses a disk that a reader of bit 0 opens
+  - Where it comes from: ms-vhdx 2.2.3.2; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:314 CRegion::Parse
+- **two entries share a block**: Two present entries with the same FileOffsetMB
+  - Reason: B last paragraph: forbidden (offsets are unique), no guard, and no cause is shown; question: can vhdx-bat-sector-stale leave it after a compaction that moves a block and reuses its place (Hyper-V's order of moves is not known, and qemu never moves a block)
+  - Mistake of a careless reader: A reader that does not notice the shared block returns the same data for both places without a report
+  - Where it comes from: ms-vhdx 2.5.1
+- **virtual size not a multiple of the sector size**: VirtualDiskSize is not a multiple of the logical sector size
+  - Reason: B, last paragraph: forbidden, no writer or cause known, and it does not hang or crash a reader. Windows Server 2025 refuses it.
+  - Mistake of a careless reader: A reader that does not check drops the last part of a sector, or makes one up, without a report
+  - Where it comes from: ms-vhdx 2.6.2.2; qemu:block/vhdx.c:1078 vhdx_open
+- **wrong signature with right checksum in one header**: One header has a signature other than head, a right CRC-32C and the larger SequenceNumber; the other is sound
+  - Reason: B Damage: qemu-header-stays-invalid ends with the larger number in the good header; the bad one is ahead only when qemu also stops between its two updates, which the row does not name. Question: add that stop to the row, though nobody saw it? Then DMG
+  - Mistake of a careless reader: A reader that selects by checksum and sequence alone takes a structure that is no header, and refuses the disk or misses its log
+  - Where it comes from: qemu:block/vhdx.c:376 vhdx_update_header
+- **zero entry keeps old offset**: Payload entry in state ZERO whose FileOffsetMB is not zero and points at a block with old data
+  - Reason: B valid not shown: the field is reserved for ZERO, no writer of it is known, and qemu:block/vhdx.c:1323 says Hyper-V fails to read such an image; question: does the Windows reader accept it, and does any released writer leave it
+  - Mistake of a careless reader: A reader that follows any offset that is not zero without looking at the state returns old data where zeros are due
+  - Where it comes from: ms-vhdx 2.5.1.1
+- **zero sequence number on an entry**: A log entry with the header's LogGuid has SequenceNumber 0 in header, descriptors and data sectors; checksum right
+  - Reason: B: the format forbids it (R74), no writer or cause leaves it with a right checksum, and nothing hangs, crashes or reads outside
+  - Mistake of a careless reader: A reader that accepts it replays an entry that the format calls invalid
+  - Where it comes from: ms-vhdx 2.3.1.1; qemu:block/vhdx-log.c:239 vhdx_log_hdr_is_valid
+
+## Left out
+
+These were cases once, or say the same as another one. They stay here so that nobody adds them again.
+
+### BAT: block allocation table: payload block states and placement
+
+- **a virtual disk size a multiple of the** (valid): A virtual disk size, a multiple of the sector size, that ends inside the last payload block
+  - Reason: Same image.
+  - Mistake of a careless reader: A reader that rounds the size up to whole blocks reports a larger disk; its user sees bytes behind the end of the disk
+  - Same as: VHDX-VAL-BAT-012
+  - Old name: VHDX-VAL-METADATA-026
+  - Where it comes from: ms-vhdx 2.6.2.2
+- **bat region whose length holds fewer entries than** (guard): BAT region whose length holds fewer entries than the virtual size needs
+  - Reason: Guard, not realistic: size and table are changed through the log.
+  - Mistake of a careless reader: A reader that does not compare the needed count with the region's length reads behind the BAT and takes other bytes as entries, or leaves its buffer and crashes
+  - Old name: VHDX-GRD-BAT-023
+  - Where it comes from: ms-vhdx 2.5
+- **bitmap entry reserved state**: Differencing disk with a sector bitmap entry in a reserved state (1 to 5 or 7)
+  - Reason: B check, one unknown type per structure: payload and bitmap entries are one structure, the BAT entry of 2.5.1 with one State field, and payload state four holds its place; a bitmap entry whose state is ignored is shown by partial block without bitmap block
+  - Mistake of a careless reader: A reader that does not test the state for reserved values uses whatever the entry points at and shows made-up content without a report
+  - Same as: VHDX-CHK-BAT-020
+  - Where it comes from: ms-vhdx 2.5.1.2
+- **bitmap run crossing a read request**: One PARTIALLY_PRESENT block with runs of present and absent sectors that begin and end inside one read request, across bytes of the bitmap
+  - Reason: A3 across areas: the same sentence as the case of area BAT named in into, and one mixed block fails the reader either way; the size of a request is no state on disk (A1). That image should have runs that begin and end inside a bitmap byte and across bytes
+  - Mistake of a careless reader: A reader that decides once for the whole request or block where the data comes from returns the child's bytes for sectors of the parent
+  - Same as: VHDX-VAL-BAT-007
+  - Where it comes from: ms-vhdx 2.5.1.1; ms-vhdx 2.4; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:1467 CHandler::Read
+- **block size 256 mib small chunk ratio**: Disk with 256 MiB blocks (chunk ratio 16 with 512-byte sectors) and several chunks
+  - Reason: A3: another value of the same mistake is not a new case
+  - Mistake of a careless reader: A reader that uses the chunk ratio of a default block size for every disk skips bitmap entries at the wrong places and returns other blocks
+  - Same as: VHDX-VAL-BAT-008
+  - Where it comes from: ms-vhdx 2.6.2.1
+- **differencing disk larger than one chunk with partially_present** (valid): Differencing disk larger than one chunk with PARTIALLY_PRESENT blocks in the second chunk, whose bitmap differs from that of the first
+  - Reason: That image has its partly present block in the second chunk.
+  - Mistake of a careless reader: A reader that uses the first chunk's bitmap entry for every chunk mixes child and parent sectors wrongly from the second chunk on
+  - Same as: VHDX-VAL-BAT-010
+  - Old name: VHDX-VAL-BAT-029
+  - Where it comes from: ms-vhdx 2.5
+- **differencing disk whose sb_block_present entry points past the** (guard): Differencing disk whose SB_BLOCK_PRESENT entry points past the end of the file, with a PARTIALLY_PRESENT block in that chunk
+  - Reason: Same comparison: a block, of data or bitmap, against the file length.
+  - Mistake of a careless reader: A reader that does not compare the bitmap offset with the file length reads outside the file and crashes, or takes the empty read as a bitmap of zeros and shows parent data for the child's sectors
+  - Same as: VHDX-DMG-BAT-017
+  - Old name: VHDX-GRD-BAT-022
+  - Where it comes from: ms-vhdx 2.5.1
+- **differencing disk with a chunk that has no** (valid): Differencing disk with a chunk that has no PARTIALLY_PRESENT block and whose sector bitmap entry is NOT_PRESENT
+  - Reason: Every Windows child has chunks without a bitmap.
+  - Mistake of a careless reader: A reader that demands a bitmap block for every chunk of a differencing disk refuses the disk or loses the blocks of that chunk
+  - Same as: VHDX-VAL-BAT-004
+  - Old name: VHDX-VAL-BAT-028
+  - Where it comes from: ms-vhdx 2.5.1.2
+- **differencing disk with parent locator**: Differencing disk: HasParent set, a VHDX parent locator with parent_linkage equal to the parent's DataWriteGuid, the parent beside it named by relative_path; some blocks NOT_PRESENT in the child
+  - Reason: A3 across areas: the case of area BAT named in into is the same disk, and a reader that ignores HasParent fails it with the same zeros in place of the parent's data
+  - Mistake of a careless reader: A reader that ignores HasParent opens the child as a dynamic disk; its user sees zeros wherever only the parent holds the data
+  - Same as: VHDX-VAL-BAT-004
+  - Where it comes from: ms-vhdx 2.6.2.1; ms-vhdx 2.6.2.6.3
+- **disk with 1 mib blocks chunk ratio 4096** (valid): Disk with 1 MiB blocks (chunk ratio 4096 with 512-byte sectors) and data in more than one chunk
+  - Reason: Another block size for the same arithmetic.
+  - Mistake of a careless reader: A reader that uses the chunk ratio of a default block size for every disk skips bitmap entries at the wrong places and returns other blocks
+  - Same as: VHDX-VAL-BAT-008
+  - Old name: VHDX-VAL-BAT-027
+  - Where it comes from: ms-vhdx 2.6.2.1
+- **disk with more than 131072 bat entries so** (valid): Disk with more than 131072 BAT entries, so a BAT region over 1 MiB, and data in a block whose entry lies past the first MiB
+  - Reason: That image has a 2 MiB table with data in its last block.
+  - Mistake of a careless reader: A reader that loads a BAT of a fixed 1 MiB returns zeros or fails for the data behind it
+  - Same as: VHDX-VAL-BAT-026
+  - Old name: VHDX-VAL-BAT-011
+  - Where it comes from: ms-vhdx 2.5
+- **dynamic disk with all zero entries not_present offset** (valid): Dynamic disk with all-zero entries (NOT_PRESENT, offset 0) for the blocks that were never written
+  - Reason: Same mistake: the state is not looked at.
+  - Mistake of a careless reader: A reader that follows an entry's offset without looking at its state returns the file identifier and headers as data where the disk was never written
+  - Same as: VHDX-VAL-BAT-002
+  - Old name: VHDX-VAL-BAT-024
+  - Where it comes from: ms-vhdx 2.5.1.1
+- **file that ends inside the last allocated block** (damage): File that ends inside the last allocated block, behind the last virtual sector: the block's unused rest is missing and every virtual sector is there
+  - Reason: Windows Server 2025 refuses the whole disk (error 1392) when a table entry has a state with no meaning for the block, so nothing of it is read by a working system.
+  - Mistake of a careless reader: A reader that demands whole blocks in the file refuses the disk, or loses its last block, although no virtual sector is missing
+  - Old name: VHDX-DMG-BAT-016
+  - Where it comes from: qemu:block/vhdx.c:925 vhdx_check_bat_entries
+- **fixed disk fully present preallocated**: Fixed disk with every payload entry FULLY_PRESENT and the blocks in order
+  - Reason: A3: the same sentence as blocks out of virtual order; on a disk with its blocks in order the mistake mostly stays hidden, and the bitmap entry in the BAT is the line bat index skips bitmap slot
+  - Mistake of a careless reader: A reader that computes a block's place from its number and an assumed data start returns wrong sectors
+  - Same as: VHDX-VAL-BAT-013
+  - Where it comes from: ms-vhdx 2.5.1.1
+- **fixed disk leaveblockallocated 1 whose payload entries are** (valid): Fixed disk (LeaveBlockAllocated 1) whose payload entries are all ZERO with offset 0 while the data space is allocated but referenced by no entry
+  - Reason: Same mistake: state ZERO not honoured.
+  - Mistake of a careless reader: A reader that takes every block of a fixed disk as present refuses the disk or reads the unreferenced space or the file start, and its user gets no data or wrong data instead of zeros
+  - Same as: VHDX-VAL-BAT-002
+  - Old name: VHDX-VAL-BAT-001
+  - Where it comes from: qemu:block/vhdx.c:1777 vhdx_create_bat
+- **fully_present entry whose fileoffsetmb is so large that** (guard): FULLY_PRESENT entry whose FileOffsetMB is so large that the offset plus the place in the block or the block length passes the 64-bit range
+  - Reason: Guard, not realistic: the table is written through the log.
+  - Mistake of a careless reader: A reader that adds before it compares gets a small or negative sum, passes its own check against the file length and reads another place in the file or crashes
+  - Old name: VHDX-GRD-BAT-019
+  - Where it comes from: qemu:block/vhdx.c:934 vhdx_check_bat_entries
+- **leave blocks allocated set on a dynamic layout**: LeaveBlockAllocated is 1 while payload entries are in state ZERO with offset 0
+  - Reason: A3 across areas: the case of area BAT named in into is the same disk (qemu-img subformat=fixed) with the same sentence
+  - Mistake of a careless reader: A reader that takes the flag as proof of a flat layout skips the BAT and returns bytes of the file for blocks that are zero
+  - Same as: VHDX-VAL-BAT-002
+  - Where it comes from: ms-vhdx 2.6.2.1; ms-vhdx 2.5.1.1; qemu:block/vhdx.c:1777 vhdx_create_bat
+- **one fully_present entry whose offset lies far past** (guard): One FULLY_PRESENT entry whose offset lies far past the end of an otherwise whole file, inside the range of 64-bit arithmetic
+  - Reason: Same comparison as the cut file, which has a cause.
+  - Mistake of a careless reader: A reader that uses the offset without comparing it with the file length reads outside the file and crashes, or hands out bytes that were never in it
+  - Same as: VHDX-DMG-BAT-017
+  - Old name: VHDX-GRD-BAT-018
+  - Where it comes from: ms-vhdx 2.5.1
+- **partially present block with all bits set or all clear**: A PARTIALLY_PRESENT block whose part of the bitmap is all ones or all zeros
+  - Reason: A3: the same mistake fails on a block with mixed bits, which shows it as well; into names the BAT case, since the line bitmap run crossing a read request went there too
+  - Mistake of a careless reader: A reader that takes the whole block from the child without looking at the bitmap returns the child's bytes for sectors of the parent
+  - Same as: VHDX-VAL-BAT-007
+  - Where it comes from: ms-vhdx 2.5.1.1
+- **payload block that lies between the header section** (valid): Payload block that lies between the header section and the BAT or metadata region
+  - Reason: Only a checker takes the end of the last region for the start of the data.
+  - Mistake of a careless reader: A reader that takes the end of the last region as the start of the data refuses the disk as corrupt or loses that block
+  - Old name: VHDX-VAL-BAT-025
+  - Where it comes from: ms-vhdx 2.1
+- **payload block whose file offset is a multiple** (valid): Payload block whose file offset is a multiple of 1 MiB but not of the block size
+  - Reason: Another value of the offset.
+  - Mistake of a careless reader: A reader that rounds offsets to the block size, or demands that alignment, returns shifted data or refuses the disk
+  - Same as: VHDX-VAL-BAT-013
+  - Old name: VHDX-VAL-BAT-014
+  - Where it comes from: ms-vhdx 2.1
+- **payload entry in state unmapped or undefined whose** (valid): Payload entry in state UNMAPPED or UNDEFINED whose FileOffsetMB still points at the prior contents of the block
+  - Reason: Same entries. An old offset on an unmapped entry goes into that image only after Windows has read it; Windows Server 2025 refuses an entry in the state ZERO that keeps its offset.
+  - Mistake of a careless reader: A reader that takes an offset on a block that is not present for corruption refuses the disk, and its user gets no data
+  - Same as: VHDX-VAL-BAT-002
+  - Old name: VHDX-VAL-BAT-003
+  - Where it comes from: ms-vhdx 2.5.1.1
+- **payload fully present in dynamic disk**: Dynamic disk with FULLY_PRESENT entries whose FileOffsetMB locates each block
+  - Reason: A3: the same sentence as blocks out of virtual order, whose disk shows the mistake for certain; blocks in order can hide it
+  - Mistake of a careless reader: A reader that computes a block's place without the BAT returns the data of another place
+  - Same as: VHDX-VAL-BAT-013
+  - Where it comes from: ms-vhdx 2.5.1.1
+- **virtualdisksize is an odd multiple of the logical** (valid): VirtualDiskSize is an odd multiple of the logical sector size
+  - Reason: Give that disk an odd number of sectors.
+  - Mistake of a careless reader: A reader that tests the alignment with size AND sector size, not sector size minus one, refuses a sound disk
+  - Same as: VHDX-VAL-BAT-012
+  - Old name: VHDX-VAL-METADATA-017
+  - Where it comes from: ms-vhdx 2.6.2.2
+
+### BITMAP: sector bitmap blocks of differencing disks
+
+- **partially present blocks of 1 mib with 512** (valid): Partially present blocks of 1 MiB with 512-byte sectors, each with 256 bytes of the chunk's sector bitmap, more than one such block in the chunk, with different bits
+  - Reason: Same image and arithmetic.
+  - Mistake of a careless reader: A reader that rounds each block's part up to 512 bytes, as the older VHD format does, takes the wrong bits for the second block on; its user sees parent data in place of the child's and the reverse
+  - Same as: VHDX-VAL-BITMAP-002
+  - Old name: VHDX-VAL-BITMAP-005
+  - Where it comes from: ms-vhdx 2.4
+
+### HEADER: the two headers and the choice of the current one
+
+- **current header is the second by sequence**: Both headers are valid, header 2 has the larger SequenceNumber, and only it names the log that must be replayed
+  - Reason: A3: the second image of the case named in into
+  - Mistake of a careless reader: A reader that always takes the first header, or the smaller number, does not replay the log and shows the disk in its old state
+  - Same as: VHDX-VAL-HEADER-006
+  - Where it comes from: ms-vhdx 2.2.2
+- **no valid header**: Both headers have a wrong CRC-32C over otherwise sound content; region tables, BAT and data are sound
+  - Reason: A3 and B Check (one wrong checksum per kind): the same missing check as in the line named in into, whose disk shows it in the data and not only in a missing report; no row of causes.md loses both headers, so no DMG
+  - Mistake of a careless reader: A reader that does not verify the header checksum opens the disk and reports nothing, although no header is valid
+  - Same as: VHDX-CHK-HEADER-004
+  - Where it comes from: ms-vhdx 2.2.2
+- **two headers that differ in LogGuid** (valid): Two valid headers differ in LogGuid: the current one names the pending log, the older one has a zero LogGuid
+  - Reason: One case with two images
+  - Mistake of a careless reader: A reader that takes the log fields from the first or the older header sees an empty log and skips the pending entry
+  - Same as: VHDX-VAL-HEADER-006
+  - Old name: VHDX-VAL-LOG-013
+  - Where it comes from: ms-vhdx 2.2.2
+
+### IDENT: file type identifier
+
+- **creator holds a name that is not hyper** (valid): Creator holds a name that is not Hyper-V's (Disk2vhd writes d2v, qemu writes QEMU v...), with a letter outside ASCII
+  - Reason: The text forbids readers to act on the creator name; no reader was seen to.
+  - Mistake of a careless reader: A reader that picks its behaviour by the creator string, or insists on a known or ASCII name, refuses a sound disk
+  - Old name: VHDX-VAL-IDENT-001
+  - Where it comes from: ms-vhdx 2.2.1
+- **the first sector of the file reads as** (damage): The first sector of the file reads as zeros (signature and creator lost); headers, region tables, log, BAT, metadata and data are sound
+  - Reason: A lost first sector is a file without the signature.
+  - Mistake of a careless reader: A reader that falls back to a raw disk when it does not know the file returns the bytes of the container as the content of the disk
+  - Same as: VHDX-CHK-IDENT-003
+  - Old name: VHDX-DMG-IDENT-004
+  - Where it comes from: ms-vhdx 2.2.1
+
+### LOG: the log: entries, descriptors, replay
+
+- **a descriptor of the pending sequence writes metadata** (valid): A descriptor of the pending sequence writes metadata at an offset past the current end of the file, within LastFileOffset; the file is not shorter than FlushedFileOffset
+  - Reason: Same missing step.
+  - Mistake of a careless reader: A reader that takes a target outside the file for an error, or drops that write, refuses the disk or loses the update, and its user gets a needless refusal or old data
+  - Same as: VHDX-VAL-LOG-022
+  - Old name: VHDX-VAL-LOG-023
+  - Where it comes from: ms-vhdx 2.3.3
+- **a log entry of sound entrylength has a** (guard): A log entry of sound EntryLength has a DescriptorCount whose descriptors need more sectors than the entry has; checksum right
+  - Reason: Guard, not realistic: a log entry has a checksum.
+  - Mistake of a careless reader: A reader that loops over the count reads descriptors behind the end of the entry buffer and crashes or applies foreign bytes as updates
+  - Old name: VHDX-GRD-LOG-034
+  - Where it comes from: ms-vhdx 2.3.1
+- **a log entry with the header s logguid** (guard): A log entry with the header's LogGuid and sound fields has EntryLength 0; the record says over which bytes its checksum was made
+  - Reason: Guard, not realistic: a log entry has a checksum.
+  - Mistake of a careless reader: A reader that advances by the entry length never moves and hangs on opening the disk
+  - Old name: VHDX-GRD-LOG-032
+  - Where it comes from: ms-vhdx 2.3.1.1
+- **a log entry with the header s logguid has** (guard): A log entry with the header's LogGuid has a 4 KiB-aligned EntryLength greater than LogLength
+  - Reason: Guard, not realistic: a log entry has a checksum.
+  - Mistake of a careless reader: A reader that computes the checksum over the stored length reads outside the log buffer and crashes, or allocates up to 4 GiB
+  - Old name: VHDX-GRD-LOG-033
+  - Where it comes from: ms-vhdx 2.3.1.1
+- **a new or cleanly closed file the logguid** (valid): A new or cleanly closed file: the LogGuid of the current header is zero and the log region holds zeros
+  - Reason: Every cleanly closed disk is this.
+  - Mistake of a careless reader: A reader that looks for a sequence whatever the LogGuid finds none, takes the file for corrupt and refuses a sound disk
+  - Old name: VHDX-VAL-LOG-043
+  - Where it comes from: ms-vhdx 2.2.2
+- **a pending entry of a differencing disk has** (valid): A pending entry of a differencing disk has a zero descriptor whose ZeroLength is several 4 KiB sectors, over old set bits of a sector bitmap block
+  - Reason: One case for zero descriptors, with a length of several sectors.
+  - Mistake of a careless reader: A reader that skips zero descriptors, or zeroes one sector only, keeps old sector bitmap bits, and its user gets the child's old data where the parent's is due
+  - Same as: VHDX-VAL-LOG-016
+  - Old name: VHDX-VAL-LOG-015
+  - Where it comes from: ms-vhdx 2.3.1.2
+- **a sector of the first entry of the** (damage): A sector of the first entry of the only sequence is lost, so that entry fails its checksum; the later entries are whole and the head's Tail still names the lost one
+  - Reason: Same mistake: Tail not read.
+  - Mistake of a careless reader: A reader that does not check that Tail lies in the run replays the later entries alone, and its user gets a disk with half an update: zeros or old data for the blocks of the lost entry
+  - Same as: VHDX-VAL-LOG-003
+  - Old name: VHDX-DMG-LOG-004
+  - Where it comes from: ms-vhdx 2.3.3
+- **an entry with a right checksum has a** (guard): An entry with a right checksum has a data descriptor with the 4 KiB-aligned FileOffset 2^64 - 4096
+  - Reason: Guard, not realistic: a log entry has a checksum.
+  - Mistake of a careless reader: A reader that tests offset plus 4096 against a limit gets 0, passes the test and writes or allocates at an address far outside the file
+  - Old name: VHDX-GRD-LOG-040
+  - Where it comes from: ms-vhdx 2.3.3
+- **an entry with a right checksum has a zero** (guard): An entry with a right checksum has a zero descriptor with a sound FileOffset and a 4 KiB-aligned ZeroLength of many terabytes in a file of a few MiB
+  - Reason: Guard, not realistic: a log entry has a checksum.
+  - Mistake of a careless reader: A reader that writes the zeros sector by sector, or keeps them in memory, runs for days and fills the disk or the memory
+  - Old name: VHDX-GRD-LOG-041
+  - Where it comes from: ms-vhdx 2.3.1.2
+- **an entry with a right checksum has a zero descriptor** (guard): An entry with a right checksum has a zero descriptor whose ZeroLength is not a multiple of 4 KiB
+  - Reason: Guard, not realistic: a log entry has a checksum.
+  - Mistake of a careless reader: A reader that takes 4096 off the length until it is exactly 0 passes below 0 and writes zeros without end
+  - Old name: VHDX-GRD-LOG-042
+  - Where it comes from: ms-vhdx 2.3.1.2
+- **completed replay with LogGuid still set**: LogGuid is set, the sequence is whole, and every target already holds the new sectors
+  - Reason: A3: valid, but the needless refusal of a pending log is already shown by the line named in into, where the replay also matters for the data
+  - Mistake of a careless reader: A reader that refuses every file with a non-zero LogGuid rejects a disk that a replay opens
+  - Same as: VHDX-VAL-LOG-001
+  - Where it comes from: ms-vhdx 2.3.3; virtualbox:src/VBox/Storage/VHDX.cpp:1036 vhdxLoadHeader
+- **data sector with stale sequence halves**: A data sector of the only entry still holds the content of an older entry, sequence halves included, so the entry's checksum is wrong as well
+  - Reason: A3: a stale sector also breaks the entry's checksum (R68), so this is the disk and the mistake of the line named in into. With the checksum made right again it would be one chosen field, which no cause leaves (B Damage)
+  - Mistake of a careless reader: A reader that does not see that the data sector belongs to an older entry writes old bytes into the metadata, and its user gets wrong data
+  - Same as: VHDX-CHK-LOG-038
+  - Where it comes from: ms-vhdx 2.3.1.4
+- **descriptor sequence number differs from the entry**: A descriptor carries the SequenceNumber of an older entry, as a stale later descriptor sector leaves it; the entry's checksum is wrong with it
+  - Reason: A3: the torn entry again, with the stale sector at another position, as for the data sector with stale sequence halves. With the checksum made right it would be one chosen field, which vhdx-log-entry-torn does not leave (B Damage)
+  - Mistake of a careless reader: A reader that does not see that the descriptor belongs to an older entry applies stale bytes, and its user gets wrong data
+  - Same as: VHDX-CHK-LOG-038
+  - Where it comes from: ms-vhdx 2.3.1; ms-vhdx 2.3.1.3
+- **dirty log on a file opened read-only**: The same disk as a dirty log with one complete entry; only the way it is opened differs
+  - Reason: A1 and A3: the open mode is no state on disk, and the disk of the plain dirty log, read read-only, already shows this refusal
+  - Mistake of a careless reader: A reader that replays only on a writable open refuses a disk it could read by replaying in memory
+  - Same as: VHDX-VAL-LOG-001
+  - Where it comes from: ms-vhdx 2.3.3
+- **logguid is non zero and the only entry** (damage): LogGuid is non-zero and the only entry with that GUID has one stale data sector (old sequence halves and old bytes), so the entry's checksum is wrong
+  - Reason: Same disk for a reader, and its mistake is an unchecked checksum.
+  - Mistake of a careless reader: A reader that checks neither the checksum nor the sequence halves of the data sector applies the torn entry, and its user gets wrong data through a BAT sector filled with old bytes
+  - Same as: VHDX-CHK-LOG-038
+  - Old name: VHDX-DMG-LOG-010
+  - Where it comes from: ms-vhdx 2.3.3
+- **loglength is several mib and the pending sequence** (valid): LogLength is several MiB, and the pending sequence lies behind the first MiB of the log
+  - Reason: Place and length of the log in one image.
+  - Mistake of a careless reader: A reader that takes the log for 1 MiB long does not find the sequence, and its user gets old metadata or a needless refusal
+  - Same as: VHDX-VAL-LOG-026
+  - Old name: VHDX-VAL-LOG-025
+  - Where it comes from: ms-vhdx 2.2.2
+- **non-zero LogGuid with no entry carrying it**: The headers name a new LogGuid; the log holds only zeros or whole entries of older GUIDs, and the metadata in place is untouched
+  - Reason: A2 and A3: the only mistake here that harms the user is that of the line named in into; a reader that opens in silence shows the right data, and a refusal is what the text demands (R102). That cause a, vhdx-logguid-no-entry, leaves the state gives it no sentence of its own
+  - Mistake of a careless reader: A reader that does not compare the entries' LogGuid with the header's replays retired entries, and its user gets old data
+  - Same as: VHDX-VAL-LOG-012
+  - Where it comes from: ms-vhdx 2.3.3
+- **pending sector bitmap update in a differencing disk**: A pending entry updates a sector bitmap block, or its BAT entry, of a differencing disk
+  - Reason: A3: ignoring the log is the mistake of the line named in into; another target of the same descriptor is no new case
+  - Mistake of a careless reader: A reader that ignores the log uses the old structure in place, and its user gets old data, here from the parent
+  - Same as: VHDX-VAL-LOG-001
+  - Where it comes from: ms-vhdx 2.3.3
+- **pending update of a metadata item in the log**: A pending entry rewrites a sector of the metadata region, for example the virtual disk size after a resize
+  - Reason: A3: replaying too late is one mistake, whichever structure was read before; the metadata is found through the region table, so the disk of the line named in into catches every reader that is too late for the metadata, and also one that is late for the region table alone
+  - Mistake of a careless reader: A reader that parses structures before it replays the log keeps the old ones, and its user sees the old size
+  - Same as: VHDX-VAL-LOG-020
+  - Where it comes from: ms-vhdx 2.3.3
+- **replay stopped part way**: A valid sequence is pending, LogGuid is set, and the targets of its first descriptors already hold the new sectors while the later ones hold the old
+  - Reason: A3: valid, since the log is replayed again (R95, R104), but the mistake is the ignored log; a reader that replays a dirty log gets this disk right too, and neither the text nor a reader read here knows a test whether the targets are already new
+  - Mistake of a careless reader: A reader that ignores the pending log takes the metadata as it stands in place and returns old data
+  - Same as: VHDX-VAL-LOG-001
+  - Where it comes from: ms-vhdx 2.3; ms-vhdx 2.3.3
+- **the active sequence begins with whole entries near** (valid): The active sequence begins with whole entries near the end of the log and goes on with whole entries at offset 0 of the log
+  - Reason: One image crosses the end of the ring.
+  - Mistake of a careless reader: A reader that scans from the start of the log to its end takes only one part of the sequence or finds none valid, and its user gets old metadata or a needless refusal
+  - Same as: VHDX-VAL-LOG-007
+  - Old name: VHDX-VAL-LOG-006
+  - Where it comes from: ms-vhdx 2.3.3
+- **the current header has a non zero logguid** (guard): The current header has a non-zero LogGuid and LogLength 0, checksum right
+  - Reason: Guard, not realistic: the header has a checksum.
+  - Mistake of a careless reader: A reader that takes its position modulo the log length, or scans until it wraps, divides by zero and crashes or never ends
+  - Old name: VHDX-GRD-LOG-029
+  - Where it comes from: ms-vhdx 2.3.3
+- **the current header has a non zero logguid a** (guard): The current header has a non-zero LogGuid, a sound LogOffset and a LogLength near 4 GiB in a file of a few MiB
+  - Reason: Guard, not realistic: the header has a checksum.
+  - Mistake of a careless reader: A reader that allocates the declared log in one piece, or scans all of it, takes 4 GiB of memory or very long for a small file
+  - Old name: VHDX-GRD-LOG-031
+  - Where it comes from: ms-vhdx 2.2.2
+- **the current header has a non zero logguid and** (guard): The current header has a non-zero LogGuid and a 1 MiB-aligned LogOffset behind the end of the file, all else right
+  - Reason: Guard, not realistic: the header has a checksum.
+  - Mistake of a careless reader: A reader that does not compare the offset with the file size reads outside the file and crashes, or takes the unread buffer for log entries
+  - Old name: VHDX-GRD-LOG-030
+  - Where it comes from: ms-vhdx 2.2.2
+- **the current header has a non zero logguid the** (guard): The current header has a non-zero LogGuid, the 1 MiB-aligned LogOffset 2^64 - 1 MiB and a LogLength of 2 MiB, so that offset plus length is 1 MiB
+  - Reason: Guard, not realistic: the header has a checksum.
+  - Mistake of a careless reader: A reader that tests the sum against the file size passes the test and reads outside the file, or takes the header section for log entries
+  - Old name: VHDX-GRD-LOG-044
+  - Where it comes from: ms-vhdx 2.2.2
+- **the entry s sequencenumber is above 2 32** (valid): The entry's SequenceNumber is above 2^32 and its data sectors hold it as a high and a low half that are both non-zero
+  - Reason: Another value of the sequence number.
+  - Mistake of a careless reader: A reader that keeps 32 bits or swaps the halves takes each data sector for torn; its user gets a refusal or old data
+  - Same as: VHDX-VAL-LOG-001
+  - Old name: VHDX-VAL-LOG-019
+  - Where it comes from: ms-vhdx 2.3.1.1
+- **the head entry names the new smaller size** (valid): The head entry names the new smaller size in FlushedFileOffset and LastFileOffset and the file still has its old, greater length
+  - Reason: No reader treats it differently.
+  - Mistake of a careless reader: A reader that demands a file no longer than the head entry's LastFileOffset refuses a sound disk that only needs its log replayed
+  - Old name: VHDX-VAL-LOG-046
+  - Where it comes from: ms-vhdx 2.3.1.1
+- **the only valid entry has a 4 kib** (guard): The only valid entry has a 4 KiB-aligned Tail that is equal to or greater than LogLength, checksum right
+  - Reason: Guard, not realistic: a log entry has a checksum.
+  - Mistake of a careless reader: A reader that starts the replay at the stored tail reads outside the log buffer and crashes, or applies bytes of another structure as an entry
+  - Old name: VHDX-GRD-LOG-036
+  - Where it comes from: ms-vhdx 2.3.1.1
+- **two entries with right checksums and consecutive numbers** (guard): Two entries with right checksums and consecutive numbers whose Tail fields name each other, so that no entry names itself as the first
+  - Reason: Guard, not realistic: a log entry has a checksum; no hang was shown either.
+  - Mistake of a careless reader: A reader that looks for the start of the sequence by following Tail from entry to entry never ends and hangs
+  - Old name: VHDX-GRD-LOG-037
+  - Where it comes from: ms-vhdx 2.3.3
+
+### METADATA: metadata table and the system items (file parameters, sizes, sector sizes, page 83)
+
+- **a disk whose virtual disk id item differs** (valid): A disk whose Virtual Disk ID item differs from FileWriteGuid and DataWriteGuid
+  - Reason: Not a form of its own; and Windows reports the data-write id as the identifier, not this item.
+  - Mistake of a careless reader: A reader that reports a header GUID as the disk's identifier names another disk; its user sees a wrong identifier that changes with each write
+  - Old name: VHDX-VAL-METADATA-028
+  - Where it comes from: ms-vhdx 2.6.2.3
+- **a known item lies far behind 128 kib** (valid): A known item lies far behind 128 KiB from the start of the metadata region, inside the region
+  - Reason: A larger value of the offset.
+  - Mistake of a careless reader: A reader that loads only the first 64 or 128 KiB of the region reads past its buffer or does not find the item, and refuses a sound disk
+  - Same as: VHDX-VAL-METADATA-003
+  - Old name: VHDX-VAL-METADATA-005
+  - Where it comes from: ms-vhdx 2.6.1.2
+- **a sound table with many optional unknown entries** (valid): A sound table with many optional unknown entries (at most 1024 of them user items) before the known ones, so that a known item stands late in the table, past its first 4 KiB
+  - Reason: A mass of the same entry.
+  - Mistake of a careless reader: A reader that reads a fixed number of entries, or only the first sector of the table, does not find a known item and refuses a sound disk
+  - Same as: VHDX-VAL-METADATA-007
+  - Old name: VHDX-VAL-METADATA-002
+  - Where it comes from: ms-vhdx 2.6.1.1
+- **a sparse dynamic disk of exactly 64 tib** (valid): A sparse dynamic disk of exactly 64 TiB, with a large block size and data in the last block
+  - Reason: One large disk serves both.
+  - Mistake of a careless reader: A reader with a lower limit or a test off by one refuses the disk; its user sees a needless refusal of the largest size the format allows
+  - Same as: VHDX-VAL-METADATA-020
+  - Old name: VHDX-VAL-METADATA-027
+  - Where it comes from: ms-vhdx 2.6.2.2
+- **blocksize is 256 mib the largest with data** (valid): BlockSize is 256 MiB, the largest, with data in more than one block
+  - Reason: Another value of the block size.
+  - Mistake of a careless reader: A reader that keeps sizes inside a block in too few bits, or caps the block size lower, refuses the disk or reads wrong places late in a block
+  - Same as: VHDX-VAL-METADATA-013
+  - Old name: VHDX-VAL-METADATA-014
+  - Where it comes from: ms-vhdx 2.6.2.1
+- **entrycount of the metadata table header is 65535** (guard): EntryCount of the metadata table header is 65535, so that the entries run past the 64 KiB table; every other field is right
+  - Reason: Guard, not realistic: the table is written through the log.
+  - Mistake of a careless reader: A reader that walks the count unchecked reads past its 64 KiB buffer, and its user sees a crash or a disk made of item bytes read as entries
+  - Old name: VHDX-GRD-METADATA-001
+  - Where it comes from: ms-vhdx 2.6.1.1
+- **logicalsectorsize is 0 everything else is right** (guard): LogicalSectorSize is 0; everything else is right
+  - Reason: The sector size stands in the same lost sector.
+  - Mistake of a careless reader: A reader that divides by the sector size, or by the chunk ratio made from it, divides by zero and crashes
+  - Same as: VHDX-DMG-METADATA-015
+  - Old name: VHDX-GRD-METADATA-022
+  - Where it comes from: ms-vhdx 2.6.2.4
+- **metadata table signature wrong**: The metadata region does not start with the signature metadata
+  - Reason: A3: a zeroed first sector of the table lacks the signature too and fails the same missing check; a changed signature alone has no cause, and the one wrong magic of the format (B Check) belongs to the file identifier
+  - Mistake of a careless reader: A reader that does not check the signature takes other bytes for the table, finds no items and shows an empty disk instead of an error
+  - Same as: VHDX-DMG-METADATA-024
+  - Where it comes from: ms-vhdx 2.6.1.1
+- **required system item missing**: The table is right but holds no entry for File Parameters, so that no block size is stated
+  - Reason: B Guard allows one zero divisor per structure, and the block size of File Parameters has it in the line named in into; the crash is the same division by a block size of zero. No damage: a lost sector takes the whole table head, not one entry
+  - Mistake of a careless reader: A reader that does not ask whether the item was found keeps block size zero, divides by it and crashes
+  - Same as: VHDX-DMG-METADATA-015
+  - Where it comes from: ms-vhdx 2.6.2; 7zip:CPP/7zip/Archive/VhdxHandler.cpp:594 CMetaHeader::Parse
+- **the entry of virtual disk size has length** (guard): The entry of Virtual Disk Size has Length 4 instead of 8; the item bytes are right
+  - Reason: Guard, not realistic: the table is written through the log.
+  - Mistake of a careless reader: A reader that allocates Length bytes and then decodes the fixed width reads past its buffer, and its user sees a crash or a size with foreign bytes in it
+  - Old name: VHDX-GRD-METADATA-011
+  - Where it comes from: ms-vhdx 2.6.2.2
+- **the file parameters of a differencing disk have** (valid): The File Parameters of a differencing disk have both HasParent and LeaveBlockAllocated set
+  - Reason: A Windows child sets the parent flag alone; no writer of both flags is known and no reader that minds.
+  - Mistake of a careless reader: A reader that takes the two flags as one disk type refuses the disk, or treats the child as fixed and does not show the parent's data
+  - Old name: VHDX-VAL-METADATA-016
+  - Where it comes from: ms-vhdx 2.6.2.1
+- **the item data lies behind the table in** (valid): The item data lies behind the table in another order than the entries, with gaps and at unaligned offsets
+  - Reason: Same sentence.
+  - Mistake of a careless reader: A reader that computes the place of an item from the item before it, or rounds the Offset, reads wrong values and shows a wrong size or block size
+  - Same as: VHDX-VAL-METADATA-003
+  - Old name: VHDX-VAL-METADATA-004
+  - Where it comes from: ms-vhdx 2.6
+- **the length of an optional item is 2** (guard): The Length of an optional item is 2 GiB, far past the end of the region, its Offset is right; the sum does not wrap in 32 bits
+  - Reason: Guard, not realistic: the table is written through the log.
+  - Mistake of a careless reader: A reader that allocates the Length before it compares it with the region takes gigabytes of memory for a small file, or crashes
+  - Old name: VHDX-GRD-METADATA-010
+  - Where it comes from: ms-vhdx 2.6.1.2
+- **the offset of a known item lies past** (guard): The Offset of a known item lies past the end of the metadata region, its Length is right
+  - Reason: Guard, not realistic: the table is written through the log.
+  - Mistake of a careless reader: A reader that adds the Offset to its region buffer unchecked reads outside it, and its user sees a crash or a value taken from other bytes
+  - Old name: VHDX-GRD-METADATA-009
+  - Where it comes from: ms-vhdx 2.6.1.2
+- **virtualdisksize is the largest multiple of 512 below** (guard): VirtualDiskSize is the largest multiple of 512 below 2 to the 64; everything else is right
+  - Reason: Guard, not realistic: the size is changed through the log.
+  - Mistake of a careless reader: A reader that rounds the size up to whole blocks wraps to zero blocks, passes its check of the BAT length and then reads outside its table, and its user sees a crash
+  - Old name: VHDX-GRD-METADATA-019
+  - Where it comes from: ms-vhdx 2.6.2.2
+
+### PARENT: parent locator and the differencing chain
+
+- **a differencing child over a fixed parent** (valid): A differencing child over a fixed parent
+  - Reason: A fixed VHDX has the same structures as a dynamic one.
+  - Mistake of a careless reader: A reader that accepts only a dynamic parent refuses the chain; its user sees a needless refusal
+  - Old name: VHDX-VAL-PARENT-016
+  - Where it comes from: ms-vhdx 2.6.2.1
+- **keyvaluecount is so large that 20 12 count** (guard): KeyValueCount is so large that 20 + 12 \* count is past the Length of the parent locator item; all else sound
+  - Reason: Guard, not realistic: the locator is written through the log.
+  - Mistake of a careless reader: A reader that walks the count unchecked reads entries outside the item; its user sees a crash or keys made of foreign bytes
+  - Old name: VHDX-GRD-PARENT-002
+  - Where it comes from: ms-vhdx 2.6.2.6
+- **relative_path names the right parent absolute_win32_path names another** (valid): relative_path names the right parent; absolute_win32_path names another file that also exists, as after the chain was copied to a new folder
+  - Reason: Order of the paths; that chain has the dead full path.
+  - Mistake of a careless reader: A reader that tries absolute_win32_path first opens the other file; its user sees a refusal for a wrong identity, or the other file's data as the parent's
+  - Same as: VHDX-VAL-PARENT-009
+  - Old name: VHDX-VAL-PARENT-011
+  - Where it comes from: ms-vhdx 2.6.2.6.3
+- **the valueoffset of a path entry points past** (guard): The ValueOffset of a path entry points past the end of the parent locator item; all else sound
+  - Reason: Guard, not realistic: the locator is written through the log.
+  - Mistake of a careless reader: A reader that adds the offset to its item buffer unchecked reads outside it; its user sees a crash or foreign memory taken for a path
+  - Old name: VHDX-GRD-PARENT-003
+  - Where it comes from: ms-vhdx 2.6.2.6.2
+
+### REGION: the two region tables and their entries
+
+- **a known region has fileoffset 0xfffffffffff00000 and length** (guard): A known region has FileOffset 0xFFFFFFFFFFF00000 and Length 1 MiB, so that their sum wraps to 0; checksum right
+  - Reason: Guard, not realistic: the region table has a checksum.
+  - Mistake of a careless reader: A reader that adds the two without an overflow check passes its bounds test and then reads outside the file and crashes
+  - Old name: VHDX-GRD-REGION-013
+  - Where it comes from: ms-vhdx 2.2.3.2
+- **after the last counted entry stands a well** (valid): After the last counted entry stands a well-formed stale entry with the BAT GUID and another offset
+  - Reason: Same sentence as the old entries in the metadata table.
+  - Mistake of a careless reader: A reader that scans the slots of the table instead of EntryCount takes a region that does not exist and reads the wrong place, or refuses the disk for a duplicate
+  - Old name: VHDX-VAL-REGION-004
+  - Where it comes from: ms-vhdx 2.2.3.2
+- **entrycount is larger than 2047 so that the** (guard): EntryCount is larger than 2047, so that the entries run past the 64 KiB table; both copies alike, checksums right
+  - Reason: Guard, not realistic: the region table has a checksum.
+  - Mistake of a careless reader: A reader that walks or allocates by the stored count reads outside the table and crashes, or allocates without limit
+  - Old name: VHDX-GRD-REGION-005
+  - Where it comes from: ms-vhdx 2.2.3.1
+- **metadata region placed away from the usual offset**: The metadata region lies at another file offset than the usual one, behind a longer log and the BAT
+  - Reason: A3 across areas: the same sentence as the line named in into, whose disk moves both regions; the place of a region is a matter of the region table
+  - Mistake of a careless reader: A reader that assumes a fixed place of the region reads other data as the table and refuses a sound disk
+  - Same as: VHDX-VAL-REGION-010
+  - Where it comes from: ms-vhdx 2.1; qemu:block/vhdx.c:1865 vhdx_create_new_region_table
+- **the bat entry has length 0 checksum right** (guard): The BAT entry has Length 0, checksum right
+  - Reason: Guard, not realistic: the region table has a checksum.
+  - Mistake of a careless reader: A reader that does not check for zero makes an empty buffer for the region and reads past it, and crashes
+  - Old name: VHDX-GRD-REGION-014
+  - Where it comes from: ms-vhdx 2.2.3.2
+- **the bat or the metadata region lies past** (valid): The BAT or the metadata region lies past 4 GiB in a sparse file
+  - Reason: A larger value of the offset.
+  - Mistake of a careless reader: A reader that keeps the region offset in 32 bits reads the wrong place and refuses the disk or returns wrong data
+  - Same as: VHDX-VAL-REGION-010
+  - Old name: VHDX-VAL-REGION-011
+  - Where it comes from: ms-vhdx 2.2.3.2
+- **the metadata entry has an aligned length of** (guard): The Metadata entry has an aligned Length of 0xFFF00000 in a file of a few MiB, checksum right
+  - Reason: Guard, not realistic: the region table has a checksum.
+  - Mistake of a careless reader: A reader that allocates the whole declared region before it looks at the file size takes 4 GiB of memory or fails
+  - Old name: VHDX-GRD-REGION-015
+  - Where it comes from: ms-vhdx 2.2.3.2
+- **the table holds 2047 entries all but two** (valid): The table holds 2047 entries, all but two unknown and optional, each naming its own region of a sparse file, with BAT and Metadata last
+  - Reason: A mass of the same entry.
+  - Mistake of a careless reader: A reader with a small fixed limit of entries misses a required region and refuses the disk, or overflows its array and crashes
+  - Same as: VHDX-VAL-REGION-007
+  - Old name: VHDX-VAL-REGION-006
+  - Where it comes from: ms-vhdx 2.2.3.1
+
+### Other
+
+- **creator field empty**: The Creator field is all zero
+  - Reason: A3: the same sentence as a creator of another writer; an empty string is another value of the same mistake
+  - Mistake of a careless reader: A reader that picks its behaviour by the creator string, or insists on a known name, refuses a sound disk
+  - Where it comes from: ms-vhdx 2.2.1
+- **letter case differs between the stored parent path** (valid): Letter case differs between the stored parent path and the name of the parent file
+  - Reason: Owner, 2026-12-31: no case; the form is in the file names and not in the disk, and on Linux not found is a right answer.
+  - Mistake of a careless reader: A reader on a file system that tells letter case apart reports the parent as missing
+- **LogLength not a multiple of 1 MiB**: The current header has a non-zero LogGuid and a LogLength that is no multiple of 4 KiB, so the ring ends inside a sector
+  - Reason: B guard, at most one zero or impossible size per structure: the length of the log is that structure, and zero shows the crash or hang best
+  - Mistake of a careless reader: A reader that wraps its position only when it equals the length steps past the end of the log and goes on reading whatever follows as log
+  - Where it comes from: ms-vhdx 2.2.2; qemu:block/vhdx-log.c:798 vhdx_parse_log
